@@ -99,11 +99,11 @@ internal static class ReportTestWorld
     }
 
     /// <summary>The task payload the create queued for a job, read back from the outbox row and parsed like the consumer does.</summary>
-    internal static async Task<ReportJobPayload> QueuedPayloadAsync(RequirementTestWorld world, Guid jobId)
+    internal static async Task<ReportJobPayload> QueuedPayloadAsync(RequirementTestWorld world, Guid jobId, Guid? project = null)
     {
         var json = await world.Fixture.ScalarAsync<string>(
             world.Database,
-            $"select payload::text from public.outbox where org_id = '{world.Org:D}' and idempotency_key = '{TestReportTasks.OutboxKey(world.Project, jobId)}'");
+            $"select payload::text from public.outbox where org_id = '{world.Org:D}' and idempotency_key = '{TestReportTasks.OutboxKey(project ?? world.Project, jobId)}'");
 
         return JsonSerializer.Deserialize<ReportJobPayload>(
             json,

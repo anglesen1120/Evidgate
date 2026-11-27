@@ -31,3 +31,4 @@
 | [0011-spartan-tailwind-foundation.md](0011-spartan-tailwind-foundation.md) | Spartan Brain, locally owned Helm and Tailwind v4 | accepted | 2026-11-05 |
 | [0012-observability-backend-and-retention.md](0012-observability-backend-and-retention.md) | Observability backend with per-signal retention and cost limits | accepted | 2026-11-05 |
 | [0013-picomatch-redos-exception.md](0013-picomatch-redos-exception.md) | Time-boxed exception for the picomatch ReDoS advisory (GHSA-fc5q-39xc-vjpf) — withdrawn upstream, exception removed | deprecated | 2026-11-18 |
+| [0014-report-pdf-engine.md](0014-report-pdf-engine.md) | PDF engine for test case report downloads | accepted | 2026-11-27 |

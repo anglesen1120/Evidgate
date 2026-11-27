@@ -4757,6 +4757,11 @@ export type AuthoringItemIdFilter = string;
 export type AuthoringInclude = string;
 
 /**
+ * The file format of the report download route: `xlsx`, `docx` or `pdf`. An absent or unknown value is 422 `request_invalid` with `details[].path = /format` and reason `unsupported_format`, refused after the caller's permission and before the report is read (13.10.3-T3, T4).
+ */
+export type ReportFormat = 'xlsx' | 'docx' | 'pdf';
+
+/**
  * The file format of route 25: `csv`, `json` or `xlsx`. An absent or unknown value is 422 `request_invalid` with `details[].path = /format` and reason `unsupported_format` (13.1.1-T5).
  */
 export type AuthoringFormat = 'csv' | 'json' | 'xlsx';
@@ -15878,6 +15883,66 @@ export type GetTestReportResponses = {
 };
 
 export type GetTestReportResponse = GetTestReportResponses[keyof GetTestReportResponses];
+
+export type DownloadTestReportData = {
+    body?: never;
+    path: {
+        p: string;
+        /**
+         * Published test report id.
+         */
+        r: string;
+    };
+    query: {
+        /**
+         * The file format of the report download route: `xlsx`, `docx` or `pdf`. An absent or unknown value is 422 `request_invalid` with `details[].path = /format` and reason `unsupported_format`, refused after the caller's permission and before the report is read (13.10.3-T3, T4).
+         */
+        format: 'xlsx' | 'docx' | 'pdf';
+    };
+    url: '/projects/{p}/authoring/reports/{r}/download';
+};
+
+export type DownloadTestReportErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type DownloadTestReportError = DownloadTestReportErrors[keyof DownloadTestReportErrors];
+
+export type DownloadTestReportResponses = {
+    /**
+     * The report file in the requested format
+     */
+    200: Blob | File;
+};
+
+export type DownloadTestReportResponse = DownloadTestReportResponses[keyof DownloadTestReportResponses];
 
 export type GetTestReportJobData = {
     body?: never;

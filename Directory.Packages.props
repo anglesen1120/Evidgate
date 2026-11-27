@@ -49,6 +49,10 @@
     <PackageVersion Include="OpenTelemetry.Exporter.Prometheus.AspNetCore" Version="1.19.1-beta.1" />
     <PackageVersion Include="OpenTelemetry.Exporter.InMemory" Version="1.20.1" />
     <PackageVersion Include="PdfPig" Version="0.1.16" />
+    <!-- ADR-0002: MIT PDF layout engine for test case report snapshots. -->
+    <PackageVersion Include="PDFsharp-MigraDoc" Version="6.2.4" />
+    <!-- CVE-2026-84008 (GHSA-846f-f764-76mx): PDFsharp-MigraDoc pulls Pkcs 8.0.1; net10.0 needs the 10.0.13 fix. -->
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
   </ItemGroup>
   <!-- RS0030 with a project-scoped BannedSymbols.txt; the evaluator needs it to prove it reads no clock or random. -->
   <ItemGroup>

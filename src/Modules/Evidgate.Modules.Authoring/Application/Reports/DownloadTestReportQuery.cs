@@ -1,0 +1,114 @@
+using System.Text.Json;
+using Evidgate.BuildingBlocks.Observability;
+using Evidgate.BuildingBlocks.Persistence.Tenancy;
+using Evidgate.BuildingBlocks.Pipeline.Authorization;
+using Evidgate.BuildingBlocks.Pipeline.Tenancy;
+using Evidgate.BuildingBlocks.SharedKernel.Api;
+using Evidgate.BuildingBlocks.SharedKernel.Authorization;
+using Evidgate.BuildingBlocks.SharedKernel.Modules;
+using Evidgate.BuildingBlocks.SharedKernel.Results;
+using Evidgate.Modules.Authoring.Application.Queries;
+using Evidgate.Modules.Authoring.Application.Reports.Rendering;
+using Mediator;
+using Microsoft.AspNetCore.Http;
+
+namespace Evidgate.Modules.Authoring.Application.Reports;
+
+/// <summary>
+/// Renders one stored report snapshot as an XLSX, DOCX or PDF file. The renderer reads only the immutable snapshot,
+/// so a download is the same file whenever it is taken. <paramref name="RequestError"/> carries a format the
+/// endpoint refused; it is answered after the refusal gate so an unknown format never reveals whether a report exists.
+/// </summary>
+[Permission(Permissions.Authoring.Read)]
+internal sealed record DownloadTestReportQuery(Guid ProjectId, Guid ReportId, string Format, Error? RequestError = null)
+    : IQuery<Result<IResult>>;
+
+/// <summary>Answers <see cref="DownloadTestReportQuery"/>: the refusal gate, the format error, then one snapshot read.</summary>
+internal sealed class DownloadTestReportQueryHandler(
+    ITenantDb db,
+    ITenantScopeAccessor scopes,
+    IRequestPrincipalAccessor principals,
+    IRequestTenantContextAccessor tenant,
+    TestReportStore store) : IQueryHandler<DownloadTestReportQuery, Result<IResult>>
+{
+    /// <inheritdoc />
+    public async ValueTask<Result<IResult>> Handle(DownloadTestReportQuery query, CancellationToken cancellationToken)
+    {
+        using var activity = EvidgateTelemetry.StartModuleActivity(ModuleName.Authoring, nameof(DownloadTestReportQuery));
+
+        ArgumentNullException.ThrowIfNull(query);
+
+        if (await RequirementGate.RefusalAsync(db, scopes, principals, tenant, query.ProjectId, cancellationToken).ConfigureAwait(false) is { } refusal)
+        {
+            return Result.Failure<IResult>(refusal);
+        }
+
+        if (query.RequestError is { } requestError)
+        {
+            return Result.Failure<IResult>(requestError);
+        }
+
+        var row = await store.GetAsync(scopes.Require().OrgId, query.ProjectId, query.ReportId, cancellationToken).ConfigureAwait(false);
+        if (row is null)
+        {
+            return Result.Failure<IResult>(AuthoringErrors.NotFound("the report does not exist in this project"));
+        }
+
+        return Render(row.Payload, query.ReportId, query.Format, cancellationToken);
+    }
+
+    private static Result<IResult> Render(string payload, Guid reportId, string format, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(payload);
+            var report = ReportDocumentMapper.Map(document.RootElement);
+
+            // The response stream is disposed by the framework once the file is written.
+            var output = new MemoryStream();
+            RenderTo(format, report, output, cancellationToken);
+            output.Position = 0;
+            return Result.Success<IResult>(Results.Stream(
+                output,
+                ReportFormats.ContentType(format),
+                ReportFormats.FileName(format, reportId)));
+        }
+        catch (JsonException)
+        {
+            return Result.Failure<IResult>(Unrenderable());
+        }
+        catch (ReportRenderException error)
+        {
+            return Result.Failure<IResult>(error.Code == "render_too_large" ? TooLarge() : Unrenderable());
+        }
+    }
+
+    private static void RenderTo(string format, ReportDocument report, Stream output, CancellationToken cancellationToken)
+    {
+        switch (format)
+        {
+            case ReportFormats.Xlsx:
+                ReportXlsxRenderer.Render(report, output, cancellationToken);
+                break;
+            case ReportFormats.Docx:
+                ReportDocxRenderer.Render(report, output, cancellationToken);
+                break;
+            case ReportFormats.Pdf:
+                ReportPdfRenderer.Render(report, output, cancellationToken);
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(format), format, "the endpoint validates the format before the query");
+        }
+    }
+
+    // The message is fixed: the stored snapshot never reaches the response body.
+    private static Error Unrenderable() => new(
+        ApiErrorCode.ReportUnrenderable,
+        "the report snapshot cannot be rendered",
+        422);
+
+    private static Error TooLarge() => new(
+        ApiErrorCode.PayloadTooLarge,
+        "the report is too large to render in this format",
+        413);
+}
