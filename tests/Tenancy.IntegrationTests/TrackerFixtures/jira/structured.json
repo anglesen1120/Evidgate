@@ -1,0 +1,29 @@
+{
+  "isLast": false,
+  "nextPageToken": "page-2",
+  "next": "https://foreign.example/steal",
+  "issues": [
+    {
+      "id": "101", "key": "DEMO-1", "self": "https://foreign.example/issue",
+      "fields": {
+        "summary": "A story", "issuetype": { "name": "sToRy", "hierarchyLevel": 0 },
+        "parent": { "id": "102", "key": "DEMO-2" },
+        "description": { "type": "doc", "version": 1, "content": [
+          { "type": "paragraph", "content": [ { "type": "text", "text": "Intro <b>plain</b>" } ] },
+          { "type": "mediaSingle", "content": [ { "type": "media", "attrs": { "url": "https://foreign.example/image" } } ] },
+          { "type": "inlineCard", "attrs": { "url": "https://foreign.example/card" } },
+          { "type": "heading", "attrs": { "level": 2 }, "content": [ { "type": "text", "text": "Acceptance CRITERIA" } ] },
+          { "type": "bulletList", "content": [
+            { "type": "listItem", "content": [ { "type": "paragraph", "content": [ { "type": "text", "text": "First criterion" } ] } ] },
+            { "type": "listItem", "content": [ { "type": "paragraph", "content": [ { "type": "text", "text": "Second criterion", "marks": [ { "type": "link", "attrs": { "href": "https://foreign.example/link" } } ] } ] } ] }
+          ] },
+          { "type": "heading", "content": [ { "type": "text", "text": "Notes" } ] },
+          { "type": "paragraph", "content": [ { "type": "text", "text": "Keep these notes" } ] }
+        ] }
+      }
+    },
+    { "id": "102", "key": "DEMO-2", "fields": { "summary": "An epic", "issuetype": { "name": "Initiative", "hierarchyLevel": 1 }, "description": null } },
+    { "id": "103", "key": "DEMO-3", "fields": { "summary": "A bug", "issuetype": { "name": "BUG" }, "description": "**Acceptance criteria**\n- Not a requirement" } },
+    { "id": "104", "key": "DEMO-4", "fields": { "summary": "A task", "issuetype": { "name": "Task" }, "description": "Task text" } }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "data": {
+    "issues": {
+      "nodes": [
+        {
+          "id": "iss-story",
+          "identifier": "PLAT-1",
+          "title": "Sign in with a work email",
+          "description": "As a tester I sign in.\n\n## Acceptance criteria\n- Login works with a valid email\n- Logout ends the session\n  and clears the cookie\n- [ ] Locked accounts are refused\n\n## Notes\nSee the design.",
+          "url": "https://linear.app/evidgate/issue/PLAT-1/sign-in",
+          "parent": {"id": "iss-epic"},
+          "labels": {"nodes": [{"name": "Story"}, {"name": "web"}]},
+          "children": {"nodes": [{"id": "iss-ac", "title": "Rate limit applies", "description": "After five failed tries."}]}
+        },
+        {
+          "id": "iss-epic",
+          "identifier": "PLAT-2",
+          "title": "Authentication",
+          "description": "Everything about signing in.",
+          "url": "https://linear.app/evidgate/issue/PLAT-2/authentication",
+          "parent": null,
+          "labels": {"nodes": [{"name": "EPIC"}]},
+          "children": {"nodes": []}
+        },
+        {
+          "id": "iss-bug",
+          "identifier": "PLAT-3",
+          "title": "Crash on logout",
+          "description": "Steps to reproduce.",
+          "url": "https://linear.app/evidgate/issue/PLAT-3/crash",
+          "parent": null,
+          "labels": {"nodes": [{"name": "Bug"}]},
+          "children": {"nodes": []}
+        },
+        {
+          "id": "iss-chore",
+          "identifier": "PLAT-4",
+          "title": "Tidy the repo",
+          "description": "<script>alert(1)</script>Cleanup ![diagram](https://evil.test/p.png) done.",
+          "url": "https://evil.test/redirect/PLAT-4",
+          "parent": null,
+          "labels": {"nodes": [{"name": "Chore"}]},
+          "children": {"nodes": []}
+        },
+        {
+          "id": "iss-ac",
+          "identifier": "PLAT-5",
+          "title": "Rate limit applies",
+          "description": "After five failed tries.",
+          "url": "https://linear.app/evidgate/issue/PLAT-5/rate-limit",
+          "parent": {"id": "iss-story"},
+          "labels": {"nodes": [{"name": "Acceptance Criteria"}]},
+          "children": {"nodes": []}
+        }
+      ],
+      "pageInfo": {"hasNextPage": false, "endCursor": "cursor-end"}
+    }
+  }
+}

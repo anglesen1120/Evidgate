@@ -1,0 +1,124 @@
+namespace Evidgate.Modules.Authoring.Trackers.Infrastructure;
+
+/// <summary>
+/// The statements of one import page. Every one names <c>org_id</c> and <c>project_id</c>, so a row of another project
+/// is never matched even before row level security answers. No statement writes to a tracker or reads a credential.
+/// </summary>
+internal static class TrackerImportSql
+{
+    /// <summary>
+    /// Stores or refreshes the cached item of one upstream issue and answers its id and the hash it held before, so
+    /// the caller can tell a changed issue from an unchanged one. A removed mark is cleared because the issue was seen.
+    /// </summary>
+    internal const string UpsertItem = """
+        with prev as (
+            select content_hash
+              from public.tracker_item
+             where org_id = @org_id and project_id = @project_id
+               and connection_id = @connection_id and provider_id = @provider_id),
+        up as (
+            insert into public.tracker_item
+                (id, org_id, project_id, connection_id, provider_id, provider_key, kind, url, content_hash, last_seen_at)
+            values
+                (@id, @org_id, @project_id, @connection_id, @provider_id, @provider_key, @kind, @url, @content_hash, @now)
+            on conflict (org_id, project_id, connection_id, provider_id) do update set
+                provider_key = excluded.provider_key,
+                kind = excluded.kind,
+                url = excluded.url,
+                content_hash = excluded.content_hash,
+                last_seen_at = excluded.last_seen_at,
+                removed_at = null
+            returning id)
+        select up.id as id, (select content_hash from prev) as previous_hash
+          from up
+        """;
+
+    /// <summary>The story or epic requirement imported from one tracker item, with its head hash and body.</summary>
+    internal const string RequirementOfItem = """
+        select r.id, r.kind, r.title, r.external_ref, r.feature_node_id, r.parent_requirement_id,
+               r.version as row_version, r.deleted_at is not null as deleted, h.content_hash, h.body
+          from public.requirement r
+          join public.requirement_version h
+            on h.org_id = r.org_id and h.requirement_id = r.id and h.version_no = r.head_version_no
+         where r.org_id = @org_id and r.project_id = @project_id
+           and r.tracker_item_id = @item_id and r.kind in ('user_story', 'epic')
+         limit 1
+        """;
+
+    /// <summary>The acceptance-criterion requirements imported under one tracker item, hidden ones included.</summary>
+    internal const string AcceptanceOfItem = """
+        select r.id, r.kind, r.title, r.external_ref, r.feature_node_id, r.parent_requirement_id,
+               r.version as row_version, r.deleted_at is not null as deleted, h.content_hash, h.body
+          from public.requirement r
+          join public.requirement_version h
+            on h.org_id = r.org_id and h.requirement_id = r.id and h.version_no = r.head_version_no
+         where r.org_id = @org_id and r.project_id = @project_id
+           and r.tracker_item_id = @item_id and r.kind = 'acceptance_criterion'
+        """;
+
+    /// <summary>The live story or epic requirement of the connection's issue with this provider id, or nothing.</summary>
+    internal const string RequirementOfProviderId = """
+        select r.id
+          from public.requirement r
+          join public.tracker_item t
+            on t.org_id = r.org_id and t.project_id = r.project_id and t.id = r.tracker_item_id
+         where r.org_id = @org_id and r.project_id = @project_id
+           and t.connection_id = @connection_id and t.provider_id = @provider_id
+           and r.kind in ('user_story', 'epic') and r.deleted_at is null
+         limit 1
+        """;
+
+    /// <summary>The tracker item id of the connection's issue with this provider id, or nothing.</summary>
+    internal const string ItemOfProviderId = """
+        select id
+          from public.tracker_item
+         where org_id = @org_id and project_id = @project_id
+           and connection_id = @connection_id and provider_id = @provider_id
+        """;
+
+    /// <summary>True when <c>@child_id</c> is the proposed parent or one of its ancestors, so linking would close a loop.</summary>
+    internal const string WouldCloseLoop = """
+        with recursive up as (
+            select id, parent_requirement_id
+              from public.requirement
+             where org_id = @org_id and project_id = @project_id and id = @proposed_parent
+            union all
+            select r.id, r.parent_requirement_id
+              from public.requirement r
+              join up on r.id = up.parent_requirement_id
+             where r.org_id = @org_id and r.project_id = @project_id)
+        select exists (select 1 from up where id = @child_id)
+        """;
+}
+
+/// <summary>What <see cref="TrackerImportSql.UpsertItem"/> answers.</summary>
+internal sealed class TrackerItemUpsertRow
+{
+    public Guid Id { get; set; }
+
+    public string? PreviousHash { get; set; }
+}
+
+/// <summary>A requirement of an imported item with the head hash and body the dedupe compares against.</summary>
+internal sealed class ImportedRequirementRow
+{
+    public Guid Id { get; set; }
+
+    public string Kind { get; set; } = string.Empty;
+
+    public string Title { get; set; } = string.Empty;
+
+    public string? ExternalRef { get; set; }
+
+    public Guid? FeatureNodeId { get; set; }
+
+    public Guid? ParentRequirementId { get; set; }
+
+    public int RowVersion { get; set; }
+
+    public bool Deleted { get; set; }
+
+    public string ContentHash { get; set; } = string.Empty;
+
+    public string Body { get; set; } = string.Empty;
+}

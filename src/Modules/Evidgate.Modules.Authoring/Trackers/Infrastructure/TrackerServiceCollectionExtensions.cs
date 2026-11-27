@@ -43,6 +43,14 @@ internal static class TrackerServiceCollectionExtensions
 
         services.TryAddScoped<TrackerCallbackService>();
 
+        // The read-side sources share the guarded handler chain (no redirects, fixed hosts) of the connection client.
+        services.AddJiraImportClient();
+        services.AddLinearImportClient();
+        services.AddTransient<ITrackerImportSource>(provider => provider.GetRequiredService<JiraImportSource>());
+        services.AddTransient<ITrackerImportSource>(provider => provider.GetRequiredService<LinearImportSource>());
+        services.TryAddScoped<TrackerImportPageWriter>();
+        services.TryAddScoped<TrackerImportService>();
+
         return services.AddTrackerPersistence();
     }
 }

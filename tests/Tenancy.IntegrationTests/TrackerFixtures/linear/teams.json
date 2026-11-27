@@ -1,0 +1,8 @@
+{
+  "data": {
+    "teams": {
+      "nodes": [{"id": "team-1", "name": "Platform"}],
+      "pageInfo": {"hasNextPage": false, "endCursor": null}
+    }
+  }
+}

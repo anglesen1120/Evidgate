@@ -23,9 +23,9 @@ internal static class RequirementSql
     /// <summary>The identity row; a new one starts at head version 1 and the first version follows in the same transaction.</summary>
     internal const string InsertRequirement = """
         insert into public.requirement
-          (id, org_id, project_id, kind, title, external_ref, feature_node_id, parent_requirement_id, head_version_no)
+          (id, org_id, project_id, kind, title, external_ref, feature_node_id, parent_requirement_id, tracker_item_id, head_version_no)
         values
-          (@id, @org_id, @project_id, @kind, @title, @external_ref, @feature_node_id, @parent_requirement_id, 1)
+          (@id, @org_id, @project_id, @kind, @title, @external_ref, @feature_node_id, @parent_requirement_id, @tracker_item_id, 1)
         returning version
         """;
 

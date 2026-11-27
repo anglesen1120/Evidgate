@@ -107,6 +107,29 @@ internal static class TrackerConnectionSql
            and state <> 'disconnected'
         """;
 
+    /// <summary>One non-disconnected connection of a project by id; no credential column, so the ownership check never touches a token.</summary>
+    internal const string FindById = $"""
+        select {ViewColumns}
+          from public.tracker_connection
+         where org_id = @org_id
+           and project_id = @project_id
+           and id = @id
+           and state <> 'disconnected'
+        """;
+
+    /// <summary>
+    /// The access credential of one live connection, read only after <see cref="FindById"/> proved the connection belongs
+    /// to the caller's project. The one statement that selects the access cipher for a reader of the provider.
+    /// </summary>
+    internal const string ReadAccess = """
+        select provider, state, access_token_cipher, token_expires_at
+          from public.tracker_connection
+         where org_id = @org_id
+           and project_id = @project_id
+           and id = @id
+           and state <> 'disconnected'
+        """;
+
     /// <summary>The provider of a live connection, read unlocked so the consents can be cancelled before the connection row is locked.</summary>
     internal const string LiveProvider = """
         select provider

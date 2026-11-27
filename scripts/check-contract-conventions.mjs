@@ -272,6 +272,11 @@ const EXPECTED = [
   ['/tracker-connections/{provider}/callback', 'get', 'project:write', 'v1'],
   ['/projects/{p}/tracker-connections', 'get', 'project:read', 'v1'],
   ['/projects/{p}/tracker-connections/{c}', 'delete', 'project:write', 'v1'],
+  // The read-only imports: the resource list and the preview read the provider and write nothing, and reading is
+  // `authoring:read`; the import writes requirements, so it is `authoring:write`.
+  ['/projects/{p}/tracker-connections/{c}/resources', 'get', 'authoring:read', 'v1'],
+  ['/projects/{p}/tracker-connections/{c}/import-preview', 'post', 'authoring:read', 'v1'],
+  ['/projects/{p}/tracker-connections/{c}/import', 'post', 'authoring:write', 'v1'],
 ];
 
 const byKey = new Map(ops.map((o) => [`${o.method} ${o.path}`, o]));
@@ -347,13 +352,16 @@ const INLINE_PARAM_ALLOWED = new Set(['traceparent']);
 // same state, and the `If-Match` version makes the retry that re-sends the already-applied version answer 412
 // instead of applying twice; the retention upsert = a PUT that writes the same two windows for the same body,
 // so a replay cannot create a second row or a different answer; tracker consent start creates only a
-// pending consent, nothing connected, so a retry mints a fresh state.
+// pending consent, nothing connected, so a retry mints a fresh state; the tracker import preview writes nothing and
+// the import upserts on the provider id and appends a version only for a changed body hash, so a replay adds nothing.
 const IDEM_EXEMPT = new Set([
   'post /ci/token',
   'post /projects/{p}/ingest-tokens',
   'post /projects/{p}/api-tokens',
   'post /ingest-tokens/{t}/rotate',
   'post /projects/{p}/tracker-connections/{provider}/authorize',
+  'post /projects/{p}/tracker-connections/{c}/import-preview',
+  'post /projects/{p}/tracker-connections/{c}/import',
   'post /runs/{r}/events',
   'post /drafts/{d}/pull-request',
   'post /jobs/{j}/heartbeat',

@@ -27,6 +27,11 @@ internal static class TrackerErrors
 
     /// <summary>404 for a connection that does not exist in this project, whoever owns it.</summary>
     internal static Error ConnectionNotFound => Error.NotFound("no tracker connection with that id is visible in this project");
+
+    /// <summary>409 when the stored credential is expired, revoked or unusable.</summary>
+    internal static Error ReauthRequired => Error.Conflict(
+        ApiErrorCode.TrackerReauthRequired,
+        "the tracker connection needs to be authorised again");
 }
 
 /// <summary>Store views to the wire shape; the only mapping, so no token field can be added to a response by accident.</summary>
