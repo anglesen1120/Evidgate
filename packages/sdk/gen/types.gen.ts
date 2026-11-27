@@ -2704,6 +2704,19 @@ export type CreateRequirementRequest = {
 };
 
 /**
+ * Body of `saveAuthoringIntakeSpecSection`. `start` and `end` are code-point offsets into the intake's extracted text (`start` inclusive, `end` exclusive); an absent member means the start or the end of the text. `external_ref` is a label of the catalog reference alphabet, never a tracker key.
+ */
+export type SaveSpecSectionRequest = {
+    title: string;
+    start?: number;
+    end?: number;
+    reason?: string | null;
+    external_ref?: string | null;
+    feature_node_id?: string | null;
+    parent_requirement_id?: string | null;
+};
+
+/**
  * Body of `updateRequirement`. An absent member is unchanged; an explicit `null` clears `external_ref`, `feature_node_id` or `parent_requirement_id`. At least one editable member is required.
  */
 export type UpdateRequirementRequest = {
@@ -2871,6 +2884,73 @@ export type RequirementCoverageResponse = {
     targets_truncated: boolean;
     cases: Array<RequirementCoverageCaseDto>;
     next_code: string | null;
+};
+
+/**
+ * Body of `createTestReport`. `selected_ids` name feature nodes or requirements of the project according to `scope_kind`; `strategy` and `environment` are free text that is copied into the report. The whole task payload must fit 64 KiB.
+ */
+export type CreateTestReportRequest = {
+    scope_kind: 'feature_nodes' | 'requirements' | 'manual_run' | 'release';
+    selected_ids: Array<string>;
+    sections: Array<'test_plan' | 'test_cases' | 'traceability' | 'execution'>;
+    language: 'vi' | 'en';
+    strategy?: string | null;
+    environment?: string | null;
+};
+
+/**
+ * The 202 body of `createTestReport`.
+ */
+export type TestReportJobAcceptedDto = {
+    job_id: string;
+};
+
+/**
+ * One row of the report list; the payload is only in `TestReportDetailDto`.
+ */
+export type TestReportSummaryDto = {
+    report_id: string;
+    job_id: string;
+    scope_kind: 'feature_nodes' | 'requirements' | 'manual_run' | 'release';
+    language: 'vi' | 'en';
+    content_hash: string;
+    created_at: string;
+};
+
+/**
+ * 00 §9.1 keyset page of `TestReportSummaryDto`, newest first.
+ */
+export type TestReportListResponse = {
+    items: Array<TestReportSummaryDto>;
+    next_cursor: string | null;
+};
+
+/**
+ * The 200 body of `getTestReport`: the summary plus the scope, the schema version of `payload` and the rendered payload itself.
+ */
+export type TestReportDetailDto = {
+    report_id: string;
+    job_id: string;
+    scope_kind: 'feature_nodes' | 'requirements' | 'manual_run' | 'release';
+    language: 'vi' | 'en';
+    content_hash: string;
+    created_at: string;
+    schema_version: number;
+    selected_ids: Array<string>;
+    sections: Array<'test_plan' | 'test_cases' | 'traceability' | 'execution'>;
+    payload: {
+        [key: string]: unknown;
+    };
+};
+
+/**
+ * Outcome of one report job. `report_id` is set only when `state` is `complete`; `failure_reason` only when it is `failed`.
+ */
+export type TestReportJobDto = {
+    job_id: string;
+    state: 'pending' | 'running' | 'retry' | 'failed' | 'complete';
+    report_id: string | null;
+    failure_reason: 'report_too_large' | 'build_failed' | null;
 };
 
 /**
@@ -3386,7 +3466,7 @@ export type ImportCountsDto = {
 export type ImportRowDto = {
     index: number;
     key: string;
-    kind: 'node' | 'item' | 'case';
+    kind: 'node' | 'item' | 'case' | 'requirement';
     outcome: 'create' | 'update' | 'restore' | 'unchanged';
     code: string | null;
 };
@@ -4005,7 +4085,7 @@ export type AuthoringChangeV1 = unknown & {
 /**
  * Feature tree import document v1
  *
- * The import/export table of 13.1.1-T5 (route 25, AC13/AC14/AC15): one flat row set that carries the whole feature tree — nodes, their checklist items and each item's manual test cases — in a single document. The same table is what the CSV and XLSX readers produce and what every exporter writes, so the three formats validate against one contract; the CSV/XLSX column order is the CSV header (kind,key,parent_key,item_key,node_kind,title,description,precondition,steps,priority,state,code,position) and a JSON member of a row is that column name. Rows are ordered parent-first: a node's parent_key names a node row above it, an item's parent_key names its node, a case's item_key names its item. 'steps' is the stored {"steps":[…]} document of contracts/schemas/authoring-steps.v1.json, inlined here as $defs.steps because a row member is not a reference to another contract file: the two shapes must stay identical (1..100 steps, 2000 characters per field, closed members), which ContractSchemaRegistryTests.AuthoringImportSchema_IsDiscovered asserts field by field. Bounds: 1..5000 rows — the same 5000-row cap the route enforces with 413 payload_too_large (plan 13.1.1 §5 route 25, AC16) — a node title of 1..200 and an item/case title of 1..500 code points, a description and a precondition of at most 4000, and the priority/state/node_kind sets of plan 13.1.1 §4. No member is ever evaluated as a formula: the JSON format is never neutralised, because a JSON consumer does not evaluate cell text (AC16 covers CSV and XLSX only).
+ * The import/export table of 13.1.1-T5 (route 25, AC13/AC14/AC15): one flat row set that carries the whole feature tree — nodes, their checklist items and each item's manual test cases — in a single document. The same table is what the CSV and XLSX readers produce and what every exporter writes, so the three formats validate against one contract; the CSV/XLSX column order is the CSV header (kind,key,parent_key,item_key,node_kind,title,description,precondition,steps,priority,state,code,position) and a JSON member of a row is that column name. Rows are ordered parent-first: a node's parent_key names a node row above it, an item's parent_key names its node, a case's item_key names its item. 'steps' is the stored {"steps":[…]} document of contracts/schemas/authoring-steps.v1.json, inlined here as $defs.steps because a row member is not a reference to another contract file: the two shapes must stay identical (1..100 steps, 2000 characters per field, closed members), which ContractSchemaRegistryTests.AuthoringImportSchema_IsDiscovered asserts field by field. Bounds: 1..5000 rows — the same 5000-row cap the route enforces with 413 payload_too_large (plan 13.1.1 §5 route 25, AC16) — a node title of 1..200 and an item/case title of 1..500 code points, a description and a precondition of at most 4000, and the priority/state/node_kind sets of plan 13.1.1 §4. No member is ever evaluated as a formula: the JSON format is never neutralised, because a JSON consumer does not evaluate cell text (AC16 covers CSV and XLSX only). The same table also carries requirement rows (kind=requirement, see $defs.requirement): a file is either tree rows or requirement rows, never mixed, and requirements are imported only; the exporter never writes them.
  */
 export type AuthoringImportV1 = {
     /**
@@ -4023,7 +4103,7 @@ export type AuthoringImportV1 = {
         /**
          * The row's kind, and the member every if/then branch below selects on. A row with any other value is refused here rather than by the branches, so an unknown kind is one refusal at this member.
          */
-        kind: 'node' | 'item' | 'case';
+        kind: 'node' | 'item' | 'case' | 'requirement';
     }>;
 };
 
@@ -4126,6 +4206,38 @@ export type Node = {
  * The sibling position of a NEW row only: absent means append at the group's max + 1, and a position a live sibling already holds is refused with value_invalid at /position. Import never reorders an existing sibling. The upper bound is the sanity ceiling of a hand-written file — a sibling group holds at most 1000 nodes (NodeLimits.MaximumSiblingsPerGroup), so a position above 1e6 names nothing this module could ever store.
  */
 export type Position = number;
+
+/**
+ * One requirement row (13.10.1): the same 13-column table maps kind=requirement, key = the row's file-local key, parent_key = the key of a requirement row ABOVE it (absent for a top-level requirement), node_kind = the requirement kind, title = the requirement title, description = the requirement body, item_key = an optional feature node id (a GUID of a live feature node of the same project) and code = an optional external reference label. precondition, steps, priority, state and position are not members of a requirement row, so a file that fills them is refused at that column. A file holds requirement rows or tree rows (node/item/case), never both.
+ */
+export type Requirement = {
+    kind: 'requirement';
+    key: Key;
+    /**
+     * The key of a requirement row above this one, or absent for a top-level requirement.
+     */
+    parent_key?: Key;
+    /**
+     * Optional feature node id (a GUID, 36 characters) of a live feature node of the same project; the importer refuses any other value or a node of another project.
+     */
+    item_key?: Key;
+    /**
+     * The requirement kind, as stored.
+     */
+    node_kind: 'user_story' | 'acceptance_criterion' | 'epic' | 'spec_section' | 'other';
+    /**
+     * The requirement title, 1..200 code points.
+     */
+    title: string;
+    /**
+     * The requirement body, optional. At most 20000 code points AFTER NFC composition, which the importer enforces (a schema length would count the decomposed form), and at most 64 KiB per CSV/XLSX cell.
+     */
+    description?: string;
+    /**
+     * Optional external reference label (letters, digits and . _ : / # -, 1..128 characters), which is how a re-import finds a requirement it already stored.
+     */
+    code?: string;
+};
 
 /**
  * The manual test case steps document of contracts/schemas/authoring-steps.v1.json, inlined (a cross-file $ref would tie this contract to the steps file's own $id, and the two documents are validated by the same registry anyway). The bounds here are that file's bounds: a change to one must change the other, which ContractSchemaRegistryTests.AuthoringImportSchema_IsDiscovered checks member by member.
@@ -4693,6 +4805,16 @@ export type AuthoringRequirementId = string;
 export type AuthoringRequirementLinkId = string;
 
 /**
+ * Published test report id.
+ */
+export type AuthoringReportId = string;
+
+/**
+ * Test report job id, the `job_id` of `createTestReport`.
+ */
+export type AuthoringReportJobId = string;
+
+/**
  * The `next_code` of the previous coverage page; absent for the first page.
  */
 export type AuthoringAfterCode = string;
@@ -4751,6 +4873,11 @@ export type AuthoringInclude = string;
  * The file format of route 25: `csv`, `json` or `xlsx`. An absent or unknown value is 422 `request_invalid` with `details[].path = /format` and reason `unsupported_format` (13.1.1-T5).
  */
 export type AuthoringFormat = 'csv' | 'json' | 'xlsx';
+
+/**
+ * The file format of the import route: `csv`, `json`, `xlsx` or `markdown` (requirement rows only). An absent or unknown value is 422 `request_invalid` with `details[].path = /format` and reason `unsupported_format`. The export route does not accept `markdown`.
+ */
+export type AuthoringImportFormat = 'csv' | 'json' | 'xlsx' | 'markdown';
 
 /**
  * `true` answers the import report without writing anything — no version row, no code allocation, no audit row (13.1.1 AC13).
@@ -13254,6 +13381,79 @@ export type GetAuthoringIntakeResponses = {
 
 export type GetAuthoringIntakeResponse = GetAuthoringIntakeResponses[keyof GetAuthoringIntakeResponses];
 
+export type SaveAuthoringIntakeSpecSectionData = {
+    body: SaveSpecSectionRequest;
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+        /**
+         * The requirement intake id.
+         */
+        i: string;
+    };
+    query?: never;
+    url: '/projects/{p}/authoring/intakes/{i}/spec-section';
+};
+
+export type SaveAuthoringIntakeSpecSectionErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type SaveAuthoringIntakeSpecSectionError = SaveAuthoringIntakeSpecSectionErrors[keyof SaveAuthoringIntakeSpecSectionErrors];
+
+export type SaveAuthoringIntakeSpecSectionResponses = {
+    /**
+     * The requirement id, its first version and `ETag: "<version>"`
+     */
+    201: RequirementWriteResponse;
+};
+
+export type SaveAuthoringIntakeSpecSectionResponse = SaveAuthoringIntakeSpecSectionResponses[keyof SaveAuthoringIntakeSpecSectionResponses];
+
 export type ListAuthoringTreeData = {
     body?: never;
     path: {
@@ -15804,6 +16004,222 @@ export type UnlinkManualCaseResponses = {
 
 export type UnlinkManualCaseResponse = UnlinkManualCaseResponses[keyof UnlinkManualCaseResponses];
 
+export type ListTestReportsData = {
+    body?: never;
+    path: {
+        p: string;
+    };
+    query?: {
+        /**
+         * Opaque cursor from `next_cursor`; the order is the one the route declares (`(position, id)` for tree and checklist pages, `(code, id)` for manual cases, 00 §9.1).
+         */
+        cursor?: string;
+        limit?: number;
+    };
+    url: '/projects/{p}/authoring/reports';
+};
+
+export type ListTestReportsErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type ListTestReportsError = ListTestReportsErrors[keyof ListTestReportsErrors];
+
+export type ListTestReportsResponses = {
+    /**
+     * Page of reports
+     */
+    200: TestReportListResponse;
+};
+
+export type ListTestReportsResponse = ListTestReportsResponses[keyof ListTestReportsResponses];
+
+export type CreateTestReportData = {
+    body: CreateTestReportRequest;
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+    };
+    query?: never;
+    url: '/projects/{p}/authoring/reports';
+};
+
+export type CreateTestReportErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type CreateTestReportError = CreateTestReportErrors[keyof CreateTestReportErrors];
+
+export type CreateTestReportResponses = {
+    /**
+     * The reserved job; poll `getTestReportJob` for the outcome
+     */
+    202: TestReportJobAcceptedDto;
+};
+
+export type CreateTestReportResponse = CreateTestReportResponses[keyof CreateTestReportResponses];
+
+export type GetTestReportData = {
+    body?: never;
+    path: {
+        p: string;
+        /**
+         * Published test report id.
+         */
+        r: string;
+    };
+    query?: never;
+    url: '/projects/{p}/authoring/reports/{r}';
+};
+
+export type GetTestReportErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type GetTestReportError = GetTestReportErrors[keyof GetTestReportErrors];
+
+export type GetTestReportResponses = {
+    /**
+     * The report
+     */
+    200: TestReportDetailDto;
+};
+
+export type GetTestReportResponse = GetTestReportResponses[keyof GetTestReportResponses];
+
+export type GetTestReportJobData = {
+    body?: never;
+    path: {
+        p: string;
+        /**
+         * Test report job id, the `job_id` of `createTestReport`.
+         */
+        j: string;
+    };
+    query?: never;
+    url: '/projects/{p}/authoring/reports/jobs/{j}';
+};
+
+export type GetTestReportJobErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type GetTestReportJobError = GetTestReportJobErrors[keyof GetTestReportJobErrors];
+
+export type GetTestReportJobResponses = {
+    /**
+     * The job outcome
+     */
+    200: TestReportJobDto;
+};
+
+export type GetTestReportJobResponse = GetTestReportJobResponses[keyof GetTestReportJobResponses];
+
 export type ListAuthoringVersionsData = {
     body?: never;
     path: {
@@ -16014,9 +16430,9 @@ export type ImportAuthoringData = {
     };
     query: {
         /**
-         * The file format of route 25: `csv`, `json` or `xlsx`. An absent or unknown value is 422 `request_invalid` with `details[].path = /format` and reason `unsupported_format` (13.1.1-T5).
+         * The file format of the import route: `csv`, `json`, `xlsx` or `markdown` (requirement rows only). An absent or unknown value is 422 `request_invalid` with `details[].path = /format` and reason `unsupported_format`. The export route does not accept `markdown`.
          */
-        format: 'csv' | 'json' | 'xlsx';
+        format: 'csv' | 'json' | 'xlsx' | 'markdown';
         /**
          * `true` answers the import report without writing anything — no version row, no code allocation, no audit row (13.1.1 AC13).
          */
