@@ -3,13 +3,17 @@
   "isRoot": true,
   "tools": {
     "nuget-license": {
-      "version": "4.0.18",
-      "commands": ["nuget-license"],
+      "version": "4.0.19",
+      "commands": [
+        "nuget-license"
+      ],
       "rollForward": false
     },
     "cyclonedx": {
-      "version": "6.3.1",
-      "commands": ["dotnet-CycloneDX"],
+      "version": "6.3.2",
+      "commands": [
+        "dotnet-CycloneDX"
+      ],
       "rollForward": false
     }
   }
