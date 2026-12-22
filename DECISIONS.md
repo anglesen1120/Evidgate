@@ -229,7 +229,7 @@ The owner delegated the pending decisions to the coordinator in chat on 2026-11-
 
 | # | Decision | Receiver / follow-up |
 |---|---|---|
-| D-MVP-NO-CI | **Decided 2026-12-22.** GitHub Actions is off for the MVP phase: the `ci` and `docker-tests` workflows are disabled in the repository settings and their files are unchanged. A PR opens when the local tests pass, is reviewed and is merged without CI checks; reports say "CI off (MVP, owner 2026-12-22)". Local tests, the reviewers, the secret sweep and the full local gate with smoke on a frozen wave stay; that gate is the only full check. | owner and coordinator at MVP exit, before external pilot traffic; carried row "GitHub Actions disabled for the MVP phase" in `docs/status-carried.md` |
+| D-MVP-NO-CI | **Decided 2026-12-22.** GitHub Actions is off for the MVP phase: the `ci` and `docker-tests` workflows are disabled in the repository settings and no workflow file is changed (`docker-tests.yml` is already gone from the tree; only its registration remains). A PR opens when the local tests pass, is reviewed and is merged without CI checks; reports say "CI off (MVP, owner 2026-12-22)". Local tests, the reviewers, the secret sweep and the full local gate with smoke on a frozen wave stay; that gate is the only full check. | owner and coordinator at MVP exit, before external pilot traffic; carried row "GitHub Actions disabled for the MVP phase" in `docs/status-carried.md` |
 
 ## 9. Delta from the source design (review findings)
 
