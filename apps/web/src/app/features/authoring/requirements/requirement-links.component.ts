@@ -256,6 +256,10 @@ export class RequirementLinksComponent {
     this.reviewing.set(null);
   }
 
+  /** A save in flight keeps its dialog; only the save itself, or leaving the requirement, closes it. */
+  protected readonly allowReviewClose = (): boolean =>
+    this.reviewing() === null || !this.store.linkBusy();
+
   protected onReviewState(state: string): void {
     if (state === 'closed') this.reviewing.set(null);
   }

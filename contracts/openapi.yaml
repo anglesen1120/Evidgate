@@ -9424,7 +9424,8 @@ paths:
       summary: Move a stale link to the current head version of its requirement
       description: >-
         `authoring:write`. One transaction removes the stale link and writes it again at the head,
-        under the same `link_id`, so a replay of the same request answers 412 and not 404. Both
+        under the same `link_id`, so the same call sent again with a new `Idempotency-Key` answers
+        412 and not 404 (the same key replays the 200). Both
         `pinned_version_id` (the version the link pins now) and `expected_version_id` (the head the
         caller read) are required; a closed body, an unknown member is 422. Checks run in this order:
         body fields 422, unknown or deleted requirement 404, `expected_version_id` not the head 412

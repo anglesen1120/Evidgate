@@ -75,31 +75,14 @@ internal sealed partial class RequirementWriter
 
         try
         {
-            await AuthoringLockGuard.SetLockTimeoutAsync(db, cancellationToken).ConfigureAwait(false);
-
-            var head = await LockLiveHeadAsync(orgId, relink.ProjectId, relink.RequirementId, RequirementLinkSql.LockRequirementForReview, cancellationToken).ConfigureAwait(false);
-            if (head is null)
+            var pin = new ReviewedPin(relink.ProjectId, relink.RequirementId, relink.LinkId, relink.PinnedVersionId, relink.ExpectedVersionId);
+            var opened = await OpenReviewAsync(orgId, pin, cancellationToken).ConfigureAwait(false);
+            if (!opened.IsSuccess)
             {
-                return Failure<RequirementLinkRow>(AuthoringErrors.NotFound("no live requirement with that id is visible in this project"));
+                return Failure<RequirementLinkRow>(opened.Error!);
             }
 
-            if (relink.ExpectedVersionId != head.HeadVersionId)
-            {
-                return Failure<RequirementLinkRow>(AuthoringRequestScope.StalePin(head.HeadVersionId));
-            }
-
-            var link = await ReadLinkAsync(orgId, relink.ProjectId, relink.RequirementId, relink.LinkId, cancellationToken).ConfigureAwait(false);
-            if (link is null)
-            {
-                return Failure<RequirementLinkRow>(AuthoringErrors.NotFound("no such link on this requirement in this project"));
-            }
-
-            var refusal = CheckPinned(relink.PinnedVersionId, link, head.HeadVersionId);
-            if (refusal is not null)
-            {
-                return Failure<RequirementLinkRow>(refusal);
-            }
-
+            var (head, link) = opened.Value;
             var create = new RequirementLinkCreate(relink.ProjectId, relink.RequirementId, link.ChecklistItemId, link.ManualTestCaseId, relink.ExpectedVersionId, relink.LinkedByMembershipId);
             if (await TargetRefusalAsync(orgId, create, cancellationToken).ConfigureAwait(false) is { } targetRefusal)
             {
@@ -144,77 +127,106 @@ internal sealed partial class RequirementWriter
 
         try
         {
-            await AuthoringLockGuard.SetLockTimeoutAsync(db, cancellationToken).ConfigureAwait(false);
-
-            var head = await LockLiveHeadAsync(orgId, dismiss.ProjectId, dismiss.RequirementId, RequirementLinkSql.LockRequirementForReview, cancellationToken).ConfigureAwait(false);
-            if (head is null)
+            var pin = new ReviewedPin(dismiss.ProjectId, dismiss.RequirementId, dismiss.LinkId, dismiss.PinnedVersionId, dismiss.ExpectedVersionId);
+            var opened = await OpenReviewAsync(orgId, pin, cancellationToken).ConfigureAwait(false);
+            if (!opened.IsSuccess)
             {
-                return Failure<RequirementLinkReviewRow>(AuthoringErrors.NotFound("no live requirement with that id is visible in this project"));
+                return Failure<RequirementLinkReviewRow>(opened.Error!);
             }
 
-            if (dismiss.ExpectedVersionId != head.HeadVersionId)
-            {
-                return Failure<RequirementLinkReviewRow>(AuthoringRequestScope.StalePin(head.HeadVersionId));
-            }
-
-            var link = await ReadLinkAsync(orgId, dismiss.ProjectId, dismiss.RequirementId, dismiss.LinkId, cancellationToken).ConfigureAwait(false);
-            if (link is null)
-            {
-                return Failure<RequirementLinkReviewRow>(AuthoringErrors.NotFound("no such link on this requirement in this project"));
-            }
-
-            var refusal = CheckPinned(dismiss.PinnedVersionId, link, head.HeadVersionId);
-            if (refusal is not null)
-            {
-                return Failure<RequirementLinkReviewRow>(refusal);
-            }
-
-            var inserted = await db.ScalarAsync<Guid?>(
-                RequirementLinkSql.InsertReview,
-                new
-                {
-                    id = Guid.CreateVersion7(),
-                    org_id = orgId,
-                    project_id = dismiss.ProjectId,
-                    requirement_id = dismiss.RequirementId,
-                    link_id = dismiss.LinkId,
-                    pinned_version_id = link.VersionId,
-                    reviewed_version_id = head.HeadVersionId,
-                    reason = dismiss.Reason,
-                    membership_id = dismiss.ReviewedByMembershipId,
-                },
-                cancellationToken).ConfigureAwait(false);
-
-            if (inserted is not null)
-            {
-                return Result.Success(Row(dismiss, link, head.HeadVersionId, head.HeadVersionNo, changed: true));
-            }
-
-            var existing = await db.ScalarAsync<string?>(
-                RequirementLinkSql.ExistingReview,
-                new
-                {
-                    org_id = orgId,
-                    requirement_id = dismiss.RequirementId,
-                    link_id = dismiss.LinkId,
-                    pinned_version_id = link.VersionId,
-                    reviewed_version_id = head.HeadVersionId,
-                },
-                cancellationToken).ConfigureAwait(false);
-
-            if (existing is null)
-            {
-                return Failure<RequirementLinkReviewRow>(AuthoringErrors.Unavailable());
-            }
-
-            return string.Equals(existing, dismiss.Reason, StringComparison.Ordinal)
-                ? Result.Success(Row(dismiss, link, head.HeadVersionId, head.HeadVersionNo, changed: false))
-                : Failure<RequirementLinkReviewRow>(AuthoringErrors.InvalidTransition("this link was already reviewed for the current version with another reason"));
+            var (head, link) = opened.Value;
+            return await RecordReviewAsync(orgId, dismiss, head, link, cancellationToken).ConfigureAwait(false);
         }
         catch (PostgresException exception) when (AuthoringLockGuard.IsContention(exception))
         {
             return Failure<RequirementLinkReviewRow>(AuthoringErrors.Unavailable());
         }
+    }
+
+    /// <summary>
+    /// What relink and dismiss share, in refusal order: lock the requirement row, require the head the caller read,
+    /// then the link and the pin the caller read.
+    /// </summary>
+    private async Task<Result<(LinkHead Head, ReviewedLink Link)>> OpenReviewAsync(
+        Guid orgId,
+        ReviewedPin pin,
+        CancellationToken cancellationToken)
+    {
+        await AuthoringLockGuard.SetLockTimeoutAsync(db, cancellationToken).ConfigureAwait(false);
+
+        var head = await LockHeadAsync(orgId, pin.ProjectId, pin.RequirementId, RequirementLinkSql.LockRequirementForReview, cancellationToken).ConfigureAwait(false);
+        if (head is null)
+        {
+            return Failure<(LinkHead, ReviewedLink)>(AuthoringErrors.NotFound("no live requirement with that id is visible in this project"));
+        }
+
+        if (pin.ExpectedVersionId != head.HeadVersionId)
+        {
+            return Failure<(LinkHead, ReviewedLink)>(AuthoringRequestScope.StalePin(head.HeadVersionId));
+        }
+
+        var link = await db.QuerySingleOrDefaultAsync<ReviewedLink>(
+            RequirementLinkSql.LinkById,
+            new { org_id = orgId, project_id = pin.ProjectId, requirement_id = pin.RequirementId, id = pin.LinkId },
+            cancellationToken).ConfigureAwait(false);
+        if (link is null)
+        {
+            return Failure<(LinkHead, ReviewedLink)>(AuthoringErrors.NotFound("no such link on this requirement in this project"));
+        }
+
+        return CheckPinned(pin.PinnedVersionId, link, head.HeadVersionId) is { } refusal
+            ? Failure<(LinkHead, ReviewedLink)>(refusal)
+            : Result.Success((head, link));
+    }
+
+    private async Task<Result<RequirementLinkReviewRow>> RecordReviewAsync(
+        Guid orgId,
+        RequirementLinkDismiss dismiss,
+        LinkHead head,
+        ReviewedLink link,
+        CancellationToken cancellationToken)
+    {
+        var inserted = await db.ScalarAsync<Guid?>(
+            RequirementLinkSql.InsertReview,
+            new
+            {
+                id = Guid.CreateVersion7(),
+                org_id = orgId,
+                project_id = dismiss.ProjectId,
+                requirement_id = dismiss.RequirementId,
+                link_id = dismiss.LinkId,
+                pinned_version_id = link.VersionId,
+                reviewed_version_id = head.HeadVersionId,
+                reason = dismiss.Reason,
+                membership_id = dismiss.ReviewedByMembershipId,
+            },
+            cancellationToken).ConfigureAwait(false);
+
+        if (inserted is not null)
+        {
+            return Result.Success(Row(dismiss, link, head.HeadVersionId, head.HeadVersionNo, changed: true));
+        }
+
+        var existing = await db.ScalarAsync<string?>(
+            RequirementLinkSql.ExistingReview,
+            new
+            {
+                org_id = orgId,
+                requirement_id = dismiss.RequirementId,
+                link_id = dismiss.LinkId,
+                pinned_version_id = link.VersionId,
+                reviewed_version_id = head.HeadVersionId,
+            },
+            cancellationToken).ConfigureAwait(false);
+
+        if (existing is null)
+        {
+            return Failure<RequirementLinkReviewRow>(AuthoringErrors.Unavailable());
+        }
+
+        return string.Equals(existing, dismiss.Reason, StringComparison.Ordinal)
+            ? Result.Success(Row(dismiss, link, head.HeadVersionId, head.HeadVersionNo, changed: false))
+            : Failure<RequirementLinkReviewRow>(AuthoringErrors.InvalidTransition("this link was already reviewed for the current version with another reason"));
     }
 
     private static Error? CheckPinned(Guid pinnedVersionId, ReviewedLink link, Guid headVersionId)
@@ -241,38 +253,10 @@ internal sealed partial class RequirementWriter
             new ErrorDetail("/current_version_id", currentVersionId.ToString("D")),
         ]);
 
-    private async Task<ReviewedLink?> ReadLinkAsync(Guid orgId, Guid projectId, Guid requirementId, Guid linkId, CancellationToken cancellationToken) =>
-        await db.QuerySingleOrDefaultAsync<ReviewedLink>(
-            RequirementLinkSql.LinkById,
-            new { org_id = orgId, project_id = projectId, requirement_id = requirementId, id = linkId },
-            cancellationToken).ConfigureAwait(false);
-
-    private async Task<LinkHead?> LockLiveHeadAsync(
-        Guid orgId,
-        Guid projectId,
-        Guid requirementId,
-        string lockSql,
-        CancellationToken cancellationToken)
-    {
-        var head = await db.QuerySingleOrDefaultAsync<LinkHead>(
-            lockSql,
-            new { org_id = orgId, project_id = projectId, requirement_id = requirementId },
-            cancellationToken).ConfigureAwait(false);
-        if (head is null)
-        {
-            return null;
-        }
-
-        head.HeadVersionId = await db.ScalarAsync<Guid>(
-            RequirementLinkSql.HeadVersionId,
-            new { org_id = orgId, requirement_id = requirementId, head_version_no = head.HeadVersionNo },
-            cancellationToken).ConfigureAwait(false);
-
-        return head;
-    }
-
     private static RequirementLinkReviewRow Row(RequirementLinkDismiss dismiss, ReviewedLink link, Guid reviewedVersionId, int reviewedVersionNo, bool changed) =>
         new(dismiss.LinkId, dismiss.RequirementId, link.VersionId, reviewedVersionId, reviewedVersionNo, link.ChecklistItemId, link.ManualTestCaseId, changed);
+
+    private readonly record struct ReviewedPin(Guid ProjectId, Guid RequirementId, Guid LinkId, Guid PinnedVersionId, Guid ExpectedVersionId);
 
     private sealed class ReviewedLink
     {

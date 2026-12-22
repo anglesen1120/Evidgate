@@ -373,7 +373,7 @@
   (stateChanged)="onReviewState($event)"
   (closed)="onReviewClosed()"
 >
-  <hlm-dialog-content *hlmDialogPortal [size]="'lg'">
+  <hlm-dialog-content *hlmDialogPortal [size]="'lg'" [closeGuard]="allowReviewClose">
     @if (reviewing(); as review) {
       <app-requirement-link-review-dialog
         [linkId]="review.linkId"

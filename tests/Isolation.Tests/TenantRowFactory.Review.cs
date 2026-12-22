@@ -8,12 +8,15 @@ namespace Isolation.Tests;
 /// </summary>
 internal sealed partial class TenantRowFactory
 {
+    // The parent version is cached per org, so each sibling of it needs its own number.
+    private int _siblingVersions;
+
     private async Task<object> SiblingVersionAsync(GeneratedRow version)
     {
         var values = new Dictionary<string, object>(version.Values, StringComparer.Ordinal)
         {
             ["id"] = Guid.CreateVersion7(),
-            ["version_no"] = Convert.ToInt32(version.Values["version_no"], CultureInfo.InvariantCulture) + 1,
+            ["version_no"] = Convert.ToInt32(version.Values["version_no"], CultureInfo.InvariantCulture) + ++_siblingVersions,
         };
         var sibling = GeneratedRow.Build(_schema, "public.requirement_version", values);
         await _insert(sibling.InsertSql, sibling.Parameters);

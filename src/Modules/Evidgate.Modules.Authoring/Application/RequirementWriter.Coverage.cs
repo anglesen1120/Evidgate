@@ -211,8 +211,6 @@ internal sealed partial class RequirementWriter
 
         public bool Stale { get; set; }
 
-        public string? State { get; set; }
-
         public ReviewRow? Review { get; set; }
     }
 

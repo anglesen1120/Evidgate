@@ -173,12 +173,13 @@ internal sealed class DismissRequirementCommandHandler(
                 actor),
             cancellationToken).ConfigureAwait(false);
 
-        if (!recorded.IsSuccess)
-        {
-            return Result.Failure<RequirementLinkReviewResponse>(recorded.Error!);
-        }
+        return recorded.IsSuccess
+            ? Answer(command.ProjectId, recorded.Value)
+            : Result.Failure<RequirementLinkReviewResponse>(recorded.Error!);
+    }
 
-        var review = recorded.Value;
+    private Result<RequirementLinkReviewResponse> Answer(Guid projectId, RequirementLinkReviewRow review)
+    {
         var response = new RequirementLinkReviewResponse(
             review.LinkId,
             review.RequirementId,
@@ -194,7 +195,7 @@ internal sealed class DismissRequirementCommandHandler(
             return Result.Success(response);
         }
 
-        audit.Describe(RequirementAudit.Dismissed(command.ProjectId, review));
+        audit.Describe(RequirementAudit.Dismissed(projectId, review));
 
         return Result.Success(response, StatusCodes.Status201Created);
     }

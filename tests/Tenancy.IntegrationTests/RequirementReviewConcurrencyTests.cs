@@ -87,6 +87,77 @@ public sealed class RequirementReviewConcurrencyTests(PostgresTenancyFixture fix
         (await AuditCountAsync(scene)).ShouldBe(auditsBefore + 1);
     }
 
+    [Fact]
+    public async Task RelinkToADeadTarget_Is422_AndARefusalAfterTheDeleteKeepsTheLink()
+    {
+        await using var scene = await SceneAsync(fixture);
+        var world = scene.World;
+        var auditsBefore = await AuditCountAsync(scene);
+
+        // The database is shared, so the failing trigger names this organization only.
+        var trigger = $"test_refuse_link_{world.Org:N}";
+        await fixture.ExecuteAsync(world.Database, $"""
+            create function public.{trigger}() returns trigger language plpgsql as $$
+            begin
+              if new.org_id = '{world.Org:D}' then
+                raise exception 'refused by test' using errcode = '23503';
+              end if;
+              return new;
+            end $$;
+            create trigger {trigger} before insert on public.requirement_link
+              for each row execute function public.{trigger}();
+            """);
+        try
+        {
+            var failed = await world.Client.SendAsync(
+                HttpMethod.Post, LinkPath(scene, scene.ItemLink, "relink"), scene.Caller,
+                RelinkBody(scene, scene.Version1, scene.Version2), NewKey());
+            failed.Status.ShouldBe(HttpStatusCode.UnprocessableEntity, failed.ErrorMessage);
+        }
+        finally
+        {
+            await fixture.ExecuteAsync(
+                world.Database, $"drop trigger {trigger} on public.requirement_link; drop function public.{trigger}();");
+        }
+
+        (await LinkPinAsync(scene, scene.ItemLink)).ShouldBe(scene.Version1);
+
+        await fixture.ExecuteAsync(
+            world.Database, $"update public.checklist_item set deleted_at = now() where id = '{scene.Targets.Item:D}'");
+        var dead = await world.Client.SendAsync(
+            HttpMethod.Post, LinkPath(scene, scene.ItemLink, "relink"), scene.Caller,
+            RelinkBody(scene, scene.Version1, scene.Version2), NewKey());
+        dead.Status.ShouldBe(HttpStatusCode.UnprocessableEntity, dead.ErrorMessage);
+        (await LinkPinAsync(scene, scene.ItemLink)).ShouldBe(scene.Version1);
+        (await LinkCountAsync(scene)).ShouldBe(2);
+        (await AuditCountAsync(scene)).ShouldBe(auditsBefore);
+    }
+
+    [Fact]
+    public async Task SameKeyReplay_AnswersTheSameStatus_WithoutASecondWriteOrAudit()
+    {
+        await using var scene = await SceneAsync(fixture);
+        var world = scene.World;
+        var auditsBefore = await AuditCountAsync(scene);
+        var relinkKey = NewKey();
+        var dismissKey = NewKey();
+
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            var relinked = await world.Client.SendAsync(
+                HttpMethod.Post, LinkPath(scene, scene.ItemLink, "relink"), scene.Caller,
+                RelinkBody(scene, scene.Version1, scene.Version2), relinkKey);
+            relinked.Status.ShouldBe(HttpStatusCode.OK, relinked.ErrorMessage);
+            var dismissed = await world.Client.SendAsync(
+                HttpMethod.Post, LinkPath(scene, scene.CaseLink, "dismiss"), scene.Caller,
+                DismissBody(scene, scene.Version1, scene.Version2, "kept for the current head"), dismissKey);
+            dismissed.Status.ShouldBe(HttpStatusCode.Created, dismissed.ErrorMessage);
+        }
+
+        (await ReviewCountAsync(scene)).ShouldBe(1);
+        (await AuditCountAsync(scene)).ShouldBe(auditsBefore + 2);
+    }
+
     private sealed class TenantBot : IAsyncDisposable
     {
         private readonly PostgresTenancyFixture _fixture;

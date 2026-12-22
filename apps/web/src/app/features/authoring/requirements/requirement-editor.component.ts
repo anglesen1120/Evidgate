@@ -6,6 +6,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   effect,
   type ElementRef,
   inject,
@@ -103,6 +104,7 @@ export class RequirementEditorComponent {
   private readonly announcer = inject(LiveAnnouncer);
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
   /** Null renders the create form; a value renders the saved requirement's editor. */
   readonly requirementId = input<string | null>(null);
 
@@ -228,15 +230,15 @@ export class RequirementEditorComponent {
     this.savedInPlace.set(this.requirementId() !== null);
     const result = await this.editor.save();
     this.unchanged.set(result.kind === 'unchanged');
-    if (result.kind === 'saved') {
+    if (result.kind === 'created' || result.kind === 'saved') {
+      void this.announcer.announce(copy.saved(result.versionNo));
+    }
+    if (result.kind === 'saved' && !this.destroyRef.destroyed) {
       // Enter in a field near the top submits too, with the confirmation still below the fold.
       afterNextRender(
         () => this.savedNotice()?.nativeElement.scrollIntoView?.({ block: 'nearest' }),
         { injector: this.injector },
       );
-    }
-    if (result.kind === 'created' || result.kind === 'saved') {
-      void this.announcer.announce(copy.saved(result.versionNo));
     }
     if (result.kind === 'created') {
       const commands = this.route.commands('requirements', result.requirementId);

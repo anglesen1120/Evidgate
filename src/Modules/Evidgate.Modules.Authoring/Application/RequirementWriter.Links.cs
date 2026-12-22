@@ -83,7 +83,7 @@ internal sealed partial class RequirementWriter
         {
             await AuthoringLockGuard.SetLockTimeoutAsync(db, cancellationToken).ConfigureAwait(false);
 
-            var head = await LockHeadAsync(orgId, create, cancellationToken).ConfigureAwait(false);
+            var head = await LockHeadAsync(orgId, create.ProjectId, create.RequirementId, RequirementLinkSql.LockRequirement, cancellationToken).ConfigureAwait(false);
             if (head is null)
             {
                 return Failure<RequirementLinkRow>(AuthoringErrors.NotFound("no live requirement with that id is visible in this project"));
@@ -156,14 +156,19 @@ internal sealed partial class RequirementWriter
     }
 
     /// <summary>
-    /// Share-locks the requirement row, then reads its head version in a second statement: the lock statement keeps
+    /// Locks the requirement row with <paramref name="lockSql"/>, then reads its head version in a second statement: the lock statement keeps
     /// the snapshot it started with, so a head version inserted by the writer it waited for is only visible to the next one.
     /// </summary>
-    private async Task<LinkHead?> LockHeadAsync(Guid orgId, RequirementLinkCreate create, CancellationToken cancellationToken)
+    private async Task<LinkHead?> LockHeadAsync(
+        Guid orgId,
+        Guid projectId,
+        Guid requirementId,
+        string lockSql,
+        CancellationToken cancellationToken)
     {
         var head = await db.QuerySingleOrDefaultAsync<LinkHead>(
-            RequirementLinkSql.LockRequirement,
-            new { org_id = orgId, project_id = create.ProjectId, requirement_id = create.RequirementId },
+            lockSql,
+            new { org_id = orgId, project_id = projectId, requirement_id = requirementId },
             cancellationToken).ConfigureAwait(false);
         if (head is null)
         {
@@ -172,7 +177,7 @@ internal sealed partial class RequirementWriter
 
         head.HeadVersionId = await db.ScalarAsync<Guid>(
             RequirementLinkSql.HeadVersionId,
-            new { org_id = orgId, requirement_id = create.RequirementId, head_version_no = head.HeadVersionNo },
+            new { org_id = orgId, requirement_id = requirementId, head_version_no = head.HeadVersionNo },
             cancellationToken).ConfigureAwait(false);
 
         return head;

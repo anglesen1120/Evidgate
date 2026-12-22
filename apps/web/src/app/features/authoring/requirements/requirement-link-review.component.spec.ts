@@ -13,6 +13,8 @@ class ReviewDialogHarness extends ComponentHarness {
   static hostSelector = 'app-requirement-link-review-dialog';
   readonly reason = this.locatorForOptional('[data-dismiss-reason]');
   readonly confirm = this.locatorForOptional('[data-review-confirm]');
+  readonly cancel = this.locatorFor('footer button[data-slot="dialog-close"]');
+  readonly older = this.locatorFor('[data-load-older]');
   readonly reviewAgain = this.locatorForOptional('[data-review-again]');
   readonly changed = this.locatorForOptional('[data-review-changed]');
   readonly failure = this.locatorForOptional('[data-review-failure]');
@@ -206,6 +208,40 @@ describe('requirement link review dialog', () => {
     });
     expect(await dialog.alreadyCurrent()).not.toBeNull();
     expect(await dialog.confirm()).toBeNull();
+  });
+
+  it('keeps the dialog open while the save is in flight', async () => {
+    const store = coverageStore(response);
+    // `Promise.withResolvers` is ES2024 and this project compiles against the ES2022 lib.
+    let finish: (saved: boolean) => void = () => undefined;
+    store.relink.mockImplementation(() => {
+      store.linkBusy.set(true);
+      return new Promise<boolean>((resolve) => (finish = resolve));
+    });
+    const { loader, dialog } = await open(store, 'relink');
+    await dialog.submit();
+
+    await (await dialog.cancel()).click();
+    expect(await loader.getAllHarnesses(ReviewDialogHarness)).toHaveLength(1);
+
+    store.linkBusy.set(false);
+    finish(true);
+    await vi.waitFor(async () =>
+      expect(await loader.getAllHarnesses(ReviewDialogHarness)).toHaveLength(0),
+    );
+  });
+
+  it('waits for the pinned text before it can confirm', async () => {
+    data.listRequirementVersions
+      .mockResolvedValueOnce({ items: [versionRow(2)], next_cursor: 'older' })
+      .mockResolvedValue({ items: [versionRow(1, { body: 'Old text' })], next_cursor: null });
+    const { dialog } = await open(coverageStore(response), 'relink');
+
+    expect(await (await dialog.confirm())!.getProperty('disabled')).toBe(true);
+    await (await dialog.older()).click();
+
+    expect(await (await dialog.pinned()).text()).toBe('Old text');
+    expect(await (await dialog.confirm())!.getProperty('disabled')).toBe(false);
   });
 
   it('cannot confirm while the current text cannot be read', async () => {

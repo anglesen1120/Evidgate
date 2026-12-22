@@ -11,6 +11,9 @@ namespace Tenancy.IntegrationTests;
 [Trait("Category", "Docker")]
 public sealed class RequirementReviewReasonTests(PostgresTenancyFixture fixture)
 {
+    // Token-shaped and worthless, assembled so the repository secret scan does not read it as a key.
+    private static readonly string FakeToken = "ghp_" + "0123456789abcdefghijABCDEFGHIJ456789";
+
     [Fact]
     public async Task InvalidReasons_Are422AndStoreNothing_500CodePointsNonBmpAndDecomposedAreAccepted()
     {
@@ -26,6 +29,9 @@ public sealed class RequirementReviewReasonTests(PostgresTenancyFixture fixture)
             ("501 code points", new string('a', 501), "too_long"),
             // Assembled so the repository secret scan does not read the test as a key.
             ("secret-shaped", "-----BEGIN " + "PRIVATE KEY-----", "secret_value_detected"),
+            ("zero width only", "\u200B\u200B", "required"),
+            ("token ending a sentence", $"checked with {FakeToken}.", "secret_value_detected"),
+            ("token in backticks", $"checked with `{FakeToken}`", "secret_value_detected"),
         };
 
         foreach (var (label, reason, expected) in invalid)

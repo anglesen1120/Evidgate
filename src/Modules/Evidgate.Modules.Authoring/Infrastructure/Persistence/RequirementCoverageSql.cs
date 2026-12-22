@@ -71,7 +71,6 @@ internal static class RequirementCoverageSql
                           'link_id', t.id, 'version_id', t.requirement_version_id, 'version_no', t.version_no,
                           'checklist_item_id', t.checklist_item_id, 'manual_test_case_id', t.manual_test_case_id,
                           'stale', t.stale,
-                          'state', case when t.stale then 'requirement_changed' else 'current' end,
                           'review', case when t.review_reason is null then null else jsonb_build_object(
                                       'reason', t.review_reason,
                                       'reviewed_by_membership_id', t.review_member,

@@ -5,7 +5,7 @@
 -- What: public.requirement_link_review, one row per (link, pinned version, reviewed head version). FORCE RLS,
 --   SELECT + INSERT only for the app role, UPDATE/DELETE refused by trigger for every role but the owner erasure
 --   path, composite keys to project, requirement, both versions and membership.
--- Order: after 0144; the migrator refuses a gap, so apply on a tree that holds every number up to 0144.
+-- Order: after 0145; the migrator refuses a gap, so apply on a tree that holds every number up to 0145.
 -- Lock: only a new table is created; the 5 s lock_timeout makes a blocked deploy fail instead of queueing.
 -- Why no foreign key on link_id: a review outlives its link. An unlink removes the requirement_link row and a
 --   relink reuses the same link_id with a new pin, so a key there would cascade the review away or block the
@@ -50,7 +50,7 @@ create table if not exists public.requirement_link_review (
   constraint requirement_link_review_distinct_check check (pinned_version_id <> reviewed_version_id)
 );
 
--- The coverage read looks up reviews by requirement and reviews head version.
+-- The requirement key's lookup when a requirement is purged; the coverage read uses the unique key.
 create index if not exists requirement_link_review_requirement_idx
   on public.requirement_link_review (org_id, project_id, requirement_id, link_id);
 

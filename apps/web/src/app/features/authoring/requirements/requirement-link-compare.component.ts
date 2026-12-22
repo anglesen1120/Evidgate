@@ -81,9 +81,18 @@ export class RequirementLinkCompareComponent {
       this.data.getRequirement(params.projectId, params.requirementId, abortSignal),
   });
 
-  /** The current version on screen, or `null` while its text is not readable. */
+  // Read, or known to be unreadable: a pin older than the oldest page is neither yet.
+  private readonly pinnedSettled = computed(() => {
+    if (!this.pinned.hasValue() || this.pinned.isLoading()) return false;
+    const { version, nextCursor } = this.pinned.value();
+    return version !== null || nextCursor === null;
+  });
+
+  /** The current version on screen beside the pinned text, or `null` while either is not readable. */
   readonly seen = computed(() =>
-    this.current.hasValue() && !this.current.isLoading() ? this.current.value().view : null,
+    this.pinnedSettled() && this.current.hasValue() && !this.current.isLoading()
+      ? this.current.value().view
+      : null,
   );
 
   reload(): void {

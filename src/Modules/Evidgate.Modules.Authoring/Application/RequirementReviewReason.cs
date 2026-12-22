@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
@@ -9,8 +10,8 @@ namespace Evidgate.Modules.Authoring.Application;
 /// <summary>The rule of a link-dismissal reason: NFC, trimmed, 1..500 code points, never secret-shaped.</summary>
 internal static class RequirementReviewReason
 {
-    /// <summary>The longest accepted reason, in code points.</summary>
-    internal const int MaximumCodePoints = 500;
+    // The shared word rules refuse a token only when nothing trails it, and a stored reason can never be deleted.
+    private static readonly char[] WordPunctuation = ['.', ':', '!', '?', '`', '{', '}', '"', '\'', '(', ')', '[', ']', '<', '>', ',', ';'];
 
     /// <summary>Normalises and judges one reason; the refusal never echoes the text.</summary>
     /// <param name="raw">The reason as sent, or null when absent.</param>
@@ -30,7 +31,7 @@ internal static class RequirementReviewReason
         }
 
         var trimmed = (AuthoringText.Normalize(raw) ?? string.Empty).Trim();
-        if (trimmed.Length == 0)
+        if (!HasVisibleText(trimmed))
         {
             return Refuse("required", "the reason is required");
         }
@@ -43,12 +44,12 @@ internal static class RequirementReviewReason
             }
         }
 
-        if (!AuthoringText.Fits(trimmed, MaximumCodePoints))
+        if (!AuthoringText.Fits(trimmed, RequirementRules.MaximumReasonCodePoints))
         {
-            return Refuse("too_long", $"the reason must be at most {MaximumCodePoints} characters");
+            return Refuse("too_long", $"the reason must be at most {RequirementRules.MaximumReasonCodePoints} characters");
         }
 
-        if (IntakeText.LooksSecret(trimmed))
+        if (IntakeText.LooksSecret(trimmed) || IntakeText.LooksSecret(BareWords(trimmed)))
         {
             return Refuse("secret_value_detected", "the reason looks like a credential; remove it and send the dismissal again");
         }
@@ -56,6 +57,14 @@ internal static class RequirementReviewReason
         reason = trimmed;
         return null;
     }
+
+    /// <summary>Whether anything would be seen: white space and invisible format characters alone are a blank reason.</summary>
+    private static bool HasVisibleText(string text) => text.EnumerateRunes().Any(rune =>
+        !Rune.IsWhiteSpace(rune) && Rune.GetUnicodeCategory(rune) is not (UnicodeCategory.Format or UnicodeCategory.Control));
+
+    private static string BareWords(string text) => string.Join(
+        ' ',
+        text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Select(word => word.Trim(WordPunctuation)));
 
     private static Error Refuse(string reason, string message) =>
         Error.Invalid(message, [new ErrorDetail("/reason", reason)]);
