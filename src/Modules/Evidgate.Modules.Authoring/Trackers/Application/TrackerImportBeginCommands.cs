@@ -12,16 +12,16 @@ using Mediator;
 namespace Evidgate.Modules.Authoring.Trackers.Application;
 
 /// <summary>
-/// The connection an import reads through, proved to belong to the caller's project, with its decrypted access token.
-/// The token lives only in this value for the length of one request and is never printed.
+/// The connection an import reads through, proved to belong to the caller's project. It carries no credential: the
+/// access token is resolved later through the token source, outside any transaction.
 /// </summary>
+/// <param name="OrgId">The organization of the open scope.</param>
 /// <param name="ConnectionId">The connection from the route.</param>
 /// <param name="ProjectId">The project from the route.</param>
 /// <param name="Provider">The connection's provider.</param>
-/// <param name="AccessToken">The decrypted access token.</param>
-internal sealed record TrackerImportSession(Guid ConnectionId, Guid ProjectId, TrackerProvider Provider, string AccessToken)
+internal sealed record TrackerImportSession(Guid OrgId, Guid ConnectionId, Guid ProjectId, TrackerProvider Provider)
 {
-    /// <summary>The type name only: the session holds a credential.</summary>
+    /// <summary>The type name only.</summary>
     public override string ToString() => nameof(TrackerImportSession);
 }
 
@@ -47,15 +47,14 @@ internal sealed record BeginTrackerImportCommand(Guid ProjectId, Guid Connection
 internal static class TrackerImportAccess
 {
     /// <summary>
-    /// A foreign, disconnected or other-tenant connection answers 404 before the credential column is read. A connection
-    /// that needs reauthorisation, holds an expired token or an unusable cipher answers 409 without a token.
+    /// A foreign, disconnected or other-tenant connection answers 404 before any credential is touched. A connection
+    /// awaiting reauthorisation answers 409; an expired token is left to the token source, which refreshes it.
     /// </summary>
     /// <param name="projectId">The project from the route.</param>
     /// <param name="connectionId">The connection from the route.</param>
     /// <param name="principals">The caller.</param>
     /// <param name="tenant">The request's tenant context.</param>
     /// <param name="store">The connection store.</param>
-    /// <param name="time">The clock for the expiry check.</param>
     /// <param name="cancellationToken">Cancellation.</param>
     internal static async ValueTask<Result<TrackerImportSession>> OpenAsync(
         Guid projectId,
@@ -63,7 +62,6 @@ internal static class TrackerImportAccess
         IRequestPrincipalAccessor principals,
         IRequestTenantContextAccessor tenant,
         ITrackerConnectionStore store,
-        TimeProvider time,
         CancellationToken cancellationToken)
     {
         if (AuthoringRules.Project(projectId, principals, tenant) is { } scopeError)
@@ -71,24 +69,18 @@ internal static class TrackerImportAccess
             return Result.Failure<TrackerImportSession>(scopeError);
         }
 
-        if (await store.FindAsync(projectId, connectionId, cancellationToken).ConfigureAwait(false) is null)
+        if (await store.FindAsync(projectId, connectionId, cancellationToken).ConfigureAwait(false) is not { } connection)
         {
             return Result.Failure<TrackerImportSession>(TrackerErrors.ConnectionNotFound);
         }
 
-        var grant = await store.ReadAccessAsync(projectId, connectionId, cancellationToken).ConfigureAwait(false);
-        if (grant is null)
-        {
-            return Result.Failure<TrackerImportSession>(TrackerErrors.ConnectionNotFound);
-        }
-
-        var expired = grant.ExpiresAt is { } expiresAt && expiresAt <= time.GetUtcNow();
-        if (grant.State != TrackerConnectionState.Active || grant.AccessToken is null || expired)
+        if (connection.State != TrackerConnectionState.Active)
         {
             return Result.Failure<TrackerImportSession>(TrackerErrors.ReauthRequired);
         }
 
-        return Result.Success(new TrackerImportSession(connectionId, projectId, grant.Provider, grant.AccessToken));
+        var orgId = tenant.Require().OrgId;
+        return Result.Success(new TrackerImportSession(orgId, connectionId, projectId, connection.Provider));
     }
 }
 
@@ -96,13 +88,11 @@ internal static class TrackerImportAccess
 /// <param name="principals">The caller, whose token may be narrowed to one project.</param>
 /// <param name="tenant">The request's tenant context.</param>
 /// <param name="store">The connection store.</param>
-/// <param name="time">The clock.</param>
 [Permission(Permissions.Project.Write)]
 internal sealed class BeginTrackerReadQueryHandler(
     IRequestPrincipalAccessor principals,
     IRequestTenantContextAccessor tenant,
-    ITrackerConnectionStore store,
-    TimeProvider time) : IQueryHandler<BeginTrackerReadQuery, Result<TrackerImportSession>>
+    ITrackerConnectionStore store) : IQueryHandler<BeginTrackerReadQuery, Result<TrackerImportSession>>
 {
     /// <inheritdoc />
     public async ValueTask<Result<TrackerImportSession>> Handle(BeginTrackerReadQuery query, CancellationToken cancellationToken)
@@ -112,7 +102,7 @@ internal sealed class BeginTrackerReadQueryHandler(
         ArgumentNullException.ThrowIfNull(query);
 
         return await TrackerImportAccess
-            .OpenAsync(query.ProjectId, query.ConnectionId, principals, tenant, store, time, cancellationToken)
+            .OpenAsync(query.ProjectId, query.ConnectionId, principals, tenant, store, cancellationToken)
             .ConfigureAwait(false);
     }
 }
@@ -121,7 +111,6 @@ internal sealed class BeginTrackerReadQueryHandler(
 /// <param name="principals">The caller, whose token may be narrowed to one project.</param>
 /// <param name="tenant">The request's tenant context.</param>
 /// <param name="store">The connection store.</param>
-/// <param name="time">The clock.</param>
 /// <param name="audit">The audit trail.</param>
 [AuditedAction("tracker.import.begin")]
 [Permission(Permissions.Project.Write)]
@@ -129,7 +118,6 @@ internal sealed class BeginTrackerImportCommandHandler(
     IRequestPrincipalAccessor principals,
     IRequestTenantContextAccessor tenant,
     ITrackerConnectionStore store,
-    TimeProvider time,
     IAuditTrail audit) : ICommandHandler<BeginTrackerImportCommand, Result<TrackerImportSession>>
 {
     /// <inheritdoc />
@@ -140,7 +128,7 @@ internal sealed class BeginTrackerImportCommandHandler(
         ArgumentNullException.ThrowIfNull(command);
 
         var session = await TrackerImportAccess
-            .OpenAsync(command.ProjectId, command.ConnectionId, principals, tenant, store, time, cancellationToken)
+            .OpenAsync(command.ProjectId, command.ConnectionId, principals, tenant, store, cancellationToken)
             .ConfigureAwait(false);
         if (!session.IsSuccess)
         {

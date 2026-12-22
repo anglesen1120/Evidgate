@@ -44,6 +44,11 @@ internal static class TrackerServiceCollectionExtensions
             .RemoveAllLoggers();
 
         services.TryAddScoped<TrackerCallbackService>();
+        services.TryAddSingleton<ITrackerTokenStore>(provider =>
+            (ITrackerTokenStore)provider.GetRequiredService<ITrackerConnectionStore>());
+        services.TryAddScoped<ITrackerTokenSource, TrackerTokenSource>();
+        services.TryAddScoped<TrackerImportRunner>();
+        services.TryAddScoped<TrackerImportPageUnit>();
 
         // The read-side sources share the guarded handler chain (no redirects, fixed hosts) of the connection client.
         services.AddJiraImportClient();

@@ -277,6 +277,9 @@ public sealed class TrackerConsentHandlerTests
 
         public Task<TrackerToken?> ExchangeAsync(TrackerProvider provider, string code, string? pkceVerifier, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
+
+        public Task<TrackerRefreshResult> RefreshAsync(TrackerProvider provider, string refreshToken, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
     }
 
     private sealed class FakeStore(ConsentLookup lookup) : ITrackerConnectionStore
@@ -318,9 +321,6 @@ public sealed class TrackerConsentHandlerTests
             Task.FromResult(Live);
 
         public Task<TrackerConnectionView?> FindAsync(Guid projectId, Guid connectionId, CancellationToken ct) =>
-            throw new NotSupportedException();
-
-        public Task<TrackerAccessGrant?> ReadAccessAsync(Guid projectId, Guid connectionId, CancellationToken ct) =>
             throw new NotSupportedException();
 
         public Task<IReadOnlyList<TrackerConnectionView>> ListAsync(Guid projectId, CancellationToken ct) =>

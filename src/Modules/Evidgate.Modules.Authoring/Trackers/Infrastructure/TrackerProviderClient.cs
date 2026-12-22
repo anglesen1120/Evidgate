@@ -131,6 +131,101 @@ internal sealed class TrackerProviderClient(
         }
     }
 
+    /// <inheritdoc />
+    public async Task<TrackerRefreshResult> RefreshAsync(
+        TrackerProvider provider,
+        string refreshToken,
+        CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(refreshToken);
+
+        var settings = Settings(provider);
+        if (!settings.IsConfigured)
+        {
+            return new TrackerRefreshResult.Unavailable();
+        }
+
+        using var request = BuildRefresh(provider, settings, refreshToken);
+        using var deadline = new CancellationTokenSource(Deadline, clock);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, deadline.Token);
+        try
+        {
+            using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, linked.Token)
+                .ConfigureAwait(false);
+            var body = await BoundedHttpBody.ReadJsonAsync(response.Content, MaxResponseBytes, requireObject: true, linked.Token)
+                .ConfigureAwait(false);
+            if (body.Status != BoundedBodyStatus.Ok)
+            {
+                return new TrackerRefreshResult.Unavailable();
+            }
+
+            using (body.Document)
+            {
+                var root = body.Document!.RootElement;
+
+                // Only the provider's own invalid_grant answer means the grant is gone; every other refusal keeps
+                // the refresh token, so an outage or a bad response never pushes a connection to reauthorisation.
+                if (!response.IsSuccessStatusCode)
+                {
+                    return ErrorCode(root) == "invalid_grant"
+                        ? new TrackerRefreshResult.Revoked()
+                        : new TrackerRefreshResult.Unavailable();
+                }
+
+                var token = Parse(provider, root);
+                return token is null
+                    ? new TrackerRefreshResult.Unavailable()
+                    : new TrackerRefreshResult.Refreshed(token);
+            }
+        }
+        catch (HttpRequestException)
+        {
+            return new TrackerRefreshResult.Unavailable();
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            // The deadline above, or the client's own timeout: an outage of the provider, not a cancelled request.
+            return new TrackerRefreshResult.Unavailable();
+        }
+    }
+
+    // Linear takes the refresh grant as a URL-encoded form; Atlassian 3LO takes a JSON body (RFC 6749 section 6).
+    private static HttpRequestMessage BuildRefresh(TrackerProvider provider, ITrackerClientSettings settings, string refreshToken)
+    {
+        HttpRequestMessage request;
+        if (provider == TrackerProvider.Linear)
+        {
+            request = new HttpRequestMessage(HttpMethod.Post, TrackerEndpoints.LinearTokenUrl)
+            {
+                Content = new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["grant_type"] = "refresh_token",
+                    ["refresh_token"] = refreshToken,
+                    ["client_id"] = settings.ClientId!,
+                    ["client_secret"] = settings.ClientSecret!,
+                }),
+            };
+        }
+        else
+        {
+            request = new HttpRequestMessage(HttpMethod.Post, TrackerEndpoints.JiraTokenUrl)
+            {
+                Content = JsonContent.Create(new Dictionary<string, string>
+                {
+                    ["grant_type"] = "refresh_token",
+                    ["client_id"] = settings.ClientId!,
+                    ["client_secret"] = settings.ClientSecret!,
+                    ["refresh_token"] = refreshToken,
+                }),
+            };
+        }
+
+        request.Headers.Accept.ParseAdd("application/json");
+        return request;
+    }
+
+    private static string? ErrorCode(JsonElement root) => Text(root, "error");
+
     private static HttpRequestMessage BuildExchange(TrackerProvider provider, ITrackerClientSettings settings, string code, string? verifier)
     {
         HttpRequestMessage request;

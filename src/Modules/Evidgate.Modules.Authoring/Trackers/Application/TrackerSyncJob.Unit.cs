@@ -1,0 +1,273 @@
+using System.Globalization;
+using Evidgate.BuildingBlocks.Persistence.Audit;
+using Evidgate.BuildingBlocks.SharedKernel.Results;
+using Evidgate.Modules.Authoring.Application;
+using Microsoft.Extensions.Logging;
+using Npgsql;
+
+namespace Evidgate.Modules.Authoring.Trackers.Application;
+
+/// <summary>The two tenant units of a sync run: one page write (fenced and checkpointed) and the fenced finish.</summary>
+internal sealed partial class TrackerSyncJob
+{
+    /// <summary>
+    /// Commits one page unit: lock the connection, fence the sync row on this run and its selection, apply the page,
+    /// store the checkpoint and flush the audit row in the same transaction. A refusal rolls the unit back and names
+    /// the stop reason, so the run writes nothing more.
+    /// </summary>
+    private async ValueTask<Result<PageOutcome>> SinkAsync(SyncRun run, TrackerPageWrite write, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var scope = await scopes
+                .BeginAsync(run.Payload.OrgId, run.Payload.ProjectId, readOnlyTransaction: false, cancellationToken)
+                .ConfigureAwait(false);
+            using var unit = audit.BeginUnit();
+            await AuthoringLockGuard.SetLockTimeoutAsync(db, cancellationToken).ConfigureAwait(false);
+
+            var state = await pageUnit
+                .LockConnectionAsync(run.Payload.ProjectId, run.Payload.ConnectionId, cancellationToken)
+                .ConfigureAwait(false);
+            if (state != TrackerConnectionState.Active)
+            {
+                var reauth = state == TrackerConnectionState.NeedsReauth;
+                return Refuse(run, reauth ? "needs_reauth" : "disconnected", reauth ? TrackerErrors.ReauthRequired : TrackerErrors.ConnectionNotFound);
+            }
+
+            if (await FenceAsync(run, cancellationToken).ConfigureAwait(false) is { } refusal)
+            {
+                return Refuse(run, refusal, AuthoringErrors.Unavailable());
+            }
+
+            var target = new TrackerPageTarget(
+                run.Payload.OrgId, run.Payload.ProjectId, run.Payload.ConnectionId,
+                MembershipId: null, run.Provider, run.Selection, SystemActor);
+            var applied = await pageUnit
+                .ApplyAsync(target, write.Issues, write.Pending, bounds.MaxLinksPerUnit, cancellationToken)
+                .ConfigureAwait(false);
+            if (!applied.IsSuccess)
+            {
+                run.SinkStop = SyncRunRules.ApplyReason(applied.Error!);
+                return applied;
+            }
+
+            var outcome = applied.Value;
+            var pendingJson = SyncPendingJson.TryWrite(outcome.Unresolved);
+            if (pendingJson is null)
+            {
+                return Refuse(run, "parent_overflow", AuthoringErrors.Unavailable());
+            }
+
+            var next = run.Counts.After(write, outcome.Tally);
+            var saved = await store
+                .SaveCheckpointAsync(
+                    run.Payload.OrgId, run.Payload.ProjectId, run.Payload.ConnectionId, run.RunId,
+                    write.ResumeCursor, pendingJson, next.ScanJson(), cancellationToken)
+                .ConfigureAwait(false);
+            if (!saved)
+            {
+                return Refuse(run, "superseded", AuthoringErrors.Unavailable());
+            }
+
+            if (write.Read > 0 || write.Issues.Count > 0)
+            {
+                RecordPage(run, write, outcome.Tally);
+            }
+
+            await audit.FlushAsync(run.Payload.OrgId, db, cancellationToken).ConfigureAwait(false);
+            await scope.CommitAsync(cancellationToken).ConfigureAwait(false);
+
+            run.Counts = next;
+            run.Cursor = write.ResumeCursor;
+            run.Pending = [.. outcome.Unresolved];
+            run.CommittedUnits++;
+            return applied;
+        }
+        catch (PostgresException exception) when (AuthoringLockGuard.IsContention(exception))
+        {
+            return Refuse(run, "unavailable", AuthoringErrors.Unavailable());
+        }
+        catch (AuditBusyException)
+        {
+            return Refuse(run, "unavailable", AuthoringErrors.Unavailable());
+        }
+    }
+
+    private static Result<PageOutcome> Refuse(SyncRun run, string reason, Error error)
+    {
+        run.SinkStop = reason;
+        return Result.Failure<PageOutcome>(error);
+    }
+
+    // The sync row is locked for update, so the claim cannot change again before this unit commits.
+    private async Task<string?> FenceAsync(SyncRun run, CancellationToken cancellationToken)
+    {
+        var fence = await store
+            .FenceAsync(run.Payload.OrgId, run.Payload.ProjectId, run.Payload.ConnectionId, cancellationToken)
+            .ConfigureAwait(false);
+        if (fence is null
+            || fence.RunId != run.RunId
+            || !string.Equals(fence.RunState, "running", StringComparison.Ordinal)
+            || !fence.LeaseLive)
+        {
+            return "superseded";
+        }
+
+        return string.Equals(fence.SelectionHash, run.Selection.Hash, StringComparison.Ordinal) ? null : "selection_changed";
+    }
+
+    /// <summary>
+    /// Records the run's result in one short transaction, fenced on the run still holding a live claim. A superseded
+    /// run returns without writing; an unreleased access token moves the connection to needs_reauth and is audited once.
+    /// </summary>
+    private async Task FinishAsync(SyncRun run, string? stop, bool markNeedsReauth, CancellationToken cancellationToken)
+    {
+        var now = time.GetUtcNow();
+        var decision = SyncRunRules.Decide(run, stop, now);
+        var removed = 0;
+        try
+        {
+            await using var scope = await scopes
+                .BeginAsync(run.Payload.OrgId, run.Payload.ProjectId, readOnlyTransaction: false, cancellationToken)
+                .ConfigureAwait(false);
+            using var unit = audit.BeginUnit();
+            await AuthoringLockGuard.SetLockTimeoutAsync(db, cancellationToken).ConfigureAwait(false);
+
+            // Same lock order as a page unit: connection first, then the sync row.
+            await pageUnit
+                .LockConnectionAsync(run.Payload.ProjectId, run.Payload.ConnectionId, cancellationToken)
+                .ConfigureAwait(false);
+            if (!await OwnsClaimAsync(run, cancellationToken).ConfigureAwait(false))
+            {
+                return;
+            }
+
+            if (markNeedsReauth
+                && await tokenStore
+                    .MarkNeedsReauthAsync(run.Payload.ProjectId, run.Payload.ConnectionId, claimId: null, cancellationToken)
+                    .ConfigureAwait(false))
+            {
+                RecordNeedsReauth(run);
+            }
+
+            if (decision.MarkRemoved)
+            {
+                removed = await store
+                    .MarkRemovedAsync(run.Payload.OrgId, run.Payload.ProjectId, run.Payload.ConnectionId, run.RunId, run.Selection.Hash, cancellationToken)
+                    .ConfigureAwait(false);
+                run.Counts = run.Counts.WithRemoved(removed);
+            }
+
+            var finished = await store
+                .FinishAsync(
+                    run.Payload.OrgId, run.Payload.ProjectId, run.Payload.ConnectionId, run.RunId,
+                    now, decision.NextAt, decision.Outcome, decision.Reason, run.Counts.LastJson(),
+                    decision.ClearScan, decision.Completed, cancellationToken)
+                .ConfigureAwait(false);
+            if (!finished)
+            {
+                return;
+            }
+
+            RecordFinish(run, decision, removed);
+            await audit.FlushAsync(run.Payload.OrgId, db, cancellationToken).ConfigureAwait(false);
+            await scope.CommitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (PostgresException exception) when (AuthoringLockGuard.IsContention(exception))
+        {
+            LogFinishContended(run.Payload.ConnectionId);
+            return;
+        }
+        catch (AuditBusyException)
+        {
+            LogFinishContended(run.Payload.ConnectionId);
+            return;
+        }
+
+        LogFinished(run.Payload.ConnectionId, decision.Outcome, decision.Reason, run.Counts.Read, run.Counts.Created, run.Counts.Updated, removed);
+        if (decision.Reason == "needs_reauth")
+        {
+            LogNeedsReauth(run.Payload.ConnectionId);
+        }
+        else if (decision.Reason == "throttled")
+        {
+            LogThrottled(run.Payload.ConnectionId, (decision.NextAt - now).TotalSeconds);
+        }
+    }
+
+    private async Task<bool> OwnsClaimAsync(SyncRun run, CancellationToken cancellationToken)
+    {
+        var fence = await store
+            .FenceAsync(run.Payload.OrgId, run.Payload.ProjectId, run.Payload.ConnectionId, cancellationToken)
+            .ConfigureAwait(false);
+        return fence is not null
+            && fence.RunId == run.RunId
+            && string.Equals(fence.RunState, "running", StringComparison.Ordinal)
+            && fence.LeaseLive;
+    }
+
+    private void RecordPage(SyncRun run, TrackerPageWrite write, ImportTally tally)
+    {
+        audit.Describe(new AuditObject(
+            "tracker_connection",
+            run.Payload.ConnectionId.ToString("D", CultureInfo.InvariantCulture),
+            Metadata: new Dictionary<string, string>
+            {
+                ["provider"] = TrackerProviders.ToWire(run.Provider),
+                ["run_id"] = run.RunId.ToString("D", CultureInfo.InvariantCulture),
+                ["issues"] = write.Read.ToString(CultureInfo.InvariantCulture),
+                ["requirements_created"] = tally.Created.ToString(CultureInfo.InvariantCulture),
+                ["requirements_updated"] = tally.Updated.ToString(CultureInfo.InvariantCulture),
+            },
+            ProjectId: run.Payload.ProjectId));
+        audit.Record("tracker.sync.page", SystemActor);
+    }
+
+    private void RecordNeedsReauth(SyncRun run)
+    {
+        audit.Describe(new AuditObject(
+            "tracker_connection",
+            run.Payload.ConnectionId.ToString("D", CultureInfo.InvariantCulture),
+            Metadata: new Dictionary<string, string>
+            {
+                ["provider"] = TrackerProviders.ToWire(run.Provider),
+                ["outcome"] = "needs_reauth",
+            },
+            ProjectId: run.Payload.ProjectId));
+        audit.Record("tracker.connection.needs_reauth", SystemActor);
+    }
+
+    private void RecordFinish(SyncRun run, SyncRunDecision decision, int removed)
+    {
+        var metadata = new Dictionary<string, string>
+        {
+            ["run_id"] = run.RunId.ToString("D", CultureInfo.InvariantCulture),
+            ["outcome"] = decision.Outcome,
+            ["issues"] = run.Counts.Read.ToString(CultureInfo.InvariantCulture),
+            ["count"] = removed.ToString(CultureInfo.InvariantCulture),
+        };
+        if (decision.Reason is not null)
+        {
+            metadata["reason"] = decision.Reason;
+        }
+
+        audit.Describe(new AuditObject(
+            "tracker_connection",
+            run.Payload.ConnectionId.ToString("D", CultureInfo.InvariantCulture),
+            Metadata: metadata,
+            ProjectId: run.Payload.ProjectId));
+        audit.Record("tracker.sync.finish", SystemActor);
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Tracker sync of connection {ConnectionId} ended {Outcome} ({Reason}): read {Read}, created {Created}, updated {Updated}, removed {Removed}")]
+    private partial void LogFinished(Guid connectionId, string outcome, string? reason, int read, int created, int updated, int removed);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Tracker sync of connection {ConnectionId} needs reauthorization")]
+    private partial void LogNeedsReauth(Guid connectionId);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Tracker sync of connection {ConnectionId} was throttled, next run after {WaitSeconds} seconds")]
+    private partial void LogThrottled(Guid connectionId, double waitSeconds);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Tracker sync of connection {ConnectionId} could not record its finish under contention")]
+    private partial void LogFinishContended(Guid connectionId);
+}

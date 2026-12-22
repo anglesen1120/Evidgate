@@ -28,22 +28,24 @@ internal sealed record TrackerImportLimits
 /// <summary>
 /// Reads a connection's issues through its provider source and writes them page by page. Each Mediator message opens its
 /// own short tenant transaction, so the provider read and any wait sit between units, never inside one. The first unit
-/// proves permission and ownership before the token is decrypted; nothing is ever marked removed here.
+/// proves permission and ownership before the token is read; nothing is ever marked removed here.
 /// </summary>
 /// <param name="mediator">Sends the units.</param>
 /// <param name="sources">The registered provider sources.</param>
+/// <param name="tokens">The token source, called outside any transaction after the Begin command proved ownership.</param>
 /// <param name="time">The clock for waits and the deadline.</param>
 /// <param name="limits">Optional bounds; the defaults apply when none is registered.</param>
 internal sealed class TrackerImportService(
     IMediator mediator,
     IEnumerable<ITrackerImportSource> sources,
+    ITrackerTokenSource tokens,
     TimeProvider time,
     TrackerImportLimits? limits = null)
 {
     private const int ExcerptCodePoints = 300;
-    private static readonly TimeSpan MinWait = TimeSpan.FromSeconds(1);
 
     private readonly TrackerImportLimits bounds = limits ?? new TrackerImportLimits();
+    private readonly TrackerImportRunner runner = new(time);
 
     /// <summary>The resources the connection's token may read.</summary>
     /// <param name="projectId">The project from the route.</param>
@@ -65,11 +67,17 @@ internal sealed class TrackerImportService(
             return Result.Failure<TrackerResourceResponse>(AuthoringErrors.Unavailable());
         }
 
+        var token = await TokenAsync(begun.Value, cancellationToken).ConfigureAwait(false);
+        if (!token.IsSuccess)
+        {
+            return Result.Failure<TrackerResourceResponse>(token.Error!);
+        }
+
         using var deadline = new CancellationTokenSource(bounds.Deadline, time);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token, cancellationToken);
         try
         {
-            var resources = await source.ListResourcesAsync(begun.Value.AccessToken, linked.Token).ConfigureAwait(false);
+            var resources = await source.ListResourcesAsync(token.Value, linked.Token).ConfigureAwait(false);
 
             return resources is null
                 ? Result.Failure<TrackerResourceResponse>(AuthoringErrors.Unavailable())
@@ -107,10 +115,17 @@ internal sealed class TrackerImportService(
             return Result.Failure<TrackerImportPreviewResponse>(CursorInvalid());
         }
 
+        var token = await TokenAsync(begun.Value, cancellationToken).ConfigureAwait(false);
+        if (!token.IsSuccess)
+        {
+            return Result.Failure<TrackerImportPreviewResponse>(token.Error!);
+        }
+
         using var deadline = new CancellationTokenSource(bounds.Deadline, time);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token, cancellationToken);
         var deadlineAt = time.GetUtcNow() + bounds.Deadline;
-        var read = await ReadPageAsync(source, begun.Value, request.Value, resume.ProviderCursor, deadlineAt, linked.Token, cancellationToken).ConfigureAwait(false);
+        var read = await runner.ReadPageAsync(
+            source, token.Value, request.Value.Filter, resume.ProviderCursor, deadlineAt, bounds, linked.Token, cancellationToken).ConfigureAwait(false);
         if (read is not ImportPageResult.Page page)
         {
             return Result.Failure<TrackerImportPreviewResponse>(Refusal(read));
@@ -147,7 +162,13 @@ internal sealed class TrackerImportService(
             return Result.Failure<TrackerImportResponse>(CursorInvalid());
         }
 
-        return await RunAsync(source, begun.Value, request.Value, resume, cancellationToken).ConfigureAwait(false);
+        var token = await TokenAsync(begun.Value, cancellationToken).ConfigureAwait(false);
+        if (!token.IsSuccess)
+        {
+            return Result.Failure<TrackerImportResponse>(token.Error!);
+        }
+
+        return await RunAsync(source, begun.Value, request.Value, resume, token.Value, cancellationToken).ConfigureAwait(false);
     }
 
     private async ValueTask<Result<TrackerImportResponse>> RunAsync(
@@ -155,132 +176,59 @@ internal sealed class TrackerImportService(
         TrackerImportSession session,
         TrackerImportInput request,
         TrackerImportCursor resume,
+        string accessToken,
         CancellationToken cancellationToken)
     {
-        // One deadline for the whole run; it cancels provider reads and waits; flush units stop once the rest fits a cursor.
-        using var deadline = new CancellationTokenSource(bounds.Deadline, time);
-        using var linked = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token, cancellationToken);
-        var deadlineAt = time.GetUtcNow() + bounds.Deadline;
-        var tally = new ImportTally();
-        var pending = resume.Pending.ToList();
-        var cursor = resume.ProviderCursor;
-        var pages = 0;
-        while (true)
-        {
-            var result = await ReadPageAsync(source, session, request, cursor, deadlineAt, linked.Token, cancellationToken).ConfigureAwait(false);
-            if (result is not ImportPageResult.Page page)
-            {
-                // A throttle or deadline keeps what was written; any other refusal is only an error before the first page.
-                var reason = StopReason(result);
-                return pages == 0 && (reason is "unavailable" or "unauthorized")
-                    ? Result.Failure<TrackerImportResponse>(Refusal(result))
-                    : Result.Success(Summarise(tally, pending, cursor, reason));
-            }
-
-            var room = bounds.MaxItems - tally.Read;
-            var truncated = page.Issues.Count > room;
-            var applied = await ApplyPageAsync(tally, session, request, [.. page.Issues.Take(room)], page.Skipped, pending, rest => time.GetUtcNow() >= deadlineAt && TrackerImportCursor.TryWrite(cursor, rest, out _), cancellationToken).ConfigureAwait(false);
-            pages += applied.Units;
-            pending = applied.Pending;
-            if (applied.Error is { } applyError)
-            {
-                return ApplyFailure(tally, pending, cursor, pages, applyError);
-            }
-
-            // Links still held back: the page's own cursor reads it again, which is idempotent.
-            if (applied.OutOfTime)
-            {
-                return Result.Success(Summarise(tally, pending, cursor, "deadline"));
-            }
-            // A page cut by the cap resumes at its own cursor, so the unread rest is read again later and deduped.
-            if (truncated)
-            {
-                return Result.Success(Summarise(tally, pending, cursor, "item_cap"));
-            }
-
-            cursor = page.NextCursor;
-            if (cursor is null)
-            {
-                return Result.Success(Summarise(tally, pending, null, null));
-            }
-
-            if (tally.Read >= bounds.MaxItems)
-            {
-                return Result.Success(Summarise(tally, pending, cursor, "item_cap"));
-            }
-        }
+        var selection = TrackerSelection.Of(request.Filter);
+        var runRequest = new TrackerRunRequest(
+            source, accessToken, request.Filter, resume.ProviderCursor, resume.Pending, ReadBefore: 0, StopFlushingAtDeadline: true);
+        TrackerPageSink sink = (write, token) => SendApplyAsync(session, selection, write, token);
+        var end = await runner.RunAsync(runRequest, sink, bounds, cancellationToken).ConfigureAwait(false);
+        return SummariseRun(end);
     }
 
     // A page already committed keeps its progress and cursor and the caller retries from there; before the first one it is an error.
-    private static Result<TrackerImportResponse> ApplyFailure(
-        ImportTally tally,
-        List<PendingParent> pending,
-        string? cursor,
-        int committed,
-        Error error) =>
-        committed > 0 && error.Retryable
-            ? Result.Success(Summarise(tally, pending, cursor, "unavailable"))
-            : Result.Failure<TrackerImportResponse>(error);
-
-    /// <summary>What the page units of one read committed: the pending children left, how many units committed and the failure, if any.</summary>
-    private sealed record ApplyOutcome(List<PendingParent> Pending, int Units, Error? Error, bool OutOfTime = false);
-
-    // Applies one page; when the link bound held waiting children back, further empty units flush them before this
-    // call returns, so a completed run never leaves a link that a resolved parent could already fill.
-    private async ValueTask<ApplyOutcome> ApplyPageAsync(
-        ImportTally tally,
-        TrackerImportSession session,
-        TrackerImportInput request,
-        IReadOnlyList<ImportedIssue> issues,
-        int dropped,
-        List<PendingParent> pending,
-        Func<List<PendingParent>, bool> stopFlushing,
-        CancellationToken cancellationToken)
+    internal static Result<TrackerImportResponse> SummariseRun(TrackerRunEnd end)
     {
-        var units = 0;
-        var applied = await SendApplyAsync(session, request, issues, pending, cancellationToken).ConfigureAwait(false);
-        while (true)
+        if (end.ApplyError is { } applyError)
         {
-            if (!applied.IsSuccess)
-            {
-                return new ApplyOutcome(pending, units, applied.Error!);
-            }
-
-            Add(tally, applied.Value.Tally);
-            if (units++ == 0)
-            {
-                tally.Read += issues.Count + dropped;
-                tally.Skipped += dropped;
-            }
-
-            pending = [.. applied.Value.Unresolved];
-            if (applied.Value.Deferred <= 0)
-            {
-                return new ApplyOutcome(pending, units, null);
-            }
-
-            // Past the deadline only a backlog a cursor can carry is left for later; a larger one is finished here.
-            if (stopFlushing(pending))
-            {
-                return new ApplyOutcome(pending, units, null, OutOfTime: true);
-            }
-
-            applied = await SendApplyAsync(session, request, [], pending, cancellationToken).ConfigureAwait(false);
+            // A 412 after committed pages is reported as partial progress too: the written pages stay and a re-import is idempotent.
+            return end.CommittedUnits > 0 && (applyError.Retryable || applyError.Status == 412)
+                ? Result.Success(Summarise(end.Tally, end.Pending, end.Cursor, "unavailable"))
+                : Result.Failure<TrackerImportResponse>(applyError);
         }
+
+        if (end.Refusal is { } refusal)
+        {
+            var reason = LegacyStopReason(refusal);
+            return end.CommittedUnits == 0 && (reason is "unavailable" or "unauthorized")
+                ? Result.Failure<TrackerImportResponse>(Refusal(refusal))
+                : Result.Success(Summarise(end.Tally, end.Pending, end.Cursor, reason));
+        }
+
+        return Result.Success(Summarise(end.Tally, end.Pending, end.Cursor, end.StopReason));
     }
+
+    // The manual response keeps its narrow stop vocabulary; the runner reports the source's own category.
+    private static string LegacyStopReason(ImportPageResult result) => result switch
+    {
+        ImportPageResult.Throttled => "throttled",
+        ImportPageResult.Failed { Category: "deadline" } => "deadline",
+        ImportPageResult.Failed { Category: "unauthorized" } => "unauthorized",
+        _ => "unavailable",
+    };
 
     private async ValueTask<Result<PageOutcome>> SendApplyAsync(
         TrackerImportSession session,
-        TrackerImportInput request,
-        IReadOnlyList<ImportedIssue> issues,
-        IReadOnlyList<PendingParent> pending,
+        TrackerSelection selection,
+        TrackerPageWrite write,
         CancellationToken cancellationToken)
     {
         try
         {
             return await mediator.Send(
                 new ApplyTrackerImportPageCommand(
-                    session.ProjectId, session.ConnectionId, session.Provider, request.Filter.ResourceId, issues, pending, bounds.MaxLinksPerUnit),
+                    session.ProjectId, session.ConnectionId, session.Provider, selection, write.Issues, write.Pending, bounds.MaxLinksPerUnit),
                 cancellationToken).ConfigureAwait(false);
         }
         // The audit rows are written after the handler, so their lock conflict surfaces here; earlier pages stay reported.
@@ -290,52 +238,21 @@ internal sealed class TrackerImportService(
         }
     }
 
-    // One page with the throttle waits and the deadline; the deadline token reaches only the source and the waits.
-    private async Task<ImportPageResult> ReadPageAsync(
-        ITrackerImportSource source,
-        TrackerImportSession session,
-        TrackerImportInput request,
-        string? cursor,
-        DateTimeOffset deadlineAt,
-        CancellationToken readToken,
-        CancellationToken cancellationToken)
+    private async ValueTask<Result<string>> TokenAsync(TrackerImportSession session, CancellationToken cancellationToken)
     {
-        try
+        var result = await tokens.GetAsync(session.OrgId, session.ProjectId, session.ConnectionId, rejectedToken: null, cancellationToken)
+            .ConfigureAwait(false);
+        return result switch
         {
-            for (var waits = 0; ; waits++)
-            {
-                var result = await source.FetchPageAsync(session.AccessToken, request.Filter, cursor, readToken).ConfigureAwait(false);
-                if (result is not ImportPageResult.Throttled throttled || waits >= bounds.MaxThrottleWaits)
-                {
-                    return result;
-                }
-
-                // A wait the provider asks for that cannot finish before the deadline would only be an early retry.
-                var wait = throttled.RetryAfter < MinWait ? MinWait : throttled.RetryAfter;
-                if (wait > deadlineAt - time.GetUtcNow())
-                {
-                    return throttled;
-                }
-
-                await Task.Delay(wait, time, readToken).ConfigureAwait(false);
-            }
-        }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
-        {
-            return new ImportPageResult.Failed("deadline");
-        }
+            TrackerTokenResult.Usable usable when usable.Provider == session.Provider => Result.Success(usable.AccessToken),
+            TrackerTokenResult.NeedsReauth => Result.Failure<string>(TrackerErrors.ReauthRequired),
+            TrackerTokenResult.Gone => Result.Failure<string>(TrackerErrors.ConnectionNotFound),
+            _ => Result.Failure<string>(AuthoringErrors.Unavailable()),
+        };
     }
 
     private ITrackerImportSource? SourceFor(TrackerImportSession session) =>
         sources.FirstOrDefault(source => source.Provider == session.Provider);
-
-    private static string StopReason(ImportPageResult result) => result switch
-    {
-        ImportPageResult.Throttled => "throttled",
-        ImportPageResult.Failed { Category: "deadline" } => "deadline",
-        ImportPageResult.Failed { Category: "unauthorized" } => "unauthorized",
-        _ => "unavailable",
-    };
 
     // The category is a fixed vocabulary; neither a body nor a token ever reaches the error.
     private static Error Refusal(ImportPageResult result) => result switch
@@ -355,15 +272,6 @@ internal sealed class TrackerImportService(
         TrackerIssueShape.Excerpt(issue.Body, ExcerptCodePoints),
         issue.AcceptanceCriteria.Count,
         issue.Kind is TrackerItemKind.Story or TrackerItemKind.Epic ? "requirement" : "tracker_item");
-
-    private static void Add(ImportTally total, ImportTally page)
-    {
-        total.Created += page.Created;
-        total.Updated += page.Updated;
-        total.Unchanged += page.Unchanged;
-        total.ItemsOnly += page.ItemsOnly;
-        total.Skipped += page.Skipped;
-    }
 
     // A continuation is written only for a run that stopped early. When the waiting children do not fit one, there is
     // none at all: a partial list would lose parent links without saying so.

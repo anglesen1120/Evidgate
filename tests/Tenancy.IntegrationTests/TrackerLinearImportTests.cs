@@ -111,6 +111,24 @@ public sealed class TrackerLinearImportTests
     }
 
     [Fact]
+    public async Task FetchPage_LaterPages_ReadTheTeamListOnceAndRevalidateANewTokenOrTeam()
+    {
+        var host = Host(Fixture("issues-mixed.json"));
+        var source = Source(host);
+
+        (await source.FetchPageAsync(Token, Filter(), null, TestContext.Current.CancellationToken)).AsPage();
+        (await source.FetchPageAsync(Token, Filter(), "cursor-page-2", TestContext.Current.CancellationToken)).AsPage();
+        host.Requests.Count(request => request.Query == LinearQueries.Teams).ShouldBe(1);
+
+        (await source.FetchPageAsync("another-token-canary", Filter(), null, TestContext.Current.CancellationToken)).AsPage();
+        host.Requests.Count(request => request.Query == LinearQueries.Teams).ShouldBe(2);
+
+        (await source.FetchPageAsync("another-token-canary", Filter(team: "team-other"), null, TestContext.Current.CancellationToken))
+            .ShouldBe(new ImportPageResult.Failed("resource_not_offered"));
+        host.Requests.Count(request => request.Query == LinearQueries.Teams).ShouldBe(3);
+    }
+
+    [Fact]
     public async Task FetchPage_RepeatedCursor_IsRefusedInsteadOfLooping()
     {
         var host = Host(Fixture("issues-page-more.json"));

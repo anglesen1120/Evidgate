@@ -9,9 +9,10 @@ using static Tenancy.IntegrationTests.RegistryApi;
 namespace Tenancy.IntegrationTests;
 
 /// <summary>
-/// The import routes over the real host: the permission and ownership checks run before any provider call or token read,
-/// a connection of another project, tenant or a disconnected one is a bare 404, an expired or reauthorisation-pending
-/// token is a 409 with a safe category, and no token reaches a response, a log line or an audit row.
+/// The import routes over the real host: the permission and ownership checks run before any provider call or token
+/// read, a connection of another project, tenant or a disconnected one is a bare 404, an expired token is refreshed
+/// through the token source and a reauthorisation-pending connection is a 409 with a safe category, and no token
+/// reaches a response, a log line or an audit row.
 /// </summary>
 [Trait("Category", "Docker")]
 public sealed class TrackerImportEndpointTests
@@ -123,23 +124,50 @@ public sealed class TrackerImportEndpointTests
         (await world.ResourcesAsync()).Status.ShouldBe(HttpStatusCode.Conflict);
         (await world.PreviewAsync()).Status.ShouldBe(HttpStatusCode.Conflict);
         world.Source.AllCalls.ShouldBe(0);
+        world.Tokens.Calls.ShouldBeEmpty();
     }
 
     [Fact]
-    public async Task Import_ExpiredAccessToken_Answers409AndLiveOneIsServed()
+    public async Task Import_ExpiredAccessToken_IsRefreshedThroughTheTokenSource()
     {
         await using var expired = await TrackerImportWorld.StartAsync(_fixture, tokenExpiresAt: DateTimeOffset.UtcNow.AddHours(-1));
-        await using var live = await TrackerImportWorld.StartAsync(_fixture, tokenExpiresAt: DateTimeOffset.UtcNow.AddHours(1));
+        const string refreshed = "refreshed-import-access-token-0002";
+        expired.Tokens.Token = refreshed;
         expired.Source.Pages[Start] = PageOf(null, Issue("S1"));
-        live.Source.Pages[Start] = PageOf(null, Issue("S1"));
 
-        var refused = await expired.ImportAsync();
-        var served = await live.ImportAsync();
+        var served = await expired.ImportAsync();
 
-        refused.Status.ShouldBe(HttpStatusCode.Conflict);
-        refused.ErrorCode.ShouldBe("tracker_reauth_required");
-        expired.Source.AllCalls.ShouldBe(0);
         served.Status.ShouldBe(HttpStatusCode.OK);
+        expired.Tokens.Calls.ShouldHaveSingleItem().Rejected.ShouldBeNull();
+        expired.Source.Calls.ShouldHaveSingleItem().Token.ShouldBe(refreshed);
+    }
+
+    [Fact]
+    public async Task Routes_TokenSourceOutcomes_MapToSafeErrorsWithoutAProviderCall()
+    {
+        await using var world = await TrackerImportWorld.StartAsync(_fixture);
+        world.Source.Pages[Start] = PageOf(null, Issue("S1"));
+
+        world.Tokens.Script(new TrackerTokenResult.NeedsReauth());
+        var reauth = await world.ImportAsync();
+        world.Tokens.Script(new TrackerTokenResult.Gone());
+        var gone = await world.ImportAsync();
+        world.Tokens.Script(new TrackerTokenResult.Unavailable());
+        var unavailable = await world.ImportAsync();
+
+        reauth.Status.ShouldBe(HttpStatusCode.Conflict);
+        reauth.ErrorCode.ShouldBe("tracker_reauth_required");
+        gone.Status.ShouldBe(HttpStatusCode.NotFound);
+        unavailable.Status.ShouldBe(HttpStatusCode.ServiceUnavailable);
+        world.Source.AllCalls.ShouldBe(0);
+
+        world.Tokens.Script(new TrackerTokenResult.NeedsReauth());
+        (await world.ResourcesAsync()).Status.ShouldBe(HttpStatusCode.Conflict);
+        world.Tokens.Script(new TrackerTokenResult.Unavailable());
+        (await world.PreviewAsync()).Status.ShouldBe(HttpStatusCode.ServiceUnavailable);
+        world.Source.AllCalls.ShouldBe(0);
+
+        (await world.ImportAsync()).Status.ShouldBe(HttpStatusCode.OK);
     }
 
     [Theory]

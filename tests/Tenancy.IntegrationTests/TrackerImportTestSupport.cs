@@ -83,6 +83,44 @@ internal sealed class FakeImportSource(TrackerProvider provider = TrackerProvide
     internal static ImportPageResult.Page PageOf(string? next, params ImportedIssue[] issues) => new(issues, next);
 }
 
+/// <summary>One request for an access token; the fake source answers without touching a connection row.</summary>
+internal sealed record TokenCall(Guid OrgId, Guid ProjectId, Guid ConnectionId, string? Rejected);
+
+/// <summary>
+/// A token source that answers from a queue and records every request. Tests use it to show the import, preview and
+/// resource routes ask it instead of reading a stored token, and how its refusals map to responses.
+/// </summary>
+internal sealed class FakeTokenSource : ITrackerTokenSource
+{
+    private readonly ConcurrentQueue<TrackerTokenResult> _script = new();
+    private readonly ConcurrentQueue<TokenCall> _calls = new();
+
+    public TrackerProvider Provider { get; init; } = TrackerProvider.Linear;
+
+    public string Token { get; set; } = TrackerImportWorld.AccessCanary;
+
+    public IReadOnlyList<TokenCall> Calls => [.. _calls];
+
+    public void Script(params TrackerTokenResult[] results)
+    {
+        foreach (var result in results)
+        {
+            _script.Enqueue(result);
+        }
+    }
+
+    public Task<TrackerTokenResult> GetAsync(
+        Guid orgId, Guid projectId, Guid connectionId, string? rejectedToken, CancellationToken cancellationToken)
+    {
+        _calls.Enqueue(new TokenCall(orgId, projectId, connectionId, rejectedToken));
+        cancellationToken.ThrowIfCancellationRequested();
+        TrackerTokenResult answer = _script.TryDequeue(out var scripted)
+            ? scripted
+            : new TrackerTokenResult.Usable(Provider, Token);
+        return Task.FromResult(answer);
+    }
+}
+
 /// <summary>
 /// One real host (real tenant resolution and permission evaluation; a header stands in for the session) whose provider
 /// sources are replaced by one <see cref="FakeImportSource"/>, with a live connection of the world's project to import
@@ -96,10 +134,12 @@ internal sealed class TrackerImportWorld : IAsyncDisposable
     private readonly WaitRecordingClock _recorder;
 
     private TrackerImportWorld(
-        RequirementTestWorld world, FakeImportSource source, CapturingLoggerProvider logs, FakeTimeProvider clock, WaitRecordingClock recorder, Guid connection)
+        RequirementTestWorld world, FakeImportSource source, FakeTokenSource tokens, CapturingLoggerProvider logs, FakeTimeProvider clock,
+        WaitRecordingClock recorder, Guid connection)
     {
         World = world;
         Source = source;
+        Tokens = tokens;
         Logs = logs;
         Clock = clock;
         _recorder = recorder;
@@ -109,6 +149,8 @@ internal sealed class TrackerImportWorld : IAsyncDisposable
     public RequirementTestWorld World { get; }
 
     public FakeImportSource Source { get; }
+
+    public FakeTokenSource Tokens { get; }
 
     public CapturingLoggerProvider Logs { get; }
 
@@ -137,6 +179,7 @@ internal sealed class TrackerImportWorld : IAsyncDisposable
     {
         var database = await fixture.SharedDatabaseAsync();
         var source = new FakeImportSource(provider);
+        var tokens = new FakeTokenSource { Provider = provider };
         var logs = new CapturingLoggerProvider();
         var clock = TrackerTestSupport.Clock();
         source.Clock = clock;
@@ -149,6 +192,8 @@ internal sealed class TrackerImportWorld : IAsyncDisposable
             {
                 services.RemoveAll<ITrackerImportSource>();
                 services.AddSingleton<ITrackerImportSource>(source);
+                services.RemoveAll<ITrackerTokenSource>();
+                services.AddSingleton<ITrackerTokenSource>(tokens);
                 services.AddLogging(logging => logging.AddProvider(logs));
                 if (limits is not null)
                 {
@@ -166,7 +211,7 @@ internal sealed class TrackerImportWorld : IAsyncDisposable
             clock,
             NewConnection(world, provider, AccessCanary, "refresh-canary-import-0001") with { ExpiresAt = tokenExpiresAt });
 
-        return new TrackerImportWorld(world, source, logs, clock, recorder, created.Id);
+        return new TrackerImportWorld(world, source, tokens, logs, clock, recorder, created.Id);
     }
 
     public string RoutePrefix(Guid? project = null, Guid? connection = null) =>

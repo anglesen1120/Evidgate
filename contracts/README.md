@@ -233,6 +233,13 @@ artifact kinds also extend the artifact-kind enum (`CaptureOptionsView.kinds` no
   A partial scan's `next_cursor` is opaque; a null cursor with a stop reason restarts from the first page. When too
   many children wait for a parent to fit a cursor, the reason is `parent_overflow`: narrow the filter or import the
   epics first. Either re-read is idempotent.
+- `POST /v1/projects/{p}/tracker-connections/{c}/sync` — claims the connection's one
+  running sync and writes the outbox task in the same transaction, answering 202
+  with the status. A request while a run is queued or running (or its lease has not
+  run out) queues nothing and answers the same status; an expired lease lets the
+  next request claim again, so there is one run at a time per connection and the
+  request repeats to one task. `GET` on the same path (`project:read`) reports the
+  state, times, outcome and counts; no selection text and no token (13.10.4).
 - `POST /v1/auth/invite-token`, `POST /v1/auth/link/{provider}` — no resource
   is created: the first validates the presented token and stages it in the
   short-lived `__Host-evidgate_invite` cookie, the second answers a state cookie

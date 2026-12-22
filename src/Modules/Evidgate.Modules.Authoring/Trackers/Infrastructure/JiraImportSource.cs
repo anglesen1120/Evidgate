@@ -36,6 +36,9 @@ internal sealed class JiraImportSource(HttpClient http, TimeProvider clock) : IT
     private const int MaxSites = 100;
     private const string ReadScope = "read:jira-work";
 
+    // The last (token, resource) pair this instance validated against the site list, so pages of one run read it once.
+    private ValidatedSite? _validated;
+
     /// <inheritdoc />
     public TrackerProvider Provider => TrackerProvider.JiraCloud;
 
@@ -73,16 +76,23 @@ internal sealed class JiraImportSource(HttpClient http, TimeProvider clock) : IT
         try
         {
             // The cloud id reaches a URL only after the provider's fresh answer offered it, and as that answer spelled it.
-            var sites = await ReadSitesAsync(accessToken, cancellationToken).ConfigureAwait(false);
-            if (sites.Sites is null)
-            {
-                return sites.Stop ?? new ImportPageResult.Failed("unavailable");
-            }
-
-            var site = sites.Sites.Find(item => string.Equals(item.Id, filter.ResourceId, StringComparison.OrdinalIgnoreCase));
+            var site = CachedSite(accessToken, filter.ResourceId);
             if (site is null)
             {
-                return new ImportPageResult.Failed("resource_not_offered");
+                _validated = null;
+                var sites = await ReadSitesAsync(accessToken, cancellationToken).ConfigureAwait(false);
+                if (sites.Sites is null)
+                {
+                    return sites.Stop ?? new ImportPageResult.Failed("unavailable");
+                }
+
+                site = sites.Sites.Find(item => string.Equals(item.Id, filter.ResourceId, StringComparison.OrdinalIgnoreCase));
+                if (site is null)
+                {
+                    return new ImportPageResult.Failed("resource_not_offered");
+                }
+
+                _validated = new ValidatedSite(TrackerImportHttp.TokenFingerprint(accessToken), filter.ResourceId, site);
             }
 
             var reply = await GetAsync(SearchUri(site.Id, jql, field, cursor), accessToken, MaxPageBytes, requireObject: true, cancellationToken)
@@ -234,6 +244,16 @@ internal sealed class JiraImportSource(HttpClient http, TimeProvider clock) : IT
         return next.Length > MaxCursorLength || string.Equals(next, cursor, StringComparison.Ordinal)
             ? new ImportPageResult.Failed("invalid_response")
             : new ImportPageResult.Page(issues, next, skipped);
+    }
+
+    private Site? CachedSite(string accessToken, string resourceId)
+    {
+        var validated = _validated;
+        return validated is not null
+            && string.Equals(validated.ResourceId, resourceId, StringComparison.Ordinal)
+            && string.Equals(validated.TokenPrint, TrackerImportHttp.TokenFingerprint(accessToken), StringComparison.Ordinal)
+                ? validated.Site
+                : null;
     }
 
     private async Task<SiteReply> ReadSitesAsync(string accessToken, CancellationToken cancellationToken)
@@ -389,6 +409,8 @@ internal sealed class JiraImportSource(HttpClient http, TimeProvider clock) : IT
         node.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 
     private sealed record Site(string Id, string Name, string? BrowseBase);
+
+    private sealed record ValidatedSite(string TokenPrint, string ResourceId, Site Site);
 
     private sealed record SiteReply(ImportPageResult? Stop, List<Site>? Sites);
 

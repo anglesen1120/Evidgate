@@ -54,6 +54,17 @@ internal static class AuthoringTrackerEndpoints
             .Accepts<TrackerImportRequest>("application/json")
             .Produces<TrackerImportResponse>(StatusCodes.Status200OK)
             .WithSummary("Import issues as requirements and tracker items; never writes to the tracker");
+
+        // The sync routes: one running sync per connection, claimed in the database; the run itself happens in the
+        // Worker, so the request only claims and queues and answers the same status body either way.
+        v1.MapPost("/projects/{p}/tracker-connections/{c}/sync", SyncAsync)
+            .Produces<TrackerSyncStatusDto>(StatusCodes.Status202Accepted)
+            .Produces(StatusCodes.Status200OK)
+            .WithSummary("Queue a sync of the connection's stored selection; coalesces while one is queued or running");
+
+        v1.MapGet("/projects/{p}/tracker-connections/{c}/sync", SyncStatusAsync)
+            .Produces<TrackerSyncStatusDto>(StatusCodes.Status200OK)
+            .WithSummary("The connection's sync state, times, outcome and counts; no selection text and no token");
     }
 
     /// <summary>
@@ -154,6 +165,36 @@ internal static class AuthoringTrackerEndpoints
             ? Result.Failure<TrackerImportPreviewResponse>(error)
             : await context.RequestServices.GetRequiredService<TrackerImportService>()
                 .PreviewAsync(p, c, body, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<Result<TrackerSyncStatusDto>> SyncAsync(
+        Guid p,
+        Guid c,
+        HttpContext context,
+        IMediator mediator,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        RawBodyGuard.RequireAuthenticatedTenant(context.RequestServices);
+        context.Response.Headers.CacheControl = "no-store";
+
+        return await mediator.Send(
+            new RequestTrackerSyncCommand(p, c, AuthoringEndpointSupport.IdempotencyKey(context)),
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<Result<TrackerSyncStatusDto>> SyncStatusAsync(
+        Guid p,
+        Guid c,
+        HttpContext context,
+        IMediator mediator,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        RawBodyGuard.RequireAuthenticatedTenant(context.RequestServices);
+        context.Response.Headers.CacheControl = "no-store";
+
+        return await mediator.Send(new GetTrackerSyncStatusQuery(p, c), cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result<TrackerImportResponse>> ImportAsync(
