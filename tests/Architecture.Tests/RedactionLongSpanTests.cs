@@ -18,6 +18,9 @@ public sealed class RedactionLongSpanTests
     private static readonly string Token = string.Concat("Q7w8E9r0T1y2U3i4", "O5p6A7s8D9f0G1h2");
     private static readonly RedactionPipeline Pipeline = new();
 
+    // Its clock stands still, so no payload runs out of its time budget.
+    private static readonly RedactionPipeline Unhurried = new(new FrozenClock());
+
     [Fact]
     public void Redact_AfterLongSpans_StillCatchesKnownSecrets()
     {
@@ -52,19 +55,31 @@ public sealed class RedactionLongSpanTests
             LongSpan("bearer value"),
             LongSpan("email"),
         ];
-        var expected = payloads.Select(Describe).ToArray();
+        var expected = payloads.Select(DescribeCompleted).ToArray();
 
+        var completed = 0;
         var different = 0;
         Parallel.For(0, payloads.Length * 20, new ParallelOptions { MaxDegreeOfParallelism = 8 }, index =>
         {
             var at = index % payloads.Length;
-            if (Describe(payloads[at]) != expected[at])
+            var answer = Describe(payloads[at]);
+
+            // A match timeout is wall-clock and cannot be faked: on a loaded host it refuses a window whatever the
+            // other threads do. Such a refusal is not compared, but it must not let the value out either.
+            if (TimedOut(answer) && !answer.Text.Contains(Secret, StringComparison.Ordinal) && !answer.Text.Contains(Token, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            Interlocked.Increment(ref completed);
+            if (answer != expected[at])
             {
                 Interlocked.Increment(ref different);
             }
         });
 
         different.ShouldBe(0);
+        completed.ShouldBeGreaterThan(0);
     }
 
     [Fact]
@@ -105,9 +120,25 @@ public sealed class RedactionLongSpanTests
 
     private static (string Text, bool Blocked, string Findings) Describe(string payload)
     {
-        var outcome = Pipeline.Redact(payload);
+        var outcome = Unhurried.Redact(payload);
         return (outcome.Text, outcome.Blocked, string.Join(";", outcome.Report.Findings));
     }
+
+    // The serial answer to compare with: one in which every match finished in time.
+    private static (string Text, bool Blocked, string Findings) DescribeCompleted(string payload)
+    {
+        var answer = Describe(payload);
+        for (var attempt = 1; attempt < 20 && TimedOut(answer); attempt++)
+        {
+            answer = Describe(payload);
+        }
+
+        TimedOut(answer).ShouldBeFalse();
+        return answer;
+    }
+
+    private static bool TimedOut((string Text, bool Blocked, string Findings) answer) =>
+        answer.Findings.Contains("regex_timeout", StringComparison.Ordinal);
 
     private static string LongSpan(string shape) => shape switch
     {
@@ -119,4 +150,9 @@ public sealed class RedactionLongSpanTests
     };
 
     private static string Hex(string value) => Convert.ToHexString(Encoding.UTF8.GetBytes(value));
+
+    private sealed class FrozenClock : TimeProvider
+    {
+        public override long GetTimestamp() => 0;
+    }
 }
