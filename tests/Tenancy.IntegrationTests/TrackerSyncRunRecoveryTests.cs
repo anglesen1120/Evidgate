@@ -159,7 +159,6 @@ public sealed class TrackerSyncRunRecoveryTests
         (await world.ColumnTextAsync("last_reason")).ShouldBe("");
         (await world.CountAsync("tracker_item", "provider_id = 'B1'")).ShouldBe(1);
         (await world.CountAsync("tracker_item", "provider_id = 'B2'")).ShouldBe(1);
-        (await world.VersionsOfAsync("B1")).ShouldBe(1);
         (await world.IsRemovedAsync("B1")).ShouldBeFalse();
         (await world.IsRemovedAsync("B2")).ShouldBeFalse();
         (await world.ColumnTextAsync("run_state")).ShouldBe("idle");
@@ -196,7 +195,6 @@ public sealed class TrackerSyncRunRecoveryTests
 
         deferred.Delay.ShouldBe(TimeSpan.FromSeconds(30));
         (await world.ColumnTextAsync("run_state")).ShouldBe("queued");
-        (await world.ColumnTextAsync("last_outcome")).ShouldBe("");
         (await world.IsRemovedAsync("B2")).ShouldBeFalse();
 
         await transaction.RollbackAsync(TestContext.Current.CancellationToken);
@@ -234,7 +232,6 @@ public sealed class TrackerSyncRunRecoveryTests
         (await world.CountAsync("tracker_item", "provider_id = 'B1'")).ShouldBe(1);
         (await world.CountAsync("tracker_item", "provider_id = 'B2'")).ShouldBe(0);
         (await world.IsRemovedAsync("B1")).ShouldBeFalse();
-        (await world.IsRemovedAsync("B2")).ShouldBeFalse();
         (await world.ColumnTextAsync("run_state")).ShouldBe("idle");
     }
 

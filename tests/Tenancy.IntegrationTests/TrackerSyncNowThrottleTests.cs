@@ -24,8 +24,17 @@ public sealed class TrackerSyncNowThrottleTests
         await using var world = await TrackerImportWorld.StartAsync(_fixture);
         var runId = Guid.CreateVersion7();
         await SeedSyncAsync(world, $"""
-            'queued', '{runId:D}', 'scheduled', now() + interval '15 minutes', now() - interval '1 minute', null, null, null
+            'idle', null, null, null, now() - interval '1 minute', null, null, null
             """);
+        // The row guard allows a queued run only as a claim of an idle row, never as an insert.
+        await world.World.Fixture.ExecuteAsync(
+            world.World.Database,
+            $"""
+             update public.tracker_sync
+                set run_state = 'queued', run_id = '{runId:D}', run_trigger = 'scheduled',
+                    lease_until = now() + interval '15 minutes'
+              where org_id = '{world.World.Org:D}' and connection_id = '{world.Connection:D}'
+             """);
 
         var queued = await SyncNowAsync(world);
 

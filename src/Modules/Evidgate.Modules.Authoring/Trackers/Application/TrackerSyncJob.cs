@@ -27,6 +27,8 @@ internal sealed partial class TrackerSyncJob(
     ILogger<TrackerSyncJob> logger,
     TrackerImportLimits? limits = null)
 {
+    private const int FinishAttempts = 3;
+
     private static readonly TimeSpan FinishRetryDelay = TimeSpan.FromSeconds(30);
 
     private static readonly AuditActor SystemActor = new(AuditActorTypes.System, "system");
@@ -172,15 +174,7 @@ internal sealed partial class TrackerSyncJob(
                 return;
             }
 
-            run.SinkStop = null;
-            var request = new TrackerRunRequest(
-                source, current, run.Selection.Filter, run.Cursor, run.Pending, run.Counts.Read, StopFlushingAtDeadline: false);
-            var end = await runner
-                .RunAsync(request, (write, token) => SinkAsync(run, write, token), bounds with { Deadline = remaining }, cancellationToken)
-                .ConfigureAwait(false);
-            run.ThrottleWait = (end.Refusal as ImportPageResult.Throttled)?.RetryAfter;
-
-            var stop = StopOf(run, end);
+            var stop = await ReadPagesAsync(run, source, current, remaining, cancellationToken).ConfigureAwait(false);
             if (stop != "unauthorized")
             {
                 await FinishAsync(run, stop, cancellationToken).ConfigureAwait(false);
@@ -214,6 +208,20 @@ internal sealed partial class TrackerSyncJob(
                 .ConfigureAwait(false);
             return;
         }
+    }
+
+    // One pass of the runner from the checkpoint; answers why it stopped, null at the end of the selection.
+    private async Task<string?> ReadPagesAsync(
+        SyncRun run, ITrackerImportSource source, string accessToken, TimeSpan remaining, CancellationToken cancellationToken)
+    {
+        run.SinkStop = null;
+        var request = new TrackerRunRequest(
+            source, accessToken, run.Selection.Filter, run.Cursor, run.Pending, run.Counts.Read, StopFlushingAtDeadline: false);
+        var end = await runner
+            .RunAsync(request, (write, token) => SinkAsync(run, write, token), bounds with { Deadline = remaining }, cancellationToken)
+            .ConfigureAwait(false);
+        run.ThrottleWait = (end.Refusal as ImportPageResult.Throttled)?.RetryAfter;
+        return StopOf(run, end);
     }
 
     // A sink refusal names its own stop; a failed page carries the safe category; otherwise the runner's label.

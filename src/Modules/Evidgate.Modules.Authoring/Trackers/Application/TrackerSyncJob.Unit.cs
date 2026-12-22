@@ -21,69 +21,7 @@ internal sealed partial class TrackerSyncJob
     {
         try
         {
-            await using var scope = await scopes
-                .BeginAsync(run.Payload.OrgId, run.Payload.ProjectId, readOnlyTransaction: false, cancellationToken)
-                .ConfigureAwait(false);
-            using var unit = audit.BeginUnit();
-            await AuthoringLockGuard.SetLockTimeoutAsync(db, cancellationToken).ConfigureAwait(false);
-
-            var state = await pageUnit
-                .LockConnectionAsync(run.Payload.ProjectId, run.Payload.ConnectionId, cancellationToken)
-                .ConfigureAwait(false);
-            if (state != TrackerConnectionState.Active)
-            {
-                var reauth = state == TrackerConnectionState.NeedsReauth;
-                return Refuse(run, reauth ? "needs_reauth" : "disconnected", reauth ? TrackerErrors.ReauthRequired : TrackerErrors.ConnectionNotFound);
-            }
-
-            if (await FenceAsync(run, cancellationToken).ConfigureAwait(false) is { } refusal)
-            {
-                return Refuse(run, refusal, AuthoringErrors.Unavailable());
-            }
-
-            var target = new TrackerPageTarget(
-                run.Payload.OrgId, run.Payload.ProjectId, run.Payload.ConnectionId,
-                MembershipId: null, run.Provider, run.Selection, SystemActor);
-            var applied = await pageUnit
-                .ApplyAsync(target, write.Issues, write.Pending, bounds.MaxLinksPerUnit, cancellationToken)
-                .ConfigureAwait(false);
-            if (!applied.IsSuccess)
-            {
-                run.SinkStop = SyncRunRules.ApplyReason(applied.Error!);
-                return applied;
-            }
-
-            var outcome = applied.Value;
-            var pendingJson = SyncPendingJson.TryWrite(outcome.Unresolved);
-            if (pendingJson is null)
-            {
-                return Refuse(run, "parent_overflow", AuthoringErrors.Unavailable());
-            }
-
-            var next = run.Counts.After(write, outcome.Tally);
-            var saved = await store
-                .SaveCheckpointAsync(
-                    run.Payload.OrgId, run.Payload.ProjectId, run.Payload.ConnectionId, run.RunId,
-                    write.ResumeCursor, pendingJson, next.ScanJson(), cancellationToken)
-                .ConfigureAwait(false);
-            if (!saved)
-            {
-                return Refuse(run, "superseded", AuthoringErrors.Unavailable());
-            }
-
-            if (write.Read > 0 || write.Issues.Count > 0)
-            {
-                RecordPage(run, write, outcome.Tally);
-            }
-
-            await audit.FlushAsync(run.Payload.OrgId, db, cancellationToken).ConfigureAwait(false);
-            await scope.CommitAsync(cancellationToken).ConfigureAwait(false);
-
-            run.Counts = next;
-            run.Cursor = write.ResumeCursor;
-            run.Pending = [.. outcome.Unresolved];
-            run.CommittedUnits++;
-            return applied;
+            return await CommitPageAsync(run, write, cancellationToken).ConfigureAwait(false);
         }
         catch (PostgresException exception) when (AuthoringLockGuard.IsContention(exception))
         {
@@ -93,6 +31,84 @@ internal sealed partial class TrackerSyncJob
         {
             return Refuse(run, "unavailable", AuthoringErrors.Unavailable());
         }
+    }
+
+    private async ValueTask<Result<PageOutcome>> CommitPageAsync(SyncRun run, TrackerPageWrite write, CancellationToken cancellationToken)
+    {
+        await using var scope = await scopes
+            .BeginAsync(run.Payload.OrgId, run.Payload.ProjectId, readOnlyTransaction: false, cancellationToken)
+            .ConfigureAwait(false);
+        using var unit = audit.BeginUnit();
+        await AuthoringLockGuard.SetLockTimeoutAsync(db, cancellationToken).ConfigureAwait(false);
+
+        var state = await pageUnit
+            .LockConnectionAsync(run.Payload.ProjectId, run.Payload.ConnectionId, cancellationToken)
+            .ConfigureAwait(false);
+        if (state != TrackerConnectionState.Active)
+        {
+            var reauth = state == TrackerConnectionState.NeedsReauth;
+            return Refuse(run, reauth ? "needs_reauth" : "disconnected", reauth ? TrackerErrors.ReauthRequired : TrackerErrors.ConnectionNotFound);
+        }
+
+        if (await FenceAsync(run, cancellationToken).ConfigureAwait(false) is { } refusal)
+        {
+            return Refuse(run, refusal, AuthoringErrors.Unavailable());
+        }
+
+        var target = new TrackerPageTarget(
+            run.Payload.OrgId, run.Payload.ProjectId, run.Payload.ConnectionId,
+            MembershipId: null, run.Provider, run.Selection, SystemActor);
+        var applied = await pageUnit
+            .ApplyAsync(target, write.Issues, write.Pending, bounds.MaxLinksPerUnit, cancellationToken)
+            .ConfigureAwait(false);
+        if (!applied.IsSuccess)
+        {
+            run.SinkStop = SyncRunRules.ApplyReason(applied.Error!);
+            return applied;
+        }
+
+        var outcome = applied.Value;
+        var next = run.Counts.After(write, outcome.Tally);
+        if (await CheckpointAsync(run, write, outcome, next, cancellationToken).ConfigureAwait(false) is { } stop)
+        {
+            return Refuse(run, stop, AuthoringErrors.Unavailable());
+        }
+
+        await audit.FlushAsync(run.Payload.OrgId, db, cancellationToken).ConfigureAwait(false);
+        await scope.CommitAsync(cancellationToken).ConfigureAwait(false);
+
+        run.Counts = next;
+        run.Cursor = write.ResumeCursor;
+        run.Pending = [.. outcome.Unresolved];
+        run.CommittedUnits++;
+        return applied;
+    }
+
+    private async Task<string?> CheckpointAsync(
+        SyncRun run, TrackerPageWrite write, PageOutcome outcome, SyncRunCounts next, CancellationToken cancellationToken)
+    {
+        var pendingJson = SyncPendingJson.TryWrite(outcome.Unresolved);
+        if (pendingJson is null)
+        {
+            return "parent_overflow";
+        }
+
+        var saved = await store
+            .SaveCheckpointAsync(
+                run.Payload.OrgId, run.Payload.ProjectId, run.Payload.ConnectionId, run.RunId,
+                write.ResumeCursor, pendingJson, next.ScanJson(), cancellationToken)
+            .ConfigureAwait(false);
+        if (!saved)
+        {
+            return "superseded";
+        }
+
+        if (write.Read > 0 || write.Issues.Count > 0)
+        {
+            RecordPage(run, write, outcome.Tally);
+        }
+
+        return null;
     }
 
     private static Result<PageOutcome> Refuse(SyncRun run, string reason, Error error)
@@ -126,82 +142,101 @@ internal sealed partial class TrackerSyncJob
         && fence.LeaseUntil == run.LeaseUntil;
 
     /// <summary>
-    /// Records the run's result in one short transaction, fenced on the run still holding a live claim. A superseded
-    /// run returns without writing. A token the provider refused twice moves the connection to needs_reauth only while
-    /// it is still the stored one. A contended finish defers the delivery, so the result is never dropped.
+    /// Records the run's result, trying a contended transaction again in place: the stop reason and the provider's wait
+    /// exist only in memory. After the last attempt the delivery is deferred and the next one scans again.
     /// </summary>
     private async Task FinishAsync(SyncRun run, string? stop, CancellationToken cancellationToken, string? refusedToken = null)
     {
         var now = time.GetUtcNow();
-        SyncRunDecision decision;
-        var removed = 0;
-        try
+        for (var attempt = 1; ; attempt++)
         {
-            await using var scope = await scopes
-                .BeginAsync(run.Payload.OrgId, run.Payload.ProjectId, readOnlyTransaction: false, cancellationToken)
-                .ConfigureAwait(false);
-            using var unit = audit.BeginUnit();
-            await AuthoringLockGuard.SetLockTimeoutAsync(db, cancellationToken).ConfigureAwait(false);
-
-            // Same lock order as a page unit: connection first, then the sync row.
-            await pageUnit
-                .LockConnectionAsync(run.Payload.ProjectId, run.Payload.ConnectionId, cancellationToken)
-                .ConfigureAwait(false);
-            if (!await OwnsClaimAsync(run, cancellationToken).ConfigureAwait(false))
+            try
             {
+                if (await CommitFinishAsync(run, stop, refusedToken, now, cancellationToken).ConfigureAwait(false) is { } decision)
+                {
+                    LogResult(run, decision, now);
+                }
+
                 return;
             }
-
-            if (refusedToken is not null)
+            catch (Exception exception) when (exception is AuditBusyException
+                || (exception is PostgresException postgres && AuthoringLockGuard.IsContention(postgres)))
             {
-                if (await MarkRefusedAsync(run, refusedToken, cancellationToken).ConfigureAwait(false))
+                LogFinishContended(run.Payload.ConnectionId);
+                if (attempt == FinishAttempts)
                 {
-                    RecordNeedsReauth(run);
-                }
-                else
-                {
-                    // A reconnect or a refresh stored another pair meanwhile: the next run uses it.
-                    stop = "unavailable";
+                    throw new TaskDeferredException(FinishRetryDelay);
                 }
             }
-
-            decision = SyncRunRules.Decide(run, stop, now);
-
-            if (decision.MarkRemoved)
-            {
-                removed = await store
-                    .MarkRemovedAsync(run.Payload.OrgId, run.Payload.ProjectId, run.Payload.ConnectionId, run.RunId, run.Selection.Hash, cancellationToken)
-                    .ConfigureAwait(false);
-                run.Counts = run.Counts.WithRemoved(removed);
-            }
-
-            var finished = await store
-                .FinishAsync(
-                    run.Payload.OrgId, run.Payload.ProjectId, run.Payload.ConnectionId, run.RunId,
-                    now, decision.NextAt, decision.Outcome, decision.Reason, run.Counts.LastJson(),
-                    decision.ClearScan, decision.Completed, cancellationToken)
-                .ConfigureAwait(false);
-            if (!finished)
-            {
-                return;
-            }
-
-            RecordFinish(run, decision, removed);
-            await audit.FlushAsync(run.Payload.OrgId, db, cancellationToken).ConfigureAwait(false);
-            await scope.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
-        catch (PostgresException exception) when (AuthoringLockGuard.IsContention(exception))
+    }
+
+    /// <summary>
+    /// One short transaction, fenced on the run still holding a live claim; a superseded run writes nothing and answers
+    /// null. A token the provider refused twice moves the connection to needs_reauth only while it is still the stored one.
+    /// </summary>
+    private async Task<SyncRunDecision?> CommitFinishAsync(
+        SyncRun run, string? stop, string? refusedToken, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        await using var scope = await scopes
+            .BeginAsync(run.Payload.OrgId, run.Payload.ProjectId, readOnlyTransaction: false, cancellationToken)
+            .ConfigureAwait(false);
+        using var unit = audit.BeginUnit();
+        await AuthoringLockGuard.SetLockTimeoutAsync(db, cancellationToken).ConfigureAwait(false);
+
+        // Same lock order as a page unit: connection first, then the sync row.
+        await pageUnit
+            .LockConnectionAsync(run.Payload.ProjectId, run.Payload.ConnectionId, cancellationToken)
+            .ConfigureAwait(false);
+        if (!await OwnsClaimAsync(run, cancellationToken).ConfigureAwait(false))
         {
-            LogFinishContended(run.Payload.ConnectionId);
-            throw new TaskDeferredException(FinishRetryDelay);
-        }
-        catch (AuditBusyException)
-        {
-            LogFinishContended(run.Payload.ConnectionId);
-            throw new TaskDeferredException(FinishRetryDelay);
+            return null;
         }
 
-        LogFinished(run.Payload.ConnectionId, decision.Outcome, decision.Reason, run.Counts.Read, run.Counts.Created, run.Counts.Updated, removed);
+        if (refusedToken is not null)
+        {
+            if (await MarkRefusedAsync(run, refusedToken, cancellationToken).ConfigureAwait(false))
+            {
+                RecordNeedsReauth(run);
+            }
+            else
+            {
+                // A reconnect or a refresh stored another pair meanwhile: the next run uses it.
+                stop = "unavailable";
+            }
+        }
+
+        var decision = SyncRunRules.Decide(run, stop, now);
+        var removed = decision.MarkRemoved
+            ? await store
+                .MarkRemovedAsync(run.Payload.OrgId, run.Payload.ProjectId, run.Payload.ConnectionId, run.RunId, run.Selection.Hash, cancellationToken)
+                .ConfigureAwait(false)
+            : 0;
+        var counts = decision.MarkRemoved ? run.Counts.WithRemoved(removed) : run.Counts;
+
+        var finished = await store
+            .FinishAsync(
+                run.Payload.OrgId, run.Payload.ProjectId, run.Payload.ConnectionId, run.RunId,
+                now, decision.NextAt, decision.Outcome, decision.Reason, counts.LastJson(),
+                decision.ClearScan, decision.Completed, cancellationToken)
+            .ConfigureAwait(false);
+        if (!finished)
+        {
+            return null;
+        }
+
+        RecordFinish(run, decision, removed);
+        await audit.FlushAsync(run.Payload.OrgId, db, cancellationToken).ConfigureAwait(false);
+        await scope.CommitAsync(cancellationToken).ConfigureAwait(false);
+        run.Counts = counts;
+        return decision;
+    }
+
+    private void LogResult(SyncRun run, SyncRunDecision decision, DateTimeOffset now)
+    {
+        LogFinished(
+            run.Payload.ConnectionId, decision.Outcome, decision.Reason, run.Counts.Read, run.Counts.Created, run.Counts.Updated,
+            run.Counts.Removed);
         if (decision.Reason == "needs_reauth")
         {
             LogNeedsReauth(run.Payload.ConnectionId);

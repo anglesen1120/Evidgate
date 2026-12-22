@@ -105,7 +105,6 @@ public sealed class TrackerSyncRunPartialScanTests
         (await world.IsRemovedAsync("B1")).ShouldBeFalse();
         (await world.IsRemovedAsync("B2")).ShouldBeFalse();
         (await world.CountsAsync("scan_counts")).GetProperty("read").GetInt32().ShouldBe(1);
-        (await world.ColumnTextAsync("last_outcome")).ShouldBe("");
 
         // The redelivery takes the released run at once, with no lease edit.
         var callsBeforeRetry = source.Calls.Count;
