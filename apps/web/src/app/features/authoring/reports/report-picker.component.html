@@ -1,0 +1,104 @@
+<div
+  [id]="ids.selected_ids"
+  tabindex="-1"
+  role="group"
+  [attr.aria-label]="label()"
+  [attr.aria-describedby]="error() ? ids.selected_ids + '-error' : null"
+  class="grid min-w-0 gap-(--eg-space-3)"
+>
+  @if (scope() === 'requirements') {
+    <p class="m-0 text-sm text-muted-foreground" data-children-note>{{ copy.childrenNote }}</p>
+  }
+  <div class="flex min-w-0 flex-wrap items-center justify-between gap-(--eg-space-3)">
+    <p class="m-0 text-sm font-medium" data-selected-count>{{ count() }}</p>
+    <button
+      hlmBtn
+      type="button"
+      data-clear
+      [variant]="'ghost'"
+      [size]="'sm'"
+      [attr.aria-disabled]="selected().length === 0"
+      (click)="clear()"
+    >
+      {{ copy.clear }}
+    </button>
+  </div>
+  @if (error(); as message) {
+    <p class="m-0 text-sm text-destructive wrap-anywhere" [id]="ids.selected_ids + '-error'">
+      {{ message }}
+    </p>
+  }
+  @if (scope() === 'requirements' && store.requirementsStatus() === 'ready') {
+    <div class="grid min-w-0 gap-(--eg-space-2)">
+      <label hlmLabel for="report-picker-filter">{{ copy.filter }}</label>
+      <input
+        hlmInput
+        id="report-picker-filter"
+        type="search"
+        autocomplete="off"
+        class="min-h-(--eg-control-touch) w-full"
+        [value]="store.filter()"
+        (input)="filter($event)"
+      />
+    </div>
+  }
+  @switch (status()) {
+    @case ('loading') {
+      <app-request-state [status]="'loading'" [loadingLabel]="copy.loading" />
+    }
+    @case ('error') {
+      <app-inline-feedback
+        [tone]="'destructive'"
+        [title]="copy.loadFailed"
+        [actionLabel]="copy.retry"
+        (action)="retryRoot()"
+      />
+    }
+    @case ('empty') {
+      <p class="m-0 text-sm" data-empty>
+        {{ scope() === 'requirements' ? copy.emptyRequirements : copy.emptyNodes }}
+      </p>
+      @if (emptyLink(); as link) {
+        <a [routerLink]="link" class="text-primary underline underline-offset-4">
+          {{ scope() === 'requirements' ? copy.goRequirements : copy.goAuthoring }}
+        </a>
+      }
+    }
+    @default {
+      @if (items().length === 0) {
+        <p class="m-0 text-sm text-muted-foreground">{{ copy.noMatch }}</p>
+      }
+      <app-report-picker-list
+        [items]="items()"
+        (checkedChange)="check($event)"
+        (expandedChange)="expand($event)"
+        (more)="store.loadNodes($event)"
+        (retry)="store.loadNodes($event)"
+      />
+      @if (rootMore()) {
+        <button
+          hlmBtn
+          type="button"
+          data-root-more
+          [variant]="'outline'"
+          [size]="'sm'"
+          class="w-fit"
+          [attr.aria-disabled]="rootBusy()"
+          (click)="loadMore()"
+        >
+          {{ copy.loadMore }}
+        </button>
+      }
+      @if (rootFailed()) {
+        <app-inline-feedback [tone]="'destructive'" [title]="copy.loadFailed" />
+      }
+      @if (capped()) {
+        <app-inline-feedback
+          data-capped
+          [announcement]="'off'"
+          [title]="scope() === 'requirements' ? copy.cappedRequirements : copy.cappedNodes"
+        />
+      }
+    }
+  }
+</div>

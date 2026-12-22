@@ -1,0 +1,111 @@
+<section hlmCard aria-labelledby="report-job-heading">
+  <div hlmCardHeader class="border-b border-border">
+    <h2 hlmCardTitle #heading id="report-job-heading" tabindex="-1">{{ copy.heading }}</h2>
+  </div>
+  <div hlmCardContent class="grid min-w-0 gap-(--eg-space-4)">
+    @if (!store.job() && !store.error() && !store.stalled()) {
+      <app-request-state [status]="'loading'" [loadingLabel]="copy.loading" />
+    }
+    @if (store.headline()) {
+      <app-inline-feedback
+        data-job-state
+        [tone]="tone()"
+        [announcement]="'off'"
+        [title]="store.headline()"
+        [description]="note()"
+      />
+    }
+    @if (store.error()) {
+      <app-inline-feedback
+        data-poll-error
+        [tone]="'warning'"
+        [announcement]="'polite'"
+        [title]="copy.cannotCheck"
+        [description]="errorDetail()"
+        [actionLabel]="copy.checkAgain"
+        [actionDisabled]="store.waiting()"
+        (action)="checkAgain()"
+      />
+    }
+    <div class="flex min-w-0 flex-wrap items-center gap-(--eg-space-3)">
+      @if (store.stalled() && !store.error()) {
+        <button
+          hlmBtn
+          type="button"
+          data-check-again
+          class="min-h-(--eg-control-touch)"
+          [attr.aria-disabled]="store.waiting()"
+          (click)="checkAgain()"
+        >
+          {{ copy.checkAgain }}
+        </button>
+      }
+      @if (reportLink(); as link) {
+        <a hlmBtn data-open [routerLink]="link" class="min-h-(--eg-control-touch)">{{
+          copy.open
+        }}</a>
+        @if (route.canWrite()) {
+          <button
+            *appDesktopMutation
+            hlmBtn
+            type="button"
+            data-another
+            [variant]="'outline'"
+            class="min-h-(--eg-control-touch)"
+            (click)="startOver.emit()"
+          >
+            {{ copy.createAnother }}
+          </button>
+        }
+      }
+      @if (route.canWrite()) {
+        @if (failureReason() === 'report_too_large') {
+          <button
+            *appDesktopMutation
+            hlmBtn
+            type="button"
+            data-change
+            class="min-h-(--eg-control-touch)"
+            (click)="changeSelection.emit()"
+          >
+            {{ copy.changeSelection }}
+          </button>
+        } @else if (failureReason()) {
+          @if (draftKept()) {
+            <button
+              *appDesktopMutation
+              hlmBtn
+              type="button"
+              data-try-again
+              class="min-h-(--eg-control-touch)"
+              (click)="retryDraft.emit()"
+            >
+              {{ copy.tryAgain }}
+            </button>
+          } @else {
+            <button
+              *appDesktopMutation
+              hlmBtn
+              type="button"
+              data-new
+              class="min-h-(--eg-control-touch)"
+              (click)="startOver.emit()"
+            >
+              {{ copy.newReport }}
+            </button>
+          }
+        }
+      }
+      @if (route.commands('reports'); as list) {
+        <a
+          hlmBtn
+          data-back
+          [variant]="'link'"
+          [routerLink]="list"
+          class="min-h-(--eg-control-touch)"
+          >{{ copy.back }}</a
+        >
+      }
+    </div>
+  </div>
+</section>
