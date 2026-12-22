@@ -48,6 +48,9 @@ export const ENUM_MEMBERS = new Map([
   ],
   // The decision body's closed vocabularies: the run decision view names them (outcome labels and
   // the eight missing-evidence codes), so production code carries the same words.
+  // The report builder sends and the history and view screens match the test report's
+  // `scope_kind`, so production code carries the values.
+  ['scope_kind', new Set(['feature_nodes', 'requirements'])],
   ['outcome', new Set(['all_passed', 'has_failures', 'no_results'])],
   ['missing', MISSING_CODES],
   // A pending-evidence reason is one of the same codes.
