@@ -206,9 +206,15 @@ as $$
      where g.operator_user_id = p_operator_id
        and g.org_id = p_org_id
        and g.approved_at is not null)
-  select m.id, m.scopes, m.project_ids, m.live from mine m where m.live
-  union all
-  (select m.id, m.scopes, m.project_ids, m.live from mine m where not m.live order by m.expires_at desc, m.id limit 1)
+  select r.id, r.scopes, r.project_ids, r.live
+    from (
+      select m.id, m.scopes, m.project_ids, m.live, m.expires_at from mine m where m.live
+      union all
+      (select m.id, m.scopes, m.project_ids, m.live, m.expires_at
+         from mine m where not m.live order by m.expires_at desc, m.id limit 1)
+    ) r
+   -- The caller takes the first grant that covers the read, so the one that lasts longest comes first.
+   order by r.live desc, r.expires_at desc, r.id
 $$;
 
 -- The audit chain writer of 0101 with the actor kind and the 0127 project tag as parameters, so an

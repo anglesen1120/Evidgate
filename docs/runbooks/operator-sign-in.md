@@ -112,12 +112,12 @@ A signed-in operator can read a tenant's **project list** only while a tenant ad
 
 **Read (operator).** `GET /internal/operator/orgs/{org}/projects` lists only the grant's projects, with `X-Evidgate-Support-Access: <grant id>` and `Cache-Control: no-store`. 403 `no_support_grant` covers no grant, a request not yet approved, another operator's grant and a project outside the grant; 403 `support_grant_expired` covers a revoked or expired grant.
 
-**Same-identity rule.** An approval is refused (422 `approver_must_differ`) when the approver's linked Google identity (issuer and subject) is the requesting operator's. ⚠️ Limit: two different Google accounts of one person are **not** detected by any database rule; the administrator must know who is asking.
+**Same-identity rule.** An approval is refused (422 `approver_must_differ`) when the approver's linked Google identity (issuer and subject) is the requesting operator's, or when the operator's issuer is not `https://accounts.google.com`, which the guard cannot compare. ⚠️ Limit: two different Google accounts of one person are **not** detected by any database rule; the administrator must know who is asking.
 
 **What is logged.**
 
 - `public.audit_log`: `support_grant.request` and, in the same transaction as each read, `support.read`, both with actor type `platform_operator` and closed metadata only.
-- `security_event` type `support_access` (visible to the tenant) on request, approve, revoke, each sensitive read and each refused out-of-scope use. Neither carries the reason text.
+- `security_event` type `support_access` (visible to the tenant) on request, approve, revoke, each sensitive read and each refused out-of-scope use (at most one refused event per grant and minute for sequential calls, so it is not a count of attempts). Neither carries the reason text.
 
 **What stays denied.** Every write; every other tenant read; any scope other than `project:read`; any project not named by the grant; any organization other than the grant's; a grant that is unapproved, revoked or past `expires_at`.
 

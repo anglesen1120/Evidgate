@@ -2265,3 +2265,9 @@ The batch-positions row closes because a split reads its new-item positions unde
 | Item | Detail | Receiver |
 |---|---|---|
 | Shell quota badge ignores product phase (S439, #908) | Found by the S439 design review (pre-existing): shell.component.html:165 and quota-badge.component.ts create and load the resource-quota badge without the phase predicate, so a G1 user with usage:read and a quota warning sees a G2 resource warning linking to Settings quota-retention; authoring-nav-phase.md:131 and authoring-usage-credits.md:54 require it hidden at G1. Fix: apply isPhaseActive before instantiating the badge, plus a spec; receiver 13.4.1-T7.2 or 09.7.1-T5. | web foundation |
+
+## Moved from `docs/status-carried.md` by S735 (02.8.1-T1.2b, T2)
+
+| Item | Detail | Receiver |
+|---|---|---|
+| No API route files a support grant yet (S521, T1.2b) | 02.8.1-T1.2a shipped approve, revoke and the tenant list; nothing can create a requested grant through the API: the request route, `MyGrants`, the 72 h `422 grant_window_too_long` mapping and the approval notification through the outbox are open (AC1 of 02.8.1 stays open by design). `PrincipalKind.Operator` is still only built in tests, so no operator can reach the new list or any request route. Staff sign-in exists since 13.12.1-T2, but its gate admits the session route only. | receiver: 02.8.1-T1.2b, after operator authorization (02.8.1-T2); order set by the coordinator |
