@@ -118,6 +118,8 @@ public sealed partial class ResolverTests : HarnessTest
         ["evidgate.record_sweep_audit"] = "0088_platform_sweep_audit.sql:138",
         ["evidgate.roll_healing_llm_budget"] = "0107_healing_llm_budget_roll.sql",
         ["evidgate.stale_ai_credit_reserves"] = "0141_ai_credit_consumption.sql",
+        ["evidgate.ai_credit_entry_spend"] = "0147_ai_spend_global.sql",
+        ["evidgate.stale_ai_transfer_intents"] = "0147_ai_spend_global.sql",
         ["evidgate.exception_expiry_org_ids"] = "0126_policy_expiry_sweep.sql",
         ["evidgate.sweep_expired_exceptions"] = "0126_policy_expiry_sweep.sql",
         ["evidgate.replay_webhook_delivery"] = "0131_policy_webhooks.sql",

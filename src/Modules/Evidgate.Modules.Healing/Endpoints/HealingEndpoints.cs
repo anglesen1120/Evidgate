@@ -30,6 +30,7 @@ public static class HealingEndpoints
         var group = routes.MapGroup("/v1").WithTags("healing");
         group.MapIncidentEndpoints();
         group.MapHealingOptInEndpoints();
+        group.MapAiCreditEndpoints();
 
         group.MapGet("/healing/switch", GetHealingSwitchAsync)
             .Produces<HealingSwitchResolutionView>(StatusCodes.Status200OK)

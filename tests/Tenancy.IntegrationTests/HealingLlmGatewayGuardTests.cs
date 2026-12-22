@@ -386,6 +386,7 @@ public sealed class HealingLlmGatewayGuardTests
             // The only product substitution in this suite: the adapter, so a call that should not happen is counted
             // rather than answered.
             services.Replace(ServiceDescriptor.Singleton<IHealingLlmProvider>(spy));
+            services.Replace(ServiceDescriptor.Singleton(HealingLlmTestSeams.ReadableKey()));
 
             var built = services.BuildServiceProvider();
             var configured = built.GetRequiredService<IOptions<HealingProviderOptions>>().Value.ProviderName;

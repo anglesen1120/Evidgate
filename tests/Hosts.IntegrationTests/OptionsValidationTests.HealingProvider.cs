@@ -110,6 +110,20 @@ public sealed partial class OptionsValidationTests
         ProviderRefusal(services).Message.ShouldContain(named);
     }
 
+    [Theory]
+    [InlineData("http", null)]
+    [InlineData("http", "0")]
+    [InlineData("http", "-5")]
+    [InlineData("http", "1.5")]
+    [InlineData("none", "a lot")]
+    public void A_Missing_Or_Unreadable_Daily_Ceiling_Fails_Startup_Naming_The_Key(string provider, string? dailyCap)
+    {
+        using var services = BootProvider(
+            "Production", provider, "https://provider.invalid/v1/", SecretNames.HealingLlmApiKey, dailyCap);
+
+        ProviderRefusal(services).Message.ShouldContain("EVIDGATE__HEALING__LLM__GLOBALDAILYCAPMICRO");
+    }
+
     [Fact]
     public void A_Development_Host_With_No_Provider_Runs_The_Offline_Adapter()
     {
@@ -146,17 +160,20 @@ public sealed partial class OptionsValidationTests
     /// <param name="provider">The <c>Provider</c> value, or null to leave it unset.</param>
     /// <param name="baseAddress">The <c>BaseAddress</c> value, or null to leave it unset.</param>
     /// <param name="apiKeySecret">The <c>ApiKeySecret</c> value, or null to leave it unset.</param>
+    /// <param name="dailyCap">The <c>GlobalDailyCapMicro</c> value, or null to leave it unset.</param>
     private static ServiceProvider BootProvider(
         string environment,
         string? provider,
         string? baseAddress = null,
-        string? apiKeySecret = null)
+        string? apiKeySecret = null,
+        string? dailyCap = "1000000")
     {
         var settings = new Dictionary<string, string?>(StringComparer.Ordinal)
         {
             ["EVIDGATE:Healing:Llm:Provider"] = provider ?? string.Empty,
             ["EVIDGATE:Healing:Llm:BaseAddress"] = baseAddress ?? string.Empty,
             ["EVIDGATE:Healing:Llm:ApiKeySecret"] = apiKeySecret ?? string.Empty,
+            ["EVIDGATE:Healing:Llm:GlobalDailyCapMicro"] = dailyCap ?? string.Empty,
         };
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
 

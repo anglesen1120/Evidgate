@@ -3725,6 +3725,59 @@ export type AiSettingsTemplateListResponse = {
 };
 
 /**
+ * The `200` answer of `GET /v1/orgs/{o}/ai-credit`. Amounts are micro-credits. Without an `ai_credit_account` row every number, `period_start` and `usage` are null with `unavailable_reason` `no_ai_credit_account`; a metered account with no monthly ceiling answers `period_cap_micro` null.
+ */
+export type AiCreditView = {
+    /**
+     * Available balance, or null without an account.
+     */
+    balance_micro: number | null;
+    /**
+     * Credits held by calls in flight, or null without an account.
+     */
+    reserved_micro: number | null;
+    /**
+     * The tenant's monthly ceiling; null with an account means no tenant ceiling is set.
+     */
+    period_cap_micro: number | null;
+    /**
+     * Credits held or spent in the current UTC month, 0 when the account's `period_start` is older than this month; null without an account.
+     */
+    period_spent_micro: number | null;
+    /**
+     * First day of the current UTC month, or null without an account.
+     */
+    period_start: string | null;
+    /**
+     * Why every figure is null, or null when the account is present.
+     */
+    unavailable_reason: 'no_ai_credit_account' | null;
+    /**
+     * One entry per project that called the provider this UTC month, or null without an account. The array is bounded by the org's projects and is never truncated.
+     */
+    usage: Array<AiCreditProjectUsageView> | null;
+};
+
+/**
+ * One project's AI calls in the current UTC month. `cost_micro` is the sum of the metered costs only when every call of the group carries one, otherwise null with `unavailable_reason` `unmetered_calls`.
+ */
+export type AiCreditProjectUsageView = {
+    project_id: string;
+    /**
+     * How many calls the project made this month.
+     */
+    calls: number;
+    /**
+     * The group's metered cost, or null when any call has no cost.
+     */
+    cost_micro: number | null;
+    /**
+     * Why `cost_micro` is null, else null.
+     */
+    unavailable_reason: 'unmetered_calls' | null;
+};
+
+/**
  * The content of one role profile version. The external JSON Schema is the single source of the wire shape, of the limits and of the runtime validation; this component is an alias.
  */
 export type RoleProfileDocument = RoleProfileV1;
@@ -12523,6 +12576,49 @@ export type LabelIncidentResponses = {
      */
     200: unknown;
 };
+
+export type GetAiCreditData = {
+    body?: never;
+    path: {
+        o: string;
+    };
+    query?: never;
+    url: '/orgs/{o}/ai-credit';
+};
+
+export type GetAiCreditErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type GetAiCreditError = GetAiCreditErrors[keyof GetAiCreditErrors];
+
+export type GetAiCreditResponses = {
+    /**
+     * The org's AI credit position and this UTC month's per-project use
+     */
+    200: AiCreditView;
+};
+
+export type GetAiCreditResponse = GetAiCreditResponses[keyof GetAiCreditResponses];
 
 export type GetUsageSummaryData = {
     body?: never;

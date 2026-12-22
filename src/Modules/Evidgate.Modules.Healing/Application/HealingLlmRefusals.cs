@@ -34,16 +34,24 @@ internal static class HealingLlmRefusals
     /// <summary>The organization's AI credit does not cover the call's reserve (or it has no credit account at all).</summary>
     internal const string AiCreditExhausted = AiCreditWriter.ExhaustedCode;
 
+    /// <summary>The platform's daily AI spend ceiling has no room for the call's reserve.</summary>
+    internal const string AiSpendCapReached = "ai_spend_cap_reached";
+
+    /// <summary>The provider key is missing or unreadable, so no call can be placed.</summary>
+    internal const string HealingUnavailable = "healing_unavailable";
+
     /// <summary>Every reason a call may be refused with, in the order the gateway checks them.</summary>
     internal static IReadOnlyList<string> Reasons { get; } =
         [
             ProviderDisabled,
             HealingDisabled,
+            HealingUnavailable,
             ProviderNotApproved,
             BudgetExceeded,
             BudgetNotProvisioned,
             BudgetUnreadable,
             AiCreditExhausted,
+            AiSpendCapReached,
         ];
 
     /// <summary>The failure of an invocation refused for <paramref name="reason"/>.</summary>
@@ -106,6 +114,21 @@ internal static class HealingLlmRefusals
             ApiErrorCode.QuotaExceeded,
             "this organization has no AI credit left for a healing LLM call",
             429,
+            Retryable: false,
+            Details: Detail(reason)),
+
+        // The day turns, so the same call may succeed later.
+        AiSpendCapReached => new Error(
+            ApiErrorCode.QuotaExceeded,
+            "the AI spend ceiling for today is reached",
+            429,
+            Retryable: true,
+            Details: Detail(reason)),
+
+        HealingUnavailable => new Error(
+            ApiErrorCode.Unavailable,
+            "the healing LLM provider cannot be used by this deployment right now",
+            503,
             Retryable: false,
             Details: Detail(reason)),
 

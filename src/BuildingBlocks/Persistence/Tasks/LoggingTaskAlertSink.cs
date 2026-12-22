@@ -39,6 +39,22 @@ public sealed partial class LoggingTaskAlertSink : ITaskAlertSink
         return ValueTask.CompletedTask;
     }
 
+    /// <inheritdoc />
+    public ValueTask NotifyAsync(SpendThresholdAlert alert, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(alert);
+
+        LogSpendThreshold(alert.Day, alert.ThresholdPercent, alert.SpentMicro, alert.CapMicro);
+
+        return ValueTask.CompletedTask;
+    }
+
+    [LoggerMessage(
+        EventId = 2325,
+        Level = LogLevel.Warning,
+        Message = "AI spend on {Day:yyyy-MM-dd} reached {ThresholdPercent}% of the daily ceiling: {SpentMicro} of {CapMicro} micro-credit")]
+    private partial void LogSpendThreshold(DateOnly day, int thresholdPercent, long spentMicro, long capMicro);
+
     [LoggerMessage(
         EventId = 2320,
         Level = LogLevel.Warning,

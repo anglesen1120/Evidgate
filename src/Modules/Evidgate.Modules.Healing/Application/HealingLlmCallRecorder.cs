@@ -52,6 +52,9 @@ internal sealed class HealingLlmCallRecorder(ITenantDb db, ITenantScopeAccessor 
     /// <param name="settleRow">
     /// Runs once the row exists and before any audit entry, so a credit account is locked ahead of the audit chain.
     /// </param>
+    /// <param name="meteredMicro">
+    /// What the provider reported the sent attempt cost, or null when it reported nothing; ignored when nothing was sent.
+    /// </param>
     internal async Task<Guid> RecordAsync(
         HealingLlmRequest request,
         Guid? id,
@@ -63,13 +66,22 @@ internal sealed class HealingLlmCallRecorder(ITenantDb db, ITenantScopeAccessor 
         string provider,
         HealingLlmSendProof? proof,
         CancellationToken cancellationToken,
-        Func<Guid, Task>? settleRow = null)
+        Func<Guid, Task>? settleRow = null,
+        long? meteredMicro = null)
     {
         ArgumentNullException.ThrowIfNull(provider);
         var rowId = id ?? Guid.CreateVersion7();
         var orgId = scopes.Require().OrgId;
         var reportJson = redaction?.ToJson();
         var reportHash = reportJson is null ? null : RedactionReport.HashOf(reportJson);
+
+        // Nothing sent costs a true zero; a sent attempt without a metered cost stores no number, only why.
+        var costMicro = proof is null ? 0 : meteredMicro;
+        var unavailable = costMicro is not null
+            ? null
+            : status is HealingLlmStatuses.Ok or HealingLlmStatuses.SchemaViolation
+                ? "provider_reported_no_cost"
+                : "outcome_unknown";
 
         await db.ExecuteAsync(
                 attempt == 1 && redaction is not null ? HealingLlmCallSql.InsertWithReport : HealingLlmCallSql.Insert,
@@ -93,6 +105,8 @@ internal sealed class HealingLlmCallRecorder(ITenantDb db, ITenantScopeAccessor 
                     report_hash = reportHash,
                     optin_id = proof?.OptinId,
                     request_hash = proof?.RequestHash,
+                    cost_micro = costMicro,
+                    unavailable_reason = unavailable,
                 },
                 cancellationToken)
             .ConfigureAwait(false);
@@ -166,10 +180,10 @@ internal static class HealingLlmCallSql
     internal const string Insert = """
         insert into public.healing_llm_call
           (id, org_id, project_id, incident_id, candidate_id, purpose, model, prompt_version, tokens, cost, status, attempt,
-           redaction_report_hash, optin_id, request_hash)
+           redaction_report_hash, optin_id, request_hash, cost_micro, unavailable_reason)
         values
           (@id, @org_id, @project_id, @incident_id, @candidate_id, @purpose, @model, @prompt_version, @tokens, @cost, @status,
-           @attempt, @report_hash, @optin_id, @request_hash)
+           @attempt, @report_hash, @optin_id, @request_hash, @cost_micro, @unavailable_reason)
         """;
 
     /// <summary>
@@ -184,10 +198,10 @@ internal static class HealingLlmCallSql
         )
         insert into public.healing_llm_call
           (id, org_id, project_id, incident_id, candidate_id, purpose, model, prompt_version, tokens, cost, status, attempt,
-           redaction_report_hash, optin_id, request_hash)
+           redaction_report_hash, optin_id, request_hash, cost_micro, unavailable_reason)
         values
           (@id, @org_id, @project_id, @incident_id, @candidate_id, @purpose, @model, @prompt_version, @tokens, @cost, @status,
-           @attempt, @report_hash, @optin_id, @request_hash)
+           @attempt, @report_hash, @optin_id, @request_hash, @cost_micro, @unavailable_reason)
         """;
 
     /// <summary>One evidence row per sent attempt, written with its call row in the same tenant transaction.</summary>

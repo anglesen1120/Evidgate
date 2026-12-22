@@ -145,6 +145,11 @@ internal sealed class HttpHealingLlmProvider(HttpClient client, IOptions<Healing
             // The caller cancelled: that is not a provider outcome and must not be recorded as one.
             throw;
         }
+        catch (HttpRequestException failure) when (failure.InnerException is HealingLlmNotSentException refused)
+        {
+            // The connection refused a non-public address; HttpClient wrapped it, but nothing was sent.
+            throw refused;
+        }
         catch (HttpRequestException)
         {
             // A transport fault: nothing to validate, nothing spent.
