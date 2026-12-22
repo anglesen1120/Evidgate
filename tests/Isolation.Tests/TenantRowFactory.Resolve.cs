@@ -96,8 +96,7 @@ internal sealed partial class TenantRowFactory
             var requiredLinkItem = string.Equals(table, "public.requirement_link", StringComparison.Ordinal)
                 && string.Equals(foreignKey.Name, "requirement_link_item_fk", StringComparison.Ordinal)
                 && !string.Equals(corruptedForeignKey, "requirement_link_case_fk", StringComparison.Ordinal);
-            // A use row names its backing key through the exclusive CHECK (0145), so the custom version
-            // is the generated shape even though `custom_profile_id` is nullable.
+            // The exclusive CHECK (0145) makes the custom version the generated shape despite the nullable column.
             var requiredProfileVersion = string.Equals(table, "public.role_profile_use", StringComparison.Ordinal)
                 && string.Equals(foreignKey.Name, "role_profile_use_version_fk", StringComparison.Ordinal);
             if (!(corruptedForeignKey is not null && corrupted)
