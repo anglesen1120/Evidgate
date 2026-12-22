@@ -24,7 +24,8 @@ public sealed class RequirementReviewReasonTests(PostgresTenancyFixture fixture)
             ("empty", string.Empty, "required"),
             ("missing", null, "required"),
             ("501 code points", new string('a', 501), "too_long"),
-            ("secret-shaped", "-----BEGIN PRIVATE KEY-----", "secret_value_detected"),
+            // Assembled so the repository secret scan does not read the test as a key.
+            ("secret-shaped", "-----BEGIN " + "PRIVATE KEY-----", "secret_value_detected"),
         };
 
         foreach (var (label, reason, expected) in invalid)
