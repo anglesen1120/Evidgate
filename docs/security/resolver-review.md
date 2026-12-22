@@ -411,3 +411,9 @@ Both functions are owner-owned, pin `search_path = ''` and revoke `PUBLIC` execu
 | Function | Non-owner EXECUTE | Scope and return shape | Audit boundary |
 |---|---|---|---|
 | `evidgate.replay_webhook_delivery(uuid, uuid)` | `evidgate_app` | Owner-run, `search_path = ''`, `PUBLIC` revoked. Rejects an unset tenant with `42501`. Re-queues only `dead_letter` deliveries of the given event whose endpoint is still `active`, in the current org, and returns their delivery IDs. The state guard refuses that move to `evidgate_app`, so this function is the only path out of `dead_letter`. | Appends one `webhook_delivery.replay` per re-queued row in the same transaction, with the caller-supplied actor. |
+
+## 10. Report share resolution (migration `0144`)
+
+| Function | Non-owner EXECUTE | Scope and return shape | Audit boundary |
+|---|---|---|---|
+| `evidgate_resolve.resolve_report_share(text)` | `evidgate_app` | Owner-owned, stable `SECURITY DEFINER`, `search_path = ''`, `PUBLIC` revoked. Resolves one share prefix to `(org_id, project_id, share_id)` only — never status, expiry, hash or report content. Revocation and expiry are judged afterwards in the tenant-scoped, app-role read after the HMAC is proven, so a revoked or expired share still resolves and is refused with the same 404 as an unknown one. | No audit row: the read is anonymous and a refusal must not distinguish unknown, expired and revoked tokens. |

@@ -142,6 +142,10 @@ public static class ArchitectureRules
         // 02.4.1/02.4.2: the credential exchange verifies the CI credential, then publishes the tenant
         // it resolved (pre-tenant resolution, TL T1).
         "Evidgate.Modules.Identity.Endpoints.CiTokenEndpoints",
+
+        // 13.10.3: the anonymous shared-report read resolves its tenant from the opaque share-token prefix,
+        // then publishes the resolved org and project (pre-tenant resolution, TL T1).
+        "Evidgate.Api.Endpoints.SharedReportEndpoints",
     };
 
     /// <summary>
@@ -254,6 +258,7 @@ public static class ArchitectureRules
     public static readonly IReadOnlySet<string> CredentialAuthenticatedAllowlist = new HashSet<string>(StringComparer.Ordinal)
     {
         "Evidgate.Modules.Identity.Application.Commands.ExchangeIngestTokenCommandHandler",
+        "Evidgate.Modules.Authoring.Application.Reports.ReadSharedTestReportQueryHandler",
     };
 
     public static IReadOnlyList<string> EveryHandlerDeclaresPermission(IEnumerable<Type> types)

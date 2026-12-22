@@ -1418,3 +1418,13 @@ target)` and `session_revoke_audit_append(org, actor, object_type, object_id, me
 - Grants: `evidgate_app` holds SELECT and column-scoped INSERT only (`created_at`, `updated_at`, `version` stay at their defaults); the operator and sweep roles hold nothing.
 - Purge order (owner erasure): delete `test_report` rows before the project or the membership they name (`23503` otherwise).
 - Locks: new table only; `lock_timeout` is 5 s. Numbering: the migrator refuses a gap, so apply only on a tree that holds `0139`; `0139` belongs to another change and may not be on this branch yet. Rollback: stop the writer, then drop `test_report` and `evidgate.test_report_immutable()`.
+
+## Notes on report share links (`0144`)
+
+- `0144` adds `public.test_report_share`: one read-only share link per row for one `test_report` (public prefix, HMAC-SHA256 of the secret under the shared credential pepper ring with a purpose label, pepper version, mandatory `expires_at` at most 90 days after creation, nullable `revoked_at`). The token itself is never stored.
+- Keys: composite `(org_id, project_id, report_id)` to `test_report` and nullable `(org_id, created_by)` to `membership`; `unique (org_id, id)` and platform-wide `unique (prefix)`. A share cannot cross projects or tenants.
+- Guard (SQLSTATE `23514`): `evidgate.test_report_share_guard` freezes the credential, report and expiry columns, refuses a second write or clearing of `revoked_at`, and refuses DELETE except by `evidgate_owner`. RLS is FORCE with `TO evidgate_app` and `TO evidgate_owner` policies.
+- Grants: `evidgate_app` holds SELECT, column-scoped INSERT and UPDATE on `revoked_at` only, never DELETE; the operator and sweep roles hold nothing.
+- Resolver: `evidgate_resolve.resolve_report_share(text)` returns `(org_id, project_id, share_id)` only; revocation and expiry are judged in the tenant-scoped read after the HMAC is proven.
+- Purge order (owner erasure): delete `test_report_share` rows before the `test_report` rows they name (`23503` otherwise).
+- Locks: new table only; `lock_timeout` is 5 s. Numbering: the migrator refuses a gap, so apply only on a tree that holds `0143`. Rollback: stop the writer, then drop the resolver, the table and `evidgate.test_report_share_guard()`.

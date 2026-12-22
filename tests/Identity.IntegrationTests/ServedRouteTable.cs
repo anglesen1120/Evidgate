@@ -1039,6 +1039,14 @@ internal static class RouteRequests
         Add("GET", "/v1/projects/{p}/authoring/reports/{r}", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/authoring/reports/{ctx.AuthoringVersionId}"));
         Add("GET", "/v1/projects/{p}/authoring/reports/{r}/download", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/authoring/reports/{ctx.AuthoringVersionId}/download?format=xlsx"));
         Add("GET", "/v1/projects/{p}/authoring/reports/jobs/{j}", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/authoring/reports/jobs/{ctx.AuthoringVersionId}"));
+        Add("POST", "/v1/projects/{p}/authoring/reports/{r}/shares", ctx => new(HttpMethod.Post,
+            $"/v1/projects/{ctx.ProjectId}/authoring/reports/{ctx.AuthoringVersionId}/shares",
+            new JsonObject { ["expires_in_days"] = 30 }));
+        Add("GET", "/v1/projects/{p}/authoring/reports/{r}/shares", ctx => new(HttpMethod.Get,
+            $"/v1/projects/{ctx.ProjectId}/authoring/reports/{ctx.AuthoringVersionId}/shares"));
+        Add("DELETE", "/v1/projects/{p}/authoring/reports/{r}/shares/{s}", ctx => new(HttpMethod.Delete,
+            $"/v1/projects/{ctx.ProjectId}/authoring/reports/{ctx.AuthoringVersionId}/shares/{Guid.CreateVersion7()}"));
+        Add("GET", "/v1/shared-report", _ => new(HttpMethod.Get, "/v1/shared-report"));
         // 13.1.1-T3: the version timeline (routes 22, 23) and the four restore routes (6, 11, 18, 24). The version id is
         // fresh, so a granted call answers 404 like the entity ids above; the restore routes carry If-Match exactly as
         // the spec declares them — routes 6/11/18 a row tag, route 24 none.

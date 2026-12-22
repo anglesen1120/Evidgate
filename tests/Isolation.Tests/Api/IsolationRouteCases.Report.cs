@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Http;
 
 namespace Isolation.Tests.Api;
 
@@ -41,5 +42,32 @@ public static partial class IsolationRouteCases
         yield return ObjectCaseWith("GET", "/v1/projects/{p}/authoring/reports/jobs/{j}", p => [("report job", p.ReportJobId)],
             (id, p) => new(HttpMethod.Get, $"/v1/projects/{p.Id}/authoring/reports/jobs/{id}"), (_, _) => [],
             own: p => new(HttpMethod.Get, $"/v1/projects/{p.Id}/authoring/reports/jobs/{p.ReportJobId}"));
+
+        yield return ObjectCaseWith("GET", "/v1/projects/{p}/authoring/reports/{r}/shares", p => [("report", p.ReportId)],
+            (id, p) => new(HttpMethod.Get, $"/v1/projects/{p.Id}/authoring/reports/{id}/shares"), (_, _) => [],
+            own: p => new(HttpMethod.Get, $"/v1/projects/{p.Id}/authoring/reports/{p.ReportId}/shares"));
+
+        yield return ObjectCaseWith("POST", "/v1/projects/{p}/authoring/reports/{r}/shares", p => [("report", p.ReportId)],
+            (id, p) => new(HttpMethod.Post, $"/v1/projects/{p.Id}/authoring/reports/{id}/shares",
+                new JsonObject { ["expires_in_days"] = 30 }), (_, _) => [],
+            own: p => new(HttpMethod.Post, $"/v1/projects/{p.Id}/authoring/reports/{p.ReportId}/shares",
+                new JsonObject { ["expires_in_days"] = 30 }),
+            ownStatus: 201);
+
+        yield return ObjectCaseWith("DELETE", "/v1/projects/{p}/authoring/reports/{r}/shares/{s}", p => [("report", p.ReportId)],
+            (id, p) => new(HttpMethod.Delete, $"/v1/projects/{p.Id}/authoring/reports/{id}/shares/{Guid.CreateVersion7()}"),
+            (_, _) => []);
+
+        yield return Case("GET", "/v1/shared-report", (route, w) =>
+        [
+            new(route, "shared report stays pre-tenant: org B's member headers cannot select a tenant",
+                runner => runner.PreTenantAnswerAsync(
+                    route,
+                    "shared report stays pre-tenant: org B's member headers cannot select a tenant",
+                    w,
+                    new ProbeRequest(HttpMethod.Get, "/v1/shared-report"),
+                    StatusCodes.Status404NotFound,
+                    "not_found")),
+        ]);
     }
 }

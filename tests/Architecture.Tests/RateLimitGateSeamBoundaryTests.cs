@@ -40,9 +40,10 @@ public sealed class RateLimitGateSeamBoundaryTests
 
     private static readonly string[] Allowed = [AllowedFile];
 
-    /// <summary>The four routes that spend a budget; a fifth caller is a deliberate edit of this list.</summary>
+    /// <summary>The five routes that spend a budget; a sixth caller is a deliberate edit of this list.</summary>
     private static readonly string[] LimiterCallers =
     [
+        "src/Evidgate.Api/Endpoints/ReportShareEndpointFilter.cs",
         "src/Modules/Evidgate.Modules.Identity/Endpoints/CiTokenEndpoints.cs",
         "src/Modules/Evidgate.Modules.Identity/Endpoints/InviteTokenEndpoints.cs",
         "src/Modules/Evidgate.Modules.Identity/Endpoints/LinkEndpoints.cs",
@@ -63,7 +64,7 @@ public sealed class RateLimitGateSeamBoundaryTests
         report.Mentions.ShouldBeGreaterThan(0, "the scan must find the type it pins");
         report.Violations.ShouldBeEmpty("the delegate overload may only be called from the limiter overload in ExchangeRateLimiter.cs");
         report.DelegateCalls.ShouldBe([$"{AllowedFile}"]);
-        report.LimiterCalls.Distinct().Order(StringComparer.Ordinal).ToArray().ShouldBe(LimiterCallers, "the four routes call the limiter overload");
+        report.LimiterCalls.Distinct().Order(StringComparer.Ordinal).ToArray().ShouldBe(LimiterCallers, "the five routes call the limiter overload");
 
         output.WriteLine($"scanned {files.Length} files; delegate-overload call sites: {report.DelegateCalls.Length}");
         foreach (var path in report.DelegateCalls)

@@ -2943,6 +2943,51 @@ export type TestReportDetailDto = {
     };
 };
 
+export type CreateTestReportShareRequest = {
+    expires_in_days?: number;
+};
+
+/**
+ * A new share link; `token` is returned by this answer only.
+ */
+export type TestReportShareCreatedDto = {
+    share_id: string;
+    token: string;
+    created_at: string;
+    expires_at: string;
+};
+
+export type TestReportShareDto = {
+    share_id: string;
+    status: 'active' | 'expired' | 'revoked';
+    created_at: string;
+    expires_at: string;
+    revoked_at: string | null;
+};
+
+/**
+ * 00 §9.1 keyset page of `TestReportShareDto`, newest first.
+ */
+export type TestReportShareListResponse = {
+    items: Array<TestReportShareDto>;
+    next_cursor: string | null;
+};
+
+/**
+ * What a share token reads: the frozen snapshot without ids of the tenant, project, report or job.
+ */
+export type SharedTestReportDto = {
+    scope_kind: 'feature_nodes' | 'requirements' | 'manual_run' | 'release';
+    language: 'vi' | 'en';
+    created_at: string;
+    expires_at: string;
+    schema_version: number;
+    sections: Array<'test_plan' | 'test_cases' | 'traceability' | 'execution'>;
+    payload: {
+        [key: string]: unknown;
+    };
+};
+
 /**
  * Outcome of one report job. `report_id` is set only when `state` is `complete`; `failure_reason` only when it is `failed`.
  */
@@ -4811,6 +4856,16 @@ export type AuthoringRequirementLinkId = string;
  * Published test report id.
  */
 export type AuthoringReportId = string;
+
+/**
+ * Share link id.
+ */
+export type AuthoringReportShareId = string;
+
+/**
+ * The token of a report share link.
+ */
+export type ShareToken = string;
 
 /**
  * Test report job id, the `job_id` of `createTestReport`.
@@ -16240,6 +16295,224 @@ export type DownloadTestReportResponses = {
 };
 
 export type DownloadTestReportResponse = DownloadTestReportResponses[keyof DownloadTestReportResponses];
+
+export type ListTestReportSharesData = {
+    body?: never;
+    path: {
+        p: string;
+        /**
+         * Published test report id.
+         */
+        r: string;
+    };
+    query?: {
+        /**
+         * Opaque cursor from `next_cursor`; the order is the one the route declares (`(position, id)` for tree and checklist pages, `(code, id)` for manual cases, 00 §9.1).
+         */
+        cursor?: string;
+        limit?: number;
+    };
+    url: '/projects/{p}/authoring/reports/{r}/shares';
+};
+
+export type ListTestReportSharesErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type ListTestReportSharesError = ListTestReportSharesErrors[keyof ListTestReportSharesErrors];
+
+export type ListTestReportSharesResponses = {
+    /**
+     * Page of links
+     */
+    200: TestReportShareListResponse;
+};
+
+export type ListTestReportSharesResponse = ListTestReportSharesResponses[keyof ListTestReportSharesResponses];
+
+export type CreateTestReportShareData = {
+    body: CreateTestReportShareRequest;
+    headers?: {
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+        /**
+         * Published test report id.
+         */
+        r: string;
+    };
+    query?: never;
+    url: '/projects/{p}/authoring/reports/{r}/shares';
+};
+
+export type CreateTestReportShareErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type CreateTestReportShareError = CreateTestReportShareErrors[keyof CreateTestReportShareErrors];
+
+export type CreateTestReportShareResponses = {
+    /**
+     * The link with its token, shown only here
+     */
+    201: TestReportShareCreatedDto;
+};
+
+export type CreateTestReportShareResponse = CreateTestReportShareResponses[keyof CreateTestReportShareResponses];
+
+export type RevokeTestReportShareData = {
+    body?: never;
+    headers?: {
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+        /**
+         * Published test report id.
+         */
+        r: string;
+        /**
+         * Share link id.
+         */
+        s: string;
+    };
+    query?: never;
+    url: '/projects/{p}/authoring/reports/{r}/shares/{s}';
+};
+
+export type RevokeTestReportShareErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type RevokeTestReportShareError = RevokeTestReportShareErrors[keyof RevokeTestReportShareErrors];
+
+export type RevokeTestReportShareResponses = {
+    /**
+     * Link revoked (or already revoked)
+     */
+    204: void;
+};
+
+export type RevokeTestReportShareResponse = RevokeTestReportShareResponses[keyof RevokeTestReportShareResponses];
+
+export type GetSharedTestReportData = {
+    body?: never;
+    headers: {
+        /**
+         * The token of a report share link.
+         */
+        'X-Evidgate-Share-Token': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/shared-report';
+};
+
+export type GetSharedTestReportErrors = {
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type GetSharedTestReportError = GetSharedTestReportErrors[keyof GetSharedTestReportErrors];
+
+export type GetSharedTestReportResponses = {
+    /**
+     * The shared report
+     */
+    200: SharedTestReportDto;
+};
+
+export type GetSharedTestReportResponse = GetSharedTestReportResponses[keyof GetSharedTestReportResponses];
 
 export type GetTestReportJobData = {
     body?: never;
