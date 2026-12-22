@@ -310,8 +310,9 @@ public sealed partial class HealingOptInEndpointTests
         other.Status.ShouldBe(HttpStatusCode.Created, other.ErrorMessage);
         var otherId = other.Id();
 
+        // Tenant resolution refuses a path org that is not the one the caller named.
         var mismatch = await ListAsync(world, As(world.Triage, world.Org), world.OtherOrg);
-        mismatch.Status.ShouldBe(HttpStatusCode.NotFound);
+        mismatch.Status.ShouldBe(HttpStatusCode.Forbidden);
 
         var foreignApprove = await ApproveAsync(world, otherId, true);
         foreignApprove.Status.ShouldBe(HttpStatusCode.NotFound);
