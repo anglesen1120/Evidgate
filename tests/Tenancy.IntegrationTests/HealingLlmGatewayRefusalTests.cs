@@ -143,11 +143,17 @@ public sealed class HealingLlmGatewayRefusalTests
         new(
             provider,
             new HealingLlmCallRecorder(db, scopes, new AuditTrail()),
+            new HealingOptInStore(db, scopes),
             Availability(),
             new HealingLlmBudgetLedger(db, scopes),
             new HealingLlmFakeCreditMeter(),
             new HealingLlmTransactions((ITenantScopeFactory)scopes),
-            Options.Create(new HealingProviderOptions { Kind = kind, Provider = kind.ToString().ToLowerInvariant() }),
+            Options.Create(new HealingProviderOptions
+            {
+                Kind = kind,
+                Provider = kind.ToString().ToLowerInvariant(),
+                BaseAddress = kind == HealingProviderKind.Http ? "https://llm.example.test/" : null,
+            }),
             Options.Create(new HealingLlmOptions()),
             new RedactionPipeline(),
             NullLogger<HealingLlmGateway>.Instance);
@@ -155,6 +161,7 @@ public sealed class HealingLlmGatewayRefusalTests
     private static (ITenantDb Db, ITenantScopeAccessor Scopes) Database()
     {
         var db = Substitute.For<ITenantDb>();
+        db.StubActiveOptIn();
         var factory = Substitute.For<ITenantScopeFactory>();
         var tenant = Substitute.For<ITenantScope>();
         tenant.OrgId.Returns(Org);

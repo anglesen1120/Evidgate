@@ -198,6 +198,7 @@ public sealed class HealingLlmGatewayEgressTests
         return new HealingLlmGateway(
             provider,
             new HealingLlmCallRecorder(db, scopes, new AuditTrail()),
+            new HealingOptInStore(db, scopes),
             new FixedAvailability(availability),
             new HealingLlmBudgetLedger(db, scopes),
             new HealingLlmFakeCreditMeter(),
@@ -211,6 +212,7 @@ public sealed class HealingLlmGatewayEgressTests
     private static (ITenantDb Db, ITenantScopeAccessor Scopes) Database()
     {
         var db = Substitute.For<ITenantDb>();
+        db.StubActiveOptIn();
         var factory = Substitute.For<ITenantScopeFactory>();
         var tenant = Substitute.For<ITenantScope>();
         tenant.OrgId.Returns(Org);

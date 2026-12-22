@@ -6,8 +6,63 @@ namespace Evidgate.Modules.Healing.Application;
 
 internal sealed partial class HealingLlmGateway
 {
-    /// <summary>Mask, then send the masked text, or send nothing when the mask could not be trusted (NotSent: it never left).</summary>
-    private async Task<(HealingLlmResult Result, RedactionOutcome Outcome, bool NotSent)> SendAsync(
+    /// <summary>
+    /// The one place the payload is masked (once per call; a retry sends the same masked text), outside any
+    /// transaction. A pipeline fault sends nothing, so the hold goes back whole.
+    /// </summary>
+    private async Task<RedactionOutcome> MaskOnceAsync(
+        HealingLlmRequest request,
+        int attempt,
+        HealingLlmReservation? reservation,
+        CallCredit credit,
+        RedactedPayload redacted)
+    {
+        try
+        {
+            return redacted.Outcome ??= redaction.Redact(request.Payload);
+        }
+        catch
+        {
+            await ReleaseAsync(request, attempt, reservation, credit, redacted.Outcome?.Report).ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// The second consent check, read live right before the send so a revoke committed during redaction or between
+    /// attempts stops it. A fault or cancel here has sent nothing and gives the hold back.
+    /// </summary>
+    private async Task<Guid?> ConsentForSendAsync(
+        Guid orgId,
+        HealingLlmRequest request,
+        int attempt,
+        HealingLlmReservation? reservation,
+        CallCredit credit,
+        RedactionReport report,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await transactions
+                .RunAsync(
+                    orgId,
+                    request.ProjectId,
+                    ct => optins.FindActiveAsync(ProviderName, request.ProjectId, ct),
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch
+        {
+            await ReleaseAsync(request, attempt, reservation, credit, report).ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Mask, then send the masked text, or send nothing when the mask could not be trusted (NotSent: it never left).
+    /// The tenant's consent is read again right before the send, so a revoke committed during redaction stops it.
+    /// </summary>
+    private async Task<(HealingLlmResult Result, RedactionOutcome Outcome, bool NotSent, HealingLlmSendProof? Proof)> SendAsync(
         Guid orgId,
         HealingLlmRequest request,
         int attempt,
@@ -19,49 +74,48 @@ internal sealed partial class HealingLlmGateway
         // Nothing has left the process yet, so nothing can have been billed: a cancel here gives the hold back whole.
         await ReleaseIfCancelledAsync(request, attempt, reservation, credit, redacted, cancellationToken).ConfigureAwait(false);
 
-        // After every admission guard and the budget hold, before the first byte can leave: the one place the payload
-        // is masked (once per call; a retry sends the same masked text), outside any transaction.
-        RedactionOutcome outcome;
-        try
-        {
-            outcome = redacted.Outcome ??= redaction.Redact(request.Payload);
-        }
-        catch
-        {
-            // A pipeline fault sends nothing, so the hold goes back whole and the fault is the caller's to see.
-            await ReleaseAsync(request, attempt, reservation, credit, redacted.Outcome?.Report).ConfigureAwait(false);
-            throw;
-        }
+        // After every admission guard and the budget hold, before the first byte can leave.
+        var outcome = await MaskOnceAsync(request, attempt, reservation, credit, redacted).ConfigureAwait(false);
 
         if (outcome.Blocked)
         {
             // A secret-shaped value survived masking: no provider is reached, nothing is billed, the row says why.
             LogLeakBlocked(request.ProjectId, outcome.Report.Findings.Count);
-            return (new HealingLlmResult(HealingLlmStatuses.BlockedLeak, null, 0, 0m), outcome, true);
+            return (new HealingLlmResult(HealingLlmStatuses.BlockedLeak, null, 0, 0m), outcome, true, null);
         }
 
         // The mask runs synchronously and can outlive the caller's patience: a cancel seen now still sends nothing.
         await ReleaseIfCancelledAsync(request, attempt, reservation, credit, redacted, cancellationToken).ConfigureAwait(false);
 
+        var optin = await ConsentForSendAsync(orgId, request, attempt, reservation, credit, outcome.Report, cancellationToken)
+            .ConfigureAwait(false);
+        if (optin is null)
+        {
+            // The consent was revoked (or expired) since the reserve: the attempt is not sent and its row says why.
+            return (new HealingLlmResult(HealingLlmStatuses.BlockedNoOptin, null, 0, 0m), outcome, true, null);
+        }
+
+        // The proof of what is about to leave: read before the call so a throw can still record the attempt that was sent.
+        var proof = new HealingLlmSendProof(optin.Value, HealingLlmSendProof.HashOf(outcome.Text), ProviderName);
         try
         {
             // Bring the provider's numbers inside the row's bounds before recording, so an unknown status or impossible cost cannot fail the INSERT.
             var answer = HealingLlmResultRules.Recordable(
                 await provider.InvokeAsync(request with { Payload = outcome.Text }, cancellationToken).ConfigureAwait(false));
-            return (answer, outcome, false);
+            return (answer, outcome, false, proof);
         }
         catch (HealingLlmNotSentException)
         {
             // A handler refused before the send, so nothing can have been billed: settling zero usage records the
             // error row and returns the whole hold, unlike the unknown-outcome failures below that keep it charged.
-            return (new HealingLlmResult(HealingLlmStatuses.Error, null, 0, 0m), outcome, true);
+            return (new HealingLlmResult(HealingLlmStatuses.Error, null, 0, 0m), outcome, true, null);
         }
         catch
         {
             // The request may have left the process, so the provider may bill it whatever the outcome was: the hold
             // stays as the charge (an over-count at worst) and an error row records it. Refunding here would let
             // repeated failing calls drain the budget past its cap.
-            await ChargeEstimateAsync(orgId, request, attempt, reservation, credit, outcome.Report, cancellationToken)
+            await ChargeEstimateAsync(orgId, request, attempt, reservation, credit, outcome.Report, proof, cancellationToken)
                 .ConfigureAwait(false);
             throw;
         }
@@ -81,7 +135,8 @@ internal sealed partial class HealingLlmGateway
         HealingLlmReservation? reservation,
         bool planRetry,
         CallCredit credit,
-        RedactionReport report)
+        RedactionReport report,
+        HealingLlmSendProof? proof)
     {
         var state = new SettleState { RetryPlanned = planRetry };
         try
@@ -91,16 +146,18 @@ internal sealed partial class HealingLlmGateway
                 .RunAsync(
                     orgId,
                     request.ProjectId,
-                    ct => SettleRunAsync(request, attempt, status, result, reservation, planRetry, credit, report, state, ct),
+                    ct => SettleRunAsync(request, attempt, status, result, reservation, planRetry, credit, report, proof, state, ct),
                     CancellationToken.None)
                 .ConfigureAwait(false);
 
             return new SettledAttempt(callId, state.RetryPlanned, state.RetryReservation, state.RetryRefusal);
         }
-        catch when (state.RolledBack && status == HealingLlmStatuses.BlockedLeak)
+        catch when (state.RolledBack
+                     && status is HealingLlmStatuses.BlockedLeak or HealingLlmStatuses.BlockedNoOptin)
         {
-            // The hold was committed before the mask ran and the rollback took the row, its report and the audit entry
-            // with it. Nothing left the process, so the hold goes back in a fresh scope and the failure still surfaces.
+            // The hold was committed before the mask or the consent check and the rollback took the row, its report
+            // and the audit entry with it. Nothing left the process, so the hold goes back in a fresh scope and the
+            // failure still surfaces.
             await ReleaseAsync(request, attempt, reservation, credit, report).ConfigureAwait(false);
             throw;
         }
@@ -123,6 +180,7 @@ internal sealed partial class HealingLlmGateway
         bool planRetry,
         CallCredit credit,
         RedactionReport report,
+        HealingLlmSendProof? proof,
         SettleState state,
         CancellationToken ct)
     {
@@ -148,8 +206,9 @@ internal sealed partial class HealingLlmGateway
                 await SettleCreditAsync(credit, credit.CallId, ct).ConfigureAwait(false);
             }
 
+            Guid? rowId = state.RetryPlanned ? null : credit.CallId;
             var id = await recorder
-                .RecordAsync(request, state.RetryPlanned ? null : credit.CallId, attempt, status, result.Tokens, result.Cost, report, ct)
+                .RecordAsync(request, rowId, attempt, status, result.Tokens, result.Cost, report, ProviderName, proof, ct)
                 .ConfigureAwait(false);
 
             if (!refunds && !state.RetryPlanned)
@@ -191,6 +250,7 @@ internal sealed partial class HealingLlmGateway
         HealingLlmReservation? reservation,
         CallCredit credit,
         RedactionReport report,
+        HealingLlmSendProof proof,
         CancellationToken cancellationToken)
     {
         if (cancellationToken.IsCancellationRequested)
@@ -213,12 +273,13 @@ internal sealed partial class HealingLlmGateway
                         reservation,
                         false,
                         credit,
-                        report)
+                        report,
+                        proof)
                     .ConfigureAwait(false);
             }
             else
             {
-                await FinishCreditAsync(request, attempt, report, credit, null, CancellationToken.None)
+                await FinishCreditAsync(request, attempt, report, credit, null, proof, CancellationToken.None)
                     .ConfigureAwait(false);
             }
         }
