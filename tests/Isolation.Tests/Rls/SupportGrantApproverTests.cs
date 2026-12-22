@@ -36,6 +36,7 @@ public sealed partial class SupportGrantApproverTests
         // between cases created in the same minute and would collide on the slug and email keys.
         public string Tag => Org.ToString("N");
         public string Email => Approver.ToString("N");
+        public string OperatorSubject => "op-" + Operator.ToString("N");
     }
 
     /// <summary>One org pair, one requested grant, and the approver's membership in the shape under test.</summary>
@@ -48,8 +49,10 @@ public sealed partial class SupportGrantApproverTests
         await _fixture.ExecuteAsync(c.Database, $"""
             insert into public.organization (id, name, slug) values
               ('{c.Org}', 'Grant', 'grant-{c.Tag}'), ('{c.OtherOrg}', 'Other', 'other-{c.Tag}');
+            insert into public.platform_operator (id, issuer, subject)
+            values ('{c.Operator}', 'https://accounts.google.com', '{c.OperatorSubject}');
             insert into public."user" (id, email) values
-              ('{c.Operator}', 'op-{c.Tag}@grant.test'), ('{c.Approver}', 'admin-{c.Email}@grant.test');
+              ('{c.Approver}', 'admin-{c.Email}@grant.test');
             insert into public.support_grant (id, org_id, operator_user_id, scopes, reason, expires_at)
             values ('{c.Grant}', '{c.Org}', '{c.Operator}', '{CaseRead}', 'investigate', statement_timestamp() + interval '1 hour');
             """);
@@ -201,17 +204,42 @@ public sealed partial class SupportGrantApproverTests
     }
 
     [Fact]
-    public async Task ApproverDiffersCheck_ApproverIsTheOperator_StillRefuses()
+    public async Task SeparationGuard_SameGoogleIdentityRefuses_AnotherAdminApproves()
     {
         var c = await CaseAsync();
-        await RestoreAdminAsync(c with { Approver = c.Operator });
+        await _fixture.ExecuteAsync(c.Database, $"""
+            insert into public.user_identity (id, user_id, provider, subject, email_at_provider)
+            values (uuidv7(), '{c.Approver}', 'google', '{c.OperatorSubject}', 'admin-{c.Email}@grant.test');
+            """);
+
         await using (var scope = await ScopeAsync(c))
         {
-            var error = await Should.ThrowAsync<PostgresException>(() => ApproveAsync(scope, c, c.Operator));
+            var error = await Should.ThrowAsync<PostgresException>(() => ApproveAsync(scope, c));
             error.SqlState.ShouldBe("23514");
-            error.ConstraintName.ShouldBe("support_grant_approver_differs_check");
+            error.MessageText.ShouldContain("approver signs in with the identity of the requesting operator");
         }
 
-        await ApproveAndCommitAsync(c, false, "the requester cannot approve, another tenant_admin can");
+        (await _fixture.ScalarAsync<Guid?>(c.Database,
+            $"select approved_by from public.support_grant where id = '{c.Grant}'")).ShouldBeNull();
+
+        var other = Guid.CreateVersion7();
+        var membership = Guid.CreateVersion7();
+        var membershipRole = Guid.CreateVersion7();
+        await _fixture.ExecuteAsync(c.Database, $"""
+            insert into public."user" (id, email) values ('{other}', 'admin-{other:N}@grant.test');
+            insert into public.membership (id, org_id, user_id, invited_email, status)
+            values ('{membership}', '{c.Org}', '{other}', 'admin-{other:N}@grant.test', 'active');
+            insert into public.membership_role (id, org_id, membership_id, role_id)
+            select '{membershipRole}', '{c.Org}', '{membership}', id
+              from public.role where org_id is null and is_builtin and code = 'tenant_admin';
+            """);
+        await using (var scope = await ScopeAsync(c))
+        {
+            (await ApproveAsync(scope, c, other)).ShouldBe(1);
+            await scope.CommitAsync();
+        }
+
+        (await _fixture.ScalarAsync<Guid?>(c.Database,
+            $"select approved_by from public.support_grant where id = '{c.Grant}'")).ShouldBe(other);
     }
 }

@@ -80,13 +80,21 @@ public sealed partial class SupportGrantTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Approve_RequesterCannotApproveItsOwnRequest()
+    public async Task Approve_AdminWithTheRequestingOperatorsGoogleIdentity_IsRefused()
     {
         var (api, client, founder, org) = await StartAsync();
         await using var _ = api;
+        var operatorId = Guid.CreateVersion7();
+        var subject = "shared-" + operatorId.ToString("N");
+        await _fixture.ExecuteAsync(_database!, $"""
+            insert into public.platform_operator (id, issuer, subject)
+            values ('{operatorId}', 'https://accounts.google.com', '{subject}');
+            delete from public.user_identity where user_id = '{founder}' and provider = 'google';
+            insert into public.user_identity (id, user_id, provider, subject, email_at_provider)
+            values (uuidv7(), '{founder}', 'google', '{subject}', 'founder@example.test');
+            """);
 
-        // Reusing the founder as requester isolates the two-person rule from role eligibility.
-        var grant = await SeedGrantAsync(org, "requested", operatorUserId: founder);
+        var grant = await SeedGrantAsync(org, "requested", operatorUserId: operatorId);
 
         var refused = await client.SendAsync(
             HttpMethod.Post, $"/v1/support-grants/{grant}/approve", Admin(founder, org), null, NewKey());
@@ -95,6 +103,12 @@ public sealed partial class SupportGrantTests : IAsyncLifetime
         refused.ErrorCode.ShouldBe("approver_must_differ");
         (await ColumnAsync<Guid?>("approved_by", grant)).ShouldBeNull();
         (await AuditCountAsync("support_grant.approve")).ShouldBe(0, "a refused approval changed nothing");
+
+        var otherAdmin = await AddMemberAsync(_fixture, _database!, org, "tenant_admin");
+        var approved = await client.SendAsync(
+            HttpMethod.Post, $"/v1/support-grants/{grant}/approve", Admin(otherAdmin, org), null, NewKey());
+        approved.Status.ShouldBe(HttpStatusCode.OK, approved.ErrorMessage);
+        (await ColumnAsync<Guid>("approved_by", grant)).ShouldBe(otherAdmin);
     }
 
     /// <summary>
@@ -365,9 +379,9 @@ public sealed partial class SupportGrantTests : IAsyncLifetime
             _ => string.Empty,
         };
 
-        // A caller-supplied operator account already exists (the self-approval case reuses a founder), so only a fresh one is inserted.
+        // 0158 points the grant at a platform operator; a supplied id is the operator the test already seeded.
         var operatorInsert = operatorUserId is null
-            ? $"insert into public.\"user\" (id, email) values ('{operatorUser}', 'operator-{operatorUser:N}@example.test');"
+            ? $"insert into public.platform_operator (id, issuer, subject) values ('{operatorUser}', 'https://accounts.google.com', 'op-{operatorUser:N}');"
             : string.Empty;
 
         await _fixture.ExecuteAsync(

@@ -22,7 +22,12 @@ public enum OperatorAccess
 /// <summary>The access class an operator endpoint declares; the entry flag marks the pre-session sign-in routes.</summary>
 /// <param name="Access">The class the gate evaluates.</param>
 /// <param name="AnonymousEntry">True for the sign-in start and callback: no session exists yet.</param>
-public sealed record OperatorAccessMetadata(OperatorAccess Access, bool AnonymousEntry = false);
+/// <param name="Permission">
+/// For a tenant-scoped read, the permission a support grant must cover; without one the route stays closed.
+/// </param>
+/// <param name="ObjectType">What the tenant's audit row says was read; set together with <paramref name="Permission"/>.</param>
+public sealed record OperatorAccessMetadata(
+    OperatorAccess Access, bool AnonymousEntry = false, string? Permission = null, string? ObjectType = null);
 
 /// <summary>Route-builder helpers that attach <see cref="OperatorAccessMetadata"/>.</summary>
 public static class OperatorAccessExtensions
@@ -34,6 +39,21 @@ public static class OperatorAccessExtensions
         ArgumentNullException.ThrowIfNull(builder);
 
         return builder.WithMetadata(new OperatorAccessMetadata(access));
+    }
+
+    /// <summary>
+    /// Opens a tenant-scoped read to an operator who holds a support grant for <paramref name="permission"/>. The
+    /// route must be a <c>GET</c> that names the organization as <c>{o}</c>, and must add the grant filter.
+    /// </summary>
+    public static TBuilder RequireOperatorGrant<TBuilder>(this TBuilder builder, string permission, string objectType)
+        where TBuilder : IEndpointConventionBuilder
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        ArgumentException.ThrowIfNullOrWhiteSpace(permission);
+        ArgumentException.ThrowIfNullOrWhiteSpace(objectType);
+
+        return builder.WithMetadata(
+            new OperatorAccessMetadata(OperatorAccess.TenantScoped, Permission: permission, ObjectType: objectType));
     }
 
     /// <summary>Marks the sign-in entry routes, which answer before any session exists.</summary>

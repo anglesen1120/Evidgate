@@ -19,6 +19,8 @@ public static partial class AuditMetadata
         "reason",
         "outcome",
         "run_id",
+        // Written by the operator definers: which tenant-approved grant admitted the act.
+        "support_grant_id",
         // 07.1.1-T4.1: the activation records which revision it moved the pointer from and the mode it stored.
         "previous_id",
         "mode",

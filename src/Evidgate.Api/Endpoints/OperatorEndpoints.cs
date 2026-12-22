@@ -63,6 +63,9 @@ public static class OperatorEndpoints
         app.MapWebhookOperatorEndpoints();
 
         app.MapOperatorSessionEndpoints();
+
+        // Grant requests, and the tenant reads a tenant-approved grant opens.
+        app.MapSupportOperatorEndpoints();
     }
 
     /// <summary>

@@ -33,6 +33,7 @@ internal sealed class ApproveSupportGrantCommandHandler(
     ITenantDbContextFactory<IdentityDbContext> contexts,
     ITenantScopeAccessor scopes,
     IRequestPrincipalAccessor principals,
+    ITenantDb db,
     TimeProvider clock,
     IAuditTrail audit)
     : ICommandHandler<ApproveSupportGrantCommand, Result>
@@ -42,6 +43,9 @@ internal sealed class ApproveSupportGrantCommandHandler(
 
     /// <summary>The tail of the trigger's refusal message; the row id in front of it varies.</summary>
     private const string ApproverRefusal = "is not an active tenant_admin of the organization";
+
+    /// <summary>The separation guard's refusal: the approver signs in as the person who asked.</summary>
+    private const string SameIdentityRefusal = "approver signs in with the identity of the requesting operator";
 
     /// <inheritdoc />
     public async ValueTask<Result> Handle(ApproveSupportGrantCommand command, CancellationToken cancellationToken)
@@ -79,15 +83,17 @@ internal sealed class ApproveSupportGrantCommandHandler(
             return Result.Failure(saveRefusal);
         }
 
+        await SupportAccessEvents.RecordAsync(db, org, approver, SupportAccessEvents.Approved, grant.Id, cancellationToken)
+            .ConfigureAwait(false);
         audit.Describe(new AuditObject("support_grant", grant.Id.ToString("D")));
 
         return Result.Success(StatusCodes.Status200OK);
     }
 
     /// <summary>
-    /// The answers that stop the request before it writes: the requester may not approve, the grant must still be
-    /// awaiting approval, and the approver must hold the built-in <c>tenant_admin</c> role of this org. They run in
-    /// that order so the answer is the same one the trigger raises when the same condition breaks under its locks.
+    /// The answers that stop the request before it writes: the grant must still be awaiting approval and the approver
+    /// must hold the built-in <c>tenant_admin</c> role of this org. That the approver is not the requesting operator
+    /// is the database's answer alone: only it can compare the two sign-in identities.
     /// </summary>
     private static async ValueTask<Error?> RefusalAsync(
         IdentityDbContext context,
@@ -97,11 +103,6 @@ internal sealed class ApproveSupportGrantCommandHandler(
         DateTimeOffset now,
         CancellationToken cancellationToken)
     {
-        if (grant.OperatorUserId == approver)
-        {
-            return SupportGrantErrors.ApproverMustDiffer;
-        }
-
         if (!grant.IsApprovableAt(now))
         {
             return SupportGrantErrors.GrantNotRequested;
@@ -133,6 +134,10 @@ internal sealed class ApproveSupportGrantCommandHandler(
         {
             // A concurrent membership change deadlocked with the trigger's share locks (or a lock timeout set outside this request fired); nothing was written.
             return MembershipRoleRefusal.Contention;
+        }
+        catch (DbUpdateException exception) when (PgErrors.IsCheckViolation(exception, SameIdentityRefusal))
+        {
+            return SupportGrantErrors.ApproverMustDiffer;
         }
         catch (DbUpdateException exception) when (PgErrors.IsCheckViolation(exception, ApproverRefusal))
         {

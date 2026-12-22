@@ -29,6 +29,9 @@ internal sealed class OperatorSessionStore(IOptions<OperatorAuthOptions> options
     private readonly Lazy<NpgsqlDataSource> _dataSource = new(
         () => new NpgsqlDataSourceBuilder(options.Value.ConnectionString).Build());
 
+    /// <summary>The <c>evidgate_operator_auth</c> pool, shared by every staff-session function.</summary>
+    internal NpgsqlDataSource DataSource => _dataSource.Value;
+
     /// <summary>Opens a session for a listed, enabled operator and ends the ones the browser presented.</summary>
     internal async Task<OperatorOpenResult> OpenAsync(
         string issuer, string subject, byte[] tokenHash, byte[][] previousHashes, CancellationToken cancellationToken)

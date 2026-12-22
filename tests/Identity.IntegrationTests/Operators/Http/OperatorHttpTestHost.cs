@@ -448,7 +448,9 @@ internal sealed class OperatorHttpTestHost : WebApplicationFactory<Program>
             services.RemoveAll<ITenantScopeFactory>();
             services.RemoveAll<ITenantScopeAccessor>();
             services.AddSingleton(provider => new CountingTenantScopeFactory(
-                new NpgsqlTenantScopeFactory(provider.GetRequiredService<Npgsql.NpgsqlDataSource>())));
+                new NpgsqlTenantScopeFactory(
+                    provider.GetRequiredService<Npgsql.NpgsqlDataSource>(),
+                    provider.GetRequiredService<ISupportReadAccessor>())));
             services.AddSingleton<ITenantScopeFactory>(provider => provider.GetRequiredService<CountingTenantScopeFactory>());
             services.AddSingleton<ITenantScopeAccessor>(provider => provider.GetRequiredService<CountingTenantScopeFactory>());
 

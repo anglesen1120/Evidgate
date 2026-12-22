@@ -22,9 +22,9 @@ namespace Evidgate.Modules.Identity.Authorization;
 ///   <item>a <b>service identity</b> carries its permission set in the token, and
 ///   that set must be a subset of the catalogue: a claim the catalogue does not
 ///   declare denies the request instead of granting it (02 §5, FR-02-7);</item>
-///   <item>an <b>operator</b> is denied outright until 02.8.1 ships the
-///   <c>support_grant</c> scope check — the fail-closed stub, deliberately not a
-///   "no operator support yet, allow" path (02 §5, 00 §5.5 C2 stage 4).</item>
+///   <item>an <b>operator</b> holds nothing of their own: only the one read permission of the
+///   tenant-approved support grant published for this request, in that grant's org
+///   (02 §5, 00 §5.5 C2 stage 4).</item>
 /// </list>
 /// <para>
 /// An unknown permission string denies on every path without a round trip: no
@@ -39,7 +39,8 @@ namespace Evidgate.Modules.Identity.Authorization;
 /// same question.
 /// </para>
 /// </summary>
-internal sealed class PermissionEvaluator(ITenantDb db) : IPermissionEvaluator, ICallerPermissionSet
+internal sealed class PermissionEvaluator(ITenantDb db, ISupportReadAccessor? supportReads = null)
+    : IPermissionEvaluator, ICallerPermissionSet
 {
     /// <summary>The answer of a fail-closed resolution: no membership row to name, nothing held (never null).</summary>
     private static readonly CallerAccess NoAccess =
@@ -61,7 +62,7 @@ internal sealed class PermissionEvaluator(ITenantDb db) : IPermissionEvaluator, 
             PrincipalKind.Member => await MemberAsync(permission, principal, context, cancellationToken)
                 .ConfigureAwait(false),
             PrincipalKind.ServicePrincipal => Service(permission, principal, context),
-            PrincipalKind.Operator => OperatorWithoutSupportGrant(),
+            PrincipalKind.Operator => Operator(permission, context),
             _ => PermissionDecision.Denied(ApiErrorCode.Forbidden),
         };
     }
@@ -143,13 +144,6 @@ internal sealed class PermissionEvaluator(ITenantDb db) : IPermissionEvaluator, 
     }
 
     /// <summary>
-    /// The operator stub (02.8.1): an Evidgate staff caller has no standing tenant
-    /// access, and the story that grants it through a tenant-approved, expiring
-    /// <c>support_grant</c> scope is not built yet. Until it is, the path denies —
-    /// named, so the deferral is visible in the code rather than an implicit
-    /// fall-through (02.2.1 §5, and the feature plan's recorded deferral).
-    /// </summary>
-    /// <summary>
     /// The permissions of the <c>kind: service</c> roles (<c>ci_producer</c>, <c>agent</c>)
     /// in <c>contracts/permissions.json</c>: the most a service token may ever claim.
     /// <c>ServiceRoleCeiling_MatchesTheCatalogue</c> pins this set to the file.
@@ -168,8 +162,14 @@ internal sealed class PermissionEvaluator(ITenantDb db) : IPermissionEvaluator, 
     private static bool IsServiceClaim(string code) =>
         Permissions.IsKnown(code) && ServiceRoleCeiling.Contains(code);
 
-    private static PermissionDecision OperatorWithoutSupportGrant() =>
-        PermissionDecision.Denied(ApiErrorCode.Forbidden);
+    // No standing tenant access: the request must run under a support grant that names this org and permission.
+    // The database re-checks the grant row, so this answer never widens what the operator role can read.
+    private PermissionDecision Operator(string permission, IRequestTenantContext context) =>
+        supportReads?.Current is { } grant
+        && grant.OrgId == context.OrgId
+        && string.Equals(grant.Permission, permission, StringComparison.Ordinal)
+            ? PermissionDecision.Granted
+            : PermissionDecision.Denied(ApiErrorCode.Forbidden);
 
     /// <summary>
     /// The member path's set-shaped answer (W7-SEC-02): one statement over the same
@@ -187,7 +187,7 @@ internal sealed class PermissionEvaluator(ITenantDb db) : IPermissionEvaluator, 
     /// own commands then refuse anything that grants a permission or records an actor. A
     /// service identity's set is its token claims bounded by the catalogue — the same
     /// bound <see cref="Service"/> applies — and it has no membership row; an operator
-    /// holds nothing until 02.8.1.
+    /// holds no set of their own.
     /// </remarks>
     public async ValueTask<CallerAccess> ResolveAsync(
         Guid orgId,
