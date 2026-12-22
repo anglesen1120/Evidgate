@@ -284,6 +284,7 @@
   [autoFocus]="'first-heading'"
   [state]="linkOpen() ? 'open' : 'closed'"
   (stateChanged)="$event === 'closed' && linkOpen.set(false)"
+  (closed)="onLinkClosed()"
 >
   <hlm-dialog-content *hlmDialogPortal [size]="'lg'">
     @if (linkOpen()) {

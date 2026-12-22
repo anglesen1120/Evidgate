@@ -301,20 +301,41 @@ describe('RequirementLinksComponent', () => {
     await vi.waitFor(() => expect(document.activeElement?.id).toBe('requirement-links-title'));
   });
 
-  it('announces an added link', async () => {
-    const store = coverageStore(response);
-    const harness = await mount(store);
-    const status = await harness.linkStatus();
-    expect(await status.text()).toBe('');
+  it('announces an added link only after the dialog has closed', async () => {
+    // jsdom runs no animations, so an exit animation is faked to hold the dialog in its closing state.
+    let finishExit!: () => void;
+    const exit = {
+      playState: 'running' as const,
+      finished: new Promise<void>((resolve) => (finishExit = resolve)),
+    };
+    Object.defineProperty(Element.prototype, 'getAnimations', {
+      configurable: true,
+      value(this: Element) {
+        return this.getAttribute('data-state') === 'closed' ? [exit] : [];
+      },
+    });
+    try {
+      const store = coverageStore(response);
+      const harness = await mount(store);
+      const status = await harness.linkStatus();
 
-    await (await harness.addLink())!.click();
-    const dialog = await rootLoader.getHarness(AddLinkDialogHarness);
-    await (await dialog.candidate()).click();
-    await (await dialog.confirm()).click();
+      await (await harness.addLink())!.click();
+      const dialog = await rootLoader.getHarness(AddLinkDialogHarness);
+      await (await dialog.candidate()).click();
+      await (await dialog.confirm()).click();
 
-    expect(store.link).toHaveBeenCalledTimes(1);
-    expect(await status.getAttribute('role')).toBe('status');
-    await vi.waitFor(async () => expect(await status.text()).toBe(copy.linkDone));
+      expect(store.link).toHaveBeenCalledTimes(1);
+      expect(document.querySelector('hlm-dialog-content')).not.toBeNull();
+      expect(await status.text()).toBe('');
+
+      finishExit();
+
+      await vi.waitFor(async () => expect(await status.text()).toBe(copy.linkDone));
+      expect(document.querySelector('hlm-dialog-content')).toBeNull();
+      expect(await status.getAttribute('role')).toBe('status');
+    } finally {
+      Reflect.deleteProperty(Element.prototype, 'getAnimations');
+    }
   });
 
   it('shows a refused unlink in the panel without announcing success', async () => {

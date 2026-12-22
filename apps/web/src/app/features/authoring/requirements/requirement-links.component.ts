@@ -76,6 +76,7 @@ export class RequirementLinksComponent {
   });
   private confirmedUnlink = false;
   private linkingFor: string | null = null;
+  private confirmedLink = false;
 
   protected readonly canUnlink = computed(
     () => this.store.route.canWrite() && this.store.viewport.canMutate() && !this.editor.removed(),
@@ -206,7 +207,14 @@ export class RequirementLinksComponent {
   }
 
   protected onLinked(): void {
+    this.confirmedLink = true;
     this.linkOpen.set(false);
+  }
+
+  /** The open modal hides the page from screen readers, so success is written only once it closed. */
+  protected onLinkClosed(): void {
+    if (!this.confirmedLink) return;
+    this.confirmedLink = false;
     if (this.linkingFor === this.requirementId()) this.linkStatus.set('added');
   }
 
