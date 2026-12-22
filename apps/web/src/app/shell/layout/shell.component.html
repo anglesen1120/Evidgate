@@ -161,7 +161,9 @@
       <div
         class="topbar-tools flex min-w-0 flex-wrap items-center justify-end gap-(--eg-space-2) pointer-coarse:gap-(--eg-space-3)"
       >
-        <app-quota-badge class="min-w-0 max-w-full" />
+        @if (quotaBadgeActive) {
+          <app-quota-badge class="min-w-0 max-w-full" />
+        }
         <app-shell-search />
         <button
           type="button"

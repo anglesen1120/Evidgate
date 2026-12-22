@@ -1,7 +1,9 @@
+using Evidgate.BuildingBlocks.Persistence.Audit;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.Modules.Usage.Application;
 using Evidgate.Modules.Usage.Application.Billing;
+using Evidgate.Modules.Usage.Application.GateMetrics;
 using Evidgate.Modules.Usage.Application.Queries;
 using Evidgate.Modules.Usage.Application.Quota;
 using Evidgate.Modules.Usage.Application.Rollup;
@@ -62,6 +64,16 @@ internal static class UsageModule
         services.AddTaskHandler<UsageRollupPayload, UsageRollupTaskHandler>();
         services.AddTaskSchedule(UsageRollupSweeps.Compute);
         services.AddTaskSchedule(UsageRollupSweeps.ComputeOnPeriodClose);
+
+        // The gate metric snapshot job and the operator read: the org scan and the one-statement write go
+        // through the sweep role's definers, the read through the app role's definer, and the per-org readers
+        // are scoped so they resolve inside each org's tenant scope.
+        services.TryAddSingleton<IGateMetricOrgSource, GateMetricOrgSource>();
+        services.TryAddSingleton<IGateMetricSnapshotWriter, GateMetricSnapshotWriter>();
+        services.TryAddSingleton<GateMetricSnapshotReader>();
+        services.TryAddScoped<IAuditActionReader, AuditActionReader>();
+        services.AddTaskHandler<GateMetricSnapshotPayload, GateMetricSnapshotTaskHandler>();
+        services.AddTaskSchedule(GateMetricSweeps.Snapshot);
 
         // The quota gate the metering hot paths resolve, and the raise path behind the operator route. The
         // gate is registered unconditionally: a host either has the real one or fails at resolution.

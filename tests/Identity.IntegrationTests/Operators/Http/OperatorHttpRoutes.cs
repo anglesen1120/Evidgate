@@ -70,6 +70,8 @@ internal static class OperatorHttpRoutes
                 new("GET", "/internal/operator/tasks/dead-letter", OperatorAccess.TenantScoped, false),
                 new("POST", "/internal/operator/tasks/dead-letter/{id:guid}/replay", OperatorAccess.TenantScoped, false),
                 new("POST", "/internal/operator/healing/switch", OperatorAccess.PlatformCommand, false),
+                new("GET", "/internal/operator/gate-metrics", OperatorAccess.PlatformCommand, false),
+                new("GET", "/internal/operator/gate-metrics/{gate}/latest", OperatorAccess.PlatformCommand, false),
                 new("GET", "/internal/operator/orgs/{orgId:guid}/usage-ledger", OperatorAccess.TenantScoped, false),
                 new("GET", "/internal/operator/orgs/{orgId:guid}/usage-reconciliation", OperatorAccess.TenantScoped, false),
                 new("GET", "/internal/operator/orgs/{orgId:guid}/invoice-worksheet", OperatorAccess.Billing, false),

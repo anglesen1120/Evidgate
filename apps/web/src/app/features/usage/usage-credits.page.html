@@ -1,0 +1,158 @@
+<app-page-header [title]="copy.title" [description]="copy.description">
+  @if (orgName(); as name) {
+    <p pageHeaderContext class="m-0 text-sm text-muted-foreground wrap-anywhere">
+      <bdi>{{ name }}</bdi>
+    </p>
+  }
+  @if (store.permitted()) {
+    <button
+      appPageHeaderActions
+      hlmBtn
+      data-usage-refresh
+      type="button"
+      [variant]="'outline'"
+      class="min-h-(--eg-control-touch) whitespace-normal"
+      [attr.aria-disabled]="store.loading() || !store.retryReady()"
+      (click)="store.refresh()"
+    >
+      {{ copy.refresh }}
+    </button>
+  }
+</app-page-header>
+
+@if (!store.permitted()) {
+  <app-forbidden-pattern />
+} @else {
+  @if (store.view() !== null && store.failed()) {
+    @if (retryAfterStale(); as failure) {
+      <app-inline-feedback
+        data-usage-stale-note
+        [tone]="'warning'"
+        [title]="copy.stale"
+        [announcement]="'off'"
+      />
+      <app-retry-after
+        data-usage-stale
+        [kind]="failure.kind === 'unavailable' ? 'unavailable' : 'rate_limited'"
+        [retryAfterSeconds]="failure.retryAfterSeconds"
+        [retryEligible]="store.retryReady()"
+        [busy]="store.loading()"
+        [code]="failure.code"
+        [requestId]="failure.requestId"
+        (retry)="retryStale()"
+      />
+    } @else {
+      <app-inline-feedback
+        data-usage-stale
+        [tone]="'warning'"
+        [title]="copy.stale"
+        [description]="store.failure()?.message"
+        [actionLabel]="copy.retry"
+        (action)="retryStale()"
+      />
+    }
+  }
+
+  <app-request-state
+    [status]="store.phase()"
+    [loadingLabel]="copy.loading"
+    [error]="store.failure()"
+    [retryEligible]="store.retryReady()"
+    [retryBusy]="store.loading()"
+    (retry)="store.refresh()"
+  >
+    @if (store.view() !== null) {
+      <div class="grid min-w-0 gap-(--eg-space-5)">
+        <section
+          hlmCard
+          class="min-w-0 gap-(--eg-space-4) p-(--eg-space-5)"
+          aria-labelledby="usage-balance-title"
+          data-usage-balance
+        >
+          <app-section-header
+            [titleId]="'usage-balance-title'"
+            [title]="copy.balanceTitle"
+            [description]="copy.balanceScope"
+          />
+          @if (noAccount()) {
+            <app-inline-feedback
+              data-usage-no-account
+              [tone]="'info'"
+              [title]="copy.noAccountTitle"
+              [description]="copy.noAccountText"
+              [announcement]="'off'"
+            />
+          } @else {
+            <app-credit-summary [items]="summary()" />
+            @if (exhausted()) {
+              <app-inline-feedback
+                data-usage-exhausted
+                [tone]="'warning'"
+                [title]="copy.exhausted"
+                [announcement]="'off'"
+              />
+            }
+          }
+        </section>
+
+        @if (!noAccount()) {
+          <section
+            hlmCard
+            class="min-w-0 gap-(--eg-space-4) p-(--eg-space-5)"
+            aria-labelledby="usage-action-title"
+            data-usage-action
+          >
+            <app-section-header
+              [titleId]="'usage-action-title'"
+              [title]="copy.byActionTitle"
+              [description]="copy.byActionNote"
+            />
+            @if (actionRows(); as rows) {
+              <app-credit-usage-table
+                [rows]="rows"
+                [caption]="actionCaption()"
+                [subjectHeader]="copy.actionHeader"
+                [creditsHeader]="copy.creditsHeader"
+                [callsHeader]="copy.callsHeader"
+              />
+            } @else {
+              <p class="m-0 text-sm text-muted-foreground" data-usage-unavailable>
+                {{ copy.usageUnavailable }}
+              </p>
+            }
+          </section>
+
+          <section
+            hlmCard
+            class="min-w-0 gap-(--eg-space-4) p-(--eg-space-5)"
+            aria-labelledby="usage-project-title"
+            data-usage-project
+          >
+            <app-section-header
+              [titleId]="'usage-project-title'"
+              [title]="copy.byProjectTitle"
+              [description]="copy.byProjectNote"
+            />
+            @if (projectRows(); as rows) {
+              @if (rows.length === 0) {
+                <p class="m-0 text-sm" data-usage-empty>{{ copy.noUsage }}</p>
+              } @else {
+                <app-credit-usage-table
+                  [rows]="rows"
+                  [caption]="projectCaption()"
+                  [subjectHeader]="copy.projectHeader"
+                  [creditsHeader]="copy.creditsHeader"
+                  [callsHeader]="copy.callsHeader"
+                />
+              }
+            } @else {
+              <p class="m-0 text-sm text-muted-foreground" data-usage-unavailable>
+                {{ copy.usageUnavailable }}
+              </p>
+            }
+          </section>
+        }
+      </div>
+    }
+  </app-request-state>
+}

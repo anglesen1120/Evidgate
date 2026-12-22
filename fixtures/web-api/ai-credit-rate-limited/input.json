@@ -1,0 +1,19 @@
+{
+  "operation_id": "getAiCredit",
+  "variant": "rate-limited",
+  "status": 429,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-00000000ac06",
+    "Retry-After": "1"
+  },
+  "latency_ms": 0,
+  "body": {
+    "error": {
+      "code": "rate_limited",
+      "message": "AI credit fixture: read burst limit reached.",
+      "request_id": "018f0000-0000-7000-8000-00000000ac06",
+      "retryable": true,
+      "details": []
+    }
+  }
+}

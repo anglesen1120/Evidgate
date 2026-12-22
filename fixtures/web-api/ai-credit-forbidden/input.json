@@ -1,0 +1,18 @@
+{
+  "operation_id": "getAiCredit",
+  "variant": "forbidden",
+  "status": 403,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-00000000ac07"
+  },
+  "latency_ms": 0,
+  "body": {
+    "error": {
+      "code": "forbidden",
+      "message": "You do not have permission to read this organization’s usage.",
+      "request_id": "018f0000-0000-7000-8000-00000000ac07",
+      "retryable": false,
+      "details": []
+    }
+  }
+}

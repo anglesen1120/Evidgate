@@ -70,7 +70,7 @@ export class NavViewService {
 
   /**
    * The Settings destinations the caller may open, as one list: the Settings tabs (org-scoped, so
-   * they need no project) and the standalone administration pages filed under a section.
+   * they need no project) and the administration pages of their own filed under a section.
    */
   private readonly settingsStrip: Signal<readonly SettingsStripItem[]> = computed(() => {
     const org = this.session.currentOrg();
@@ -86,7 +86,9 @@ export class NavViewService {
       }),
     );
     const pages = this.visible().flatMap(({ entry, link }): SettingsStripItem[] =>
-      entry.group === ADMINISTRATION_GROUP && entry.settingsGroup && !entry.settingsTabId
+      entry.group === ADMINISTRATION_GROUP &&
+      entry.settingsGroup &&
+      (!entry.settingsTabId || entry.listsOwnPage)
         ? [{ id: entry.id, group: entry.settingsGroup, label: entry.label, link }]
         : [],
     );

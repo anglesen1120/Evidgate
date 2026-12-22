@@ -1,8 +1,11 @@
+using System.Globalization;
 using Evidgate.BuildingBlocks.Observability;
+using Evidgate.BuildingBlocks.Persistence.Audit;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Authorization;
+using Evidgate.BuildingBlocks.SharedKernel.Messaging;
 using Evidgate.BuildingBlocks.SharedKernel.Modules;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Mediator;
@@ -15,9 +18,10 @@ namespace Evidgate.Modules.Authoring.Application.Import;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Read-only by construction.</b> The message is an <see cref="IQuery{TResponse}"/>, so the C2 tenant stage opens a
-/// read-only transaction (C1/C5) and the exporter's statements run inside it; the route writes no audit row, because an
-/// export changes nothing.
+/// <b>Audited, changes no data.</b> The message is a command only so the tenant stage opens a writable transaction and
+/// appends one <c>authoring.export</c> audit row (ids, format and row count, never content) when the export succeeds;
+/// the exporter's statements are all reads, and a refused export rolls back without a row. It keeps the read permission,
+/// so a member who may read may export.
 /// </para>
 /// <para>
 /// <b>The file is built after the read.</b> The exporter materialises at most <c>ImportLimits.MaxDataRows</c> rows and the
@@ -27,7 +31,7 @@ namespace Evidgate.Modules.Authoring.Application.Import;
 /// The 413 is the row cap, the walk bound the exporter applies to a filtered file, or this handler's own bound on the
 /// emitted bytes (<c>ImportLimits.MaxBodyBytes</c>, the import's body cap): an export the import could not accept would be
 /// a download a consumer cannot load back (AC14).
-/// Nothing is persisted and nothing is cached (<c>Cache-Control: no-store</c> is the delegate's header).
+/// No file is stored and nothing is cached (<c>Cache-Control: no-store</c> is the delegate's header).
 /// </para>
 /// </remarks>
 /// <param name="ProjectId">The project from the route.</param>
@@ -40,24 +44,27 @@ internal sealed record ExportAuthoringQuery(
     string Format,
     Guid? NodeId,
     ImportInclude Include,
-    Error? RequestError = null) : IQuery<Result<IResult>>;
+    Error? RequestError = null) : ICommand<Result<IResult>>;
 
 /// <summary>Handler of <see cref="ExportAuthoringQuery"/>: read the rows, then serialise them in the requested format.</summary>
-/// <param name="scopes">The open (read-only) tenant scope.</param>
+/// <param name="scopes">The open tenant scope.</param>
 /// <param name="principals">The caller, for the C2 project-scope rule.</param>
 /// <param name="tenant">The request's tenant context, for the C2 project-scope rule.</param>
 /// <param name="exporter">The exporter of §5 route 25 (13.1.1 AC14).</param>
+/// <param name="audit">The audit trail of the successful export.</param>
 /// <remarks>
 /// The 404 of an invisible project or an unknown <c>node_id</c>, and the 413 of a scope over the row cap, are the
 /// exporter's own errors and pass through unchanged — the handler adds the C2 project-scope refusal in front of them,
 /// exactly like the read routes that address a project.
 /// </remarks>
+[AuditedAction("authoring.export")]
 [Permission(Permissions.Authoring.Read)]
 internal sealed class ExportAuthoringQueryHandler(
     ITenantScopeAccessor scopes,
     IRequestPrincipalAccessor principals,
     IRequestTenantContextAccessor tenant,
-    AuthoringExporter exporter) : IQueryHandler<ExportAuthoringQuery, Result<IResult>>
+    AuthoringExporter exporter,
+    IAuditTrail audit) : ICommandHandler<ExportAuthoringQuery, Result<IResult>>
 {
     /// <inheritdoc />
     public async ValueTask<Result<IResult>> Handle(
@@ -110,6 +117,17 @@ internal sealed class ExportAuthoringQueryHandler(
         }
 
         file.Position = 0;
+
+        var (objectType, objectId) = query.NodeId is { } node ? ("feature_node", node) : ("project", query.ProjectId);
+        audit.Describe(new AuditObject(
+            objectType,
+            objectId.ToString("D"),
+            Metadata: new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["format"] = query.Format,
+                ["count"] = exported.Value!.Count.ToString(CultureInfo.InvariantCulture),
+            },
+            ProjectId: query.ProjectId));
 
         return Result.Success<IResult>(Results.Stream(
             file,

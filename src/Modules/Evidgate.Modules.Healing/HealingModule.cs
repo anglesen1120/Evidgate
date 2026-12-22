@@ -62,6 +62,7 @@ internal static class HealingModule
         // The cost read's token seam: what one org's attempts spent in a month, answered from this module's own
         // ledger instead of letting another module read `healing_llm_call`.
         services.TryAddScoped<IHealingTokenUsage, HealingTokenUsageReader>();
+        services.TryAddScoped<IAuthoringCallCostReader, AuthoringCallCostReader>();
 
         // The operator's only writer of the platform row, resolved by the operator ingress route.
         services.TryAddSingleton<HealingSystemSwitchWriter>();

@@ -94,7 +94,7 @@ public sealed partial class ResolverTests : HarnessTest
     /// <summary>
     /// The <c>SECURITY DEFINER</c> functions outside <c>evidgate_resolve</c>: the owner-side definers of
     /// <c>evidgate</c> — the platform sweeps and the platform-scope writers — which return a count, a set of
-    /// ids or one stored row rather than the tenant tuple. Every definer in any non-system schema that is
+    /// ids or stored rows rather than the tenant tuple. Every definer in any non-system schema that is
     /// not in <c>evidgate_resolve</c> must be named here or the suite fails by name, so a new definer
     /// cannot be added without being classified. The value is the migration that creates it.
     /// The operator's dead-letter pair (0104) is the same shape: the page answers rows of the
@@ -146,17 +146,10 @@ public sealed partial class ResolverTests : HarnessTest
         ["evidgate.operator_session_use"] = "0154_operator_identity.sql",
         ["evidgate.operator_session_sign_out"] = "0154_operator_identity.sql",
         ["evidgate.operator_sign_in_refused"] = "0154_operator_identity.sql",
+        ["evidgate.gate_metric_org_ids"] = "0155_usage_gate_metric_snapshot.sql",
+        ["evidgate.record_gate_metric_snapshot"] = "0155_usage_gate_metric_snapshot.sql",
+        ["evidgate.read_gate_metric_snapshots"] = "0155_usage_gate_metric_snapshot.sql",
     };
-
-    /// <summary>The tables the resolvers read and the policy predicate that keeps direct reads inside one org.</summary>
-    private static readonly (string Table, string OrgPredicate)[] ResolvedTables =
-    [
-        ("public.membership", RlsTableCatalog.TenantPredicate),
-        ("public.organization", RlsTableCatalog.OrganizationPredicate),
-        ("public.ingest_token", RlsTableCatalog.TenantPredicate),
-        ("public.api_token", RlsTableCatalog.TenantPredicate),
-        ("public.test_report_share", RlsTableCatalog.TenantPredicate),
-    ];
 
     private readonly ITestOutputHelper _output;
 

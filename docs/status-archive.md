@@ -2259,3 +2259,9 @@ The batch-positions row closes because a split reads its new-item positions unde
 | Item | Blocker | Owner |
 |---|---|---|
 | Rejected or lost-race `complete` can leave a promoted final object (06.1.2-T2, from S34) | The verifier copies `pending/` to the final key before the writer commits; a post-copy size/checksum rejection, a lost race answered 409, or a failed commit leaves the final object without a `ready` row (and no `artifact_staging_delete` row on a rejection, so the staging object ages out under the 24 h lifecycle). The retry path is T86's idempotent copy; the sweep is 06.4.3. The writer's project-status re-guard takes no row lock, so a `deleted` flip committed between its read and its commit still gets through (plan 06.1.2 §10 T2 Notes, item 10) | receiver: queue row F39; recorded owner: 06.4.3; hand-over Notes: `plans/features/06-evidence-artifacts/06.1.2-presigned-upload-and-completion.md:153` |
+
+## Moved from `docs/status-carried.md` by S732 (13.4.1-T7.2)
+
+| Item | Detail | Receiver |
+|---|---|---|
+| Shell quota badge ignores product phase (S439, #908) | Found by the S439 design review (pre-existing): shell.component.html:165 and quota-badge.component.ts create and load the resource-quota badge without the phase predicate, so a G1 user with usage:read and a quota warning sees a G2 resource warning linking to Settings quota-retention; authoring-nav-phase.md:131 and authoring-usage-credits.md:54 require it hidden at G1. Fix: apply isPhaseActive before instantiating the badge, plus a spec; receiver 13.4.1-T7.2 or 09.7.1-T5. | web foundation |

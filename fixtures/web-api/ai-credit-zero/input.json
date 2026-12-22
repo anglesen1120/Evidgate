@@ -1,0 +1,57 @@
+{
+  "operation_id": "getAiCredit",
+  "variant": "zero",
+  "status": 200,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-00000000ac03"
+  },
+  "latency_ms": 0,
+  "body": {
+    "balance_micro": 0,
+    "reserved_micro": 0,
+    "period_cap_micro": null,
+    "period_spent_micro": 637500000,
+    "period_start": "2026-12-01",
+    "unavailable_reason": null,
+    "usage": [
+      {
+        "project_id": "018f0000-0000-7000-8000-000000000011",
+        "calls": 40,
+        "cost_micro": 500000000,
+        "unavailable_reason": null
+      },
+      {
+        "project_id": "018f0000-0000-7000-8000-000000000012",
+        "calls": 12,
+        "cost_micro": 137500000,
+        "unavailable_reason": null
+      }
+    ],
+    "usage_by_action": [
+      {
+        "action": "checklist",
+        "calls": 26,
+        "credits_micro": 312500000,
+        "unavailable_reason": null
+      },
+      {
+        "action": "test_case",
+        "calls": 19,
+        "credits_micro": 284000000,
+        "unavailable_reason": null
+      },
+      {
+        "action": "rebuild",
+        "calls": 0,
+        "credits_micro": 0,
+        "unavailable_reason": null
+      },
+      {
+        "action": "translate",
+        "calls": 7,
+        "credits_micro": 41000000,
+        "unavailable_reason": null
+      }
+    ]
+  }
+}

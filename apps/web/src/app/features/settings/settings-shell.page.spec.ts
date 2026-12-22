@@ -85,10 +85,10 @@ describe('SettingsShellPage', () => {
     );
   });
 
-  it('preserves Members, Quota & retention, Audit order in the tab links', async () => {
+  it('orders Members, Quota & retention, Audit, then the usage page in the strip links', async () => {
     permissions.set(new Set(['membership:read', 'audit:read', 'usage:read']));
     const root = await render();
-    expect(tabIds(root)).toEqual(['members', 'quota-retention', 'audit']);
+    expect(tabIds(root)).toEqual(['members', 'quota-retention', 'audit', 'quota']);
     expect(root.querySelectorAll('[role="tab"]')).toHaveLength(0);
   });
 
@@ -108,7 +108,7 @@ describe('SettingsShellPage', () => {
     expect(tabIds(root)).toEqual(['audit']);
     permissions.set(new Set(['membership:read', 'usage:read']));
     await fixture.whenStable();
-    expect(tabIds(root)).toEqual(['members', 'quota-retention']);
+    expect(tabIds(root)).toEqual(['members', 'quota-retention', 'quota']);
     expect(root.querySelector('[data-settings-tab="audit"]')).toBeNull();
     permissions.set(new Set());
     await fixture.whenStable();
@@ -128,6 +128,7 @@ describe('SettingsShellPage', () => {
     expect(tabIds(root.querySelector('[data-settings-group="billing"]') as HTMLElement)).toEqual([
       'quota-retention',
       'audit',
+      'quota',
     ]);
   });
 
