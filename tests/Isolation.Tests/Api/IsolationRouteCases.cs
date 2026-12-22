@@ -695,6 +695,7 @@ public static partial class IsolationRouteCases
         // ---- Usage (UsageEndpoints.cs): {o}'s counters, refused at tenant resolution as above -------------------
         // The summary's own org check and RLS add the same 404 backstop the security-events read carries.
         OrgCase("GET", "/v1/orgs/{o}/usage/summary", o => new(HttpMethod.Get, $"/v1/orgs/{o}/usage/summary")),
+        OrgCase("GET", "/v1/orgs/{o}/ai-credit", o => new(HttpMethod.Get, $"/v1/orgs/{o}/ai-credit")),
 
         // ---- Support grants (SupportGrantEndpoints.cs; 02.8.1 §5) ------------------------------------------------
         // {o} is the resolved tenant, so the list case is the usual two halves of OrgCase. A grant id is org-level,
