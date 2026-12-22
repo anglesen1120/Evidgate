@@ -46,7 +46,7 @@ RUN set -eux; \
       --self-contained false \
       --output /app
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0.12-noble-chiseled@sha256:9651fa59abcdf177c30392cb44a820605ca5d618429ab37acbf6e7c644510b02 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.16-noble-chiseled@sha256:b0d2fb5222beaf8dd6501192a8cafbef42a04fcfcc72602ecd4c4e756aacc2fb AS runtime
 
 # The migration set ships inside the image: the deploy must not depend on a
 # mounted repository (the mounted-file failure mode measured by 01.8.1-T2 —
