@@ -370,6 +370,20 @@ internal sealed class OperatorHttpTestHost : WebApplicationFactory<Program>
     {
         await using var connection = new Npgsql.NpgsqlConnection(_fixture.OwnerConnectionString);
         await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await ExecuteSqlAsync(connection, sql, parameters);
+    }
+
+    /// <summary>For a seed that switches the user triggers off, which only the superuser may do.</summary>
+    internal async Task ExecuteSuperuserSqlAsync(string sql, params (string Name, object Value)[] parameters)
+    {
+        var database = new Npgsql.NpgsqlConnectionStringBuilder(_fixture.OwnerConnectionString).Database!;
+        await using var connection = await _fixture.OpenSuperuserAsync(database, TestContext.Current.CancellationToken);
+        await ExecuteSqlAsync(connection, sql, parameters);
+    }
+
+    private static async Task ExecuteSqlAsync(
+        Npgsql.NpgsqlConnection connection, string sql, (string Name, object Value)[] parameters)
+    {
         await using var command = connection.CreateCommand();
         command.CommandText = sql;
         foreach (var (name, value) in parameters)

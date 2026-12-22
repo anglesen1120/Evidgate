@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Evidgate.Api.OperatorIngress;
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
@@ -23,13 +24,14 @@ internal static class SupportOperatorEndpoints
     {
         ArgumentNullException.ThrowIfNull(app);
 
-        var requests = app.MapGroup("/internal/operator/support-grants")
+        var requests = app.MapGroup("/internal/operator")
             .ExcludeFromDescription()
             .RequireOperatorAccess(OperatorAccess.Session)
             .AddEndpointFilter<ResultEndpointFilter>();
 
-        requests.MapPost(string.Empty, FileAsync);
-        requests.MapGet("/mine", ListMineAsync);
+        requests.MapPost("/support-grants", FileAsync)
+            .WithMetadata(new RequestBodyLimitMetadata(16 * 1024, SchemaKey: null, HandlerOwned: false));
+        requests.MapGet("/support-grants/mine", ListMineAsync);
 
         var tenant = app.MapGroup($"/internal/operator/orgs/{{{SupportOperatorRoutes.OrgParameter}:guid}}")
             .ExcludeFromDescription()

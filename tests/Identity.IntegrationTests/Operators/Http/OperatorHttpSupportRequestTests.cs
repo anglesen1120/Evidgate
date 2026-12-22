@@ -172,7 +172,7 @@ public sealed class OperatorHttpSupportRequestTests(DatabaseFixture fixture)
             (await ErrorCodeAsync(refused)).ShouldBe("support_grant_expired");
         }
 
-        (await SecurityEventCountAsync(host, org)).ShouldBeGreaterThanOrEqualTo(6L);
+        (await SecurityEventCountAsync(host, org)).ShouldBe(5L);
         (await SecurityEventCountAsync(host, org, "grant_requested")).ShouldBe(1L);
         (await SecurityEventCountAsync(host, org, "approved")).ShouldBe(1L);
         (await SecurityEventCountAsync(host, org, "read")).ShouldBe(2L);

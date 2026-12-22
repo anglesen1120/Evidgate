@@ -97,7 +97,7 @@ public sealed class OperatorHttpSupportAccessTests(DatabaseFixture fixture)
             first.StatusCode.ShouldBe(HttpStatusCode.OK);
         }
 
-        await host.ExecuteOwnerSqlAsync(
+        await host.ExecuteSuperuserSqlAsync(
             "set session_replication_role = replica; update public.support_grant set revoked_at = now() where id = @g",
             ("g", grant));
         using (var revoked = await GetProjectsAsync(client, signed, org))
@@ -204,7 +204,7 @@ public sealed class OperatorHttpSupportAccessTests(DatabaseFixture fixture)
             command.Transaction = scope.Transaction;
             command.CommandText = "select count(*)::int from public.project";
             ((int)(await command.ExecuteScalarAsync(Token))!).ShouldBe(1);
-            await host.ExecuteOwnerSqlAsync(
+            await host.ExecuteSuperuserSqlAsync(
                 "set session_replication_role = replica; update public.support_grant set expires_at = now() - interval '1 second' where id = @g",
                 ("g", grant));
             var error = await Should.ThrowAsync<Evidgate.BuildingBlocks.Persistence.Tenancy.SupportGrantEndedException>(

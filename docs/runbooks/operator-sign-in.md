@@ -116,7 +116,7 @@ A signed-in operator can read a tenant's **project list** only while a tenant ad
 
 **What is logged.**
 
-- `public.audit_event`: `support_grant.request` and, in the same transaction as each read, `support.read`, both with actor type `platform_operator` and closed metadata only.
+- `public.audit_log`: `support_grant.request` and, in the same transaction as each read, `support.read`, both with actor type `platform_operator` and closed metadata only.
 - `security_event` type `support_access` (visible to the tenant) on request, approve, revoke, each sensitive read and each refused out-of-scope use. Neither carries the reason text.
 
 **What stays denied.** Every write; every other tenant read; any scope other than `project:read`; any project not named by the grant; any organization other than the grant's; a grant that is unapproved, revoked or past `expires_at`.

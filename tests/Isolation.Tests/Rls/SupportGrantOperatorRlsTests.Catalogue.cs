@@ -24,6 +24,7 @@ public sealed partial class SupportGrantOperatorRlsTests
             select distinct quote_ident(schemaname) || '.' || quote_ident(tablename)
               from pg_catalog.pg_policies
              where 'evidgate_operator'::name = any (roles)
+               and tablename <> 'rls_probe' -- the test template of 0003: no tenant data, its policy predates grants
              order by 1
             """);
         tables.ShouldNotBeEmpty("no table names a policy for evidgate_operator");
@@ -54,17 +55,17 @@ public sealed partial class SupportGrantOperatorRlsTests
         var database = await WorldAsync();
         var tables = await OperatorPolicyCatalogueAsync(database);
 
-        foreach (var table in tables)
-        {
-            (await _fixture.ScalarAsync<int>(database, $"select count(*)::int from {table}"))
-                .ShouldBeGreaterThan(0, $"{table} holds no row: seed one so the zero-row facts mean something");
-        }
-
         var own = await GrantAsync(database, OrgA, Operator, State.Approved, projects: [ProjectA1]);
         var foreign = await GrantAsync(database, OrgA, OtherOperator, State.Approved, projects: [ProjectA1]);
         var expired = await GrantAsync(database, OrgA, Operator, State.Expired, projects: [ProjectA1]);
         var revoked = await GrantAsync(database, OrgA, Operator, State.Revoked, projects: [ProjectA1]);
         var requested = await GrantAsync(database, OrgA, Operator, State.Requested, projects: [ProjectA1]);
+
+        foreach (var table in tables)
+        {
+            (await _fixture.ScalarAsync<int>(database, $"select count(*)::int from {table}"))
+                .ShouldBeGreaterThan(0, $"{table} holds no row: seed one so the zero-row facts mean something");
+        }
 
         var control = await VisibleRowsAsync(database, tables, own, Operator);
         foreach (var table in tables)

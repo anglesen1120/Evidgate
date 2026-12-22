@@ -10,8 +10,9 @@
 --
 -- SEPARATION OF DUTIES. The requester and the approver now live in different tables, so comparing
 -- their ids protects nothing. The 0115 CHECK goes; a trigger refuses an approval when the approver's
--- linked Google identity (issuer and subject) is the requesting operator's. Two different Google
--- accounts of one person cannot be detected by any database rule.
+-- linked Google identity (issuer and subject) is the requesting operator's, and when the operator
+-- signs in with another issuer, which it cannot compare. Two different Google accounts of one person
+-- cannot be detected by any database rule.
 --
 -- WHAT EACH ROLE GAINS. evidgate_operator_auth (the staff session credential): EXECUTE on
 -- evidgate.support_grant_file and evidgate.support_grant_mine; both derive the operator from a live
@@ -20,7 +21,10 @@
 -- The application and worker roles gain nothing. Table privileges are unchanged.
 --
 -- LOCKS. `alter table public.support_grant` takes ACCESS EXCLUSIVE and validates one foreign key and
--- one CHECK over a table that holds only support requests; `lock_timeout` bounds each wait.
+-- one CHECK over a table that holds only support requests. Dropping the old foreign key also takes
+-- ACCESS EXCLUSIVE on public."user" (sign-in reads it), and adding the new one takes SHARE ROW
+-- EXCLUSIVE on public.platform_operator, all held to the end of the migration: apply it in a quiet
+-- window. `lock_timeout` bounds each wait.
 --
 -- ROLLBACK (application first): drop the trigger support_grant_separation_guard and the functions
 -- created here, restore 0115's evidgate.operator_grant_org / _id / _read_projects / _ok /
@@ -55,7 +59,8 @@ alter table public.support_grant
   add constraint support_grant_operator_fk foreign key (operator_user_id) references public.platform_operator (id),
   add constraint support_grant_request_check check (
     (request_key is null and request_hash is null)
-    or (char_length(request_key) between 1 and 128 and octet_length(request_hash) = 32));
+    or (request_key is not null and request_hash is not null
+        and char_length(request_key) between 1 and 128 and octet_length(request_hash) = 32));
 
 -- One idempotency key per operator, and the operator's own list, newest first.
 create unique index if not exists support_grant_operator_request_key_idx
@@ -76,11 +81,12 @@ begin
   if old.approved_at is null and new.approved_at is not null and exists (
     select 1
       from public.platform_operator o
-      join public.user_identity i
-        on i.provider = 'google' and i.subject = o.subject
      where o.id = new.operator_user_id
-       and o.issuer = 'https://accounts.google.com'
-       and i.user_id = new.approved_by) then
+       and (o.issuer <> 'https://accounts.google.com'
+            or exists (
+              select 1
+                from public.user_identity i
+               where i.provider = 'google' and i.subject = o.subject and i.user_id = new.approved_by))) then
     -- The approve command maps this exact text to `approver_must_differ`.
     raise exception 'support_grant % approver signs in with the identity of the requesting operator', old.id
       using errcode = '23514';
@@ -183,8 +189,8 @@ $$;
 
 drop function if exists evidgate.resolve_active_grant(uuid, uuid);
 
--- The request-start lookup: the approved grants of one operator in one org, live ones first, so the
--- caller can tell "no grant" from "the grant ended" in one call.
+-- The request-start lookup: every live approved grant of one operator in one org, then at most one
+-- ended one, so the caller can tell "no grant" from "the grant ended" in one call.
 create or replace function evidgate.operator_grant_lookup(p_operator_id uuid, p_org_id uuid)
 returns table (grant_id uuid, scopes text[], project_ids uuid[], active boolean)
 language sql
@@ -192,15 +198,17 @@ stable
 security definer
 set search_path = ''
 as $$
-  select g.id, g.scopes, g.project_ids,
-         g.revoked_at is null and g.expires_at > statement_timestamp() and o.state = 'enabled'
-    from public.support_grant g
-    join public.platform_operator o on o.id = g.operator_user_id
-   where g.operator_user_id = p_operator_id
-     and g.org_id = p_org_id
-     and g.approved_at is not null
-   order by 4 desc, g.expires_at desc, g.id
-   limit 50
+  with mine as (
+    select g.id, g.scopes, g.project_ids, g.expires_at,
+           g.revoked_at is null and g.expires_at > statement_timestamp() and o.state = 'enabled' as live
+      from public.support_grant g
+      join public.platform_operator o on o.id = g.operator_user_id
+     where g.operator_user_id = p_operator_id
+       and g.org_id = p_org_id
+       and g.approved_at is not null)
+  select m.id, m.scopes, m.project_ids, m.live from mine m where m.live
+  union all
+  (select m.id, m.scopes, m.project_ids, m.live from mine m where not m.live order by m.expires_at desc, m.id limit 1)
 $$;
 
 -- The audit chain writer of 0101 with the actor kind and the 0127 project tag as parameters, so an
@@ -372,7 +380,15 @@ declare
 begin
   select * into v_grant from evidgate.operator_current_grant();
 
-  if v_grant.id is null or (p_project_id is not null and not p_project_id = any (v_grant.project_ids)) then
+  -- Queue on the org's audit chain before the check that counts: a revoke that holds it commits first
+  -- and is seen here, and one that comes later is chained after this read's row.
+  if v_grant.id is not null then
+    perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('audit:' || v_grant.org_id::text));
+    select * into v_grant from evidgate.operator_current_grant();
+  end if;
+
+  if v_grant.id is null or v_grant.expires_at <= clock_timestamp()
+     or (p_project_id is not null and not p_project_id = any (v_grant.project_ids)) then
     raise exception 'the support grant is no longer live' using errcode = 'EG001';
   end if;
 
@@ -390,6 +406,7 @@ end
 $$;
 
 -- A read the grant does not cover, or one after it ended. The org comes from the operator's own grant.
+-- One event per grant and minute: a repeating caller cannot flood the tenant's append-only log.
 create or replace function evidgate.support_access_refused(p_operator_id uuid, p_grant_id uuid, p_request_id text)
 returns void
 language plpgsql
@@ -404,7 +421,14 @@ begin
     from public.support_grant g
    where g.id = p_grant_id and g.operator_user_id = p_operator_id and g.approved_at is not null;
 
-  if v_org is not null then
+  if v_org is not null and not exists (
+    select 1
+      from public.security_event e
+     where e.org_id = v_org
+       and e.created_at > statement_timestamp() - interval '1 minute'
+       and e.type = 'support_access'
+       and e.details ->> 'grant_id' = p_grant_id::text
+       and e.details ->> 'outcome' = 'refused') then
     perform evidgate.support_access_event(v_org, null, p_operator_id, p_grant_id, 'read', true, p_request_id);
   end if;
 end

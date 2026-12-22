@@ -1,4 +1,3 @@
-using Npgsql;
 using Shouldly;
 using Xunit;
 
@@ -307,8 +306,9 @@ public sealed partial class SupportGrantOperatorRlsTests
              order by p.proname
             """);
 
-        static string Row(string name, string op, string auth) =>
-            name + "|evidgate_owner|true|s|search_path=\"\"|0|false|false|false|" + op + "|" + auth + "|false";
+        static string Row(string name, string op, string auth, string volatility = "s") =>
+            name + "|evidgate_owner|true|" + volatility + "|search_path=\"\"|0|false|false|false|" + op + "|" + auth
+            + "|false";
         rows.ShouldBe(
         [
             "audit_append_event|evidgate_owner|false|v|search_path=\"\"|0|false|false|false|false|false|false",
@@ -321,11 +321,11 @@ public sealed partial class SupportGrantOperatorRlsTests
             Row("operator_grant_read_projects", "true", "false"),
             Row("operator_session_holder", "false", "false"),
             "support_access_event|evidgate_owner|false|v|search_path=\"\"|0|false|false|false|false|false|false",
-            Row("support_access_refused", "true", "false"),
-            Row("support_grant_file", "false", "true"),
+            Row("support_access_refused", "true", "false", "v"),
+            Row("support_grant_file", "false", "true", "v"),
             Row("support_grant_mine", "false", "true"),
             "support_grant_separation_guard|evidgate_owner|true|v|search_path=\"\"|0|false|false|false|false|false|false",
-            Row("support_read_record", "true", "false"),
+            Row("support_read_record", "true", "false", "v"),
         ]);
     }
 
@@ -347,7 +347,9 @@ public sealed partial class SupportGrantOperatorRlsTests
               from evidgate.operator_grant_lookup('{Operator}', '{org}')
              order by grant_id
             """);
-        rows.ShouldBe([$"{expired}:false", $"{revoked}:false", $"{valid}:true"]);
+        // Every live grant and only the ended one that expires last (the revoked one outlives the expired one).
+        rows.ShouldBe([$"{revoked}:false", $"{valid}:true"], ignoreOrder: true);
+        rows.ShouldNotContain($"{expired}:false");
         (await _fixture.ScalarAsync<int>(database, $"""
             select count(*)::int from evidgate.operator_grant_lookup('{Operator}', '{Guid.CreateVersion7()}')
             """)).ShouldBe(0);
@@ -359,8 +361,7 @@ public sealed partial class SupportGrantOperatorRlsTests
     {
         var database = await WorldAsync();
         var grant = await GrantAsync(database, OrgA, Operator, State.Approved, projects: [ProjectA1]);
-        await using var connection = new NpgsqlConnection(_fixture.OwnerConnectionString(database));
-        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await using var connection = await _fixture.OpenSuperuserAsync(database);
         await using var command = connection.CreateCommand();
         command.CommandText = $"""
             set local session_replication_role = replica;

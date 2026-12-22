@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Evidgate.BuildingBlocks.Persistence.Audit;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
@@ -62,6 +63,19 @@ internal sealed class SupportGrantRequests(OperatorSessions sessions, OperatorSe
             return Result.Failure<SupportGrantFiled>(refusal);
         }
 
+        try
+        {
+            return await InsertAsync(hashes, request, idempotencyKey, cancellationToken).ConfigureAwait(false);
+        }
+        catch (PostgresException exception) when (exception.SqlState == PostgresErrorCodes.LockNotAvailable)
+        {
+            throw new AuditBusyException(exception);
+        }
+    }
+
+    private async Task<Result<SupportGrantFiled>> InsertAsync(
+        byte[][] hashes, FiledRequest request, string idempotencyKey, CancellationToken cancellationToken)
+    {
         await using var command = store.DataSource.CreateCommand(
             "select outcome, grant_id, created_at, expires_at from evidgate.support_grant_file("
             + "@hashes, @org_id, @scopes, @project_ids, @reason, @expires_at, @key, @request_hash, @request_id, @trace_id)");

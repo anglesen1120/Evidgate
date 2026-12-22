@@ -36,7 +36,7 @@ internal static class OperatorHttpSupportHelpers
         var id = Guid.CreateVersion7();
         await host.ExecuteOwnerSqlAsync(
             "insert into public.organization (id, name, slug) values (@id, @name, @slug)",
-            ("id", id), ("name", prefix), ("slug", prefix + "-" + id.ToString("N")[..8]));
+            ("id", id), ("name", prefix), ("slug", Slug(prefix, id)));
         return id;
     }
 
@@ -48,10 +48,13 @@ internal static class OperatorHttpSupportHelpers
             insert into public.project (id, org_id, name, slug, case_prefix)
             values (@id, @org, @name, @slug, @prefix)
             """,
-            ("id", id), ("org", org), ("name", name), ("slug", name + "-" + id.ToString("N")[..8]),
-            ("prefix", "P" + id.ToString("N")[..3].ToUpperInvariant()));
+            ("id", id), ("org", org), ("name", name), ("slug", Slug(name, id)),
+            ("prefix", "P" + id.ToString("N")[^4..].ToUpperInvariant()));
         return id;
     }
+
+    // The tail of a v7 id is its random part; the head is a timestamp that ids made together share.
+    private static string Slug(string prefix, Guid id) => prefix.Replace('_', '-') + "-" + id.ToString("N")[^8..];
 
     internal static async Task<Guid> SeedGrantAsync(
         OperatorHttpTestHost host,
@@ -70,7 +73,7 @@ internal static class OperatorHttpSupportHelpers
         object approvedBy = state == "requested" ? DBNull.Value : admin;
         object approvedAt = state == "requested" ? DBNull.Value : DateTimeOffset.UtcNow.AddMinutes(-1);
         object revokedAt = state == "revoked" ? DateTimeOffset.UtcNow.AddSeconds(-30) : DBNull.Value;
-        await host.ExecuteOwnerSqlAsync(
+        await host.ExecuteSuperuserSqlAsync(
             """
             set session_replication_role = replica;
             insert into public."user" (id, email) values (@admin, @email);

@@ -294,6 +294,8 @@ internal sealed partial class TenantRowFactory
             ("public.webhook_outbound_delivery", "event_type") => "evaluation.created",
             // support_grant.scopes has a shape CHECK and expires_at must fall within 72 hours of creation, so
             // the generic "probe" and the 400-day timestamp are both refused.
+            // platform_operator.issuer must be https; the grant's separation guard only accepts Google's.
+            ("public.platform_operator", "issuer") => "https://accounts.google.com",
             ("public.support_grant", "scopes") => new[] { "case:read" },
             ("public.support_grant", "expires_at") => DateTimeOffset.UtcNow.AddHours(1),
             ("public.tracker_oauth_state", "state_hash") =>
