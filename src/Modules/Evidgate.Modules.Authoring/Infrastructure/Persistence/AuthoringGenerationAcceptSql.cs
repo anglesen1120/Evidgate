@@ -1,8 +1,8 @@
 namespace Evidgate.Modules.Authoring.Infrastructure.Persistence;
 
 /// <summary>
-/// The two statements of accepting a generation: the locked read that makes the row version and the accepted set
-/// atomic with the publication, and the write that records it. Neither returns text a model produced.
+/// The statements of accepting a generation: the locked read that makes the row version and the accepted set atomic
+/// with the publication, the two draft locks and the write that records it.
 /// </summary>
 internal static class AuthoringGenerationAcceptSql
 {
@@ -16,6 +16,45 @@ internal static class AuthoringGenerationAcceptSql
          where g.org_id = @org_id
            and g.project_id = @project_id
            and g.id = @id
+           for update
+        """;
+
+    /// <summary>
+    /// Locks the parent nodes of the named drafts before any draft, the order of a single item edit, in one statement
+    /// whatever the number of drafts.
+    /// </summary>
+    internal const string LockDraftParents = """
+        select n.id
+          from public.feature_node n
+         where n.org_id = @org_id
+           and n.project_id = @project_id
+           and n.id in (select i.feature_node_id
+                          from public.checklist_item i
+                         where i.org_id = @org_id
+                           and i.project_id = @project_id
+                           and i.id = any(@ids)
+                           and i.deleted_at is null)
+         order by n.id
+           for share
+        """;
+
+    /// <summary>Locks and reads the named live drafts in id order; a deleted or foreign id answers no row.</summary>
+    internal const string LockDrafts = """
+        select i.id as "ItemId",
+               i.feature_node_id as "NodeId",
+               i.title as "Title",
+               i.description as "Description",
+               i.priority as "Priority",
+               i.state as "State",
+               i.source as "Source",
+               i.position as "Position",
+               i.version as "Version"
+          from public.checklist_item i
+         where i.org_id = @org_id
+           and i.project_id = @project_id
+           and i.id = any(@ids)
+           and i.deleted_at is null
+         order by i.id
            for update
         """;
 

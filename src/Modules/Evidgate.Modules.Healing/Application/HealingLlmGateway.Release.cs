@@ -55,6 +55,24 @@ internal sealed partial class HealingLlmGateway
                     {
                         await SettleBudgetAsync(request.ProjectId, reservation, 0, 0m, ct).ConfigureAwait(false);
 
+                        if (attempt > 1)
+                        {
+                            // An earlier attempt left the process: the row under the call id is how a caller finds it.
+                            await recorder
+                                .RecordAsync(
+                                    request,
+                                    credit.CallId,
+                                    attempt,
+                                    HealingLlmStatuses.Error,
+                                    0,
+                                    0m,
+                                    report ?? new RedactionReport(RedactionRules.Version, []),
+                                    ProviderName,
+                                    null,
+                                    ct)
+                                .ConfigureAwait(false);
+                        }
+
                         await SettleCreditAsync(credit, credit.CallId, ct).ConfigureAwait(false);
                         return true;
                     },

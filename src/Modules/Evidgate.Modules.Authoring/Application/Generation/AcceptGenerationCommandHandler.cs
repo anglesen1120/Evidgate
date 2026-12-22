@@ -208,24 +208,32 @@ internal sealed class AcceptGenerationCommandHandler(
         IReadOnlyList<PendingRef> pending,
         CancellationToken cancellationToken)
     {
-        var items = new Dictionary<Guid, ChecklistItemDto>(pending.Count);
-        foreach (var entry in pending.OrderBy(item => item.Ref.EntityId))
+        var parameters = new
         {
-            var (item, error) = await ChecklistItemLock
-                .LockAsync(db, orgId, projectId, entry.Ref.EntityId, cancellationToken)
+            org_id = orgId,
+            project_id = projectId,
+            ids = pending.Select(entry => entry.Ref.EntityId).ToArray(),
+        };
+        try
+        {
+            // The lock_timeout of the generation row lock still holds for both.
+            await db.QueryAsync<Guid>(AuthoringGenerationAcceptSql.LockDraftParents, parameters, cancellationToken)
                 .ConfigureAwait(false);
-            if (error is not null || item is null)
-            {
-                // A draft deleted after the run produced it is no longer a draft to publish.
-                return (items, error is { Status: 404 }
-                    ? AcceptGenerationErrors.DraftNotPublishable(entry.Index)
-                    : error);
-            }
+            var rows = await db
+                .QueryAsync<ChecklistItemDto>(AuthoringGenerationAcceptSql.LockDrafts, parameters, cancellationToken)
+                .ConfigureAwait(false);
+            var items = rows.ToDictionary(row => row.ItemId);
 
-            items[entry.Ref.EntityId] = item;
+            // A draft deleted after the run produced it is no longer a draft to publish.
+            var gone = pending.OrderBy(entry => entry.Ref.EntityId)
+                .FirstOrDefault(entry => !items.ContainsKey(entry.Ref.EntityId));
+
+            return (items, gone is null ? null : AcceptGenerationErrors.DraftNotPublishable(gone.Index));
         }
-
-        return (items, null);
+        catch (PostgresException exception) when (AuthoringLockGuard.IsContention(exception))
+        {
+            return ([], AuthoringErrors.Unavailable());
+        }
     }
 
     private static Error? CheckDrafts(

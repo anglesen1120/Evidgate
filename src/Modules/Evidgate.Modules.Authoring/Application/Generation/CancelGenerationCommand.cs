@@ -88,6 +88,12 @@ internal sealed class CancelGenerationCommandHandler(
                 new { org_id = orgId, id = command.GenerationId, now = clock.GetUtcNow() },
                 cancellationToken).ConfigureAwait(false);
 
+            audit.Describe(new AuditObject(
+                "authoring_generation",
+                command.GenerationId.ToString("D"),
+                Metadata: new Dictionary<string, string>(StringComparer.Ordinal) { ["state"] = "canceled" },
+                ProjectId: command.ProjectId));
+
             return Result.Success(new CancelGenerationResponse("canceled", true));
         }
         catch (PostgresException exception) when (AuthoringLockGuard.IsContention(exception))

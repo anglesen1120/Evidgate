@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
@@ -200,8 +201,50 @@ internal static class AuthoringGenerationEndpoints
             return Result.Failure<AcceptGenerationResponse>(bodyError);
         }
 
+        // A misspelled member must not publish: the versions an accept writes cannot be amended.
+        if (UnknownAcceptMember(body) is { } unknown)
+        {
+            return Result.Failure<AcceptGenerationResponse>(unknown);
+        }
+
         return await mediator.Send(
             new AcceptGenerationCommand(p, g, expectedVersion, body, AuthoringEndpointSupport.IdempotencyKey(context)),
             cancellationToken).ConfigureAwait(false);
+    }
+
+    private static Error? UnknownAcceptMember(JsonElement body)
+    {
+        if (body.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+
+        if (AuthoringEndpointSupport.UnknownMembers(body, ["refs", "reason"], "accept request") is { } root)
+        {
+            return root;
+        }
+
+        if (!body.TryGetProperty("refs", out var refs) || refs.ValueKind != JsonValueKind.Array)
+        {
+            return null;
+        }
+
+        var index = 0;
+        foreach (var reference in refs.EnumerateArray())
+        {
+            if (reference.ValueKind == JsonValueKind.Object
+                && AuthoringEndpointSupport.UnknownMembers(
+                    reference,
+                    ["entity_kind", "entity_id", "version_no"],
+                    "accept reference",
+                    string.Create(CultureInfo.InvariantCulture, $"/refs/{index}/")) is { } nested)
+            {
+                return nested;
+            }
+
+            index++;
+        }
+
+        return null;
     }
 }

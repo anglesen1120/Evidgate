@@ -42,12 +42,12 @@ internal static class AuthoringGenerationQuerySql
     /// <summary>Live rows of the organization created before one row, capped at the point where the wait is already long.</summary>
     internal const string LiveAhead = """
         select count(*)::int
-          from public.authoring_generation g
-         where g.org_id = @org_id
-           and g.state in ('queued', 'running')
-           and (g.created_at, g.id) < (@created_at::timestamptz, @id::uuid)
-           and g.id <> @id
-         limit @bound
+          from (select 1
+                  from public.authoring_generation g
+                 where g.org_id = @org_id
+                   and g.state in ('queued', 'running')
+                   and (g.created_at, g.id) < (@created_at::timestamptz, @id::uuid)
+                 limit @bound) as ahead
         """;
 
     /// <summary>The row a cancel decides on, locked for the rest of the transaction.</summary>

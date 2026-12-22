@@ -19,6 +19,10 @@ create index if not exists ai_transfer_intent_credit_call_idx
 
 grant insert (credit_call_id) on public.ai_transfer_intent to evidgate_app;
 
+-- "How many live runs of this organization are ahead of one?": the detail read's waiting class.
+create index if not exists authoring_generation_live_idx
+  on public.authoring_generation (org_id, created_at, id) where state in ('queued', 'running');
+
 create or replace function evidgate.ai_transfer_intent_transition() returns trigger
   language plpgsql
   set search_path = ''
