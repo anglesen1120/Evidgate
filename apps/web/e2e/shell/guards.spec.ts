@@ -9,35 +9,42 @@ import { expect, test } from '@playwright/test';
 import { scopeControl, scopeOption } from './scope-controls';
 
 import {
+  expectIndistinguishableNotFound,
   LIMITED_GRANTS,
   localePath,
   mainText,
+  NO_SETTINGS_GRANTS,
   ORG_ACME,
   ORG_LUMEN,
   PROJECT_STOREFRONT,
+  settingsPath,
+  settingsTabIds,
+  settingsTabPath,
   UNKNOWN_ORG,
   UNKNOWN_PROJECT,
   withVariant,
 } from './support';
 
 test.describe('a missing permission (AC4)', () => {
-  // The default corpus session holds neither `organization:read` nor `usage:read`, so both routes
-  // exist and are refused: this is the 403 path, not the 404 path.
+  // Both routes exist and are refused: this is the 403 path, not the 404 path. `settings` also
+  // opens for any tab's own read, so its refusal needs a session that holds none of them; the
+  // default corpus session holds no `usage:read`.
   const refused = [
     {
-      name: 'an org-scope entry (`settings` needs `organization:read`)',
+      name: 'an org-scope entry (`settings` needs `organization:read` or a tab read)',
       path: `/orgs/${ORG_ACME}/settings`,
+      grants: NO_SETTINGS_GRANTS,
     },
     {
       name: 'a second org-scope entry (`usage` needs `usage:read`)',
       path: `/orgs/${ORG_ACME}/usage`,
+      grants: '',
     },
   ];
 
-  for (const { name, path } of refused) {
+  for (const { name, path, grants } of refused) {
     test(`${name} redirects to /forbidden without echoing the attempt`, async ({ page }) => {
-      const attempted = localePath('en', path);
-      await page.goto(attempted);
+      await page.goto(withVariant(localePath('en', path), grants));
 
       // The guard answers with a UrlTree, so the address becomes the pattern address and stays
       // there: no `returnUrl`, no fragment of the attempt.
@@ -53,8 +60,25 @@ test.describe('a missing permission (AC4)', () => {
     });
   }
 
+  test('a caller holding one tab read opens Settings on that tab and no other', async ({
+    page,
+  }) => {
+    // The default corpus session holds `audit:read` and neither `organization:read` nor
+    // `membership:read`: the entry admits it for Audit alone.
+    await page.goto(settingsPath('en'));
+
+    await expect.poll(() => new URL(page.url()).pathname).toBe(settingsTabPath('en', 'audit'));
+    await expect.poll(() => settingsTabIds(page)).toEqual(['audit']);
+    await expect(page.locator('app-forbidden-pattern')).toHaveCount(0);
+
+    await expectIndistinguishableNotFound(page, [settingsTabPath('en', 'members')]);
+    await expect(page.locator('app-members-page')).toHaveCount(0);
+  });
+
   test('the refusal is the same page whatever the locale of the bundle', async ({ page }) => {
-    await page.goto(localePath('vi', `/orgs/${ORG_ACME}/settings`));
+    await page.goto(
+      withVariant(localePath('vi', `/orgs/${ORG_ACME}/settings`), NO_SETTINGS_GRANTS),
+    );
     await expect.poll(() => new URL(page.url()).pathname).toBe('/vi/forbidden');
     await expect(page.locator('html')).toHaveAttribute('lang', 'vi');
     await expect(page.locator('#main-content h1')).toHaveText('Không có quyền truy cập');

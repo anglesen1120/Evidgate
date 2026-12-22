@@ -40,9 +40,16 @@ export type ShellTheme = (typeof THEMES)[number];
 /**
  * The fixture variant that trims the grant set (`permissions-list-limited`): the shell then holds
  * `audit:read`, `authoring:read`, `membership:read`, `project:read` and `role:read` — and nothing
- * else, so every other G1 entry is hidden and its route refuses.
+ * else, so every other G1 entry is hidden and its route refuses. Settings is the exception: the
+ * entry opens for any held tab code (`membership:read`, `audit:read`).
  */
 export const LIMITED_GRANTS = '?fixture.variant.listPermissions=limited';
+
+/**
+ * `permissions-list-onboarding-no-writes`: neither `organization:read` nor any Settings tab's read
+ * code, so the Settings entry itself is refused.
+ */
+export const NO_SETTINGS_GRANTS = '?fixture.variant.listPermissions=onboarding-no-writes';
 
 /** The corpus's 401 for the session read (`orgs-list-unauthenticated`). */
 export const ANONYMOUS_SESSION = '?fixture.variant.listMyOrganizations=unauthenticated';
