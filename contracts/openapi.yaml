@@ -8113,6 +8113,278 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '503':
           $ref: '#/components/responses/Unavailable'
+  /projects/{p}/authoring/generations:
+    post:
+      operationId: createAuthoringGeneration
+      tags: [authoring]
+      summary: Queue a checklist generation from a ready intake
+      description: >-
+        `authoring:generate`. Only `action = checklist` is served: `test_case`, `rebuild` and
+        `translate` answer 422 `request_invalid` with `details[].path = /action` and
+        `reason = action_not_available` before any row is written; an absent `action` is `required`
+        and an unknown one `invalid`. A `run_note` stays refused with `details[].path = /run_note`
+        and `reason = not_supported`; `checklist_item_ids`, `manual_case_ids` and `target_language`
+        are refused with `reason = not_supported` for the checklist action. The body is a closed
+        object; unknown members are 422 `unknown_field`, and a body over 64 KiB is 413
+        `payload_too_large`. `role_profile_ref {profile_id?, version_no?, source}` is required
+        (`/role_profile_ref`, `required`); `source` is `custom` or `seed` and must match what the id
+        resolves to (`profile_not_found`). Refusals write no generation row, no credit hold and no
+        send, and run in this order: project scope (403 `project_scope_mismatch`), project
+        existence (404 `not_found`), body validation, idempotent replay (same key and body answers
+        the first 202; same key and another body is 409 `idempotency_conflict`), intake
+        (`input_not_found`, `image_input_not_supported`, `input_state_invalid`,
+        `feature_node_mismatch`, `feature_node_not_found`, `parent_kind_invalid`), settings, role
+        profile (`profile_not_found`, `profile_retired`, `output_kind_not_allowed`), input size
+        (`input_too_large`), provider access (503 `healing_unavailable`,
+        403 `healing_provider_not_approved`), credit (429 `quota_exceeded` with detail
+        `ai_credit_exhausted`) and routing (503 `unavailable`, `/routing` `routing_unconfigured`).
+        `credit_cost_micro` is what one call holds before it is sent, present on the first answer
+        and on every replay; the row is `queued` and its run task is enqueued in the same
+        transaction. A missing or long `Idempotency-Key` is 422 `request_invalid` at
+        `/idempotency_key`.
+      x-permission: authoring:generate
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateGenerationRequest'
+      responses:
+        '202':
+          description: The queued generation receipt; a replay answers the same 202 with the first row
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenerationCreateResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    get:
+      operationId: listAuthoringGenerations
+      tags: [authoring]
+      summary: Keyset page of a project's generations, newest first
+      description: >-
+        `authoring:read`. Order `(created_at desc, id desc)`, so rows sharing an instant page
+        stably; `limit` defaults to 20 and is at most 100. Rows carry identity, state, outcome and
+        cost only, never requirement or model text. Unknown, another tenant's or another project's
+        project is 404 `not_found`; a credential scoped to a sibling project is 403
+        `project_scope_mismatch`.
+      x-permission: authoring:read
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/GenerationActionFilter'
+        - $ref: '#/components/parameters/GenerationStateFilter'
+        - $ref: '#/components/parameters/GenerationFrom'
+        - $ref: '#/components/parameters/GenerationTo'
+        - $ref: '#/components/parameters/GenerationCursor'
+        - $ref: '#/components/parameters/GenerationLimit'
+      responses:
+        '200':
+          description: One keyset page and the cursor of the next one
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenerationListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /projects/{p}/authoring/generations/{g}:
+    get:
+      operationId: getAuthoringGeneration
+      tags: [authoring]
+      summary: One generation with its progress, provenance and draft references
+      description: >-
+        `authoring:read`. Returns the generation with `ETag: "<version>"`. `created_at`,
+        `started_at` and `finished_at` are always present (`null` before their transition);
+        `progress.stage` is the closed monotonic set `queued`, `generate`, `validate` with no
+        percentage, and `progress.eta_class` is `short` or `long` while the run is live and null
+        once settled; `eta_class` is `short` when no live generation of the organization was
+        queued before this one and `long` otherwise. `error` is present only when a failure was
+        recorded. Unknown, another tenant's or another project's id is 404 `not_found`; a
+        credential scoped to a sibling project is 403 `project_scope_mismatch`.
+      x-permission: authoring:read
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/GenerationId'
+      responses:
+        '200':
+          description: 'The generation, with `ETag: "<version>"`'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenerationDetailDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /projects/{p}/authoring/generations/{g}/cancel:
+    post:
+      operationId: cancelAuthoringGeneration
+      tags: [authoring]
+      summary: Cancel a queued or running generation
+      description: >-
+        `authoring:generate`. The body is `{}` (or absent); any member is 422 `unknown_field` and a
+        body over 64 KiB is 413 `payload_too_large`. The row is locked: a queued row becomes
+        `canceled` with `outcome_code = canceled`, `finished_at` set and `cost_micro = 0` (nothing
+        was held or sent); a running row becomes `canceled` with `cost_micro` left null for the run
+        to record later; a terminal row answers 200 `{state, changed: false}`. Exactly one
+        `authoring.generation.cancel` audit row is written when the call changed the row, and none
+        on a no-op or replay. Unknown, another tenant's or another project's id is 404 `not_found`;
+        a credential scoped to a sibling project is 403 `project_scope_mismatch`; a missing
+        `Idempotency-Key` is 400 `request_invalid`; a replay answers the stored 200; a lock timeout
+        is 503 `unavailable`.
+      x-permission: authoring:generate
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/GenerationId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+      responses:
+        '200':
+          description: The generation's state after the call and whether it changed
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CancelGenerationResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /projects/{p}/authoring/generations/{g}/accept:
+    post:
+      operationId: acceptAuthoringGeneration
+      tags: [authoring]
+      summary: Accept draft references of a succeeded generation and publish them
+      description: >-
+        `authoring:write`. Body `{refs: [{entity_kind, entity_id, version_no}], reason?}`; each
+        ref names a draft of the generation's `output_refs`. `If-Match` is the generation's
+        `version` as the detail route returned it (`"<version>"`); absent is 422 with
+        `/If-Match` `required`, malformed is `/If-Match` `invalid`, and a stale version is 412
+        `precondition_failed` carrying the current versions and the current generation `version`.
+        A replay with the same `Idempotency-Key` answers the first 200; the same key with another
+        body is 409 `idempotency_conflict`; a missing key is 400 `request_invalid`; a body over
+        64 KiB is 413 `payload_too_large`. Only a `succeeded` generation accepts, and only
+        `draft` refs of this project; anything else is 422 `request_invalid` with that member's
+        path. The first acceptance keeps its time and member, and a later acceptance may only grow
+        `accepted_refs`. Unknown, another tenant's or another project's id is 404 `not_found`; a
+        credential scoped to a sibling project is 403 `project_scope_mismatch`.
+      x-permission: authoring:write
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/GenerationId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcceptGenerationRequest'
+      responses:
+        '200':
+          description: The accepted published references and whether this call changed the row
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcceptGenerationResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /projects/{p}/authoring/tree:
     get:
       operationId: listAuthoringTree
@@ -12751,6 +13023,78 @@ components:
         `request_invalid` with `details[].path = /cursor` and `reason = malformed`.
       schema:
         type: string
+    GenerationId:
+      name: g
+      in: path
+      required: true
+      description: The generation id (`authoring_generation.id`).
+      schema:
+        type: string
+        format: uuid
+    GenerationActionFilter:
+      name: action
+      in: query
+      required: false
+      description: >-
+        The action filter: `checklist`, `test_case`, `rebuild` or `translate`. Any other value is
+        422 `request_invalid` with `details[].path = /action` and `reason = invalid`.
+      schema:
+        type: string
+        enum: [checklist, test_case, rebuild, translate]
+    GenerationStateFilter:
+      name: state
+      in: query
+      required: false
+      description: >-
+        The state filter: `queued`, `running`, `succeeded`, `failed`, `blocked` or `canceled`. Any
+        other value is 422 `request_invalid` with `details[].path = /state` and `reason = invalid`.
+      schema:
+        type: string
+        enum: [queued, running, succeeded, failed, blocked, canceled]
+    GenerationFrom:
+      name: from
+      in: query
+      required: false
+      description: >-
+        Inclusive lower bound of `created_at`: an RFC 3339 instant with an explicit offset, bound in
+        UTC. A malformed value is 422 `request_invalid` with `details[].path = /from`.
+      schema:
+        type: string
+        format: date-time
+        maxLength: 40
+    GenerationTo:
+      name: to
+      in: query
+      required: false
+      description: >-
+        Exclusive upper bound of `created_at`, the same RFC 3339 rule as `from`. A malformed value
+        is 422 `request_invalid` with `details[].path = /to`.
+      schema:
+        type: string
+        format: date-time
+        maxLength: 40
+    GenerationCursor:
+      name: cursor
+      in: query
+      required: false
+      description: >-
+        Opaque cursor from `next_cursor`; the keyset is `(created_at, id)` ordered
+        `(created_at desc, id desc)`, so equal instants page stably. A value this endpoint did not
+        issue is 422 `request_invalid` with `details[].path = /cursor` and `reason = invalid`.
+      schema:
+        type: string
+    GenerationLimit:
+      name: limit
+      in: query
+      required: false
+      description: >-
+        Page size, default 20 and at most 100. Anything outside 1..100 is 422 `request_invalid`
+        with `details[].path = /limit` and `reason = out_of_range`.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
     AiSettingsVersionNo:
       name: version_no
       in: path
@@ -17149,6 +17493,219 @@ components:
           $ref: '#/components/schemas/AuthoringIntakeCaps'
         artifact_id: { type: [string, 'null'], format: uuid }
         version: { type: integer, minimum: 1 }
+    GenerationRoleProfileRef:
+      type: object
+      description: The role profile a generation request names; the server recomputes the hash and never trusts a client one.
+      additionalProperties: false
+      required: [profile_id, source]
+      properties:
+        profile_id: { type: string, format: uuid }
+        version_no: { type: integer, minimum: 1 }
+        source: { type: string, enum: [custom, seed] }
+    CreateGenerationRequest:
+      type: object
+      description: >-
+        The body of `POST /v1/projects/{p}/authoring/generations`. Only `checklist` is served; the
+        other actions in the enum answer 422 `request_invalid` with reason `action_not_available`.
+        `run_note` is accepted by the contract and refused on this route with reason `not_supported`.
+      additionalProperties: false
+      required: [action, role_profile_ref]
+      properties:
+        action: { type: string, enum: [checklist, test_case, rebuild, translate] }
+        intake_id: { type: string, format: uuid }
+        checklist_item_ids:
+          type: array
+          items: { type: string, format: uuid }
+          maxItems: 100
+        manual_case_ids:
+          type: array
+          items: { type: string, format: uuid }
+          maxItems: 100
+        feature_node_id: { type: string, format: uuid }
+        target_language: { type: string, enum: [vi, en] }
+        role_profile_ref:
+          $ref: '#/components/schemas/GenerationRoleProfileRef'
+        run_note: { type: string, maxLength: 500 }
+    GenerationCreateResponse:
+      type: object
+      description: The 202 body of `POST /v1/projects/{p}/authoring/generations`, on the first answer and on every replay.
+      additionalProperties: false
+      required: [generation_id, state, model_tier, cache_hit, credit_cost_micro]
+      properties:
+        generation_id: { type: string, format: uuid }
+        state: { type: string, enum: [queued, running, succeeded, failed, blocked, canceled] }
+        model_tier: { type: string, enum: [small, large] }
+        cache_hit: { type: boolean }
+        credit_cost_micro: { type: integer, format: int64, minimum: 0 }
+    GenerationSummaryDto:
+      type: object
+      description: One row of the generation history; identity, state and cost only, never text.
+      additionalProperties: false
+      required: [generation_id, action, state, outcome_code, model_tier, cost_micro, cache_hit, created_at]
+      properties:
+        generation_id: { type: string, format: uuid }
+        action: { type: string, enum: [checklist, test_case, rebuild, translate] }
+        state: { type: string, enum: [queued, running, succeeded, failed, blocked, canceled] }
+        outcome_code:
+          type: [string, 'null']
+          enum: [ok, timeout, llm_schema_violation, budget_exceeded, error, blocked_leak, blocked_no_optin, cache_hit, blocked_kill_switch, canceled, null]
+        model_tier: { type: string, enum: [small, large] }
+        cost_micro: { type: [integer, 'null'], format: int64, minimum: 0 }
+        cache_hit: { type: boolean }
+        created_at: { type: string, format: date-time }
+    GenerationListResponse:
+      type: object
+      description: A keyset page of the generation history, newest first.
+      additionalProperties: false
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/GenerationSummaryDto'
+        next_cursor: { type: [string, 'null'] }
+    GenerationProgressDto:
+      type: object
+      description: The closed progress of a run; no percentage, ever.
+      additionalProperties: false
+      required: [stage, eta_class]
+      properties:
+        stage: { type: string, enum: [queued, generate, validate] }
+        eta_class: { type: [string, 'null'], enum: [short, long, null] }
+    GenerationErrorDto:
+      type: object
+      description: The internal failure recorded on a finished run.
+      additionalProperties: false
+      required: [code, retryable, stage]
+      properties:
+        code: { type: [string, 'null'] }
+        retryable: { type: boolean }
+        stage: { type: [string, 'null'], enum: [queued, generate, validate, null] }
+    GenerationDetailDto:
+      type: object
+      description: >-
+        The 200 body of `GET /v1/projects/{p}/authoring/generations/{g}`, with `ETag: "<version>"`.
+        The three time members are always present and null before their transition.
+      additionalProperties: false
+      required:
+        - generation_id
+        - version
+        - action
+        - state
+        - outcome_code
+        - progress
+        - cache_hit
+        - cost_micro
+        - created_at
+        - started_at
+        - finished_at
+        - ai_run_id
+        - ai_settings_ref
+        - role_profile_ref
+        - prompt_version
+        - output_schema_version
+        - model
+        - model_tier
+        - input_hash
+        - output_refs
+        - accepted_refs
+      properties:
+        generation_id: { type: string, format: uuid }
+        version: { type: integer, minimum: 1 }
+        action: { type: string, enum: [checklist, test_case, rebuild, translate] }
+        state: { type: string, enum: [queued, running, succeeded, failed, blocked, canceled] }
+        outcome_code:
+          type: [string, 'null']
+          enum: [ok, timeout, llm_schema_violation, budget_exceeded, error, blocked_leak, blocked_no_optin, cache_hit, blocked_kill_switch, canceled, null]
+        progress:
+          $ref: '#/components/schemas/GenerationProgressDto'
+        cache_hit: { type: boolean }
+        cost_micro: { type: [integer, 'null'], format: int64, minimum: 0 }
+        created_at: { type: string, format: date-time }
+        started_at: { type: [string, 'null'], format: date-time }
+        finished_at: { type: [string, 'null'], format: date-time }
+        ai_run_id: { type: [string, 'null'], format: uuid }
+        ai_settings_ref: { type: object }
+        role_profile_ref: { type: object }
+        prompt_version: { type: string }
+        output_schema_version: { type: string }
+        model: { type: string }
+        model_tier: { type: string, enum: [small, large] }
+        input_hash: { type: string, pattern: '^sha256:[0-9a-f]{64}$' }
+        output_refs:
+          type: array
+          items:
+            $ref: '#/components/schemas/GenerationOutputRef'
+        accepted_refs:
+          type: array
+          items:
+            $ref: '#/components/schemas/GenerationAcceptedRef'
+        error:
+          oneOf:
+            - $ref: '#/components/schemas/GenerationErrorDto'
+            - type: 'null'
+    GenerationOutputRef:
+      type: object
+      description: One draft the run produced; identity only, the draft is read through its own route.
+      additionalProperties: false
+      required: [entity_kind, entity_id, version_id, version_no, state, priority_flagged]
+      properties:
+        entity_kind: { type: string, enum: [checklist_item, manual_test_case] }
+        entity_id: { type: string, format: uuid }
+        version_id: { type: string, format: uuid }
+        version_no: { type: integer, minimum: 1 }
+        state: { type: string, enum: [draft, active, approved, retired] }
+        priority_flagged: { type: boolean }
+    CancelGenerationResponse:
+      type: object
+      description: The 200 body of `POST /v1/projects/{p}/authoring/generations/{g}/cancel`.
+      additionalProperties: false
+      required: [state, changed]
+      properties:
+        state: { type: string, enum: [queued, running, succeeded, failed, blocked, canceled] }
+        changed: { type: boolean }
+    AcceptGenerationRequest:
+      type: object
+      description: The body of `POST /v1/projects/{p}/authoring/generations/{g}/accept`.
+      additionalProperties: false
+      required: [refs]
+      properties:
+        refs:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/GenerationAcceptedRefInput'
+        reason: { type: string, maxLength: 500 }
+    GenerationAcceptedRefInput:
+      type: object
+      description: One draft of the generation's `output_refs` to accept.
+      additionalProperties: false
+      required: [entity_kind, entity_id, version_no]
+      properties:
+        entity_kind: { type: string, enum: [checklist_item, manual_test_case] }
+        entity_id: { type: string, format: uuid }
+        version_no: { type: integer, minimum: 1 }
+    GenerationAcceptedRef:
+      type: object
+      description: One published version an accepted draft became.
+      additionalProperties: false
+      required: [entity_kind, entity_id, version_id, version_no]
+      properties:
+        entity_kind: { type: string, enum: [checklist_item, manual_test_case] }
+        entity_id: { type: string, format: uuid }
+        version_id: { type: string, format: uuid }
+        version_no: { type: integer, minimum: 1 }
+    AcceptGenerationResponse:
+      type: object
+      description: The 200 body of `POST /v1/projects/{p}/authoring/generations/{g}/accept`.
+      additionalProperties: false
+      required: [accepted, changed]
+      properties:
+        accepted:
+          type: array
+          items:
+            $ref: '#/components/schemas/GenerationAcceptedRef'
+        changed: { type: boolean }
     AuthoringTreeResponse:
       type: object
       description: >-

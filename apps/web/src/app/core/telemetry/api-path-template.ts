@@ -24,6 +24,7 @@ export const UNPARSED_API_PATH = `${API_BASE_PATH}/unparsed`;
  * the drift check in `api-path-template.spec.ts` compares it with the contract in both directions.
  */
 export const KNOWN_API_SEGMENTS: ReadonlySet<string> = new Set<string>([
+  'accept',
   'agents',
   'ai-credit',
   'ai-settings',
@@ -70,6 +71,7 @@ export const KNOWN_API_SEGMENTS: ReadonlySet<string> = new Set<string>([
   'finalize',
   'fixtures',
   'head',
+  'generations',
   'healing',
   'heartbeat',
   'import',

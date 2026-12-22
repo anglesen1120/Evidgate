@@ -2585,6 +2585,166 @@ export type IntakeStatusResponse = {
 };
 
 /**
+ * The role profile a generation request names; the server recomputes the hash and never trusts a client one.
+ */
+export type GenerationRoleProfileRef = {
+    profile_id: string;
+    version_no?: number;
+    source: 'custom' | 'seed';
+};
+
+/**
+ * The body of `POST /v1/projects/{p}/authoring/generations`. Only `checklist` is served; the other actions in the enum answer 422 `request_invalid` with reason `action_not_available`. `run_note` is accepted by the contract and refused on this route with reason `not_supported`.
+ */
+export type CreateGenerationRequest = {
+    action: 'checklist' | 'test_case' | 'rebuild' | 'translate';
+    intake_id?: string;
+    checklist_item_ids?: Array<string>;
+    manual_case_ids?: Array<string>;
+    feature_node_id?: string;
+    target_language?: 'vi' | 'en';
+    role_profile_ref: GenerationRoleProfileRef;
+    run_note?: string;
+};
+
+/**
+ * The 202 body of `POST /v1/projects/{p}/authoring/generations`, on the first answer and on every replay.
+ */
+export type GenerationCreateResponse = {
+    generation_id: string;
+    state: 'queued' | 'running' | 'succeeded' | 'failed' | 'blocked' | 'canceled';
+    model_tier: 'small' | 'large';
+    cache_hit: boolean;
+    credit_cost_micro: number;
+};
+
+/**
+ * One row of the generation history; identity, state and cost only, never text.
+ */
+export type GenerationSummaryDto = {
+    generation_id: string;
+    action: 'checklist' | 'test_case' | 'rebuild' | 'translate';
+    state: 'queued' | 'running' | 'succeeded' | 'failed' | 'blocked' | 'canceled';
+    outcome_code: 'ok' | 'timeout' | 'llm_schema_violation' | 'budget_exceeded' | 'error' | 'blocked_leak' | 'blocked_no_optin' | 'cache_hit' | 'blocked_kill_switch' | 'canceled' | null;
+    model_tier: 'small' | 'large';
+    cost_micro: number | null;
+    cache_hit: boolean;
+    created_at: string;
+};
+
+/**
+ * A keyset page of the generation history, newest first.
+ */
+export type GenerationListResponse = {
+    items: Array<GenerationSummaryDto>;
+    next_cursor: string | null;
+};
+
+/**
+ * The closed progress of a run; no percentage, ever.
+ */
+export type GenerationProgressDto = {
+    stage: 'queued' | 'generate' | 'validate';
+    eta_class: 'short' | 'long' | null;
+};
+
+/**
+ * The internal failure recorded on a finished run.
+ */
+export type GenerationErrorDto = {
+    code: string | null;
+    retryable: boolean;
+    stage: 'queued' | 'generate' | 'validate' | null;
+};
+
+/**
+ * The 200 body of `GET /v1/projects/{p}/authoring/generations/{g}`, with `ETag: "<version>"`. The three time members are always present and null before their transition.
+ */
+export type GenerationDetailDto = {
+    generation_id: string;
+    version: number;
+    action: 'checklist' | 'test_case' | 'rebuild' | 'translate';
+    state: 'queued' | 'running' | 'succeeded' | 'failed' | 'blocked' | 'canceled';
+    outcome_code: 'ok' | 'timeout' | 'llm_schema_violation' | 'budget_exceeded' | 'error' | 'blocked_leak' | 'blocked_no_optin' | 'cache_hit' | 'blocked_kill_switch' | 'canceled' | null;
+    progress: GenerationProgressDto;
+    cache_hit: boolean;
+    cost_micro: number | null;
+    created_at: string;
+    started_at: string | null;
+    finished_at: string | null;
+    ai_run_id: string | null;
+    ai_settings_ref: {
+        [key: string]: unknown;
+    };
+    role_profile_ref: {
+        [key: string]: unknown;
+    };
+    prompt_version: string;
+    output_schema_version: string;
+    model: string;
+    model_tier: 'small' | 'large';
+    input_hash: string;
+    output_refs: Array<GenerationOutputRef>;
+    accepted_refs: Array<GenerationAcceptedRef>;
+    error?: GenerationErrorDto | null;
+};
+
+/**
+ * One draft the run produced; identity only, the draft is read through its own route.
+ */
+export type GenerationOutputRef = {
+    entity_kind: 'checklist_item' | 'manual_test_case';
+    entity_id: string;
+    version_id: string;
+    version_no: number;
+    state: 'draft' | 'active' | 'approved' | 'retired';
+    priority_flagged: boolean;
+};
+
+/**
+ * The 200 body of `POST /v1/projects/{p}/authoring/generations/{g}/cancel`.
+ */
+export type CancelGenerationResponse = {
+    state: 'queued' | 'running' | 'succeeded' | 'failed' | 'blocked' | 'canceled';
+    changed: boolean;
+};
+
+/**
+ * The body of `POST /v1/projects/{p}/authoring/generations/{g}/accept`.
+ */
+export type AcceptGenerationRequest = {
+    refs: Array<GenerationAcceptedRefInput>;
+    reason?: string;
+};
+
+/**
+ * One draft of the generation's `output_refs` to accept.
+ */
+export type GenerationAcceptedRefInput = {
+    entity_kind: 'checklist_item' | 'manual_test_case';
+    entity_id: string;
+    version_no: number;
+};
+
+/**
+ * One published version an accepted draft became.
+ */
+export type GenerationAcceptedRef = {
+    entity_kind: 'checklist_item' | 'manual_test_case';
+    entity_id: string;
+    version_id: string;
+    version_no: number;
+};
+
+/**
+ * The 200 body of `POST /v1/projects/{p}/authoring/generations/{g}/accept`.
+ */
+export type AcceptGenerationResponse = {
+    accepted: Array<GenerationAcceptedRef>;
+    changed: boolean;
+};
+
+/**
  * The 200 body of route 1: a page of nodes, plus the addressed `node` and its `path` when the call named `node_id` (13.1.1-T2).
  */
 export type AuthoringTreeResponse = {
@@ -5438,6 +5598,41 @@ export type AuthoringVersionTo = string;
  * Opaque cursor from `next_cursor` of the version timeline (13.1.1 §5 route 22); the keyset is the `(created_at, id)` pair of the page's last row, ordered `(created_at desc, id desc)`. A value this endpoint did not issue is 422 `request_invalid` with `details[].path = /cursor` and `reason = malformed`.
  */
 export type AuthoringVersionCursor = string;
+
+/**
+ * The generation id (`authoring_generation.id`).
+ */
+export type GenerationId = string;
+
+/**
+ * The action filter: `checklist`, `test_case`, `rebuild` or `translate`. Any other value is 422 `request_invalid` with `details[].path = /action` and `reason = invalid`.
+ */
+export type GenerationActionFilter = 'checklist' | 'test_case' | 'rebuild' | 'translate';
+
+/**
+ * The state filter: `queued`, `running`, `succeeded`, `failed`, `blocked` or `canceled`. Any other value is 422 `request_invalid` with `details[].path = /state` and `reason = invalid`.
+ */
+export type GenerationStateFilter = 'queued' | 'running' | 'succeeded' | 'failed' | 'blocked' | 'canceled';
+
+/**
+ * Inclusive lower bound of `created_at`: an RFC 3339 instant with an explicit offset, bound in UTC. A malformed value is 422 `request_invalid` with `details[].path = /from`.
+ */
+export type GenerationFrom = string;
+
+/**
+ * Exclusive upper bound of `created_at`, the same RFC 3339 rule as `from`. A malformed value is 422 `request_invalid` with `details[].path = /to`.
+ */
+export type GenerationTo = string;
+
+/**
+ * Opaque cursor from `next_cursor`; the keyset is `(created_at, id)` ordered `(created_at desc, id desc)`, so equal instants page stably. A value this endpoint did not issue is 422 `request_invalid` with `details[].path = /cursor` and `reason = invalid`.
+ */
+export type GenerationCursor = string;
+
+/**
+ * Page size, default 20 and at most 100. Anything outside 1..100 is 422 `request_invalid` with `details[].path = /limit` and `reason = out_of_range`.
+ */
+export type GenerationLimit = number;
 
 /**
  * A saved settings version number, 1 or greater. Version 0 is the virtual default-template state and is answered 404, never a row.
@@ -14395,6 +14590,350 @@ export type SaveAuthoringIntakeSpecSectionResponses = {
 };
 
 export type SaveAuthoringIntakeSpecSectionResponse = SaveAuthoringIntakeSpecSectionResponses[keyof SaveAuthoringIntakeSpecSectionResponses];
+
+export type ListAuthoringGenerationsData = {
+    body?: never;
+    path: {
+        p: string;
+    };
+    query?: {
+        /**
+         * The action filter: `checklist`, `test_case`, `rebuild` or `translate`. Any other value is 422 `request_invalid` with `details[].path = /action` and `reason = invalid`.
+         */
+        action?: 'checklist' | 'test_case' | 'rebuild' | 'translate';
+        /**
+         * The state filter: `queued`, `running`, `succeeded`, `failed`, `blocked` or `canceled`. Any other value is 422 `request_invalid` with `details[].path = /state` and `reason = invalid`.
+         */
+        state?: 'queued' | 'running' | 'succeeded' | 'failed' | 'blocked' | 'canceled';
+        /**
+         * Inclusive lower bound of `created_at`: an RFC 3339 instant with an explicit offset, bound in UTC. A malformed value is 422 `request_invalid` with `details[].path = /from`.
+         */
+        from?: string;
+        /**
+         * Exclusive upper bound of `created_at`, the same RFC 3339 rule as `from`. A malformed value is 422 `request_invalid` with `details[].path = /to`.
+         */
+        to?: string;
+        /**
+         * Opaque cursor from `next_cursor`; the keyset is `(created_at, id)` ordered `(created_at desc, id desc)`, so equal instants page stably. A value this endpoint did not issue is 422 `request_invalid` with `details[].path = /cursor` and `reason = invalid`.
+         */
+        cursor?: string;
+        /**
+         * Page size, default 20 and at most 100. Anything outside 1..100 is 422 `request_invalid` with `details[].path = /limit` and `reason = out_of_range`.
+         */
+        limit?: number;
+    };
+    url: '/projects/{p}/authoring/generations';
+};
+
+export type ListAuthoringGenerationsErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type ListAuthoringGenerationsError = ListAuthoringGenerationsErrors[keyof ListAuthoringGenerationsErrors];
+
+export type ListAuthoringGenerationsResponses = {
+    /**
+     * One keyset page and the cursor of the next one
+     */
+    200: GenerationListResponse;
+};
+
+export type ListAuthoringGenerationsResponse = ListAuthoringGenerationsResponses[keyof ListAuthoringGenerationsResponses];
+
+export type CreateAuthoringGenerationData = {
+    body: CreateGenerationRequest;
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+    };
+    query?: never;
+    url: '/projects/{p}/authoring/generations';
+};
+
+export type CreateAuthoringGenerationErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type CreateAuthoringGenerationError = CreateAuthoringGenerationErrors[keyof CreateAuthoringGenerationErrors];
+
+export type CreateAuthoringGenerationResponses = {
+    /**
+     * The queued generation receipt; a replay answers the same 202 with the first row
+     */
+    202: GenerationCreateResponse;
+};
+
+export type CreateAuthoringGenerationResponse = CreateAuthoringGenerationResponses[keyof CreateAuthoringGenerationResponses];
+
+export type GetAuthoringGenerationData = {
+    body?: never;
+    path: {
+        p: string;
+        /**
+         * The generation id (`authoring_generation.id`).
+         */
+        g: string;
+    };
+    query?: never;
+    url: '/projects/{p}/authoring/generations/{g}';
+};
+
+export type GetAuthoringGenerationErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type GetAuthoringGenerationError = GetAuthoringGenerationErrors[keyof GetAuthoringGenerationErrors];
+
+export type GetAuthoringGenerationResponses = {
+    /**
+     * The generation, with `ETag: "<version>"`
+     */
+    200: GenerationDetailDto;
+};
+
+export type GetAuthoringGenerationResponse = GetAuthoringGenerationResponses[keyof GetAuthoringGenerationResponses];
+
+export type CancelAuthoringGenerationData = {
+    body?: {
+        [key: string]: never;
+    };
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+        /**
+         * The generation id (`authoring_generation.id`).
+         */
+        g: string;
+    };
+    query?: never;
+    url: '/projects/{p}/authoring/generations/{g}/cancel';
+};
+
+export type CancelAuthoringGenerationErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type CancelAuthoringGenerationError = CancelAuthoringGenerationErrors[keyof CancelAuthoringGenerationErrors];
+
+export type CancelAuthoringGenerationResponses = {
+    /**
+     * The generation's state after the call and whether it changed
+     */
+    200: CancelGenerationResponse;
+};
+
+export type CancelAuthoringGenerationResponse = CancelAuthoringGenerationResponses[keyof CancelAuthoringGenerationResponses];
+
+export type AcceptAuthoringGenerationData = {
+    body: AcceptGenerationRequest;
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * ETag for optimistic concurrency; stale → 412 (00 §9.1).
+         */
+        'If-Match': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+        /**
+         * The generation id (`authoring_generation.id`).
+         */
+        g: string;
+    };
+    query?: never;
+    url: '/projects/{p}/authoring/generations/{g}/accept';
+};
+
+export type AcceptAuthoringGenerationErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 412 precondition failed — stale ETag; current revision id in `error.details` (00 §9.1/§9.2)
+     */
+    412: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type AcceptAuthoringGenerationError = AcceptAuthoringGenerationErrors[keyof AcceptAuthoringGenerationErrors];
+
+export type AcceptAuthoringGenerationResponses = {
+    /**
+     * The accepted published references and whether this call changed the row
+     */
+    200: AcceptGenerationResponse;
+};
+
+export type AcceptAuthoringGenerationResponse = AcceptAuthoringGenerationResponses[keyof AcceptAuthoringGenerationResponses];
 
 export type ListAuthoringTreeData = {
     body?: never;

@@ -71,6 +71,9 @@ public static class AuthoringEndpoints
         // Test case reports: queue a snapshot build, read where it stands and read the published snapshot.
         AuthoringTestReportEndpoints.MapAuthoringTestReportEndpoints(authoring);
 
+        // Checklist generation: queue one, list, read, cancel and accept its drafts.
+        AuthoringGenerationEndpoints.MapAuthoringGenerationEndpoints(authoring);
+
         return group;
     }
 }

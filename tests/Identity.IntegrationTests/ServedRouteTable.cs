@@ -1187,6 +1187,33 @@ internal static class RouteRequests
             new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/authoring/intakes/{Guid.NewGuid():D}/spec-section",
                 new JsonObject { ["title"] = "probe section" },
                 IdempotencyKey: Key()));
+        // The generation routes: well-formed bodies so a denied caller is refused by the permission stage; a granted
+        // caller answers the preflight refusal or a 404 without creating a row this scan would read back.
+        Add("POST", "/v1/projects/{p}/authoring/generations", ctx =>
+            new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/authoring/generations",
+                new JsonObject
+                {
+                    ["action"] = "checklist",
+                    ["intake_id"] = Guid.NewGuid().ToString("D"),
+                    ["role_profile_ref"] = new JsonObject
+                    {
+                        ["profile_id"] = Guid.NewGuid().ToString("D"),
+                        ["version_no"] = 1,
+                        ["source"] = "custom",
+                    },
+                },
+                IdempotencyKey: Key()));
+        Add("GET", "/v1/projects/{p}/authoring/generations", ctx =>
+            new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/authoring/generations"));
+        Add("GET", "/v1/projects/{p}/authoring/generations/{g}", ctx =>
+            new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/authoring/generations/{Guid.NewGuid():D}"));
+        Add("POST", "/v1/projects/{p}/authoring/generations/{g}/cancel", ctx =>
+            new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/authoring/generations/{Guid.NewGuid():D}/cancel",
+                new JsonObject(), IdempotencyKey: Key()));
+        Add("POST", "/v1/projects/{p}/authoring/generations/{g}/accept", ctx =>
+            new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/authoring/generations/{Guid.NewGuid():D}/accept",
+                new JsonObject { ["refs"] = new JsonArray { new JsonObject { ["entity_kind"] = "checklist_item", ["entity_id"] = Guid.CreateVersion7().ToString("D"), ["version_no"] = 1 } } },
+                IfMatch: "\"1\"", IdempotencyKey: Key()));
 
         // The tracker connection routes.
         Add("POST", "/v1/projects/{p}/tracker-connections/{provider}/authorize", ctx =>

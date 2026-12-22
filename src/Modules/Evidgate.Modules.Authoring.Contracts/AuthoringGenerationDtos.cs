@@ -1,0 +1,96 @@
+using System.Text.Json;
+
+namespace Evidgate.Modules.Authoring.Contracts;
+
+/// <summary>The role profile a generation request names: a custom profile version or a seed template.</summary>
+/// <param name="ProfileId">The custom profile id, or the seed template id.</param>
+/// <param name="VersionNo">The requested version; absent asks for the current one.</param>
+/// <param name="Source"><c>custom</c> or <c>seed</c>; it must match what the id resolves to.</param>
+public sealed record GenerationRoleProfileRef(Guid ProfileId, int? VersionNo, string Source);
+
+/// <summary>
+/// The body of <c>POST …/authoring/generations</c>. Only <c>action = checklist</c> is served: the other closed
+/// actions answer 422 <c>request_invalid</c> with reason <c>action_not_available</c>.
+/// </summary>
+/// <param name="Action">One of <c>checklist</c>, <c>test_case</c>, <c>rebuild</c>, <c>translate</c>.</param>
+/// <param name="IntakeId">The ready intake the checklist is generated from.</param>
+/// <param name="ChecklistItemIds">Item ids of a <c>test_case</c>/<c>rebuild</c>/<c>translate</c> request; refused for <c>checklist</c>.</param>
+/// <param name="ManualCaseIds">Case ids of a <c>test_case</c>/<c>rebuild</c>/<c>translate</c> request; refused for <c>checklist</c>.</param>
+/// <param name="FeatureNodeId">An optional target node that must equal the intake's own.</param>
+/// <param name="TargetLanguage">A <c>translate</c> member; refused for <c>checklist</c>.</param>
+/// <param name="RoleProfileRef">The profile to run under; required, with no client-supplied hash.</param>
+/// <param name="RunNote">A caller note; refused on this route with reason <c>not_supported</c>.</param>
+public sealed record CreateGenerationRequest(
+    string? Action,
+    Guid? IntakeId,
+    IReadOnlyList<Guid>? ChecklistItemIds,
+    IReadOnlyList<Guid>? ManualCaseIds,
+    Guid? FeatureNodeId,
+    string? TargetLanguage,
+    GenerationRoleProfileRef? RoleProfileRef,
+    string? RunNote);
+
+/// <summary>One row of the generation history: identity, state and cost only, never text.</summary>
+/// <param name="GenerationId">The generation id.</param>
+/// <param name="Action">The requested action.</param>
+/// <param name="State">One of <c>queued</c>, <c>running</c>, <c>succeeded</c>, <c>failed</c>, <c>blocked</c>, <c>canceled</c>.</param>
+/// <param name="OutcomeCode">The closed outcome code of a finished run, or null while it is live.</param>
+/// <param name="ModelTier"><c>small</c> or <c>large</c>.</param>
+/// <param name="CostMicro">The settled cost in micro-credits, or null while unknown.</param>
+/// <param name="CacheHit">Whether the run was answered from the cache.</param>
+/// <param name="CreatedAt">When the row was queued.</param>
+public sealed record GenerationSummaryDto(
+    Guid GenerationId,
+    string Action,
+    string State,
+    string? OutcomeCode,
+    string ModelTier,
+    long? CostMicro,
+    bool CacheHit,
+    DateTimeOffset CreatedAt);
+
+/// <summary>A keyset page of the generation history, newest first.</summary>
+/// <param name="Items">The page.</param>
+/// <param name="NextCursor">The opaque cursor of the next page, or null on the last one.</param>
+public sealed record GenerationListResponse(IReadOnlyList<GenerationSummaryDto> Items, string? NextCursor);
+
+/// <summary>The closed progress of a live run: a stage and, while it waits, an eta class.</summary>
+/// <param name="Stage">One of <c>queued</c>, <c>generate</c>, <c>validate</c>.</param>
+/// <param name="EtaClass"><c>short</c> or <c>long</c> while the run is live; absent once it is settled.</param>
+public sealed record GenerationProgressDto(string Stage, string? EtaClass);
+
+/// <summary>The internal failure of a finished run.</summary>
+/// <param name="Code">The internal preflight or gateway code, or null.</param>
+/// <param name="Retryable">Whether the recorded error says a retry may succeed.</param>
+/// <param name="Stage">The stage the run reached when it failed.</param>
+public sealed record GenerationErrorDto(string? Code, bool Retryable, string? Stage);
+
+/// <summary>One generation with its provenance, progress and draft references; never requirement or model text.</summary>
+public sealed record GenerationDetailDto(
+    Guid GenerationId,
+    int Version,
+    string Action,
+    string State,
+    string? OutcomeCode,
+    GenerationProgressDto Progress,
+    bool CacheHit,
+    long? CostMicro,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? StartedAt,
+    DateTimeOffset? FinishedAt,
+    Guid? AiRunId,
+    JsonElement AiSettingsRef,
+    JsonElement RoleProfileRef,
+    string PromptVersion,
+    string OutputSchemaVersion,
+    string Model,
+    string ModelTier,
+    string InputHash,
+    IReadOnlyList<JsonElement> OutputRefs,
+    IReadOnlyList<JsonElement> AcceptedRefs,
+    GenerationErrorDto? Error);
+
+/// <summary>The answer of <c>POST …/authoring/generations/{g}/cancel</c>.</summary>
+/// <param name="State">The row's state after the call.</param>
+/// <param name="Changed">True when this call moved the row to <c>canceled</c>.</param>
+public sealed record CancelGenerationResponse(string State, bool Changed);
