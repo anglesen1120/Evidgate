@@ -34,7 +34,7 @@ public sealed partial class AuthoringChecklistGenerationTests
             (await CountAsync(world, $"select count(*)::int from public.checklist_item where org_id = '{world.Org:D}' and title = 'Unrelated wording' and priority = 'medium'")).ShouldBe(1);
             (await CountAsync(world, $"select count(*)::int from public.checklist_item where org_id = '{world.Org:D}' and priority in ('high', 'low')")).ShouldBe(0);
             (await CountAsync(world, $"select count(*)::int from public.authoring_generation g, jsonb_array_elements(g.output_refs) r where g.org_id = '{world.Org:D}' and (r ->> 'priority_flagged')::boolean")).ShouldBe(2);
-            (await CountAsync(world, $"select count(*)::int from public.authoring_generation g, jsonb_array_elements(g.output_refs) r join public.checklist_item i on i.org_id = g.org_id and i.id = (r ->> 'entity_id')::uuid where g.org_id = '{world.Org:D}' and (r ->> 'priority_flagged')::boolean and i.title = 'Pinned critical phrase'")).ShouldBe(0);
+            (await CountAsync(world, $"select count(*)::int from public.authoring_generation g cross join lateral jsonb_array_elements(g.output_refs) r join public.checklist_item i on i.org_id = g.org_id and i.id = (r ->> 'entity_id')::uuid where g.org_id = '{world.Org:D}' and (r ->> 'priority_flagged')::boolean and i.title = 'Pinned critical phrase'")).ShouldBe(0);
             (await CountAsync(world, $"select count(*)::int from public.authoring_generation where org_id = '{world.Org:D}' and jsonb_array_length(output_refs) = 3")).ShouldBe(1);
             (await CountAsync(world, $"select count(*)::int from public.authoring_generation where org_id = '{world.Org:D}' and state = 'succeeded'")).ShouldBe(1);
         }

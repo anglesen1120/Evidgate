@@ -25,7 +25,8 @@ public sealed partial class AuthoringChecklistGenerationTests
             var started = await StartAsync(world);
             await RunAsync(world, started.Value!.GenerationId);
 
-            (await CountAsync(world, $"select count(*)::int from public.checklist_item where org_id = '{world.Org:D}' and title like '%{AnswerSentinel}%'")).ShouldBe(1);
+            // Npgsql traces statement text, so no query before the leak assertions may spell the sentinel.
+            (await CountAsync(world, $"select count(*)::int from public.checklist_item where org_id = '{world.Org:D}' and title like 'Checkout %'")).ShouldBe(1);
             await AssertNoAnswerLeakAsync(world, telemetry);
         }
         finally

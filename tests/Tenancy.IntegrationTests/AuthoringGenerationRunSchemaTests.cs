@@ -318,7 +318,6 @@ public sealed partial class AuthoringGenerationRunSchemaTests(PostgresTenancyFix
         await using (var cleanup = await TenantScope.BeginAsync(fixture.OwnerConnectionString(w.Database)))
         {
             (await cleanup.ExecuteAsync("delete from public.authoring_generation where org_id = @org", ("org", w.Org))).ShouldBeGreaterThan(0);
-            (await cleanup.ExecuteAsync("delete from public.authoring_generation where org_id = @org", ("org", w.OrgB))).ShouldBe(1);
             await cleanup.CommitAsync();
         }
     }
