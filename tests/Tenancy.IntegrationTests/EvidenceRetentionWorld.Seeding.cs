@@ -182,17 +182,45 @@ internal sealed partial class EvidenceRetentionWorld
             """);
 
     /// <summary>One <c>raw_report</c> row naming <paramref name="artifactId"/>, so the metadata purge keeps it.</summary>
-    internal Task SeedRawReportAsync(RetentionTenant tenant, Guid artifactId) =>
-        _fixture.ExecuteAsync(
+    internal async Task<Guid> SeedRawReportAsync(RetentionTenant tenant, Guid artifactId)
+    {
+        var id = Guid.CreateVersion7();
+        await _fixture.ExecuteAsync(
             Database,
             $"""
             insert into public.raw_report
               (id, org_id, run_id, artifact_id, producer_kind, parser_id, parser_version, outcome,
                declared_tests, declared_failures, declared_errors, declared_skipped,
                observed_tests, observed_failures, observed_errors, observed_skipped, discrepancies)
-            values ('{Guid.CreateVersion7():D}', '{tenant.Org:D}', '{tenant.RunId:D}', '{artifactId:D}',
+            values ('{id:D}', '{tenant.Org:D}', '{tenant.RunId:D}', '{artifactId:D}',
                     'pytest-junitxml', 'junit-pytest', '1.0.0', 'mapped',
                     1, 0, 0, 0, 1, 0, 0, 0, '[]'::jsonb)
+            """);
+        return id;
+    }
+
+    /// <summary>One <c>raw_report_reprocess</c> request naming <paramref name="artifactId"/>, so the purge keeps it.</summary>
+    internal Task SeedReprocessAsync(
+        RetentionTenant tenant, Guid artifactId, Guid sourceRawReportId, DateTimeOffset? createdAt = null) =>
+        _fixture.ExecuteAsync(
+            Database,
+            $"""
+            insert into public.raw_report_reprocess
+              (id, org_id, run_id, artifact_id, source_raw_report_id, parser_id, parser_version, created_at)
+            values ('{Guid.CreateVersion7():D}', '{tenant.Org:D}', '{tenant.RunId:D}', '{artifactId:D}',
+                    '{sourceRawReportId:D}', 'junit-pytest', '1.0.0',
+                    '{(createdAt ?? DateTimeOffset.UtcNow).UtcDateTime:O}')
+            """);
+
+    /// <summary>One <c>authoring_intake</c> row naming <paramref name="artifactId"/>, so the purge keeps it.</summary>
+    internal Task SeedIntakeAsync(RetentionTenant tenant, Guid artifactId) =>
+        _fixture.ExecuteAsync(
+            Database,
+            $"""
+            insert into public.authoring_intake
+              (id, org_id, project_id, feature_node_id, kind, artifact_id, media_type, declared_bytes, caps)
+            values ('{Guid.CreateVersion7():D}', '{tenant.Org:D}', '{tenant.Project:D}', null, 'image',
+                    '{artifactId:D}', 'image/png', 128, jsonb_build_object())
             """);
 
     /// <summary>One <c>masking_event</c> child of <paramref name="artifactId"/>.</summary>

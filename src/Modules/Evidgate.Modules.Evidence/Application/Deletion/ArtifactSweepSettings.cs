@@ -47,8 +47,14 @@ internal static class ArtifactSweeps
     /// <summary>Where a dry-run count stops.</summary>
     public const int CountCap = 10_000;
 
-    /// <summary>Newest ready objects the sweeper asks for before it changes anything.</summary>
+    /// <summary>Newest, and also oldest, ready objects the sweeper asks for before it changes anything.</summary>
     public const int CanaryRows = 5;
+
+    /// <summary>More rows than this found missing by one task reads as a wrong store: it rejects none of them.</summary>
+    public const int MissingRejectionCeiling = 100;
+
+    /// <summary>Orphan deletions recorded per audit transaction.</summary>
+    public const int OrphanAuditBatch = 100;
 
     /// <summary>Keys per listing page.</summary>
     public const int ListPageSize = 1000;
@@ -76,6 +82,12 @@ internal static class ArtifactSweeps
 
     /// <summary>The second "absent" answer must be at least this long after the first: a different hourly sweep.</summary>
     public static readonly TimeSpan AbsenceConfirmAfter = TimeSpan.FromMinutes(45);
+
+    /// <summary>A reprocess request with no report after this long is abandoned and no longer holds its artifact.</summary>
+    public static readonly TimeSpan ReprocessHoldsFor = TimeSpan.FromDays(7);
+
+    /// <summary>The time an audit write gets after the pass that owes it was cancelled.</summary>
+    public static readonly TimeSpan AuditGrace = TimeSpan.FromSeconds(10);
 
     public static readonly AuditActor SystemActor = new(AuditActorTypes.System, "system");
 

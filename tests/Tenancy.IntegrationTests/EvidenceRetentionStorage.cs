@@ -34,6 +34,9 @@ internal sealed class RetentionFaultStorage(IObjectStorage inner, Func<Task>? be
     /// <summary>The fault applied to the next calls; <see cref="RetentionFault.None"/> passes them through.</summary>
     public RetentionFault Fault { get; set; }
 
+    /// <summary>Keys whose delete the store refuses, whatever <see cref="Fault"/> says.</summary>
+    public Func<string, bool>? RefusesDelete { get; init; }
+
     /// <summary>Calls of any kind that reached this seam.</summary>
     public int Total { get; private set; }
 
@@ -93,6 +96,11 @@ internal sealed class RetentionFaultStorage(IObjectStorage inner, Func<Task>? be
     {
         await EnterAsync();
         Deletes++;
+        if (RefusesDelete?.Invoke(objectKey) == true)
+        {
+            throw new ObjectStorageException("delete", "AccessDenied", HttpStatusCode.Forbidden);
+        }
+
         switch (Fault)
         {
             case RetentionFault.CrashBeforeDelete:

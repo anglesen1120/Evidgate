@@ -251,6 +251,7 @@ internal sealed partial class EvidenceRetentionWorld : IAsyncDisposable
         ArtifactSweepSql.CountDue
             .Replace("@org_id", $"'{orgId:D}'::uuid", StringComparison.Ordinal)
             .Replace("@default_days", defaultDays.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal)
+            .Replace("@reprocess_since", $"'{(now - ArtifactSweeps.ReprocessHoldsFor).UtcDateTime:O}'::timestamptz", StringComparison.Ordinal)
             .Replace("@now", $"'{now.UtcDateTime:O}'::timestamptz", StringComparison.Ordinal)
             .Replace("@limit", "500", StringComparison.Ordinal);
 

@@ -144,7 +144,14 @@ internal sealed partial class ArtifactRetentionTaskHandler(
     }
 
     private object DueParameters(Guid orgId, DateTimeOffset now, int limit) =>
-        new { org_id = orgId, now, default_days = limits.CurrentValue.DefaultArtifactDays, limit };
+        new
+        {
+            org_id = orgId,
+            now,
+            default_days = limits.CurrentValue.DefaultArtifactDays,
+            reprocess_since = now - ArtifactSweeps.ReprocessHoldsFor,
+            limit,
+        };
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Retention for org {Org}: {Marked} marked, {Deleted} objects deleted, {Purged} rows purged, {Referenced} expired rows kept as referenced")]
     private partial void LogDone(Guid org, int marked, int deleted, int purged, int referenced);

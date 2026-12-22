@@ -71,6 +71,7 @@ internal sealed partial class ArtifactDeletion(
     {
         var deleted = 0;
         var streak = 0;
+        var unreachable = false;
         while (true)
         {
             var rows = await ReadAsync(orgId, after, markedBefore, cancellationToken).ConfigureAwait(false);
@@ -78,29 +79,35 @@ internal sealed partial class ArtifactDeletion(
             var stopped = false;
             foreach (var row in rows)
             {
-                if (clock.GetUtcNow() >= deadline || streak >= ArtifactSweeps.ConsecutiveFailureLimit)
+                if (clock.GetUtcNow() >= deadline)
                 {
                     stopped = true;
                     break;
                 }
 
+                after = row.Id;
                 if (await RemoveObjectAsync(row.ObjectKey, cancellationToken).ConfigureAwait(false))
                 {
                     verified.Add(row.Id);
                     streak = 0;
                 }
-                else
+                else if (++streak >= ArtifactSweeps.ConsecutiveFailureLimit)
                 {
-                    streak++;
-                }
+                    // Rows that always fail must not hide the ones behind them; only a silent store stops the pass.
+                    if (!await StoreAnswersAsync(row.ObjectKey, cancellationToken).ConfigureAwait(false))
+                    {
+                        unreachable = true;
+                        break;
+                    }
 
-                after = row.Id;
+                    streak = 0;
+                }
             }
 
             deleted += await CommitDeletedAsync(orgId, verified, cancellationToken).ConfigureAwait(false);
-            if (streak >= ArtifactSweeps.ConsecutiveFailureLimit)
+            if (unreachable)
             {
-                throw new InvalidOperationException("object storage refused too many deletions in a row");
+                throw new InvalidOperationException("object storage failed too many deletions in a row and does not answer");
             }
 
             if (stopped)
@@ -112,6 +119,20 @@ internal sealed partial class ArtifactDeletion(
             {
                 return new PendingDeletionPass(deleted, null);
             }
+        }
+    }
+
+    private async Task<bool> StoreAnswersAsync(string objectKey, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await storage.HeadAsync(objectKey, cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+        catch (ObjectStorageException exception)
+        {
+            LogStorageFailure(exception.Message);
+            return false;
         }
     }
 

@@ -52,6 +52,50 @@ public sealed class EvidenceRetentionFailureTests(PostgresTenancyFixture fixture
     }
 
     [Fact]
+    public async Task ObjectsThatAlwaysRefuseDeletion_DoNotBlockTheOnesBehindThem()
+    {
+        await using var world = await EvidenceRetentionWorld.StartAsync(_fixture, _store);
+        var tenant = await world.SeedTenantAsync();
+        var seeded = new List<SeededArtifact>();
+        for (var index = 0; index <= ArtifactSweeps.ConsecutiveFailureLimit; index++)
+        {
+            seeded.Add(await world.SeedArtifactAsync(tenant, new ArtifactSeed { CreatedAt = Now.AddDays(-15) }, Now));
+        }
+
+        // The pending read goes by id: every object ahead of the last one refuses.
+        var ordered = seeded.OrderBy(item => item.Id.ToString("D"), StringComparer.Ordinal).ToList();
+        var healthy = ordered[^1];
+        var storage = new RetentionFaultStorage(world.Storage) { RefusesDelete = key => key != healthy.ObjectKey };
+
+        await world.RunRetentionAsync(tenant, Now, new RetentionRun { Storage = storage });
+
+        (await world.StateAsync(tenant, healthy.Id)).ShouldBe("deleted");
+        (await world.StateAsync(tenant, ordered[0].Id)).ShouldBe("pending_delete");
+    }
+
+    [Fact]
+    public async Task RefusedDeletionsFromASilentStore_StopThePass()
+    {
+        await using var world = await EvidenceRetentionWorld.StartAsync(_fixture, _store);
+        var tenant = await world.SeedTenantAsync();
+        for (var index = 0; index <= ArtifactSweeps.ConsecutiveFailureLimit; index++)
+        {
+            await world.SeedArtifactAsync(tenant, new ArtifactSeed { CreatedAt = Now.AddDays(-15) }, Now);
+        }
+
+        var storage = new RetentionFaultStorage(world.Storage)
+        {
+            RefusesDelete = _ => true,
+            Fault = RetentionFault.FailHead,
+        };
+
+        await Should.ThrowAsync<InvalidOperationException>(
+            () => world.RunRetentionAsync(tenant, Now, new RetentionRun { Storage = storage }));
+
+        storage.Deletes.ShouldBe(ArtifactSweeps.ConsecutiveFailureLimit);
+    }
+
+    [Fact]
     public async Task NoOpDelete_HeadStillFindsObject_RowStaysPending_AndRetryConverges()
     {
         // This test goes red if `deleted` is written without the HEAD check: the object is still there.

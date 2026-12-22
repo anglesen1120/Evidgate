@@ -2,12 +2,13 @@
 -- Why: nothing ever removed an artifact's object or row. The retention job and the orphan sweeper need one column for
 --   the two-sighting rule, partial indexes for their reads, and two narrow owner functions: the app role holds no
 --   DELETE on artifact and the sweep role sees no tenant row.
--- What: artifact.object_absent_at (first sweep that found a ready row's object missing), indexes for the due, pending
---   and listing reads, evidgate.artifact_sweep_org_ids (which tenants to visit) and evidgate.purge_artifact_metadata
+-- What: artifact.object_absent_at (first sweep that found a ready row's object missing), indexes for the due, pending,
+--   listing and open-task reads, evidgate.artifact_sweep_org_ids (which tenants to visit) and evidgate.purge_artifact_metadata
 --   (remove expired metadata rows, children first; a row another record still names stays and is counted).
 -- Order: after 0149; 0150-0152 belong to other work and the migrator refuses a gap, so they land first.
--- Lock: one nullable column and five indexes on artifact; lock_timeout 5 s stops a deploy that queues behind a writer.
--- Rollback: drop the two functions, the five indexes and the column.
+-- Lock: one nullable column, five indexes on artifact and one on task; lock_timeout 5 s stops a deploy that queues
+--   behind a writer.
+-- Rollback: drop the two functions, the six indexes and the column.
 set local lock_timeout = '5s';
 
 alter table public.artifact add column if not exists object_absent_at timestamptz;
@@ -33,6 +34,11 @@ create index if not exists artifact_stale_upload_idx
 create index if not exists artifact_metadata_purge_idx
   on public.artifact (org_id, created_at)
   where state in ('deleted', 'rejected') and attempt_id is null;
+
+-- The due read asks each batch whether any task still needs an artifact; done rows of every tenant stay in the table.
+create index if not exists task_open_org_idx
+  on public.task (org_id)
+  where state <> 'done';
 
 -- Ids only: the caller opens each tenant's own scope before it reads anything of that tenant.
 create or replace function evidgate.artifact_sweep_org_ids(p_after uuid, p_limit integer)
@@ -84,7 +90,7 @@ set search_path = ''
 as $$
 declare
   v_limit integer := least(greatest(coalesce(p_limit, 500), 1), 500);
-  -- A caller can make the window later, never earlier: a clock ahead of the database removes nothing extra.
+  -- The caller's instant is capped at the database's clock, so a fast application clock removes nothing extra.
   v_as_of timestamptz := least(p_as_of, now());
   v_ids uuid[];
   v_referenced integer;

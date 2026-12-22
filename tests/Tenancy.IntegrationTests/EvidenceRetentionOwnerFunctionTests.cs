@@ -88,6 +88,30 @@ public sealed class EvidenceRetentionOwnerFunctionTests(PostgresTenancyFixture f
     }
 
     [Fact]
+    public async Task AppRole_HoldsNoDeleteOnArtifactOrMaskingEvent()
+    {
+        await using var world = await EvidenceRetentionWorld.StartAsync(_fixture, _store);
+        var token = TestContext.Current.CancellationToken;
+        foreach (var table in new[] { "public.artifact", "public.masking_event" })
+        {
+            (await _fixture.ScalarAsync<bool>(
+                world.Database,
+                $"select has_table_privilege('evidgate_app', '{table}', 'DELETE')"))
+                .ShouldBeFalse($"the app role holds no DELETE on {table}");
+        }
+
+        await using var connection = await world.AppDataSource.OpenConnectionAsync(token);
+        foreach (var table in new[] { "public.artifact", "public.masking_event" })
+        {
+            await using var command = connection.CreateCommand();
+            command.CommandText = $"delete from {table} where org_id = '{Guid.CreateVersion7():D}'";
+            var error = await Should.ThrowAsync<PostgresException>(
+                () => command.ExecuteNonQueryAsync(token));
+            error.SqlState.ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
+        }
+    }
+
+    [Fact]
     public async Task EachOwnerFunctionCall_WritesOnePlatformSweepAuditRow()
     {
         await using var world = await EvidenceRetentionWorld.StartAsync(_fixture, _store);

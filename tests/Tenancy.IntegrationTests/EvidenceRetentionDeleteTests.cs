@@ -36,6 +36,9 @@ public sealed class EvidenceRetentionDeleteTests(PostgresTenancyFixture fixture,
         (await world.AuditCountAsync(tenant, ArtifactSweeps.ObjectDeletedAction, seeded.Id)).ShouldBe(1);
         (await world.AuditRowsAsync(tenant, ArtifactSweeps.ObjectDeletedAction))
             .ShouldBe([$"system|system|artifact|{seeded.Id:D}"]);
+        (await world.CatalogLinesAsync(
+            $"select count(*)::text from public.audit_log where org_id = '{tenant.Org:D}'"))
+            .ShouldBe(["1"], "the run writes one tenant audit row for the one expired artifact");
     }
 
     [Fact]
@@ -61,9 +64,13 @@ public sealed class EvidenceRetentionDeleteTests(PostgresTenancyFixture fixture,
         (await world.StateAsync(tenant, due.Id)).ShouldBe("deleted");
         (await world.StateAsync(tenant, oneSecondShort.Id)).ShouldBe(
             "ready", "one second before fourteen days is not yet due");
+        (await world.ObjectExistsAsync(oneSecondShort.ObjectKey)).ShouldBeTrue();
         (await world.StateAsync(tenant, explicitPast.Id)).ShouldBe("deleted");
         (await world.StateAsync(tenant, explicitFuture.Id)).ShouldBe(
             "ready", "an expires_at in the future overrides the created_at window");
+        (await world.ObjectExistsAsync(explicitFuture.ObjectKey)).ShouldBeTrue();
+        (await world.AuditCountAsync(tenant, ArtifactSweeps.ObjectDeletedAction, oneSecondShort.Id)).ShouldBe(0);
+        (await world.AuditCountAsync(tenant, ArtifactSweeps.ObjectDeletedAction, explicitFuture.Id)).ShouldBe(0);
     }
 
     [Theory]
@@ -195,6 +202,24 @@ public sealed class EvidenceRetentionDeleteTests(PostgresTenancyFixture fixture,
         (await world.FailureCodeAsync(tenant, seeded.Id)).ShouldBe("secret_rejected");
         (await world.ObjectExistsAsync(seeded.ObjectKey)).ShouldBeFalse();
         (await world.AuditCountAsync(tenant, ArtifactSweeps.ObjectDeletedAction, seeded.Id)).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task ReprocessRequestWithNoReport_HoldsItsArtifactForSevenDaysOnly()
+    {
+        await using var world = await EvidenceRetentionWorld.StartAsync(_fixture, _store);
+        var tenant = await world.SeedTenantAsync();
+        var source = await world.SeedArtifactAsync(tenant, new ArtifactSeed { CreatedAt = Now.AddDays(-1) }, Now);
+        var report = await world.SeedRawReportAsync(tenant, source.Id);
+        var waiting = await world.SeedArtifactAsync(tenant, new ArtifactSeed { CreatedAt = Now.AddDays(-15) }, Now);
+        var abandoned = await world.SeedArtifactAsync(tenant, new ArtifactSeed { CreatedAt = Now.AddDays(-15) }, Now);
+        await world.SeedReprocessAsync(tenant, waiting.Id, report, Now.AddDays(-6));
+        await world.SeedReprocessAsync(tenant, abandoned.Id, report, Now.AddDays(-8));
+
+        await world.RunRetentionAsync(tenant, Now);
+
+        (await world.StateAsync(tenant, waiting.Id)).ShouldBe("ready", "the request may still be worked");
+        (await world.StateAsync(tenant, abandoned.Id)).ShouldBe("deleted", "a dead request holds nothing for ever");
     }
 
     [Fact]

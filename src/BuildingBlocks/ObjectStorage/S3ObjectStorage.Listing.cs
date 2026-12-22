@@ -47,6 +47,10 @@ internal sealed partial class S3ObjectStorage : IObjectStorageListing
         {
             throw StorageFailure("list", exception);
         }
+        catch (Exception exception) when (IsTransportFailure(exception, cancellationToken))
+        {
+            throw StorageFailure("list", exception);
+        }
 
         // An object with no last-modified cannot be aged, so it is dated now and never counts as old.
         var objects = (response.S3Objects ?? [])

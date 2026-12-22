@@ -98,6 +98,18 @@ public sealed class S3ObjectStorageListingTests(SeaweedFsFixture fixture) : IDis
             () => adapter.ListAsync(prefix, null, 10, CancellationToken.None));
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(1001)]
+    public async Task List_MaxKeysOutsideOneToAThousand_IsRefusedBeforeAnyRequest(int maxKeys)
+    {
+        using var adapter = Adapter();
+
+        await Should.ThrowAsync<ArgumentOutOfRangeException>(
+            () => adapter.ListAsync(Root() + "ok/", null, maxKeys, CancellationToken.None));
+    }
+
     private static string Root() => $"list-{Guid.NewGuid():N}/";
 
     private S3ObjectStorage Adapter() => new(Options.Create(new ObjectStorageOptions

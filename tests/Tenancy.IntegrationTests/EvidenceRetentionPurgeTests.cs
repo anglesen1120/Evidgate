@@ -133,6 +133,61 @@ public sealed class EvidenceRetentionPurgeTests(PostgresTenancyFixture fixture, 
         (await world.RowExistsAsync(tenant, inside.Id)).ShouldBeTrue();
     }
 
+    [Fact]
+    public async Task MetadataPurge_RowsNamedByReprocessOrIntake_StayAndAreCounted()
+    {
+        await using var world = await EvidenceRetentionWorld.StartAsync(_fixture, _store);
+        var tenant = await world.SeedTenantAsync();
+        var asOf = WholeSecondNow();
+        var old = asOf.AddDays(-100);
+        var reportRow = await world.SeedArtifactAsync(
+            tenant, new ArtifactSeed { State = "deleted", CreatedAt = old, StoreObject = false }, asOf);
+        var reprocessRow = await world.SeedArtifactAsync(
+            tenant, new ArtifactSeed { State = "deleted", CreatedAt = old, StoreObject = false }, asOf);
+        var intakeRow = await world.SeedArtifactAsync(
+            tenant, new ArtifactSeed { State = "rejected", CreatedAt = old, StoreObject = false }, asOf);
+        var purgeable = await world.SeedArtifactAsync(
+            tenant, new ArtifactSeed { State = "deleted", CreatedAt = old, StoreObject = false }, asOf);
+        var source = await world.SeedRawReportAsync(tenant, reportRow.Id);
+        await world.SeedReprocessAsync(tenant, reprocessRow.Id, source);
+        await world.SeedIntakeAsync(tenant, intakeRow.Id);
+
+        var result = await world.PurgeMetadataAsync(tenant.Org, 90, asOf, 500, dryRun: false);
+
+        result.Removed.ShouldBe(1, "only the row no other record names is removable");
+        result.Referenced.ShouldBe(3, "raw_report, reprocess and intake references each keep their artifact");
+        (await world.RowExistsAsync(tenant, reportRow.Id)).ShouldBeTrue();
+        (await world.RowExistsAsync(tenant, reprocessRow.Id)).ShouldBeTrue();
+        (await world.RowExistsAsync(tenant, intakeRow.Id)).ShouldBeTrue();
+        (await world.RowExistsAsync(tenant, purgeable.Id)).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task MetadataPurge_BatchLimit_CapsAtFiveHundredAndALaterCallTakesTheRest()
+    {
+        await using var world = await EvidenceRetentionWorld.StartAsync(_fixture, _store);
+        var tenant = await world.SeedTenantAsync();
+        await world.SeedBulkAsync(tenant, rejected: 501, ready: 0, pendingDelete: 0);
+        var asOf = WholeSecondNow().AddDays(61);
+
+        var first = await world.PurgeMetadataAsync(tenant.Org, 90, asOf, 10_000, dryRun: false);
+
+        first.Removed.ShouldBe(500, "one purge call removes at most the 500-row batch");
+        first.Referenced.ShouldBe(0);
+        (await CountArtifactsAsync(world.Database, tenant)).ShouldBe(
+            1, "the row past the batch stays for the next call");
+
+        var second = await world.PurgeMetadataAsync(tenant.Org, 90, asOf, 10_000, dryRun: false);
+
+        second.Removed.ShouldBe(1);
+        (await CountArtifactsAsync(world.Database, tenant)).ShouldBe(0);
+    }
+
+    private Task<long> CountArtifactsAsync(string database, RetentionTenant tenant) =>
+        _fixture.ScalarAsync<long>(
+            database,
+            $"select count(*) from public.artifact where org_id = '{tenant.Org:D}'");
+
     private static DateTimeOffset WholeSecondNow()
     {
         var now = DateTimeOffset.UtcNow;

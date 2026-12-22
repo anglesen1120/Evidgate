@@ -26,6 +26,7 @@ internal static class ArtifactSweepSql
                             where o.org_id = @org_id and o.artifact_id = a.id::text and o.dispatched_at is null)
            and not exists (select 1 from public.raw_report_reprocess q
                             where q.org_id = @org_id and q.artifact_id = a.id
+                              and q.created_at > @reprocess_since
                               and not exists (select 1 from public.raw_report d
                                                where d.org_id = @org_id and d.artifact_id = a.id
                                                  and d.parser_id = q.parser_id and d.parser_version = q.parser_version))
@@ -98,12 +99,22 @@ internal static class ArtifactSweepSql
         """;
 
     /// <summary>The keys the sweeper's canary asks the store for: the tenant's newest evidence.</summary>
-    internal const string ReadCanaryKeys = """
+    internal const string ReadNewestKeys = """
         select object_key
           from public.artifact
          where org_id = @org_id
            and state = 'ready'
          order by created_at desc
+         limit @limit
+        """;
+
+    /// <summary>And its oldest: a new or half-copied bucket that takes uploads holds the newest only.</summary>
+    internal const string ReadOldestKeys = """
+        select object_key
+          from public.artifact
+         where org_id = @org_id
+           and state = 'ready'
+         order by created_at
          limit @limit
         """;
 

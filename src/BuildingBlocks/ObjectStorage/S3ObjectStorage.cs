@@ -175,6 +175,10 @@ internal sealed partial class S3ObjectStorage : IObjectStorage, IDisposable
         {
             throw StorageFailure("head", exception);
         }
+        catch (Exception exception) when (IsTransportFailure(exception, cancellationToken))
+        {
+            throw StorageFailure("head", exception);
+        }
 
         return new ObjectHead(metadata.ContentLength, ChecksumHex(metadata.ChecksumSHA256), metadata.ETag);
     }
@@ -355,10 +359,12 @@ internal sealed partial class S3ObjectStorage : IObjectStorage, IDisposable
                 },
                 cancellationToken).ConfigureAwait(false);
         }
-        catch (AmazonS3Exception exception) when (IsAbsent(exception))
+        catch (AmazonS3Exception exception)
+            when (IsAbsent(exception) && !string.Equals(exception.ErrorCode, "NoSuchBucket", StringComparison.Ordinal))
         {
             // S3 deletes of a missing key already succeed (204); a store that answers 404 is the
             // same outcome, so the delete stays idempotent either way (IObjectStorage.DeleteAsync).
+            // A missing bucket is not that outcome: nothing was deleted anywhere.
         }
         catch (AmazonServiceException exception)
         {
@@ -367,6 +373,10 @@ internal sealed partial class S3ObjectStorage : IObjectStorage, IDisposable
             throw StorageFailure("delete", exception);
         }
         catch (AmazonClientException exception)
+        {
+            throw StorageFailure("delete", exception);
+        }
+        catch (Exception exception) when (IsTransportFailure(exception, cancellationToken))
         {
             throw StorageFailure("delete", exception);
         }

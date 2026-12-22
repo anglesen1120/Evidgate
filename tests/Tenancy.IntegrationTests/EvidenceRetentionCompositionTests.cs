@@ -50,6 +50,26 @@ public sealed class EvidenceRetentionCompositionTests(
         sweep.Message.ShouldContain("DryRun", Case.Insensitive);
     }
 
+    [Theory]
+    [InlineData("Retention")]
+    [InlineData("Sweep")]
+    public void NonBooleanEnabled_FailsOptionsBinding_NotSilentlyFalse(string section)
+    {
+        var failure = Should.Throw<Exception>(() =>
+        {
+            using var provider = BuildSweepsProvider(($"EVIDGATE:{section}:Enabled", "not-a-bool"));
+            if (section == "Retention")
+            {
+                _ = provider.GetRequiredService<IOptions<RetentionJobOptions>>().Value;
+            }
+            else
+            {
+                _ = provider.GetRequiredService<IOptions<OrphanSweepOptions>>().Value;
+            }
+        });
+        failure.Message.ShouldContain("Enabled", Case.Insensitive);
+    }
+
     [Fact]
     public void UnsetSwitches_DefaultToEnabledAndDryRun()
     {
