@@ -77,10 +77,14 @@ public sealed class CompositeFkTests : HarnessTest
     /// Composite foreign keys the corrupt-row insert cannot reach: the row guard (0148) refuses a non-null
     /// <c>ai_run_id</c> and <c>accepted_by</c> on insert, and the app role holds no INSERT grant on
     /// <c>accepted_by</c>; those keys are exercised by the owning module's schema tests instead.
+    /// The 0157 guard creates an imported identity <c>unmapped</c> and decision_check keeps <c>case_id</c>
+    /// null until a person decides, so the corrupt <c>case_id</c> answers 23514 before the foreign key;
+    /// the owning module's schema tests exercise that key.
     /// </summary>
     private static readonly HashSet<(string Table, string Constraint)> InsertGuardedNotGeneratable =
         [("public.authoring_generation", "authoring_generation_ai_run_fk"),
-         ("public.authoring_generation", "authoring_generation_accepted_by_fk")];
+         ("public.authoring_generation", "authoring_generation_accepted_by_fk"),
+         ("public.case_import_identity", "case_import_identity_case_fk")];
 
     private readonly ITestOutputHelper _output;
 

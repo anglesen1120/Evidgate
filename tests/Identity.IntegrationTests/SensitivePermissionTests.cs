@@ -575,6 +575,7 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
             ["/v1/projects/{p}/authoring/manual-cases"] = $"/v1/projects/{project}/authoring/manual-cases",
             ["/v1/projects/{p}/authoring/requirements"] = $"/v1/projects/{project}/authoring/requirements",
             ["/v1/projects/{p}/tracker-bugs"] = $"/v1/projects/{project}/tracker-bugs?limit=1",
+            ["/v1/projects/{p}/case-import-mappings"] = $"/v1/projects/{project}/case-import-mappings",
             ["/v1/projects/{p}/authoring/reports"] = $"/v1/projects/{project}/authoring/reports",
             ["/v1/projects/{p}/authoring/generations"] = $"/v1/projects/{project}/authoring/generations",
             ["/v1/projects/{p}/authoring/versions"] = $"/v1/projects/{project}/authoring/versions",
