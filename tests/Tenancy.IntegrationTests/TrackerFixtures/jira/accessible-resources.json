@@ -1,0 +1,27 @@
+[
+  {
+    "id": "11111111-2222-3333-4444-555555555555",
+    "url": "https://demo.atlassian.net",
+    "name": "Demo site",
+    "scopes": ["read:jira-work", "offline_access"],
+    "avatarUrl": "https://foreign.example/avatar.png"
+  },
+  {
+    "id": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+    "url": "https://wiki-only.atlassian.net",
+    "name": "Confluence only",
+    "scopes": ["read:confluence-content.all"]
+  },
+  {
+    "id": "../../rest/api/3/myself",
+    "url": "https://bad.atlassian.net",
+    "name": "Path smuggling",
+    "scopes": ["read:jira-work"]
+  },
+  {
+    "id": "22222222-3333-4444-5555-666666666666",
+    "url": "https://evil.example.com",
+    "name": "Custom domain",
+    "scopes": ["read:jira-work"]
+  }
+]

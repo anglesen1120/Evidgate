@@ -23,9 +23,9 @@ internal static class RequirementSql
     /// <summary>The identity row; a new one starts at head version 1 and the first version follows in the same transaction.</summary>
     internal const string InsertRequirement = """
         insert into public.requirement
-          (id, org_id, project_id, kind, title, external_ref, feature_node_id, parent_requirement_id, head_version_no)
+          (id, org_id, project_id, kind, title, external_ref, feature_node_id, parent_requirement_id, tracker_item_id, head_version_no)
         values
-          (@id, @org_id, @project_id, @kind, @title, @external_ref, @feature_node_id, @parent_requirement_id, 1)
+          (@id, @org_id, @project_id, @kind, @title, @external_ref, @feature_node_id, @parent_requirement_id, @tracker_item_id, 1)
         returning version
         """;
 
@@ -46,6 +46,23 @@ internal static class RequirementSql
          where org_id = @org_id and project_id = @project_id and id = @id
            and version = @expected_version and deleted_at is null
         returning head_version_no, version
+        """;
+
+    /// <summary>
+    /// Replaces only the identity fields under the same row-version guard as <see cref="AdvanceHead"/>, without a body
+    /// version. A title, key or parent change that the tracker made must not append a history entry the author never
+    /// wrote; the row version still moves so optimistic readers see the change.
+    /// </summary>
+    internal const string AdvanceIdentity = """
+        update public.requirement
+           set kind = @kind::text,
+               title = @title::text,
+               external_ref = @external_ref::text,
+               feature_node_id = @feature_node_id::uuid,
+               parent_requirement_id = @parent_requirement_id::uuid
+         where org_id = @org_id and project_id = @project_id and id = @id
+           and version = @expected_version and deleted_at is null
+        returning version
         """;
 
     /// <summary>

@@ -92,6 +92,9 @@ public static class ApiErrorCode
     /// <summary>400: the tracker refused the authorization code, or answered something unusable; nothing was stored.</summary>
     public const string TrackerExchangeFailed = "tracker_exchange_failed";
 
+    /// <summary>409: the stored tracker credential is expired, revoked or unusable; the project must reconnect the tracker.</summary>
+    public const string TrackerReauthRequired = "tracker_reauth_required";
+
     /// <summary>429: a burst limit was hit; always with <c>Retry-After</c> (00 §9.2).</summary>
     public const string RateLimited = "rate_limited";
 

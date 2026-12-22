@@ -38,6 +38,22 @@ internal static class AuthoringTrackerEndpoints
             .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status200OK)
             .WithSummary("Disconnect a tracker connection and clear its stored tokens");
+
+        // Read-only imports: the delegates read the body, then TrackerImportService sends its units (permission and
+        // ownership first, provider reads between units), so none is one mediator message; the scan names them.
+        v1.MapGet("/projects/{p}/tracker-connections/{c}/resources", ResourcesAsync)
+            .Produces<TrackerResourceResponse>(StatusCodes.Status200OK)
+            .WithSummary("The Jira sites or Linear teams the connection's token may read");
+
+        v1.MapPost("/projects/{p}/tracker-connections/{c}/import-preview", PreviewImportAsync)
+            .Accepts<TrackerImportRequest>("application/json")
+            .Produces<TrackerImportPreviewResponse>(StatusCodes.Status200OK)
+            .WithSummary("Read one page of issues and report what an import would do; nothing is stored");
+
+        v1.MapPost("/projects/{p}/tracker-connections/{c}/import", ImportAsync)
+            .Accepts<TrackerImportRequest>("application/json")
+            .Produces<TrackerImportResponse>(StatusCodes.Status200OK)
+            .WithSummary("Import issues as requirements and tracker items; never writes to the tracker");
     }
 
     /// <summary>
@@ -106,5 +122,66 @@ internal static class AuthoringTrackerEndpoints
         return await mediator.Send(
             new DisconnectTrackerConnectionCommand(p, c, AuthoringEndpointSupport.IdempotencyKey(context)),
             cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<Result<TrackerResourceResponse>> ResourcesAsync(
+        Guid p,
+        Guid c,
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        RawBodyGuard.RequireAuthenticatedTenant(context.RequestServices);
+        context.Response.Headers.CacheControl = "no-store";
+
+        return await context.RequestServices.GetRequiredService<TrackerImportService>()
+            .ListResourcesAsync(p, c, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<Result<TrackerImportPreviewResponse>> PreviewImportAsync(
+        Guid p,
+        Guid c,
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        RawBodyGuard.RequireAuthenticatedTenant(context.RequestServices);
+        context.Response.Headers.CacheControl = "no-store";
+
+        var (body, error) = await ReadImportBodyAsync(context, cancellationToken).ConfigureAwait(false);
+
+        return error is not null
+            ? Result.Failure<TrackerImportPreviewResponse>(error)
+            : await context.RequestServices.GetRequiredService<TrackerImportService>()
+                .PreviewAsync(p, c, body, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<Result<TrackerImportResponse>> ImportAsync(
+        Guid p,
+        Guid c,
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        RawBodyGuard.RequireAuthenticatedTenant(context.RequestServices);
+        context.Response.Headers.CacheControl = "no-store";
+
+        var (body, error) = await ReadImportBodyAsync(context, cancellationToken).ConfigureAwait(false);
+
+        return error is not null
+            ? Result.Failure<TrackerImportResponse>(error)
+            : await context.RequestServices.GetRequiredService<TrackerImportService>()
+                .ImportAsync(p, c, body, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<(System.Text.Json.JsonElement Body, Error? Error)> ReadImportBodyAsync(
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        var read = await AuthoringEndpointSupport.ReadBodyAsync(context, 4096, cancellationToken).ConfigureAwait(false);
+
+        return read.Error is not null
+            ? read
+            : (read.Body, AuthoringEndpointSupport.UnknownMembers(read.Body, TrackerImportInput.Members, "tracker import"));
     }
 }

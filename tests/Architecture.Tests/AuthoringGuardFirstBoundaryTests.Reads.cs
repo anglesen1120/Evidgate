@@ -43,13 +43,17 @@ public sealed partial class AuthoringGuardFirstBoundaryTests
         "AuthoringVersionEndpoints.GetAsync",
         "AuthoringTrackerEndpoints.CallbackAsync",
         "AuthoringTrackerEndpoints.ListAsync",
+        "AuthoringTrackerEndpoints.ResourcesAsync",
         "AuthoringVersionEndpoints.ListAsync",
     ];
 
     // The OAuth callback derives its tenant from the signed state and runs its consent steps outside one mediator
-    // transaction, so it takes its service from the request scope and cannot send one message. It still must open
-    // with the tenant guard; every other rule here is waived for these names only.
-    private static readonly string[] StateTenantCallbacks = ["AuthoringTrackerEndpoints.CallbackAsync"];
+    // transaction, so it takes its service from the request scope and cannot send one message. The resource list
+    // does the same: the import service sends the permission and ownership unit first, then calls the provider,
+    // so no single send exists to precede. Both must still open with the tenant guard; every other rule here is
+    // waived for these names only.
+    private static readonly string[] StateTenantCallbacks =
+        ["AuthoringTrackerEndpoints.CallbackAsync", "AuthoringTrackerEndpoints.ResourcesAsync"];
 
     [Fact]
     public void AuthoringReadDelegates_AllRegisteredReads_GuardFirstAndSendFirst()

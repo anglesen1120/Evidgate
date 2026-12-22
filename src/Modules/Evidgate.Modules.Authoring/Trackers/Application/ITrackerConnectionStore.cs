@@ -27,6 +27,17 @@ internal sealed record NewTrackerConnection(
     public override string ToString() => nameof(NewTrackerConnection);
 }
 
+/// <summary>
+/// The decrypted access credential of a live connection. <paramref name="AccessToken"/> is null when the connection awaits
+/// reauthorisation, holds no token or the stored text cannot be unprotected.
+/// </summary>
+internal sealed record TrackerAccessGrant(
+    TrackerProvider Provider, TrackerConnectionState State, string? AccessToken, DateTimeOffset? ExpiresAt)
+{
+    /// <summary>The type name only: a printed record must never carry a token.</summary>
+    public override string ToString() => nameof(TrackerAccessGrant);
+}
+
 internal abstract record ConsentLookup
 {
     internal sealed record Taken(PendingConsent Consent) : ConsentLookup;
@@ -49,5 +60,9 @@ internal interface ITrackerConnectionStore
     Task<IReadOnlyList<TrackerConnectionView>> ListAsync(Guid projectId, CancellationToken ct);
     /// <summary>The project's non-disconnected connection for the provider, if any.</summary>
     Task<TrackerConnectionView?> FindLiveAsync(Guid projectId, TrackerProvider provider, CancellationToken ct);
+    /// <summary>The project's non-disconnected connection with this id, or null: another project's, another tenant's and a disconnected id all read as absent.</summary>
+    Task<TrackerConnectionView?> FindAsync(Guid projectId, Guid connectionId, CancellationToken ct);
+    /// <summary>Decrypts the connection's access token; call only after <see cref="FindAsync"/> proved the connection is this project's.</summary>
+    Task<TrackerAccessGrant?> ReadAccessAsync(Guid projectId, Guid connectionId, CancellationToken ct);
     Task<bool> DisconnectAsync(Guid projectId, Guid connectionId, CancellationToken ct);
 }

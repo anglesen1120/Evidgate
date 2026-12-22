@@ -20,6 +20,18 @@ internal sealed class TrackerConnectionRow
     public DateTimeOffset CreatedAt { get; set; }
 }
 
+/// <summary>The credential columns of one connection as <see cref="TrackerConnectionSql.ReadAccess"/> returns them; the cipher is still ciphertext.</summary>
+internal sealed class TrackerAccessRow
+{
+    public string Provider { get; set; } = string.Empty;
+
+    public string State { get; set; } = string.Empty;
+
+    public string? AccessTokenCipher { get; set; }
+
+    public DateTimeOffset? TokenExpiresAt { get; set; }
+}
+
 /// <summary>The consent a take returned; the verifier is still ciphertext.</summary>
 internal sealed class TrackerConsentRow
 {

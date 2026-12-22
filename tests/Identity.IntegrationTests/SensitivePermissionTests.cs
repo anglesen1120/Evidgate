@@ -156,6 +156,11 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
         // The callback consumes one-time consent rather than reading a resource; TrackerCallbackEndpointTests covers
         // the real-filter missing-tenant refusal, denial consumption and successful response/log/audit redaction.
         "/v1/tracker-connections/{provider}/callback",
+
+        // The resource list is a read through the stored token: answering it for the seeded connection would call the
+        // provider. Its refusals, its 404 for a foreign connection before any provider call and its token-free
+        // bodies are asserted in Tenancy.IntegrationTests' TrackerImportEndpointTests.
+        "/v1/projects/{p}/tracker-connections/{c}/resources",
     ];
 
     /// <summary>The wire shape of the create bodies (snake_case, like the API).</summary>

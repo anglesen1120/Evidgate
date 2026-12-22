@@ -17,6 +17,7 @@ namespace Evidgate.Modules.Authoring.Application;
 /// <param name="Source">One of <see cref="RequirementRules.Sources"/>.</param>
 /// <param name="AuthorMembershipId">The author, or null for a service principal.</param>
 /// <param name="Reason">Optional reason, 1..500 code points.</param>
+/// <param name="TrackerItemId">Optional tracker item of the same project the requirement was imported from; set once at insert.</param>
 internal sealed record RequirementCreate(
     Guid ProjectId,
     string Kind,
@@ -27,7 +28,8 @@ internal sealed record RequirementCreate(
     string Body,
     string Source,
     Guid? AuthorMembershipId,
-    string? Reason);
+    string? Reason,
+    Guid? TrackerItemId = null);
 
 /// <summary>The head a write produced: the version it appended and the row version to send as the next <c>If-Match</c>.</summary>
 /// <param name="RequirementId">The stable identity.</param>
@@ -91,6 +93,7 @@ internal sealed partial class RequirementWriter(ITenantDb db, ITenantScopeAccess
                     external_ref = identity.ExternalRef,
                     feature_node_id = identity.FeatureNodeId,
                     parent_requirement_id = identity.ParentRequirementId,
+                    tracker_item_id = create.TrackerItemId,
                 },
                 cancellationToken).ConfigureAwait(false);
 

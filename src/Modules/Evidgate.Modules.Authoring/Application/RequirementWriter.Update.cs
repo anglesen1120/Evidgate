@@ -73,6 +73,83 @@ internal sealed partial class RequirementWriter
     }
 
     /// <summary>
+    /// Replaces the identity fields without appending a body version, for a tracker change that leaves the body as it
+    /// was. The same shape and reference checks as <see cref="UpdateAsync"/> apply; the row version still moves.
+    /// </summary>
+    /// <param name="orgId">The tenant; must equal the open scope's organization.</param>
+    /// <param name="projectId">The project the requirement must belong to.</param>
+    /// <param name="requirementId">The requirement.</param>
+    /// <param name="expectedRowVersion">The row version the caller based the edit on.</param>
+    /// <param name="identity">The identity after the edit.</param>
+    /// <param name="previous">The identity the caller read.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    internal async ValueTask<Result> UpdateIdentityAsync(
+        Guid orgId,
+        Guid projectId,
+        Guid requirementId,
+        int expectedRowVersion,
+        RequirementIdentity identity,
+        RequirementIdentity previous,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(identity);
+        ArgumentNullException.ThrowIfNull(previous);
+        EnsureScope(orgId);
+
+        var shape = CheckIdentityShape(identity);
+        if (!shape.IsSuccess)
+        {
+            return Result.Failure(shape.Error!);
+        }
+
+        if (await CheckReferencesAsync(orgId, projectId, requirementId, shape.Value, previous, cancellationToken).ConfigureAwait(false) is { } missing)
+        {
+            return Result.Failure(missing);
+        }
+
+        return await AdvanceIdentityCoreAsync(orgId, projectId, requirementId, expectedRowVersion, shape.Value, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async ValueTask<Result> AdvanceIdentityCoreAsync(
+        Guid orgId,
+        Guid projectId,
+        Guid requirementId,
+        int expectedRowVersion,
+        RequirementIdentity identity,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await AuthoringLockGuard.SetLockTimeoutAsync(db, cancellationToken).ConfigureAwait(false);
+
+            var parameters = new
+            {
+                org_id = orgId,
+                project_id = projectId,
+                id = requirementId,
+                expected_version = expectedRowVersion,
+                kind = identity.Kind,
+                title = identity.Title,
+                external_ref = identity.ExternalRef,
+                feature_node_id = identity.FeatureNodeId,
+                parent_requirement_id = identity.ParentRequirementId,
+            };
+            var advanced = await db.QuerySingleOrDefaultAsync<IdentityVersionRow>(RequirementSql.AdvanceIdentity, parameters, cancellationToken).ConfigureAwait(false);
+
+            return advanced is null
+                ? Result.Failure(await WhyNothingMatchedAsync(parameters, cancellationToken).ConfigureAwait(false))
+                : Result.Success();
+        }
+        catch (PostgresException exception) when (ToError(exception) is { } error)
+        {
+            return Result.Failure(error);
+        }
+    }
+
+    /// <summary>The row version after an identity-only write; the returned value is not used by callers.</summary>
+    private sealed record IdentityVersionRow(int Version);
+
+    /// <summary>
     /// Hides the requirement from the live list and answers the head it hid. Its versions and head pointer stay, and so
     /// does every row that names it. A missing or already hidden requirement is a 404, a moved row version a 412, and
     /// nothing is written then.
