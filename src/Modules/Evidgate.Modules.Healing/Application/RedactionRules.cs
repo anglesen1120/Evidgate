@@ -158,6 +158,11 @@ internal static class RedactionRules
         }
     }
 
+    /// <summary>True when a key header shows in <paramref name="joined"/> that neither part shows, so the cut between them parts it.</summary>
+    internal static bool PartsKeyHeader(string joined, string left, string right) =>
+        CountHeaders(joined) > CountHeaders(left) + CountHeaders(right)
+        || CountKeyHeaders(joined) > (long)CountKeyHeaders(left) + CountKeyHeaders(right);
+
     /// <summary>Masks <paramref name="text"/> with every rule and counts the replacements per rule id.</summary>
     /// <param name="text">One window of the payload.</param>
     /// <param name="counts">Receives the replacements per rule id.</param>

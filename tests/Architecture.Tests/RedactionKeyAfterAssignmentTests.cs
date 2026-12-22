@@ -145,6 +145,23 @@ public sealed class RedactionKeyAfterAssignmentTests
         }
     }
 
+    [Fact]
+    public void Redact_UnmaskableHeaderAcrossTheWindowEdge_NeverLetsTheBodyOut()
+    {
+        var words = string.Concat(Enumerable.Repeat("word ", 14_000));
+        foreach (var header in new[] { string.Concat("-----", "BEGIN\nPRIVATE ", "KEY-----"), Header("RSA-2048 PRIVATE KEY") })
+        {
+            for (var back = 1; back <= 45; back++)
+            {
+                var payload = words[..(65_536 - back - 1)] + "\n" + header + "\n" + Body;
+
+                var outcome = Pipeline.Redact(payload);
+
+                outcome.Text.ShouldNotContain(Body, Case.Sensitive, $"{header} starts {back} before the window end");
+            }
+        }
+    }
+
     [Theory]
     [MemberData(nameof(TypedInputTemplates))]
     public void Redact_TypedInputAfterOpenKey_NeverLetsTheValueOut(string template)
