@@ -243,6 +243,8 @@ internal sealed class AuthoringSeamWorld(
                     provider == HealingProviderSelection.Http ? SecretNames.HealingLlmApiKey : null),
                 HealingLlmTestConfiguration.Host(environmentName ?? Environments.Development));
             services.Replace(ServiceDescriptor.Singleton<IHealingLlmProvider>(spy));
+            // The gateway reads the HTTP kind's key before any hold, so the seam world needs a readable one.
+            services.Replace(ServiceDescriptor.Singleton(HealingLlmTestSeams.ReadableKey()));
             var built = services.BuildServiceProvider();
 
             var configured = built.GetRequiredService<IOptions<HealingProviderOptions>>().Value.ProviderName;
