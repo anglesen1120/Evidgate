@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { expectCurrentStep, onboardingUrl } from './onboarding-support';
+import { expectCurrentStep, onboardingUrl, openCiSection } from './onboarding-support';
 import { runDetailPath } from './run-detail.support';
 import {
   LOCALES,
@@ -101,6 +101,7 @@ for (const locale of LOCALES) {
         await expectCurrentStep(page, 3);
         await page.getByTestId('onboarding-back').click();
         await expectCurrentStep(page, 2);
+        await openCiSection(page);
         await expect(page.getByTestId('connect-token-row')).toBeVisible();
         await expect(page.getByTestId('onboarding-evidence-panel')).toBeVisible();
         await expectSingleLineActions(page, page.locator('button[data-onboarding-record]:visible'));

@@ -85,6 +85,21 @@ test.describe('Next and Back are gated by the viewed step (AC1, plan §10 T1.3)'
     await expect(nextButton(page)).toBeDisabled();
   });
 
+  test('CI steps can be skipped to step 5 and are never marked done', async ({ page }) => {
+    await page.goto(onboardingUrl('en', 'onboarding-project'));
+    await expect(shell(page)).toBeVisible();
+    await expectCurrentStep(page, 3);
+
+    const skip = page.getByTestId('onboarding-skip');
+    await skip.click();
+    await expectCurrentStep(page, 4);
+    await skip.click();
+    await expectCurrentStep(page, 5);
+    await expect(skip).toHaveCount(0);
+    await expectStepDone(page, 3, false);
+    await expectStepDone(page, 4, false);
+  });
+
   test('a project with no credential resumes at the first run and Back opens the optional step', async ({
     page,
   }) => {

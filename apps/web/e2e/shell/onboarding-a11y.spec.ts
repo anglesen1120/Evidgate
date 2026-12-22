@@ -15,7 +15,7 @@
 import { expect, test } from '@playwright/test';
 
 import { connectCiPage, openConnectStep, revealValue } from './onboarding-connection-support';
-import { expectCurrentStep, onboardingUrl, shell } from './onboarding-support';
+import { expectCurrentStep, onboardingUrl, openCiSection, shell } from './onboarding-support';
 import { expectNoA11yViolations } from '../a11y/axe-scan';
 import { currentTheme, LOCALES, seedStoredTheme, THEMES } from './support';
 
@@ -83,6 +83,7 @@ test.describe('the wizard shell is WCAG 2.2 AA clean (09.1.1 AC6, plan §8)', ()
         expect(await currentTheme(page)).toBe(theme);
         await page.locator('[data-testid="onboarding-back"]').click();
         await expectCurrentStep(page, 2);
+        await openCiSection(page);
         await expect(page.locator('[data-testid="connect-token-row"]')).toHaveCount(1);
         await expect(page.locator('[data-testid="connect-token-rotate"]')).toBeVisible();
 

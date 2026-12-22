@@ -25,6 +25,7 @@ import {
   ConnectCiStub,
   CreateProjectStub,
   EnableCollectionStub,
+  NO_TRACKER_CONNECTIONS,
   finishedRouter,
   ShellRouterLinkStub,
   mountShell,
@@ -163,7 +164,7 @@ describe('OnboardingShellComponent', () => {
     expect(store.viewStep()).toBe(1);
   });
 
-  it('uses one ordered five-step navigator, permits completed steps and explains blocked ones', async () => {
+  it('uses one ordered five-step navigator and opens every step once the project exists', async () => {
     store.done.update((done) => ({ ...done, 1: true }));
     store.viewStep.set(2);
     await fixture.whenStable();
@@ -182,11 +183,12 @@ describe('OnboardingShellComponent', () => {
     await fixture.whenStable();
     expect(store.selectStep).toHaveBeenCalledWith(1);
     expect(store.viewStep()).toBe(1);
+    // The project exists, so an unfinished later step opens without being marked done.
     expect(
       root
         .querySelector<HTMLButtonElement>('[data-testid="onboarding-select-step-3"]')
         ?.getAttribute('aria-disabled'),
-    ).toBe('true');
+    ).toBe('false');
     expect(root.querySelector('[data-testid="onboarding-evidence-panel"]')).not.toBeNull();
   });
 
@@ -370,6 +372,7 @@ describe('OnboardingShellComponent over the real store', () => {
       providers: [
         provideZonelessChangeDetection(),
         OnboardingStore,
+        NO_TRACKER_CONNECTIONS,
         { provide: OnboardingProgressService, useValue: { load: progressLoad } },
         { provide: SessionStore, useValue: { adoptCreatedProject: vi.fn() } },
         { provide: Router, useValue: finishedRouter() },
@@ -445,7 +448,7 @@ describe('OnboardingShellComponent over the real store', () => {
     expect(progressLoad).toHaveBeenCalledTimes(2);
     const rendered = fixture.nativeElement as HTMLElement;
     expect(
-      rendered.querySelector('[data-testid="onboarding-step-3"][data-current="true"]'),
+      rendered.querySelector('[data-testid="onboarding-step-2"][data-current="true"]'),
     ).not.toBeNull();
     // The create's step change still moves focus on the activation it caused.
     expect(document.activeElement?.id).toBe('onboarding-step-title');
