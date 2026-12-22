@@ -49,4 +49,15 @@ describe('MembersDataService page size', () => {
       await expect(result).resolves.toEqual({ items: [], next_cursor: null });
     },
   );
+
+  it('reads every page of the member list for a picker', async () => {
+    const result = service.listAllMemberships('org-1');
+    const url = `${BASE}/orgs/org-1/memberships`;
+    const first = await takeRequest(http, url);
+    first.flush({ items: [{ id: 'm-1' }], next_cursor: 'c-2' }, { headers: JSON_HEADERS });
+    const second = await takeRequest(http, url);
+    expect(new URL(second.request.urlWithParams).searchParams.get('cursor')).toBe('c-2');
+    second.flush({ items: [{ id: 'm-2' }], next_cursor: null }, { headers: JSON_HEADERS });
+    await expect(result).resolves.toEqual([{ id: 'm-1' }, { id: 'm-2' }]);
+  });
 });

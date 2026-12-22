@@ -287,6 +287,13 @@ const EXPECTED = [
   ['/projects/{p}/authoring/changes/{c}', 'get', 'authoring:read', 'v1'],
   ['/projects/{p}/authoring/changes/{c}/discard', 'post', 'authoring:write', 'v1'],
   ['/projects/{p}/authoring/changes:apply', 'post', 'authoring:write', 'v1'],
+  // The generation routes (13.3.1 §5 routes 4-8): create and cancel are the generation gate, the reads need
+  // authoring:read and accept publishes drafts under authoring:write.
+  ['/projects/{p}/authoring/generations', 'post', 'authoring:generate', 'v1'],
+  ['/projects/{p}/authoring/generations', 'get', 'authoring:read', 'v1'],
+  ['/projects/{p}/authoring/generations/{g}', 'get', 'authoring:read', 'v1'],
+  ['/projects/{p}/authoring/generations/{g}/cancel', 'post', 'authoring:generate', 'v1'],
+  ['/projects/{p}/authoring/generations/{g}/accept', 'post', 'authoring:write', 'v1'],
   // The requirement intake pair: recording one is gated by `authoring:generate`, reading it by `authoring:read`.
   ['/projects/{p}/authoring/intakes', 'post', 'authoring:generate', 'v1'],
   ['/projects/{p}/authoring/intakes/{i}', 'get', 'authoring:read', 'v1'],

@@ -30,6 +30,9 @@ public static partial class SecretShape
         "x-amz-signature", "x-amz-credential", "sig=", "token ", "bearer ",
     ];
 
+    // The markers that assign a value, for the prose rule, which judges a short or spaced value too.
+    private static readonly string[] AssignmentMarkers = [.. EmbeddedMarkers.Where(marker => marker.EndsWith('='))];
+
     /// <summary>
     /// True when a name that is supposed to be the <em>name</em> of a secret (an environment variable such as <c>API_TOKEN</c>)
     /// looks like a secret <em>value</em> instead: an access-key prefix, or a long run without a separator.

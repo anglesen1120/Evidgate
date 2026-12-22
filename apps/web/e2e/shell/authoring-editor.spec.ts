@@ -69,7 +69,7 @@ for (const locale of LOCALES) {
       expect(mutations[0]?.method).toBe('PATCH');
       expect(mutations[0]?.headers['if-match']).toEqual(['"3"']);
       expect(mutations[0]?.headers['idempotency-key']?.[0]).toBeTruthy();
-      await expect(page.locator('#case-reason')).toBeDisabled();
+      await expect(page.locator('#case-reason')).toHaveValue('');
       await page.locator('[data-editor-timeline-tab]').click();
       await page.locator('[data-inspect-version]').first().click();
       await expect(page.locator('[data-editor-version-detail]')).toContainText(
@@ -193,12 +193,16 @@ for (const locale of LOCALES) {
       await waitForDialogAnimations(page, '[role="dialog"]');
       const dialog = page.getByRole('dialog');
       await expect(page.locator('[data-restore-cancel]')).toBeFocused();
-      await expect(page.locator('#case-restore-reason')).toBeDisabled();
+      await expect(page.locator('#case-restore-reason')).toBeEnabled();
       expect(await writes(page)).toHaveLength(0);
       await page.keyboard.press('Escape');
       await expect(dialog).not.toBeVisible();
       expect(await writes(page)).toHaveLength(0);
       await page.locator('[data-restore-open]').click();
+      await page.locator('[data-restore-confirm]').click();
+      await expect(page.locator('#case-restore-reason')).toHaveAttribute('aria-invalid', 'true');
+      expect(await writes(page)).toHaveLength(0);
+      await page.locator('#case-restore-reason').fill('Back to the reviewed wording');
       await page.locator('[data-restore-confirm]').click();
       await expect(page.locator('[data-editor-restored]')).toBeVisible();
       const after = await timelineRows(page);

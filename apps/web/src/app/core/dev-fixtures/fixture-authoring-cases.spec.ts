@@ -47,6 +47,17 @@ describe('authoring manual case fixture contract', () => {
     ).toBe(true);
   });
 
+  it('narrows by source and by creator, and combines the two', () => {
+    const codes = (query: string) =>
+      (
+        new AuthoringCasesFixtureScenario().entry(request(query), 'ok').document
+          .body as ManualCaseListResponse
+      ).items.map((row) => row.code);
+    expect(codes('?source=ai')).toEqual(['SHOP-602']);
+    expect(codes('?owner=me')).toEqual(['SHOP-601', 'SHOP-603']);
+    expect(codes('?source=ai&owner=me')).toEqual([]);
+  });
+
   it('serves disjoint continuation pages and a bulk dataset above the virtual threshold', () => {
     const scenario = new AuthoringCasesFixtureScenario();
     const first = scenario.entry(request('?limit=200'), 'bulk').document

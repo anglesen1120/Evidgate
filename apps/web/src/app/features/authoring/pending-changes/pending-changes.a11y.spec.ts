@@ -159,6 +159,24 @@ describe('PendingChangesPage dialog accessibility', () => {
       expect(discard).not.toHaveBeenCalled();
     },
   );
+  it('focuses the batch reason when the server refuses it', async () => {
+    apply.mockRejectedValue(
+      new ApiRequestError({
+        ...pendingError('validation', 422),
+        details: [{ path: '/reason', reason: 'secret_value_detected' }],
+      }),
+    );
+    const { fixture, ui } = await setup();
+    await ui.focusControl('[data-pending-apply]');
+    await ui.click('[data-pending-apply]');
+    const confirm = consentDialog().querySelector<HTMLElement>('[data-pending-confirm]');
+    if (!confirm) throw new Error('Expected the consent commit control');
+    confirm.click();
+    await fixture.whenStable();
+    expect(apply).toHaveBeenCalledTimes(1);
+    expect(await ui.focused('#pending-local-reason')).toBe(true);
+    expect(await ui.textAt('[data-pending-reason-error]')).toContain('password, key or token');
+  });
   it('focuses and announces the empty queue after an atomic apply', async () => {
     const { fixture, ui } = await setup();
     await ui.focusControl('[data-pending-apply]');

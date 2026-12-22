@@ -97,14 +97,16 @@ public sealed partial class AuthoringChecklistGenerationTests(PostgresTenancyFix
             started.IsSuccess.ShouldBeTrue();
             world.Spy.InvokeCalls.ShouldBe(0);
 
-            await RunAsync(world, started.Value!.GenerationId);
+            var generationId = started.Value!.GenerationId;
+            await RunAsync(world, generationId);
 
             world.Spy.InvokeCalls.ShouldBe(1);
+            world.Spy.RequestedCallIds.ShouldBe([generationId]);
             (await fixture.ScalarAsync<string>(world.Database, $"select concat_ws(' ', state, outcome_code, error::text) from public.authoring_generation where org_id = '{world.Org:D}'")).ShouldBe("succeeded ok");
             (await CountAsync(world, $"select count(*)::int from public.checklist_item where org_id = '{world.Org:D}' and state = 'draft' and source = 'ai' and feature_node_id = '{world.Node:D}'")).ShouldBe(2);
-            (await CountAsync(world, $"select count(distinct batch_id)::int from public.authoring_version where org_id = '{world.Org:D}' and source = 'ai' and ai_run_id = '{world.CallId:D}'")).ShouldBe(1);
-            (await CountAsync(world, $"select count(*)::int from public.authoring_version where org_id = '{world.Org:D}' and source = 'ai' and ai_run_id = '{world.CallId:D}'")).ShouldBe(2);
-            (await CountAsync(world, $"select count(*)::int from public.authoring_generation where org_id = '{world.Org:D}' and state = 'succeeded' and outcome_code = 'ok' and ai_run_id = '{world.CallId:D}' and cost_micro = 500 and jsonb_array_length(output_refs) = 2")).ShouldBe(1);
+            (await CountAsync(world, $"select count(distinct batch_id)::int from public.authoring_version where org_id = '{world.Org:D}' and source = 'ai' and ai_run_id = '{generationId:D}'")).ShouldBe(1);
+            (await CountAsync(world, $"select count(*)::int from public.authoring_version where org_id = '{world.Org:D}' and source = 'ai' and ai_run_id = '{generationId:D}'")).ShouldBe(2);
+            (await CountAsync(world, $"select count(*)::int from public.authoring_generation where org_id = '{world.Org:D}' and state = 'succeeded' and outcome_code = 'ok' and ai_run_id = '{generationId:D}' and cost_micro = 500 and jsonb_array_length(output_refs) = 2")).ShouldBe(1);
             (await AuditAsync(world)).ShouldBe(1);
             (await CountAsync(world, $"select count(*)::int from public.audit_log a where a.org_id = '{world.Org:D}' and a.action = 'authoring.generation.create' and a.metadata ->> 'membership_id' = '{world.Membership:D}'")).ShouldBe(1);
             (await CountAsync(world, $"select count(*)::int from public.audit_log a where a.org_id = '{world.Org:D}' and a::text like '%{Sentinel}%'")).ShouldBe(0);
@@ -112,7 +114,7 @@ public sealed partial class AuthoringChecklistGenerationTests(PostgresTenancyFix
 
             world.Logs.Messages.ShouldNotContain(message => message.Contains(Sentinel, StringComparison.Ordinal));
 
-            await RunAsync(world, started.Value.GenerationId);
+            await RunAsync(world, started.Value!.GenerationId);
             world.Spy.InvokeCalls.ShouldBe(1);
             (await ItemsAsync(world)).ShouldBe(2);
             (await AuditAsync(world)).ShouldBe(1);
@@ -203,10 +205,10 @@ public sealed partial class AuthoringChecklistGenerationTests(PostgresTenancyFix
             await RunAsync(world, started.Value!.GenerationId);
 
             (await ItemsAsync(world)).ShouldBe(0);
-            (await CountAsync(world, $"select count(*)::int from public.authoring_generation where org_id = '{world.Org:D}' and state = 'canceled' and ai_run_id = '{world.CallId:D}' and cost_micro = 500")).ShouldBe(1);
+            (await CountAsync(world, $"select count(*)::int from public.authoring_generation where org_id = '{world.Org:D}' and state = 'canceled' and ai_run_id = '{started.Value!.GenerationId:D}' and cost_micro = 500")).ShouldBe(1);
             (await AuditAsync(world)).ShouldBe(1);
 
-            await RunAsync(world, started.Value.GenerationId);
+            await RunAsync(world, started.Value!.GenerationId);
             (await AuditAsync(world)).ShouldBe(1);
         }
         finally

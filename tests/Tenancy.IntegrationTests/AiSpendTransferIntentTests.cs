@@ -1,4 +1,5 @@
 using System.Data.Common;
+using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.Modules.Healing.Application;
 using Evidgate.Modules.Healing.Contracts;
 using Npgsql;
@@ -55,7 +56,149 @@ public sealed class AiSpendTransferIntentTests(PostgresTenancyFixture fixture)
         intent.RequestHash.ShouldStartWith("sha256:");
         intent.ResolvedAt.ShouldNotBeNull();
         intent.CallId.ShouldBe(result.Value!.CallId);
+        intent.CreditCallId.ShouldBe(result.Value.CallId);
         intent.Attempt.ShouldBe(1);
+    }
+
+    /// <summary>A caller-chosen id is the credit hold, the consume and the reporting row of one accepted call.</summary>
+    [Fact]
+    public async Task InvokeAsync_CallerChosenCallId_IsTheReserveConsumeAndCallRow()
+    {
+        var chosen = Guid.CreateVersion7();
+        var provider = new DelegateProvider((_, _, _) =>
+            Task.FromResult(new HealingLlmResult(HealingLlmStatuses.Ok, AiSpendTestWorld.Answer, 10, 0.0005m)));
+        await using var world = await AiSpendTestWorld.StartAsync(_fixture, adapter: provider);
+        var tenant = world.Primary;
+
+        var result = await world.InvokeUnderAsync(tenant, chosen, TestContext.Current.CancellationToken);
+
+        result.IsSuccess.ShouldBeTrue();
+        result.Value!.CallId.ShouldBe(chosen);
+        var row = (await world.CallsAsync(tenant.Org)).ShouldHaveSingleItem();
+        row.Id.ShouldBe(chosen);
+        var intent = (await world.IntentsAsync(tenant.Org)).ShouldHaveSingleItem();
+        intent.CreditCallId.ShouldBe(chosen);
+        intent.CallId.ShouldBe(chosen);
+        var entries = await world.CreditEntryCallsAsync(tenant.Org);
+        entries.Single(entry => entry.Kind == "reserve").CallId.ShouldBe(chosen);
+        entries.Single(entry => entry.Kind == "consume").CallId.ShouldBe(chosen);
+        entries.ShouldNotContain(entry => entry.Kind == "refund");
+        (await world.AccountAsync(tenant.Org)).ShouldBe((AiSpendTestWorld.DefaultGrantMicro - 500, 0L));
+        (await world.OpenReserveCountAsync()).ShouldBe(0);
+        var record = await world.FindCallAsync(tenant, chosen);
+        record.ShouldBe(new AuthoringLlmCallRecord(false, true, 500));
+    }
+
+    /// <summary>A caller-chosen id is refunded whole when the call ends unsuccessfully.</summary>
+    [Fact]
+    public async Task InvokeAsync_CallerChosenCallIdTimeout_RefundsUnderTheChosenId()
+    {
+        var chosen = Guid.CreateVersion7();
+        var provider = new DelegateProvider((_, _, _) =>
+            Task.FromResult(new HealingLlmResult(HealingLlmStatuses.Timeout, null, 0, 0m)));
+        await using var world = await AiSpendTestWorld.StartAsync(_fixture, adapter: provider);
+        var tenant = world.Primary;
+
+        var result = await world.InvokeUnderAsync(tenant, chosen, TestContext.Current.CancellationToken);
+
+        result.IsSuccess.ShouldBeTrue();
+        result.Value!.CallId.ShouldBe(chosen);
+        var row = (await world.CallsAsync(tenant.Org)).ShouldHaveSingleItem();
+        row.Id.ShouldBe(chosen);
+        row.Status.ShouldBe(HealingLlmStatuses.Timeout);
+        var entries = await world.CreditEntryCallsAsync(tenant.Org);
+        entries.Count(entry => entry.Kind == "reserve" && entry.CallId == chosen).ShouldBe(1);
+        entries.Count(entry => entry.Kind == "refund" && entry.CallId == chosen).ShouldBe(1);
+        entries.ShouldNotContain(entry => entry.Kind == "consume");
+        (await world.AccountAsync(tenant.Org)).ShouldBe((AiSpendTestWorld.DefaultGrantMicro, 0L));
+        (await world.OpenReserveCountAsync()).ShouldBe(0);
+        (await world.FindCallAsync(tenant, chosen)).ShouldBe(new AuthoringLlmCallRecord(false, true, 0));
+    }
+
+    /// <summary>
+    /// A send whose settlement fails leaves the call pending under the chosen id; the resolver records its error row
+    /// under that same id and Pending turns false.
+    /// </summary>
+    [Fact]
+    public async Task InvokeAsync_SettlementFailsAfterSend_ResolverRecordsUnderChosenId()
+    {
+        var chosen = Guid.CreateVersion7();
+        var provider = new DelegateProvider((_, _, _) =>
+            Task.FromResult(new HealingLlmResult(HealingLlmStatuses.Ok, AiSpendTestWorld.Answer, 10, 0.0005m)));
+        await using var world = await AiSpendTestWorld.StartAsync(_fixture, adapter: provider);
+        var tenant = world.Primary;
+        await world.FailInsertsAsync("healing_llm_call", "ai_spend_test_fail_call");
+
+        await Should.ThrowAsync<DbException>(async () =>
+            await world.InvokeUnderAsync(tenant, chosen, TestContext.Current.CancellationToken));
+
+        var pending = (await world.IntentsAsync(tenant.Org)).ShouldHaveSingleItem();
+        pending.CreditCallId.ShouldBe(chosen);
+        pending.ResolvedAt.ShouldBeNull();
+        (await world.FindCallAsync(tenant, chosen)).ShouldBe(new AuthoringLlmCallRecord(true, false, 0));
+
+        await world.DropTriggerAsync("healing_llm_call", "ai_spend_test_fail_call");
+        world.Clock.Now = DateTimeOffset.UtcNow.AddHours(1);
+        await world.RunReaperAsync();
+
+        var row = (await world.CallsAsync(tenant.Org)).ShouldHaveSingleItem();
+        row.Id.ShouldBe(chosen);
+        row.Status.ShouldBe(HealingLlmStatuses.Error);
+        var resolved = (await world.IntentsAsync(tenant.Org)).ShouldHaveSingleItem();
+        resolved.ResolvedAt.ShouldNotBeNull();
+        resolved.CallId.ShouldBe(chosen);
+        (await world.OpenReserveCountAsync()).ShouldBe(0);
+        (await world.FindCallAsync(tenant, chosen)).ShouldBe(new AuthoringLlmCallRecord(false, true, 0));
+    }
+
+    /// <summary>Reusing an accepted call id is refused before the provider and leaves no second hold.</summary>
+    [Fact]
+    public async Task InvokeAsync_ReusedCallId_RefusesWithoutSecondSend()
+    {
+        var chosen = Guid.CreateVersion7();
+        var provider = new DelegateProvider((_, _, _) =>
+            Task.FromResult(new HealingLlmResult(HealingLlmStatuses.Ok, AiSpendTestWorld.Answer, 10, 0.0005m)));
+        await using var world = await AiSpendTestWorld.StartAsync(_fixture, adapter: provider);
+        var tenant = world.Primary;
+        (await world.InvokeUnderAsync(tenant, chosen, TestContext.Current.CancellationToken))
+            .IsSuccess.ShouldBeTrue();
+
+        var reused = await world.InvokeUnderAsync(
+            tenant, chosen, TestContext.Current.CancellationToken);
+
+        AiSpendTestWorld.ReasonOf(reused).ShouldBe(HealingLlmRefusals.CallIdReused);
+        provider.Calls.ShouldBe(1);
+        (await world.CallsAsync(tenant.Org)).ShouldHaveSingleItem().Id.ShouldBe(chosen);
+        (await world.AccountAsync(tenant.Org)).ShouldBe((AiSpendTestWorld.DefaultGrantMicro - 500, 0L));
+        (await world.OpenReserveCountAsync()).ShouldBe(0);
+    }
+
+    /// <summary>The credit call id of an intent is fixed at insert: neither the app role nor the owner may change it.</summary>
+    [Fact]
+    public async Task TransferIntent_CreditCallId_IsImmutableAfterInsert()
+    {
+        var provider = new DelegateProvider((_, _, _) =>
+            Task.FromResult(new HealingLlmResult(HealingLlmStatuses.Ok, AiSpendTestWorld.Answer, 10, 0.0005m)));
+        await using var world = await AiSpendTestWorld.StartAsync(_fixture, adapter: provider);
+        var tenant = world.Primary;
+        (await world.InvokeAsync(tenant, cancellationToken: TestContext.Current.CancellationToken)).IsSuccess.ShouldBeTrue();
+        var intent = (await world.IntentsAsync(tenant.Org)).ShouldHaveSingleItem();
+        intent.CreditCallId.ShouldNotBeNull();
+
+        await using (var app = await TenantScope.BeginAsync(world.AppConnectionString, tenant.Org))
+        {
+            var appError = await app.CaptureErrorAsync(
+                $"update public.ai_transfer_intent set credit_call_id = '{Guid.CreateVersion7():D}' where id = '{intent.Id:D}'");
+            new[] { PostgresErrorCodes.InsufficientPrivilege, PostgresErrorCodes.CheckViolation }
+                .ShouldContain(appError.SqlState);
+        }
+
+        await using (var owner = await TenantScope.BeginAsync(world.OwnerConnectionString, tenant.Org))
+        {
+            var ownerError = await owner.CaptureErrorAsync(
+                $"update public.ai_transfer_intent set credit_call_id = '{Guid.CreateVersion7():D}' where id = '{intent.Id:D}'");
+            ownerError.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
+        }
     }
 
     /// <summary>

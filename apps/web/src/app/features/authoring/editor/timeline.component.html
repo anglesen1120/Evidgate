@@ -312,20 +312,15 @@
         [attr.aria-label]="contentLabel"
         >{{ snapshot(detail.view.content) }}</pre>
     }
-    <div class="grid min-w-0 gap-2">
-      <label hlmLabel for="case-restore-reason" i18n="@@authoring.editor.restore-reason"
-        >Restore reason</label
-      >
-      <input
-        hlmInput
-        id="case-restore-reason"
-        disabled
-        [aria-describedby]="'case-restore-reason-unavailable'"
+    @if (feedback().fields[0]; as entry) {
+      <app-version-reason-field
+        [field]="entry"
+        [required]="true"
+        [value]="store.reason()"
+        [readOnly]="store.restoring()"
+        (valueChange)="store.editReason($event)"
       />
-      <p id="case-restore-reason-unavailable" class="m-0 text-sm text-muted-foreground">
-        {{ reasonUnavailable }}
-      </p>
-    </div>
+    }
     @if (store.failure(); as failure) {
       <app-request-state
         [status]="'error'"

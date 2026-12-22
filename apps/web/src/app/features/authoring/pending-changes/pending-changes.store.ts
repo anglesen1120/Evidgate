@@ -19,6 +19,7 @@ import { AuthoringPendingDataService } from '../../../core/data/authoring-pendin
 import type { ApiError } from '../../../core/http/api-error';
 import { createRetryAfterWait } from '../../../core/http/retry';
 import { SessionStore } from '../../../core/session/session.store';
+import { reasonRefusal } from '../authoring-reason';
 import { AUTHORING_READ, AUTHORING_WRITE } from '../import-export/import-export.copy';
 import { createPendingApply } from './pending-changes.apply';
 import {
@@ -28,11 +29,13 @@ import {
   rowBlockedReason,
   type PendingPreview,
 } from './pending-changes.copy';
+import { NO_REFUSALS } from './pending-changes.refusals';
 import { applyBlockedReason as blockedApplyReason, discardRefused } from './pending-changes.guards';
 import {
   createPendingBookkeeping,
   isCancellation,
   pendingDocument,
+  type PendingSplit,
   pendingRequestFailure as fail,
   signatureOf,
   unexpectedFailure,
@@ -74,15 +77,29 @@ export const PendingChangesStore = signalStore(
       const id = store.previewId();
       return id === null ? null : (store.rows().find((row) => row.change_id === id) ?? null);
     }),
-    rowsWithBlocks: computed(() =>
-      store.rows().map((row) => ({ row, blockedReason: rowBlockedReason(row) })),
+    /** Why each row cannot be applied: the server's refusal of the last attempt wins. */
+    blockReasons: computed(
+      () =>
+        new Map(
+          store
+            .rows()
+            .map((row) => [
+              row.change_id,
+              store.applyRefused()[row.change_id]?.join(' ') ?? rowBlockedReason(row),
+            ]),
+        ),
     ),
     retryReady: computed(() => store._wait.ready()),
   })),
   withComputed((store) => ({
+    rowsWithBlocks: computed(() =>
+      store
+        .rows()
+        .map((row) => ({ row, blockedReason: store.blockReasons().get(row.change_id) ?? null })),
+    ),
     preview: computed<PendingPreview | null>(() => {
       const row = store.previewRow();
-      return row === null ? null : pendingPreview(row, store.targetTitles()[row.target_id] ?? null);
+      return row === null ? null : pendingPreview(row, store.targetTitles());
     }),
     applyBlockedReason: computed<string | null>(() => blockedApplyReason(store)),
     discardBlocked: computed(() => discardRefused(store)),
@@ -129,6 +146,7 @@ export const PendingChangesStore = signalStore(
             targetTitles: {},
             receipt: null,
             conflict: null,
+            applyRefused: NO_REFUSALS,
             applyError: null,
             applyRequest: null,
             discardError: null,
@@ -242,7 +260,14 @@ export const PendingChangesStore = signalStore(
         patchState(store, { previewId: id });
       },
       setReason(value: string): void {
-        patchState(store, { localReason: value });
+        // Editing the reason answers the server's refusal of it.
+        patchState(store, {
+          localReason: value,
+          ...(reasonRefusal(store.applyError()) === null ? {} : { applyError: null }),
+        });
+      },
+      clearEnqueueError(): void {
+        patchState(store, { enqueueError: null });
       },
       rememberTargets(items: readonly ChecklistItemDto[]): void {
         rememberTitles(items);
@@ -266,6 +291,13 @@ export const PendingChangesStore = signalStore(
         } finally {
           store._run.release(signal);
         }
+      },
+      /** The reads the merge and split dialogs own; their failures are theirs to show. */
+      checklistPage(project: string, signal: AbortSignal, cursor?: string) {
+        return store._data.checklistItems(project, signal, cursor);
+      },
+      itemCases(project: string, itemId: string, signal: AbortSignal) {
+        return store._data.itemCases(project, itemId, signal);
       },
       async apply(): Promise<boolean> {
         return apply();
@@ -313,6 +345,25 @@ export const PendingChangesStore = signalStore(
       },
       async queueDelete(targetId: string, reason?: string): Promise<boolean> {
         return queue(pendingDocument(targetId, 'delete', {}, reason));
+      },
+      async queueMerge(
+        survivorId: string,
+        sourceIds: readonly string[],
+        reason?: string,
+      ): Promise<boolean> {
+        const payload = { source_item_ids: [...sourceIds], survivor_item_id: survivorId };
+        return queue(pendingDocument(survivorId, 'merge', payload, reason));
+      },
+      async queueSplit(targetId: string, split: PendingSplit, reason?: string): Promise<boolean> {
+        const assignments = split.moves.map((move) => ({
+          case_id: move.caseId,
+          item_index: move.itemIndex,
+        }));
+        const payload = {
+          new_items: [...split.items],
+          ...(assignments.length ? { case_assignments: assignments } : {}),
+        };
+        return queue(pendingDocument(targetId, 'split', payload, reason));
       },
     };
 

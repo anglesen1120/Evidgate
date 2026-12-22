@@ -144,7 +144,7 @@ internal sealed class IntakeExtractionStore(
                         id = intakeId,
                         lease_id = lease,
                         lease_seconds = seconds,
-                        max_slots = Math.Clamp(effective.MaxConcurrentExtractionsPerTenant, 1, 64),
+                        max_slots = Math.Clamp(effective.MaxConcurrentExtractionsPerTenant, 1, IntakeCapsRules.MaxConcurrentExtractionsCeiling),
                     },
                     cancellationToken)
                 .ConfigureAwait(false);

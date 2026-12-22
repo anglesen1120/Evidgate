@@ -35,11 +35,13 @@ internal sealed record AuthoringRestoreResponse(int Version);
 /// <param name="NodeId">The node from the route.</param>
 /// <param name="ExpectedVersion">The version the caller last read (<c>If-Match</c>).</param>
 /// <param name="IdempotencyKey">The client's <c>Idempotency-Key</c> (00 §9.1, AC18).</param>
+/// <param name="Reason">The optional accepted reason stored on the <c>restore</c> version row.</param>
 internal sealed record RestoreNodeCommand(
     Guid ProjectId,
     Guid NodeId,
     int ExpectedVersion,
-    string IdempotencyKey)
+    string IdempotencyKey,
+    string? Reason = null)
     : ICommand<Result<AuthoringRestoreResponse>>, IIdempotentCommand;
 
 /// <summary>
@@ -51,11 +53,13 @@ internal sealed record RestoreNodeCommand(
 /// <param name="ItemId">The checklist item from the route.</param>
 /// <param name="ExpectedVersion">The version the caller last read (<c>If-Match</c>).</param>
 /// <param name="IdempotencyKey">The client's <c>Idempotency-Key</c> (00 §9.1, AC18).</param>
+/// <param name="Reason">The optional accepted reason stored on the <c>restore</c> version row.</param>
 internal sealed record RestoreChecklistItemCommand(
     Guid ProjectId,
     Guid ItemId,
     int ExpectedVersion,
-    string IdempotencyKey)
+    string IdempotencyKey,
+    string? Reason = null)
     : ICommand<Result<AuthoringRestoreResponse>>, IIdempotentCommand;
 
 /// <summary>
@@ -67,11 +71,13 @@ internal sealed record RestoreChecklistItemCommand(
 /// <param name="CaseId">The manual test case from the route.</param>
 /// <param name="ExpectedVersion">The version the caller last read (<c>If-Match</c>).</param>
 /// <param name="IdempotencyKey">The client's <c>Idempotency-Key</c> (00 §9.1, AC18).</param>
+/// <param name="Reason">The optional accepted reason stored on the <c>restore</c> version row.</param>
 internal sealed record RestoreManualCaseCommand(
     Guid ProjectId,
     Guid CaseId,
     int ExpectedVersion,
-    string IdempotencyKey)
+    string IdempotencyKey,
+    string? Reason = null)
     : ICommand<Result<AuthoringRestoreResponse>>, IIdempotentCommand;
 
 /// <summary>
@@ -83,10 +89,12 @@ internal sealed record RestoreManualCaseCommand(
 /// <param name="ProjectId">The project from the route.</param>
 /// <param name="VersionId">The <c>authoring_version</c> id from the route.</param>
 /// <param name="IdempotencyKey">The client's <c>Idempotency-Key</c> (00 §9.1, AC18).</param>
+/// <param name="Reason">The optional accepted reason stored on the <c>restore</c> version row.</param>
 internal sealed record RestoreVersionCommand(
     Guid ProjectId,
     Guid VersionId,
-    string IdempotencyKey)
+    string IdempotencyKey,
+    string? Reason = null)
     : ICommand<Result<AuthoringRestoreResponse>>, IIdempotentCommand;
 
 /// <summary>
@@ -143,6 +151,7 @@ internal sealed class RestoreNodeCommandHandler(
             AuthoringEntityKind.FeatureNode,
             command.NodeId,
             expectedVersion: command.ExpectedVersion,
+            reason: command.Reason,
             cancellationToken: cancellationToken).ConfigureAwait(false);
 
         if (!restored.IsSuccess)
@@ -204,6 +213,7 @@ internal sealed class RestoreChecklistItemCommandHandler(
             AuthoringEntityKind.ChecklistItem,
             command.ItemId,
             expectedVersion: command.ExpectedVersion,
+            reason: command.Reason,
             cancellationToken: cancellationToken).ConfigureAwait(false);
 
         if (!restored.IsSuccess)
@@ -265,6 +275,7 @@ internal sealed class RestoreManualCaseCommandHandler(
             AuthoringEntityKind.ManualTestCase,
             command.CaseId,
             expectedVersion: command.ExpectedVersion,
+            reason: command.Reason,
             cancellationToken: cancellationToken).ConfigureAwait(false);
 
         if (!restored.IsSuccess)
@@ -341,6 +352,7 @@ internal sealed class RestoreVersionCommandHandler(
             actor,
             kind,
             version.EntityId,
+            reason: command.Reason,
             fromVersionId: command.VersionId,
             cancellationToken: cancellationToken).ConfigureAwait(false);
 

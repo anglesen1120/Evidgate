@@ -64,7 +64,6 @@ export const PRIORITIES: readonly { value: CasePriority; label: string }[] = [
   { value: 'medium', label: $localize`:@@authoring.editor.medium:Medium` },
   { value: 'low', label: $localize`:@@authoring.editor.low:Low` },
 ];
-export const REASON_UNAVAILABLE = $localize`:@@authoring.editor.reason-unavailable:The current API cannot record a version reason for this operation. The reason field is unavailable; you can continue without a recorded reason.`;
 export const WRITE_REASON = $localize`:@@authoring.editor.write-reason:Read-only: authoring:write permission is required to save or restore a case.`;
 // Stops one code point past `limit` so a pasted megabyte costs the limit, not the paste.
 export function codePoints(value: string, limit = Number.POSITIVE_INFINITY): number {

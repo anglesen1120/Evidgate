@@ -10,11 +10,11 @@ using Evidgate.BuildingBlocks.SharedKernel.Modules;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Authoring.Contracts;
 using Evidgate.Modules.Authoring.Application;
+using Evidgate.Modules.Authoring.Application.Commands;
 using Evidgate.Modules.Authoring.Domain;
 using Evidgate.Modules.Authoring.Infrastructure.Persistence;
 using Evidgate.Modules.Catalog.Contracts;
 using Mediator;
-using Microsoft.AspNetCore.Http;
 
 namespace Evidgate.Modules.Authoring.Application.Queries;
 
@@ -31,6 +31,8 @@ namespace Evidgate.Modules.Authoring.Application.Queries;
 /// such link. This is authoring coverage, not the execution coverage of another module's report.
 /// </param>
 /// <param name="Q">Optional case-insensitive title substring, at most 200 code points.</param>
+/// <param name="Source">Optional filter: <c>manual</c>, <c>ai</c> or <c>import</c>.</param>
+/// <param name="Owner">Optional filter: a membership id, or <c>me</c> for the caller's own membership; it matches the author of the case's first version.</param>
 /// <param name="Cursor">The opaque cursor of the previous page, or null for the first page.</param>
 /// <param name="Limit">The page size the route already bounded.</param>
 /// <param name="RequestError">The first edge validation error, answered after authorization.</param>
@@ -42,6 +44,8 @@ internal sealed record ListManualCasesQuery(
     string? Priority,
     bool? Covered,
     string? Q,
+    string? Source,
+    string? Owner,
     string? Cursor,
     int Limit,
     Error? RequestError = null) : IQuery<Result<ManualCaseListResponse>>;
@@ -97,22 +101,43 @@ internal sealed class ListManualCasesQueryHandler(
 
         var orgId = scopes.Require().OrgId;
 
-        if (ParseFilters(query, out var text, out var cursor) is { } filterError)
+        if (ParseFilters(query, out var text, out var source, out var owner, out var ownerIsMe, out var cursor) is { } filterError)
         {
             return Result.Failure<ManualCaseListResponse>(filterError);
         }
 
-        return await ReadPageAsync(db, catalog, query, orgId, text, cursor, cancellationToken).ConfigureAwait(false);
+        // `owner=me` names the caller's membership; a caller with none cannot be the author of any case (and a service
+        // principal has no membership at all), so the filter is refused instead of narrowing to an empty or full page.
+        if (ownerIsMe)
+        {
+            owner = await ManualCaseActor.MembershipIdAsync(db, principals, orgId, cancellationToken).ConfigureAwait(false);
+            if (owner is null)
+            {
+                return Result.Failure<ManualCaseListResponse>(NotAllowed("/owner", "owner=me needs an active membership of this organization"));
+            }
+        }
+
+        return await ReadPageAsync(db, catalog, query, orgId, text, source, owner, cursor, cancellationToken).ConfigureAwait(false);
     }
+
+    /// <summary>The 422 of a query value outside this route's vocabulary: <c>not_allowed_value</c> at the member's path.</summary>
+    private static Error NotAllowed(string path, string message) =>
+        Error.Invalid(message, [new ErrorDetail(path, "not_allowed_value")]);
 
     /// <summary>Refuses a filter value or cursor outside this route's vocabulary, answering the first offender.</summary>
     /// <returns>The refusal, or <c>null</c> with the normalised q and the decoded cursor set.</returns>
     private static Error? ParseFilters(
         ListManualCasesQuery query,
         out string? text,
+        out string? source,
+        out Guid? owner,
+        out bool ownerIsMe,
         out (string Code, Guid Id)? cursor)
     {
         text = null;
+        source = null;
+        owner = null;
+        ownerIsMe = false;
         cursor = null;
         if (query.State is { } state && !ManualTestCaseStateMachine.States.Contains(state, StringComparer.Ordinal))
         {
@@ -128,25 +153,14 @@ internal sealed class ListManualCasesQueryHandler(
                 [new ErrorDetail("/priority", "value_invalid")]);
         }
 
-        text = AuthoringEndpointText.Blank(query.Q);
-        if (text is { } raw)
+        if (ParseSourceAndOwner(query, out source, out owner, out ownerIsMe) is { } whoError)
         {
-            if (AuthoringText.ContainsNul(raw))
-            {
-                // PostgreSQL text refuses NUL after the statement starts; answer it as the usual filter 422 instead.
-                return Error.Invalid(
-                    "q must not contain a NUL (U+0000) character",
-                    [new ErrorDetail("/q", "invalid_text")]);
-            }
+            return whoError;
+        }
 
-            // Stored titles are NFC; compose before counting the code points used by the database and schema.
-            text = AuthoringText.Normalize(raw);
-            if (!AuthoringText.Fits(text, MaximumQueryLength))
-            {
-                return Error.Invalid(
-                    string.Create(CultureInfo.InvariantCulture, $"q is at most {MaximumQueryLength} characters"),
-                    [new ErrorDetail("/q", "too_long")]);
-            }
+        if (ParseText(query, out text) is { } textError)
+        {
+            return textError;
         }
 
         if (AuthoringEndpointText.Blank(query.Cursor) is { } rawCursor)
@@ -164,6 +178,114 @@ internal sealed class ListManualCasesQueryHandler(
         return null;
     }
 
+    /// <summary>The <c>q</c> filter: a literal substring composed to NFC and bounded at 200 code points.</summary>
+    private static Error? ParseText(ListManualCasesQuery query, out string? text)
+    {
+        text = AuthoringEndpointText.Blank(query.Q);
+        if (text is not { } raw)
+        {
+            return null;
+        }
+
+        if (AuthoringText.ContainsNul(raw))
+        {
+            // PostgreSQL text refuses NUL after the statement starts; answer it as the usual filter 422 instead.
+            return Error.Invalid(
+                "q must not contain a NUL (U+0000) character",
+                [new ErrorDetail("/q", "invalid_text")]);
+        }
+
+        // Stored titles are NFC; compose before counting the code points used by the database and schema.
+        text = AuthoringText.Normalize(raw);
+        if (!AuthoringText.Fits(text, MaximumQueryLength))
+        {
+            return Error.Invalid(
+                string.Create(CultureInfo.InvariantCulture, $"q is at most {MaximumQueryLength} characters"),
+                [new ErrorDetail("/q", "too_long")]);
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// The <c>source</c> and <c>owner</c> filters: <c>source</c> is one of the three stored values, <c>owner</c> a membership
+    /// id or <c>me</c>; anything else is 422 <c>not_allowed_value</c> under the member it names, never an unfiltered page.
+    /// </summary>
+    private static Error? ParseSourceAndOwner(
+        ListManualCasesQuery query,
+        out string? source,
+        out Guid? owner,
+        out bool ownerIsMe)
+    {
+        source = AuthoringEndpointText.Blank(query.Source);
+        owner = null;
+        ownerIsMe = false;
+
+        if (source is not null && !AuthoringVersionFilters.Sources.Contains(source, StringComparer.Ordinal))
+        {
+            return NotAllowed("/source", "source is manual, ai or import");
+        }
+
+        var ownerRaw = AuthoringEndpointText.Blank(query.Owner);
+        if (ownerRaw is null)
+        {
+            return null;
+        }
+
+        if (string.Equals(ownerRaw, "me", StringComparison.Ordinal))
+        {
+            ownerIsMe = true;
+
+            return null;
+        }
+
+        if (Guid.TryParse(ownerRaw, out var parsedOwner) && parsedOwner != Guid.Empty)
+        {
+            owner = parsedOwner;
+
+            return null;
+        }
+
+        return NotAllowed("/owner", "owner is a membership id or me");
+    }
+
+    /// <summary>
+    /// Only archived cases have to be excluded for a link to count as live, and the list projection may not read
+    /// <c>test_case</c> itself (module boundaries): the project's distinct linked ids go to the catalog, which answers
+    /// the archived subset. The read precedes the page, so a link written in between still reads as live.
+    /// </summary>
+    private static async Task<IReadOnlyList<Guid>> ArchivedLinksAsync(
+        ITenantDb db,
+        ICatalogContracts catalog,
+        Guid orgId,
+        Guid projectId,
+        CancellationToken cancellationToken)
+    {
+        var linked = await db.QueryAsync<Guid>(
+            AuthoringManualCaseReadSql.LinkedCaseIds,
+            new { org_id = orgId, project_id = projectId },
+            cancellationToken).ConfigureAwait(false);
+
+        return await catalog.GetArchivedCaseIdsAsync(orgId, projectId, linked, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// The page statement for the active filters: the owner and source predicates have their own variants so each can
+    /// drive its index, and the base pair stays untouched for an unfiltered page.
+    /// </summary>
+    private static string PageStatement(Guid? owner, string? source, bool hasCursor) => (owner, source) switch
+    {
+        (not null, _) => hasCursor
+            ? AuthoringManualCaseReadSql.CasesByOwnerNextPage
+            : AuthoringManualCaseReadSql.CasesByOwnerFirstPage,
+        (null, not null) => hasCursor
+            ? AuthoringManualCaseReadSql.CasesBySourceNextPage
+            : AuthoringManualCaseReadSql.CasesBySourceFirstPage,
+        _ => hasCursor
+            ? AuthoringManualCaseReadSql.CasesNextPage
+            : AuthoringManualCaseReadSql.CasesFirstPage,
+    };
+
     /// <summary>Answers one keyset page: the project probe, the live-link reads and the page statement, in that order.</summary>
     private static async ValueTask<Result<ManualCaseListResponse>> ReadPageAsync(
         ITenantDb db,
@@ -171,6 +293,8 @@ internal sealed class ListManualCasesQueryHandler(
         ListManualCasesQuery query,
         Guid orgId,
         string? text,
+        string? source,
+        Guid? owner,
         (string Code, Guid Id)? cursor,
         CancellationToken cancellationToken)
     {
@@ -180,17 +304,7 @@ internal sealed class ListManualCasesQueryHandler(
             return Result.Failure<ManualCaseListResponse>(AuthoringRules.ProjectNotFound);
         }
 
-        // Only archived cases have to be excluded for a link to count as live, and the list projection may not read
-        // `test_case` itself (module boundaries): the project's distinct linked ids go to the catalog, which answers
-        // the archived subset. Both reads precede the page, so a link written in between still reads as live — one
-        // request is eventually consistent against the catalog, never torn.
-        var linked = await db.QueryAsync<Guid>(
-            AuthoringManualCaseReadSql.LinkedCaseIds,
-            new { org_id = orgId, project_id = query.ProjectId },
-            cancellationToken).ConfigureAwait(false);
-
-        var archived = await catalog.GetArchivedCaseIdsAsync(orgId, query.ProjectId, linked, cancellationToken)
-            .ConfigureAwait(false);
+        var archived = await ArchivedLinksAsync(db, catalog, orgId, query.ProjectId, cancellationToken).ConfigureAwait(false);
 
         var parameters = new
         {
@@ -203,13 +317,15 @@ internal sealed class ListManualCasesQueryHandler(
             covered = query.Covered,
             archived_case_ids = archived.ToArray(),
             q = text,
+            source = source,
+            owner = owner,
             cursor_code = cursor?.Code,
             cursor_id = cursor?.Id,
             take = query.Limit + 1,
         };
 
         var rows = await db.QueryAsync<ManualCaseListRow>(
-            cursor is null ? AuthoringManualCaseReadSql.CasesFirstPage : AuthoringManualCaseReadSql.CasesNextPage,
+            PageStatement(owner, source, cursor is not null),
             parameters,
             cancellationToken).ConfigureAwait(false);
 
@@ -329,85 +445,5 @@ internal static class ManualCaseCursor
         value = (code, id);
 
         return true;
-    }
-}
-
-/// <summary>
-/// The two query-string readers of this surface that <c>AuthoringEndpointSupport</c> does not offer: a blank value
-/// reads as absent (the catalog list routes' rule), and an optional uuid filter is a 422 rather than a silent
-/// unfiltered page.
-/// </summary>
-internal static class AuthoringEndpointText
-{
-    /// <summary>An absent or empty value reads as <c>null</c>.</summary>
-    /// <param name="value">The raw query value.</param>
-    internal static string? Blank(string? value) => string.IsNullOrEmpty(value) ? null : value;
-
-    /// <summary>An optional uuid filter: absent → null, unparseable → the 422 naming the member.</summary>
-    /// <param name="query">The request query string.</param>
-    /// <param name="name">The query key, e.g. <c>node_id</c>.</param>
-    /// <param name="id">The parsed id, or null.</param>
-    internal static Error? OptionalId(IQueryCollection query, string name, out Guid? id)
-    {
-        ArgumentNullException.ThrowIfNull(query);
-
-        id = null;
-
-        var raw = Blank(query[name].ToString());
-
-        if (raw is null)
-        {
-            return null;
-        }
-
-        if (!Guid.TryParse(raw, out var parsed) || parsed == Guid.Empty)
-        {
-            return Error.Invalid(
-                string.Create(CultureInfo.InvariantCulture, $"{name} must be a uuid"),
-                [new ErrorDetail("/" + name, "value_invalid")]);
-        }
-
-        id = parsed;
-
-        return null;
-    }
-
-    /// <summary>
-    /// An optional boolean filter: absent → null; present but empty, or anything but <c>true</c>/<c>false</c>, is the
-    /// 422 naming it — a value the caller sent is malformed, not the same request as no value.
-    /// </summary>
-    /// <param name="query">The request query string.</param>
-    /// <param name="name">The query key, e.g. <c>covered</c>.</param>
-    /// <param name="value">The parsed flag, or null.</param>
-    internal static Error? OptionalBoolean(IQueryCollection query, string name, out bool? value)
-    {
-        ArgumentNullException.ThrowIfNull(query);
-
-        value = null;
-
-        if (!query.TryGetValue(name, out var rawValues))
-        {
-            return null;
-        }
-
-        var raw = Blank(rawValues.ToString());
-
-        if (string.Equals(raw, "true", StringComparison.Ordinal))
-        {
-            value = true;
-
-            return null;
-        }
-
-        if (string.Equals(raw, "false", StringComparison.Ordinal))
-        {
-            value = false;
-
-            return null;
-        }
-
-        return Error.Invalid(
-            string.Create(CultureInfo.InvariantCulture, $"{name} is true or false"),
-            [new ErrorDetail("/" + name, "value_invalid")]);
     }
 }

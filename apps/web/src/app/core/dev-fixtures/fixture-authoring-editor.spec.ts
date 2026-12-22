@@ -235,6 +235,23 @@ describe('authoring editor fixtures', () => {
     expect(head.title).toBe('Sign in with a password');
   });
 
+  it('records the reason of a save and of a restore on the version each one appends', () => {
+    const subject = scenario();
+    const casePath = '/projects/p/authoring/manual-cases/' + EDITOR_SAVED_CASE;
+    open(subject, 'PATCH', casePath, { title: 'New', reason: 'Why saved' }, { 'If-Match': '"3"' });
+    open(subject, 'POST', '/projects/p/authoring/versions/' + oldest + '/restore', {
+      reason: 'Why restored',
+    });
+    const list = open(
+      subject,
+      'GET',
+      '/projects/p/authoring/versions?entity_kind=manual_test_case&entity_id=' +
+        EDITOR_SAVED_CASE +
+        '&limit=2',
+    )?.document.body as AuthoringVersionListResponse;
+    expect(list.items.map((row) => row.reason)).toEqual(['Why restored', 'Why saved']);
+  });
+
   it('restores one stored version as a new row and keeps the earlier rows unchanged', () => {
     const subject = scenario();
     expect(oldest).not.toBe('');

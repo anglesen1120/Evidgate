@@ -4,8 +4,8 @@ import { HlmButton } from '@evidgate/ui/button';
 import { HlmDialogImports } from '@evidgate/ui/dialog';
 import { HlmIcon } from '@evidgate/ui/icon';
 import { CopyableIdentifierComponent } from '../../../shared/ui/values/copyable-identifier.component';
-import { PENDING_COPY } from './pending-changes.copy';
-import { operationLabel, PENDING_UI } from './pending-changes.ui-copy';
+import { PENDING_COPY, operationLabel } from './pending-changes.copy';
+import { PENDING_UI } from './pending-changes.ui-copy';
 
 @Component({
   selector: 'app-pending-confirm',
@@ -62,6 +62,12 @@ import { operationLabel, PENDING_UI } from './pending-changes.ui-copy';
                 @if (change.change_type === 'delete') {
                   <p class="m-0 whitespace-pre-wrap wrap-anywhere">{{ copy.deleteConsequence }}</p>
                   <p class="m-0 whitespace-pre-wrap wrap-anywhere">{{ copy.impactUnavailable }}</p>
+                }
+                @if (change.change_type === 'merge') {
+                  <p class="m-0 whitespace-pre-wrap wrap-anywhere">{{ copy.mergeConsequence }}</p>
+                }
+                @if (change.change_type === 'split') {
+                  <p class="m-0 whitespace-pre-wrap wrap-anywhere">{{ copy.splitConsequence }}</p>
                 }
               </div>
             }

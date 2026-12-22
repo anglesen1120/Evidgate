@@ -25,9 +25,9 @@ import {
 import { RowActionComponent } from '../../../shared/ui/data-table/row-action.component';
 import { CopyableIdentifierComponent } from '../../../shared/ui/values/copyable-identifier.component';
 import { NumberValueComponent } from '../../../shared/ui/values/number-value.component';
-import { PENDING_COPY, isStale, isStructural, rowBlockedReason } from './pending-changes.copy';
+import { PENDING_COPY, isStale, operationLabel } from './pending-changes.copy';
 import { PendingChangesStore } from './pending-changes.store';
-import { PENDING_UI, operationLabel } from './pending-changes.ui-copy';
+import { PENDING_UI } from './pending-changes.ui-copy';
 
 type ChangeCell = TemplateRef<DataTableCellContext<AuthoringChangeListItem>>;
 
@@ -67,7 +67,6 @@ export class PendingChangeTableComponent {
   protected readonly copy = PENDING_COPY;
   protected readonly rowId = (row: AuthoringChangeListItem) => row.change_id;
   protected readonly operationLabel = operationLabel;
-  protected readonly rowBlockedReason = rowBlockedReason;
   protected readonly active = computed(() => {
     const row = this.store.previewRow();
     return this.store.canRead() && row && this.rows().includes(row) ? row : null;
@@ -136,8 +135,8 @@ export class PendingChangeTableComponent {
     ];
   });
   protected stateLabel(row: AuthoringChangeListItem): string {
+    if (this.store.applyRefused()[row.change_id]) return this.ui.refused;
     if (isStale(row)) return this.ui.stale;
-    if (isStructural(row)) return this.ui.unavailable;
     switch (row.state) {
       case 'pending':
         return this.ui.pending;
@@ -148,6 +147,9 @@ export class PendingChangeTableComponent {
       default:
         return row.state;
     }
+  }
+  protected blockedReason(row: AuthoringChangeListItem): string | null {
+    return this.store.blockReasons().get(row.change_id) ?? null;
   }
   protected inspect(row: AuthoringChangeListItem, button: HTMLElement): void {
     this.opener = { button, id: row.change_id, index: this.rows().indexOf(row) };

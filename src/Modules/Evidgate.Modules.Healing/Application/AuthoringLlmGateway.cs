@@ -2,29 +2,23 @@ using System.Text;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.Modules.Healing.Contracts;
 using Evidgate.Modules.Healing.Infrastructure.Persistence;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using Npgsql;
 
 namespace Evidgate.Modules.Healing.Application;
 
 /// <summary>
 /// The authoring seam: wraps server instructions and untrusted inputs as delimited data, asks the one healing gateway
-/// under a closed schema set and reports the row id and settled credit of the call. Preflight reads nothing and
-/// writes nothing; the gateway itself enforces opt-in, kill switch and credit at send time.
+/// under a closed schema set and reports the row id of the call. Preflight reads nothing and writes nothing; the
+/// gateway itself enforces opt-in, kill switch and credit at send time.
 /// </summary>
-internal sealed partial class AuthoringLlmGateway(
+internal sealed class AuthoringLlmGateway(
     HealingLlmGateway gateway,
     HealingOptInStore optins,
     IHealingAvailabilityResolver availability,
-    HealingLlmTransactions transactions,
     IPromptContextBuilder prompts,
     ITenantDb db,
-    IOptions<HealingProviderOptions> options,
-    ILogger<AuthoringLlmGateway> logger) : IAuthoringLlmGateway
+    IOptions<HealingProviderOptions> options) : IAuthoringLlmGateway
 {
-    private static readonly TimeSpan CostReadBudget = TimeSpan.FromSeconds(10);
-
     /// <summary>The embedded checklist response schema: the only schema an authoring call may declare.</summary>
     internal const string ChecklistSchemaKey = "Evidgate.Modules.Healing.contracts.schemas.authoring-generation-checklist.v1.json";
 
@@ -59,7 +53,22 @@ internal sealed partial class AuthoringLlmGateway(
             AuthoringGenerationCreditSql.AvailableBalance,
             new { org_id = orgId },
             cancellationToken).ConfigureAwait(false);
-        return available is { } balance && balance >= gateway.AuthoringReserveMicro();
+        return available is { } balance && balance >= gateway.CallReserveMicro();
+    }
+
+    /// <inheritdoc />
+    public long CallReserveMicro() => gateway.CallReserveMicro();
+
+    /// <inheritdoc />
+    public async Task<AuthoringLlmCallRecord> FindCallAsync(Guid orgId, Guid callId, CancellationToken cancellationToken)
+    {
+        var state = await db.QuerySingleOrDefaultAsync<CallStateRow>(
+            AuthoringGenerationCreditSql.CallState,
+            new { org_id = orgId, call_id = callId },
+            cancellationToken).ConfigureAwait(false);
+        return state is null
+            ? new AuthoringLlmCallRecord(false, false, 0)
+            : new AuthoringLlmCallRecord(state.Pending, state.Exists, state.ConsumedMicro);
     }
 
     /// <inheritdoc />
@@ -68,21 +77,19 @@ internal sealed partial class AuthoringLlmGateway(
         ArgumentNullException.ThrowIfNull(request);
 
         var result = await gateway
-            .InvokeAsync(orgId, RequestFor(request), cancellationToken)
+            .InvokeAsync(orgId, RequestFor(request), cancellationToken, request.CallId)
             .ConfigureAwait(false);
         if (!result.IsSuccess)
         {
             var reason = result.Error!.Details is { Count: > 0 } details ? details[0].Reason : null;
-            return new AuthoringLlmReply(null, null, null, 0, MapRefusal(reason), reason);
+            return new AuthoringLlmReply(null, null, null, MapRefusal(reason), reason);
         }
 
         var invocation = result.Value;
-        var cost = await ConsumedMicroAsync(orgId, request.ProjectId, invocation.CallId).ConfigureAwait(false);
         return new AuthoringLlmReply(
             invocation.Result.Status,
             invocation.Result.Content,
             invocation.CallId,
-            cost,
             null,
             null);
     }
@@ -135,34 +142,15 @@ internal sealed partial class AuthoringLlmGateway(
             SchemaText(request.Schema));
     }
 
-    // The call is already sent and settled: a failed cost read must not discard its answer or its id, and the ledger
-    // entry under that id stays the record of what was charged.
-    private async Task<long> ConsumedMicroAsync(Guid orgId, Guid projectId, Guid callId)
+    /// <summary>The read row of <see cref="AuthoringGenerationCreditSql.CallState"/>.</summary>
+    private sealed class CallStateRow
     {
-        using var budget = new CancellationTokenSource(CostReadBudget);
-        try
-        {
-            var consumed = await transactions
-                .RunAsync(
-                    orgId,
-                    projectId,
-                    ct => db.ScalarAsync<long?>(
-                        AuthoringGenerationCreditSql.ConsumedByCall,
-                        new { org_id = orgId, call_id = callId },
-                        ct),
-                    budget.Token)
-                .ConfigureAwait(false);
-            return consumed ?? 0L;
-        }
-        catch (Exception exception) when (exception is NpgsqlException or OperationCanceledException)
-        {
-            LogCostUnread(callId, exception.GetType().Name);
-            return 0L;
-        }
-    }
+        public bool Pending { get; set; }
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Consumed credit of authoring call {CallId} could not be read ({ErrorType}).")]
-    private partial void LogCostUnread(Guid callId, string errorType);
+        public bool Exists { get; set; }
+
+        public long ConsumedMicro { get; set; }
+    }
 
     private static string SchemaText(AuthoringOutputSchema schema) => schema switch
     {
@@ -180,6 +168,8 @@ internal sealed partial class AuthoringLlmGateway(
         HealingLlmRefusals.ProviderNotApproved => AuthoringLlmRefusal.NotOptedIn,
         HealingLlmRefusals.AiCreditExhausted => AuthoringLlmRefusal.CreditExhausted,
         HealingLlmRefusals.BudgetExceeded => AuthoringLlmRefusal.BudgetExceeded,
+        HealingLlmRefusals.AiSpendCapReached => AuthoringLlmRefusal.SpendCapReached,
+        HealingLlmRefusals.HealingUnavailable => AuthoringLlmRefusal.ProviderKeyUnavailable,
         _ => AuthoringLlmRefusal.Other,
     };
 

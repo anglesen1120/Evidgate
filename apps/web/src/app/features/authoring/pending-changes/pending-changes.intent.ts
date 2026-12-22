@@ -8,6 +8,7 @@ export interface PendingApplyReplay {
   readonly rows: readonly AuthoringChangeListItem[];
   readonly etag: string;
   readonly key: string;
+  readonly reason: string | undefined;
 }
 
 export function pendingRequestFailure(error: unknown, fallback: string): ApiError {
@@ -33,9 +34,19 @@ export function canReplayApply(error: ApiError): boolean {
   );
 }
 
+/** What the split dialog collects: the new items and which of them each moved case goes to. */
+export interface PendingSplit {
+  readonly items: readonly {
+    readonly title: string;
+    readonly description?: string;
+    readonly priority?: 'critical' | 'high' | 'medium' | 'low';
+  }[];
+  readonly moves: readonly { readonly caseId: string; readonly itemIndex: number }[];
+}
+
 export function pendingDocument(
   targetId: string,
-  changeType: 'comment' | 'delete',
+  changeType: AuthoringChangeV1['change_type'],
   payload: Record<string, unknown>,
   reason?: string,
 ): AuthoringChangeV1 {

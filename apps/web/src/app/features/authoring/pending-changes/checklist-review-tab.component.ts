@@ -40,6 +40,9 @@ import { PENDING_UI } from './pending-changes.ui-copy';
 import { PendingChangeTableComponent } from './pending-change-table.component';
 import { PendingChangesStore } from './pending-changes.store';
 import { PendingConfirmComponent } from './pending-confirm.component';
+import { MergeQueueDialogComponent, type PendingMerge } from './merge-queue-dialog.component';
+import { SplitQueueDialogComponent } from './split-queue-dialog.component';
+import type { PendingSplit } from './pending-changes.intent';
 
 @Component({
   selector: 'app-checklist-review-tab',
@@ -64,6 +67,8 @@ import { PendingConfirmComponent } from './pending-confirm.component';
     DataTablePagerComponent,
     NumberValueComponent,
     PendingConfirmComponent,
+    MergeQueueDialogComponent,
+    SplitQueueDialogComponent,
     FieldFeedbackComponent,
     FormErrorSummaryComponent,
   ],
@@ -187,12 +192,22 @@ export class ChecklistReviewTabComponent {
     const error = this.store.enqueueError();
     return error?.kind === 'rate_limited' || error?.kind === 'unavailable' ? error : null;
   });
+  /** The open merge or split dialog; `structuralDone` closes it once the change is queued. */
+  protected readonly structural = linkedSignal({
+    source: this.scope,
+    computation: (): 'merge' | 'split' | null => null,
+  });
+  protected readonly structuralDone = linkedSignal({
+    source: this.structural,
+    computation: () => false,
+  });
   private readonly inspection = viewChild<ElementRef<HTMLElement>>('inspection');
   private focused: HTMLElement | null = null;
   constructor() {
     afterRenderEffect(() => {
       if (!this.policy.canMutate()) {
         if (this.consent()) this.consent.set(null);
+        if (this.structural()) this.structural.set(null);
         if (
           this.focused &&
           !this.focused.isConnected &&
@@ -219,6 +234,29 @@ export class ChecklistReviewTabComponent {
       this.queued.set(true);
       this.feedback().reset();
     } else if (this.reasonRefused()) this.feedback().submit();
+  }
+  protected openStructural(kind: 'merge' | 'split'): void {
+    if (!this.policy.allowsMutation() || this.blocked()) return;
+    this.store.clearEnqueueError();
+    this.queued.set(false);
+    this.structural.set(kind);
+  }
+  protected async queueMerge({ survivorId, sourceIds }: PendingMerge): Promise<void> {
+    await this.queueStructural((reason) => this.store.queueMerge(survivorId, sourceIds, reason));
+  }
+  protected async queueSplit(split: PendingSplit): Promise<void> {
+    const item = this.itemId();
+    await this.queueStructural((reason) => this.store.queueSplit(item, split, reason));
+  }
+  private async queueStructural(
+    send: (reason: string | undefined) => Promise<boolean>,
+  ): Promise<void> {
+    if (!this.policy.allowsMutation() || this.blocked()) return;
+    const scope = this.scope();
+    const saved = await send(this.reason() || undefined);
+    if (scope !== this.scope() || !saved) return;
+    this.structuralDone.set(true);
+    this.queued.set(true);
   }
   protected openDelete(): void {
     if (!this.policy.allowsMutation() || this.blocked()) return;

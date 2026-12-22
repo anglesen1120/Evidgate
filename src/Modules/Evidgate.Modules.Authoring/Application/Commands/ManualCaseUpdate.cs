@@ -82,7 +82,7 @@ internal sealed class UpdateManualCaseCommandHandler(
             }
         }
 
-        var locked = await ManualCaseCommands.LockAsync(db, orgId, command.ProjectId, command.CaseId, cancellationToken)
+        var locked = await ManualCaseCommands.LockWithParentAsync(db, orgId, command.ProjectId, command.CaseId, cancellationToken)
             .ConfigureAwait(false);
 
         if (locked.Row is not { } row)
@@ -127,6 +127,12 @@ internal sealed class UpdateManualCaseCommandHandler(
             stepsDocument = ManualCaseBody.StepsDocument(rawSteps);
         }
 
+        // The reason lives on the version this save writes; a save that changes nothing writes no version and keeps none.
+        if (AuthoringReasonText.ReadOptional(command.Body, out var reason) is { } reasonError)
+        {
+            return Result.Failure<AuthoringChangeResponse>(reasonError);
+        }
+
         var content = JsonSerializer.SerializeToElement(AuthoringContent.ManualTestCase(
             row.ChecklistItemId,
             row.Code,
@@ -143,7 +149,7 @@ internal sealed class UpdateManualCaseCommandHandler(
             command.ProjectId,
             Guid.CreateVersion7(),
             actor,
-            [EntityChange.Update(AuthoringEntityKind.ManualTestCase, command.CaseId, content)],
+            [EntityChange.Update(AuthoringEntityKind.ManualTestCase, command.CaseId, content, reason)],
             null,
             cancellationToken).ConfigureAwait(false);
 

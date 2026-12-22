@@ -276,6 +276,7 @@ describe('PendingChangesStore cursor pages', () => {
       [COMMENT_ID],
       expect.any(String),
       expect.any(AbortSignal),
+      undefined,
     );
   });
 });

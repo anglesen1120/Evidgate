@@ -13,11 +13,13 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import type { MembershipView } from '@evidgate/sdk';
 import { HlmButton } from '@evidgate/ui/button';
 import { HlmInput } from '@evidgate/ui/input';
 import { HlmLabel } from '@evidgate/ui/label';
 import { HlmSelectImports } from '@evidgate/ui/select';
 import { combineLatest, distinctUntilChanged, map } from 'rxjs';
+import { SessionStore } from '../../core/session/session.store';
 import { RETAINED_ROWS_CAP } from '../../shared/keyset-retention';
 import { DataTablePagerComponent } from '../../shared/ui/data-table/data-table-pager.component';
 import { RowActionComponent } from '../../shared/ui/data-table/row-action.component';
@@ -36,6 +38,7 @@ import {
   type AuthoringCaseFilters,
 } from './authoring-case-filters';
 import { CASE_TABLE_COPY, caseTableBrowseCappedHelp } from './authoring-case-table.copy';
+import { AuthoringDataService } from './authoring-data.service';
 import { AuthoringCaseTableStore } from './authoring-case-table.store';
 
 @Component({
@@ -67,6 +70,8 @@ export class AuthoringCaseTableComponent {
   private readonly router = inject(Router);
   private readonly locale = inject(LOCALE_ID);
   private readonly cap = inject(RETAINED_ROWS_CAP);
+  private readonly session = inject(SessionStore);
+  private readonly data = inject(AuthoringDataService);
   protected readonly copy = {
     ...CASE_TABLE_COPY,
     browseCappedHelp: caseTableBrowseCappedHelp(this.cap, this.locale),
@@ -94,6 +99,18 @@ export class AuthoringCaseTableComponent {
       ? ['/orgs', scope.orgId, 'projects', scope.projectId, 'authoring', 'cases']
       : null;
   });
+  /** Read only with the permission; without it the filter still offers All and Me. */
+  protected readonly memberList = resource({
+    params: () =>
+      this.session.has('membership:read') ? (this.routeState()?.orgId ?? undefined) : undefined,
+    loader: ({ params, abortSignal }) => this.data.listMembers(params, abortSignal),
+  });
+  /** Only a bound account can have created a case. */
+  private readonly creators = computed<readonly MembershipView[]>(() =>
+    this.memberList.hasValue()
+      ? this.memberList.value().filter((member) => Boolean(member.user_id))
+      : [],
+  );
   private readonly request = resource({
     params: () => this.routeState(),
     loader: async ({ params }) => {
@@ -147,15 +164,7 @@ export class AuthoringCaseTableComponent {
   protected readonly states = ['draft', 'approved', 'retired'] as const;
   protected quickState(state: AuthoringCaseFilters['state']): void {
     // Only the status changes: unsubmitted search or filter edits stay in the draft.
-    this.navigate({
-      item_id: null,
-      state: null,
-      priority: null,
-      covered: null,
-      q: null,
-      cursor: null,
-      ...caseFiltersToQuery({ ...this.routeFilters(), state }),
-    });
+    this.navigateFilters({ ...this.routeFilters(), state });
   }
   protected readonly emptyTitle = computed(() =>
     this.store.page() > 1
@@ -170,11 +179,29 @@ export class AuthoringCaseTableComponent {
   protected readonly capAnnouncement = computed(() =>
     this.store.browseCapped() ? `${this.copy.browseCapped}. ${this.copy.browseCappedHelp}` : '',
   );
-  protected readonly unavailableFilters = [
-    { id: 'source', label: this.copy.source, help: this.copy.sourceHelp },
-    { id: 'owner', label: this.copy.owner, help: this.copy.ownerHelp },
-  ];
-  protected readonly filterFields = [
+  private readonly ownerOptions = computed(() => {
+    const options = [
+      { value: '', label: this.copy.all },
+      { value: 'me', label: this.copy.me },
+      ...this.creators().map((member) => ({ value: member.id, label: member.invited_email })),
+    ];
+    // A link can name a member this reader cannot list: the choice stays visible, not "All".
+    const named = this.draft().owner;
+    return options.some((option) => option.value === named)
+      ? options
+      : [...options, { value: named, label: this.copy.unknownMember }];
+  });
+  protected readonly invalidLinkText = computed(() => {
+    switch (this.store.invalidLinkField()) {
+      case 'node':
+        return { title: this.copy.invalidNode, help: this.copy.invalidNodeHelp };
+      case 'owner':
+        return { title: this.copy.invalidOwner, help: this.copy.invalidOwnerHelp };
+      default:
+        return { title: this.copy.invalidLink, help: this.copy.invalidLinkHelp };
+    }
+  });
+  private readonly staticFields = [
     {
       key: 'priority',
       label: this.copy.priority,
@@ -200,15 +227,35 @@ export class AuthoringCaseTableComponent {
         { value: 'false', label: this.copy.uncovered },
       ],
     },
+    {
+      key: 'source',
+      label: this.copy.source,
+      options: ['', 'manual', 'ai', 'import'].map((value) => ({
+        value,
+        label: value ? this.copy[value as 'manual' | 'ai' | 'import'] : this.copy.all,
+      })),
+    },
   ] as const;
+  protected readonly filterFields = computed(() => [
+    ...this.staticFields,
+    { key: 'owner' as const, label: this.copy.owner, options: this.ownerOptions() },
+  ]);
   protected readonly choiceLabel = (value: unknown) =>
-    this.filterFields.flatMap((field) => field.options).find((option) => option.value === value)
-      ?.label ?? this.copy.all;
+    this.filterFields()
+      .flatMap((field) => field.options)
+      .find((option) => option.value === value)?.label ?? this.copy.all;
+  protected fieldHelp(key: string): string | undefined {
+    if (key === 'covered') return this.copy.scopeHelp;
+    return key === 'owner' ? this.copy.ownerHelp : undefined;
+  }
 
   protected update(patch: Partial<AuthoringCaseFilters>): void {
     this.draft.update((draft) => ({ ...draft, ...patch }));
   }
-  protected choose(key: 'priority' | 'state' | 'covered', value: unknown): void {
+  protected choose(
+    key: 'priority' | 'state' | 'covered' | 'source' | 'owner',
+    value: unknown,
+  ): void {
     this.draft.set(
       caseFiltersFromQuery({
         ...caseFiltersToQuery(this.draft()),
@@ -218,14 +265,20 @@ export class AuthoringCaseTableComponent {
   }
   protected apply(): void {
     if (this.searchTooLong() || this.itemInvalid()) return;
+    this.navigateFilters(this.draft());
+  }
+  /** Replaces every filter in the URL and drops the cursor, which belonged to the old ones. */
+  private navigateFilters(filters: AuthoringCaseFilters): void {
     this.navigate({
       item_id: null,
       state: null,
       priority: null,
       covered: null,
+      source: null,
+      owner: null,
       q: null,
       cursor: null,
-      ...caseFiltersToQuery(this.draft()),
+      ...caseFiltersToQuery(filters),
     });
   }
   protected clear(): void {
@@ -236,6 +289,11 @@ export class AuthoringCaseTableComponent {
   protected clearInvalidLink(): void {
     if (this.store.invalidLinkField() === 'node') {
       this.navigate({ node_id: null, cursor: null });
+      return;
+    }
+    if (this.store.invalidLinkField() === 'owner') {
+      this.draft.update((draft) => ({ ...draft, owner: '' }));
+      this.navigate({ owner: null, cursor: null });
       return;
     }
     this.draft.update((draft) => ({ ...draft, itemId: '' }));

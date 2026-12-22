@@ -820,6 +820,7 @@ public sealed partial class TenantGucTests
         // The 13.1.2 authoring queue (migration 0067): a pending comment on the item above, authored by
         // the same membership the AI-settings row names. `affected_versions` is the target's version map
         // the apply locks, so it names the item and nothing else.
+        var authoringChangeId = Guid.CreateVersion7();
         await scope.ExecuteAsync(
             """
             insert into public.authoring_change
@@ -827,11 +828,35 @@ public sealed partial class TenantGucTests
             values (@id, @org_id, @project_id, @target_id, 'comment', '{"body":"probe"}'::jsonb, 1,
                     jsonb_build_object(@target_id::text, 1), @author_membership_id)
             """,
-            ("id", Guid.CreateVersion7()),
+            ("id", authoringChangeId),
             ("org_id", orgId),
             ("project_id", projectId),
             ("target_id", checklistItemId),
             ("author_membership_id", aiMembership));
+        var lineageSourceId = Guid.CreateVersion7();
+        await scope.ExecuteAsync(
+            """
+            insert into public.checklist_item
+                (id, org_id, project_id, feature_node_id, title, priority, state, source, position)
+            values (@id, @org_id, @project_id, @feature_node_id, 'Split sibling', 'medium', 'active', 'manual', 1)
+            """,
+            ("id", lineageSourceId),
+            ("org_id", orgId),
+            ("project_id", projectId),
+            ("feature_node_id", featureNodeId));
+        await scope.ExecuteAsync(
+            """
+            insert into public.checklist_item_lineage
+                (id, org_id, project_id, from_item_id, to_item_id, relation, change_id, batch_id)
+            values (@id, @org_id, @project_id, @from_item_id, @to_item_id, 'merged_into', @change_id, @batch_id)
+            """,
+            ("id", Guid.CreateVersion7()),
+            ("org_id", orgId),
+            ("project_id", projectId),
+            ("from_item_id", lineageSourceId),
+            ("to_item_id", checklistItemId),
+            ("change_id", authoringChangeId),
+            ("batch_id", Guid.CreateVersion7()));
         await scope.ExecuteAsync(
             """
             insert into public.authoring_version

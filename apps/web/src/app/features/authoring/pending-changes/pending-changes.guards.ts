@@ -1,5 +1,6 @@
 import type { AuthoringChangeListItem } from '@evidgate/sdk';
 import { PENDING_COPY, selectionBlockedReason } from './pending-changes.copy';
+import { reasonProblem } from '../authoring-reason';
 import { sameSelection, type PendingApplyReplay } from './pending-changes.intent';
 
 /** A queued row is only trustworthy while the page is settled and the writer may change it. */
@@ -20,6 +21,7 @@ interface ApplyGate {
   readonly applyRequest: () => PendingApplyReplay | null;
   readonly selectedIds: () => readonly string[];
   readonly rows: () => readonly AuthoringChangeListItem[];
+  readonly localReason: () => string;
 }
 
 /**
@@ -41,5 +43,6 @@ export function applyBlockedReason(state: ApplyGate): string | null {
   const request = state.applyRequest();
   return request !== null
     ? replayRefusal(request, state.selectedIds())
-    : selectionBlockedReason(state.rows(), state.selectedIds());
+    : (reasonProblem(state.localReason(), false) ??
+        selectionBlockedReason(state.rows(), state.selectedIds()));
 }

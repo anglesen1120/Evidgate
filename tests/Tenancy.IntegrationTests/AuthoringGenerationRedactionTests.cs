@@ -207,7 +207,8 @@ internal sealed class AuthoringSeamWorld(
         bool seedOptIn = true,
         long? grantMicro = HealingLlmCreditTestSupport.DefaultGrantMicro,
         Action<AuthoringSeamWorld>? onStarted = null,
-        string? baseAddress = null) =>
+        string? baseAddress = null,
+        Action<IServiceCollection>? configure = null) =>
         await fixture.StartDedicatedAsync(async database =>
         {
             var org = Guid.CreateVersion7();
@@ -245,6 +246,7 @@ internal sealed class AuthoringSeamWorld(
             services.Replace(ServiceDescriptor.Singleton<IHealingLlmProvider>(spy));
             // The gateway reads the HTTP kind's key before any hold, so the seam world needs a readable one.
             services.Replace(ServiceDescriptor.Singleton(HealingLlmTestSeams.ReadableKey()));
+            configure?.Invoke(services);
             var built = services.BuildServiceProvider();
 
             var configured = built.GetRequiredService<IOptions<HealingProviderOptions>>().Value.ProviderName;
@@ -369,6 +371,23 @@ internal sealed class AuthoringSeamWorld(
     {
         var rows = await ReadCallsAsync();
         return rows.SingleOrDefault(row => row.Id == callId);
+    }
+
+    /// <summary>The seam's own view of one call id, read inside the tenant scope it requires.</summary>
+    internal async Task<AuthoringLlmCallRecord> FindCallRecordAsync(Guid callId)
+    {
+        await using var scope = provider.CreateAsyncScope();
+        var seam = scope.ServiceProvider.GetRequiredService<IAuthoringLlmGateway>();
+        var scopes = scope.ServiceProvider.GetRequiredService<ITenantScopeFactory>();
+        await using var tenant = await scopes.BeginAsync(
+            org, project, readOnlyTransaction: true, TestContext.Current.CancellationToken);
+        return await seam.FindCallAsync(org, callId, TestContext.Current.CancellationToken);
+    }
+
+    internal long CallReserveMicro()
+    {
+        using var scope = provider.CreateScope();
+        return scope.ServiceProvider.GetRequiredService<IAuthoringLlmGateway>().CallReserveMicro();
     }
 
     /// <summary>The AI credit account's reserved hold, read as the owner.</summary>

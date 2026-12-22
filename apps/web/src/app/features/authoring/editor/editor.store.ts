@@ -21,6 +21,7 @@ import { isApiRequestError, type ApiError } from '../../../core/http/api-error';
 import { createRetryAfterWait } from '../../../core/http/retry';
 import { newUuid } from '../../../core/http/random-id';
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow';
+import { optionalReason } from '../authoring-reason';
 import {
   bodyOf,
   draftOf,
@@ -124,6 +125,8 @@ export const EditorStore = signalStore(
       return current ? draftOf(current.view) : undefined;
     });
     const draft = linkedSignal<CaseDraft | undefined>(() => baseDraft());
+    // Why this save: typed beside the draft, sent with it, and spent once a version carries it.
+    const reason = linkedSignal({ source: scope, computation: () => '' });
     const conflictOpen = computed(
       () => store.mutationScope() === scope() && store.conflictRequested(),
     );
@@ -150,6 +153,7 @@ export const EditorStore = signalStore(
       base,
       baseDraft,
       draft,
+      reason,
       conflictOpen,
       conflictRead,
       intent: { serialized: '', key: '' },
@@ -178,25 +182,35 @@ export const EditorStore = signalStore(
     ),
   })),
   withMethods((store) => {
-    function edit(next: CaseDraft): void {
-      if (
-        !store.canWrite() ||
-        !store.viewport.allowsMutation() ||
-        store.locked() ||
-        store.base()?.view.state === 'retired'
-      )
-        return;
-      store.draft.set(next);
+    function editable(): boolean {
+      return (
+        store.canWrite() &&
+        store.viewport.allowsMutation() &&
+        !store.locked() &&
+        store.base()?.view.state !== 'retired'
+      );
+    }
+    function settle(): void {
       patchState(store, {
         saved: null,
         saveError: store.retryWait.ready() ? null : store.saveError(),
       });
+    }
+    function edit(next: CaseDraft): void {
+      if (!editable()) return;
+      store.draft.set(next);
+      settle();
     }
     function steps(next: CaseDraft['steps']): void {
       const draft = store.draft();
       if (draft) edit({ ...draft, steps: next.map((step, index) => ({ ...step, no: index + 1 })) });
     }
     return {
+      editReason(value: string): void {
+        if (!editable()) return;
+        store.reason.set(value);
+        settle();
+      },
       editText(key: CaseTextField, value: string): void {
         const draft = store.draft();
         if (draft) edit({ ...draft, [key]: value });
@@ -291,7 +305,7 @@ export const EditorStore = signalStore(
           base.view.state === 'retired'
         )
           return false;
-        const body = bodyOf(draft);
+        const body = { ...bodyOf(draft), ...optionalReason(store.reason()) };
         const serialized = JSON.stringify({ scope, etag: base.etag, body });
         if (store.intent.serialized !== serialized) {
           store.intent.serialized = serialized;
@@ -315,9 +329,9 @@ export const EditorStore = signalStore(
           if (store.scope() !== scope) return false;
           store.head.set(result);
           store.intent.serialized = '';
-          patchState(store, {
-            saved: result.view.version === base.view.version ? 'unchanged' : 'saved',
-          });
+          const unchanged = result.view.version === base.view.version;
+          if (!unchanged) store.reason.set('');
+          patchState(store, { saved: unchanged ? 'unchanged' : 'saved' });
           return true;
         } catch (error) {
           if (!isApiRequestError(error)) throw error;

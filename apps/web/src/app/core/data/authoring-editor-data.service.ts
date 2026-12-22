@@ -168,18 +168,20 @@ export class AuthoringEditorDataService {
   }
 
   /**
-   * Re-applies one stored version. The route declares no body and no `If-Match` (the version id
-   * already names the state to re-apply), so only the `Idempotency-Key` travels.
+   * Re-applies one stored version. The route takes no `If-Match` (the version id already names the
+   * state to re-apply); the reason is stored on the appended `restore` version.
    */
   restoreVersion(
     project: string,
     versionId: string,
     key: string,
+    reason: string,
   ): Promise<AuthoringRestoreResponse> {
     return this.gateway.call((client) =>
       restoreAuthoringVersion({
         client,
         path: { p: project, v: versionId },
+        body: { reason },
         headers: { 'Idempotency-Key': key },
       }),
     );

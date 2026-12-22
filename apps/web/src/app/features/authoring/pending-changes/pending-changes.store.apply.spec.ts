@@ -26,6 +26,7 @@ describe('PendingChangesStore apply', () => {
       [COMMENT_ID],
       expect.any(String),
       expect.any(AbortSignal),
+      undefined,
     );
     expect(store().receipt()).toEqual(RECEIPT);
   });
@@ -147,36 +148,25 @@ describe('PendingChangesStore apply', () => {
     expect(store().receipt()?.versions).toEqual([]);
   });
 
-  it('blocks an apply whose selection is stale, structural or out of date', async () => {
-    listPending.mockResolvedValue({
-      items: [
-        change(COMMENT_ID, 'comment', { stale: true }),
-        change(MERGE_ID, 'merge'),
-        change(SPLIT_ID, 'split'),
-      ],
-      next_cursor: null,
-    });
+  it('blocks a stale selection but applies merge and split changes', async () => {
+    const rows = [
+      change(COMMENT_ID, 'comment', { stale: true }),
+      change(MERGE_ID, 'merge'),
+      change(SPLIT_ID, 'split'),
+    ];
+    listPending.mockResolvedValue({ items: rows, next_cursor: null });
+    selection.mockResolvedValue({ items: rows.slice(1), batchEtag: '"batch-1"' });
+    apply.mockResolvedValue({ ...RECEIPT, applied_change_ids: [MERGE_ID, SPLIT_ID] });
     await store().init(PROJECT);
-    expect(store().applyBlockedReason()).toBe(PENDING_COPY.blockedStructural);
-    await store().apply();
-    expect(store().applyError()?.code).toBe('selection_blocked');
-    expect(apply).not.toHaveBeenCalled();
-
-    store().clearSelection();
-    store().toggle(COMMENT_ID);
     expect(store().applyBlockedReason()).toBe(PENDING_COPY.blockedStale);
     await store().apply();
     expect(store().applyError()?.code).toBe('selection_blocked');
     expect(apply).not.toHaveBeenCalled();
 
-    store().clearSelection();
-    store().toggle(MERGE_ID);
-    expect(store().applyBlockedReason()).toBe(PENDING_COPY.blockedStructural);
-    store().toggle(MERGE_ID);
-    store().toggle(SPLIT_ID);
-    expect(store().applyBlockedReason()).toBe(PENDING_COPY.blockedStructural);
-    await store().apply();
-    expect(apply).not.toHaveBeenCalled();
+    store().toggle(COMMENT_ID);
+    expect(store().applyBlockedReason()).toBeNull();
+    await expect(store().apply()).resolves.toBe(true);
+    expect(apply.mock.calls[0]?.[2]).toEqual([MERGE_ID, SPLIT_ID]);
 
     store().clearSelection();
     expect(store().applyBlockedReason()).toBe(PENDING_COPY.blockedEmpty);

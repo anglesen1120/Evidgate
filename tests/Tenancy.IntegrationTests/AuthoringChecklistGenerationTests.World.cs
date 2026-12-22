@@ -39,7 +39,6 @@ public sealed partial class AuthoringChecklistGenerationTests
         Guid Node,
         Guid Intake,
         Guid Template,
-        Guid CallId,
         Guid User,
         Guid Membership,
         TenancyApiFactory Api,
@@ -52,6 +51,8 @@ public sealed partial class AuthoringChecklistGenerationTests
 
     private sealed class SpyGateway : IAuthoringLlmGateway
     {
+        private readonly HashSet<Guid> _placed = [];
+
         public AuthoringLlmRefusal? Access { get; set; }
 
         public bool Credit { get; set; } = true;
@@ -62,9 +63,15 @@ public sealed partial class AuthoringChecklistGenerationTests
 
         public string? Content { get; set; } = ValidContent;
 
-        public Guid? CallId { get; set; }
+        public bool Pending { get; set; }
 
         public long CostMicro { get; set; } = 500;
+
+        public long ReserveMicro { get; set; } = 1000;
+
+        public AuthoringLlmCallRecord? FindResult { get; set; }
+
+        public Func<AuthoringLlmCall, Task>? PersistCall { get; set; }
 
         public Func<AuthoringLlmCall, Task>? OnInvoke { get; set; }
 
@@ -72,16 +79,43 @@ public sealed partial class AuthoringChecklistGenerationTests
 
         public int InvokeCalls { get; private set; }
 
+        public List<Guid?> RequestedCallIds { get; } = [];
+
         public ValueTask<AuthoringLlmRefusal?> CheckAccessAsync(Guid projectId, CancellationToken cancellationToken) =>
             ValueTask.FromResult(Access);
 
         public ValueTask<bool> HasCreditAsync(Guid orgId, CancellationToken cancellationToken) =>
             ValueTask.FromResult(Credit);
 
+        public long CallReserveMicro() => ReserveMicro;
+
+        public Task<AuthoringLlmCallRecord> FindCallAsync(Guid orgId, Guid callId, CancellationToken cancellationToken)
+        {
+            if (FindResult is not null)
+            {
+                return Task.FromResult(FindResult);
+            }
+
+            return Task.FromResult(
+                _placed.Contains(callId)
+                    ? new AuthoringLlmCallRecord(Pending, true, CostMicro)
+                    : new AuthoringLlmCallRecord(false, false, 0));
+        }
+
         public async Task<AuthoringLlmReply> InvokeAsync(Guid orgId, AuthoringLlmCall request, CancellationToken cancellationToken)
         {
             ArgumentNullException.ThrowIfNull(request);
             InvokeCalls++;
+            RequestedCallIds.Add(request.CallId);
+            if (Refusal is null && request.CallId is { } callId)
+            {
+                _placed.Add(callId);
+                if (PersistCall is not null)
+                {
+                    await PersistCall(request);
+                }
+            }
+
             if (OnInvoke is not null)
             {
                 await OnInvoke(request);
@@ -95,8 +129,7 @@ public sealed partial class AuthoringChecklistGenerationTests
             return new AuthoringLlmReply(
                 Refusal is null ? Status : null,
                 Refusal is null ? Content : null,
-                CallId,
-                CostMicro,
+                Refusal is null ? request.CallId : null,
                 Refusal,
                 Refusal is null ? null : "refused");
         }
@@ -150,7 +183,6 @@ public sealed partial class AuthoringChecklistGenerationTests
         var node = Guid.CreateVersion7();
         var intake = Guid.CreateVersion7();
         var template = Guid.CreateVersion7();
-        var callId = Guid.CreateVersion7();
         var user = Guid.CreateVersion7();
         var membership = Guid.CreateVersion7();
         var text = requirement ?? "Checkout requires the total to match the cart. " + Sentinel;
@@ -158,9 +190,17 @@ public sealed partial class AuthoringChecklistGenerationTests
         using var profileDoc = JsonDocument.Parse(ProfileJson);
         var profileHash = RoleProfileDocument.Parse(profileDoc.RootElement, "/content").Document!.ContentHash(false);
 
-        await SeedRowsAsync(database, org, project, node, intake, template, callId, user, membership, text, profileHash);
+        await SeedRowsAsync(database, org, project, node, intake, template, user, membership, text, profileHash);
 
-        var spy = new SpyGateway { CallId = callId };
+        var spy = new SpyGateway();
+        spy.PersistCall = call => fixture.ExecuteAsync(
+            database,
+            string.Create(
+                CultureInfo.InvariantCulture,
+                $"""
+                insert into public.healing_llm_call (id, org_id, project_id, purpose, model, prompt_version, status)
+                values ('{call.CallId!.Value:D}', '{org:D}', '{project:D}', 'authoring_generation', '{call.Model}', '{call.PromptVersion}', 'ok');
+                """));
         configure?.Invoke(spy);
         var logs = new CapturingLoggerProvider();
         var api = TenancyApiFactory.GrantAll(
@@ -183,10 +223,10 @@ public sealed partial class AuthoringChecklistGenerationTests
                 services.AddSingleton<IAuthoringLlmGateway>(spy);
             });
 
-        return new World(database, org, project, node, intake, template, callId, user, membership, api, spy, logs);
+        return new World(database, org, project, node, intake, template, user, membership, api, spy, logs);
     }
 
-    private static async Task<Result<StartGenerationResponse>> StartAsync(
+    private static async Task<Result<GenerationCreateResponse>> StartAsync(
         World world,
         string action = "checklist",
         Guid? intake = null,
@@ -194,7 +234,8 @@ public sealed partial class AuthoringChecklistGenerationTests
         string? note = null,
         string key = "key-1",
         Guid? profile = null,
-        int? profileVersion = 1)
+        int? profileVersion = 1,
+        string? profileSource = RoleProfilePin.SeedSource)
     {
         await using var scope = world.Api.Services.CreateAsyncScope();
         var provider = scope.ServiceProvider;
@@ -211,7 +252,8 @@ public sealed partial class AuthoringChecklistGenerationTests
                 profile ?? world.Template,
                 profileVersion,
                 note,
-                key),
+                key,
+                profileSource),
             Token);
     }
 
@@ -249,7 +291,6 @@ public sealed partial class AuthoringChecklistGenerationTests
         Guid node,
         Guid intake,
         Guid template,
-        Guid callId,
         Guid user,
         Guid membership,
         string text,
@@ -274,8 +315,6 @@ public sealed partial class AuthoringChecklistGenerationTests
                 update public.authoring_intake
                    set state = 'ready', extracted_text = '{text}', extracted_text_hash = '{IntakeText.Hash(text)}'
                  where id = '{intake:D}';
-                insert into public.healing_llm_call (id, org_id, project_id, purpose, model, prompt_version, status)
-                values ('{callId:D}', '{org:D}', '{project:D}', 'authoring_generation', 'small-model', 'v1', 'ok');
                 """));
     }
 

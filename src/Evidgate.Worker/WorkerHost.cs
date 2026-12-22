@@ -224,5 +224,8 @@ public static class WorkerHost
         // The Worker composes the Identity module too, so a limiter budget the store cannot honour refuses the boot
         // here with one named line, as in the Api, instead of through the host's start-failure stack trace.
         host.Services.ValidateRateLimitOptions();
+
+        // Intake caps: an out-of-range limit must refuse the boot, never run loosened.
+        host.Services.ValidateAuthoringOptions();
     }
 }
