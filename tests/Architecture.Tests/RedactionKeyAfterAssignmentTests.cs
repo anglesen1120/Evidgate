@@ -178,5 +178,57 @@ public sealed class RedactionKeyAfterAssignmentTests
         }
     }
 
+    public static TheoryData<string> HeadersTheCounterDoesNotRead => new(
+        "ENCRYPTED password: PRIVATE KEY",
+        "client_secret: PRIVATE KEY",
+        "RSA-2048 token: PRIVATE KEY");
+
+    [Theory]
+    [MemberData(nameof(HeadersTheCounterDoesNotRead))]
+    public void Redact_LabelledBeginAfterAssignment_NeverLetsTheBodyOut(string label)
+    {
+        var outcome = Pipeline.Redact(string.Concat(Header(label), "\n", Body));
+
+        outcome.Text.ShouldNotContain(Body, Case.Sensitive);
+    }
+
+    public static TheoryData<string> SplitHeaderPayloads
+    {
+        get
+        {
+            var split = string.Concat("-----", "BEGIN\nPRIVATE ", "KEY-----\n", Body);
+            var complete = string.Concat(Header("PRIVATE KEY"), "\nAAAA\n-----", "END PRIVATE ", "KEY-----\n");
+            return new(
+                split,
+                split.Replace("\n", "\r\n", StringComparison.Ordinal),
+                split.ToLowerInvariant().Replace(Body.ToLowerInvariant(), Body, StringComparison.Ordinal),
+                complete + split,
+                split + "\n" + split,
+                string.Concat("{\"pass", "word\":\"abc\",\"note\":\"", split.Replace("\n", "\\n", StringComparison.Ordinal), "\"}"),
+                string.Concat("sec", "ret: \"abc\"\n", split));
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(SplitHeaderPayloads))]
+    public void Redact_HeaderSplitOverLines_NeverLetsTheBodyOut(string payload)
+    {
+        var outcome = Pipeline.Redact(payload);
+
+        outcome.Text.ShouldNotContain(Body, Case.Sensitive);
+    }
+
+    [Fact]
+    public void Redact_CompleteKeyBlockThenAnEmail_KeepsTheRestOfThePayload()
+    {
+        var block = string.Concat(Header("PRIVATE KEY"), "\n", Body, "\n-----", "END PRIVATE ", "KEY-----");
+
+        var outcome = Pipeline.Redact(string.Concat("before ", block, " mail a@b.example after"));
+
+        outcome.Text.ShouldNotContain(Body, Case.Sensitive);
+        outcome.Text.ShouldStartWith("before [redacted:private_key]");
+        outcome.Text.ShouldEndWith("after");
+    }
+
     private static string Header(string kind) => string.Concat("-----", "BEGIN ", kind, "-----");
 }

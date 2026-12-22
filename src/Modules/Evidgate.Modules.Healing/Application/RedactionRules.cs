@@ -107,6 +107,13 @@ internal static class RedactionRules
         RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase,
         MatchTimeout);
 
+    // A BEGIN line as the assignment pass can take it, with room for a key kind or label that CountHeaders does not
+    // read (digits, underscores, a name and its separator).
+    private static readonly Regex KeyHeader = new(
+        @"-----BEGIN[^\r\n]{0,40}?PRIVATE[^\r\n]{0,8}?KEY",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase,
+        MatchTimeout);
+
     // One text that reaches the match code of every compiled rule above. Secret shapes are built from fragments so
     // no scanner reads a credential here.
     private const string WarmUpText =
@@ -123,6 +130,13 @@ internal static class RedactionRules
     {
         var discarded = new Dictionary<string, int>();
         _ = Apply(WarmUpText, discarded);
+
+        // The text above can end Apply before the rule loop, so every rule is matched on its own as well.
+        foreach (var rule in Catalogue)
+        {
+            _ = rule.Apply(WarmUpText, discarded);
+        }
+
         _ = HasResidualPrivateKey(WarmUpText);
     }
 
@@ -146,6 +160,7 @@ internal static class RedactionRules
     {
         var marks = CountMarks(text);
         var headers = CountHeaders(text);
+        var keyHeaders = CountKeyHeaders(text);
         var masked = Secrets.RedactTextCounted(text, counts, int.MaxValue);
 
         // An assignment is masked to the end of its line. Where any pass takes a key header, a key with no END line can
@@ -160,9 +175,20 @@ internal static class RedactionRules
         {
             var previous = masked;
             masked = rule.Apply(masked, counts);
-            if (rule.Id != "private_key"
-                && !string.Equals(previous, masked, StringComparison.Ordinal)
-                && LosesKeyHeader())
+            if (rule.Id == "private_key")
+            {
+                // A header still readable once the key rule has run is one it could not mask. The blocks it did mask
+                // are accounted for, so later rules are judged against what is left.
+                if (CountHeaders(masked) > 0 || CountKeyHeaders(masked) > 0)
+                {
+                    return MaskAll(counts);
+                }
+
+                marks = CountMarks(masked);
+                headers = 0;
+                keyHeaders = 0;
+            }
+            else if (!string.Equals(previous, masked, StringComparison.Ordinal) && LosesKeyHeader())
             {
                 return MaskAll(counts);
             }
@@ -170,7 +196,26 @@ internal static class RedactionRules
 
         return masked;
 
-        bool LosesKeyHeader() => CountMarks(masked) < marks || CountHeaders(masked) < headers;
+        bool LosesKeyHeader() =>
+            CountMarks(masked) < marks || CountHeaders(masked) < headers || CountKeyHeaders(masked) < keyHeaders;
+    }
+
+    // A count that times out reads as more headers than any result can account for.
+    private static int CountKeyHeaders(string text)
+    {
+        if (!text.Contains("PRIVATE", StringComparison.OrdinalIgnoreCase))
+        {
+            return 0;
+        }
+
+        try
+        {
+            return KeyHeader.Count(text);
+        }
+        catch (RegexMatchTimeoutException)
+        {
+            return int.MaxValue;
+        }
     }
 
     private static bool InputValueWouldChange(string text)
