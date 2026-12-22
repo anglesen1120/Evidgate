@@ -136,9 +136,7 @@ public sealed partial class ResolverTests : HarnessTest
         ["evidgate.purge_artifact_metadata"] = "0153_evidence_artifact_retention.sql",
     };
 
-    /// <summary>
-    /// The tables the resolvers read and the policy predicate that keeps direct reads inside one org.
-    /// </summary>
+    /// <summary>The tables the resolvers read and the policy predicate that keeps direct reads inside one org.</summary>
     private static readonly (string Table, string OrgPredicate)[] ResolvedTables =
     [
         ("public.membership", RlsTableCatalog.TenantPredicate),
