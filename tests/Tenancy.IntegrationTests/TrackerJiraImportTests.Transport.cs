@@ -59,8 +59,11 @@ public sealed partial class TrackerJiraImportTests
 
         result.ShouldBeOfType<ImportPageResult.Page>();
         var lines = logs.Lines;
-        lines.ShouldContain(line => line.Contains(ControlUrl, StringComparison.Ordinal));
-        lines.Where(line => line.Contains(Token, StringComparison.Ordinal) || line.Contains(CanaryProject, StringComparison.Ordinal))
+        // The default loggers redact the query, so the import client's proof is that not even its host is logged.
+        lines.ShouldContain(line => line.Contains("https://control.test/probe", StringComparison.Ordinal));
+        lines.Where(line => line.Contains("api.atlassian.com", StringComparison.Ordinal)
+                || line.Contains(Token, StringComparison.Ordinal)
+                || line.Contains(CanaryProject, StringComparison.Ordinal))
             .ShouldBeEmpty();
     }
 
