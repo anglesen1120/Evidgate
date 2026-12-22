@@ -13,6 +13,7 @@ import { NarrowMutationPolicy } from '../../../shared/ui/narrow';
 import { EditorPage } from './editor.page';
 import { EDITOR_WRITE } from './editor.model';
 import { EditorStore } from './editor.store';
+import { provideNoLinkedBugs } from '../../../shared/testing/tracker-bugs.testing';
 import {
   ConflictHarness,
   EditorHarness,
@@ -85,6 +86,7 @@ describe('EditorPage', () => {
       providers: [
         provideZonelessChangeDetection(),
         { provide: AuthoringEditorDataService, useValue: data },
+        provideNoLinkedBugs(),
         {
           provide: ActivatedRoute,
           useValue: {

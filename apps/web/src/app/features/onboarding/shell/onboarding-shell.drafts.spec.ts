@@ -17,6 +17,7 @@ import { EnableCollectionPage } from '../steps/enable-collection.page';
 import { requiredElement } from '../steps/step-controls.testing';
 import { OnboardingShellComponent } from './onboarding-shell.component';
 import {
+  NO_TRACKER_CONNECTIONS,
   CreateProjectStub,
   EnableCollectionStub,
   ShellRouterLinkStub,
@@ -50,6 +51,7 @@ describe('onboarding session connection drafts', () => {
       providers: [
         provideZonelessChangeDetection(),
         provideDesktopOnboardingViewport(),
+        NO_TRACKER_CONNECTIONS,
         { provide: OnboardingStore, useValue: store },
         {
           provide: OnboardingDataService,
@@ -81,7 +83,12 @@ describe('onboarding session connection drafts', () => {
     fixture = TestBed.createComponent(OnboardingShellComponent);
     root = fixture.nativeElement as HTMLElement;
     await fixture.whenStable();
+    await openCiSection();
   });
+
+  async function openCiSection(): Promise<void> {
+    await press('[data-testid="onboarding-ci-toggle"]');
+  }
 
   async function fillDrafts(): Promise<void> {
     for (const [id, value] of Object.entries(DRAFTS)) {
@@ -192,7 +199,20 @@ describe('onboarding session connection drafts', () => {
     fixture = TestBed.createComponent(OnboardingShellComponent);
     root = fixture.nativeElement as HTMLElement;
     await fixture.whenStable();
+    await openCiSection();
     expectDrafts(Object.fromEntries(Object.keys(DRAFTS).map((id) => [id, ''])));
     expect(root.querySelector('[data-testid="connect-reveal"]')).toBeNull();
+  });
+
+  it('clears a one-time reveal when the CI section is collapsed, and issues one token', async () => {
+    await fillDrafts();
+    await press('[data-testid="connect-token-submit"]');
+    const slot = fixture.debugElement.query(By.directive(ConnectCiPage)).injector.get(RevealSlot);
+    await vi.waitFor(() => expect(slot.current()?.value).toBe('one-time-only'));
+    await openCiSection();
+    expect(slot.current()).toBeNull();
+    await openCiSection();
+    expect(root.querySelector('[data-testid="reveal-value"]')).toBeNull();
+    expect(createIngestToken).toHaveBeenCalledTimes(1);
   });
 });

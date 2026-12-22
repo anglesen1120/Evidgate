@@ -166,6 +166,33 @@ describe('the onboarding step navigator', () => {
     expect(stepButton(root, 2).getAttribute('aria-disabled')).toBe('false');
   });
 
+  it('offers Skip for now only on an unfinished run or comparison step', async () => {
+    const { fixture, root, store } = await mountShell();
+    const skip = (): HTMLButtonElement | null =>
+      root.querySelector('[data-testid="onboarding-skip"]');
+    store.done.update((done) => ({ ...done, 1: true }));
+    for (const [step, offered] of [
+      [1, false],
+      [2, false],
+      [3, true],
+      [4, true],
+      [5, false],
+    ] as const) {
+      store.viewStep.set(step);
+      await fixture.whenStable();
+      expect(skip() !== null).toBe(offered);
+    }
+    store.viewStep.set(3);
+    await fixture.whenStable();
+    skip()?.click();
+    await fixture.whenStable();
+    expect(store.viewStep()).toBe(4);
+    expect(store.done()[3]).toBe(false);
+    store.done.update((done) => ({ ...done, 4: true }));
+    await fixture.whenStable();
+    expect(skip()).toBeNull();
+  });
+
   it('keeps blocked steps focusable, explains the prerequisite and refuses activation', async () => {
     const { fixture, root, store } = await mountShell();
     const blocked = stepButton(root, 5);
@@ -269,7 +296,9 @@ describe('the onboarding step navigator', () => {
   it('focuses a chosen step only once its heading shows that step', async () => {
     const viewport = new OnboardingViewport();
     viewport.setWidth(390);
-    const { fixture, root } = await mountShell({ viewport });
+    const { fixture, root, store } = await mountShell({ viewport });
+    store.done.update((done) => ({ ...done, 1: true }));
+    await fixture.whenStable();
     const harness = await TestbedHarnessEnvironment.harnessForFixture(fixture, NavigatorHarness);
     const heading = root.querySelector<HTMLElement>('#onboarding-step-title');
     if (!heading) throw new Error('Missing step heading');
@@ -278,7 +307,7 @@ describe('the onboarding step navigator', () => {
     await (await harness.toggle()).click();
     await (await harness.step(2)).click();
     await fixture.whenStable();
-    expect(announced).toEqual(['Connect CI']);
+    expect(announced).toEqual(['Tracker or documents']);
     expect(await (await harness.heading()).isFocused()).toBe(true);
   });
 
@@ -321,6 +350,8 @@ describe('the onboarding step navigator', () => {
 
   it('collapses on a step choice and focuses its heading, including the already viewed step', async () => {
     const { fixture, store } = await mountShell();
+    store.done.update((done) => ({ ...done, 1: true }));
+    await fixture.whenStable();
     const harness = await TestbedHarnessEnvironment.harnessForFixture(fixture, NavigatorHarness);
     const toggle = await harness.toggle();
     for (const step of [2, 2, 1] as const) {
@@ -337,6 +368,8 @@ describe('the onboarding step navigator', () => {
     const viewport = new OnboardingViewport();
     viewport.setWidth(767);
     const { fixture, store } = await mountShell({ viewport });
+    store.done.update((done) => ({ ...done, 1: true }));
+    await fixture.whenStable();
     const harness = await TestbedHarnessEnvironment.harnessForFixture(fixture, NavigatorHarness);
     const toggle = await harness.toggle();
     await toggle.click();
@@ -356,14 +389,19 @@ describe('the onboarding step navigator', () => {
     expect(store.viewStep()).toBe(2);
   });
 
+  const ALL_DONE = { 1: true, 2: false, 3: true, 4: true, 5: true } as const;
+  const SKIPPED = { 1: true, 2: false, 3: false, 4: false, 5: true } as const;
+
   it.each([
-    [1, 1, 'Viewing 1 of 5: Create project', 'Next required 1 of 5: Create project.'],
-    [1, 3, 'Viewing 1 of 5: Create project', 'Next required 3 of 5: Sample run.'],
-    [5, 'enabled', 'Viewing 5 of 5: Enable collection', 'All 4 steps complete.'],
+    [1, 1, ALL_DONE, 'Viewing 1 of 5: Create project', 'Next required 1 of 5: Create project.'],
+    [1, 3, ALL_DONE, 'Viewing 1 of 5: Create project', 'Next required 3 of 5: Sample run.'],
+    [5, 'enabled', ALL_DONE, 'Viewing 5 of 5: Enable collection', 'All 4 steps complete.'],
+    [5, 'enabled', SKIPPED, 'Viewing 5 of 5: Enable collection', 'Evidence collection is enabled.'],
   ] as const)(
     'summarizes viewed %s and required %s independently',
-    async (viewed, next, viewingText, nextText) => {
+    async (viewed, next, done, viewingText, nextText) => {
       const { fixture, store } = await mountShell();
+      store.done.set(done);
       store.viewStep.set(viewed);
       store.currentStep.set(next);
       await fixture.whenStable();

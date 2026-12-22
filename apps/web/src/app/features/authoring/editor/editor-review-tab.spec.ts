@@ -12,6 +12,7 @@ import { provideLayoutTestStubs } from '../../../shared/testing/layout.testing';
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow';
 import { ITEM, PROJECT, pendingRow } from '../pending-changes/pending-changes.testing';
 import { EditorPage } from './editor.page';
+import { provideNoLinkedBugs } from '../../../shared/testing/tracker-bugs.testing';
 
 provideLayoutTestStubs();
 
@@ -120,6 +121,7 @@ describe('EditorPage checklist review mount', () => {
         provideZonelessChangeDetection(),
         provideRouter([{ path: 'cases/:caseId', component: EditorPage }]),
         { provide: AuthoringEditorDataService, useValue: { readCase, versions } },
+        provideNoLinkedBugs(),
         { provide: AuthoringPendingDataService, useValue: { listPending, queue } },
         {
           provide: SessionStore,

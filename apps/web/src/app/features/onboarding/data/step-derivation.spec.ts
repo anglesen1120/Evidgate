@@ -1,4 +1,5 @@
 import {
+  canSelectStep,
   deriveCurrentStep,
   NO_STEPS_DONE,
   STEP_NUMBERS,
@@ -48,6 +49,22 @@ describe('step derivation (09.2.1-T1.2)', () => {
 
   it('returns the first not-done step even when a later one is done', () => {
     expect(deriveCurrentStep(done(1, 4))).toBe(3);
+  });
+
+  it('is enabled once the project and collection are, without a run or comparison', () => {
+    expect(deriveCurrentStep(done(1, 5))).toBe('enabled');
+    expect(deriveCurrentStep(done(5))).toBe(1);
+  });
+
+  it('opens only step 1 until the project exists', () => {
+    expect(STEP_NUMBERS.map((step) => canSelectStep(NO_STEPS_DONE, step))).toEqual([
+      true,
+      false,
+      false,
+      false,
+      false,
+    ]);
+    expect(STEP_NUMBERS.every((step) => canSelectStep(done(1), step))).toBe(true);
   });
 
   it('opens step 5 for the terminal screen, and the step itself otherwise', () => {

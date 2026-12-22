@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
+using Evidgate.Modules.Authoring.Trackers.Infrastructure;
 
 namespace Evidgate.Modules.Authoring.Trackers.Application;
 
@@ -213,14 +214,15 @@ internal static class SyncRunRules
 
         if (stop is null)
         {
-            var alreadyMarked = run.Counts.Skipped == 0;
+            var skipped = run.Counts.Skipped > 0;
+            var canMark = !skipped && !TrackerSelectionSql.HasOwnOrderBy(run.Selection.Filter.Query);
             return new SyncRunDecision(
                 "completed",
-                alreadyMarked ? null : "skipped_items",
+                skipped ? "skipped_items" : null,
                 daily,
                 ClearScan: true,
                 Completed: true,
-                MarkRemoved: alreadyMarked);
+                MarkRemoved: canMark);
         }
 
         return stop switch

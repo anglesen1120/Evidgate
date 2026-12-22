@@ -6,6 +6,20 @@ import {
   type ReportHeaderKey,
   type ReportLanguage,
 } from './report-column-labels';
+import {
+  ReportMalformedError,
+  type JsonObject,
+  asObject,
+  property,
+  objects,
+  text,
+  strings,
+  nullableText,
+  int,
+  cell,
+  child,
+  cells,
+} from './report-payload';
 
 export type { ReportLanguage };
 
@@ -41,93 +55,7 @@ export interface ReportDocument {
   readonly sections: ReportSection[];
 }
 
-class ReportMalformedError extends Error {}
-
-type JsonObject = Record<string, unknown>;
-
 const SCHEMA_VERSION = 1;
-
-function asObject(value: unknown, field: string): JsonObject {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    throw new ReportMalformedError(field);
-  }
-  return value as JsonObject;
-}
-
-function property(parent: JsonObject, name: string): unknown {
-  if (!Object.hasOwn(parent, name)) {
-    throw new ReportMalformedError(name);
-  }
-  return parent[name];
-}
-
-function items(parent: JsonObject, name: string): unknown[] {
-  const value = property(parent, name);
-  if (!Array.isArray(value)) {
-    throw new ReportMalformedError(name);
-  }
-  return value;
-}
-
-function objects(parent: JsonObject, name: string): JsonObject[] {
-  return items(parent, name).map((item) => asObject(item, name));
-}
-
-function stringValue(value: unknown, field: string): string {
-  if (typeof value !== 'string') {
-    throw new ReportMalformedError(field);
-  }
-  return value;
-}
-
-function text(parent: JsonObject, name: string): string {
-  return stringValue(property(parent, name), name);
-}
-
-function strings(parent: JsonObject, name: string): string[] {
-  return items(parent, name).map((item) => stringValue(item, name));
-}
-
-function nullableText(parent: JsonObject, name: string): string | null {
-  const value = property(parent, name);
-  return value === null ? null : stringValue(value, name);
-}
-
-function int(parent: JsonObject, name: string): number {
-  const value = property(parent, name);
-  if (
-    typeof value !== 'number' ||
-    !Number.isInteger(value) ||
-    value < -2147483648 ||
-    value > 2147483647
-  ) {
-    throw new ReportMalformedError(name);
-  }
-  return value;
-}
-
-// A table cell: null is empty, a string is its text, a number or boolean its JSON text.
-function cell(parent: JsonObject, name: string): string {
-  const value = property(parent, name);
-  if (value === null) {
-    return '';
-  }
-  if (typeof value === 'string') {
-    return value;
-  }
-  if (typeof value === 'number' || typeof value === 'boolean') {
-    return String(value);
-  }
-  throw new ReportMalformedError(name);
-}
-
-function child(parent: JsonObject, name: string): JsonObject {
-  return asObject(property(parent, name), name);
-}
-
-function cells(row: JsonObject, ...fields: string[]): string[] {
-  return fields.map((field) => cell(row, field));
-}
 
 function table(columns: string[], rows: string[][]): ReportTableBlock {
   return { kind: 'table', columns, rows };
@@ -234,6 +162,29 @@ function mapTestPlan(data: JsonObject, language: ReportLanguage): ReportBlock[] 
   ];
 }
 
+/** Nothing for a case without the member or with no open bug, so older snapshots render unchanged. */
+function openBugBlocks(
+  testCase: JsonObject,
+  labels: JsonObject,
+  language: ReportLanguage,
+): ReportBlock[] {
+  if (!Object.hasOwn(testCase, 'open_bugs')) return [];
+  const rows = objects(testCase, 'open_bugs').map((bug) => {
+    const key = text(bug, 'key');
+    const title = nullableText(bug, 'title') ?? key;
+    const shown =
+      bug['status_unknown'] === true ? `${title} (${text(labels, 'bug_status_unknown')})` : title;
+    return [key, shown, nullableText(bug, 'url') ?? ''];
+  });
+  // A paragraph, not a heading: inside the test-cases section every level-3 heading starts a case.
+  return rows.length === 0
+    ? []
+    : [
+        paragraph(text(labels, 'open_bugs')),
+        table(headerRow(language, 'ref', 'title', 'url'), rows),
+      ];
+}
+
 function mapCase(
   testCase: JsonObject,
   labels: JsonObject,
@@ -265,6 +216,7 @@ function mapCase(
       'current_version_no',
       objects(testCase, 'stale_requirements'),
     ),
+    ...openBugBlocks(testCase, labels, language),
   ];
 }
 

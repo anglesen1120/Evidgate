@@ -60,6 +60,7 @@ internal sealed class TestReportSourceReader(ITenantDb db)
                 ids = request.SelectedIds.ToArray(),
                 max_rows = TestReportLimits.MaxRows,
                 max_links = TestReportLimits.MaxLinks,
+                max_case_bugs = TestReportLimits.MaxBugsPerCase,
                 max_bytes = MaxSourceBytes,
             },
             cancellationToken).ConfigureAwait(false)
@@ -77,7 +78,10 @@ internal sealed class TestReportSourceReader(ITenantDb db)
             Rows<ReportItem>(row.Items, TestReportLimits.MaxRows),
             Rows<ReportCase>(row.Cases, TestReportLimits.MaxRows),
             Rows<ReportRequirement>(row.Requirements, TestReportLimits.MaxRows),
-            Rows<ReportLink>(row.Links, TestReportLimits.MaxLinks));
+            Rows<ReportLink>(row.Links, TestReportLimits.MaxLinks))
+        {
+            Bugs = Rows<ReportBug>(row.Bugs, TestReportLimits.MaxRows),
+        };
     }
 
     private static List<T> Rows<T>(string json, int cap)
@@ -102,5 +106,7 @@ internal sealed class TestReportSourceReader(ITenantDb db)
         public string Requirements { get; set; } = "[]";
 
         public string Links { get; set; } = "[]";
+
+        public string Bugs { get; set; } = "[]";
     }
 }

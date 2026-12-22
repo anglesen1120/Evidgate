@@ -13,6 +13,10 @@ import d5 from '../../../../../../fixtures/web-api/tracker-import-preview-ok/inp
 import d6 from '../../../../../../fixtures/web-api/tracker-import-ok/input.json';
 import d7 from '../../../../../../fixtures/web-api/tracker-sync-request-ok/input.json';
 import d8 from '../../../../../../fixtures/web-api/tracker-sync-status-ok/input.json';
+import d9 from '../../../../../../fixtures/web-api/tracker-bugs-list-ok/input.json';
+import d10 from '../../../../../../fixtures/web-api/tracker-item-links-list-ok/input.json';
+import d11 from '../../../../../../fixtures/web-api/tracker-item-link-create-ok/input.json';
+import d12 from '../../../../../../fixtures/web-api/tracker-item-link-delete-ok/input.json';
 import type { FixtureCatalogRow } from './fixture-document';
 
 export const FIXTURE_CATALOG_TRACKER_ROWS: readonly FixtureCatalogRow[] = [
@@ -24,4 +28,8 @@ export const FIXTURE_CATALOG_TRACKER_ROWS: readonly FixtureCatalogRow[] = [
   { name: 'tracker-import-ok', document: d6 },
   { name: 'tracker-sync-request-ok', document: d7 },
   { name: 'tracker-sync-status-ok', document: d8 },
+  { name: 'tracker-bugs-list-ok', document: d9 },
+  { name: 'tracker-item-links-list-ok', document: d10 },
+  { name: 'tracker-item-link-create-ok', document: d11 },
+  { name: 'tracker-item-link-delete-ok', document: d12 },
 ];

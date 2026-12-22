@@ -1,5 +1,5 @@
-import { newUuid } from '../../../core/http/random-id';
-import type { ApiError } from '../../../core/http/api-error';
+import type { ApiError } from './api-error';
+import { newUuid } from './random-id';
 
 /**
  * One Idempotency-Key per user intent: an identical retry reuses it, any other request mints a

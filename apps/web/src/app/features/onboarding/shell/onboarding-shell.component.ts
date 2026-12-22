@@ -38,12 +38,13 @@ import {
   LoadingPatternComponent,
   NotFoundPatternComponent,
 } from '../../../shared/ui/states';
-import { REQUIRED_STEPS, type StepNumber } from '../data/step-derivation';
+import { REQUIRED_STEPS, canSelectStep, type StepNumber } from '../data/step-derivation';
 import { OnboardingStore } from '../onboarding.store';
 import { OnboardingRecordDialogComponent } from '../onboarding-record-view.component';
 import { CreateProjectPage } from '../steps/create-project.page';
 import { ConnectCiPage } from '../steps/connect-ci.page';
 import { EnableCollectionPage } from '../steps/enable-collection.page';
+import { TrackerStepComponent } from '../steps/tracker-step.component';
 import { EvidencePanelComponent } from './evidence-panel.component';
 import { handOffCompactNavigatorFocus } from './compact-navigator-focus';
 import {
@@ -68,6 +69,7 @@ import { revealViewedStep } from './viewed-step-scroll';
     ShellIconComponent,
     CreateProjectPage,
     ConnectCiPage,
+    TrackerStepComponent,
     EnableCollectionPage,
     EvidencePanelComponent,
     OnboardingRecordDialogComponent,
@@ -137,7 +139,7 @@ export class OnboardingShellComponent {
     viewedSummary(this.steps, this.store.viewStep()),
   );
   protected readonly nextSummary = computed(() =>
-    nextSummary(this.steps, this.store.currentStep()),
+    nextSummary(this.steps, this.store.currentStep(), this.completedCount()),
   );
   private stepNavigation: FocusKeyManager<FocusableOption> | undefined;
   protected readonly hasLockedSteps = computed(() =>
@@ -200,6 +202,8 @@ export class OnboardingShellComponent {
   protected readonly completedLabel = $localize`:@@onboarding.shell.complete:Complete`;
   protected readonly backLabel = $localize`:@@onboarding.shell.back:Back`;
   protected readonly nextLabel = $localize`:@@onboarding.shell.next:Next`;
+  protected readonly skipLabel = $localize`:@@onboarding.shell.skip:Skip for now`;
+  protected readonly skippableReason = $localize`:@@onboarding.shell.next-skippable:Complete this step to use Next, or skip it for now.`;
   protected readonly openProjectLabel = $localize`:@@onboarding.shell.open-project:Open project`;
   protected readonly completionLink = computed(() => {
     const project = this.store.project();
@@ -460,8 +464,7 @@ export class OnboardingShellComponent {
   }
 
   protected canSelect(step: StepNumber): boolean {
-    const current = this.store.currentStep();
-    return current === 'enabled' || step <= current;
+    return canSelectStep(this.store.done(), step);
   }
 
   /** The navigator button of the step on screen; the wide layout's replacement for the toggle. */

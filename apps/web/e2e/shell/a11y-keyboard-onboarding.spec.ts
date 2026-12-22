@@ -110,9 +110,9 @@ test.describe('W1 — step 1, create project (keyboard walkthrough plan)', () =>
     await expect(backButton(page)).toBeDisabled();
     await expect(nextButton(page)).toBeDisabled();
 
-    // The create marker tells the fresh activation to focus the first-run step heading.
+    // The create marker tells the fresh activation to focus the next step's heading.
     await page.keyboard.press('Enter');
-    await expectCurrentStep(page, 3);
+    await expectCurrentStep(page, 2);
     await expect(stepItem(page, 2)).toHaveAttribute('data-done', 'false');
     // The create opened the project the fixture answered: the wizard stands on the created
     // project's own address, and the step it left is reported done.
@@ -120,7 +120,7 @@ test.describe('W1 — step 1, create project (keyboard walkthrough plan)', () =>
       .poll(() => new URL(page.url()).pathname, 'the create opened the created project')
       .toBe(`/en/orgs/${ORG_ACME}/onboarding/${CREATED_PROJECT}`);
     await expect(stepItem(page, 1)).toHaveAttribute('data-done', 'true');
-    await expectKeyboardFocus(page, page.locator(STEP_TITLE), 'the first-run heading after create');
+    await expectKeyboardFocus(page, page.locator(STEP_TITLE), 'the step-2 heading after create');
     // The created project's name is rendered from the server's answer, not from the typed draft.
     await expect(
       page
@@ -224,6 +224,18 @@ test.describe('W2 — step 2, connect CI with an ingest token', () => {
     await expectCurrentStep(page, 2);
     await expectKeyboardFocus(page, page.locator(STEP_TITLE), 'the token setup heading');
 
+    // The choice group is one stop, then the collapsed CI section opens on Enter.
+    await pressTab(page);
+    await expectKeyboardFocus(
+      page,
+      page.getByTestId('onboarding-source-documents'),
+      'the preselected work source',
+    );
+    await pressTab(page);
+    await expectKeyboardFocus(page, page.getByTestId('onboarding-ci-toggle'), 'the CI section');
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('onboarding-ci-toggle')).toHaveAttribute('aria-expanded', 'true');
+
     await pressTab(page);
     const snippet = page.locator(QUICKSTART_SNIPPET);
     await expectKeyboardFocus(page, snippet, 'the CLI quickstart snippet');
@@ -292,6 +304,8 @@ test.describe('W2 — step 2, connect CI with an ingest token', () => {
     await tabUntil(page, '[data-testid="onboarding-select-step-2"]');
     await page.keyboard.press('Enter');
     await expectCurrentStep(page, 2);
+    await tabUntil(page, '[data-testid="onboarding-ci-toggle"]');
+    await page.keyboard.press('Enter');
     await typeHintedField(page, 'connect-token-name', TOKEN_NAME, true);
     await pressTab(page);
     await expectKeyboardFocus(page, page.getByTestId('connect-token-submit'), 'token submit');

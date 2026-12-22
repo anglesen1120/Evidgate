@@ -6,6 +6,7 @@ import {
   expectCurrentStep,
   onboardingPath,
   onboardingUrl,
+  openCiSection,
   seedQueryWith,
   type OnboardingSeed,
   type StepNumber,
@@ -80,6 +81,7 @@ const FLOWS: readonly Flow[] = [
       await expectCurrentStep(page, step);
       await expect(page.locator('#onboarding-step-title')).toBeVisible();
       if (step === 2) {
+        await openCiSection(page);
         await expect(page.locator('[data-testid="connect-ci-page"]')).toBeVisible();
       }
       if (step === 5) {
