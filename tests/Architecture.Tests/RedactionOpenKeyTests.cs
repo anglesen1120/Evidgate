@@ -36,20 +36,57 @@ public sealed class RedactionOpenKeyTests
         }
     }
 
+    // Values the assignment pass finds by their name, after an open key: the key mask must not take the name first.
     [Theory]
     [InlineData("password=\"", "\"")]
     [InlineData("token: '", "'")]
     [InlineData("secret = `", "`")]
     [InlineData("password=\\\"", "\\\"")]
+    [InlineData("password=\\\\\"", "\\\\\"")]
     [InlineData("\"apiKey\": \"", "\"")]
-    public void Redact_QuotedValueAfterAKeyWithoutAnEndLine_IsStillMasked(string open, string close)
+    [InlineData("x, \"password\": \"", "\"")]
+    [InlineData("password => \"", "\"")]
+    [InlineData("password = b\"", "\"")]
+    [InlineData("password =         \"", "\"")]
+    [InlineData("password:\n          \"", "\"")]
+    [InlineData("password=[\"", "\"]")]
+    [InlineData("password=\"ab\\\"", "\"")]
+    [InlineData("password=\"\"\"", "\"\"\"")]
+    [InlineData("password=ab'", "")]
+    [InlineData("password=\"", "")]
+    [InlineData("api_key = os.getenv(\"API_KEY\", \"", "\")")]
+    [InlineData("Cookie: theme=\"d\"; sid=", "")]
+    [InlineData("Authorization: Digest username=\"u\", response=\"", "\"")]
+    [InlineData("x, \"value\": \"", "\"")]
+    public void Redact_ValueAfterAKeyWithoutAnEndLine_IsStillMasked(string open, string close)
     {
         var payload = Header("PRIVATE KEY") + "\n" + Body + "\n" + open + Value + close;
 
         var outcome = Pipeline.Redact(payload);
 
+        outcome.Text.ShouldNotContain(Body, Case.Sensitive, payload);
+        outcome.Text.ShouldNotContain(Value, Case.Sensitive, payload);
+    }
+
+    [Fact]
+    public void Redact_ValueAfterAPaddedKeyInAQuotedString_IsStillMasked()
+    {
+        var payload = "pem: \"" + Header("PRIVATE KEY") + "\n" + Body + "==\"\npassword: \"" + Value + "\"";
+
+        var outcome = Pipeline.Redact(payload);
+
         outcome.Text.ShouldNotContain(Body);
         outcome.Text.ShouldNotContain(Value);
+    }
+
+    [Theory]
+    [InlineData("-----BEGIN\u3164PRIVATE KEY-----")]
+    [InlineData("-----BEGIN+PRIVATE+KEY-----")]
+    public void Redact_DisguisedHeaderAfterAnAssignment_NeverLetsTheBodyOut(string header)
+    {
+        var outcome = Pipeline.Redact("password=abc " + header + "\n" + Body);
+
+        outcome.Text.ShouldNotContain(Body);
     }
 
     [Fact]

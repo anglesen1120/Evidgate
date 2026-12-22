@@ -74,16 +74,9 @@ internal static class RedactionRules
     // the one-argument form so the selector of fill('#sel', 'x') is never taken for the value.
     // A private key is masked up to its END line; with none, up to the closing quote of the string it sits in, or the
     // end of the window. Text after a closing quote is out of reach, so a surviving END line is refused by pass two.
-    // Its rule runs before the assignment pass: an assignment on the BEGIN line is masked to the end of that line,
-    // which would take the header and leave the key body. A quoted value that the mask would cut from its name goes
-    // with it, because the assignment pass can no longer see the name.
-    private static readonly Rule PrivateKey = new(
-        "private_key",
-        @"-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----(?:[^""'`]*?-----END [A-Z ]*PRIVATE KEY(?: BLOCK)?-----|[^""'`]*(?:(?<=[=:(,]\s{0,8}\\?)(?:""[^""]*""|'[^']*'|`[^`]*`))?)",
-        Prefilter: "PRIVATE KEY");
-
     private static readonly Rule[] Catalogue =
     [
+        new("private_key", @"-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----(?:[^""'`]*?-----END [A-Z ]*PRIVATE KEY(?: BLOCK)?-----|[^""'`]*)", Prefilter: "PRIVATE KEY"),
         new("api_key_shape", @"\b(?:(?:AKIA|ASIA)[0-9A-Z]{16}|sk-[A-Za-z0-9_\-]{20,}|xox[baprs]-[A-Za-z0-9\-]{10,}|AIza[0-9A-Za-z_\-]{35})"),
         new("bearer_token", @"\bbearer\s+[A-Za-z0-9._~+/=\-]{8,}", Replacement: "Bearer [redacted:bearer_token]", Prefilter: "earer"),
         new("email", @"[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)+", Prefilter: "@"),
@@ -99,8 +92,14 @@ internal static class RedactionRules
         new("input_value", "(" + KeysCall + @"(?>\s*))(?:" + ValueLiteral + ")" + ArgumentTail, Replacement: "$1\"[redacted:input_value]\"", Prefilter: "("),
     ];
 
-    // A BEGIN line is masked by PrivateKey; an END line or a PGP block label that survives means a key was cut from
-    // its start.
+    // A BEGIN line as the assignment pass can take it, with room for the separators a disguised one puts between its
+    // words.
+    private static readonly Regex KeyHeader = new(
+        @"-----BEGIN[^\r\n]{0,40}?PRIVATE[^\r\n]{0,8}?KEY",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase,
+        MatchTimeout);
+
+    // A BEGIN line is masked above; an END line or a PGP block label that survives means a key was cut from its start.
     private static readonly Regex ResidualPrivateKey = new(
         @"-----END [A-Z ]*PRIVATE KEY|PRIVATE KEY BLOCK",
         RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase,
@@ -143,13 +142,35 @@ internal static class RedactionRules
     /// <param name="counts">Receives the replacements per rule id.</param>
     internal static string Apply(string text, Dictionary<string, int> counts)
     {
-        var masked = Secrets.RedactTextCounted(PrivateKey.Apply(text, counts), counts, int.MaxValue);
+        var masked = Secrets.RedactTextCounted(text, counts, int.MaxValue);
+
+        // An assignment is masked to the end of its line. Where that takes a BEGIN line, a key with no END line can no
+        // longer be found, so nothing of the text is let through. Running private_key first is no answer: it would
+        // take the names the assignment pass finds values by.
+        if (LosesKeyHeader(text, masked))
+        {
+            counts["private_key"] = counts.GetValueOrDefault("private_key") + 1;
+            return "[redacted:private_key]";
+        }
+
         foreach (var rule in Catalogue)
         {
             masked = rule.Apply(masked, counts);
         }
 
         return masked;
+    }
+
+    private static bool LosesKeyHeader(string before, string after)
+    {
+        try
+        {
+            return before.Contains("PRIVATE", StringComparison.OrdinalIgnoreCase) && KeyHeader.Count(after) < KeyHeader.Count(before);
+        }
+        catch (RegexMatchTimeoutException)
+        {
+            return true;
+        }
     }
 
     private sealed record Rule(string Id, string Pattern, string? Replacement = null, string? Prefilter = null)
