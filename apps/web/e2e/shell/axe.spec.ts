@@ -13,6 +13,7 @@ import {
   LIMITED_GRANTS,
   localePath,
   LOCALES,
+  NO_SETTINGS_GRANTS,
   ORG_ACME,
   ORG_LUMEN,
   PROJECT_STOREFRONT,
@@ -44,7 +45,9 @@ test.describe('the shell is WCAG 2.2 AA clean (AC6)', () => {
   // full matrix, because they share the shell's chrome and differ only in their own copy.
   test('the 403 pattern is clean in the dark, non-source locale', async ({ page }) => {
     await seedStoredTheme(page, 'dark');
-    await page.goto(localePath('vi', `/orgs/${ORG_ACME}/settings`));
+    await page.goto(
+      withVariant(localePath('vi', `/orgs/${ORG_ACME}/settings`), NO_SETTINGS_GRANTS),
+    );
     await expect.poll(() => new URL(page.url()).pathname).toBe('/vi/forbidden');
     expect(await currentTheme(page)).toBe('dark');
     await expectNoA11yViolations(page, 'forbidden vi/dark');

@@ -84,6 +84,7 @@ EOF
 cat > "$TMP/allowed-extra-files" <<'EOF'
 .editorconfig
 .env.dev.template
+.gitattributes
 .prettierignore
 .prettierrc.json
 .spectral.yaml

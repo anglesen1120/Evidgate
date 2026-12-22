@@ -73,6 +73,9 @@ async function expectDayReadout(page: Page, locale: string): Promise<void> {
   const chart = page.locator('app-decision-trend');
   const day = chart.getByRole('toolbar').getByRole('button').first();
   const values = chart.getByRole('tooltip');
+  // Trigger and readout must share one viewport: an auto-scroll between the two hovers would move
+  // the chart out from under the resting pointer and dismiss the readout.
+  await chart.getByRole('figure').evaluate((figure) => figure.scrollIntoView({ block: 'center' }));
   await day.hover();
   await expect(values).toContainText(locale === 'vi' ? 'Chưa đánh giá:' : 'Not evaluated:');
   await expect(values).toContainText(locale === 'vi' ? 'Tổng:' : 'Total:');
@@ -87,6 +90,7 @@ async function expectDayReadout(page: Page, locale: string): Promise<void> {
   expect(bars.y + bars.height).toBeLessThanOrEqual(readout.y + 1);
   expect(readout.x).toBeGreaterThanOrEqual(bars.x - 1);
   expect(readout.x + readout.width).toBeLessThanOrEqual(bars.x + bars.width + 1);
+  await expect(values).toBeInViewport({ ratio: 1 });
   await values.hover();
   await expect(values).toBeVisible();
   await page.keyboard.press('Escape');

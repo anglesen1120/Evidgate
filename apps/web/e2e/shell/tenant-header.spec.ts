@@ -1,4 +1,4 @@
-// After sign-in the shell reads `/v1/permissions`, a tenant-scoped route: without `X-Evidgate-Org`
+// After sign-in the shell reads `/v1/me/permissions`, a tenant-scoped route: without `X-Evidgate-Org`
 // it answers the pre-tenant route and the shell renders unavailable. The fixtures build answers the
 // API in process, so Playwright sees no `/v1` request at all; the fixture backend logs what it
 // handled instead (`fixture-request-log.ts`), which is also downstream of the whole interceptor
@@ -18,7 +18,7 @@ import {
 
 /** The recorded log spells header names lowercased, so the org header is read by this key. */
 const ORG_HEADER_KEY = 'x-evidgate-org';
-const PERMISSIONS_PATH = '/v1/permissions';
+const PERMISSIONS_PATH = '/v1/me/permissions';
 const ORGS_LIST_PATH = '/v1/orgs';
 
 /** Every request the fixture backend handled in this page so far. */
