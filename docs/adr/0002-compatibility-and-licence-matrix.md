@@ -35,6 +35,7 @@ NuGet packages (Central Package Management, `Directory.Packages.props`):
 | Microsoft.Extensions.Hosting | 10.0.12 | nuspec dep groups incl. net10.0 | MIT | https://api.nuget.org/v3-flatcontainer/microsoft.extensions.hosting/10.0.12/microsoft.extensions.hosting.nuspec |
 | Microsoft.Extensions.Http.Resilience | 10.10.0 | nuspec dep groups incl. net10.0 | MIT | https://api.nuget.org/v3-flatcontainer/microsoft.extensions.http.resilience/10.10.0/microsoft.extensions.http.resilience.nuspec |
 | Microsoft.IdentityModel.JsonWebTokens | 8.23.0 | nuspec dep groups incl. net10.0 | MIT | https://api.nuget.org/v3-flatcontainer/microsoft.identitymodel.jsonwebtokens/8.23.0/microsoft.identitymodel.jsonwebtokens.nuspec |
+| Microsoft.Bcl.Cryptography | 10.0.16 | nuspec dep group net10.0 (no dependencies) | MIT | https://api.nuget.org/v3-flatcontainer/microsoft.bcl.cryptography/10.0.16/microsoft.bcl.cryptography.nuspec — transitive of Microsoft.IdentityModel.Tokens, pinned to the first version patched for CVE-2026-128145 (https://github.com/advisories/GHSA-jhxf-6qff-p2jg) |
 | Npgsql | 10.0.3 | nuspec dep groups incl. net10.0 | PostgreSQL | https://api.nuget.org/v3-flatcontainer/npgsql/10.0.3/npgsql.nuspec |
 | Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.3 | nuspec dep group net10.0 | PostgreSQL | https://api.nuget.org/v3-flatcontainer/npgsql.entityframeworkcore.postgresql/10.0.3/npgsql.entityframeworkcore.postgresql.nuspec |
 | Dapper | 2.1.89 | nuspec dep groups incl. net10.0 | Apache-2.0 | https://api.nuget.org/v3-flatcontainer/dapper/2.1.89/dapper.nuspec |
