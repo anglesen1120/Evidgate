@@ -14,7 +14,7 @@ internal static class RedactionRules
     /// <summary>
     /// Changes whenever a rule is added, removed or changed, so a stored report says which catalogue produced it.
     /// </summary>
-    internal const string Version = "evg-redact-v1";
+    internal const string Version = "evg-redact-v2";
 
     private static readonly TimeSpan MatchTimeout = TimeSpan.FromMilliseconds(250);
 
@@ -64,8 +64,10 @@ internal static class RedactionRules
     // Calls whose first argument is always the typed text.
     private const string KeysCall = @"\.(?:sendKeys|send_keys|setValue)\(";
 
-    // Rules without look-around use the linear-time engine, so a long run of rule-shaped characters cannot cost
-    // more than its length; the rest carry a match timeout, and a timeout masks the whole window.
+    // No rule uses the non-backtracking engine: an instance of it that has once matched a long span can answer wrong
+    // later (dotnet/runtime#138791). Every rule carries a match timeout, and a timeout masks the whole window.
+    // private_key, api_key_shape, bearer_token and email are written so that backtracking stays linear; the
+    // worst-case corpus test holds them to it.
     // An input value is left alone only when it is exactly the generated marker (an unquoted one also needs a closing
     // delimiter after it: whitespace, > or />); any other text, including a marker prefix, a marker followed by a tail
     // or a different marker, is masked. Names are matched without case; a two-argument call is masked before
@@ -74,10 +76,10 @@ internal static class RedactionRules
     // end of the window. Text after a closing quote is out of reach, so a surviving END line is refused by pass two.
     private static readonly Rule[] Catalogue =
     [
-        new("private_key", @"-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----(?:[^""'`]*?-----END [A-Z ]*PRIVATE KEY(?: BLOCK)?-----|[^""'`]*)", Linear: true, Prefilter: "PRIVATE KEY"),
-        new("api_key_shape", @"\b(?:(?:AKIA|ASIA)[0-9A-Z]{16}|sk-[A-Za-z0-9_\-]{20,}|xox[baprs]-[A-Za-z0-9\-]{10,}|AIza[0-9A-Za-z_\-]{35})", Linear: true),
-        new("bearer_token", @"\bbearer\s+[A-Za-z0-9._~+/=\-]{8,}", Linear: true, Replacement: "Bearer [redacted:bearer_token]", Prefilter: "earer"),
-        new("email", @"[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)+", Linear: true, Prefilter: "@"),
+        new("private_key", @"-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----(?:[^""'`]*?-----END [A-Z ]*PRIVATE KEY(?: BLOCK)?-----|[^""'`]*)", Prefilter: "PRIVATE KEY"),
+        new("api_key_shape", @"\b(?:(?:AKIA|ASIA)[0-9A-Z]{16}|sk-[A-Za-z0-9_\-]{20,}|xox[baprs]-[A-Za-z0-9\-]{10,}|AIza[0-9A-Za-z_\-]{35})"),
+        new("bearer_token", @"\bbearer\s+[A-Za-z0-9._~+/=\-]{8,}", Replacement: "Bearer [redacted:bearer_token]", Prefilter: "earer"),
+        new("email", @"[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)+", Prefilter: "@"),
         new("phone", @"(?<!\d)(?:\+84|0)[\s.\-]?[2-9](?:[\s.\-]?\d){8,9}(?!\d)"),
         new("phone", @"(?<![\w+])\+\d[\d\s.\-()]{8,16}\d"),
         new("input_value", @"(\bvalue\s*=\s*)""(?!\[redacted:input_value\]"")[^""]*""", Replacement: "$1\"[redacted:input_value]\"", Prefilter: "value"),
@@ -90,17 +92,27 @@ internal static class RedactionRules
         new("input_value", "(" + KeysCall + @"(?>\s*))(?:" + ValueLiteral + ")" + ArgumentTail, Replacement: "$1\"[redacted:input_value]\"", Prefilter: "("),
     ];
 
+    // A BEGIN line as the assignment pass can take it, with room for the separators a disguised one puts between its
+    // words.
+    private static readonly Regex KeyHeader = new(
+        @"-----BEGIN[^\r\n]{0,40}?PRIVATE[^\r\n]{0,8}?KEY",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase,
+        MatchTimeout);
+
     // A BEGIN line is masked above; an END line or a PGP block label that survives means a key was cut from its start.
     private static readonly Regex ResidualPrivateKey = new(
         @"-----END [A-Z ]*PRIVATE KEY|PRIVATE KEY BLOCK",
-        RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.NonBacktracking,
-        Regex.InfiniteMatchTimeout);
+        RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase,
+        MatchTimeout);
 
-    // One text that reaches the match code of every compiled rule above.
+    // One text that reaches the match code of every compiled rule above. Secret shapes are built from fragments so
+    // no scanner reads a credential here.
     private const string WarmUpText =
         "+84 912 345 678 +1 202 555 0123\n"
         + "value=\"a\" value='a' value=a {\"value\":\"a\"} {value:'a'}\n"
-        + "x.fill('a', 'b') x.fill('b') x.sendKeys('b')";
+        + "x.fill('a', 'b') x.fill('b') x.sendKeys('b')\n"
+        + "a@b.cd Bearer abcdefgh AKIA" + "0000000000000000\n"
+        + "-----BEGIN PRIVATE " + "KEY-----a-----END PRIVATE " + "KEY-----";
 
     // A compiled matcher is JIT-compiled by its first match, and that time counts against the match timeout: on a
     // loaded host the first match of a rule can time out and mask a window that holds nothing. Matching once here
@@ -108,18 +120,22 @@ internal static class RedactionRules
     static RedactionRules()
     {
         var discarded = new Dictionary<string, int>();
-        foreach (var rule in Catalogue)
-        {
-            if (!rule.Linear)
-            {
-                rule.Apply(WarmUpText, discarded);
-            }
-        }
+        _ = Apply(WarmUpText, discarded);
+        _ = HasResidualPrivateKey(WarmUpText);
     }
 
-    /// <summary>True when <paramref name="text"/> still holds the END line or label of a private key block.</summary>
-    internal static bool HasResidualPrivateKey(string text) =>
-        text.Contains("PRIVATE KEY", StringComparison.OrdinalIgnoreCase) && ResidualPrivateKey.IsMatch(text);
+    /// <summary>True when <paramref name="text"/> still holds the END line or label of a private key block, or the check timed out.</summary>
+    internal static bool HasResidualPrivateKey(string text)
+    {
+        try
+        {
+            return text.Contains("PRIVATE KEY", StringComparison.OrdinalIgnoreCase) && ResidualPrivateKey.IsMatch(text);
+        }
+        catch (RegexMatchTimeoutException)
+        {
+            return true;
+        }
+    }
 
     /// <summary>Masks <paramref name="text"/> with every rule and counts the replacements per rule id.</summary>
     /// <param name="text">One window of the payload.</param>
@@ -127,6 +143,16 @@ internal static class RedactionRules
     internal static string Apply(string text, Dictionary<string, int> counts)
     {
         var masked = Secrets.RedactTextCounted(text, counts, int.MaxValue);
+
+        // An assignment is masked to the end of its line. Where that takes a BEGIN line, a key with no END line can no
+        // longer be found, so nothing of the text is let through. Running private_key first is no answer: it would
+        // take the names the assignment pass finds values by.
+        if (LosesKeyHeader(text, masked))
+        {
+            counts["private_key"] = counts.GetValueOrDefault("private_key") + 1;
+            return "[redacted:private_key]";
+        }
+
         foreach (var rule in Catalogue)
         {
             masked = rule.Apply(masked, counts);
@@ -135,14 +161,24 @@ internal static class RedactionRules
         return masked;
     }
 
-    private sealed record Rule(string Id, string Pattern, bool Linear = false, string? Replacement = null, string? Prefilter = null)
+    private static bool LosesKeyHeader(string before, string after)
+    {
+        try
+        {
+            return before.Contains("PRIVATE", StringComparison.OrdinalIgnoreCase) && KeyHeader.Count(after) < KeyHeader.Count(before);
+        }
+        catch (RegexMatchTimeoutException)
+        {
+            return true;
+        }
+    }
+
+    private sealed record Rule(string Id, string Pattern, string? Replacement = null, string? Prefilter = null)
     {
         private readonly Regex _regex = new(
             Pattern,
-            Linear
-                ? RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.NonBacktracking
-                : RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase,
-            Linear ? Regex.InfiniteMatchTimeout : MatchTimeout);
+            RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase,
+            MatchTimeout);
 
         private readonly string _marker = Replacement ?? $"[redacted:{Id}]";
 

@@ -179,6 +179,7 @@ Owns incidents and candidates, the AST validator, shadow replay, approval and th
 | TH-healing-5 | T, I | The healer is prompt-injected by artifact content into changing a policy, approval or gate | Attacker via untrusted content | Policy or approval tampering | control: structured I/O, no tools, independent validator, injection corpus — 08.5.2-T1, 08.5.2-T2 [planned] |
 | TH-healing-6 | I | Healing context (DOM, screenshots) leaks secrets or personal data to the provider | Attacker or defect | Data disclosure, cross-border transfer | control: redaction pipeline plus per-tenant opt-in and data-owner approval — 08.5.3-T1, 08.5.3-T3 [planned] |
 | TH-healing-7 | D, E | The healing sandbox escapes to the host or the control-plane network | Attacker via an untrusted patch | Host compromise | control: disposable sandbox, default-deny egress, no host mounts, resource caps — 11.2.1-T6, 08.4.3-T2 [planned] |
+| TH-healing-8 | I, D | A regex engine instance that once matched a long span answers wrong for every later payload of the process (dotnet/runtime#138791), so redaction throws or misreads a run | Author of healing context (a page or log with a run of about 42,500 characters), or ordinary large input, as the first input a matcher sees | Redaction of later payloads fails until the process restarts. Until the fix, the wave branch had this in the redaction decoders: measured on the old pipeline, later payloads with a hex run raised an error and returned no text (fail closed), and none left a secret unmasked; the gateway that calls redaction had no caller | control: run finding by a plain scan, no non-backtracking instance in secret detection, a test that lists every use in production sources, long-span, parallel and linear-time tests — 08.5.3-T1 [implemented: src/Modules/Evidgate.Modules.Healing/Application/RedactionPipeline.Decoders.cs, src/Modules/Evidgate.Modules.Healing/Application/RedactionRules.cs, tests/Architecture.Tests/RedactionLongSpanTests.cs, tests/Architecture.Tests/NonBacktrackingUseTests.cs] |
 
 ### M-usage — Usage
 
@@ -446,7 +447,7 @@ Steps at each milestone exit:
 
 | State | Count |
 |---|---|
-| control (implemented) | 51 |
+| control (implemented) | 52 |
 | control (planned) | 103 |
 | accepted | 3 |
 | open | 0 |

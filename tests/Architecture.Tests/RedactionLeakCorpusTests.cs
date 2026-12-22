@@ -150,6 +150,13 @@ public sealed partial class RedactionLeakCorpusTests
     [InlineData("base64-looking runs")]
     [InlineData("unclosed brackets")]
     [InlineData("unterminated quoted selectors")]
+    [InlineData("single run")]
+    [InlineData("email local run")]
+    [InlineData("email domain without a dot")]
+    [InlineData("bearer whitespace")]
+    [InlineData("api key near misses")]
+    [InlineData("private key header near misses")]
+    [InlineData("private key end near misses")]
     public void Redact_WorstCase64KiB_StaysLinearAndFinishes(string shape)
     {
         var payload = WorstCase(shape);
@@ -191,6 +198,13 @@ public sealed partial class RedactionLeakCorpusTests
             "unterminated quoted selectors" => ".fill(a\\'\n",
             "unclosed brackets" => ".fill(a(b(c(d(e(f(",
             "base64-looking runs" => new string('a', 1023) + "!",
+            "single run" => "a",
+            "email local run" => new string('a', 65_535) + "@",
+            "email domain without a dot" => "a@" + new string('b', 1000) + " ",
+            "bearer whitespace" => "bearer" + new string(' ', 4000) + "!",
+            "api key near misses" => "sk-" + new string('a', 19) + " ",
+            "private key header near misses" => "-----" + "BEGIN " + new string('A', 1000) + " ",
+            "private key end near misses" => PemHeader("BEGIN") + string.Concat(Enumerable.Repeat("-----END AAAA ", 200)) + "\"",
             _ => Key + "=" + new string(' ', 65_000) + "x",
         };
         var repeated = string.Concat(Enumerable.Repeat(unit, (65536 / unit.Length) + 1));

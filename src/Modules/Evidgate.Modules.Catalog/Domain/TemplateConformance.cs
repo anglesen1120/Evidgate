@@ -74,7 +74,7 @@ internal static class TemplateConformance
         var matched = false;
         foreach (var file in files)
         {
-            if (!glob.IsMatch(file.Key))
+            if (!Compile(glob).IsMatch(file.Key))
             {
                 continue;
             }
@@ -104,7 +104,7 @@ internal static class TemplateConformance
     private static bool PassesFile(Rule rule, string content) => rule.Kind switch
     {
         "evidgate_annotation" => AnnotationParser.Parse(content).Outcome == AnnotationOutcome.Valid,
-        "requires_pattern" => rule.Patterns!.All(pattern => pattern.IsMatch(content)),
+        "requires_pattern" => rule.Patterns!.All(pattern => Compile(pattern).IsMatch(content)),
         _ => HasNoSecretLiteral(content),
     };
 
@@ -323,10 +323,10 @@ internal static class TemplateConformance
             return new Rule(id, kind, null, null, "missing glob");
         }
 
-        Regex globPattern;
+        var globPattern = GlobPattern(glob);
         try
         {
-            globPattern = GlobPattern(glob);
+            _ = Compile(globPattern);
         }
         catch (Exception exception) when (exception is ArgumentException or NotSupportedException)
         {
@@ -344,7 +344,7 @@ internal static class TemplateConformance
             : new Rule(id, kind, globPattern, patterns, null);
     }
 
-    private static List<Regex>? ReadPatterns(JsonElement element)
+    private static List<string>? ReadPatterns(JsonElement element)
     {
         if (!element.TryGetProperty("pattern", out var patternElement))
         {
@@ -373,12 +373,11 @@ internal static class TemplateConformance
             return null;
         }
 
-        var patterns = new List<Regex>(texts.Count);
         foreach (var text in texts)
         {
             try
             {
-                patterns.Add(new Regex(text, RegexOptions.CultureInvariant | RegexOptions.NonBacktracking, Timeout));
+                _ = Compile(text);
             }
             catch (Exception exception) when (exception is ArgumentException or NotSupportedException)
             {
@@ -386,11 +385,16 @@ internal static class TemplateConformance
             }
         }
 
-        return patterns;
+        return texts;
     }
 
+    // One instance per call, used only through IsMatch: an instance that has once matched a long span can answer
+    // wrong later (dotnet/runtime#138791). The patterns are author text, so the engine stays non-backtracking.
+    private static Regex Compile(string pattern) =>
+        new(pattern, RegexOptions.CultureInvariant | RegexOptions.NonBacktracking, Timeout);
+
     /// <summary>Anchored glob: <c>**/</c> is any directory prefix, <c>**</c> any text and <c>*</c> within one segment.</summary>
-    private static Regex GlobPattern(string glob)
+    private static string GlobPattern(string glob)
     {
         var builder = new System.Text.StringBuilder(@"\A");
         for (var index = 0; index < glob.Length; index++)
@@ -421,8 +425,8 @@ internal static class TemplateConformance
         }
 
         builder.Append(@"\z");
-        return new Regex(builder.ToString(), RegexOptions.CultureInvariant | RegexOptions.NonBacktracking, Timeout);
+        return builder.ToString();
     }
 
-    private sealed record Rule(string Id, string Kind, Regex? Glob, IReadOnlyList<Regex>? Patterns, string? Problem);
+    private sealed record Rule(string Id, string Kind, string? Glob, IReadOnlyList<string>? Patterns, string? Problem);
 }
