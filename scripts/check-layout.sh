@@ -11,6 +11,8 @@
 # (bin/, obj/, node_modules/, dist/, .DS_Store) and ignored local tool dirs
 # (e.g. .omp, .vscode/*) never count. Exit 1 prints the diff.
 set -euo pipefail
+# comm must see the order sort wrote; under a UTF-8 collation the two can disagree (uutils coreutils).
+export LC_ALL=C
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
