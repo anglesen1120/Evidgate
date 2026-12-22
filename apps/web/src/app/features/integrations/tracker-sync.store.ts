@@ -67,7 +67,11 @@ function reasonSentence(status: TrackerSyncStatusDto, copy: TrackerWorkCopy): st
 }
 
 /** The one status line of a sync status; the first matching row wins. */
-export function syncLine(status: TrackerSyncStatusDto, copy: TrackerWorkCopy): SyncLine {
+export function syncLine(
+  status: TrackerSyncStatusDto,
+  copy: TrackerWorkCopy,
+  reconnectFirst = false,
+): SyncLine {
   const states = copy.sync.states;
   const line = (
     tone: StatusTone,
@@ -78,7 +82,8 @@ export function syncLine(status: TrackerSyncStatusDto, copy: TrackerWorkCopy): S
   if (status.state === 'queued') return line('info', states.queued, states.queued.sentence);
   if (status.state === 'running') return line('info', states.running, states.running.sentence);
   if (status.last_outcome === null) {
-    return line('neutral', states.never, states.never.sentence, 'sync');
+    const sentence = reconnectFirst ? states.never.reconnectSentence : states.never.sentence;
+    return line('neutral', states.never, sentence, 'sync');
   }
   if (isWaitingForProvider(status)) {
     return line('warning', states.waiting, states.waiting.sentence);
@@ -138,7 +143,7 @@ export const TrackerSyncStore = signalStore(
       copy,
       line: computed(() => {
         const status = store.status();
-        return status ? syncLine(status, copy()) : null;
+        return status ? syncLine(status, copy(), !(store.io.link?.isActive() ?? true)) : null;
       }),
       busy: computed(() => {
         const status = store.status();

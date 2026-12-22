@@ -99,6 +99,19 @@ describe('tracker sync status', () => {
     expect(await work.text(SENTENCE)).toBe(sentence);
   });
 
+  it('asks a connection that never synced and needs reauth to reconnect first', async () => {
+    const { work, advance } = await setupTrackerWork({
+      state: 'needs_reauth',
+      syncs: [sync({ last_outcome: null, last_completed_at: null, next_sync_at: null })],
+    });
+    await advance();
+
+    expect(await work.text(PILL)).toContain('Not synced yet');
+    expect(await work.text(SENTENCE)).toBe(
+      'Reconnect Jira Cloud first. Then import once to choose what sync keeps up to date.',
+    );
+  });
+
   it('offers Sync now only once something was imported or run', async () => {
     const { work, advance } = await setupTrackerWork({
       syncs: [sync({ last_outcome: null, last_completed_at: null, next_sync_at: null })],

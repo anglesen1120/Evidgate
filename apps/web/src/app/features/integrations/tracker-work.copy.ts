@@ -40,6 +40,7 @@ function syncCopy(provider: string) {
       never: {
         label: $localize`:@@tracker.work.sync.never:Not synced yet`,
         sentence: $localize`:@@tracker.work.sync.never-sentence:Import once to choose what sync keeps up to date.`,
+        reconnectSentence: $localize`:@@tracker.work.sync.never-reconnect-sentence:Reconnect ${provider}:provider: first. Then import once to choose what sync keeps up to date.`,
       },
       waiting: {
         label: $localize`:@@tracker.work.sync.waiting:Waiting`,
