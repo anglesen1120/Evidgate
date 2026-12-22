@@ -1,7 +1,10 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
+using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.Modules.Identity.Login;
 using Evidgate.Modules.Identity.Login.Google;
 using Evidgate.Modules.Identity.Operators;
@@ -43,7 +46,12 @@ internal sealed record PendingOperatorSignIn(
 /// <summary>
 /// A real Api host over the shared migrated database with operator sign-in configured and only the
 /// two Google HTTP handlers replaced by notification fakes. The JWKS handler returns
-/// <see cref="JwksJson"/>; the token handler returns <see cref="TokenResponder"/>'s answer.
+/// <see cref="JwksJson"/>; the token handler answers like Google's token endpoint: it refuses
+/// unless the presented <c>code_verifier</c> hashes to the <c>code_challenge</c> the provider was
+/// given at start, and only then returns the ID token. <see cref="TokenResponder"/> replaces it.
+/// With <c>tenantSurface</c> the same host also serves customer sign-in (a scripted provider named
+/// <c>google</c>) and CI token exchange, so credentials of every class share one pepper and database.
+/// Every tenant transaction the host opens is counted in <see cref="TenantScopes"/>.
 /// </summary>
 internal sealed class OperatorHttpTestHost : WebApplicationFactory<Program>
 {
@@ -60,6 +68,8 @@ internal sealed class OperatorHttpTestHost : WebApplicationFactory<Program>
     private readonly string? _assuranceCheckedOn;
     private readonly bool _includeAssurance;
     private readonly Dictionary<string, string?> _extraConfiguration;
+    private readonly bool _tenantSurface;
+    private readonly ConcurrentDictionary<string, string> _challengeByCode = new(StringComparer.Ordinal);
 
     private string _currentToken = string.Empty;
 
@@ -68,8 +78,11 @@ internal sealed class OperatorHttpTestHost : WebApplicationFactory<Program>
         Dictionary<string, string?>? extraConfiguration = null,
         string? operatorConnectionString = null,
         string? assuranceCheckedOn = "2026-10-20",
-        bool includeAssurance = true)
+        bool includeAssurance = true,
+        bool tenantSurface = false,
+        DateTimeOffset? clockStart = null)
     {
+        _tenantSurface = tenantSurface;
         _fixture = fixture;
         _connectionString = fixture.AppConnectionString;
         _operatorConnectionString = operatorConnectionString ?? fixture.OperatorAuthConnectionString;
@@ -77,14 +90,22 @@ internal sealed class OperatorHttpTestHost : WebApplicationFactory<Program>
         _includeAssurance = includeAssurance;
         _extraConfiguration = extraConfiguration ?? new Dictionary<string, string?>(StringComparer.Ordinal);
 
-        _clock = new MutableTimeProvider(GoogleTestHarness.Now);
+        _clock = new MutableTimeProvider(clockStart ?? GoogleTestHarness.Now);
         Keys = new GoogleTestKeys("operator-key-" + Guid.NewGuid().ToString("N"));
         Tokens = new GoogleTokenFactory(_clock, Keys);
         JwksJson = Keys.JwksJson();
-        TokenResponder = _ => GoogleTestHttpHandler.Json(TokenBody(_currentToken));
+        TokenResponder = ExchangeCodeAsync;
     }
 
     internal MutableTimeProvider Clock => _clock;
+
+    internal DatabaseFixture Fixture => _fixture;
+
+    /// <summary>The scripted customer login provider of a host built with <c>tenantSurface</c>.</summary>
+    internal FakeLoginProvider TenantLogin { get; } = new("google");
+
+    /// <summary>The tenant transactions this host has opened so far.</summary>
+    internal CountingTenantScopeFactory TenantScopes => Services.GetRequiredService<CountingTenantScopeFactory>();
 
     internal GoogleTestKeys Keys { get; }
 
@@ -92,7 +113,24 @@ internal sealed class OperatorHttpTestHost : WebApplicationFactory<Program>
 
     internal string JwksJson { get; }
 
-    internal Func<HttpRequestMessage, HttpResponseMessage> TokenResponder { get; set; }
+    internal Func<HttpRequestMessage, Task<HttpResponseMessage>> TokenResponder { get; set; }
+
+    /// <summary>The S256 challenge of <paramref name="verifier"/>, computed here and not by the code under test.</summary>
+    internal static string ChallengeOf(string verifier) =>
+        WebEncoders.Base64UrlEncode(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)));
+
+    private async Task<HttpResponseMessage> ExchangeCodeAsync(HttpRequestMessage request)
+    {
+        var form = QueryHelpers.ParseQuery(
+            await request.Content!.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        var verifier = form["code_verifier"].ToString();
+
+        return _challengeByCode.TryGetValue(form["code"].ToString(), out var challenge)
+            && verifier.Length > 0
+            && string.Equals(ChallengeOf(verifier), challenge, StringComparison.Ordinal)
+                ? GoogleTestHttpHandler.Json(TokenBody(_currentToken))
+                : GoogleTestHttpHandler.Json("{\"error\":\"invalid_grant\"}", HttpStatusCode.BadRequest);
+    }
 
     internal string MintToken(
         string nonce,
@@ -122,6 +160,7 @@ internal sealed class OperatorHttpTestHost : WebApplicationFactory<Program>
         using var response = await client.GetAsync(
             "/internal/operator/auth/start" + (returnUrl is null ? string.Empty : "?returnUrl=" + Uri.EscapeDataString(returnUrl)),
             TestContext.Current.CancellationToken);
+        ShouldBeNoStore(response);
 
         if (!expectSuccess)
         {
@@ -162,18 +201,37 @@ internal sealed class OperatorHttpTestHost : WebApplicationFactory<Program>
         string? nonce = null,
         string? token = null,
         Action<GoogleTokenSigning, Dictionary<string, object>>? tweak = null,
-        string? actorSubject = null)
+        string? actorSubject = null,
+        string? codeChallenge = null,
+        string? stateCookie = null)
     {
         _currentToken = token ?? MintToken(
             nonce ?? pending.Nonce,
             actorSubject ?? Subject,
             tweak);
+        if (code is not null)
+        {
+            // What the provider holds for this code: the challenge it was given at start, unless a case
+            // breaks that pairing on purpose.
+            _challengeByCode[code] = codeChallenge ?? pending.CodeChallenge;
+        }
         using var request = new HttpRequestMessage(
             HttpMethod.Get,
             "/internal/operator/auth/callback?state=" + Uri.EscapeDataString(state ?? pending.State)
             + (code is null ? string.Empty : "&code=" + Uri.EscapeDataString(code)));
-        request.Headers.Add("Cookie", $"{OperatorSignIn.StateCookieName}={pending.StateCookie}");
-        return await client.SendAsync(request, TestContext.Current.CancellationToken);
+        request.Headers.Add("Cookie", $"{OperatorSignIn.StateCookieName}={stateCookie ?? pending.StateCookie}");
+        var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        ShouldBeNoStore(response);
+        return response;
+    }
+
+    /// <summary>Asserts the response sent <c>Cache-Control: no-store</c>; an absent header fails too.</summary>
+    internal static void ShouldBeNoStore(HttpResponseMessage response)
+    {
+        ArgumentNullException.ThrowIfNull(response);
+
+        response.Headers.CacheControl.ShouldNotBeNull("the response must send Cache-Control: no-store");
+        response.Headers.CacheControl.NoStore.ShouldBeTrue();
     }
 
     internal async Task<SignedInOperator> SignInAsync(
@@ -351,6 +409,17 @@ internal sealed class OperatorHttpTestHost : WebApplicationFactory<Program>
                 settings["EVIDGATE:OPERATOR:CONNECTIONSTRING"] = _operatorConnectionString;
             }
 
+            if (_tenantSurface)
+            {
+                var ci = CiKeyMaterial.Create();
+                settings["EVIDGATE:Ci:SigningKey"] = ci.SigningKey;
+                settings["EVIDGATE:Ci:Issuer"] = CiKeyMaterial.Issuer;
+                settings["EVIDGATE:Ci:Audience"] = CiKeyMaterial.Audience;
+                settings["EVIDGATE:Ci:Pepper"] = ci.Pepper;
+                settings["EVIDGATE:Ci:PepperVersion"] = "2";
+                settings["EVIDGATE:Invite:Pepper"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+            }
+
             if (_includeAssurance)
             {
                 settings["EVIDGATE:Operator:Assurance:CheckedBy"] = "owner";
@@ -369,10 +438,23 @@ internal sealed class OperatorHttpTestHost : WebApplicationFactory<Program>
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<TimeProvider>(_clock);
+            if (_tenantSurface)
+            {
+                services.RemoveAll<ILoginProvider>();
+                services.AddSingleton<ILoginProvider>(TenantLogin);
+            }
+
+            // The real factory behind a counter: a refused operator request must never open a tenant transaction.
+            services.RemoveAll<ITenantScopeFactory>();
+            services.RemoveAll<ITenantScopeAccessor>();
+            services.AddSingleton(provider => new CountingTenantScopeFactory(
+                new NpgsqlTenantScopeFactory(provider.GetRequiredService<Npgsql.NpgsqlDataSource>())));
+            services.AddSingleton<ITenantScopeFactory>(provider => provider.GetRequiredService<CountingTenantScopeFactory>());
+            services.AddSingleton<ITenantScopeAccessor>(provider => provider.GetRequiredService<CountingTenantScopeFactory>());
+
             services.AddHttpClient(OperatorSignIn.HttpClientName)
                 .ConfigurePrimaryHttpMessageHandler(() =>
-                    new GoogleTestHttpHandler((request, _) =>
-                        Task.FromResult(TokenResponder(request))));
+                    new GoogleTestHttpHandler((request, _) => TokenResponder(request)));
             services.AddHttpClient(GoogleLoginHttpClients.JwksClient)
                 .ConfigurePrimaryHttpMessageHandler(() =>
                     new GoogleTestHttpHandler((_, _) => Task.FromResult(

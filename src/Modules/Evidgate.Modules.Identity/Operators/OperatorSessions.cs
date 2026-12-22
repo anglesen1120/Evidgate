@@ -115,18 +115,33 @@ internal sealed class OperatorSessions(
         return result;
     }
 
-    /// <summary>Revokes the presented session on the server and drops the browser's cookies.</summary>
-    internal async Task SignOutAsync(HttpContext context, CancellationToken cancellationToken)
+    /// <summary>
+    /// Revokes the presented session on the server and drops the browser's cookies. When the store cannot
+    /// revoke, the cookies stay so the caller can retry and the refusal says so.
+    /// </summary>
+    internal async Task<Error?> SignOutAsync(HttpContext context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         if (IsAvailable && PresentedHashes(context) is { } hashes)
         {
-            await store.SignOutAsync(hashes, cancellationToken).ConfigureAwait(false);
+            try
+            {
+                await store.SignOutAsync(hashes, cancellationToken).ConfigureAwait(false);
+            }
+            catch (NpgsqlException)
+            {
+                return Unavailable;
+            }
+            catch (TimeoutException)
+            {
+                return Unavailable;
+            }
         }
 
         context.Response.Cookies.Delete(CookieName, Attributes(httpOnly: true, maxAge: null));
         context.Response.Cookies.Delete(SessionCookieNames.Xsrf, Attributes(httpOnly: false, maxAge: null));
+        return null;
     }
 
     /// <summary>

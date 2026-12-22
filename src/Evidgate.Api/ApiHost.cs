@@ -175,8 +175,8 @@ public static partial class ApiHost
 
         builder.Services.AddOpenApi();
 
-        // 01.5.1-T4.2 (00 §9.1): the operator-ingress task routes and the
-        // fail-closed gate that guards them until 02.x lands authentication.
+        // 01.5.1-T4.2 (00 §9.1): the operator-ingress routes and the gate that admits the staff session
+        // to the session routes only.
         builder.Services.AddOperatorEndpoints();
 
         // The request-start log carries the login callback's query (code, state); see RequestLogFloor.

@@ -2,18 +2,15 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Evidgate.Modules.Identity.Operators;
-using Evidgate.Modules.Identity.Sessions.Http;
 using Evidgate.Testing;
 using Identity.IntegrationTests.Login.Google;
-using Identity.IntegrationTests.Sessions.Http;
-using Microsoft.AspNetCore.Http;
 using Microsoft.IdentityModel.Tokens;
 using Shouldly;
 using Xunit;
 
 namespace Identity.IntegrationTests.Operators.Http;
 
-/// <summary>AC1-AC3 over the real Api host: staff sign-in, every refusal class and the staff-cookie boundary.</summary>
+/// <summary>AC1-AC2 over the real Api host: staff sign-in and every token/identity refusal class.</summary>
 [Trait("Category", "Docker")]
 public sealed class OperatorHttpSignInTests(DatabaseFixture fixture)
 {
@@ -36,7 +33,7 @@ public sealed class OperatorHttpSignInTests(DatabaseFixture fixture)
         using var response = await client.SendAsync(request, Token);
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        response.Headers.CacheControl?.NoStore.ShouldBeTrue();
+        OperatorHttpTestHost.ShouldBeNoStore(response);
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Token));
         body.RootElement.EnumerateObject().Select(p => p.Name)
             .OrderBy(name => name, StringComparer.Ordinal)
@@ -48,18 +45,18 @@ public sealed class OperatorHttpSignInTests(DatabaseFixture fixture)
     }
 
     [Theory]
-    [InlineData("wrong_issuer")]
-    [InlineData("wrong_audience")]
-    [InlineData("wrong_signature")]
-    [InlineData("expired_token")]
-    [InlineData("wrong_hd")]
-    [InlineData("missing_hd")]
-    [InlineData("unknown_subject")]
-    [InlineData("disabled_operator")]
-    [InlineData("wrong_nonce")]
-    [InlineData("wrong_state")]
-    [InlineData("wrong_pkce_verifier")]
-    public async Task Refused_sign_in_creates_no_session_row(string refusal)
+    [InlineData("wrong_issuer", HttpStatusCode.Unauthorized, "token_invalid")]
+    [InlineData("wrong_audience", HttpStatusCode.Unauthorized, "token_invalid")]
+    [InlineData("wrong_signature", HttpStatusCode.Unauthorized, "token_invalid")]
+    [InlineData("expired_token", HttpStatusCode.Unauthorized, "token_invalid")]
+    [InlineData("wrong_hd", HttpStatusCode.Forbidden, "forbidden")]
+    [InlineData("missing_hd", HttpStatusCode.Forbidden, "forbidden")]
+    [InlineData("unknown_subject", HttpStatusCode.Forbidden, "forbidden")]
+    [InlineData("disabled_operator", HttpStatusCode.Forbidden, "forbidden")]
+    [InlineData("wrong_nonce", HttpStatusCode.Unauthorized, "token_invalid")]
+    [InlineData("wrong_state", HttpStatusCode.Unauthorized, "token_invalid")]
+    public async Task Refused_sign_in_creates_no_session_row(
+        string refusal, HttpStatusCode expectedStatus, string expectedCode)
     {
         var subject = NewSubject();
         using var host = new OperatorHttpTestHost(fixture);
@@ -92,11 +89,6 @@ public sealed class OperatorHttpSignInTests(DatabaseFixture fixture)
             _ => null,
         };
 
-        if (refusal == "wrong_pkce_verifier")
-        {
-            host.TokenResponder = _ => GoogleTestHttpHandler.Json("{\"error\":\"invalid_grant\"}", HttpStatusCode.BadRequest);
-        }
-
         using var response = await host.CallbackAsync(
             client,
             pending,
@@ -105,25 +97,9 @@ public sealed class OperatorHttpSignInTests(DatabaseFixture fixture)
             tweak: tweak,
             actorSubject: subject);
 
-        response.StatusCode.ShouldNotBe(HttpStatusCode.Found);
-        (await host.SessionCountAsync(subject)).ShouldBe(0L);
-    }
-
-    [Theory]
-    [InlineData("missing", null)]
-    [InlineData("old", "2026-01-01")]
-    [InlineData("future", "2026-10-26")]
-    public async Task Attestation_must_be_present_current_and_not_in_the_future(string kind, string? checkedOn)
-    {
-        var subject = NewSubject();
-        using var host = kind == "missing"
-            ? new OperatorHttpTestHost(fixture, includeAssurance: false)
-            : new OperatorHttpTestHost(fixture, assuranceCheckedOn: checkedOn);
-        await host.SeedOperatorAsync(subject);
-        using var client = host.CreateOperatorClient();
-        using var response = await client.GetAsync("/internal/operator/auth/start", Token);
-        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-        (await host.SessionCountAsync(subject)).ShouldBe(0L);
+        response.StatusCode.ShouldBe(expectedStatus, refusal);
+        (await ErrorCodeAsync(response)).ShouldBe(expectedCode, refusal);
+        (await host.SessionCountAsync(subject)).ShouldBe(0L, refusal);
     }
 
     [Fact]
@@ -135,6 +111,7 @@ public sealed class OperatorHttpSignInTests(DatabaseFixture fixture)
         using var client = host.CreateOperatorClient();
         using var response = await client.GetAsync("/internal/operator/auth/start", Token);
         response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
+        (await ErrorCodeAsync(response)).ShouldBe("unavailable");
         (await host.SessionCountAsync(subject)).ShouldBe(0L);
     }
 
@@ -152,62 +129,20 @@ public sealed class OperatorHttpSignInTests(DatabaseFixture fixture)
         (await host.SessionCountAsync(subject)).ShouldBe(1L);
 
         using var second = await host.CallbackAsync(client, pending, actorSubject: subject);
-        second.StatusCode.ShouldNotBe(HttpStatusCode.Found);
+        second.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await ErrorCodeAsync(second)).ShouldBe("token_invalid");
         (await host.SessionCountAsync(subject)).ShouldBe(1L);
-    }
-
-    [Fact]
-    public async Task Tenant_session_cookie_and_other_credentials_do_not_open_the_staff_console()
-    {
-        using var sessionHost = SessionTestHost.Start(fixture);
-        using var sessionClient = sessionHost.CreateSessionClient();
-        var member = await sessionHost.SignInMemberAsync(sessionClient);
-
-        var subject = NewSubject();
-        using var host = new OperatorHttpTestHost(fixture);
-        await host.SeedOperatorAsync(subject);
-        using var client = host.CreateOperatorClient();
-        var staff = await host.SignInAsync(client, subject);
-
-        using (var request = new HttpRequestMessage(HttpMethod.Get, "/internal/operator/session"))
-        {
-            request.Headers.Add("Cookie", $"{OperatorSessions.CookieName}={member.SessionCookie}");
-            using var response = await client.SendAsync(request, Token);
-            response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-        }
-
-        using (var request = new HttpRequestMessage(HttpMethod.Get, "/internal/operator/session"))
-        {
-            request.Headers.Add("Cookie", $"{SessionCookieNames.Session}={member.SessionCookie}");
-            using var response = await client.SendAsync(request, Token);
-            response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-        }
-
-        foreach (var (header, value) in new (string, string)[]
-        {
-            ("Authorization", "Bearer ci-token-not-a-staff-session"),
-            ("X-Evidgate-Project", Guid.CreateVersion7().ToString("D")),
-            ("X-Evidgate-Billing", "billing:read"),
-            ("X-Evidgate-User", member.UserId.ToString("D")),
-            ("X-Forwarded-User", "forged-operator"),
-        })
-        {
-            using var request = new HttpRequestMessage(HttpMethod.Get, "/internal/operator/session");
-            request.Headers.Add(header, value);
-            using var response = await client.SendAsync(request, Token);
-            response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-        }
-
-        using var v1Request = new HttpRequestMessage(HttpMethod.Get, "/v1/me");
-        v1Request.Headers.Add("X-Evidgate-Org", member.OrgId.ToString("D"));
-        v1Request.Headers.Add("Cookie", $"{OperatorSessions.CookieName}={staff.SessionCookie}");
-        using var v1Response = await client.SendAsync(v1Request, Token);
-        v1Response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
     private static SigningCredentials WrongSignature(OperatorHttpTestHost host)
     {
         var key = new RsaSecurityKey(RSA.Create(2048)) { KeyId = host.Keys.KeyId };
         return new SigningCredentials(key, SecurityAlgorithms.RsaSha256);
+    }
+
+    private static async Task<string> ErrorCodeAsync(HttpResponseMessage response)
+    {
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Token));
+        return body.RootElement.GetProperty("error").GetProperty("code").GetString()!;
     }
 }

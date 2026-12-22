@@ -50,6 +50,18 @@ public sealed class DatabaseGrantTests(DatabaseFixture fixture) : DatabaseOperat
         "public.platform_operator_audit",
     ];
 
+    private static readonly string[] DefinerRows =
+    [
+        "operator_session_open|true|true",
+        "operator_session_sign_out|true|true",
+        "operator_session_use|true|true",
+        "operator_sessions_end|false|true",
+        "operator_sign_in_refused|true|true",
+        "platform_operator_guard|false|true",
+        "platform_operator_manage|true|true",
+        "platform_operator_session_guard|false|true",
+    ];
+
     private static readonly string[] Privileges =
     [
         "SELECT",
@@ -71,16 +83,15 @@ public sealed class DatabaseGrantTests(DatabaseFixture fixture) : DatabaseOperat
             select r.role || '|' || f.sig || '|' || has_function_privilege(r.role, f.sig::regprocedure, 'EXECUTE')
               from unnest(@roles::text[]) as r(role)
              cross join unnest(@functions::text[]) as f(sig)
-             order by 1
             """,
             ("roles", (object?)(RuntimeRoles)),
             ("functions", (object?)(Functions)));
 
         var expected = RuntimeRoles
-            .SelectMany(role => Functions.Select(sig => $"{role}|{sig}|{ExpectedExecute(role, sig)}"))
+            .SelectMany(role => Functions.Select(sig => $"{role}|{sig}|{PgBool(ExpectedExecute(role, sig))}"))
             .OrderBy(row => row, StringComparer.Ordinal)
             .ToList();
-        actual.ShouldBe(expected);
+        actual.OrderBy(row => row, StringComparer.Ordinal).ShouldBe(expected);
     }
 
     [Fact]
@@ -92,11 +103,10 @@ public sealed class DatabaseGrantTests(DatabaseFixture fixture) : DatabaseOperat
             owner,
             """
             select r.role || '|' || t.tbl || '|' || p.privilege || '|'
-                   || has_table_privilege(r.role, 'public.' || t.tbl, p.privilege)
+                   || has_table_privilege(r.role, t.tbl, p.privilege)
               from unnest(@roles::text[]) as r(role)
              cross join unnest(@tables::text[]) as t(tbl)
              cross join unnest(@privileges::text[]) as p(privilege)
-             order by 1
             """,
             ("roles", (object?)(RuntimeRoles)),
             ("tables", (object?)(Tables)),
@@ -104,10 +114,10 @@ public sealed class DatabaseGrantTests(DatabaseFixture fixture) : DatabaseOperat
 
         var expected = RuntimeRoles
             .SelectMany(role => Tables.SelectMany(tbl => Privileges.Select(privilege =>
-                $"{role}|{tbl}|{privilege}|{role == "evidgate_operator" && tbl == "public.platform_operator_audit" && privilege == "SELECT"}")))
+                $"{role}|{tbl}|{privilege}|{PgBool(role == "evidgate_operator" && tbl == "public.platform_operator_audit" && privilege == "SELECT")}")))
             .OrderBy(row => row, StringComparer.Ordinal)
             .ToList();
-        actual.ShouldBe(expected);
+        actual.OrderBy(row => row, StringComparer.Ordinal).ShouldBe(expected);
     }
 
     [Fact]
@@ -159,17 +169,8 @@ public sealed class DatabaseGrantTests(DatabaseFixture fixture) : DatabaseOperat
              order by 1
             """);
 
-        rows.ShouldBe(
-        [
-            "operator_session_open|True|True",
-            "operator_session_sign_out|True|True",
-            "operator_session_use|True|True",
-            "operator_sessions_end|False|True",
-            "operator_sign_in_refused|True|True",
-            "platform_operator_guard|False|True",
-            "platform_operator_manage|True|True",
-            "platform_operator_session_guard|False|True",
-        ]);
+        rows.OrderBy(row => row, StringComparer.Ordinal)
+            .ShouldBe(DefinerRows.OrderBy(row => row, StringComparer.Ordinal));
     }
 
     [Fact]
@@ -200,4 +201,6 @@ public sealed class DatabaseGrantTests(DatabaseFixture fixture) : DatabaseOperat
     private static bool ExpectedExecute(string role, string signature) =>
         (role == "evidgate_platform_operator" && signature == "evidgate.platform_operator_manage(text, text, text, uuid)")
         || (role == "evidgate_operator_auth" && OperatorAuthFunctions.Contains(signature, StringComparer.Ordinal));
+
+    private static string PgBool(bool value) => value ? "true" : "false";
 }

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# An env file written before the invite keys existed gains them once on the next
-# deploy; every existing value stays byte for byte, and a declaration that is
-# already there is never replaced.
+# An env file written before the invite keys and the staff-session role password
+# existed gains them once on the next deploy; every existing value stays byte for
+# byte, and a declaration that is already there is never replaced.
 set -euo pipefail
 
 # shellcheck disable=SC1091 # the fixture path depends on the caller
@@ -12,9 +12,10 @@ env_file="$HOME/evidgate-review/.env.review"
 deploy="$FX_REPO/scripts/review/deploy.sh"
 key_a=EVIDGATE__INVITE__PEPPER
 key_b=EVIDGATE__INVITE__PEPPERVERSION
+key_c=EVIDGATE_OPERATOR_AUTH_PASSWORD
 
 env_val() { grep "^$1=" "$env_file" | cut -d= -f2-; }
-without_invite() { grep -v '^EVIDGATE__INVITE__' "$env_file" >"$env_file.old"; }
+without_invite() { grep -v "^EVIDGATE__INVITE__\|^$key_c=" "$env_file" >"$env_file.old"; }
 deploy_ok() { bash "$deploy" review-host --no-dogfood >"$SANDBOX/deploy.out" 2>&1 || fx_fail "$1 deploy failed: $(cat "$SANDBOX/deploy.out")"; }
 
 deploy_ok "the first"
@@ -33,6 +34,8 @@ added="$(env_val "$key_a")"
 grep -Eq '^[A-Za-z0-9+/]{43}=$' <<<"$added" || fx_fail "the added value is not 32 base64 bytes"
 fx_ok "the missing key was generated"
 fx_assert_eq "$(grep -c "^$key_a=" "$env_file")" "1" "the key is declared once"
+grep -Eq '^[0-9a-f]{48}$' <<<"$(env_val "$key_c")" || fx_fail "the role password was not added"
+fx_assert_eq "$(grep -c "^$key_c=" "$env_file")" "1" "the role password is declared once"
 fx_assert_contains "$content" "$others_before" "every existing value is unchanged"
 fx_assert_not_contains "$(cat "$SANDBOX/deploy.out")" "$added" "the generated value never reaches the output"
 fx_assert_eq "$(fx_mode "$env_file")" "600" "the file stays mode 600"

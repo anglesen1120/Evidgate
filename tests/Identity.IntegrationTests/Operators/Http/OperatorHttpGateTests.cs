@@ -2,10 +2,10 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using Evidgate.Api.OperatorIngress;
 using Evidgate.Modules.Identity.Operators;
 using Evidgate.Modules.Identity.Sessions;
+using Evidgate.Modules.Identity.Sessions.Http;
 using Evidgate.Testing;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Routing;
@@ -36,10 +36,10 @@ public sealed class OperatorHttpGateTests(DatabaseFixture fixture)
             HandleCookies = false,
         });
 
-        foreach (var endpoint in OperatorEndpoints(host))
+        foreach (var endpoint in OperatorHttpRoutes.Discover(host))
         {
-            var path = ResolveRoute(endpoint);
-            using var request = new HttpRequestMessage(new HttpMethod(MethodOf(endpoint)), path);
+            var path = OperatorHttpRoutes.PathOf(endpoint);
+            using var request = new HttpRequestMessage(new HttpMethod(OperatorHttpRoutes.MethodOf(endpoint)), path);
             request.Headers.Add("X-Forwarded-Host", "operator.evidgate.test");
             request.Headers.Add("X-Forwarded-Proto", "https");
             using var response = await wrongHostClient.SendAsync(request, Token);
@@ -82,6 +82,7 @@ public sealed class OperatorHttpGateTests(DatabaseFixture fixture)
             ("subject", subject));
         using var expiredIdle = await SendSessionAsync(client, signed);
         expiredIdle.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await ErrorCodeAsync(expiredIdle)).ShouldBe("unauthenticated");
 
         var absoluteToken = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
         var secrets = host.Services.GetRequiredService<SessionSecrets>();
@@ -93,10 +94,11 @@ public sealed class OperatorHttpGateTests(DatabaseFixture fixture)
             values
                 (@operator_id, @hash, now() - interval '2 seconds', now() - interval '1 second')
             """,
-            ("operator_id", await host.OperatorIdAsync(subject)),
+            ("operator_id", (object)await host.OperatorIdAsync(subject)),
             ("hash", hash));
         using var expiredAbsolute = await SendSessionAsync(client, new SignedInOperator(absoluteToken, "x", "y"));
         expiredAbsolute.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await ErrorCodeAsync(expiredAbsolute)).ShouldBe("unauthenticated");
     }
 
     [Fact]
@@ -118,8 +120,10 @@ public sealed class OperatorHttpGateTests(DatabaseFixture fixture)
 
         using var firstRefused = await SendSessionAsync(firstClient, first);
         firstRefused.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await ErrorCodeAsync(firstRefused)).ShouldBe("unauthenticated");
         using var secondRefused = await SendSessionAsync(secondClient, second);
         secondRefused.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await ErrorCodeAsync(secondRefused)).ShouldBe("unauthenticated");
         (await host.LiveSessionCountAsync(subject)).ShouldBe(0L);
     }
 
@@ -132,8 +136,16 @@ public sealed class OperatorHttpGateTests(DatabaseFixture fixture)
         using var client = host.CreateOperatorClient();
         var signed = await host.SignInAsync(client, subject);
 
-        using var signOut = await SendAsync(client, HttpMethod.Post, "/internal/operator/session/sign-out", signed, proof: true);
-        signOut.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        // A stale tenant cookie rides along and must not turn the operator sign-out into a tenant CSRF failure.
+        using var signOut = new HttpRequestMessage(HttpMethod.Post, "/internal/operator/session/sign-out");
+        signOut.Headers.Add(
+            "Cookie",
+            signed.CookieHeader + "; " + SessionCookieNames.Session + "="
+                + WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32)));
+        signOut.Headers.Add("Origin", OperatorHttpTestHost.Origin);
+        signOut.Headers.Add("X-XSRF-TOKEN", signed.XsrfToken);
+        using var signOutResponse = await client.SendAsync(signOut, Token);
+        signOutResponse.StatusCode.ShouldBe(HttpStatusCode.NoContent);
         (await host.LiveSessionCountAsync(subject)).ShouldBe(0L);
 
         using var replay = await SendSessionAsync(client, signed);
@@ -168,6 +180,19 @@ public sealed class OperatorHttpGateTests(DatabaseFixture fixture)
         (await ErrorCodeAsync(mixedResponse)).ShouldBe("csrf_failed");
         (await host.LiveSessionCountAsync(subject)).ShouldBe(2L);
 
+        using var foreignOrigin = await SendAsync(
+            firstClient, HttpMethod.Post, "/internal/operator/session/sign-out", first, proof: true,
+            origin: "https://another-host.evidgate.test");
+        foreignOrigin.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await ErrorCodeAsync(foreignOrigin)).ShouldBe("csrf_failed");
+        (await host.LiveSessionCountAsync(subject)).ShouldBe(2L);
+
+        using var missingOrigin = await SendAsync(
+            firstClient, HttpMethod.Post, "/internal/operator/session/sign-out", first, proof: true, origin: null);
+        missingOrigin.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await ErrorCodeAsync(missingOrigin)).ShouldBe("csrf_failed");
+        (await host.LiveSessionCountAsync(subject)).ShouldBe(2L);
+
         using var valid = await SendAsync(firstClient, HttpMethod.Post, "/internal/operator/session/sign-out", first, proof: true);
         valid.StatusCode.ShouldBe(HttpStatusCode.NoContent);
         (await host.LiveSessionCountAsync(subject)).ShouldBe(1L);
@@ -178,7 +203,15 @@ public sealed class OperatorHttpGateTests(DatabaseFixture fixture)
     }
 
     [Fact]
-    public async Task Every_operator_route_has_a_class_and_every_non_session_class_is_refused_without_changes()
+    public void Every_operator_route_has_a_class_and_the_discovered_set_is_the_expected_one()
+    {
+        using var host = new OperatorHttpTestHost(fixture);
+
+        OperatorHttpRoutes.Descriptions(host).ShouldBe(OperatorHttpRoutes.Expected());
+    }
+
+    [Fact]
+    public async Task Every_non_session_class_is_refused_without_changes_or_a_tenant_transaction()
     {
         var subject = NewSubject();
         using var host = new OperatorHttpTestHost(fixture);
@@ -187,33 +220,40 @@ public sealed class OperatorHttpGateTests(DatabaseFixture fixture)
         var signed = await host.SignInAsync(client, subject);
         var auditBefore = await host.AuditCountAsync(subject);
         var sessionBefore = await host.SessionCountAsync(subject);
+        var scopesBefore = host.TenantScopes.Opens;
+        var expected = OperatorHttpRoutes.Expected().ToDictionary(route => (route.Method, route.Template));
+        var refused = 0;
 
-        var endpoints = OperatorEndpoints(host).ToArray();
-        endpoints.ShouldNotBeEmpty();
-
-        foreach (var endpoint in endpoints)
+        foreach (var endpoint in OperatorHttpRoutes.Discover(host))
         {
-            var path = ResolveRoute(endpoint);
+            var method = OperatorHttpRoutes.MethodOf(endpoint);
+            var template = OperatorHttpRoutes.TemplateOf(endpoint);
+            var path = OperatorHttpRoutes.PathOf(endpoint);
+            expected.ShouldContainKey((method, template), $"unexpected operator route {method} {template}");
+
             var metadata = endpoint.Metadata.GetMetadata<OperatorAccessMetadata>();
-            metadata.ShouldNotBeNull($"operator route {path} declares no access class");
-            var expectsAnonymous = path.EndsWith("/auth/start", StringComparison.OrdinalIgnoreCase)
-                || path.EndsWith("/auth/callback", StringComparison.OrdinalIgnoreCase);
-            metadata.AnonymousEntry.ShouldBe(expectsAnonymous, path);
-            var expectedAccess = ExpectedAccess(path);
-            expectedAccess.ShouldNotBeNull($"operator route {path} is not in the route classification table");
-            metadata.Access.ShouldBe(expectedAccess.Value, path);
+            metadata.ShouldNotBeNull($"operator route {template} declares no access class");
+            metadata.Access.ShouldBe(expected[(method, template)].Access, template);
+            metadata.AnonymousEntry.ShouldBe(expected[(method, template)].AnonymousEntry, template);
+
             if (metadata.Access == OperatorAccess.Session)
             {
                 continue;
             }
 
-            using var request = new HttpRequestMessage(new HttpMethod(MethodOf(endpoint)), path);
+            using var request = new HttpRequestMessage(new HttpMethod(method), path);
             AddProof(request, signed, proof: true);
             using var response = await client.SendAsync(request, Token);
-            response.StatusCode.ShouldBe(HttpStatusCode.Forbidden, $"{MethodOf(endpoint)} {path} ({metadata.Access})");
+            response.StatusCode.ShouldBe(HttpStatusCode.Forbidden, $"{method} {template} ({metadata.Access})");
             (await ErrorCodeAsync(response)).ShouldBe("forbidden");
+            refused++;
+
+            var expectedAudit = await host.AuditCountAsync(subject);
+            expectedAudit.ShouldBe(auditBefore, $"{method} {template} changed the audit count");
         }
 
+        refused.ShouldBeGreaterThan(0, "the operator ingress must declare at least one non-session class");
+        host.TenantScopes.Opens.ShouldBe(scopesBefore, "a refused request must open no tenant transaction");
         (await host.AuditCountAsync(subject)).ShouldBe(auditBefore);
         (await host.SessionCountAsync(subject)).ShouldBe(sessionBefore);
     }
@@ -233,6 +273,7 @@ public sealed class OperatorHttpGateTests(DatabaseFixture fixture)
         try
         {
             responses.Count(response => response.StatusCode == HttpStatusCode.Found).ShouldBe(1);
+            responses.Count(response => response.StatusCode == HttpStatusCode.Unauthorized).ShouldBe(1);
             (await host.SessionCountAsync(subject)).ShouldBe(1L);
         }
         finally
@@ -244,62 +285,36 @@ public sealed class OperatorHttpGateTests(DatabaseFixture fixture)
         }
     }
 
-    private static IEnumerable<RouteEndpoint> OperatorEndpoints(OperatorHttpTestHost host) =>
-        host.Services.GetServices<EndpointDataSource>()
-            .SelectMany(source => source.Endpoints)
-            .OfType<RouteEndpoint>()
-            .Where(endpoint => endpoint.RoutePattern.RawText?
-                .TrimStart('/')
-                .StartsWith("internal/operator", StringComparison.OrdinalIgnoreCase) == true);
-
-    private static OperatorAccess? ExpectedAccess(string path) => path switch
-    {
-        _ when path.EndsWith("/session", StringComparison.OrdinalIgnoreCase)
-            || path.EndsWith("/session/sign-out", StringComparison.OrdinalIgnoreCase)
-            || path.EndsWith("/auth/start", StringComparison.OrdinalIgnoreCase)
-            || path.EndsWith("/auth/callback", StringComparison.OrdinalIgnoreCase) => OperatorAccess.Session,
-        _ when path.Contains("/invoice-worksheet", StringComparison.OrdinalIgnoreCase)
-            || path.Contains("/quota-raise", StringComparison.OrdinalIgnoreCase)
-            || path.Contains("/statements", StringComparison.OrdinalIgnoreCase) => OperatorAccess.Billing,
-        _ when path.EndsWith("/healing/switch", StringComparison.OrdinalIgnoreCase) => OperatorAccess.PlatformCommand,
-        _ when path.Contains("/dead-letter", StringComparison.OrdinalIgnoreCase)
-            || path.Contains("/usage-ledger", StringComparison.OrdinalIgnoreCase)
-            || path.Contains("/usage-reconciliation", StringComparison.OrdinalIgnoreCase)
-            || path.Contains("/cost", StringComparison.OrdinalIgnoreCase)
-            || path.Contains("/webhook-deliveries", StringComparison.OrdinalIgnoreCase) => OperatorAccess.TenantScoped,
-        _ => null,
-    };
-
-    private static string MethodOf(RouteEndpoint endpoint)
-    {
-        var methods = endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods;
-        return methods is { Count: > 0 } ? methods[0] : "GET";
-    }
-
-    private static string ResolveRoute(RouteEndpoint endpoint)
-    {
-        var raw = endpoint.RoutePattern.RawText ?? string.Empty;
-        var path = "/" + raw.TrimStart('/');
-        return Regex.Replace(path, @"\{[^}]+\}", Guid.CreateVersion7().ToString("D"));
-    }
-
     private static Task<HttpResponseMessage> SendSessionAsync(HttpClient client, SignedInOperator signed) =>
         SendAsync(client, HttpMethod.Get, "/internal/operator/session", signed, proof: false);
 
     private static Task<HttpResponseMessage> SendAsync(
-        HttpClient client, HttpMethod method, string path, SignedInOperator signed, bool proof)
+        HttpClient client,
+        HttpMethod method,
+        string path,
+        SignedInOperator signed,
+        bool proof,
+        string? origin = OperatorHttpTestHost.Origin)
     {
         var request = new HttpRequestMessage(method, path);
-        AddProof(request, signed, proof);
+        AddProof(request, signed, proof, origin);
         return client.SendAsync(request, Token);
     }
 
-    private static void AddProof(HttpRequestMessage request, SignedInOperator signed, bool proof)
+    private static void AddProof(
+        HttpRequestMessage request,
+        SignedInOperator signed,
+        bool proof,
+        string? origin = OperatorHttpTestHost.Origin)
     {
         if (proof)
         {
             request.Headers.Add("Cookie", signed.CookieHeader);
-            request.Headers.Add("Origin", OperatorHttpTestHost.Origin);
+            if (origin is not null)
+            {
+                request.Headers.Add("Origin", origin);
+            }
+
             request.Headers.Add("X-XSRF-TOKEN", signed.XsrfToken);
         }
         else

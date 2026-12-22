@@ -123,6 +123,69 @@ public sealed class DatabaseAuditRollbackTests(DatabaseFixture fixture)
         (await SessionStateAsync(owner, hash)).ShouldBe("operator_disabled");
     }
 
+    [Fact]
+    public async Task Forced_Audit_Failure_Rolls_Back_A_Rotation()
+    {
+        var subject = UniqueSubject();
+        var operatorId = await AddOperatorAsync(Issuer, subject);
+        await using var owner = await OpenOwnerAsync();
+        await using var auth = await OpenAuthAsync();
+        var firstHash = TokenHash();
+        var nextHash = TokenHash();
+        (await OpenSessionAsync(auth, Issuer, subject, firstHash)).Outcome.ShouldBe("opened");
+
+        await ExecuteAsync(owner, InstallFailure);
+        try
+        {
+            var error = await Should.ThrowAsync<PostgresException>(
+                () => OpenSessionAsync(auth, Issuer, subject, nextHash, [firstHash]));
+            error.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
+
+            (await SessionStateAsync(owner, firstHash)).ShouldBe("live", "the rotation rolled back with its audit row");
+            (await SessionStateAsync(owner, nextHash)).ShouldBeNull();
+            (await SessionCountAsync(owner, Issuer, subject, liveOnly: true)).ShouldBe(1L);
+            (await AuditCountAsync(owner, operatorId, "operator.session.ended_rotated")).ShouldBe(0L);
+            (await AuditCountAsync(owner, operatorId, "operator.sign_in")).ShouldBe(1L, "only the first sign-in is audited");
+        }
+        finally
+        {
+            await ExecuteAsync(owner, RemoveFailure);
+        }
+
+        (await OpenSessionAsync(auth, Issuer, subject, nextHash, [firstHash])).Outcome.ShouldBe("opened");
+        (await SessionStateAsync(owner, firstHash)).ShouldBe("rotated");
+        (await AuditCountAsync(owner, operatorId, "operator.session.ended_rotated")).ShouldBe(1L);
+    }
+
+    [Fact]
+    public async Task Forced_Audit_Failure_Rolls_Back_A_Sign_Out()
+    {
+        var subject = UniqueSubject();
+        var operatorId = await AddOperatorAsync(Issuer, subject);
+        await using var owner = await OpenOwnerAsync();
+        await using var auth = await OpenAuthAsync();
+        var hash = TokenHash();
+        (await OpenSessionAsync(auth, Issuer, subject, hash)).Outcome.ShouldBe("opened");
+
+        await ExecuteAsync(owner, InstallFailure);
+        try
+        {
+            var error = await Should.ThrowAsync<PostgresException>(() => SignOutAsync(auth, hash));
+            error.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
+
+            (await SessionStateAsync(owner, hash)).ShouldBe("live", "the session stays live when its audit row fails");
+            (await AuditCountAsync(owner, operatorId, "operator.sign_out")).ShouldBe(0L);
+            (await UseSessionAsync(auth, hash)).ShouldNotBeNull("the rollback left the session usable");
+        }
+        finally
+        {
+            await ExecuteAsync(owner, RemoveFailure);
+        }
+
+        (await SignOutAsync(auth, hash)).ShouldBeTrue();
+        (await SessionStateAsync(owner, hash)).ShouldBe("signed_out");
+    }
+
     private static Task<long> OperatorRowsAsync(NpgsqlConnection owner, string subject) =>
         ScalarAsync<long>(
             owner,

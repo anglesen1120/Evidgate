@@ -42,7 +42,7 @@ public sealed class DatabaseGuardTests(DatabaseFixture fixture) : DatabaseOperat
             "select id || '|' || issuer || '|' || subject || '|' || state || '|' || (disabled_at is null) "
             + "from public.platform_operator where id = @id",
             ("id", (object?)(operatorId)));
-        row.ShouldBe([$"{operatorId}|{Issuer}|{subject}|enabled|True"], "every refused update left the row untouched");
+        row.ShouldBe([$"{operatorId}|{Issuer}|{subject}|enabled|true"], "every refused update left the row untouched");
 
         await ExecuteAsync(
             owner,

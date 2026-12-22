@@ -20,7 +20,10 @@
 -- exact (issuer, subject) pair, never by e-mail or domain, and no sign-in creates a row.
 --
 -- Session limits live here and nowhere else: 30 minutes idle, 8 hours absolute, both judged on the
--- database clock. Every change writes `public.platform_operator_audit` in the same transaction.
+-- database clock. Every provisioning change, sign-in, refused sign-in, sign-out and session end
+-- (disable or rotation, one row per ended session) writes `public.platform_operator_audit` in the
+-- same transaction. Two things are not audited: the idle slide of a live session, and the removal of
+-- sessions that expired more than 30 days ago.
 --
 -- LOCKS. `alter table public.platform_operator_audit` takes ACCESS EXCLUSIVE for catalogue changes
 -- and one CHECK scan of a table that holds one row per operator act; `lock_timeout` bounds the wait.
@@ -267,7 +270,9 @@ end
 $$;
 
 -- Opens a session for an enabled operator. `p_previous_hashes` is what the browser already
--- presented: that session ends, so a sign-in always leaves the caller on a new one.
+-- presented: that session ends as rotated, whichever operator owns it, and each one ended is audited
+-- with its own operator and session and the signing-in operator as actor, so a sign-in always
+-- leaves the caller on a new session.
 create or replace function evidgate.operator_session_open(
   p_issuer text,
   p_subject text,
@@ -309,9 +314,15 @@ begin
     return;
   end if;
 
-  update public.platform_operator_session s
-     set revoked_at = now(), revoke_reason = 'rotated'
-   where s.token_hash = any (p_previous_hashes) and s.revoked_at is null;
+  with ended as (
+    update public.platform_operator_session s
+       set revoked_at = now(), revoke_reason = 'rotated'
+     where s.token_hash = any (p_previous_hashes) and s.revoked_at is null
+    returning s.id, s.operator_id
+  )
+  insert into public.platform_operator_audit (actor, action, operator_id, session_id)
+  select v_operator, 'operator.session.ended_rotated', e.operator_id, e.id
+    from ended e;
 
   -- Bounded cleanup on the only path that grows the table.
   delete from public.platform_operator_session s

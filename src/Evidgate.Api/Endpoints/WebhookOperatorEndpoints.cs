@@ -8,7 +8,7 @@ namespace Evidgate.Api.Endpoints;
 
 /// <summary>
 /// The operator's webhook route: replay of an event's dead-lettered deliveries. Same posture as the other operator
-/// routes — <see cref="IOperatorGate"/> admits the caller (fail-closed <c>DenyAll</c> until a real gate is composed),
+/// routes — <see cref="IOperatorGate"/> admits the caller (the staff session does not open a tenant-scoped route),
 /// the org is a required <c>org_id</c> parameter because the operator is not a tenant principal, and the route is
 /// excluded from the served OpenAPI document. Replay needs no <c>Idempotency-Key</c>: a delivery that is no longer
 /// <c>dead_letter</c> simply does not match, so a repeat answers 409.

@@ -49,8 +49,8 @@ internal static class OperatorSessionEndpoints
 
     private static async Task<IResult> SignOutAsync(HttpContext context, OperatorSessions sessions)
     {
-        await sessions.SignOutAsync(context, context.RequestAborted).ConfigureAwait(false);
-        return Results.NoContent();
+        var refusal = await sessions.SignOutAsync(context, context.RequestAborted).ConfigureAwait(false);
+        return refusal is null ? Results.NoContent() : Result.Failure(refusal).ToHttpResult(context);
     }
 }
 

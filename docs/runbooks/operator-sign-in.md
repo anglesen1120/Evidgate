@@ -25,7 +25,13 @@ Not available yet:
 
 Session limits are fixed in the database: 30 minutes idle (each use slides it) and 8 hours absolute (activity never extends it), both judged on the database clock.
 
-Sign-in is **off** until every setting below is present. With any of them missing, `GET /internal/operator/auth/start` answers 503 `unavailable` (audit reason `not_configured`) and no session exists.
+Sign-in is **off** until every setting below is present, and no session can exist before then:
+
+- no `Origin`: every operator path answers 404;
+- client id, client secret, hosted domain, connection string or session pepper missing: `GET /internal/operator/auth/start` answers 503 `unavailable`;
+- attestation missing, older than 90 days or dated in the future: 403 `forbidden` with reason `assurance_missing`, `assurance_expired` or `assurance_future`.
+
+None of these writes an audit row; the refusals on the two sign-in routes count on the login metric.
 
 ## Settings
 
@@ -65,7 +71,7 @@ The attestation is valid for 90 days: on day 91 sign-in is refused. The refusal 
 
 Provisioning is a human act in `psql`; no sign-in ever creates a person, and nobody is matched by e-mail or domain. A person is identified by the exact pair (issuer, subject).
 
-1. Get the person's subject: the Google account's stable numeric id. ⚠️ unverified: use the Google Admin SDK Directory API `users.get` and read the `id` field. That this equals the ID token's OIDC `sub` is expected but not confirmed here; confirm it by comparing against the first refused sign-in's audit row (`operator.sign_in.refused` carries the operator id only when the person is already listed, so verify with a throwaway account or a staging run before relying on it).
+1. Get the person's subject: the Google account's stable numeric id. ⚠️ unverified: use the Google Admin SDK Directory API `users.get` and read the `id` field. That this equals the ID token's OIDC `sub` is expected but not confirmed here; confirm it with one sign-in in a staging run before relying on it (a subject that is not listed is refused and writes no audit row).
 2. Connect as `evidgate_platform_operator` (the password is the one used for the [kill-switch runbook](kill-switch.md) §5.2; read it with `read -rs`, never put it on a command line).
 3. Run, with your own actor uuid (the audit row records it):
 
@@ -87,7 +93,7 @@ Disabling a person is the way to end access:
 
 To end **all** sessions of a suspected account: run `disable` for that person. To end every staff session at once, disable every listed person, or clear `EVIDGATE__OPERATOR__CONNECTIONSTRING` (or `…__ORIGIN`) and restart the Api: sign-in and the session route then stop working. ⚠️ the second route also stops the session checks; the rows stay open in the database until their limits, so prefer `disable` when you want the rows ended.
 
-Also for a suspected account: suspend it in Google Workspace, and rotate the client secret if the compromise may include it. Read the audit with the `public.platform_operator_audit` rows for `operator_id`; the table holds `operator.add`, `operator.disable`, `operator.sign_in`, `operator.sign_in.refused` (reasons `disabled`, `tenant_mismatch`), `operator.sign_out`-class rows and `operator.session.ended_disabled`.
+Also for a suspected account: suspend it in Google Workspace, and rotate the client secret if the compromise may include it. Read the audit with the `public.platform_operator_audit` rows for `operator_id`; the table holds `operator.add`, `operator.disable`, `operator.sign_in`, `operator.sign_in.refused` (reasons `disabled`, `tenant_mismatch`), `operator.sign_out`, `operator.session.ended_disabled` and `operator.session.ended_rotated` (a sign-in ended a session the same browser still presented; `actor` is the person signing in, `operator_id` and `session_id` name the ended session).
 
 ## Secret rotation
 

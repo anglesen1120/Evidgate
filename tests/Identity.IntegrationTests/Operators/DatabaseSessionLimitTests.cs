@@ -108,6 +108,60 @@ public sealed class DatabaseSessionLimitTests(DatabaseFixture fixture) : Databas
         }
     }
 
+    [Fact]
+    public async Task Open_SetsIdleToThirtyMinutes_AndAbsoluteToEightHours()
+    {
+        var subject = UniqueSubject();
+        await AddOperatorAsync(Issuer, subject);
+        await using var owner = await OpenOwnerAsync();
+        var hash = TokenHash();
+
+        await using var transaction = await owner.BeginTransactionAsync(Token);
+        var opened = await OpenSessionAsync(owner, Issuer, subject, hash, null, transaction);
+        opened.Outcome.ShouldBe("opened");
+
+        var stored = await ScalarAsync<bool>(
+            owner,
+            """
+            select idle_expires_at = now() + interval '30 minutes'
+               and absolute_expires_at = now() + interval '8 hours'
+              from public.platform_operator_session
+             where token_hash = @hash
+            """,
+            transaction,
+            ("hash", (object?)(hash)));
+        stored.ShouldBeTrue("the session opened with 30 minutes idle and 8 hours absolute on the database clock");
+        await transaction.RollbackAsync(Token);
+    }
+
+    [Fact]
+    public async Task Use_Slides_Idle_To_ThirtyMinutesFromNow()
+    {
+        var subject = UniqueSubject();
+        var operatorId = await AddOperatorAsync(Issuer, subject);
+        var hash = TokenHash();
+        await using var owner = await OpenOwnerAsync();
+
+        await using var transaction = await owner.BeginTransactionAsync(Token);
+        await InsertAsync(owner, transaction, operatorId, hash, "now() + interval '1 minute'", "now() + interval '8 hours'");
+
+        var used = await UseSessionAsync(owner, hash, transaction);
+        used.ShouldNotBeNull();
+
+        var stored = await ScalarAsync<bool>(
+            owner,
+            """
+            select idle_expires_at = now() + interval '30 minutes'
+               and absolute_expires_at = now() + interval '8 hours'
+              from public.platform_operator_session
+             where token_hash = @hash
+            """,
+            transaction,
+            ("hash", (object?)(hash)));
+        stored.ShouldBeTrue("a live request slides idle to 30 minutes from now and leaves the absolute end alone");
+        await transaction.RollbackAsync(Token);
+    }
+
     private static async Task InsertAsync(
         Npgsql.NpgsqlConnection owner,
         Npgsql.NpgsqlTransaction transaction,

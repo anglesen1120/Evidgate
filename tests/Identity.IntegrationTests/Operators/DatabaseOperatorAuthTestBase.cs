@@ -128,7 +128,8 @@ public abstract class DatabaseOperatorAuthTestBase(
     {
         const string sql =
             "select operator_id, issuer, subject, state, created_at, disabled_at "
-            + "from evidgate.platform_operator_manage(@action, @issuer, @subject, @actor)";
+            + "from evidgate.platform_operator_manage("
+            + "@action::text, @issuer::text, @subject::text, @actor::uuid)";
         await using var command = Command(
             connection,
             sql,
@@ -165,8 +166,8 @@ public abstract class DatabaseOperatorAuthTestBase(
             insert into public.platform_operator_session
                 (operator_id, token_hash, idle_expires_at, absolute_expires_at)
             values (@operator_id, @hash,
-                    coalesce(@idle, now() + interval '30 minutes'),
-                    coalesce(@absolute, now() + interval '8 hours'))
+                    coalesce(@idle::timestamptz, now() + interval '30 minutes'),
+                    coalesce(@absolute::timestamptz, now() + interval '8 hours'))
             returning id
             """;
         return await ScalarAsync<Guid>(
@@ -194,7 +195,8 @@ public abstract class DatabaseOperatorAuthTestBase(
         await ScalarAsync<long>(
             owner,
             "select count(*) from public.platform_operator_audit "
-            + "where operator_id = @operator_id and (@action is null or action = @action)",
+            + "where operator_id = @operator_id "
+            + "and (@action::text is null or action = @action::text)",
             null,
             ("operator_id", (object?)(operatorId)),
             ("action", (object?)(action)));
@@ -211,7 +213,7 @@ public abstract class DatabaseOperatorAuthTestBase(
               from public.platform_operator_session s
               join public.platform_operator o on o.id = s.operator_id
              where o.issuer = @issuer and o.subject = @subject
-               and (@live is null or (s.revoked_at is null) = @live)
+               and (@live::boolean is null or (s.revoked_at is null) = @live::boolean)
             """,
             null,
             ("issuer", (object?)(issuer)),
