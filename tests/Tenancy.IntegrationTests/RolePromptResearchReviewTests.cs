@@ -35,10 +35,16 @@ public sealed partial class RolePromptResearchReviewTests
         Defects(memo).ShouldBeEmpty();
 
         var unlicensed = PinnedLink().Replace(memo, string.Empty, 1);
-        Defects(unlicensed).ShouldNotBeEmpty("a source row without a licence link is reported");
+        Defects(unlicensed).ShouldContain(
+            defect => defect.EndsWith("has no licence or licence link", StringComparison.Ordinal));
 
         var copied = memo.Replace("| n |", "| y |", StringComparison.Ordinal);
-        Defects(copied).ShouldNotBeEmpty("copying from an unclear source is reported");
+        Defects(copied).ShouldContain(
+            defect => defect.EndsWith("copies from an unclear licence", StringComparison.Ordinal));
+
+        var unpinned = memo.Replace("| ⚠️ none — no licence file in inspected tree |", "| — |", StringComparison.Ordinal);
+        Defects(unpinned).ShouldContain(
+            defect => defect.EndsWith("has a licence row without a licence link", StringComparison.Ordinal));
     }
 
     private static List<string> Defects(string memo)
@@ -72,6 +78,12 @@ public sealed partial class RolePromptResearchReviewTests
                 {
                     defects.Add(id + " has no licence row");
                     continue;
+                }
+
+                if (!licence[LedgerLink].StartsWith("⚠️ none", StringComparison.Ordinal)
+                    && !PinnedLink().IsMatch(licence[LedgerLink]))
+                {
+                    defects.Add(id + " has a licence row without a licence link");
                 }
 
                 var allowed = licence["Copy disposition"].StartsWith("**Text allowed", StringComparison.Ordinal);
