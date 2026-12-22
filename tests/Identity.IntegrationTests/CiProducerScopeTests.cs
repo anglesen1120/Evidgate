@@ -72,6 +72,8 @@ public sealed class CiProducerScopeTests(DatabaseFixture fixture) : CatalogueTes
                 "x-permission is 'none' (the caller's own live sessions, resolved from the session cookie, 02.3.2-T2: no catalogue permission exists for a pre-tenant read)",
             [("GET", "/v1/me")] =
                 "x-permission is 'none' (reading only the caller's own session-derived profile; a service token cannot authenticate this route)",
+            [("GET", "/v1/shared-report")] =
+                "x-permission is 'none' (anonymous read of one shared report by its share token; no session or service token is read)",
             [("PATCH", "/v1/me")] =
                 "x-permission is 'none' (updating only the caller's own session-derived profile; a service token cannot authenticate this route)",
             [("POST", "/v1/auth/invite-token")] =
