@@ -8,7 +8,9 @@ internal static class TrackerImportSql
 {
     /// <summary>
     /// Stores or refreshes the cached item of one upstream issue and answers its id and the hash it held before, so
-    /// the caller can tell a changed issue from an unchanged one. A removed mark is cleared because the issue was seen.
+    /// the caller can tell a changed issue from an unchanged one. A removed mark is cleared because the issue was seen,
+    /// and the item takes the hash of the selection that saw it. <c>last_seen_at</c> is the database's own time, so
+    /// units of a long run are stamped when they commit.
     /// </summary>
     internal const string UpsertItem = """
         with prev as (
@@ -18,14 +20,15 @@ internal static class TrackerImportSql
                and connection_id = @connection_id and provider_id = @provider_id),
         up as (
             insert into public.tracker_item
-                (id, org_id, project_id, connection_id, provider_id, provider_key, kind, url, content_hash, last_seen_at)
+                (id, org_id, project_id, connection_id, provider_id, provider_key, kind, url, content_hash, selection_hash, last_seen_at)
             values
-                (@id, @org_id, @project_id, @connection_id, @provider_id, @provider_key, @kind, @url, @content_hash, @now)
+                (@id, @org_id, @project_id, @connection_id, @provider_id, @provider_key, @kind, @url, @content_hash, @selection_hash, now())
             on conflict (org_id, project_id, connection_id, provider_id) do update set
                 provider_key = excluded.provider_key,
                 kind = excluded.kind,
                 url = excluded.url,
                 content_hash = excluded.content_hash,
+                selection_hash = excluded.selection_hash,
                 last_seen_at = excluded.last_seen_at,
                 removed_at = null
             returning id)
@@ -127,6 +130,14 @@ internal static class TrackerImportSql
           from public.tracker_item
          where org_id = @org_id and project_id = @project_id
            and connection_id = @connection_id and provider_id = @provider_id
+        """;
+
+    /// <summary>Locks the connection row for no key update and answers its state; nothing when the project has no such row.</summary>
+    internal const string LockConnection = """
+        select state
+          from public.tracker_connection
+         where org_id = @org_id and project_id = @project_id and id = @id
+           for no key update
         """;
 
     /// <summary>True when <c>@child_id</c> is the proposed parent or one of its ancestors, so linking would close a loop.</summary>

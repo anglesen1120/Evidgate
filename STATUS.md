@@ -310,6 +310,7 @@ The 45 table rows above (13.2.2-T1 and 08.5.5-T2 are the ones added after the S6
 | 13.10.3 | 13.10.3-T5 (T5.1, T5.2) and the sharing rest of 13.10.3-T6 (T6.3, T6.4); recount at the wave gate | #1521 | Migration `0144` (`test_report_share`, hash only, state guard, ids-only resolver), issue/list/revoke under `project:write`, anonymous `GET /v1/shared-report` with one 404 for every bad link, link management and public report page, vi + en. LAN: Isolation whole and the share classes; carried rows `(S720)`. |
 | 08.5.3 | 08.5.3-T3 (T3.1–T3.4) | #1520 | Two-person AI opt-in (migration `0142`), consent checked before any hold and before each send, `cross_border_transfer_evidence` per sent attempt, opt-in routes; API only; open items are carried rows (S718) |
 | 11.4.1 | 11.4.1-T3 PARTIAL (opt-in, configured-host allow list and per-send evidence landed; T3.2 waits for 11.3.1-T5, T3.3 open; no parent credit) | #1520 | Carried row "Outbound context control open parts (11.4.1-T3, S718)" |
+| 13.10.4 | 13.10.4-T4, T5 | #1522 | Tracker sync: one run per connection, "sync now" and daily sweep, removal marking only after a complete scan, token rotation and `needs_reauth`, `Retry-After`; security and isolation tests. Migration `0143`. No UI (T6), no real provider call. |
 
 ## 3-4. Delivered waves
 
