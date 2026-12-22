@@ -6,12 +6,10 @@ namespace Evidgate.Modules.Authoring.Trackers.Infrastructure;
 /// </summary>
 internal static class TrackerItemLinkSql
 {
-    /// <summary>The kind and provider of a live (not removed) item of the project, or nothing.</summary>
-    internal const string ItemForLink = """
-        select t.kind, c.provider
+    /// <summary>The kind of a live (not removed) item of the project, or nothing.</summary>
+    internal const string ItemKindForLink = """
+        select t.kind
           from public.tracker_item t
-          join public.tracker_connection c
-            on c.org_id = t.org_id and c.project_id = t.project_id and c.id = t.connection_id
          where t.org_id = @org_id and t.project_id = @project_id and t.id = @tracker_item_id
            and t.removed_at is null
         """;
@@ -57,45 +55,33 @@ internal static class TrackerItemLinkSql
          limit @limit
         """;
 
-    /// <summary>At most 201 open-bug links of one manual test case, in link creation order.</summary>
-    internal const string ListManualCaseLinks = """
-        select l.id as link_id, t.id as tracker_item_id, t.provider_key, t.title, t.url, t.is_open,
-               c.provider, t.created_at, t.kind, t.removed_at
+    /// <summary>The most open-bug links one case lists; the statements read one more to tell that there are more.</summary>
+    internal const int MaxLinks = 200;
+
+    private const string OpenLinksSelect = """
+        select l.id as link_id, t.id as tracker_item_id, t.provider_key, t.title, t.url, t.is_open, c.provider
           from public.tracker_item_link l
           join public.tracker_item t
             on t.org_id = l.org_id and t.project_id = l.project_id and t.id = l.tracker_item_id
           join public.tracker_connection c
             on c.org_id = t.org_id and c.project_id = t.project_id and c.id = t.connection_id
          where l.org_id = @org_id and l.project_id = @project_id
-           and l.manual_test_case_id = @case_id
            and t.kind = 'bug' and t.removed_at is null and t.is_open is distinct from false
-         order by l.created_at, l.id
-         limit 201
+
         """;
 
-    /// <summary>At most 201 open-bug links of one catalog test case, in link creation order.</summary>
-    internal const string ListCatalogCaseLinks = """
-        select l.id as link_id, t.id as tracker_item_id, t.provider_key, t.title, t.url, t.is_open,
-               c.provider, t.created_at
-          from public.tracker_item_link l
-          join public.tracker_item t
-            on t.org_id = l.org_id and t.project_id = l.project_id and t.id = l.tracker_item_id
-          join public.tracker_connection c
-            on c.org_id = t.org_id and c.project_id = t.project_id and c.id = t.connection_id
-         where l.org_id = @org_id and l.project_id = @project_id
-           and l.test_case_id = @case_id
-           and t.kind = 'bug' and t.removed_at is null and t.is_open is distinct from false
+    private const string OpenLinksOrder = """
+
          order by l.created_at, l.id
-         limit 201
+         limit @limit
         """;
-}
 
-/// <summary>The kind and provider of a live item read before a link is made.</summary>
-internal sealed class TrackerItemForLinkRow
-{
-    public string Kind { get; set; } = string.Empty;
+    /// <summary>Open-bug links of one manual test case, in link creation order.</summary>
+    internal const string ListManualCaseLinks =
+        OpenLinksSelect + "   and l.manual_test_case_id = @case_id" + OpenLinksOrder;
 
-    public string Provider { get; set; } = string.Empty;
+    /// <summary>Open-bug links of one catalog test case, in link creation order.</summary>
+    internal const string ListCatalogCaseLinks = OpenLinksSelect + "   and l.test_case_id = @case_id" + OpenLinksOrder;
 }
 
 /// <summary>One row of the project's bug list.</summary>

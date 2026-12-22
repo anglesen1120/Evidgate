@@ -158,13 +158,14 @@ internal sealed class ListTrackerItemLinksQueryHandler(
             org_id = scopes.Require().OrgId,
             project_id = query.ProjectId,
             case_id = query.ManualTestCaseId ?? query.TestCaseId,
+            limit = TrackerItemLinkSql.MaxLinks + 1,
         };
         var rows = await db.QueryAsync<TrackerItemLinkRow>(
             query.ManualTestCaseId is not null ? TrackerItemLinkSql.ListManualCaseLinks : TrackerItemLinkSql.ListCatalogCaseLinks,
             parameters,
             cancellationToken).ConfigureAwait(false);
 
-        var page = rows.Take(200).Select(row => new TrackerItemLinkDto(
+        var page = rows.Take(TrackerItemLinkSql.MaxLinks).Select(row => new TrackerItemLinkDto(
             row.LinkId,
             new TrackerBugDto(
                 row.TrackerItemId,
@@ -174,6 +175,6 @@ internal sealed class ListTrackerItemLinksQueryHandler(
                 TrackerDisplayUrl.For(row.Provider, row.Url),
                 row.IsOpen))).ToList();
 
-        return Result.Success(new TrackerItemLinkListResponse(page, rows.Count > 200));
+        return Result.Success(new TrackerItemLinkListResponse(page, rows.Count > TrackerItemLinkSql.MaxLinks));
     }
 }

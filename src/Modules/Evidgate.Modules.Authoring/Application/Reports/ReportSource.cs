@@ -45,8 +45,11 @@ internal sealed record ReportLink(
     Guid? ChecklistItemId,
     Guid? ManualTestCaseId);
 
-/// <summary>An open tracker bug shown on a case: its provider decides how the display URL is checked.</summary>
-internal sealed record ReportBug(Guid CaseId, Guid ItemId, string Provider, string Key, string? Title, string? Url);
+/// <summary>
+/// An open tracker bug shown on a case: its provider decides how the display URL is checked. A null
+/// <paramref name="IsOpen"/> means no sync has read the status, and the report says so.
+/// </summary>
+internal sealed record ReportBug(Guid CaseId, Guid ItemId, string Provider, string Key, string? Title, string? Url, bool? IsOpen);
 
 /// <summary>The latest recorded manual result of one case: <c>passed</c>, <c>failed</c>, <c>blocked</c> or <c>skipped</c>.</summary>
 internal sealed record ReportManualResult(Guid CaseId, string Status);

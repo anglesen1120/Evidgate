@@ -42,6 +42,10 @@ internal sealed class TestCasesSectionBuilder : IReportSectionBuilder
         {
             // Emitted only when some case shows a bug, so a report with no linked bug keeps its earlier bytes.
             labels["open_bugs"] = reportLabels.OpenBugs;
+            if (bugs.Values.Any(list => list.Any(bug => bug.ContainsKey("status_unknown"))))
+            {
+                labels["bug_status_unknown"] = reportLabels.BugStatusUnknown;
+            }
         }
 
         return new JsonObject
@@ -69,12 +73,18 @@ internal sealed class TestCasesSectionBuilder : IReportSectionBuilder
                 byCase[bug.CaseId] = list = [];
             }
 
-            list.Add(new JsonObject
+            var entry = new JsonObject
             {
                 ["key"] = bug.Key,
                 ["title"] = bug.Title ?? bug.Key,
                 ["url"] = TrackerDisplayUrl.For(bug.Provider, bug.Url),
-            });
+            };
+            if (bug.IsOpen is null)
+            {
+                entry["status_unknown"] = true;
+            }
+
+            list.Add(entry);
         }
 
         return byCase;

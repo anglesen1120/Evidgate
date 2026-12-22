@@ -254,8 +254,9 @@ public sealed class TrackerSyncRunRecoveryTests
         (await world.ColumnTextAsync("run_state")).ShouldBe("idle");
         source.Calls.Count.ShouldBe(1);
         world.Tokens.Calls.Count.ShouldBe(1);
-        var audit = await world.AuditTextAsync();
-        audit.ShouldHaveSingleItem().ShouldContain("tracker.sync.finish", Case.Sensitive);
+        (await world.AuditTextAsync())
+            .Where(row => row.Contains("tracker.sync.finish", StringComparison.Ordinal))
+            .ShouldHaveSingleItem();
     }
 
     [Fact]

@@ -65,8 +65,8 @@ internal static class LinearIssueMapper
         return true;
     }
 
-    // A state type is a closed vocabulary: completed and canceled are closed; triage, backlog, unstarted and started
-    // are open; anything else (or a missing state) leaves the status unknown.
+    // A state type is a closed vocabulary: completed, canceled and duplicate are closed; triage, backlog, unstarted and
+    // started are open; anything else (or a missing state) leaves the status unknown.
     private static bool? OpenState(JsonElement node)
     {
         if (!node.TryGetProperty("state", out var state) || state.ValueKind != JsonValueKind.Object
@@ -77,7 +77,7 @@ internal static class LinearIssueMapper
 
         return type.GetString() switch
         {
-            "completed" or "canceled" => false,
+            "completed" or "canceled" or "duplicate" => false,
             "triage" or "backlog" or "unstarted" or "started" => true,
             _ => null,
         };

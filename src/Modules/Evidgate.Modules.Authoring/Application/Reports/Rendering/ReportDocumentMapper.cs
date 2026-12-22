@@ -152,7 +152,7 @@ internal static partial class ReportDocumentMapper
         var rows = Objects(testCase, "open_bugs").Select(bug => new List<string>
         {
             Cell(bug, "key"),
-            Cell(bug, "title"),
+            bug.TryGetProperty("status_unknown", out _) ? $"{Cell(bug, "title")} ({Text(labels, "bug_status_unknown")})" : Cell(bug, "title"),
             Cell(bug, "url"),
         });
         return

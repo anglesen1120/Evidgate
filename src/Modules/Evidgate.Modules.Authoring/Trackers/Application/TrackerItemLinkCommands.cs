@@ -127,17 +127,17 @@ internal sealed class CreateTrackerItemLinkCommandHandler(
 
     private async Task<Error?> BugRefusalAsync(Guid orgId, CreateTrackerItemLinkCommand command, CancellationToken cancellationToken)
     {
-        var item = await db.QuerySingleOrDefaultAsync<TrackerItemForLinkRow>(
-            TrackerItemLinkSql.ItemForLink,
+        var kind = await db.QuerySingleOrDefaultAsync<string>(
+            TrackerItemLinkSql.ItemKindForLink,
             new { org_id = orgId, project_id = command.ProjectId, tracker_item_id = command.TrackerItemId },
             cancellationToken).ConfigureAwait(false);
 
-        if (item is null)
+        if (kind is null)
         {
             return AuthoringErrors.Invalid("/tracker_item_id", "bug_not_found", "no live tracker item with that id is visible in this project");
         }
 
-        return string.Equals(item.Kind, "bug", StringComparison.Ordinal)
+        return string.Equals(kind, "bug", StringComparison.Ordinal)
             ? null
             : AuthoringErrors.Invalid("/tracker_item_id", "not_a_bug", "only a tracker item of kind bug can be linked");
     }

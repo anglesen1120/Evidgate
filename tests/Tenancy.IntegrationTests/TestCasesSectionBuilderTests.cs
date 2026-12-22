@@ -102,14 +102,16 @@ public sealed class TestCasesSectionBuilderTests
             "linear",
             "ENG-2",
             "Crash <b>x</b>",
-            "https://linear.app/acme/issue/ENG-2");
+            "https://linear.app/acme/issue/ENG-2/crash-slug",
+            true);
         var viaAutomated = new ReportBug(
             ReportSectionFixture.CurrentCase,
             ReportSectionFixture.Id(71),
             "jira_cloud",
             "BUG-1",
             null,
-            "https://other.example/browse/BUG-1");
+            "https://other.example/browse/BUG-1",
+            null);
         source = source with { Bugs = [direct, direct, viaAutomated] };
 
         var section = _builder.Build(source);
@@ -124,6 +126,9 @@ public sealed class TestCasesSectionBuilderTests
         open[1]!["key"]!.GetValue<string>().ShouldBe("BUG-1");
         open[1]!["title"]!.GetValue<string>().ShouldBe("BUG-1");
         open[1]!["url"].ShouldBeNull();
+        open[0]!.AsObject().ContainsKey("status_unknown").ShouldBeFalse();
+        open[1]!["status_unknown"]!.GetValue<bool>().ShouldBeTrue();
+        section["labels"]!["bug_status_unknown"]!.GetValue<string>().ShouldNotBeNullOrWhiteSpace();
         cases[1]!.AsObject().ContainsKey("open_bugs").ShouldBeFalse();
         cases[2]!.AsObject().ContainsKey("open_bugs").ShouldBeFalse();
     }
@@ -137,7 +142,7 @@ public sealed class TestCasesSectionBuilderTests
         var expected = ReportSnapshotBuilder.Build(scoped, registry, CancellationToken.None);
 
         var empty = scoped with { Bugs = [] };
-        var outside = scoped with { Bugs = [new ReportBug(ReportSectionFixture.Id(99), ReportSectionFixture.Id(70), "linear", "ENG-2", "Elsewhere", null)] };
+        var outside = scoped with { Bugs = [new ReportBug(ReportSectionFixture.Id(99), ReportSectionFixture.Id(70), "linear", "ENG-2", "Elsewhere", null, true)] };
         var withEmpty = ReportSnapshotBuilder.Build(empty, registry, CancellationToken.None);
         var withOutside = ReportSnapshotBuilder.Build(outside, registry, CancellationToken.None);
 

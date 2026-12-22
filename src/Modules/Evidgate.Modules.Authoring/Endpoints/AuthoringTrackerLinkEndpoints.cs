@@ -5,6 +5,7 @@ using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Authoring.Application;
 using Evidgate.Modules.Authoring.Application.Queries;
 using Evidgate.Modules.Authoring.Contracts;
+using Evidgate.Modules.Authoring.Domain;
 using Evidgate.Modules.Authoring.Trackers.Application;
 using Mediator;
 using Microsoft.AspNetCore.Builder;
@@ -20,6 +21,8 @@ namespace Evidgate.Modules.Authoring.Endpoints;
 /// </summary>
 internal static class AuthoringTrackerLinkEndpoints
 {
+    private const int MaximumQueryLength = 200;
+
     private static readonly string[] LinkMembers = ["tracker_item_id", "manual_test_case_id", "test_case_id"];
 
     internal static void MapAuthoringTrackerLinkEndpoints(RouteGroupBuilder v1)
@@ -62,9 +65,17 @@ internal static class AuthoringTrackerLinkEndpoints
 
         var requestError = AuthoringEndpointSupport.LimitError(context.Request.Query["limit"], out var limit);
         var query = AuthoringEndpointText.Blank(context.Request.Query["q"]);
-        if (requestError is null && query is { Length: > 200 })
+        if (query is not null && requestError is null)
         {
-            requestError = AuthoringErrors.Invalid("/q", "invalid", "q is at most 200 characters");
+            // PostgreSQL text refuses NUL after the statement starts, and stored titles are NFC.
+            if (AuthoringText.ContainsNul(query))
+            {
+                requestError = AuthoringErrors.Invalid("/q", "invalid_text", "q must not contain a NUL (U+0000) character");
+            }
+            else if (!AuthoringText.Fits(query = AuthoringText.Normalize(query), MaximumQueryLength))
+            {
+                requestError = AuthoringErrors.Invalid("/q", "too_long", "q is at most 200 characters");
+            }
         }
 
         return await mediator.Send(

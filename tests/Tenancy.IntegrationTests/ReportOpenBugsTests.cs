@@ -71,6 +71,30 @@ public sealed class ReportOpenBugsTests(PostgresTenancyFixture fixture)
         closed.Hash.ShouldBe(early.Hash);
     }
 
+    [Fact]
+    public async Task OpenBugsPerCase_AreCappedAtTwoHundred()
+    {
+        await using var world = await RequirementTestWorld.StartAsync(fixture);
+        var tree = await SeedTreeAsync(world);
+        var connection = Guid.CreateVersion7();
+        await world.Fixture.ExecuteAsync(world.Database, $"""
+            insert into public.tracker_connection (id, org_id, project_id, provider, state)
+            values ('{connection:D}', '{world.Org:D}', '{world.Project:D}', 'jira_cloud', 'needs_reauth');
+            with seeded as (
+                insert into public.tracker_item
+                    (id, org_id, project_id, connection_id, provider_id, provider_key, kind, title, is_open, content_hash)
+                select gen_random_uuid(), '{world.Org:D}', '{world.Project:D}', '{connection:D}', 'b' || n, 'BUG-' || n, 'bug', 'Bug', true, '{Hash}'
+                  from generate_series(1, 201) n
+                returning id)
+            insert into public.tracker_item_link (id, org_id, project_id, tracker_item_id, manual_test_case_id)
+            select gen_random_uuid(), '{world.Org:D}', '{world.Project:D}', id, '{tree.ManualCase:D}' from seeded;
+            """);
+
+        var report = await PublishAsync(world, tree.Node);
+
+        CaseOf(SectionData(report.Payload, "test_cases"), "LINK-001").GetProperty("open_bugs").GetArrayLength().ShouldBe(200);
+    }
+
     private static JsonElement SectionData(string payload, string sectionId)
     {
         using var document = JsonDocument.Parse(payload);
@@ -102,9 +126,9 @@ public sealed class ReportOpenBugsTests(PostgresTenancyFixture fixture)
         var closedJira = Guid.CreateVersion7();
         var story = Guid.CreateVersion7();
         await world.Fixture.ExecuteAsync(world.Database, $"""
-            insert into public.tracker_connection (id, org_id, project_id, provider) values
-                ('{linear:D}', '{world.Org:D}', '{world.Project:D}', 'linear'),
-                ('{jira:D}', '{world.Org:D}', '{world.Project:D}', 'jira_cloud');
+            insert into public.tracker_connection (id, org_id, project_id, provider, state) values
+                ('{linear:D}', '{world.Org:D}', '{world.Project:D}', 'linear', 'needs_reauth'),
+                ('{jira:D}', '{world.Org:D}', '{world.Project:D}', 'jira_cloud', 'needs_reauth');
             insert into public.tracker_item
                 (id, org_id, project_id, connection_id, provider_id, provider_key, kind, title, url, is_open, content_hash)
             values

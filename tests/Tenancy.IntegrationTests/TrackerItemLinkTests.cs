@@ -36,6 +36,7 @@ public sealed class TrackerItemLinkTests
         var duplicate = await CreateAsync(world, bugs.OpenJira, manual: targets.ApprovedCase);
         duplicate.Status.ShouldBe(HttpStatusCode.Conflict);
         duplicate.ErrorCode.ShouldBe("conflict");
+        duplicate.Body.GetProperty("error").GetProperty("details")[0].GetProperty("reason").GetString().ShouldBe("already_linked");
         (await CountLinksAsync(world)).ShouldBe(2);
 
         // Closed, removed and unlinked bugs are dropped; only the open, linked bug remains.
@@ -146,6 +147,10 @@ public sealed class TrackerItemLinkTests
             HttpMethod.Get, $"/v1/projects/{world.Project}/tracker-bugs?q=checkout", Caller(world));
         filtered.Body.GetProperty("items").EnumerateArray().Select(row => row.GetProperty("key").GetString())
             .ShouldBe(["ENG-2"]);
+
+        var nul = await world.Client.SendAsync(
+            HttpMethod.Get, $"/v1/projects/{world.Project}/tracker-bugs?q=%00", Caller(world));
+        nul.Status.ShouldBe(HttpStatusCode.UnprocessableEntity);
     }
 
     [Fact]
@@ -211,16 +216,16 @@ public sealed class TrackerItemLinkTests
         var badUrl = Guid.CreateVersion7();
         var story = Guid.CreateVersion7();
         await world.Fixture.ExecuteAsync(world.Database, $"""
-            insert into public.tracker_connection (id, org_id, project_id, provider) values
-                ('{connection:D}', '{world.Org:D}', '{world.Project:D}', 'jira_cloud'),
-                ('{Guid.CreateVersion7():D}', '{world.Org:D}', '{world.Project:D}', 'linear');
+            insert into public.tracker_connection (id, org_id, project_id, provider, state) values
+                ('{connection:D}', '{world.Org:D}', '{world.Project:D}', 'jira_cloud', 'needs_reauth'),
+                ('{Guid.CreateVersion7():D}', '{world.Org:D}', '{world.Project:D}', 'linear', 'needs_reauth');
             insert into public.tracker_item
                 (id, org_id, project_id, connection_id, provider_id, provider_key, kind, title, url, is_open, content_hash, removed_at)
             values
                 ('{openJira:D}', '{world.Org:D}', '{world.Project:D}', '{connection:D}', 'j1', 'BUG-1', 'bug', 'Pay fails',
                  'https://acme.atlassian.net/browse/BUG-1', true, '{hash}', null),
                 ('{openLinear:D}', '{world.Org:D}', '{world.Project:D}', (select id from public.tracker_connection where project_id = '{world.Project:D}' and provider = 'linear'), 'l1', 'ENG-2', 'bug', 'Checkout crash',
-                 'https://linear.app/acme/issue/ENG-2', null, '{hash}', null),
+                 'https://linear.app/acme/issue/ENG-2/checkout-crash', null, '{hash}', null),
                 ('{closedJira:D}', '{world.Org:D}', '{world.Project:D}', '{connection:D}', 'j2', 'AAA-1', 'bug', 'Old', null, false, '{hash}', null),
                 ('{removedJira:D}', '{world.Org:D}', '{world.Project:D}', '{connection:D}', 'j3', 'DEL-1', 'bug', 'Gone', null, true, '{hash}', now()),
                 ('{badUrl:D}', '{world.Org:D}', '{world.Project:D}', '{connection:D}', 'j4', 'BAD-1', 'bug', 'Bad url', 'https://evil.example/browse/BAD-1', null, '{hash}', null),

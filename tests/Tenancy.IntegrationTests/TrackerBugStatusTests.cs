@@ -45,6 +45,7 @@ public sealed class TrackerBugStatusTests
     [Theory]
     [InlineData("completed", false)]
     [InlineData("canceled", false)]
+    [InlineData("duplicate", false)]
     [InlineData("started", true)]
     [InlineData("triage", true)]
     [InlineData("mystery", null)]

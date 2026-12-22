@@ -58,7 +58,7 @@ create table if not exists public.tracker_item_link (
     unique nulls not distinct (org_id, project_id, tracker_item_id, manual_test_case_id, test_case_id)
 );
 
--- Lookups of one case's links (both target kinds), of one item's links, and of the composite keys on purge.
+-- Lookups of one case's links (both target kinds) and of the composite keys on purge; the target key serves item lookups.
 create index if not exists tracker_item_link_manual_case_idx
   on public.tracker_item_link (org_id, project_id, manual_test_case_id, id)
   where manual_test_case_id is not null;
@@ -66,9 +66,6 @@ create index if not exists tracker_item_link_manual_case_idx
 create index if not exists tracker_item_link_case_idx
   on public.tracker_item_link (org_id, project_id, test_case_id, id)
   where test_case_id is not null;
-
-create index if not exists tracker_item_link_item_idx
-  on public.tracker_item_link (org_id, project_id, tracker_item_id);
 
 create index if not exists tracker_item_link_catalog_idx
   on public.tracker_item_link (org_id, test_case_id);

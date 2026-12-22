@@ -24,6 +24,7 @@ internal sealed class ReportLabels
         Data = "Data",
         Expected = "Expected result",
         OpenBugs = "Open bugs",
+        BugStatusUnknown = "status unknown",
         NoFeature = "No feature",
         LinkedRequirements = "Linked requirements",
         StaleRequirements = "Requirements linked at a superseded version",
@@ -69,6 +70,7 @@ internal sealed class ReportLabels
         Data = "Dữ liệu",
         Expected = "Kết quả mong đợi",
         OpenBugs = "Lỗi đang mở",
+        BugStatusUnknown = "chưa rõ trạng thái",
         NoFeature = "Không thuộc tính năng nào",
         LinkedRequirements = "Yêu cầu liên kết",
         StaleRequirements = "Yêu cầu liên kết ở phiên bản đã bị thay thế",
@@ -112,6 +114,7 @@ internal sealed class ReportLabels
     internal required string Data { get; init; }
     internal required string Expected { get; init; }
     internal required string OpenBugs { get; init; }
+    internal required string BugStatusUnknown { get; init; }
     internal required string NoFeature { get; init; }
     internal required string LinkedRequirements { get; init; }
     internal required string StaleRequirements { get; init; }
