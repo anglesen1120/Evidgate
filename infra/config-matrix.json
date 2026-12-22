@@ -3308,7 +3308,7 @@
     {
       "key": "EVIDGATE__STORAGEUSAGE__ENABLED",
       "scope": "runtime",
-      "consumers": ["worker"],
+      "consumers": ["api", "worker"],
       "type": "boolean",
       "requiredAtBoot": false,
       "constraints": {},
