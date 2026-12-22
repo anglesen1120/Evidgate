@@ -62,7 +62,8 @@ public sealed class StorageUsagePerformanceTests(PostgresTenancyFixture fixture,
             .Replace("@project_id", $"'{big:D}'", StringComparison.Ordinal)
             .Replace("@day_start", "timestamptz '2026-02-27T00:00:00Z'", StringComparison.Ordinal)
             .Replace("@day_end", "timestamptz '2026-02-28T00:00:00Z'", StringComparison.Ordinal)
-            .Replace("@month_start", "date '2026-02-01'", StringComparison.Ordinal);
+            .Replace("@month_start", "date '2026-02-01'", StringComparison.Ordinal)
+            .Replace("@day", "date '2026-02-27'", StringComparison.Ordinal);
         var plan = await world.ExplainAsync(org, measureSql);
         var text = string.Join(Environment.NewLine, plan);
         output.WriteLine("EXPLAIN of the measure query over 10,000 artifacts:");

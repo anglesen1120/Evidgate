@@ -68,6 +68,7 @@ internal sealed class StorageUsageStore(ITenantDb db)
         {
             org_id = orgId,
             project_id = projectId,
+            day,
             day_start = new DateTimeOffset(start, TimeSpan.Zero),
             day_end = new DateTimeOffset(start.AddDays(1), TimeSpan.Zero),
             month_start = new DateOnly(day.Year, day.Month, 1),

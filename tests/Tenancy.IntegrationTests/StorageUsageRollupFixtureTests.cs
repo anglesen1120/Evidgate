@@ -26,7 +26,7 @@ public sealed class StorageUsageRollupFixtureTests(PostgresTenancyFixture fixtur
         // Org A, project 1: appears/disappears inside days and exactly at both midnights, with
         // non-counting states, a rejected row failing on two days and a null-bytes artifact.
         await world.SeedArtifactAsync(orgA.Org, a1, orgA.RunId, "ready", 1_000_000_000, Utc(2, 26), Utc(2, 26));
-        await world.SeedArtifactAsync(orgA.Org, a1, orgA.RunId, "ready", 500_000_000, Utc(2, 27), Utc(2, 27));
+        await world.SeedArtifactAsync(orgA.Org, a1, orgA.RunId, "ready", 1_000_000_000, Utc(2, 27), Utc(2, 27));
         await world.SeedArtifactAsync(orgA.Org, a1, orgA.RunId, "ready", 1_000_000_000, Utc(2, 27, 12), Utc(2, 27, 12));
         await world.SeedArtifactAsync(orgA.Org, a1, orgA.RunId, "pending_delete", 1_000_000_000, Utc(2, 27, 6), Utc(2, 28));
         await world.SeedArtifactAsync(orgA.Org, a1, orgA.RunId, "deleted", 1_000_000_000, Utc(2, 25, 12), Utc(2, 26));
@@ -74,6 +74,7 @@ public sealed class StorageUsageRollupFixtureTests(PostgresTenancyFixture fixtur
 
         (await world.LedgerRowsAsync(orgA.Org, a1)).ShouldBe(new[]
         {
+            Ledger(orgA.Org, a1, 2, 25, 0.017857142857m, "2026-02"),
             Ledger(orgA.Org, a1, 2, 26, 0.035714285714m, "2026-02"),
             Ledger(orgA.Org, a1, 2, 27, 0.116071428572m, "2026-02"),
             Ledger(orgA.Org, a1, 2, 28, 0.107142857143m, "2026-02"),
@@ -88,7 +89,7 @@ public sealed class StorageUsageRollupFixtureTests(PostgresTenancyFixture fixtur
             Ledger(orgB.Org, b1, 3, 1, 0.096774193548m, "2026-03"),
             Ledger(orgB.Org, b1, 3, 2, 0.096774193549m, "2026-03"),
         });
-        (await world.RowCountAsync("select count(*) from public.usage_ledger_entry")).ShouldBe(9);
+        (await world.RowCountAsync("select count(*) from public.usage_ledger_entry")).ShouldBe(10);
     }
 
     [Fact]

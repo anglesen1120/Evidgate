@@ -41,6 +41,7 @@ internal static class StorageUsageSql
              and a.project_id = @project_id
              and a.state in ('ready', 'pending_delete', 'deleted')
              and a.created_at < @day_end
+             and (a.state = 'ready' or a.updated_at > @day_start)
         ),
         spans as (
           select h.bytes,

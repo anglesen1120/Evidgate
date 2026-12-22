@@ -1,3 +1,4 @@
+using Evidgate.Modules.Evidence.Application.StorageUsage;
 using Shouldly;
 using Xunit;
 using static Tenancy.IntegrationTests.StorageUsageExpect;
@@ -11,6 +12,27 @@ namespace Tenancy.IntegrationTests;
 [Trait("Category", "Docker")]
 public sealed class StorageUsageRollupIdempotencyTests(PostgresTenancyFixture fixture)
 {
+    [Fact]
+    public async Task StorageUsageScan_SecondFireOfOneCycle_EnqueuesOneTaskPerProject()
+    {
+        await using var world = await StorageUsageWorld.StartAsync(fixture);
+        var seeded = await world.SeedOrgAsync("fire", projects: 2);
+        var org = seeded.Org;
+        foreach (var project in seeded.Projects)
+        {
+            await world.SeedArtifactAsync(org, project, seeded.RunId, "ready", 1_000_000_000, Utc(2, 27), Utc(2, 27));
+        }
+
+        for (var fire = 0; fire < 2; fire++)
+        {
+            await world.InvokeAsync(StorageUsageSweeps.ScanTaskType, new { cycle = StorageUsageWorld.DefaultCycle }, orgId: null);
+            await world.InvokeAsync(StorageUsageSweeps.OrgTaskType, new { cycle = StorageUsageWorld.DefaultCycle }, org);
+        }
+
+        (await world.TasksAsync(StorageUsageSweeps.OrgTaskType)).Count(task => task.Org == org).ShouldBe(1);
+        (await world.TasksAsync(StorageUsageSweeps.ProjectTaskType)).Count(task => task.Org == org).ShouldBe(2);
+    }
+
     [Fact]
     public async Task StorageUsageRollup_SameDayTwice_KeepsOneRowAndOneLedgerRow()
     {

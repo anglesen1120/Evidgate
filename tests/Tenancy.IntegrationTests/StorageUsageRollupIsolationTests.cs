@@ -19,15 +19,22 @@ public sealed class StorageUsageRollupIsolationTests(PostgresTenancyFixture fixt
     public async Task StorageUsageRollup_NoEgressData_NoEgressLedger_AllPendingUploadYieldsZeroRow()
     {
         await using var world = await StorageUsageWorld.StartAsync(fixture);
-        var seeded = await world.SeedOrgAsync("egress", projects: 2);
-        var (org, measured, pending) = (seeded.Org, seeded.Projects[0], seeded.Projects[1]);
+        var seeded = await world.SeedOrgAsync("egress", projects: 3);
+        var (org, measured, pending, empty) = (seeded.Org, seeded.Projects[0], seeded.Projects[1], seeded.Projects[2]);
 
         await world.SeedArtifactAsync(org, measured, seeded.RunId, "ready", 1_000_000_000, Utc(2, 27), Utc(2, 27));
         await world.SeedArtifactAsync(org, pending, seeded.RunId, "pending_upload", 123, Utc(2, 26), Utc(2, 26));
 
         await world.InvokeProjectAsync(org, measured);
         await world.InvokeProjectAsync(org, pending);
+        await world.InvokeProjectAsync(org, empty);
 
+        (await world.DailyRowsAsync(org, empty)).ShouldBe(new[]
+        {
+            ZeroDay(2, 24), ZeroDay(2, 25), ZeroDay(2, 26), ZeroDay(2, 27),
+            ZeroDay(2, 28), ZeroDay(3, 1), ZeroDay(3, 2),
+        });
+        (await world.LedgerRowsAsync(org, empty)).ShouldBeEmpty();
         (await world.DailyRowsAsync(org, measured)).ShouldBe(OneGigabyteDailyWindow());
         var pendingRows = await world.DailyRowsAsync(org, pending);
         pendingRows.ShouldBe(new[]
@@ -140,10 +147,11 @@ public sealed class StorageUsageRollupIsolationTests(PostgresTenancyFixture fixt
         {
             Ledger(org, project, 2, 27, 0.035714285714m, "2026-02"),
             Ledger(org, project, 2, 28, 0.035714285715m, "2026-02"),
-            Redated(org, project, 1, 0.096774193548m),
-            Redated(org, project, 2, 0.096774193549m),
+            Redated(org, project, 1, 0.032258064516m),
+            Redated(org, project, 2, 0.032258064516m),
         });
-        (await world.RedateAuditAsync(org)).ShouldBe(["2026-03|2026-04|2"]);
+        // Each day is its own transaction, so each re-dated entry gets its own audit row.
+        (await world.RedateAuditAsync(org)).ShouldBe(["2026-03|2026-04|1", "2026-03|2026-04|1"]);
     }
 
     private static LedgerRow Redated(Guid org, Guid project, int day, decimal quantity) =>

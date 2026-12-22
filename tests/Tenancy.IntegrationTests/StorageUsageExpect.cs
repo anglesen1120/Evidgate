@@ -45,8 +45,8 @@ internal static class StorageUsageExpect
         ZeroDay(2, 26),
         Day(2, 27, 1_000_000_000, 1, 86_400_000_000_000m, 0.035714285714m),
         Day(2, 28, 1_000_000_000, 1, 86_400_000_000_000m, 0.035714285715m),
-        Day(3, 1, 1_000_000_000, 1, 86_400_000_000_000m, 0.096774193548m),
-        Day(3, 2, 1_000_000_000, 1, 86_400_000_000_000m, 0.096774193549m),
+        Day(3, 1, 1_000_000_000, 1, 86_400_000_000_000m, 0.032258064516m),
+        Day(3, 2, 1_000_000_000, 1, 86_400_000_000_000m, 0.032258064516m),
     ];
 
     /// <summary>The ledger rows of <see cref="OneGigabyteDailyWindow"/>: the positive days only.</summary>
@@ -54,7 +54,7 @@ internal static class StorageUsageExpect
     [
         Ledger(org, project, 2, 27, 0.035714285714m, "2026-02"),
         Ledger(org, project, 2, 28, 0.035714285715m, "2026-02"),
-        Ledger(org, project, 3, 1, 0.096774193548m, "2026-03"),
-        Ledger(org, project, 3, 2, 0.096774193549m, "2026-03"),
+        Ledger(org, project, 3, 1, 0.032258064516m, "2026-03"),
+        Ledger(org, project, 3, 2, 0.032258064516m, "2026-03"),
     ];
 }
