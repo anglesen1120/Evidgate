@@ -61,6 +61,7 @@ internal static class ReportRenderFixtures
             {
                 Title = HostileText, ExternalRef = "-" + HostileText, Body = HostileText,
             })],
+            Bugs = [new ReportBug(source.Cases[0].Id, ReportSectionFixture.Id(80), "linear", "@" + HostileText, HostileText, null)],
         };
     }
 }

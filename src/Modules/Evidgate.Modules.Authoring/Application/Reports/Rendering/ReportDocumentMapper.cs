@@ -137,6 +137,28 @@ internal static partial class ReportDocumentMapper
             Table(stepColumns, steps),
             RequirementTable(language, Text(labels, "linked_requirements"), "version_no", Objects(testCase, "requirements")),
             RequirementTable(language, Text(labels, "stale_requirements"), "current_version_no", Objects(testCase, "stale_requirements")),
+            .. BugBlocks(testCase, labels, language),
+        ];
+    }
+
+    // Absent in every payload built before tracker links: a stored snapshot without open_bugs renders as it did.
+    private static List<ReportBlock> BugBlocks(JsonElement testCase, JsonElement labels, string language)
+    {
+        if (!testCase.TryGetProperty("open_bugs", out var bugs) || bugs.ValueKind != JsonValueKind.Array || bugs.GetArrayLength() == 0)
+        {
+            return [];
+        }
+
+        var rows = Objects(testCase, "open_bugs").Select(bug => new List<string>
+        {
+            Cell(bug, "key"),
+            Cell(bug, "title"),
+            Cell(bug, "url"),
+        });
+        return
+        [
+            new ReportHeading(Text(labels, "open_bugs")),
+            Table([Header(language, "ref"), Header(language, "title"), Header(language, "url")], rows),
         ];
     }
 

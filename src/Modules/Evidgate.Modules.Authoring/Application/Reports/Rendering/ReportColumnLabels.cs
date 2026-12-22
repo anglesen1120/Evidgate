@@ -80,6 +80,7 @@ internal static class ReportColumnLabels
         ["item"] = ("Item", "Hạng mục"),
         ["state"] = ("State", "Tình trạng"),
         ["description"] = ("Description", "Mô tả"),
+        ["url"] = ("URL", "Đường dẫn"),
     };
 
     internal static IEnumerable<string> Keys => Table.Keys;

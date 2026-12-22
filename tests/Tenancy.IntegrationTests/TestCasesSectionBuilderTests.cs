@@ -90,6 +90,63 @@ public sealed class TestCasesSectionBuilderTests
     [Fact]
     public void SectionId_IsTheStableIdACreateRequestNames() => _builder.SectionId.ShouldBe("test_cases");
 
+    [Theory]
+    [InlineData("en", "Open bugs")]
+    [InlineData("vi", "Lỗi đang mở")]
+    public void Build_OpenBugsOnACase_ShowsKeyTitleUrlOnceAndTheLabel(string language, string label)
+    {
+        var source = ReportSectionFixture.Source(language);
+        var direct = new ReportBug(
+            ReportSectionFixture.CurrentCase,
+            ReportSectionFixture.Id(70),
+            "linear",
+            "ENG-2",
+            "Crash <b>x</b>",
+            "https://linear.app/acme/issue/ENG-2");
+        var viaAutomated = new ReportBug(
+            ReportSectionFixture.CurrentCase,
+            ReportSectionFixture.Id(71),
+            "jira_cloud",
+            "BUG-1",
+            null,
+            "https://other.example/browse/BUG-1");
+        source = source with { Bugs = [direct, direct, viaAutomated] };
+
+        var section = _builder.Build(source);
+
+        section["labels"]!["open_bugs"]!.GetValue<string>().ShouldBe(label);
+        var cases = section["groups"]![0]!["cases"]!.AsArray();
+        var open = cases[0]!["open_bugs"]!.AsArray();
+        open.Count.ShouldBe(2);
+        open[0]!["key"]!.GetValue<string>().ShouldBe("ENG-2");
+        open[0]!["title"]!.GetValue<string>().ShouldBe("Crash <b>x</b>");
+        open[0]!["url"]!.GetValue<string>().ShouldBe("https://linear.app/acme/issue/ENG-2");
+        open[1]!["key"]!.GetValue<string>().ShouldBe("BUG-1");
+        open[1]!["title"]!.GetValue<string>().ShouldBe("BUG-1");
+        open[1]!["url"].ShouldBeNull();
+        cases[1]!.AsObject().ContainsKey("open_bugs").ShouldBeFalse();
+        cases[2]!.AsObject().ContainsKey("open_bugs").ShouldBeFalse();
+    }
+
+    [Fact]
+    public void Build_WithoutLinkedBugs_HashesLikeTheSameSourceWithoutLinksAndOmitsTheLabel()
+    {
+        var baseline = ReportSectionFixture.Source();
+        var scoped = baseline with { Request = baseline.Request with { Sections = ["test_cases"] } };
+        var registry = new ReportSectionRegistry([_builder]);
+        var expected = ReportSnapshotBuilder.Build(scoped, registry, CancellationToken.None);
+
+        var empty = scoped with { Bugs = [] };
+        var outside = scoped with { Bugs = [new ReportBug(ReportSectionFixture.Id(99), ReportSectionFixture.Id(70), "linear", "ENG-2", "Elsewhere", null)] };
+        var withEmpty = ReportSnapshotBuilder.Build(empty, registry, CancellationToken.None);
+        var withOutside = ReportSnapshotBuilder.Build(outside, registry, CancellationToken.None);
+
+        withEmpty.ContentHash.ShouldBe(expected.ContentHash);
+        withEmpty.CanonicalPayload.ShouldBe(expected.CanonicalPayload);
+        withOutside.ContentHash.ShouldBe(expected.ContentHash);
+        expected.CanonicalPayload.ShouldNotContain("open_bugs");
+    }
+
     private static IEnumerable<string> Titles(System.Text.Json.Nodes.JsonNode? array) =>
         array!.AsArray().Select(row => row!["title"]!.GetValue<string>());
 }
