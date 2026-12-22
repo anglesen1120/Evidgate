@@ -153,11 +153,11 @@ public sealed class HealingProviderSelectionTests
         return services;
     }
 
-    /// <summary>A secret provider that answers every name, so resolving the HTTP adapter needs no environment.</summary>
+    /// <summary>A secret provider holding only the provider key, so resolving the HTTP adapter needs no environment.</summary>
     private sealed class StubSecretProvider : ISecretProvider
     {
         public ValueTask<string?> GetSecretAsync(string name, CancellationToken cancellationToken = default) =>
-            ValueTask.FromResult<string?>("test-key");
+            ValueTask.FromResult(name == SecretNames.HealingLlmApiKey ? "test-key" : null);
     }
 
     /// <summary>The smallest <see cref="IHostEnvironment"/> the selection reads: its name.</summary>

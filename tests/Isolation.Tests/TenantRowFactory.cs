@@ -167,13 +167,12 @@ internal sealed partial class TenantRowFactory
     /// NOT NULL and references <c>public."user"</c>, which the app role deliberately holds no INSERT on
     /// (02.9.1 §8 T1), so the generated row needs a platform identity parent only the owner can write.
     /// <c>tracker_oauth_state</c> (0139) is the third, for the same reason: its <c>user_id</c> references the same table.
-    /// <c>ai_credit_open_reserve</c> is written only by the reserve trigger, and the app role may neither insert it nor
-    /// name the resolution columns of <c>ai_transfer_intent</c>, so their corrupt rows exist only on the owner path.
+    /// The app role may not name the resolution columns of <c>ai_transfer_intent</c>, so its corrupt rows exist only on
+    /// the owner path.
     /// </remarks>
     internal static readonly IReadOnlySet<string> OwnerProvisionedTables =
         new HashSet<string>(StringComparer.Ordinal)
         {
-            "public.ai_credit_open_reserve",
             "public.ai_transfer_intent",
             "public.healing_llm_budget",
             "public.support_grant",

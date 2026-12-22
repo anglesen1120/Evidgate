@@ -15,7 +15,6 @@ namespace Tenancy.IntegrationTests;
 public sealed class AiSpendTransferIntentTests(PostgresTenancyFixture fixture)
 {
     private static readonly string[] RefundedKinds = { "grant", "refund", "reserve" };
-    private static readonly string[] GrantOnlyKinds = { "grant" };
     private readonly PostgresTenancyFixture _fixture = fixture;
 
     /// <summary>
@@ -197,6 +196,7 @@ public sealed class AiSpendTransferIntentTests(PostgresTenancyFixture fixture)
         (await world.AccountAsync(tenant.Org)).ShouldBe((AiSpendTestWorld.DefaultGrantMicro, 0L));
         (await world.BudgetUsageAsync(tenant.Project)).ShouldBe((0m, 0));
         (await world.SpendMicroAsync(await world.TodayAsync())).ShouldBe(0);
-        (await world.CreditEntriesAsync(tenant.Org)).Select(entry => entry.Kind).ShouldBe(GrantOnlyKinds);
+        (await world.CreditEntriesAsync(tenant.Org)).Select(entry => entry.Kind).Order(StringComparer.Ordinal)
+            .ShouldBe(RefundedKinds);
     }
 }

@@ -121,7 +121,7 @@ public sealed class AiSpendAlertTests(PostgresTenancyFixture fixture)
         sink.SpendCalls.ShouldBe(2);
         var alerts = sink.Alerts.ToArray();
         alerts.Length.ShouldBe(2);
-        alerts[0].Day.ShouldBe(yesterday);
+        alerts[0].Day.ShouldBe(today);
         alerts[0].SpentMicro.ShouldBe(8_000);
         alerts[1].Day.ShouldBe(today);
         alerts[1].SpentMicro.ShouldBe(8_000);

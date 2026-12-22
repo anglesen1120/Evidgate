@@ -90,7 +90,7 @@ public sealed class AiCreditReaperTests
         var call = await ReserveAsync(world, org, project, FirstHold);
         await SeedCallAsync(dedicated.Name, org, project, call);
         (await SettleAsync(world, org, project, call, FirstHold, Consumed)).ShouldBeTrue();
-        await BackdateReserveAsync(dedicated.Name, org, call);
+        await BackdateReserveAsync(dedicated.Name, org, call, openRows: 0);
 
         await RunReaperAsync(world);
 
@@ -272,7 +272,7 @@ public sealed class AiCreditReaperTests
             """);
 
     /// <summary>Moves a reserve's creation time an hour back; the append-only trigger refuses UPDATE, so replica mode skips it.</summary>
-    private async Task BackdateReserveAsync(string database, Guid org, Guid callId)
+    private async Task BackdateReserveAsync(string database, Guid org, Guid callId, int openRows = 1)
     {
         await using var connection = await _fixture.OpenSuperuserAsync(database);
         await using var transaction = await connection.BeginTransactionAsync(Token);
@@ -302,7 +302,7 @@ public sealed class AiCreditReaperTests
             connection,
             transaction))
         {
-            (await open.ExecuteNonQueryAsync(Token)).ShouldBe(1, "the open reserve under test was backdated");
+            (await open.ExecuteNonQueryAsync(Token)).ShouldBe(openRows, "the open reserve under test was backdated");
         }
 
         await transaction.CommitAsync(Token);

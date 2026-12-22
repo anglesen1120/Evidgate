@@ -389,15 +389,7 @@ public sealed partial class RlsIsolationTests : HarnessTest
             }
 
             await owner.ExecuteAsync($"delete from {table} where id = any(@ids)", ("ids", rowIds));
-            // An open reserve is keyed by its reserve entry and both hang off the credit account; a transfer intent
-            // pins its project's consent row (0147). Remove the parents child-first like the profile sweep below.
-            if (string.Equals(table, "public.ai_credit_open_reserve", StringComparison.Ordinal))
-            {
-                await owner.ExecuteAsync(
-                    "delete from public.ai_credit_entry where org_id = any(@orgs)", ("orgs", orgIds));
-                await owner.ExecuteAsync(
-                    "delete from public.ai_credit_account where org_id = any(@orgs)", ("orgs", orgIds));
-            }
+            // A transfer intent pins its project's consent row: remove it before the project, as the profile sweep does.
             if (string.Equals(table, "public.ai_transfer_intent", StringComparison.Ordinal))
             {
                 await owner.ExecuteAsync(

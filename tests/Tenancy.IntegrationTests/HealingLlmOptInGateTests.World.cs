@@ -52,6 +52,7 @@ public sealed partial class HealingLlmOptInGateTests
         services.AddHealingModule(
             HealingLlmTestConfiguration.Build(provider, baseAddress, apiKeySecret),
             HealingLlmTestConfiguration.Host(environment ?? Environments.Development));
+        services.Replace(ServiceDescriptor.Singleton(HealingLlmTestSeams.ReadableKey()));
         configure?.Invoke(services);
 
         var built = services.BuildServiceProvider();

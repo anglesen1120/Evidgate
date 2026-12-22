@@ -192,6 +192,8 @@ internal sealed partial class TenantRowFactory
             ("public.cross_border_transfer_evidence", "redaction_report_hash") => "sha256:" + new string('a', 64),
             // healing_redaction_report (0136) closes `purpose` like the call ledger and wants a sha256 content address.
             ("public.healing_redaction_report", "purpose") => "authoring_generation",
+            // ai_transfer_intent (0147) closes `purpose` the same way.
+            ("public.ai_transfer_intent", "purpose") => "authoring_generation",
             ("public.healing_redaction_report", "report_hash") => "sha256:" + new string('a', 64),
             ("public.healing_llm_budget", "period") => "daily",
             // planned_execution's execution_key is the 00 §7 sha256 hex and its unique key is

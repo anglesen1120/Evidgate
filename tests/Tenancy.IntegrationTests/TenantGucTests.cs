@@ -235,7 +235,7 @@ public sealed partial class TenantGucTests
             """
             insert into public.ai_credit_entry
                 (id, org_id, account_id, project_id, kind, amount_micro, call_id, billing_key, payload_hash, actor)
-            values (@id, @org_id, @account_id, @project_id, 'reserve', 2000, @call_id, 'ai:reserve:probe',
+            values (@id, @org_id, @account_id, @project_id, 'reserve', 500, @call_id, 'ai:reserve:probe',
                     @payload_hash, 'system')
             """,
             ("id", Guid.CreateVersion7()),
