@@ -258,7 +258,7 @@ internal sealed partial class HealingLlmGateway(
             content = null;
         }
 
-        // AC1: one fresh call answers a schema violation; a second refusal is final and the caller sees no content.
+        // One fresh call answers a schema violation; a second refusal is final and the caller sees no content.
         var willRetry = status == HealingLlmStatuses.SchemaViolation && attempt < HealingLlmRequestRules.MaxAttempts;
         var settled = await SettleAttemptAsync(orgId, request, attempt, status, result, reservation, willRetry, credit, outcome.Report)
             .ConfigureAwait(false);

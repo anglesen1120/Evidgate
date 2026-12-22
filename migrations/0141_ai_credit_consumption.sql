@@ -1,6 +1,6 @@
 -- 0141_ai_credit_consumption.sql
 --
--- Owner: 08.5.5-T2. The consumption path of the AI credit log of 0135: a call reserves credit BEFORE the provider is
+-- Why: the consumption path of the AI credit log of 0135. A call reserves credit BEFORE the provider is
 -- asked, settles it after, and a reaper gives back a reserve whose call never settled.
 --
 -- WHAT CHANGES FOR AN ENTRY.
