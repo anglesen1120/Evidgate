@@ -70,7 +70,7 @@ internal static class ArtifactSweepSql
            set state = 'deleted'
          where org_id = @org_id
            and state = 'pending_delete'
-           and id in @ids
+           and id = any(@ids)
         returning id, project_id
         """;
 
@@ -111,7 +111,7 @@ internal static class ArtifactSweepSql
         select id, state, object_key
           from public.artifact
          where org_id = @org_id
-           and id in @ids
+           and id = any(@ids)
         """;
 
     /// <summary>
@@ -134,7 +134,7 @@ internal static class ArtifactSweepSql
            set object_absent_at = null
          where org_id = @org_id
            and object_absent_at is not null
-           and id in @ids
+           and id = any(@ids)
         """;
 
     internal const string MarkAbsent = """
@@ -143,7 +143,7 @@ internal static class ArtifactSweepSql
          where org_id = @org_id
            and state = 'ready'
            and object_absent_at is null
-           and id in @ids
+           and id = any(@ids)
         """;
 
     /// <summary>Only a row first seen missing at least one sweep ago; the marker is re-checked under the row lock.</summary>
@@ -153,7 +153,7 @@ internal static class ArtifactSweepSql
          where org_id = @org_id
            and state = 'ready'
            and object_absent_at <= @first_seen_before
-           and id in @ids
+           and id = any(@ids)
         returning id, project_id
         """;
 }
