@@ -146,6 +146,11 @@ public sealed partial class EvidenceCompleteTests
         var (artifactId, _, _) = await MintAndUploadAsync(world, runId, GoodBody);
         var key = NewKey();
 
+        // Another token is refused an owned artifact outright, so only a row without an owner (minted before
+        // ownership was recorded) lets a second token reach the idempotency check.
+        await _fixture.ExecuteAsync(
+            world.Database, $"update public.artifact set owner_credential_id = null where id = '{artifactId:D}'");
+
         var first = await CompleteAsync(world, artifactId, key);
         first.Status.ShouldBe(HttpStatusCode.OK, first.ErrorMessage);
 
