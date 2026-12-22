@@ -85,6 +85,7 @@ import { findBrowseCapFixture } from './fixture-browse-cap';
 import { CursorPagingFixtureScenario } from './fixture-cursor-paging';
 import { AuthoringTreeFixtureScenario } from './fixture-authoring-tree';
 import { AuthoringCasesFixtureScenario } from './fixture-authoring-cases';
+import { AuthoringItemsFixtureScenario } from './fixture-authoring-items';
 import { AiSettingsFixtureScenario, aiSettingsPermissions } from './fixture-ai-settings';
 import {
   AuthoringEditorFixtureScenario,
@@ -132,6 +133,7 @@ export class FixtureHttpBackend implements HttpBackend {
   private readonly runCancellation = new RunCancelFixtureScenario();
   private readonly authoring = new AuthoringTreeFixtureScenario();
   private readonly authoringCases = new AuthoringCasesFixtureScenario();
+  private readonly authoringItems = new AuthoringItemsFixtureScenario();
   private readonly aiSettings = new AiSettingsFixtureScenario();
   private readonly authoringPending = new AuthoringPendingFixtureScenario();
   private readonly authoringEditor = new AuthoringEditorFixtureScenario();
@@ -174,6 +176,9 @@ export class FixtureHttpBackend implements HttpBackend {
     }
     if (/^\/projects\/[^/]+\/authoring\/manual-cases$/.test(path)) {
       return this.authoringCases.entry(request, this.toggles.variantFor('listManualCases'));
+    }
+    if (/^\/projects\/[^/]+\/authoring\/checklist-items$/.test(path)) {
+      return this.authoringItems.entry(request, this.toggles.variantFor('listChecklistItems'));
     }
     return undefined;
   }

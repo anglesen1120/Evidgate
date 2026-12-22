@@ -18,8 +18,13 @@ export function flattenRequirements(
   const roots: RequirementListItemDto[] = [];
   for (const row of rows) {
     const parent = row.parent_requirement_id;
-    if (parent && loaded.has(parent)) children.set(parent, [...(children.get(parent) ?? []), row]);
-    else roots.push(row);
+    if (!parent || !loaded.has(parent)) {
+      roots.push(row);
+      continue;
+    }
+    const siblings = children.get(parent);
+    if (siblings) siblings.push(row);
+    else children.set(parent, [row]);
   }
   const out: RequirementTreeRow[] = [];
   const visited = new Set<string>();

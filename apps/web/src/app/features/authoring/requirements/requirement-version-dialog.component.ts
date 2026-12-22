@@ -27,8 +27,6 @@ export class RequirementVersionDialogComponent {
   readonly restore = output<RequirementVersionDto>();
 
   protected readonly copy = REQUIREMENT_HISTORY_COPY;
-  protected readonly titleId = 'requirement-version-title';
-  protected readonly descriptionId = 'requirement-version-description';
 
   protected sourceLabel(source: string): string {
     return requirementSourceLabel(source);

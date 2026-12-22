@@ -3,13 +3,14 @@ import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { RequirementCoverageResponse } from '@evidgate/sdk';
+import { RequirementsDataService } from '../../../core/data/requirements-data.service';
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow';
 import { RequirementCoverageStore } from './requirement-coverage.store';
 import { RequirementEditorStore } from './requirement-editor.store';
 import { RequirementLinksComponent } from './requirement-links.component';
 import { REQUIREMENT_LINKS_COPY as copy } from './requirement-links.copy';
 import { RequirementsRoute } from './requirements-route';
-import { fakeRoute, headOf, NARROW_ALLOWED } from './requirements.testing';
+import { fakeRoute, headOf, NARROW_ALLOWED, versionRow } from './requirements.testing';
 import { provideLayoutTestStubs } from '../../../shared/testing/layout.testing';
 
 provideLayoutTestStubs();
@@ -23,34 +24,44 @@ class LinksHarness extends ComponentHarness {
   readonly truncated = this.locatorForOptional('[data-targets-truncated]');
   readonly noLinks = this.locatorForOptional('[data-no-links]');
   readonly noCases = this.locatorForOptional('[data-no-cases]');
+  readonly noStaleLinks = this.locatorForOptional('[data-no-stale-links]');
+  readonly unknown = this.locatorForOptional('[data-links-unknown]');
+  readonly removedNotice = this.locatorForOptional('[data-removed]');
+  readonly staleRows = this.locatorForAll('[data-stale-row]');
+  readonly unlinkFailed = this.locatorForOptional('[data-unlink-failed]');
+  readonly unlinkStatus = this.locatorFor('[data-unlink-status]');
+  readonly viewActions = this.locatorForAll('[data-target-view]');
+  readonly unlinkActions = this.locatorForAll('[data-target-unlink]');
+  readonly caseActions = this.locatorForAll('[data-case-view]');
 
   async text(): Promise<string> {
     return (await this.host()).text();
   }
 
-  async hasButton(label: string): Promise<boolean> {
-    for (const button of await this.buttons()) {
-      if ((await button.text()) === label) {
-        return true;
-      }
-    }
-    return false;
+  async actionNames(): Promise<(string | null)[]> {
+    const actions = [
+      ...(await this.viewActions()),
+      ...(await this.unlinkActions()),
+      ...(await this.caseActions()),
+    ];
+    return Promise.all(actions.map((action) => action.getAttribute('aria-label')));
   }
 
-  async clickButton(label: string): Promise<void> {
-    for (const button of await this.buttons()) {
-      if ((await button.text()) === label) {
-        await button.click();
-        return;
-      }
-    }
-    throw new Error(`No button labelled "${label}"`);
+  async openUnlink(index = 0): Promise<void> {
+    await (await this.unlinkActions())[index]!.click();
   }
 }
 
 class UnlinkDialogHarness extends ComponentHarness {
   static hostSelector = 'hlm-dialog-content';
-  readonly cancel = this.locatorForOptional('[data-unlink-cancel]');
+  readonly cancel = this.locatorFor('[data-unlink-cancel]');
+  readonly confirm = this.locatorFor('[data-unlink-confirm]');
+}
+
+class TargetDialogHarness extends ComponentHarness {
+  static hostSelector = 'hlm-dialog-content';
+  readonly pinned = this.locatorFor('[data-pinned-body]');
+  readonly current = this.locatorFor('[data-current-body]');
 }
 
 const response: RequirementCoverageResponse = {
@@ -115,10 +126,12 @@ function coverageStore(view: RequirementCoverageResponse | undefined, route = fa
     view: current,
     status: signal('ready'),
     error: signal(null),
+    refused: signal(false),
+    unlinkFailure: signal<unknown>(null),
     readStale: signal(false),
     staleOnly,
     setStaleOnly: (value: boolean) => staleOnly.set(value),
-    targets: () => current()?.targets ?? [],
+    targets: () => (current()?.targets ?? []).filter((t) => !staleOnly() || t.stale),
     cases: () => current()?.cases ?? [],
     canLink: signal(true),
     hasNextCases: () => false,
@@ -132,7 +145,15 @@ function coverageStore(view: RequirementCoverageResponse | undefined, route = fa
 
 let rootLoader: HarnessLoader;
 
-async function mount(store: ReturnType<typeof coverageStore>): Promise<LinksHarness> {
+const data = {
+  listRequirementVersions: vi.fn(),
+  getRequirement: vi.fn(),
+};
+
+async function mount(
+  store: ReturnType<typeof coverageStore>,
+  removed = false,
+): Promise<LinksHarness> {
   TestBed.configureTestingModule({
     imports: [RequirementLinksComponent],
     providers: [
@@ -141,8 +162,9 @@ async function mount(store: ReturnType<typeof coverageStore>): Promise<LinksHarn
       { provide: RequirementCoverageStore, useValue: store },
       {
         provide: RequirementEditorStore,
-        useValue: { base: signal(headOf()), removed: signal(false) },
+        useValue: { base: signal(headOf()), removed: signal(removed) },
       },
+      { provide: RequirementsDataService, useValue: data },
       { provide: NarrowMutationPolicy, useValue: NARROW_ALLOWED },
     ],
   });
@@ -211,19 +233,117 @@ describe('RequirementLinksComponent', () => {
     readOnlyRoute.canWrite.set(false);
     const harness = await mount(coverageStore(response, readOnlyRoute));
 
-    expect(await harness.hasButton(copy.viewTarget)).toBe(true);
-    expect(await harness.hasButton(copy.unlinkTitle)).toBe(false);
+    expect(await harness.viewActions()).toHaveLength(2);
+    expect(await harness.unlinkActions()).toHaveLength(0);
   });
 
-  it('does not unlink when confirmation is declined', async () => {
+  it('gives every row action its own name', async () => {
+    const harness = await mount(
+      coverageStore({
+        ...response,
+        targets: [
+          response.targets[0]!,
+          { ...response.targets[0]!, link_id: 'l3', version_no: 2, stale: false },
+        ],
+      }),
+    );
+
+    const names = await harness.actionNames();
+    expect(names).toHaveLength(6);
+    expect(new Set(names).size).toBe(6);
+  });
+
+  it('confirms an unlink on a destructive button with Cancel focused first', async () => {
     const store = coverageStore(response);
     const harness = await mount(store);
 
-    await harness.clickButton(copy.unlinkTitle);
+    await harness.openUnlink();
     const dialog = await rootLoader.getHarness(UnlinkDialogHarness);
-    const cancel = await dialog.cancel();
-    await cancel?.click();
+    expect(await (await dialog.cancel()).isFocused()).toBe(true);
+    expect(await (await dialog.confirm()).getAttribute('class')).toContain('destructive');
+    await (await dialog.cancel()).click();
 
     expect(store.unlink).not.toHaveBeenCalled();
+  });
+
+  it('announces a removed link and moves focus to the surviving heading', async () => {
+    const store = coverageStore(response);
+    const harness = await mount(store);
+
+    await harness.openUnlink();
+    await (await (await rootLoader.getHarness(UnlinkDialogHarness)).confirm()).click();
+
+    expect(store.unlink).toHaveBeenCalledWith('l1');
+    expect(await (await harness.unlinkStatus()).text()).toBe(copy.unlinkDone);
+    await vi.waitFor(() => expect(document.activeElement?.id).toBe('requirement-links-title'));
+  });
+
+  it('shows a refused unlink in the panel without announcing success', async () => {
+    const store = coverageStore(response);
+    store.unlink.mockImplementation(() => {
+      store.unlinkFailure.set({ kind: 'not_found' });
+      return Promise.resolve(false);
+    });
+    const harness = await mount(store);
+
+    await harness.openUnlink();
+    await (await (await rootLoader.getHarness(UnlinkDialogHarness)).confirm()).click();
+
+    const alert = await harness.unlinkFailed();
+    expect(await alert?.text()).toBe(copy.unlinkFailed);
+    expect(await alert?.getAttribute('role')).toBe('alert');
+    expect(await (await harness.unlinkStatus()).text()).toBe('');
+  });
+
+  it('refuses an unknown result shape instead of reporting no links', async () => {
+    const store = coverageStore(undefined);
+    store.refused.set(true);
+    store.status.set('error');
+    const harness = await mount(store);
+
+    expect(await harness.unknown()).not.toBeNull();
+    expect(await harness.noLinks()).toBeNull();
+    expect(await harness.noCases()).toBeNull();
+  });
+
+  it('says there are no stale links when the filter empties the table', async () => {
+    const store = coverageStore({
+      ...response,
+      stale_link_count: 0,
+      targets: [response.targets[1]!],
+    });
+    store.setStaleOnly(true);
+    const harness = await mount(store);
+
+    expect(await harness.noStaleLinks()).not.toBeNull();
+    expect(await harness.noLinks()).toBeNull();
+  });
+
+  it('offers neither Add link nor Unlink on a removed requirement', async () => {
+    const harness = await mount(coverageStore(response), true);
+
+    expect(await harness.addLink()).toBeNull();
+    expect(await harness.unlinkActions()).toHaveLength(0);
+    expect(await harness.removedNotice()).not.toBeNull();
+  });
+
+  it('names both versions on a stale row and compares their text', async () => {
+    data.listRequirementVersions.mockResolvedValue({
+      items: [versionRow(2), versionRow(1, { body: 'Old <b>text</b>' })],
+      next_cursor: null,
+    });
+    data.getRequirement.mockResolvedValue(headOf({ body: 'New text' }));
+    const harness = await mount(coverageStore(response));
+
+    const rows = await harness.staleRows();
+    expect(rows).toHaveLength(1);
+    expect(await rows[0]!.text()).toBe('Pinned v1 · Current v2 · Requirement changed');
+
+    await (await harness.viewActions())[0]!.click();
+    const dialog = await rootLoader.getHarness(TargetDialogHarness);
+    const pinned = await dialog.pinned();
+    expect(await pinned.text()).toBe('Old <b>text</b>');
+    expect(await pinned.getAttribute('tabindex')).toBe('0');
+    expect(await (await dialog.current()).text()).toBe('New text');
   });
 });

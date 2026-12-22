@@ -24,6 +24,7 @@ import type {
   DataTableCellContext,
 } from '../../../shared/ui/data-table/data-table-column';
 import { RowActionComponent } from '../../../shared/ui/data-table/row-action.component';
+import { InlineFeedbackComponent } from '../../../shared/ui/states/inline-feedback.component';
 import { RequestStateComponent } from '../../../shared/ui/states/request-state.component';
 import { AbsoluteTimeComponent } from '../../../shared/time/absolute-time.component';
 import { REQUIREMENT_KINDS, type RequirementKind } from './requirements.model';
@@ -50,6 +51,7 @@ type KindFilter = 'all' | RequirementKind;
     DataTableComponent,
     DataTablePagerComponent,
     RowActionComponent,
+    InlineFeedbackComponent,
     RequestStateComponent,
     AbsoluteTimeComponent,
     RequirementViewDialogComponent,
@@ -66,6 +68,8 @@ export class RequirementsListComponent {
   protected readonly sharedCopy = REQUIREMENTS_COPY;
   protected readonly kindLabels = REQUIREMENT_KIND_LABELS;
   protected readonly kinds: readonly KindFilter[] = ['all', ...REQUIREMENT_KINDS];
+  protected readonly kindOptionLabel = (kind: KindFilter): string =>
+    kind === 'all' ? this.copy.allKinds : this.kindLabels[kind];
   protected readonly rowId = (row: RequirementListItemDto): string => row.requirement_id;
 
   protected readonly viewedId = signal<string | null>(null);
@@ -90,8 +94,9 @@ export class RequirementsListComponent {
   );
   protected readonly searchValue = computed(() => this.searchDraft() ?? this.store.search());
   protected readonly filtersActive = computed(() => this.store.filtering());
+  // Counts mean nothing until a read succeeds.
   protected readonly shownCaption = computed(() =>
-    this.copy.shown(this.rows().length, this.loaded()),
+    this.store.status() === 'ready' ? this.copy.shown(this.rows().length, this.loaded()) : '',
   );
   protected readonly loadedCaption = computed(() => this.copy.loadedCaption(this.loaded()));
 

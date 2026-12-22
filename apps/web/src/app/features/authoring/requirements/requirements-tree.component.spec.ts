@@ -5,10 +5,13 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { REQUIREMENTS_EDITOR_COPY as copy } from './requirements-editor.copy';
 import { flattenRequirements } from './requirements-hierarchy';
+import { REQUIREMENTS_LIST_COPY as listCopy } from './requirements-list.copy';
 import { RequirementsRoute } from './requirements-route';
 import { RequirementsTreeComponent } from './requirements-tree.component';
+import { REQUIREMENTS_TREE_COPY as treeCopy } from './requirements-tree.copy';
 import { RequirementsStore } from './requirements.store';
-import { fakeRoute, listRow } from './requirements.testing';
+import { failure, fakeRoute, listRow } from './requirements.testing';
+import type { ApiError } from '../../../core/http/api-error';
 import { provideLayoutTestStubs } from '../../../shared/testing/layout.testing';
 
 provideLayoutTestStubs();
@@ -17,6 +20,15 @@ class TreeHarness extends ComponentHarness {
   static hostSelector = 'app-requirements-tree';
   readonly rows = this.locatorForAll('[role="treeitem"]');
   readonly outsideGroups = this.locatorForAll('[role="none"]');
+  readonly windowNotice = this.locatorForOptional('[data-tree-window]');
+  readonly loading = this.locatorForOptional('app-loading-pattern');
+  readonly emptyState = this.locatorForOptional('app-empty-pattern');
+  readonly errorState = this.locatorForOptional('app-error-pattern');
+  readonly retry = this.locatorFor('app-error-pattern button');
+
+  disclosure(id: string) {
+    return this.locatorForOptional(`[data-disclosure="${id}"]`)();
+  }
 
   row(id: string) {
     return this.locatorFor(`[data-requirement-id="${id}"]`)();
@@ -55,12 +67,19 @@ describe('RequirementsTreeComponent', () => {
     ]),
   };
   const navigate = vi.fn().mockResolvedValue(true);
-  const rows = signal([
+  const baseRows = [
     listRow('parent', { title: 'Parent' }),
     listRow('child', { title: 'Child', parent_requirement_id: 'parent' }),
     listRow('sibling', { title: 'Sibling' }),
     listRow('outside', { title: 'Outside child', parent_requirement_id: 'not-loaded' }),
-  ]);
+  ];
+  const rows = signal(baseRows);
+  const flatRows = (count: number) =>
+    Array.from({ length: count }, (_, index) => listRow('r' + index));
+  const nested = [
+    ...baseRows,
+    listRow('grandchild', { title: 'Grandchild', parent_requirement_id: 'child' }),
+  ];
   const expanded = signal<readonly string[]>(['parent']);
   const toggleExpanded = vi.fn((id: string) => {
     expanded.update((ids) =>
@@ -69,8 +88,12 @@ describe('RequirementsTreeComponent', () => {
   });
   const store = {
     treeRows: computed(() => flattenRequirements(rows(), new Set(expanded()))),
+    rows,
     expanded,
     toggleExpanded,
+    status: signal<'idle' | 'loading' | 'ready' | 'error'>('ready'),
+    error: signal<ApiError | null>(null),
+    reload: vi.fn(),
     hasMore: signal(false),
     capped: signal(false),
     loadingMore: signal(false),
@@ -79,7 +102,11 @@ describe('RequirementsTreeComponent', () => {
   };
 
   beforeEach(() => {
+    rows.set(baseRows);
     expanded.set(['parent']);
+    store.status.set('ready');
+    store.error.set(null);
+    store.reload.mockClear();
     navigate.mockClear();
     route.commands.mockClear();
     toggleExpanded.mockClear();
@@ -200,5 +227,89 @@ describe('RequirementsTreeComponent', () => {
       'child',
     ]);
     expect(toggleExpanded).not.toHaveBeenCalled();
+  });
+
+  it('toggles a branch from its chevron without opening the requirement', async () => {
+    expanded.set([]);
+    const tree = await mount();
+    expect(await tree.disclosure('sibling')).toBeNull();
+    await (await tree.disclosure('parent'))!.click();
+    expect(await tree.ids()).toContain('child');
+    await (await tree.disclosure('parent'))!.click();
+    expect(await tree.ids()).not.toContain('child');
+    expect(navigate).not.toHaveBeenCalled();
+    await (await tree.row('sibling')).click();
+    expect(route.commands).toHaveBeenCalledExactlyOnceWith('requirements', 'sibling');
+  });
+
+  it('expands every ancestor of a deep-linked requirement once, respecting a later collapse', async () => {
+    rows.set(nested);
+    expanded.set([]);
+    const tree = await mount('grandchild');
+    expect(await tree.ids()).toContain('grandchild');
+    expect(await tree.tabStops()).toEqual(['grandchild']);
+    await (await tree.disclosure('parent'))!.click();
+    rows.set([...nested, listRow('later')]);
+    expect(await tree.ids()).toContain('later');
+    expect(await tree.ids()).not.toContain('child');
+  });
+
+  it('reveals a newly created child once its row arrives', async () => {
+    expanded.set([]);
+    const tree = await mount('created');
+    rows.set([...baseRows, listRow('created', { parent_requirement_id: 'sibling' })]);
+    expect(await tree.ids()).toContain('created');
+    expect(await (await tree.row('sibling')).getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('mounts 200 rows without a notice and caps anything beyond that', async () => {
+    rows.set(flatRows(200));
+    const tree = await mount();
+    expect(await tree.rows()).toHaveLength(200);
+    expect(await tree.windowNotice()).toBeNull();
+    rows.set(flatRows(450));
+    expect(await tree.rows()).toHaveLength(200);
+    expect(await (await tree.windowNotice())!.text()).toBe(treeCopy.windowed(1, 200, 450));
+    await tree.key('r0', 'End');
+    expect(await (await tree.row('r199')).isFocused()).toBe(true);
+  });
+
+  it('keeps the selected row inside the bounded window', async () => {
+    rows.set(flatRows(450));
+    const tree = await mount('r420');
+    expect(await tree.rows()).toHaveLength(200);
+    expect(await (await tree.windowNotice())!.text()).toBe(treeCopy.windowed(251, 450, 450));
+    expect(await tree.tabStops()).toEqual(['r420']);
+  });
+
+  it('shows the loading state while the first page is read', async () => {
+    rows.set([]);
+    store.status.set('loading');
+    const tree = await mount();
+    expect(await tree.loading()).not.toBeNull();
+    expect(await tree.emptyState()).toBeNull();
+  });
+
+  it('shows the empty state for a project without requirements', async () => {
+    rows.set([]);
+    const tree = await mount();
+    expect(await (await tree.emptyState())!.text()).toContain(listCopy.empty);
+    expect(await (await tree.emptyState())!.text()).toContain(listCopy.emptyDescriptionWrite);
+    route.canWrite.set(false);
+    expect(await (await tree.emptyState())!.text()).toContain(listCopy.emptyDescription);
+    expect(await (await tree.emptyState())!.text()).not.toContain(listCopy.emptyDescriptionWrite);
+    route.canWrite.set(true);
+    expect(await tree.loading()).toBeNull();
+  });
+
+  it('shows a failed load with a retry that reads again', async () => {
+    rows.set([]);
+    store.status.set('error');
+    store.error.set(failure().error);
+    const tree = await mount();
+    expect(await tree.errorState()).not.toBeNull();
+    expect(await tree.emptyState()).toBeNull();
+    await (await tree.retry()).click();
+    expect(store.reload).toHaveBeenCalledOnce();
   });
 });

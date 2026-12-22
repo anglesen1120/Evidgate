@@ -79,6 +79,7 @@
 <ng-template #viewCell let-row>
   <button
     appRowAction
+    class="max-lg:size-(--eg-control-touch) pointer-coarse:size-(--eg-control-touch)"
     [label]="viewName(row)"
     [attr.aria-label]="viewName(row)"
     [attr.aria-haspopup]="'dialog'"

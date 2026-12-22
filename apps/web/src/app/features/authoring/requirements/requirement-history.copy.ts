@@ -41,6 +41,8 @@ export const REQUIREMENT_HISTORY_COPY = {
   reasonRequired: $localize`:@@authoring.requirements.history.reason-required:Reason (required)`,
   reasonHint: $localize`:@@authoring.requirements.history.reason-hint:Explain why this earlier body should become a new version.`,
   reasonError: $localize`:@@authoring.requirements.history.reason-error:Enter a non-blank reason.`,
+  reasonTooLong: $localize`:@@authoring.requirements.history.reason-too-long:Enter a reason of 500 characters or fewer.`,
+  reasonRefused: $localize`:@@authoring.requirements.history.reason-refused:The server did not accept this reason. Edit it and try again.`,
   cancel: $localize`:@@authoring.requirements.history.cancel:Cancel`,
   restore: $localize`:@@authoring.requirements.history.restore:Restore`,
   restoring: $localize`:@@authoring.requirements.history.restoring:Restoring…`,

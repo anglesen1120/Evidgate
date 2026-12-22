@@ -20,8 +20,4 @@ export class RequirementCoverageComponent {
     const status = this.coverage.status();
     return status === 'idle' ? 'loading' : status;
   });
-  // Drafts are counted from the loaded case page only; server totals never subtract them.
-  protected readonly draftCount = computed(
-    () => this.coverage.cases().filter((c) => c.state === 'draft').length,
-  );
 }

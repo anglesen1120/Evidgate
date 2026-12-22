@@ -1,120 +1,231 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
+  Injector,
   computed,
   inject,
+  linkedSignal,
   output,
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import type { ChecklistItemDto, ManualCaseListItemDto } from '@evidgate/sdk';
+import type { RequirementDetailDto } from '@evidgate/sdk';
 import { HlmButton } from '@evidgate/ui/button';
 import { HlmDialogImports } from '@evidgate/ui/dialog';
+import { HlmIcon } from '@evidgate/ui/icon';
+import { HlmInput } from '@evidgate/ui/input';
+import { HlmLabel } from '@evidgate/ui/label';
 
+import { RequirementsDataService } from '../../../core/data/requirements-data.service';
 import type { ApiError } from '../../../core/http/api-error';
+import { FieldHintComponent } from '../../../shared/ui/forms/field-hint.component';
+import { DesktopRequiredNoticeComponent, NarrowMutationPolicy } from '../../../shared/ui/narrow';
 import { AuthoringDataService } from '../authoring-data.service';
+import {
+  loadCandidates,
+  type CandidateRow,
+  type LinkTargetKind,
+} from './requirement-link-candidates';
 import { REQUIREMENT_LINK_DIALOG_COPY } from './requirement-link-dialog.copy';
 import { RequirementCoverageStore } from './requirement-coverage.store';
+import { RequirementEditorStore } from './requirement-editor.store';
 import { RequirementsRoute } from './requirements-route';
 
-export type LinkTargetKind = 'item' | 'case';
-
-interface CandidateRow {
+interface PinnedHead {
   readonly id: string;
-  readonly code: string | null;
-  readonly title: string;
-}
-
-interface CandidatePage {
-  readonly rows: readonly CandidateRow[];
-  readonly next: string | null;
+  readonly no: number;
 }
 
 /**
- * Picks one checklist item or manual case to pin to the viewed requirement head. The selection is
- * never authority: the server re-checks scope, and the pin carries the head the user saw.
+ * Picks one checklist item or manual case to pin to the requirement head the user has seen. The
+ * selection is never authority: the server re-checks scope. A head that moved is never adopted
+ * without the user reading it first.
  */
 @Component({
   selector: 'app-requirement-link-dialog',
-  imports: [FormsModule, HlmButton, HlmDialogImports],
+  imports: [
+    FormsModule,
+    HlmButton,
+    HlmDialogImports,
+    HlmIcon,
+    HlmInput,
+    HlmLabel,
+    DesktopRequiredNoticeComponent,
+    FieldHintComponent,
+  ],
   templateUrl: './requirement-link-dialog.component.html',
+  styleUrl: './requirement-link-dialog.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RequirementLinkDialogComponent {
   private readonly coverage = inject(RequirementCoverageStore);
+  private readonly editor = inject(RequirementEditorStore);
   private readonly authoring = inject(AuthoringDataService);
+  private readonly data = inject(RequirementsDataService);
   private readonly route = inject(RequirementsRoute);
+  private readonly policy = inject(NarrowMutationPolicy);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly done = output<void>();
 
   protected readonly copy = REQUIREMENT_LINK_DIALOG_COPY;
+  protected readonly kinds: readonly { value: LinkTargetKind; label: string }[] = [
+    { value: 'item', label: this.copy.kindItem },
+    { value: 'case', label: this.copy.kindCase },
+  ];
   protected readonly kind = signal<LinkTargetKind>('item');
   protected readonly term = signal('');
   protected readonly rows = signal<readonly CandidateRow[]>([]);
   protected readonly nextCursor = signal<string | null>(null);
   protected readonly listStatus = signal<'loading' | 'ready' | 'error'>('loading');
-  protected readonly selectedId = signal<string | null>(null);
+  protected readonly moreStatus = signal<'idle' | 'loading' | 'error'>('idle');
+  /** The row itself, so the choice survives a search or a reload that no longer lists it. */
+  protected readonly selected = signal<CandidateRow | null>(null);
   protected readonly alreadyLinked = signal(false);
+  protected readonly reviewStatus = signal<'idle' | 'loading' | 'error'>('idle');
+  protected readonly reviewedHead = signal<RequirementDetailDto | null>(null);
 
-  protected readonly headNo = computed(() => this.coverage.view()?.head_version_no ?? null);
+  /**
+   * The head whose content the editor loaded, not the coverage one: coverage refreshes itself after
+   * a refusal, so a reopened dialog would otherwise pin a version nobody has read.
+   */
+  private readonly pinned = linkedSignal<RequirementDetailDto | undefined, PinnedHead | null>({
+    source: () => this.editor.base()?.view,
+    computation: (view, previous) =>
+      previous?.value ?? (view ? { id: view.head_version_id, no: view.head_version_no } : null),
+  });
+  protected readonly pinnedNo = computed(() => this.pinned()?.no ?? null);
   protected readonly busy = computed(() => this.coverage.linkBusy());
-  protected readonly failure = computed<ApiError | null>(() => this.coverage.linkFailure());
-  protected readonly selected = computed(
-    () => this.rows().find((row) => row.id === this.selectedId()) ?? null,
-  );
+  private readonly failure = computed<ApiError | null>(() => this.coverage.linkFailure());
+  protected readonly needsReview = computed(() => {
+    if (this.failure()?.kind === 'precondition_failed') return true;
+    const seen = this.pinnedNo();
+    return seen !== null && (this.coverage.view()?.head_version_no ?? seen) > seen;
+  });
+  protected readonly failureText = computed(() => {
+    const kind = this.failure()?.kind;
+    if (!kind || kind === 'precondition_failed') return null;
+    return kind === 'conflict' ? this.copy.failureStale : this.copy.failureGeneric;
+  });
+  protected readonly blocked = computed<'permission' | 'desktop' | 'unavailable' | null>(() => {
+    if (!this.route.canWrite()) return 'permission';
+    if (!this.policy.canMutate()) return 'desktop';
+    return this.coverage.canLink() || this.busy() ? null : 'unavailable';
+  });
   protected readonly canConfirm = computed(
-    () => this.selected() !== null && !this.busy() && this.headNo() !== null,
+    () =>
+      this.selected() !== null &&
+      this.pinned() !== null &&
+      !this.needsReview() &&
+      !this.busy() &&
+      this.blocked() === null,
   );
 
   private controller: AbortController | null = null;
+  private reviewController: AbortController | null = null;
   private searchTimer = 0;
 
   constructor() {
     this.destroyRef.onDestroy(() => {
       this.controller?.abort();
+      this.reviewController?.abort();
       clearTimeout(this.searchTimer);
     });
-    this.reload(null);
+    // A refusal left by an earlier dialog says nothing about the head shown to this one.
+    this.coverage.dismissLinkFailure();
+    void this.reload();
   }
 
   protected setKind(kind: LinkTargetKind): void {
     if (this.kind() === kind) return;
     this.kind.set(kind);
-    this.selectedId.set(null);
-    this.reload(null);
+    this.selected.set(null);
+    void this.reload();
   }
 
   protected onTermChange(term: string): void {
     this.term.set(term);
     clearTimeout(this.searchTimer);
-    this.searchTimer = window.setTimeout(() => this.reload(null), 250);
+    this.searchTimer = window.setTimeout(() => void this.reload(), 250);
   }
 
-  protected loadMore(): void {
-    const cursor = this.nextCursor();
-    if (cursor) this.reload(cursor);
-  }
-
-  protected select(id: string): void {
-    this.selectedId.set(id);
+  protected select(row: CandidateRow): void {
+    this.selected.set(row);
     this.alreadyLinked.set(false);
   }
 
-  protected failureText(error: ApiError): string {
-    if (error.status === 412) return this.copy.failureConflict;
-    if (error.status === 409) return this.copy.failureStale;
-    return this.copy.failureGeneric;
+  protected async reload(): Promise<void> {
+    this.rows.set([]);
+    this.nextCursor.set(null);
+    this.moreStatus.set('idle');
+    this.listStatus.set('loading');
+    const signal = this.restart();
+    try {
+      const page = await loadCandidates(this.authoring, this.query(null), signal);
+      if (signal.aborted) return;
+      this.rows.set(page.rows);
+      this.nextCursor.set(page.next);
+      this.listStatus.set('ready');
+    } catch {
+      if (!signal.aborted) this.listStatus.set('error');
+    }
+  }
+
+  protected async loadMore(button: HTMLElement): Promise<void> {
+    const cursor = this.nextCursor();
+    if (!cursor || this.moreStatus() === 'loading') return;
+    this.moreStatus.set('loading');
+    const signal = this.restart();
+    try {
+      const page = await loadCandidates(this.authoring, this.query(cursor), signal);
+      if (signal.aborted) return;
+      const first = this.rows().length;
+      // The control leaves with the last page; keyboard users continue at the first new target.
+      const handOver = page.next === null && button.ownerDocument.activeElement === button;
+      this.rows.update((current) => [...current, ...page.rows]);
+      this.nextCursor.set(page.next);
+      this.moreStatus.set('idle');
+      if (handOver) {
+        // A filtered last page can add nothing; the search field is then the nearest control.
+        this.focusAfterRender(`[data-link-candidate="${first}"]`, 'input');
+      }
+    } catch {
+      if (!signal.aborted) this.moreStatus.set('error');
+    }
+  }
+
+  protected async reviewCurrent(): Promise<void> {
+    const scope = this.route.scope();
+    const id = this.route.requirementId();
+    if (!scope || !id || this.reviewStatus() === 'loading') return;
+    this.reviewStatus.set('loading');
+    this.reviewController = new AbortController();
+    const { signal } = this.reviewController;
+    try {
+      const { view } = await this.data.getRequirement(scope.projectId, id, signal);
+      if (signal.aborted) return;
+      this.reviewedHead.set(view);
+      this.pinned.set({ id: view.head_version_id, no: view.head_version_no });
+      this.coverage.dismissLinkFailure();
+      this.reviewStatus.set('idle');
+      this.focusAfterRender('[data-link-review-heading]');
+    } catch {
+      if (!signal.aborted) this.reviewStatus.set('error');
+    }
   }
 
   protected async confirm(): Promise<void> {
     const chosen = this.selected();
-    const headId = this.coverage.view()?.head_version_id;
-    if (!chosen || !headId) return;
+    const head = this.pinned();
+    if (!chosen || !head || !this.canConfirm() || !this.policy.allowsMutation()) return;
     const target =
       this.kind() === 'item' ? { checklistItemId: chosen.id } : { manualTestCaseId: chosen.id };
-    const linked = await this.coverage.link(target, headId);
+    const linked = await this.coverage.link(target, head.id);
     if (!linked) return;
     if (this.coverage.linkChanged() === false) {
       this.alreadyLinked.set(true);
@@ -123,60 +234,25 @@ export class RequirementLinkDialogComponent {
     this.done.emit();
   }
 
-  private reload(cursor: string | null): void {
+  private restart(): AbortSignal {
     this.controller?.abort();
-    const controller = new AbortController();
-    this.controller = controller;
-    if (cursor === null) this.rows.set([]);
-    this.listStatus.set('loading');
-    this.load(cursor, this.term().trim(), controller.signal)
-      .then((page) => {
-        if (controller.signal.aborted) return;
-        this.rows.update((current) => (cursor === null ? page.rows : [...current, ...page.rows]));
-        this.nextCursor.set(page.next);
-        this.listStatus.set('ready');
-      })
-      .catch(() => {
-        if (controller.signal.aborted) return;
-        this.listStatus.set('error');
-      });
+    this.controller = new AbortController();
+    return this.controller.signal;
   }
 
-  private async load(
-    cursor: string | null,
-    term: string,
-    signal: AbortSignal,
-  ): Promise<CandidatePage> {
-    const projectId = this.route.scope()?.projectId ?? '';
-    if (this.kind() === 'item') {
-      const response = await this.authoring.listChecklistItems(
-        projectId,
-        { state: 'active', ...(cursor ? { cursor } : {}) },
-        signal,
-      );
-      return {
-        rows: response.items
-          .filter((item: ChecklistItemDto) => matches(item.title, term))
-          .map((item) => ({ id: item.item_id, code: null, title: item.title })),
-        next: response.next_cursor,
-      };
-    }
-    const response = await this.authoring.listManualCases(
-      projectId,
-      { ...(term ? { q: term } : {}), ...(cursor ? { cursor } : {}) },
-      signal,
-    );
+  private query(cursor: string | null) {
     return {
-      rows: response.items.map((item: ManualCaseListItemDto) => ({
-        id: item.case_id,
-        code: item.code,
-        title: item.title,
-      })),
-      next: response.next_cursor,
+      projectId: this.route.scope()?.projectId ?? '',
+      kind: this.kind(),
+      term: this.term().trim(),
+      cursor,
     };
   }
-}
 
-function matches(title: string, term: string): boolean {
-  return term === '' || title.toLocaleLowerCase().includes(term.toLocaleLowerCase());
+  private focusAfterRender(selector: string, fallback?: string): void {
+    const find = (query: string) => this.host.nativeElement.querySelector<HTMLElement>(query);
+    afterNextRender(() => (find(selector) ?? (fallback ? find(fallback) : null))?.focus(), {
+      injector: this.injector,
+    });
+  }
 }

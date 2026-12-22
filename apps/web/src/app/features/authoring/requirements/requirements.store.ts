@@ -26,7 +26,6 @@ const rowKey = (row: RequirementListItemDto): string => row.requirement_id;
 export const RequirementsStore = signalStore(
   withState({
     pageSize: REQUIREMENTS_PAGE_SIZE,
-    viewMode: 'list',
     search: '',
     kindFilter: 'all',
     expanded: [] as readonly string[],
@@ -99,9 +98,6 @@ export const RequirementsStore = signalStore(
   withMethods((store) => ({
     setPageSize(pageSize: number): void {
       if (REQUIREMENTS_PAGE_SIZES.includes(pageSize)) patchState(store, { pageSize });
-    },
-    setViewMode(viewMode: 'list' | 'tree'): void {
-      patchState(store, { viewMode });
     },
     setSearch(search: string): void {
       patchState(store, { search });

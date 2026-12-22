@@ -3529,7 +3529,14 @@
       <trans-unit id="authoring.import-export.import-tab" datatype="html"><source>Import</source><target>Nhập dữ liệu</target></trans-unit>
       <trans-unit id="authoring.import-export.export-tab" datatype="html"><source>Export</source><target>Xuất dữ liệu</target></trans-unit>
       <trans-unit id="authoring.import-export.file" datatype="html"><source>Source file</source><target>Tệp nguồn</target></trans-unit>
-      <trans-unit id="authoring.import-export.file-limits" datatype="html"><source>CSV, JSON or XLSX. The server accepts at most 5 MiB and 5,000 data rows. File selection is not validation.</source><target>CSV, JSON hoặc XLSX. Máy chủ nhận tối đa 5 MiB và 5.000 dòng dữ liệu. Chọn tệp chưa có nghĩa là tệp đã được kiểm tra.</target></trans-unit>
+<trans-unit id="authoring.import-export.file-limits" datatype="html">
+        <source>CSV, JSON, XLSX or Markdown (requirements only). The server accepts at most 5 MiB and 5,000 data rows. File selection is not validation.</source>
+        <target>CSV, JSON, XLSX hoặc Markdown (chỉ cho yêu cầu). Máy chủ nhận tối đa 5 MiB và 5.000 dòng dữ liệu. Chọn tệp chưa phải là kiểm tra hợp lệ.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/import-export/import-export.copy.ts</context>
+          <context context-type="linenumber">16</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="authoring.import-export.format" datatype="html"><source>Format</source><target>Định dạng</target></trans-unit>
       <trans-unit id="authoring.import-export.preview" datatype="html"><source>Preview without importing</source><target>Xem trước mà không nhập</target></trans-unit>
       <trans-unit id="authoring.import-export.preview-title" datatype="html"><source>Preview rows</source><target>Các dòng xem trước</target></trans-unit>
@@ -3537,6 +3544,62 @@
       <trans-unit id="authoring.import-export.no-file" datatype="html"><source>No file has been selected for import.</source><target>Chưa chọn tệp để nhập.</target></trans-unit>
       <trans-unit id="authoring.import-export.xlsx-preview" datatype="html"><source>Workbook cells are not read in this browser. Preview sends the original XLSX file for a server dry run; only the server report is shown.</source><target>Trình duyệt không đọc các ô trong bảng tính. Xem trước gửi tệp XLSX gốc để máy chủ chạy thử; chỉ hiển thị báo cáo của máy chủ.</target></trans-unit>
       <trans-unit id="authoring.import-export.xlsx-format-locked" datatype="html"><source>Files ending in .xlsx must use XLSX. Choose a CSV or JSON file to change the format.</source><target>Tệp có đuôi .xlsx bắt buộc dùng định dạng XLSX. Chọn tệp CSV hoặc JSON để đổi định dạng.</target></trans-unit>
+<trans-unit id="authoring.requirements.import.markdown-preview" datatype="html">
+        <source>A local table is not available for Markdown. Preview sends the original file for a server dry run; only the server report is shown.</source>
+        <target>Không có bảng xem tại chỗ cho Markdown. Xem trước sẽ gửi tệp gốc để máy chủ chạy thử; chỉ báo cáo của máy chủ được hiển thị.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/import-export/import-export.copy.ts</context>
+          <context context-type="linenumber">27</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.import.format-mismatch" datatype="html">
+        <source>The Markdown format takes .md files only, and .md files must use Markdown. Choose a matching file and format, then preview again. No import request was sent.</source>
+        <target>Định dạng Markdown chỉ nhận tệp .md và tệp .md phải dùng Markdown. Chọn tệp và định dạng khớp nhau rồi xem trước lại. Chưa có yêu cầu nhập nào được gửi.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/import-export/import-export.copy.ts</context>
+          <context context-type="linenumber">28</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.import.format-locked" datatype="html">
+        <source>Files ending in .md must use Markdown. Choose a CSV, JSON or XLSX file to change the format.</source>
+        <target>Tệp có đuôi .md phải dùng Markdown. Chọn tệp CSV, JSON hoặc XLSX để đổi định dạng.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/import-export/import-export.copy.ts</context>
+          <context context-type="linenumber">29</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.import.help-topic" datatype="html">
+        <source>Importing requirements</source>
+        <target>Nhập yêu cầu</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/import-export/import-export.copy.ts</context>
+          <context context-type="linenumber">30</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.import.help" datatype="html">
+        <source>Markdown imports requirements only. A heading becomes a user story and a list item becomes an acceptance criterion. Consecutive Given, When and Then lines become one criterion, with line breaks kept. In CSV and XLSX, a requirement row uses kind=requirement, node_kind (user_story, acceptance_criterion, epic, spec_section or other), title, description, parent_key (the key of an earlier row) and an optional code as the external reference. A title is not a unique key.</source>
+        <target>Markdown chỉ nhập yêu cầu. Mỗi tiêu đề thành một câu chuyện người dùng, mỗi mục danh sách thành một tiêu chí chấp nhận. Các dòng Given, When, Then liên tiếp gộp thành một tiêu chí, giữ nguyên ngắt dòng. Trong CSV và XLSX, dòng yêu cầu dùng kind=requirement, node_kind (user_story, acceptance_criterion, epic, spec_section hoặc other), title, description, parent_key (key của một dòng phía trên) và code (không bắt buộc) làm mã tham chiếu ngoài. Tiêu đề không phải là khóa duy nhất.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/import-export/import-export.copy.ts</context>
+          <context context-type="linenumber">31</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.import.source-line" datatype="html">
+        <source>Source line</source>
+        <target>Dòng nguồn</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/import-export/import-export.copy.ts</context>
+          <context context-type="linenumber">32</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.import.view-requirements" datatype="html">
+        <source>View requirements</source>
+        <target>Xem yêu cầu</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/import-export/import-export.copy.ts</context>
+          <context context-type="linenumber">33</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="authoring.import-export.xlsx-too-large" datatype="html"><source>The XLSX file exceeds 5 MiB. Choose a smaller workbook and preview it again. No import request was sent.</source><target>Tệp XLSX vượt quá 5 MiB. Hãy chọn bảng tính nhỏ hơn và xem trước lại. Không có yêu cầu nhập nào được gửi.</target></trans-unit>
       <trans-unit id="authoring.import-export.format-mismatch" datatype="html"><source>An .xlsx file must use the XLSX format. Choose XLSX and preview it again. No import request was sent.</source><target>Tệp .xlsx phải dùng định dạng XLSX. Hãy chọn XLSX và xem trước lại. Không có yêu cầu nhập nào được gửi.</target></trans-unit>
       <trans-unit id="authoring.import-export.local-unreadable" datatype="html"><source>Local preview could not read this file. The original file can still be sent for server validation.</source><target>Không thể đọc tệp để xem trước cục bộ. Vẫn có thể gửi tệp gốc để máy chủ kiểm tra.</target></trans-unit>
@@ -3544,7 +3607,14 @@
       <trans-unit id="authoring.import-export.display-cap" datatype="html"><source>Local display stops at the server's 5,000-row cap. No rows are removed from the upload; the server validates the original file.</source><target>Phần hiển thị cục bộ dừng ở giới hạn 5.000 dòng của máy chủ. Không xoá dòng nào khỏi tệp tải lên; máy chủ kiểm tra tệp gốc.</target></trans-unit>
       <trans-unit id="authoring.import-export.busy" datatype="html"><source>Previewing rows; no version has been created.</source><target>Đang xem trước các dòng; chưa tạo phiên bản nào.</target></trans-unit>
       <trans-unit id="authoring.import-export.cancel-preview" datatype="html"><source>Cancel preview</source><target>Huỷ xem trước</target></trans-unit>
-      <trans-unit id="authoring.import-export.row" datatype="html"><source>Source row</source><target>Dòng nguồn</target></trans-unit>
+<trans-unit id="authoring.import-export.row" datatype="html">
+        <source>Data row</source>
+        <target>Dòng dữ liệu</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/import-export/import-export.copy.ts</context>
+          <context context-type="linenumber">39</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="authoring.import-export.kind" datatype="html"><source>Kind</source><target>Loại</target></trans-unit>
       <trans-unit id="authoring.import-export.identity" datatype="html"><source>Server identity</source><target>Định danh từ máy chủ</target></trans-unit>
       <trans-unit id="authoring.import-export.content" datatype="html"><source>File content</source><target>Nội dung tệp</target></trans-unit>
@@ -3603,6 +3673,30 @@
       <trans-unit id="authoring.import-export.reason.steps-invalid" datatype="html"><source>The paired action and expected-result steps do not meet the steps contract.</source><target>Các cặp bước hành động và kết quả mong đợi không đáp ứng hợp đồng bước kiểm thử.</target></trans-unit>
       <trans-unit id="authoring.import-export.reason.invalid-text" datatype="html"><source>This text does not meet the server's text requirements.</source><target>Văn bản này không đáp ứng yêu cầu văn bản của máy chủ.</target></trans-unit>
       <trans-unit id="authoring.import-export.reason.unsupported-format" datatype="html"><source>The file structure, CSV header or chosen format is not supported.</source><target>Cấu trúc tệp, tiêu đề CSV hoặc định dạng đã chọn không được hỗ trợ.</target></trans-unit>
+<trans-unit id="authoring.requirements.import.reason-length" datatype="html">
+        <source>This text is too long. A requirement title holds at most 200 characters and its description at most 20,000.</source>
+        <target>Văn bản quá dài. Tiêu đề yêu cầu tối đa 200 ký tự và phần mô tả tối đa 20.000 ký tự.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/import-export/import-export.copy.ts</context>
+          <context context-type="linenumber">126</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.import.reason-ambiguous-match" datatype="html">
+        <source>This row could update more than one requirement, or the same one as an earlier row. Give it a distinct code or title.</source>
+        <target>Dòng này có thể cập nhật nhiều yêu cầu, hoặc trùng yêu cầu với một dòng phía trên. Hãy đặt code hoặc tiêu đề riêng cho dòng này.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/import-export/import-export.copy.ts</context>
+          <context context-type="linenumber">127</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.import.reason-unknown-feature-node" datatype="html">
+        <source>The feature node in item_key was not found in this project.</source>
+        <target>Không tìm thấy nút tính năng trong item_key ở dự án này.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/import-export/import-export.copy.ts</context>
+          <context context-type="linenumber">128</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="authoring.import-export.reason.unknown" datatype="html"><source>This file could not be processed.</source><target>Không thể xử lý tệp này.</target></trans-unit>
       <trans-unit id="authoring.import-export.failure.size" datatype="html"><source>The file exceeds the allowed limit of 5 MiB or 5,000 data rows. Nothing was imported.</source><target>Tệp vượt giới hạn cho phép là 5 MiB hoặc 5.000 dòng dữ liệu. Chưa nhập dữ liệu nào.</target></trans-unit>
       <trans-unit id="authoring.import-export.failure.conflict" datatype="html"><source>This intent key belongs to a different request. Select the original file and format or start a new import intent. Nothing was retried automatically.</source><target>Khóa ý định này thuộc về yêu cầu khác. Chọn đúng tệp và định dạng ban đầu hoặc bắt đầu ý định nhập mới. Không có yêu cầu nào được tự động thử lại.</target></trans-unit>
@@ -4232,7 +4326,22 @@
       <trans-unit id="authoring.import-export.field-state" datatype="html"><source>State</source><target>Trạng thái</target></trans-unit>
       <trans-unit id="authoring.import-export.field-code" datatype="html"><source>Case code</source><target>Mã ca kiểm thử</target></trans-unit>
       <trans-unit id="authoring.import-export.field-position" datatype="html"><source>Position</source><target>Vị trí</target></trans-unit>
-      <trans-unit id="authoring.import-export.row-field-label" datatype="html"><source>Row <x id="INDEX" equiv-text="detail.index"/> — <x id="FIELD" equiv-text="importFieldLabel(detail.path)"/></source><target>Dòng <x id="INDEX" equiv-text="detail.index"/> — <x id="FIELD" equiv-text="importFieldLabel(detail.path)"/></target></trans-unit>
+<trans-unit id="authoring.requirements.import.source-line-field" datatype="html">
+        <source>Source line <x id="INDEX" equiv-text="index"/> — <x id="FIELD" equiv-text="field"/></source>
+        <target>Dòng nguồn <x id="INDEX" equiv-text="index"/> — <x id="FIELD" equiv-text="field"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/import-export/import-export.copy.ts</context>
+          <context context-type="linenumber">230</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.import-export.row-field-label" datatype="html">
+        <source>Data row <x id="INDEX" equiv-text="index"/> — <x id="FIELD" equiv-text="field"/></source>
+        <target>Dòng dữ liệu <x id="INDEX" equiv-text="index"/> — <x id="FIELD" equiv-text="field"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/import-export/import-export.copy.ts</context>
+          <context context-type="linenumber">231</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="authoring.pending-changes.title" datatype="html"><source>Pending changes</source><target>Thay đổi đang chờ</target></trans-unit>
       <trans-unit id="authoring.pending-changes.description" datatype="html"><source>Review the queued changes and apply the confirmed set as one batch. There is no per-row apply and no partial success.</source><target>Xem lại các thay đổi đang chờ và áp dụng nhóm đã xác nhận thành một lô. Không có áp dụng từng dòng và không có thành công một phần.</target></trans-unit>
       <trans-unit id="authoring.pending-changes.back" datatype="html"><source>Back to feature tree</source><target>Quay lại cây tính năng</target></trans-unit>
@@ -4418,14 +4527,6 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
           <context context-type="linenumber">12</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="authoring.requirements.coverage.draft-cases" datatype="html">
-        <source>Draft cases on this page</source>
-        <target>Ca nháp trên trang này</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
-          <context context-type="linenumber">13</context>
         </context-group>
       </trans-unit>
 <trans-unit id="authoring.requirements.coverage.item-only-one" datatype="html">
@@ -4780,6 +4881,22 @@
           <context context-type="linenumber">40</context>
         </context-group>
       </trans-unit>
+<trans-unit id="authoring.requirements.history.reason-too-long" datatype="html">
+        <source>Enter a reason of 500 characters or fewer.</source>
+        <target>Nhập lý do tối đa 500 ký tự.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-history.copy.ts</context>
+          <context context-type="linenumber">44</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.history.reason-refused" datatype="html">
+        <source>The server did not accept this reason. Edit it and try again.</source>
+        <target>Máy chủ không chấp nhận lý do này. Hãy sửa lại rồi thử lại.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-history.copy.ts</context>
+          <context context-type="linenumber">45</context>
+        </context-group>
+      </trans-unit>
 <trans-unit id="authoring.requirements.history.cancel" datatype="html">
         <source>Cancel</source>
         <target>Hủy</target>
@@ -4876,9 +4993,9 @@
           <context context-type="linenumber">7</context>
         </context-group>
       </trans-unit>
-<trans-unit id="authoring.requirements.link-dialog.search-placeholder" datatype="html">
-        <source>Type to filter by title</source>
-        <target>Nhập để lọc theo tiêu đề</target>
+<trans-unit id="authoring.requirements.link-dialog.search-hint" datatype="html">
+        <source>Type part of a title to filter the list.</source>
+        <target>Nhập một phần tiêu đề để lọc danh sách.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-dialog.copy.ts</context>
           <context context-type="linenumber">8</context>
@@ -4898,6 +5015,14 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-dialog.copy.ts</context>
           <context context-type="linenumber">10</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.link-dialog.more-error" datatype="html">
+        <source>More targets could not be loaded.</source>
+        <target>Không tải thêm được mục tiêu.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-dialog.copy.ts</context>
+          <context context-type="linenumber">11</context>
         </context-group>
       </trans-unit>
 <trans-unit id="authoring.requirements.link-dialog.empty" datatype="html">
@@ -4932,20 +5057,92 @@
           <context context-type="linenumber">14</context>
         </context-group>
       </trans-unit>
+<trans-unit id="authoring.requirements.link-dialog.target" datatype="html">
+        <source>Target</source>
+        <target>Mục tiêu</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-dialog.copy.ts</context>
+          <context context-type="linenumber">17</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.link-dialog.target-id" datatype="html">
+        <source>Target ID</source>
+        <target>ID mục tiêu</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-dialog.copy.ts</context>
+          <context context-type="linenumber">18</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.link-dialog.head-moved" datatype="html">
+        <source>The requirement changed, so nothing was linked. Review the current version before linking.</source>
+        <target>Yêu cầu đã thay đổi nên chưa liên kết gì. Hãy xem phiên bản hiện tại trước khi liên kết.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-dialog.copy.ts</context>
+          <context context-type="linenumber">19</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.link-dialog.seen-version" datatype="html">
+        <source>Version you were linking to:</source>
+        <target>Phiên bản bạn định liên kết:</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-dialog.copy.ts</context>
+          <context context-type="linenumber">20</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.link-dialog.review" datatype="html">
+        <source>Review current version</source>
+        <target>Xem phiên bản hiện tại</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-dialog.copy.ts</context>
+          <context context-type="linenumber">21</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.link-dialog.review-loading" datatype="html">
+        <source>Loading the current version</source>
+        <target>Đang tải phiên bản hiện tại</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-dialog.copy.ts</context>
+          <context context-type="linenumber">22</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.link-dialog.review-error" datatype="html">
+        <source>The current version could not be loaded.</source>
+        <target>Không tải được phiên bản hiện tại.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-dialog.copy.ts</context>
+          <context context-type="linenumber">23</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.link-dialog.current-version" datatype="html">
+        <source>Current version</source>
+        <target>Phiên bản hiện tại</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-dialog.copy.ts</context>
+          <context context-type="linenumber">24</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.link-dialog.blocked-permission" datatype="html">
+        <source>You no longer have authoring write access, so nothing can be linked. Your selection is kept.</source>
+        <target>Bạn không còn quyền ghi phần biên soạn nên không thể liên kết. Lựa chọn của bạn được giữ nguyên.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-dialog.copy.ts</context>
+          <context context-type="linenumber">25</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.link-dialog.blocked-unavailable" datatype="html">
+        <source>This requirement can no longer be linked. Your selection is kept.</source>
+        <target>Không còn liên kết được với yêu cầu này. Lựa chọn của bạn được giữ nguyên.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-dialog.copy.ts</context>
+          <context context-type="linenumber">26</context>
+        </context-group>
+      </trans-unit>
 <trans-unit id="authoring.requirements.link-dialog.already-linked" datatype="html">
         <source>Already linked to this version.</source>
         <target>Đã liên kết với phiên bản này.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-dialog.copy.ts</context>
           <context context-type="linenumber">15</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="authoring.requirements.link-dialog.failure-conflict" datatype="html">
-        <source>The requirement changed while you were linking. The version shown is updated. Confirm again to link to it.</source>
-        <target>Yêu cầu đã thay đổi trong lúc bạn liên kết. Phiên bản hiển thị đã được cập nhật. Hãy xác nhận lại để liên kết với phiên bản đó.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-dialog.copy.ts</context>
-          <context context-type="linenumber">16</context>
         </context-group>
       </trans-unit>
 <trans-unit id="authoring.requirements.link-dialog.failure-stale" datatype="html">
@@ -5140,28 +5337,84 @@
           <context context-type="linenumber">21</context>
         </context-group>
       </trans-unit>
-<trans-unit id="authoring.requirements.links.view-target" datatype="html">
-        <source>View link target</source>
-        <target>Xem đích liên kết</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
-          <context context-type="linenumber">22</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="authoring.requirements.links.view-case" datatype="html">
-        <source>View case</source>
-        <target>Xem ca kiểm thử</target>
+<trans-unit id="authoring.requirements.links.target-name" datatype="html">
+        <source><x id="type" equiv-text="type"/> <x id="id" equiv-text="id"/>, pinned v<x id="version" equiv-text="version"/></source>
+        <target><x id="type" equiv-text="type"/> <x id="id" equiv-text="id"/>, đã ghim v<x id="version" equiv-text="version"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
           <context context-type="linenumber">23</context>
         </context-group>
       </trans-unit>
-<trans-unit id="authoring.requirements.links.unlink" datatype="html">
-        <source>Unlink</source>
-        <target>Bỏ liên kết</target>
+<trans-unit id="authoring.requirements.links.view-target-named" datatype="html">
+        <source>View link target: <x id="target" equiv-text="target"/></source>
+        <target>Xem đích liên kết: <x id="target" equiv-text="target"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
-          <context context-type="linenumber">24</context>
+          <context context-type="linenumber">25</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.links.unlink-named" datatype="html">
+        <source>Unlink <x id="target" equiv-text="target"/></source>
+        <target>Bỏ liên kết <x id="target" equiv-text="target"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
+          <context context-type="linenumber">27</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.links.view-case-named" datatype="html">
+        <source>View case <x id="code" equiv-text="code"/></source>
+        <target>Xem ca kiểm thử <x id="code" equiv-text="code"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
+          <context context-type="linenumber">29</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.links.view-case-title" datatype="html">
+        <source>Manual case</source>
+        <target>Ca kiểm thử thủ công</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
+          <context context-type="linenumber">30</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.links.close" datatype="html">
+        <source>Close</source>
+        <target>Đóng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
+          <context context-type="linenumber">31</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.links.requirement-changed" datatype="html">
+        <source>Requirement changed</source>
+        <target>Yêu cầu đã thay đổi</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
+          <context context-type="linenumber">32</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.links.no-stale-links" datatype="html">
+        <source>No stale links among the links shown.</source>
+        <target>Không có liên kết đã cũ trong các liên kết đang hiển thị.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
+          <context context-type="linenumber">33</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.links.removed-notice" datatype="html">
+        <source>This requirement was removed. Its links can be viewed but not changed.</source>
+        <target>Yêu cầu này đã bị xóa. Bạn có thể xem liên kết nhưng không thể thay đổi.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
+          <context context-type="linenumber">34</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.links.unknown-body" datatype="html">
+        <source>This response has a result shape this view does not support. Links and cases are hidden until the view loads again.</source>
+        <target>Phản hồi có dạng kết quả mà chế độ xem này không hỗ trợ. Liên kết và ca kiểm thử được ẩn cho đến khi tải lại.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
+          <context context-type="linenumber">35</context>
         </context-group>
       </trans-unit>
 <trans-unit id="authoring.requirements.links.unlink-title" datatype="html">
@@ -5202,22 +5455,6 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
           <context context-type="linenumber">29</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="authoring.requirements.links.stale" datatype="html">
-        <source>Stale</source>
-        <target>Đã cũ</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
-          <context context-type="linenumber">30</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="authoring.requirements.links.stale-text" datatype="html">
-        <source>Pinned version is behind the current head. The requirement changed.</source>
-        <target>Phiên bản đã ghim cũ hơn phiên bản mới nhất hiện tại. Yêu cầu đã thay đổi.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
-          <context context-type="linenumber">31</context>
         </context-group>
       </trans-unit>
 <trans-unit id="authoring.requirements.links.pinned-version" datatype="html">
@@ -5516,6 +5753,102 @@
           <context context-type="linenumber">12</context>
         </context-group>
       </trans-unit>
+<trans-unit id="authoring.requirements.target-dialog.compare-title" datatype="html">
+        <source>Requirement text: pinned and current</source>
+        <target>Nội dung yêu cầu: bản đã ghim và bản hiện tại</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-target-dialog.copy.ts</context>
+          <context context-type="linenumber">13</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.target-dialog.compare-earlier" datatype="html">
+        <source>Earlier (pinned v<x id="version" equiv-text="version"/>)</source>
+        <target>Trước đó (đã ghim v<x id="version" equiv-text="version"/>)</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-target-dialog.copy.ts</context>
+          <context context-type="linenumber">15</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.target-dialog.compare-current" datatype="html">
+        <source>Current (v<x id="version" equiv-text="version"/>)</source>
+        <target>Hiện tại (v<x id="version" equiv-text="version"/>)</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-target-dialog.copy.ts</context>
+          <context context-type="linenumber">17</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.target-dialog.compare-current-pending" datatype="html">
+        <source>Current</source>
+        <target>Hiện tại</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-target-dialog.copy.ts</context>
+          <context context-type="linenumber">18</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.target-dialog.compare-loading" datatype="html">
+        <source>Loading requirement text…</source>
+        <target>Đang tải nội dung yêu cầu…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-target-dialog.copy.ts</context>
+          <context context-type="linenumber">19</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.target-dialog.compare-failed" datatype="html">
+        <source>The requirement text could not be loaded.</source>
+        <target>Không thể tải nội dung yêu cầu.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-target-dialog.copy.ts</context>
+          <context context-type="linenumber">20</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.target-dialog.compare-retry" datatype="html">
+        <source>Retry</source>
+        <target>Thử lại</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-target-dialog.copy.ts</context>
+          <context context-type="linenumber">21</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.target-dialog.compare-older" datatype="html">
+        <source>Load older versions</source>
+        <target>Tải phiên bản cũ hơn</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-target-dialog.copy.ts</context>
+          <context context-type="linenumber">22</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.target-dialog.compare-not-loaded" datatype="html">
+        <source>The pinned version is not among the versions loaded so far.</source>
+        <target>Phiên bản đã ghim chưa có trong các phiên bản đã tải.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-target-dialog.copy.ts</context>
+          <context context-type="linenumber">23</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.target-dialog.compare-unavailable" datatype="html">
+        <source>The pinned version is not in the version history, so it cannot be compared.</source>
+        <target>Phiên bản đã ghim không có trong lịch sử nên không thể so sánh.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-target-dialog.copy.ts</context>
+          <context context-type="linenumber">24</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.target-dialog.compare-empty" datatype="html">
+        <source>No text.</source>
+        <target>Không có nội dung.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-target-dialog.copy.ts</context>
+          <context context-type="linenumber">25</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.view.open-workspace" datatype="html">
+        <source>Open workspace</source>
+        <target>Mở không gian làm việc</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-view-dialog.copy.ts</context>
+          <context context-type="linenumber">2</context>
+        </context-group>
+      </trans-unit>
 <trans-unit id="authoring.requirements.editor.new-heading" datatype="html">
         <source>New requirement</source>
         <target>Tạo yêu cầu</target>
@@ -5692,12 +6025,84 @@
           <context context-type="linenumber">27</context>
         </context-group>
       </trans-unit>
-<trans-unit id="authoring.requirements.editor.technical" datatype="html">
-        <source>Technical details</source>
-        <target>Chi tiết kỹ thuật</target>
+<trans-unit id="authoring.requirements.editor.parent-choice" datatype="html">
+        <source>Parent requirement</source>
+        <target>Yêu cầu cha</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
           <context context-type="linenumber">28</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.editor.feature-choice" datatype="html">
+        <source>Feature node</source>
+        <target>Nút tính năng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
+          <context context-type="linenumber">29</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.editor.choice-none" datatype="html">
+        <source>None</source>
+        <target>Không chọn</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
+          <context context-type="linenumber">30</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.editor.choice-other" datatype="html">
+        <source>Enter an ID</source>
+        <target>Nhập ID</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
+          <context context-type="linenumber">31</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.editor.feature-choices-failed" datatype="html">
+        <source>Feature nodes could not be listed. Enter an ID instead.</source>
+        <target>Không liệt kê được các nút tính năng. Hãy nhập ID.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
+          <context context-type="linenumber">32</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.editor.node-module" datatype="html">
+        <source>Module</source>
+        <target>Mô-đun</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
+          <context context-type="linenumber">34</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.editor.node-feature" datatype="html">
+        <source>Feature</source>
+        <target>Tính năng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
+          <context context-type="linenumber">35</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.editor.node-category" datatype="html">
+        <source>Category</source>
+        <target>Danh mục</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
+          <context context-type="linenumber">36</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.editor.node-sub-category" datatype="html">
+        <source>Sub-category</source>
+        <target>Danh mục con</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
+          <context context-type="linenumber">37</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.editor.waiting" datatype="html">
+        <source>Saving is paused. Try again in <x id="seconds" equiv-text="seconds"/> seconds.</source>
+        <target>Tạm dừng lưu. Thử lại sau <x id="seconds" equiv-text="seconds"/> giây.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
+          <context context-type="linenumber">40</context>
         </context-group>
       </trans-unit>
 <trans-unit id="authoring.requirements.editor.requirement-id" datatype="html">
@@ -5746,6 +6151,86 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
           <context context-type="linenumber">34</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.editor.error-text-limit" datatype="html">
+        <source>Shorten this to <x id="limit" equiv-text="limit"/> characters or fewer.</source>
+        <target>Hãy rút ngắn còn tối đa <x id="limit" equiv-text="limit"/> ký tự.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
+          <context context-type="linenumber">48</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.editor.error-id" datatype="html">
+        <source>Enter a complete 36-character ID.</source>
+        <target>Hãy nhập đủ ID gồm 36 ký tự.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
+          <context context-type="linenumber">49</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.editor.error-too-long" datatype="html">
+        <source>This value is too long.</source>
+        <target>Giá trị này quá dài.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
+          <context context-type="linenumber">50</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.editor.error-format" datatype="html">
+        <source>This value is not in the expected format.</source>
+        <target>Giá trị này không đúng định dạng.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
+          <context context-type="linenumber">51</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.editor.error-characters" datatype="html">
+        <source>Remove characters that cannot be saved.</source>
+        <target>Hãy xóa các ký tự không lưu được.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
+          <context context-type="linenumber">52</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.editor.error-cycle" datatype="html">
+        <source>This parent would create a loop. Choose a different parent.</source>
+        <target>Yêu cầu cha này sẽ tạo vòng lặp. Hãy chọn yêu cầu cha khác.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
+          <context context-type="linenumber">53</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.editor.error-missing-parent" datatype="html">
+        <source>No requirement with this ID is available in this project.</source>
+        <target>Không có yêu cầu nào với ID này trong dự án.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
+          <context context-type="linenumber">54</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.editor.error-missing-feature" datatype="html">
+        <source>No feature node with this ID is available in this project.</source>
+        <target>Không có nút tính năng nào với ID này trong dự án.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
+          <context context-type="linenumber">55</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.editor.error-refused" datatype="html">
+        <source>The server did not accept this value.</source>
+        <target>Máy chủ không chấp nhận giá trị này.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
+          <context context-type="linenumber">56</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.editor.error-too-large" datatype="html">
+        <source>This body is too large to save. Shorten it.</source>
+        <target>Nội dung quá lớn, không lưu được. Hãy rút ngắn.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
+          <context context-type="linenumber">57</context>
         </context-group>
       </trans-unit>
 <trans-unit id="authoring.requirements.editor.conflict-title" datatype="html">
@@ -5908,6 +6393,14 @@
           <context context-type="linenumber">5</context>
         </context-group>
       </trans-unit>
+<trans-unit id="authoring.requirements.list.search-hint-capped" datatype="html">
+        <source>Search and kind filters apply only to the requirements kept in view.</source>
+        <target>Tìm kiếm và bộ lọc loại chỉ áp dụng cho các yêu cầu đang được giữ trong danh sách.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
+          <context context-type="linenumber">6</context>
+        </context-group>
+      </trans-unit>
 <trans-unit id="authoring.requirements.list.kind" datatype="html">
         <source>Kind</source>
         <target>Loại</target>
@@ -5973,11 +6466,19 @@
         </context-group>
       </trans-unit>
 <trans-unit id="authoring.requirements.list.empty-description" datatype="html">
-        <source>Create the first requirement, or import a file of requirements.</source>
-        <target>Hãy tạo yêu cầu đầu tiên, hoặc nhập một tệp yêu cầu.</target>
+        <source>This project has no requirements to show.</source>
+        <target>Dự án này chưa có yêu cầu nào để hiển thị.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
-          <context context-type="linenumber">14</context>
+          <context context-type="linenumber">15</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.list.empty-description-write" datatype="html">
+        <source>Create the first requirement, or import a file of requirements.</source>
+        <target>Tạo yêu cầu đầu tiên hoặc nhập một tệp yêu cầu.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
+          <context context-type="linenumber">16</context>
         </context-group>
       </trans-unit>
 <trans-unit id="authoring.requirements.list.no-match" datatype="html">
@@ -5994,6 +6495,14 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
           <context context-type="linenumber">16</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.list.no-match-description-capped" datatype="html">
+        <source>Clear the filters to see the requirements kept in view.</source>
+        <target>Xóa bộ lọc để xem các yêu cầu đang được giữ trong danh sách.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
+          <context context-type="linenumber">19</context>
         </context-group>
       </trans-unit>
 <trans-unit id="authoring.requirements.list.load-more" datatype="html">
@@ -6020,12 +6529,20 @@
           <context context-type="linenumber">19</context>
         </context-group>
       </trans-unit>
-<trans-unit id="authoring.requirements.list.capped" datatype="html">
-        <source>This list keeps only part of the project&apos;s requirements in view. Narrow the search or kind filter to find the others.</source>
-        <target>Danh sách này chỉ giữ một phần yêu cầu của dự án trong chế độ xem. Hãy thu hẹp tìm kiếm hoặc bộ lọc loại để tìm các yêu cầu còn lại.</target>
+<trans-unit id="authoring.requirements.list.reload" datatype="html">
+        <source>Reload</source>
+        <target>Tải lại</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
-          <context context-type="linenumber">20</context>
+          <context context-type="linenumber">23</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.list.capped" datatype="html">
+        <source>This list keeps only part of the project&apos;s requirements in view. Search and kind filters cover only those, not the rest of the project.</source>
+        <target>Danh sách này chỉ giữ một phần yêu cầu của dự án. Tìm kiếm và bộ lọc loại chỉ áp dụng cho phần đó, không phải phần còn lại của dự án.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
+          <context context-type="linenumber">24</context>
         </context-group>
       </trans-unit>
 <trans-unit id="authoring.requirements.list.column.title" datatype="html">
@@ -6220,6 +6737,14 @@
           <context context-type="linenumber">50</context>
         </context-group>
       </trans-unit>
+<trans-unit id="authoring.requirements.tree.windowed" datatype="html">
+        <source>The tree shows rows <x id="first" equiv-text="first"/> to <x id="last" equiv-text="last"/> of <x id="total" equiv-text="total"/>. The requirement list shows every loaded requirement.</source>
+        <target>Cây đang hiển thị dòng <x id="first" equiv-text="first"/> đến <x id="last" equiv-text="last"/> trong tổng số <x id="total" equiv-text="total"/>. Danh sách yêu cầu hiển thị mọi yêu cầu đã tải.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-tree.copy.ts</context>
+          <context context-type="linenumber">3</context>
+        </context-group>
+      </trans-unit>
 <trans-unit id="authoring.requirements.page.title" datatype="html">
         <source>Requirements</source>
         <target>Yêu cầu</target>
@@ -6282,6 +6807,14 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements.copy.ts</context>
           <context context-type="linenumber">9</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.page.add-child" datatype="html">
+        <source>Add child</source>
+        <target>Thêm yêu cầu con</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirements.copy.ts</context>
+          <context context-type="linenumber">10</context>
         </context-group>
       </trans-unit>
 <trans-unit id="authoring.requirements.page.back" datatype="html">

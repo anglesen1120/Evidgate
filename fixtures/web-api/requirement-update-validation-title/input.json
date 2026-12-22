@@ -15,7 +15,7 @@
       "details": [
         {
           "path": "/title",
-          "reason": "required"
+          "reason": "length"
         }
       ]
     }

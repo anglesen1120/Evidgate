@@ -48,7 +48,7 @@ const DEFAULT_HISTORY_PAGE = 50;
 const SMALL_PAGE = 2;
 const KINDS = ['user_story', 'acceptance_criterion', 'epic', 'spec_section', 'other'] as const;
 
-function objectBody(request: HttpRequest<unknown>): Record<string, unknown> {
+export function objectBody(request: HttpRequest<unknown>): Record<string, unknown> {
   const raw: unknown = request.body;
   const parsed: unknown = typeof raw === 'string' ? safeParse(raw) : raw;
   return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)

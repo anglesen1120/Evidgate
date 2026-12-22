@@ -2,7 +2,7 @@ import { ComponentHarness } from '@angular/cdk/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { provideZonelessChangeDetection, signal, type WritableSignal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import type { RequirementCoverageCaseDto, RequirementCoverageResponse } from '@evidgate/sdk';
+import type { RequirementCoverageResponse } from '@evidgate/sdk';
 import { RequirementCoverageComponent } from './requirement-coverage.component';
 import { REQUIREMENT_COVERAGE_COPY as copy } from './requirement-coverage.copy';
 import { RequirementCoverageStore } from './requirement-coverage.store';
@@ -50,20 +50,8 @@ interface CoverageStoreMock {
   error: WritableSignal<unknown>;
   readStale: WritableSignal<boolean>;
   refused: WritableSignal<boolean>;
-  cases: () => ReadonlyArray<RequirementCoverageCaseDto>;
   reload: ReturnType<typeof vi.fn>;
 }
-
-const draftCase: RequirementCoverageCaseDto = {
-  case_id: 'c2',
-  code: 'TC-2',
-  title: 'Sign in',
-  state: 'draft',
-  checklist_item_id: '',
-  link_path: 'direct',
-  automated_case_ids: [],
-  result_availability: 'unavailable',
-};
 
 const view: RequirementCoverageResponse = {
   requirement_id: 'r1',
@@ -76,7 +64,7 @@ const view: RequirementCoverageResponse = {
   result_source_available: false,
   targets: [],
   targets_truncated: false,
-  cases: [draftCase],
+  cases: [],
   next_code: null,
 };
 
@@ -96,7 +84,6 @@ function coverageStore(
     error: signal(options.error ?? null),
     readStale: signal(options.readStale ?? false),
     refused: signal(options.refused ?? false),
-    cases: () => current()?.cases ?? [],
     reload: vi.fn(),
   };
 }
@@ -118,12 +105,12 @@ async function mount(store: CoverageStoreMock): Promise<CoverageHarness> {
 describe('RequirementCoverageComponent', () => {
   afterEach(() => TestBed.resetTestingModule());
 
-  it('shows server totals and counts drafts from the loaded page without subtracting', async () => {
+  it('shows server totals only, with no page-local count among them', async () => {
     const harness = await mount(coverageStore({ view }));
 
     expect(await harness.value(copy.linkedCases)).toBe('5');
     expect(await harness.value(copy.approvedCases)).toBe('1');
-    expect(await harness.value(copy.draftCases)).toBe('1');
+    expect(await harness.labels()).toHaveLength(4);
     expect(await harness.value(copy.pinnedTargets)).toBe('3');
     expect(await harness.value(copy.staleLinks)).toBe('1');
   });

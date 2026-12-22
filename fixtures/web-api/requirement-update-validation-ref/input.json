@@ -15,7 +15,7 @@
       "details": [
         {
           "path": "/external_ref",
-          "reason": "too_long"
+          "reason": "format"
         }
       ]
     }

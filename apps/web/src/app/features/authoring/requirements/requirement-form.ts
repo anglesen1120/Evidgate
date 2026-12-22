@@ -1,7 +1,65 @@
 import { FormControl, FormGroup, Validators, type ValidatorFn } from '@angular/forms';
 import { type RequirementDraft, REQUIREMENT_KINDS } from './requirements.model';
+import type { ApiError } from '../../../core/http/api-error';
 
 export const REQUIREMENT_BODY_LIMIT = 20_000;
+
+export type RequirementField =
+  | 'kind'
+  | 'title'
+  | 'body'
+  | 'external_ref'
+  | 'parent_requirement_id'
+  | 'feature_node_id'
+  | 'reason';
+export type RequirementFieldErrors = Readonly<Partial<Record<RequirementField, string>>>;
+const REQUIREMENT_FIELDS: readonly RequirementField[] = [
+  'kind',
+  'title',
+  'body',
+  'external_ref',
+  'parent_requirement_id',
+  'feature_node_id',
+  'reason',
+];
+
+function fieldFromPath(path: string | undefined): RequirementField | null {
+  if (!path) return null;
+  const name = path
+    .replace(/^[$/]+/, '')
+    .replace(/^body\./, '')
+    .split(/[./[\]]/)
+    .pop();
+  return REQUIREMENT_FIELDS.find((field) => field === name) ?? null;
+}
+
+/**
+ * Server 422 details name the refused field and reason. A body refused with 413 carries no
+ * detail, and the requirement body is the only field large enough to hit that cap.
+ */
+export function requirementFieldErrors(error: ApiError): RequirementFieldErrors {
+  const errors: Partial<Record<RequirementField, string>> = {};
+  for (const detail of error.details) {
+    const field = fieldFromPath(detail.path);
+    if (field && !(field in errors)) errors[field] = detail.reason;
+  }
+  if (Object.keys(errors).length > 0) return errors;
+  if (error.kind === 'payload_too_large') return { body: 'too_large' };
+  return errors;
+}
+
+/** Drops the errors of fields the visitor has changed since they arrived. */
+export function clearEditedFieldErrors(
+  errors: RequirementFieldErrors,
+  draft: RequirementDraft,
+  change: Partial<RequirementDraft>,
+): RequirementFieldErrors {
+  const kept: Partial<Record<RequirementField, string>> = { ...errors };
+  for (const field of REQUIREMENT_FIELDS) {
+    if (field in change && change[field] !== draft[field]) delete kept[field];
+  }
+  return kept;
+}
 
 // Counted in NFC code points so an astral character or a decomposed accent is
 // one unit to the author, matching what the server stores.

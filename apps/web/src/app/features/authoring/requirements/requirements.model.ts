@@ -13,12 +13,7 @@ export const REQUIREMENTS_PAGE_SIZE = 20;
 export const REQUIREMENTS_PAGE_SIZES: readonly number[] = [20, 50, 100];
 export type RequirementKind = RequirementListItemDto['kind'];
 export type RequirementPanel = 'editor' | 'history' | 'links' | 'coverage';
-export const REQUIREMENT_PANELS: readonly RequirementPanel[] = [
-  'editor',
-  'history',
-  'links',
-  'coverage',
-];
+const REQUIREMENT_PANELS: readonly RequirementPanel[] = ['editor', 'history', 'links', 'coverage'];
 
 export function requirementPanel(value: string | null): RequirementPanel {
   return REQUIREMENT_PANELS.find((panel) => panel === value) ?? 'editor';
@@ -37,6 +32,10 @@ export type RequirementSaveResult =
   | { readonly kind: 'created'; readonly requirementId: string; readonly versionNo: number }
   | { readonly kind: 'saved'; readonly versionNo: number }
   | { readonly kind: 'unchanged' }
+  /** Held back by the server's Retry-After; nothing was sent. */
+  | { readonly kind: 'waiting'; readonly retryAfterSeconds: number }
+  /** The write landed after the visitor had already moved to another requirement. */
+  | { readonly kind: 'abandoned' }
   | { readonly kind: 'refused' };
 
 export const REQUIREMENT_KINDS: readonly RequirementKind[] = [

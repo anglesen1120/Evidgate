@@ -1,6 +1,8 @@
 <section hlmCard class="grid gap-4 p-4" [attr.aria-labelledby]="'requirements-list-filters'">
   <h2 hlmCardTitle id="requirements-list-filters" class="text-base">{{ copy.filters }}</h2>
-  <p class="text-muted-foreground text-sm">{{ copy.searchHint }}</p>
+  <p class="text-muted-foreground text-sm">
+    {{ store.capped() ? copy.searchHintCapped : copy.searchHint }}
+  </p>
 
   <div class="grid gap-3 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_auto] md:items-end">
     <div class="grid gap-1.5">
@@ -9,6 +11,7 @@
         hlmInput
         #search
         id="requirements-search"
+        class="max-xl:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
         type="search"
         autocomplete="off"
         [value]="searchValue()"
@@ -17,15 +20,21 @@
     </div>
     <div class="grid gap-1.5">
       <label hlmLabel for="requirements-kind-filter">{{ copy.kind }}</label>
-      <hlm-select name="kind" [ngModel]="store.kindFilter()" (ngModelChange)="onKind($event)">
-        <hlm-select-trigger id="requirements-kind-filter" [attr.aria-label]="copy.kindFilter">
+      <hlm-select
+        name="kind"
+        [ngModel]="store.kindFilter()"
+        (ngModelChange)="onKind($event)"
+        [itemToString]="kindOptionLabel"
+      >
+        <hlm-select-trigger
+          class="w-full max-xl:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+          [buttonId]="'requirements-kind-filter'"
+        >
           <hlm-select-value [placeholder]="copy.allKinds" />
         </hlm-select-trigger>
-        <hlm-select-content *hlmSelectPortal [attr.aria-label]="copy.kindFilter">
+        <hlm-select-content *hlmSelectPortal class="min-w-56" [aria-label]="copy.kindFilter">
           @for (kind of kinds; track kind) {
-            <hlm-select-item [value]="kind">{{
-              kind === 'all' ? copy.allKinds : kindLabels[kind]
-            }}</hlm-select-item>
+            <hlm-select-item [value]="kind">{{ kindOptionLabel(kind) }}</hlm-select-item>
           }
         </hlm-select-content>
       </hlm-select>
@@ -34,6 +43,7 @@
       hlmBtn
       [variant]="'outline'"
       type="button"
+      class="max-xl:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
       [disabled]="!filtersActive() && !searchValue()"
       (click)="clearFilters()"
     >
@@ -42,10 +52,25 @@
   </div>
 
   <p class="sr-only" role="status" [attr.aria-live]="'polite'">{{ shownCaption() }}</p>
-  <p class="text-muted-foreground text-sm">{{ shownCaption() }}</p>
+  @if (shownCaption()) {
+    <p class="text-muted-foreground text-sm">{{ shownCaption() }}</p>
+  }
 
   @if (store.readStale()) {
-    <p hlmAlert class="text-sm" role="status">{{ copy.stale }}</p>
+    <app-inline-feedback [tone]="'warning'" [title]="copy.stale">
+      <!-- The alert leaves while the reload runs, so focus moves to a control that stays. -->
+      <button
+        feedbackAction
+        hlmBtn
+        data-reload
+        [variant]="'outline'"
+        type="button"
+        class="max-xl:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+        (click)="store.reload(); search.focus()"
+      >
+        {{ copy.reload }}
+      </button>
+    </app-inline-feedback>
   }
   @if (store.capped()) {
     <p hlmAlert class="text-sm" role="status">{{ copy.capped }}</p>
@@ -57,7 +82,7 @@
       [empty]="true"
       [emptyIcon]="'navList'"
       [emptyTitle]="copy.empty"
-      [emptyDescription]="copy.emptyDescription"
+      [emptyDescription]="route.canWrite() ? copy.emptyDescriptionWrite : copy.emptyDescription"
     />
   } @else if (noMatch()) {
     <app-request-state
@@ -65,7 +90,7 @@
       [empty]="true"
       [emptyIcon]="'navList'"
       [emptyTitle]="copy.noMatch"
-      [emptyDescription]="copy.noMatchDescription"
+      [emptyDescription]="store.capped() ? copy.noMatchDescriptionCapped : copy.noMatchDescription"
       [emptyActionLabel]="copy.clearFilters"
       (emptyAction)="clearFilters()"
     />
@@ -95,16 +120,18 @@
           [fixedHeightCells]="true"
         />
       </div>
-      <app-data-table-pager
-        [pageSize]="store.pageSize()"
-        [count]="rows().length"
-        [hasNext]="store.hasMore()"
-        [busy]="store.loadingMore()"
-        [fetching]="fetching()"
-        [loadedCaption]="loadedCaption()"
-        (next)="store.loadMore()"
-        (pageSizeChange)="store.setPageSize($event)"
-      />
+      @if (store.status() === 'ready') {
+        <app-data-table-pager
+          [pageSize]="store.pageSize()"
+          [count]="rows().length"
+          [hasNext]="store.hasMore()"
+          [busy]="store.loadingMore()"
+          [fetching]="fetching()"
+          [loadedCaption]="loadedCaption()"
+          (next)="store.loadMore()"
+          (pageSizeChange)="store.setPageSize($event)"
+        />
+      }
       @if (store.moreError()) {
         <p hlmAlert class="text-sm" role="alert">{{ copy.loadMoreError }}</p>
       }
@@ -114,7 +141,7 @@
 
 <ng-template #titleCell let-row let-value="value">
   <a
-    class="font-medium underline-offset-4 hover:underline focus-visible:outline-ring"
+    class="font-medium underline-offset-4 hover:underline focus-visible:outline-ring max-xl:inline-flex max-xl:items-center pointer-coarse:inline-flex pointer-coarse:items-center max-xl:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
     [routerLink]="route.commands('requirements', row.requirement_id)"
     [attr.aria-current]="isSelected(row) ? 'page' : null"
     >{{ value || sharedCopy.untitled }}</a
@@ -128,6 +155,7 @@
 <ng-template #viewCell let-row>
   <button
     appRowAction
+    class="max-xl:size-(--eg-control-touch)"
     [label]="viewName(row)"
     [attr.aria-label]="viewName(row)"
     [attr.aria-haspopup]="'dialog'"

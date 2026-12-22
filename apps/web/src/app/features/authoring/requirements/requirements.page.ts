@@ -3,6 +3,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HlmButton } from '@evidgate/ui/button';
 import { HlmTabsImports } from '@evidgate/ui/tabs';
 import { DesktopMutationDirective } from '../../../shared/ui/narrow/desktop-mutation.directive';
+import { DesktopRequiredNoticeComponent } from '../../../shared/ui/narrow/desktop-required-notice.component';
 import { PageHeaderComponent } from '../../../shared/ui/page-header/page-header.component';
 import { SectionHeaderComponent } from '../../../shared/ui/page-header/section-header.component';
 import { InlineFeedbackComponent } from '../../../shared/ui/states/inline-feedback.component';
@@ -37,6 +38,7 @@ import { RequirementsStore } from './requirements.store';
     HlmTabsImports,
     ShellIconComponent,
     DesktopMutationDirective,
+    DesktopRequiredNoticeComponent,
     PageHeaderComponent,
     SectionHeaderComponent,
     InlineFeedbackComponent,

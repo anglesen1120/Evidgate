@@ -1,5 +1,5 @@
 import type { ApiError } from '../../../core/http/api-error';
-import { IMPORT_BYTE_CAP, IMPORT_COLUMNS, type AuthoringFormat } from './local-file-preview';
+import { IMPORT_BYTE_CAP, IMPORT_COLUMNS, type ImportFormat } from './local-file-preview';
 
 export const AUTHORING_READ = 'authoring:read';
 export const AUTHORING_WRITE = 'authoring:write';
@@ -13,7 +13,7 @@ export const IMPEX_COPY = {
   importTab: $localize`:@@authoring.import-export.import-tab:Import`,
   exportTab: $localize`:@@authoring.import-export.export-tab:Export`,
   file: $localize`:@@authoring.import-export.file:Source file`,
-  limits: $localize`:@@authoring.import-export.file-limits:CSV, JSON or XLSX. The server accepts at most 5 MiB and 5,000 data rows. File selection is not validation.`,
+  limits: $localize`:@@authoring.import-export.file-limits:CSV, JSON, XLSX or Markdown (requirements only). The server accepts at most 5 MiB and 5,000 data rows. File selection is not validation.`,
   format: $localize`:@@authoring.import-export.format:Format`,
   preview: $localize`:@@authoring.import-export.preview:Preview without importing`,
   previewTitle: $localize`:@@authoring.import-export.preview-title:Preview rows`,
@@ -24,12 +24,19 @@ export const IMPEX_COPY = {
   xlsxTooLarge: $localize`:@@authoring.import-export.xlsx-too-large:The XLSX file exceeds 5 MiB. Choose a smaller workbook and preview it again. No import request was sent.`,
   formatMismatch: $localize`:@@authoring.import-export.format-mismatch:An .xlsx file must use the XLSX format. Choose XLSX and preview it again. No import request was sent.`,
   xlsxFormatLocked: $localize`:@@authoring.import-export.xlsx-format-locked:Files ending in .xlsx must use XLSX. Choose a CSV or JSON file to change the format.`,
+  markdownPreview: $localize`:@@authoring.requirements.import.markdown-preview:A local table is not available for Markdown. Preview sends the original file for a server dry run; only the server report is shown.`,
+  markdownMismatch: $localize`:@@authoring.requirements.import.format-mismatch:The Markdown format takes .md files only, and .md files must use Markdown. Choose a matching file and format, then preview again. No import request was sent.`,
+  markdownFormatLocked: $localize`:@@authoring.requirements.import.format-locked:Files ending in .md must use Markdown. Choose a CSV, JSON or XLSX file to change the format.`,
+  requirementHelpTopic: $localize`:@@authoring.requirements.import.help-topic:Importing requirements`,
+  requirementHelp: $localize`:@@authoring.requirements.import.help:Markdown imports requirements only. A heading becomes a user story and a list item becomes an acceptance criterion. Consecutive Given, When and Then lines become one criterion, with line breaks kept. In CSV and XLSX, a requirement row uses kind=requirement, node_kind (user_story, acceptance_criterion, epic, spec_section or other), title, description, parent_key (the key of an earlier row) and an optional code as the external reference. A title is not a unique key.`,
+  sourceLine: $localize`:@@authoring.requirements.import.source-line:Source line`,
+  viewRequirements: $localize`:@@authoring.requirements.import.view-requirements:View requirements`,
   localUnreadable: $localize`:@@authoring.import-export.local-unreadable:Local preview could not read this file. The original file can still be sent for server validation.`,
   invalidUtf8: $localize`:@@authoring.import-export.invalid-utf8:CSV files must use valid UTF-8 encoding. Save this file as UTF-8 and preview it again. No import request was sent.`,
   displayCap: $localize`:@@authoring.import-export.display-cap:Local display stops at the server's 5,000-row cap. No rows are removed from the upload; the server validates the original file.`,
   busy: $localize`:@@authoring.import-export.busy:Previewing rows; no version has been created.`,
   cancelPreview: $localize`:@@authoring.import-export.cancel-preview:Cancel preview`,
-  row: $localize`:@@authoring.import-export.row:Source row`,
+  row: $localize`:@@authoring.import-export.row:Data row`,
   kind: $localize`:@@authoring.import-export.kind:Kind`,
   identity: $localize`:@@authoring.import-export.identity:Server identity`,
   content: $localize`:@@authoring.import-export.content:File content`,
@@ -116,6 +123,9 @@ export const IMPORT_REASONS: Readonly<Record<string, string>> = {
   steps_invalid: $localize`:@@authoring.import-export.reason.steps-invalid:The paired action and expected-result steps do not meet the steps contract.`,
   invalid_text: $localize`:@@authoring.import-export.reason.invalid-text:This text does not meet the server's text requirements.`,
   unsupported_format: $localize`:@@authoring.import-export.reason.unsupported-format:The file structure, CSV header or chosen format is not supported.`,
+  length: $localize`:@@authoring.requirements.import.reason-length:This text is too long. A requirement title holds at most 200 characters and its description at most 20,000.`,
+  ambiguous_match: $localize`:@@authoring.requirements.import.reason-ambiguous-match:This row could update more than one requirement, or the same one as an earlier row. Give it a distinct code or title.`,
+  unknown_feature_node: $localize`:@@authoring.requirements.import.reason-unknown-feature-node:The feature node in item_key was not found in this project.`,
 };
 export const UNKNOWN_IMPORT_REASON = $localize`:@@authoring.import-export.reason.unknown:This file could not be processed.`;
 export function importReason(reason: string | undefined): string {
@@ -126,6 +136,7 @@ export function importReason(reason: string | undefined): string {
 export function importFailure(error: ApiError, exporting = false): string {
   if (error.code === 'xlsx_too_large') return IMPEX_COPY.xlsxTooLarge;
   if (error.code === 'format_mismatch') return IMPEX_COPY.formatMismatch;
+  if (error.code === 'markdown_mismatch') return IMPEX_COPY.markdownMismatch;
   if (error.code === 'invalid_utf8') return IMPEX_COPY.invalidUtf8;
   switch (error.kind) {
     case 'payload_too_large':
@@ -160,7 +171,7 @@ export function importFailure(error: ApiError, exporting = false): string {
   }
 }
 
-export function importSizeError(file: File, format: AuthoringFormat): ApiError {
+export function importSizeError(file: File, format: ImportFormat): ApiError {
   const workbook = format === 'xlsx';
   const error: ApiError = {
     kind: workbook ? 'validation' : 'payload_too_large',
@@ -206,6 +217,18 @@ export const IMPORT_FIELD_LABELS: Readonly<Record<(typeof IMPORT_COLUMNS)[number
 export function importFieldLabel(path: string | undefined): string {
   const column = IMPORT_COLUMNS.find((name) => '/' + name === safeImportPath(path));
   return column ? IMPORT_FIELD_LABELS[column] : IMPEX_COPY.file;
+}
+
+/** Markdown refusals count source lines; every other format counts data rows. */
+export function importRowLabel(
+  index: number,
+  path: string | undefined,
+  sourceLine: boolean,
+): string {
+  const field = importFieldLabel(path);
+  return sourceLine
+    ? $localize`:@@authoring.requirements.import.source-line-field:Source line ${index}:INDEX: — ${field}:FIELD:`
+    : $localize`:@@authoring.import-export.row-field-label:Data row ${index}:INDEX: — ${field}:FIELD:`;
 }
 
 export function importProblemTarget(index: number, path: string | undefined): string {

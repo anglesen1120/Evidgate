@@ -7,9 +7,9 @@ import {
   output,
   resource,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { HlmButton } from '@evidgate/ui/button';
 import { HlmDialogImports } from '@evidgate/ui/dialog';
-import { HlmIcon } from '@evidgate/ui/icon';
 import { AbsoluteTimeComponent } from '../../../shared/time/absolute-time.component';
 import { CopyableIdentifierComponent } from '../../../shared/ui/values/copyable-identifier.component';
 import { RequestStateComponent } from '../../../shared/ui/states/request-state.component';
@@ -19,31 +19,31 @@ import { REQUIREMENT_KIND_LABELS } from './requirements.copy';
 import { REQUIREMENTS_LIST_COPY } from './requirements-list.copy';
 import { RequirementsDataService } from '../../../core/data/requirements-data.service';
 import { RequirementsRoute } from './requirements-route';
+import { REQUIREMENT_VIEW_DIALOG_COPY } from './requirement-view-dialog.copy';
 
 @Component({
   selector: 'app-requirement-view-dialog',
   imports: [
     HlmButton,
     HlmDialogImports,
-    HlmIcon,
     AbsoluteTimeComponent,
     CopyableIdentifierComponent,
     RequestStateComponent,
+    RouterLink,
   ],
   templateUrl: './requirement-view-dialog.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RequirementViewDialogComponent {
   private readonly data = inject(RequirementsDataService);
-  private readonly route = inject(RequirementsRoute);
+  protected readonly route = inject(RequirementsRoute);
   readonly requirementId = input.required<string>();
   readonly closed = output<void>();
 
   protected readonly copy = REQUIREMENTS_LIST_COPY.dialog;
   protected readonly listCopy = REQUIREMENTS_LIST_COPY;
   protected readonly kindLabels = REQUIREMENT_KIND_LABELS;
-  protected readonly titleId = 'requirement-view-title';
-  protected readonly descriptionId = 'requirement-view-description';
+  protected readonly dialogCopy = REQUIREMENT_VIEW_DIALOG_COPY;
 
   private readonly params = computed(() => {
     const scope = this.route.scope();
@@ -61,7 +61,10 @@ export class RequirementViewDialogComponent {
     return isApiRequestError(failure) ? failure.error : null;
   });
 
-  protected readonly view = computed(() => this.requirement.value()?.view ?? null);
+  // value() throws while the resource is in its error state.
+  protected readonly view = computed(() =>
+    this.requirement.hasValue() ? this.requirement.value().view : null,
+  );
 
   protected kindLabel(kind: string): string {
     return this.kindLabels[kind as RequirementKind] ?? kind;

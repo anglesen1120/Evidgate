@@ -19,6 +19,17 @@ import {
   versionRow,
 } from './requirements.testing';
 
+/** Pending promise whose settlement the spec controls; the TS lib here predates Promise.withResolvers. */
+function deferredMock() {
+  let resolve!: (value: unknown) => void;
+  let reject!: (reason: unknown) => void;
+  const promise = new Promise<unknown>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
 describe('RequirementHistoryStore', () => {
   const route = fakeRoute();
   const editor = {
@@ -183,5 +194,81 @@ describe('RequirementHistoryStore', () => {
     expect(editor.head.reload).toHaveBeenCalledTimes(1);
     expect(noteChanged).not.toHaveBeenCalled();
     expect(store.restoring()).toBe(false);
+  });
+
+  it('clears the restored version, the refusal and paging state when another requirement opens', async () => {
+    const { fixture, store } = await mount();
+    listRequirementVersions.mockResolvedValueOnce({ items: [versionRow(1)], next_cursor: 'older' });
+    await store.loadMore();
+    expect(store.moreError()?.code).toBe('cursor_repeated');
+    restoreRequirement.mockResolvedValueOnce({ requirement_id: 'r1', version_no: 4 });
+    expect(await store.restore('v2', 'Reason')).toBe(true);
+    expect(store.restoredVersionNo()).toBe(4);
+    listRequirementVersions.mockResolvedValue({ items: [versionRow(9)], next_cursor: null });
+    route.requirementId.set('r2');
+    await fixture.whenStable();
+    expect(store.restoredVersionNo()).toBeNull();
+    expect(store.moreError()).toBeNull();
+    expect(store.restoreFailure()).toBeNull();
+    expect(store.loadingMore()).toBe(false);
+  });
+
+  it('clears a restore refusal when another requirement opens', async () => {
+    const { fixture, store } = await mount();
+    restoreRequirement.mockRejectedValueOnce(failure('precondition_failed'));
+    expect(await store.restore('v2', 'Reason')).toBe(false);
+    expect(store.restoreFailure()?.kind).toBe('precondition_failed');
+    listRequirementVersions.mockResolvedValue({ items: [versionRow(9)], next_cursor: null });
+    route.requirementId.set('r2');
+    await fixture.whenStable();
+    expect(store.restoreFailure()).toBeNull();
+  });
+
+  it('surfaces a second 412 on restore again and keeps a dismissed refusal closed', async () => {
+    const { store } = await mount();
+    const same = failure('precondition_failed');
+    restoreRequirement.mockRejectedValue(same);
+    expect(await store.restore('v2', 'Reason')).toBe(false);
+    const first = store.restoreFailure();
+    expect(first?.kind).toBe('precondition_failed');
+    store.dismissRestoreFailure();
+    expect(store.restoreFailure()).toBeNull();
+    expect(await store.restore('v2', 'Reason')).toBe(false);
+    expect(store.restoreFailure()).not.toBeNull();
+    expect(store.restoreFailure()).not.toBe(first);
+    store.dismissRestoreFailure();
+    expect(store.restoreFailure()).toBeNull();
+  });
+
+  it('does not write a restore that finishes after another requirement is opened', async () => {
+    const deferred = deferredMock();
+    restoreRequirement.mockImplementationOnce(() => deferred.promise);
+    const { fixture, store } = await mount();
+    const pending = store.restore('v2', 'Reason');
+    listRequirementVersions.mockResolvedValue({ items: [versionRow(7)], next_cursor: null });
+    route.requirementId.set('r2');
+    await fixture.whenStable();
+    editor.head.reload.mockClear();
+    deferred.resolve({ requirement_id: 'r1', version_no: 4 });
+    expect(await pending).toBe(true);
+    await fixture.whenStable();
+    expect(store.restoredVersionNo()).toBeNull();
+    expect(store.versions().map((row) => row.version_no)).toEqual([7]);
+    expect(editor.head.reload).not.toHaveBeenCalled();
+  });
+
+  it('does not put a late restore 412 on the next requirement', async () => {
+    const deferred = deferredMock();
+    restoreRequirement.mockImplementationOnce(() => deferred.promise);
+    const { fixture, store } = await mount();
+    const pending = store.restore('v2', 'Reason');
+    listRequirementVersions.mockResolvedValue({ items: [versionRow(7)], next_cursor: null });
+    route.requirementId.set('r2');
+    await fixture.whenStable();
+    editor.head.reload.mockClear();
+    deferred.reject(failure('precondition_failed'));
+    expect(await pending).toBe(false);
+    expect(store.restoreFailure()).toBeNull();
+    expect(editor.head.reload).not.toHaveBeenCalled();
   });
 });

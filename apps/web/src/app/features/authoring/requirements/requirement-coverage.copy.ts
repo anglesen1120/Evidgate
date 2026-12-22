@@ -10,7 +10,6 @@ export const REQUIREMENT_COVERAGE_COPY = {
   empty: $localize`:@@authoring.requirements.coverage.empty:No tests linked to this requirement.`,
   resultsTitle: $localize`:@@authoring.requirements.coverage.results-title:Results not available`,
   resultsBody: $localize`:@@authoring.requirements.coverage.results-body:A manual-result source is not available for this view.`,
-  draftCases: $localize`:@@authoring.requirements.coverage.draft-cases:Draft cases on this page`,
   itemOnlyOne: $localize`:@@authoring.requirements.coverage.item-only-one:1 linked item; no reachable manual cases.`,
   itemOnlyMany: (count: number) =>
     $localize`:@@authoring.requirements.coverage.item-only-many:${count}:count: linked items; no reachable manual cases.`,

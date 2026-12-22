@@ -1,5 +1,6 @@
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ApiRequestError } from '../../../core/http/api-error';
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow';
 import { RequirementEditorStore } from './requirement-editor.store';
 import { REQUIREMENT_HISTORY_COPY as copy } from './requirement-history.copy';
@@ -176,6 +177,197 @@ describe('RequirementHistoryComponent', () => {
     expect(button(copy.restoreBody)).toBeDefined();
   });
 
+  const dialogs = () => [
+    ...document.querySelectorAll<HTMLElement>('[role="dialog"], [role="alertdialog"]'),
+  ];
+  const dialogName = () => {
+    const id = dialogs()[0]?.getAttribute('aria-labelledby');
+    return id ? document.getElementById(id)?.textContent?.trim() : undefined;
+  };
+  const textarea = () => document.querySelector<HTMLTextAreaElement>('textarea');
+  const conflictRefusal = () => failure('precondition_failed', 'precondition_failed');
+
+  async function pressEscape(fixture: ComponentFixture<RequirementHistoryComponent>) {
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await settle(fixture);
+  }
+
+  it('reopens the same version after Escape and after an outside click', async () => {
+    const fixture = await mount();
+    for (const dismiss of [
+      () => pressEscape(fixture),
+      async () => {
+        document.querySelector<HTMLElement>('.cdk-overlay-backdrop')?.click();
+        await settle(fixture);
+      },
+    ]) {
+      clickButton(copy.viewNamed(2));
+      await settle(fixture);
+      expect(bodyText()).toContain('Second body');
+      await dismiss();
+      expect(dialogs()).toHaveLength(0);
+    }
+    clickButton(copy.viewNamed(2));
+    await settle(fixture);
+    expect(dialogs()).toHaveLength(1);
+  });
+
+  it('keeps the restore dialog on an outside click and reopens it after Escape', async () => {
+    const fixture = await mount();
+    await openRestoreFrom(fixture);
+    setReason('Typed text');
+    document.querySelector<HTMLElement>('.cdk-overlay-backdrop')?.click();
+    await settle(fixture);
+    expect(textarea()?.value).toBe('Typed text');
+
+    await pressEscape(fixture);
+    expect(dialogs()).toHaveLength(0);
+    await openRestoreFrom(fixture);
+    expect(textarea()).not.toBeNull();
+  });
+
+  it('names each dialog and returns focus to the row action after close', async () => {
+    const fixture = await mount();
+    const invoker = button(copy.viewNamed(2));
+    invoker?.focus();
+    invoker?.click();
+    await settle(fixture);
+    expect(dialogName()).toBe(copy.versionTitle);
+
+    clickButton(copy.restoreBody);
+    await settle(fixture);
+    expect(dialogName()).toBe(copy.restoreTitle);
+    expect(document.activeElement).toBe(textarea());
+
+    clickButton(copy.cancel);
+    await settle(fixture);
+    expect(document.activeElement).toBe(invoker);
+  });
+
+  it('states the version being restored and the current head', async () => {
+    const fixture = await mount();
+    await openRestoreFrom(fixture);
+    expect(document.querySelector('[data-restore-from]')?.textContent?.trim()).toBe('2');
+    expect(document.querySelector('[data-restore-head]')?.textContent?.trim()).toBe('2');
+    expect(textarea()?.getAttribute('aria-required')).toBe('true');
+  });
+
+  it('shows one disabled, busy Restoring button while the restore is in flight', async () => {
+    let finish: (value: { version_no: number }) => void = () => undefined;
+    data.restoreRequirement.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const fixture = await mount();
+    await openRestoreFrom(fixture);
+    setReason('Audit');
+    clickButton(copy.restore);
+    fixture.detectChanges();
+    const confirm = document.querySelector<HTMLButtonElement>('[data-restore-confirm]');
+    expect(confirm?.textContent?.trim()).toBe(copy.restoring);
+    expect(confirm?.disabled).toBe(true);
+    expect(confirm?.getAttribute('aria-busy')).toBe('true');
+    expect(bodyText()).not.toContain(copy.unavailable);
+    finish({ version_no: 3 });
+    await settle(fixture);
+    expect(dialogs()).toHaveLength(0);
+  });
+
+  it('replaces the restore dialog with the conflict and shows a second 412 again', async () => {
+    data.restoreRequirement
+      .mockRejectedValueOnce(conflictRefusal())
+      .mockRejectedValueOnce(conflictRefusal());
+    const fixture = await mount();
+    await openRestoreFrom(fixture);
+    setReason('Clarified scope');
+    for (const attempt of [1, 2]) {
+      clickButton(copy.restore);
+      await settle(fixture);
+      expect(data.restoreRequirement).toHaveBeenCalledTimes(attempt);
+      expect(dialogs()).toHaveLength(1);
+      expect(bodyText()).toContain('Review conflict');
+      expect(textarea()).toBeNull();
+
+      clickButton('Keep editing');
+      await settle(fixture);
+      expect(dialogs()).toHaveLength(1);
+      expect(bodyText()).not.toContain('Review conflict');
+      expect(textarea()?.value).toBe('Clarified scope');
+      expect(bodyText()).toContain(copy.conflict);
+    }
+  });
+
+  it('does not reopen a conflict left behind by a closed restore dialog', async () => {
+    data.restoreRequirement.mockRejectedValueOnce(conflictRefusal());
+    const fixture = await mount();
+    await openRestoreFrom(fixture);
+    setReason('Clarified scope');
+    clickButton(copy.restore);
+    await settle(fixture);
+    await pressEscape(fixture);
+    await pressEscape(fixture);
+    await openRestoreFrom(fixture);
+    expect(bodyText()).not.toContain('Review conflict');
+    expect(textarea()).not.toBeNull();
+  });
+
+  it.each([
+    ['required', copy.reasonError],
+    ['length', copy.reasonTooLong],
+    ['invalid_text', copy.reasonRefused],
+  ])('shows the server reason refusal %s on the field until it is edited', async (code, text) => {
+    const refusal = failure('validation', 'request_invalid');
+    data.restoreRequirement.mockRejectedValueOnce(
+      new ApiRequestError({ ...refusal.error, details: [{ path: '/reason', reason: code }] }),
+    );
+    const fixture = await mount();
+    await openRestoreFrom(fixture);
+    setReason('Audit');
+    clickButton(copy.restore);
+    await settle(fixture);
+    expect(textarea()?.getAttribute('aria-invalid')).toBe('true');
+    expect(bodyText()).toContain(text);
+    expect(bodyText()).not.toContain(copy.restoreFailed);
+
+    setReason('Audit again');
+    await settle(fixture);
+    expect(textarea()?.getAttribute('aria-invalid')).toBeNull();
+  });
+
+  it('refuses a reason longer than 500 code points without calling the server', async () => {
+    const fixture = await mount();
+    await openRestoreFrom(fixture);
+    setReason('\u{1F600}'.repeat(501));
+    clickButton(copy.restore);
+    await settle(fixture);
+    expect(data.restoreRequirement).not.toHaveBeenCalled();
+    expect(bodyText()).toContain(copy.reasonTooLong);
+
+    setReason('\u{1F600}'.repeat(500));
+    clickButton(copy.restore);
+    await settle(fixture);
+    expect(data.restoreRequirement).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops the open dialog and the restored message when the requirement changes', async () => {
+    const fixture = await mount();
+    await openRestoreFrom(fixture);
+    setReason('Audit');
+    clickButton(copy.restore);
+    await settle(fixture);
+    expect(bodyText()).toContain(copy.restored(3));
+    clickButton(copy.viewNamed(2));
+    await settle(fixture);
+
+    route.requirementId.set('r2');
+    fixture.componentRef.setInput('requirementId', 'r2');
+    await settle(fixture);
+    expect(dialogs()).toHaveLength(0);
+    expect(bodyText()).not.toContain(copy.restored(3));
+    route.requirementId.set('r1');
+  });
+
   it('keeps the typed reason through a 412 conflict and lets the user retry', async () => {
     data.restoreRequirement.mockRejectedValueOnce(
       failure('precondition_failed', 'precondition_failed'),
@@ -192,7 +384,7 @@ describe('RequirementHistoryComponent', () => {
     clickButton('Keep editing');
     await settle(fixture);
     expect(document.querySelector('app-conflict-dialog')).toBeNull();
-    expect(document.querySelector<HTMLTextAreaElement>('textarea')?.value).toBe('Clarified scope');
+    expect(textarea()?.value).toBe('Clarified scope');
 
     clickButton(copy.restore);
     await settle(fixture);

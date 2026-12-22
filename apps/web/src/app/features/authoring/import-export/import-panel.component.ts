@@ -32,11 +32,11 @@ import { CopyableIdentifierComponent } from '../../../shared/ui/values/copyable-
 import { NumberValueComponent } from '../../../shared/ui/values/number-value.component';
 import {
   IMPEX_COPY,
-  importFieldLabel,
   importProblemTarget,
   importReason,
+  importRowLabel,
 } from './import-export.copy';
-import { IMPORT_COLUMNS } from './local-file-preview';
+import { IMPORT_COLUMNS, type ImportFormat } from './local-file-preview';
 import { ImportPreviewComponent } from './import-preview.component';
 import { ImportStore } from './import.store';
 
@@ -74,7 +74,7 @@ export class ImportPanelComponent {
   private readonly policy = inject(NarrowMutationPolicy);
   private readonly document = inject(DOCUMENT);
   protected readonly copy = IMPEX_COPY;
-  protected readonly formats = ['csv', 'json', 'xlsx'] as const;
+  protected readonly formats: readonly ImportFormat[] = ['csv', 'json', 'xlsx', 'markdown'];
   protected readonly feedback = signal(createFormFeedback([]));
   protected readonly local = computed(() =>
     this.store.local.hasValue() ? this.store.local.value() : null,
@@ -84,6 +84,8 @@ export class ImportPanelComponent {
     switch (this.local()?.issue) {
       case 'xlsx':
         return this.copy.xlsxPreview;
+      case 'markdown':
+        return this.copy.markdownPreview;
       case 'display-cap':
         return this.copy.displayCap;
       case 'header':
@@ -151,7 +153,8 @@ export class ImportPanelComponent {
     }
   }
 
-  protected readonly formatLabel = (format: string): string => format.toUpperCase();
+  protected readonly formatLabel = (format: string): string =>
+    format === 'markdown' ? 'Markdown' : format.toUpperCase();
 
   protected pick(event: Event): void {
     const input = event.target;
@@ -168,15 +171,12 @@ export class ImportPanelComponent {
     else await this.store.preview();
     const error = this.store.work().error;
     const groups = new Map<string, { label: string; messages: string[] }>();
+    const sourceLines = this.store.work().format === 'markdown';
     for (const detail of error?.details ?? []) {
-      const id =
-        typeof detail.index === 'number'
-          ? importProblemTarget(detail.index, detail.path)
-          : 'import-file-refusal';
-      const label =
-        typeof detail.index === 'number'
-          ? $localize`:@@authoring.import-export.row-field-label:Row ${detail.index}:INDEX: — ${importFieldLabel(detail.path)}:FIELD:`
-          : this.copy.file;
+      // Index 0 refuses the whole file (nothing to import in it): there is no row or line to open.
+      const index = typeof detail.index === 'number' && detail.index > 0 ? detail.index : null;
+      const id = index ? importProblemTarget(index, detail.path) : 'import-file-refusal';
+      const label = index ? importRowLabel(index, detail.path, sourceLines) : this.copy.file;
       const group = groups.get(id) ?? { label, messages: [] };
       group.messages.push(importReason(detail.reason));
       groups.set(id, group);

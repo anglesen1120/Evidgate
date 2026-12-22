@@ -4,7 +4,7 @@ import {
   computed,
   inject,
   input,
-  signal,
+  linkedSignal,
   viewChild,
   type TemplateRef,
 } from '@angular/core';
@@ -56,7 +56,11 @@ export class RequirementHistoryComponent {
   readonly requirementId = input<string | null>(null);
   protected readonly copy = REQUIREMENT_HISTORY_COPY;
   protected readonly rowId = (row: RequirementVersionDto): string => row.version_id;
-  protected readonly dialog = signal<HistoryDialog | null>(null);
+  /** A dialog holds a version of one requirement, so it closes when the requirement changes. */
+  protected readonly dialog = linkedSignal<string | null, HistoryDialog | null>({
+    source: this.requirementId,
+    computation: () => null,
+  });
 
   private readonly authorCell = viewChild.required<CellRef>('authorCell');
   private readonly hashCell = viewChild.required<CellRef>('hashCell');

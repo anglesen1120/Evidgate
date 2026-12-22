@@ -65,11 +65,24 @@ function coverage(extra: Partial<RequirementCoverageResponse> = {}): Requirement
   };
 }
 
+/** Pending promise whose settlement the spec controls; the TS lib here predates Promise.withResolvers. */
+function deferredMock() {
+  let resolve!: (value: unknown) => void;
+  let reject!: (reason: unknown) => void;
+  const promise = new Promise<unknown>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
 describe('RequirementCoverageStore', () => {
   const route = fakeRoute();
   const editor = {
     base: signal<RequirementHead | undefined>(undefined),
     removed: signal(false),
+    dirty: signal(false),
+    head: { reload: vi.fn() },
   };
   const getRequirementCoverage = vi.fn();
   const createRequirementLink = vi.fn();
@@ -82,6 +95,8 @@ describe('RequirementCoverageStore', () => {
     route.canWrite.set(true);
     editor.base.set(headOf());
     editor.removed.set(false);
+    editor.dirty.set(false);
+    editor.head.reload.mockReset();
     getRequirementCoverage.mockReset().mockResolvedValue(coverage());
     createRequirementLink.mockReset().mockResolvedValue({ link_id: 'l3', changed: true });
     deleteRequirementLink.mockReset().mockResolvedValue(undefined);
@@ -258,5 +273,86 @@ describe('RequirementCoverageStore', () => {
     expect(await store.unlink('l1')).toBe(false);
     expect(createRequirementLink).not.toHaveBeenCalled();
     expect(deleteRequirementLink).not.toHaveBeenCalled();
+  });
+
+  it('resets the case cursor, stale filter and link failure when another requirement opens', async () => {
+    getRequirementCoverage.mockResolvedValueOnce(coverage({ next_code: 'TC-2' }));
+    const { fixture, store } = await mount();
+    getRequirementCoverage.mockResolvedValue(coverage({ cases: [caseRow('TC-3')] }));
+    store.nextCases();
+    await fixture.whenStable();
+    store.setStaleOnly(true);
+    createRequirementLink.mockRejectedValueOnce(failure('validation'));
+    await store.link({ checklistItemId: 'item-2' }, 'v2');
+    expect(store.afterCode()).toBe('TC-2');
+    expect(store.staleOnly()).toBe(true);
+    expect(store.linkFailure()?.kind).toBe('validation');
+    getRequirementCoverage.mockClear();
+    getRequirementCoverage.mockResolvedValue(coverage({ requirement_id: 'r2' }));
+    route.requirementId.set('r2');
+    await fixture.whenStable();
+    expect(getRequirementCoverage).toHaveBeenCalledWith(
+      'p1',
+      'r2',
+      { limit: 20 },
+      expect.any(AbortSignal),
+    );
+    expect(store.afterCode()).toBeNull();
+    expect(store.hasPreviousCases()).toBe(false);
+    expect(store.staleOnly()).toBe(false);
+    expect(store.linkFailure()).toBeNull();
+    expect(store.unlinkFailure()).toBeNull();
+  });
+
+  it('keeps an unlink failure apart from the Add link failure', async () => {
+    const { store } = await mount();
+    deleteRequirementLink.mockRejectedValueOnce(failure('not_found'));
+    expect(await store.unlink('l2')).toBe(false);
+    expect(store.unlinkFailure()?.kind).toBe('not_found');
+    expect(store.linkFailure()).toBeNull();
+    createRequirementLink.mockRejectedValueOnce(failure('validation'));
+    expect(await store.link({ checklistItemId: 'item-2' }, 'v2')).toBe(false);
+    expect(store.linkFailure()?.kind).toBe('validation');
+    expect(store.unlinkFailure()?.kind).toBe('not_found');
+    store.dismissLinkFailure();
+    expect(store.linkFailure()).toBeNull();
+    expect(store.unlinkFailure()?.kind).toBe('not_found');
+    deleteRequirementLink.mockRejectedValueOnce(failure('unavailable'));
+    expect(await store.unlink('l1')).toBe(false);
+    expect(store.unlinkFailure()?.kind).toBe('unavailable');
+    expect(store.linkFailure()).toBeNull();
+  });
+
+  it('does not put a late link failure on another requirement', async () => {
+    const deferred = deferredMock();
+    createRequirementLink.mockImplementationOnce(() => deferred.promise);
+    const { fixture, store } = await mount();
+    const pending = store.link({ checklistItemId: 'item-2' }, 'v2');
+    getRequirementCoverage.mockResolvedValue(coverage({ requirement_id: 'r2' }));
+    route.requirementId.set('r2');
+    await fixture.whenStable();
+    deferred.reject(failure('precondition_failed'));
+    expect(await pending).toBe(false);
+    expect(store.linkFailure()).toBeNull();
+    expect(store.unlinkFailure()).toBeNull();
+    expect(store.linkBusy()).toBe(false);
+  });
+
+  it('re-reads the head as well as coverage when a link refused with 412', async () => {
+    const { fixture, store } = await mount();
+    createRequirementLink.mockRejectedValueOnce(failure('precondition_failed'));
+    expect(await store.link({ manualTestCaseId: 'case-1' }, 'v1')).toBe(false);
+    expect(editor.head.reload).toHaveBeenCalledTimes(1);
+    await fixture.whenStable();
+    expect(getRequirementCoverage).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not reload the head on a link 412 while the draft has unsaved edits', async () => {
+    editor.dirty.set(true);
+    const { store } = await mount();
+    createRequirementLink.mockRejectedValueOnce(failure('precondition_failed'));
+    expect(await store.link({ manualTestCaseId: 'case-1' }, 'v1')).toBe(false);
+    expect(editor.head.reload).not.toHaveBeenCalled();
+    expect(store.linkFailure()?.kind).toBe('precondition_failed');
   });
 });

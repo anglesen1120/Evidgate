@@ -1,10 +1,12 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   TemplateRef,
   computed,
   inject,
   input,
+  linkedSignal,
   signal,
   viewChild,
 } from '@angular/core';
@@ -12,6 +14,7 @@ import type { RequirementCoverageCaseDto, RequirementCoverageTargetDto } from '@
 import { HlmButton } from '@evidgate/ui/button';
 import { HlmCheckbox } from '@evidgate/ui/checkbox';
 import { HlmDialogImports } from '@evidgate/ui/dialog';
+import { HlmIcon } from '@evidgate/ui/icon';
 import { CopyableIdentifierComponent } from '../../../shared/ui/values/copyable-identifier.component';
 import { DataTableComponent } from '../../../shared/ui/data-table/data-table.component';
 import type {
@@ -26,6 +29,7 @@ import {
 import { RequestStateComponent } from '../../../shared/ui/states/request-state.component';
 import { REQUIREMENT_LINKS_COPY } from './requirement-links.copy';
 import { RequirementCoverageStore } from './requirement-coverage.store';
+import { RequirementEditorStore } from './requirement-editor.store';
 import { RequirementLinkDialogComponent } from './requirement-link-dialog.component';
 import { RequirementTargetDialogComponent } from './requirement-target-dialog.component';
 
@@ -42,6 +46,7 @@ const COPY = REQUIREMENT_LINKS_COPY;
     HlmButton,
     HlmCheckbox,
     HlmDialogImports,
+    HlmIcon,
     RequestStateComponent,
     RowActionComponent,
     StatusPillComponent,
@@ -55,6 +60,7 @@ const COPY = REQUIREMENT_LINKS_COPY;
 })
 export class RequirementLinksComponent {
   protected readonly store = inject(RequirementCoverageStore);
+  protected readonly editor = inject(RequirementEditorStore);
   readonly requirementId = input<string | null>(null);
 
   protected readonly copy = COPY;
@@ -62,9 +68,16 @@ export class RequirementLinksComponent {
   protected readonly linkOpen = signal(false);
   protected readonly viewTarget = signal<RequirementCoverageTargetDto | null>(null);
   protected readonly unlinkTarget = signal<RequirementCoverageTargetDto | null>(null);
+  protected readonly viewCase = signal<RequirementCoverageCaseDto | null>(null);
+  // Announced until another requirement opens; a late success for a previous one is ignored.
+  protected readonly unlinkDone = linkedSignal({
+    source: this.requirementId,
+    computation: () => false,
+  });
+  private confirmedUnlink = false;
 
   protected readonly canUnlink = computed(
-    () => this.store.route.canWrite() && this.store.viewport.canMutate(),
+    () => this.store.route.canWrite() && this.store.viewport.canMutate() && !this.editor.removed(),
   );
   protected readonly headNo = computed(() => this.store.view()?.head_version_no ?? null);
   protected readonly truncated = computed(() => this.store.view()?.targets_truncated === true);
@@ -73,6 +86,7 @@ export class RequirementLinksComponent {
     return status === 'idle' ? 'loading' : status;
   });
 
+  private readonly heading = viewChild<ElementRef<HTMLElement>>('linksHeading');
   private readonly targetIdCell = viewChild.required<TargetCell>('targetIdCell');
   private readonly targetStatusCell = viewChild.required<TargetCell>('targetStatusCell');
   private readonly targetActionsCell = viewChild.required<TargetCell>('targetActionsCell');
@@ -80,6 +94,7 @@ export class RequirementLinksComponent {
   private readonly caseApprovalCell = viewChild.required<CaseCell>('caseApprovalCell');
   private readonly caseAutomatedCell = viewChild.required<CaseCell>('caseAutomatedCell');
   private readonly caseResultCell = viewChild.required<CaseCell>('caseResultCell');
+  private readonly caseActionsCell = viewChild.required<CaseCell>('caseActionsCell');
 
   protected readonly targetColumns = computed<DataTableColumn<RequirementCoverageTargetDto>[]>(
     () => [
@@ -102,8 +117,9 @@ export class RequirementLinksComponent {
         id: 'status',
         header: COPY.colStatus,
         role: 'status',
-        cell: (t) => (t.stale ? COPY.stale : COPY.current),
+        cell: (t) => (t.stale ? this.staleText(t) : COPY.current),
         cellTemplate: this.targetStatusCell(),
+        overflow: 'wrap',
       },
       {
         id: 'actions',
@@ -111,6 +127,7 @@ export class RequirementLinksComponent {
         role: 'actions',
         cell: () => '',
         cellTemplate: this.targetActionsCell(),
+        width: { min: 'max-content' },
       },
     ],
   );
@@ -146,6 +163,14 @@ export class RequirementLinksComponent {
       cell: () => COPY.resultUnavailable,
       cellTemplate: this.caseResultCell(),
     },
+    {
+      id: 'actions',
+      header: COPY.colActions,
+      role: 'actions',
+      cell: () => '',
+      cellTemplate: this.caseActionsCell(),
+      width: { min: 'max-content' },
+    },
   ]);
 
   protected readonly targetKey = (t: RequirementCoverageTargetDto): string => t.link_id;
@@ -159,16 +184,40 @@ export class RequirementLinksComponent {
     return c.state === 'retired' ? 'neutral' : 'info';
   }
 
+  protected targetName(t: RequirementCoverageTargetDto): string {
+    return COPY.targetName(
+      t.checklist_item_id ? COPY.typeChecklistItem : COPY.typeManualCase,
+      t.checklist_item_id ?? t.manual_test_case_id ?? '',
+      t.version_no,
+    );
+  }
+
+  protected staleText(t: RequirementCoverageTargetDto): string {
+    const pinned = COPY.pinnedVersion.replace('{{version}}', String(t.version_no));
+    const current = COPY.currentVersion.replace('{{version}}', String(this.headNo() ?? ''));
+    return `${pinned} · ${current} · ${COPY.requirementChanged}`;
+  }
+
   protected onUnlinkState(state: string): void {
     if (state === 'closed') this.unlinkTarget.set(null);
   }
 
-  protected unlink(): void {
+  /** Runs after the dialog returned focus to the row action, which a confirmed unlink removes. */
+  protected onUnlinkClosed(): void {
+    if (!this.confirmedUnlink) return;
+    this.confirmedUnlink = false;
+    this.heading()?.nativeElement.focus();
+  }
+
+  protected async unlink(): Promise<void> {
     const target = this.unlinkTarget();
+    if (!target) return;
+    this.confirmedUnlink = true;
     this.unlinkTarget.set(null);
-    if (target) {
-      void this.store.unlink(target.link_id);
-    }
+    this.unlinkDone.set(false);
+    const requirementId = this.requirementId();
+    const removed = await this.store.unlink(target.link_id);
+    if (requirementId === this.requirementId()) this.unlinkDone.set(removed);
   }
 }
 

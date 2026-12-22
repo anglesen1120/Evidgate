@@ -3,60 +3,79 @@
   <p hlmDialogDescription>{{ copy.description }}</p>
 </header>
 
-<fieldset class="link-kind">
-  <legend>{{ copy.kindLegend }}</legend>
-  <label>
-    <input
-      type="radio"
-      name="requirement-link-kind"
-      value="item"
-      [checked]="kind() === 'item'"
-      (change)="setKind('item')"
-    />
-    {{ copy.kindItem }}
-  </label>
-  <label>
-    <input
-      type="radio"
-      name="requirement-link-kind"
-      value="case"
-      [checked]="kind() === 'case'"
-      (change)="setKind('case')"
-    />
-    {{ copy.kindCase }}
-  </label>
-</fieldset>
+<div class="link-field" role="group" aria-labelledby="requirement-link-kind-label">
+  <span class="link-label" id="requirement-link-kind-label">{{ copy.kindLegend }}</span>
+  <div class="link-kinds">
+    @for (option of kinds; track option.value) {
+      <button
+        hlmBtn
+        type="button"
+        class="link-toggle"
+        [variant]="'outline'"
+        [attr.data-link-kind]="option.value"
+        [attr.aria-pressed]="kind() === option.value"
+        (click)="setKind(option.value)"
+      >
+        @if (kind() === option.value) {
+          <hlm-icon name="lucideCheck" aria-hidden="true" />
+        }
+        {{ option.label }}
+      </button>
+    }
+  </div>
+</div>
 
-<label class="link-search">
-  <span>{{ copy.searchLabel }}</span>
+<div class="link-field">
+  <app-field-hint
+    [descriptionId]="'requirement-link-search-hint'"
+    [label]="copy.searchLabel"
+    [text]="copy.searchHint"
+  >
+    <label hlmLabel for="requirement-link-search">{{ copy.searchLabel }}</label>
+  </app-field-hint>
   <input
+    hlmInput
+    id="requirement-link-search"
     type="search"
-    [placeholder]="copy.searchPlaceholder"
+    [attr.aria-describedby]="'requirement-link-search-hint'"
     [ngModel]="term()"
     (ngModelChange)="onTermChange($event)"
   />
-</label>
+</div>
 
 @switch (listStatus()) {
   @case ('loading') {
-    <p role="status" data-link-loading>{{ copy.loading }}</p>
+    <p class="link-note" role="status" data-link-loading>{{ copy.loading }}</p>
   }
   @case ('error') {
-    <p role="alert" data-link-list-error>{{ copy.listError }}</p>
+    <div class="link-problem">
+      <p role="alert" data-link-list-error>{{ copy.listError }}</p>
+      <button hlmBtn type="button" [variant]="'outline'" data-link-retry (click)="reload()">
+        {{ copy.retry }}
+      </button>
+    </div>
   }
   @default {
     @if (rows().length === 0) {
-      <p data-link-empty>{{ copy.empty }}</p>
+      <p class="link-note" data-link-empty>{{ copy.empty }}</p>
     } @else {
       <ul class="link-candidates">
         @for (row of rows(); track row.id) {
           <li>
             <button
+              hlmBtn
               type="button"
-              data-link-candidate
-              [attr.aria-pressed]="selectedId() === row.id"
-              (click)="select(row.id)"
+              class="link-toggle link-candidate"
+              [variant]="'outline'"
+              [attr.data-link-candidate]="$index"
+              [attr.aria-pressed]="selected()?.id === row.id"
+              (click)="select(row)"
             >
+              <span class="link-mark">
+                @if (selected()?.id === row.id) {
+                  <hlm-icon name="lucideCheck" aria-hidden="true" />
+                }
+              </span>
               @if (row.code) {
                 <code
                   ><bdi>{{ row.code }}</bdi></code
@@ -68,35 +87,144 @@
         }
       </ul>
     }
-    @if (nextCursor(); as _cursor) {
-      <button hlmBtn type="button" [variant]="'outline'" data-link-more (click)="loadMore()">
-        {{ copy.loadMore }}
-      </button>
+    @if (nextCursor()) {
+      <div class="link-problem">
+        @if (moreStatus() === 'error') {
+          <p role="alert" data-link-more-error>{{ copy.moreError }}</p>
+        }
+        <button
+          #more
+          hlmBtn
+          type="button"
+          [variant]="'outline'"
+          data-link-more
+          [attr.aria-disabled]="moreStatus() === 'loading' || null"
+          [attr.aria-busy]="moreStatus() === 'loading' || null"
+          (click)="loadMore(more)"
+        >
+          @switch (moreStatus()) {
+            @case ('loading') {
+              {{ copy.loading }}
+            }
+            @case ('error') {
+              {{ copy.retry }}
+            }
+            @default {
+              {{ copy.loadMore }}
+            }
+          }
+        </button>
+      </div>
     }
   }
 }
 
-<p class="link-summary" data-link-summary>
-  @if (selected(); as chosen) {
-    <span>{{ copy.pinsToHead }}</span>
-    <strong>{{ headNo() }}</strong>
-    <bdi>{{ chosen.code ?? chosen.title }}</bdi>
-  } @else {
-    {{ copy.noneSelected }}
-  }
-</p>
-
-@if (alreadyLinked()) {
-  <p role="status" data-already-linked>{{ copy.alreadyLinked }}</p>
+@if (selected(); as chosen) {
+  <dl class="link-summary" data-link-summary>
+    <dt>{{ copy.pinsToHead }}</dt>
+    <dd data-link-pin>{{ pinnedNo() }}</dd>
+    <dt>{{ copy.target }}</dt>
+    <dd>
+      @if (chosen.code) {
+        <code
+          ><bdi>{{ chosen.code }}</bdi></code
+        >
+      }
+      <bdi>{{ chosen.title }}</bdi>
+    </dd>
+    <dt>{{ copy.targetId }}</dt>
+    <dd>
+      <code
+        ><bdi>{{ chosen.id }}</bdi></code
+      >
+    </dd>
+  </dl>
+} @else {
+  <p class="link-note" data-link-summary>{{ copy.noneSelected }}</p>
 }
 
-@if (failure(); as error) {
-  <p role="alert" data-link-failure>{{ failureText(error) }}</p>
+@if (needsReview()) {
+  <div class="link-problem" data-link-conflict>
+    <p role="alert">
+      {{ copy.headMoved }} <span>{{ copy.seenVersion }} {{ pinnedNo() }}</span>
+    </p>
+    @if (reviewStatus() === 'error') {
+      <p role="alert" data-link-review-error>{{ copy.reviewError }}</p>
+    }
+    <button
+      hlmBtn
+      type="button"
+      [variant]="'outline'"
+      data-link-review
+      [attr.aria-disabled]="reviewStatus() === 'loading' || null"
+      [attr.aria-busy]="reviewStatus() === 'loading' || null"
+      (click)="reviewCurrent()"
+    >
+      @switch (reviewStatus()) {
+        @case ('loading') {
+          {{ copy.reviewLoading }}
+        }
+        @case ('error') {
+          {{ copy.retry }}
+        }
+        @default {
+          {{ copy.review }}
+        }
+      }
+    </button>
+  </div>
+} @else {
+  @if (reviewedHead(); as head) {
+    <section class="link-review" aria-labelledby="requirement-link-review-title">
+      <h3
+        class="link-label"
+        id="requirement-link-review-title"
+        tabindex="-1"
+        data-link-review-heading
+      >
+        {{ copy.currentVersion }} {{ head.head_version_no }}
+      </h3>
+      <p>
+        <bdi>{{ head.title }}</bdi>
+      </p>
+      <p class="link-review-body" tabindex="0" data-link-review-body>
+        <bdi>{{ head.body }}</bdi>
+      </p>
+    </section>
+  }
+}
+
+<div role="status" class="link-messages">
+  @switch (blocked()) {
+    @case ('permission') {
+      <p id="requirement-link-blocked" data-link-blocked>{{ copy.blockedPermission }}</p>
+    }
+    @case ('desktop') {
+      <app-desktop-required-notice id="requirement-link-blocked" data-link-blocked />
+    }
+    @case ('unavailable') {
+      <p id="requirement-link-blocked" data-link-blocked>{{ copy.blockedUnavailable }}</p>
+    }
+  }
+  @if (alreadyLinked()) {
+    <p data-already-linked>{{ copy.alreadyLinked }}</p>
+  }
+</div>
+
+@if (failureText(); as text) {
+  <p class="link-error" role="alert" data-link-failure>{{ text }}</p>
 }
 
 <footer hlmDialogFooter>
   <button hlmBtn type="button" [variant]="'outline'" hlmDialogClose>{{ copy.cancel }}</button>
-  <button hlmBtn type="button" data-link-confirm [disabled]="!canConfirm()" (click)="confirm()">
+  <button
+    hlmBtn
+    type="button"
+    data-link-confirm
+    [disabled]="!canConfirm()"
+    [attr.aria-describedby]="blocked() ? 'requirement-link-blocked' : null"
+    (click)="confirm()"
+  >
     {{ copy.confirm }}
   </button>
 </footer>

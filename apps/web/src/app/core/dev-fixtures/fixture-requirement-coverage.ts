@@ -18,9 +18,12 @@ import type {
   RequirementLinkResponse,
 } from '@evidgate/sdk';
 import { newUuid } from '../http/random-id';
+import { AUTHORING_CASES } from './fixture-authoring-cases';
+import { itemId, CHECKLIST_ITEMS } from './fixture-authoring-items';
 import type { FixtureEntry } from './fixture-catalog-entries';
 import { findFixtureEntry } from './fixture-catalog';
 import { queryParameter } from './fixture-routes';
+import { objectBody } from './fixture-requirements';
 import { answer, requirementId, requirementVersionId } from './fixture-requirement-seed';
 
 type VariantFor = (operation: string) => string;
@@ -42,10 +45,6 @@ type CatalogCase = Pick<RequirementCoverageCaseDto, 'case_id' | 'code' | 'title'
   item: string;
   automated: string[];
 };
-
-function itemId(n: number): string {
-  return 'a7130000-0000-4000-c000-' + n.toString(16).padStart(12, '0');
-}
 
 function caseId(n: number): string {
   return 'a7130000-0000-4000-b000-' + n.toString(16).padStart(12, '0');
@@ -84,9 +83,19 @@ const CATALOG: readonly CatalogCase[] = [
     item: itemId(2),
     automated: [],
   },
+  // The manual cases the requirement link dialog lists, so linking one is a known target.
+  ...AUTHORING_CASES.map((row) => ({
+    case_id: row.case_id,
+    code: row.code,
+    title: row.title,
+    state: row.state,
+    item: row.checklist_item_id,
+    automated: [],
+  })),
 ];
 
-const ITEMS = [itemId(1), itemId(2), itemId(3)];
+/** Every checklist item the link dialog lists, so a link always names a selectable item. */
+const ITEMS = CHECKLIST_ITEMS.map((row) => row.item_id);
 
 function target(link: Link, headVersionId: string): RequirementCoverageTargetDto {
   return {
@@ -349,9 +358,7 @@ export class RequirementCoverageFixtureScenario {
     id: string,
     head: RequirementDetailDto,
   ): FixtureEntry | undefined {
-    const raw: unknown = request.body;
-    const body =
-      typeof raw === 'object' && raw !== null ? Object.fromEntries(Object.entries(raw)) : {};
+    const body = objectBody(request);
     const item = typeof body['checklist_item_id'] === 'string' ? body['checklist_item_id'] : null;
     const direct =
       typeof body['manual_test_case_id'] === 'string' ? body['manual_test_case_id'] : null;

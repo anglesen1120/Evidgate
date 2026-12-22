@@ -1,9 +1,9 @@
 <section class="requirement-editor" [attr.aria-labelledby]="headingId">
   <header class="requirement-editor__header">
-    <h2 [id]="headingId" class="requirement-editor__title">
-      {{ requirementId() ? view()?.title : copy.newHeading }}
+    <h2 #heading [id]="headingId" class="requirement-editor__title" tabindex="-1">
+      {{ requirementId() ? (view()?.title ?? untitled) : copy.newHeading }}
     </h2>
-    @if (!editable()) {
+    @if (!writer()) {
       <p class="requirement-editor__readonly" role="note">{{ copy.readOnly }}</p>
     }
     @if (editor.removed()) {
@@ -12,15 +12,16 @@
     @if (editor.readStale()) {
       <p class="requirement-editor__notice" role="status">{{ copy.stale }}</p>
     }
+    <!-- Announced by the save itself: a status inserted with its text is often not read out. -->
     @if (editor.savedVersionNo(); as savedVersion) {
-      <p class="requirement-editor__notice" role="status">{{ copy.saved(savedVersion) }}</p>
+      <p class="requirement-editor__saved">{{ copy.saved(savedVersion) }}</p>
     }
   </header>
 
   <app-request-state [status]="loadStatus()" [error]="editor.loadError()">
     @if (requirementId() === null || loadStatus() === 'ready') {
-      <dl class="requirement-editor__facts">
-        @if (view(); as current) {
+      @if (view(); as current) {
+        <dl class="requirement-editor__facts">
           <div>
             <dt>{{ copy.requirementIdLabel }}</dt>
             <dd>{{ current.requirement_id }}</dd>
@@ -29,25 +30,34 @@
             <dt>{{ copy.versionLabel }}</dt>
             <dd>{{ current.head_version_no }}</dd>
           </div>
-        }
-      </dl>
+        </dl>
+      }
 
-      <app-form-error-summary [feedback]="feedbackSummary" [summaryId]="errorSummaryId" />
+      <app-form-error-summary [feedback]="feedback" [summaryId]="errorSummaryId" />
 
-      <form class="requirement-editor__form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <form class="requirement-editor__form" (submit)="$event.preventDefault(); save()" novalidate>
+        <app-form-required-note [convention]="'mostly-optional'" />
+
         <div class="requirement-editor__field">
-          <label hlmLabel [for]="fields.kind.id">{{ copy.kindLabel }}</label>
+          <label hlmLabel [for]="fields.kind.id">
+            {{ copy.kindLabel }}
+            <app-field-requirement [convention]="'mostly-optional'" [required]="true" />
+          </label>
           <hlm-select
-            [id]="fields.kind.id"
-            [disabled]="!editable()"
-            [ngModel]="form.controls.kind.value"
-            [ngModelOptions]="{ standalone: true }"
-            (ngModelChange)="form.controls.kind.setValue($event)"
+            [value]="editor.draft()?.kind ?? null"
+            [itemToString]="kindLabel"
+            [disabled]="!editor.editable()"
+            (valueChange)="changeKind($event)"
           >
-            <hlm-select-trigger class="w-full">
+            <hlm-select-trigger
+              class="w-full max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+              [buttonId]="fields.kind.id"
+              [aria-describedby]="fields.kind.describedBy()"
+              [aria-invalid]="fields.kind.invalid()"
+            >
               <hlm-select-value />
             </hlm-select-trigger>
-            <hlm-select-content *hlmSelectPortal>
+            <hlm-select-content *hlmSelectPortal [aria-label]="copy.kindLabel">
               @for (kind of kinds; track kind) {
                 <hlm-select-item [value]="kind">{{ kindLabels[kind] }}</hlm-select-item>
               }
@@ -57,137 +67,171 @@
         </div>
 
         <div class="requirement-editor__field">
-          <label hlmLabel [for]="fields.title.id">{{ copy.titleLabel }}</label>
+          <label hlmLabel [for]="fields.title.id">
+            {{ copy.titleLabel }}
+            <app-field-requirement [convention]="'mostly-optional'" [required]="true" />
+          </label>
           <input
             hlmInput
             type="text"
+            class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+            aria-required="true"
             [id]="fields.title.id"
-            formControlName="title"
-            [readonly]="!editable()"
-            [aria-invalid]="fields.title.ariaInvalid()"
+            [value]="editor.draft()?.title ?? ''"
+            [readOnly]="!editor.editable()"
+            [attr.aria-invalid]="fields.title.ariaInvalid()"
+            [forceInvalid]="fields.title.invalid()"
             [aria-describedby]="fields.title.describedBy()"
+            (input)="type('title', $event)"
             (blur)="fields.title.blur()"
           />
           <app-field-feedback [field]="fields.title" />
         </div>
 
+        <app-requirement-reference-field
+          [field]="fields.parent_requirement_id"
+          [label]="copy.parentChoiceLabel"
+          [idLabel]="copy.parentLabel"
+          [hint]="copy.parentHint"
+          [choices]="parents()"
+          [value]="editor.draft()?.parent_requirement_id ?? ''"
+          [readonly]="!editor.editable()"
+          [resetKey]="requirementId()"
+          (valueChange)="changeText('parent_requirement_id', $event)"
+        />
+
         <div class="requirement-editor__field">
-          <label hlmLabel [for]="fields.parent_requirement_id.id">{{ copy.parentLabel }}</label>
-          <input
-            hlmInput
-            type="text"
-            [id]="fields.parent_requirement_id.id"
-            formControlName="parent_requirement_id"
-            [readonly]="!editable()"
-            [aria-invalid]="fields.parent_requirement_id.ariaInvalid()"
-            [aria-describedby]="fields.parent_requirement_id.describedBy()"
-            (blur)="fields.parent_requirement_id.blur()"
+          @if (featuresFailed()) {
+            <p class="requirement-editor__help" role="status">{{ copy.featureChoicesFailed }}</p>
+          }
+          <app-requirement-reference-field
+            [field]="fields.feature_node_id"
+            [label]="copy.featureChoiceLabel"
+            [idLabel]="copy.featureLabel"
+            [hint]="copy.featureHint"
+            [choices]="features()"
+            [value]="editor.draft()?.feature_node_id ?? ''"
+            [readonly]="!editor.editable()"
+            [resetKey]="requirementId()"
+            (valueChange)="changeText('feature_node_id', $event)"
           />
-          <app-field-hint
-            [label]="copy.parentLabel"
-            [text]="copy.parentHint"
-            [descriptionId]="fields.parent_requirement_id.hintId"
-          />
-          <app-field-feedback [field]="fields.parent_requirement_id" />
         </div>
 
         <div class="requirement-editor__field">
-          <label hlmLabel [for]="fields.feature_node_id.id">{{ copy.featureLabel }}</label>
-          <input
-            hlmInput
-            type="text"
-            [id]="fields.feature_node_id.id"
-            formControlName="feature_node_id"
-            [readonly]="!editable()"
-            [aria-invalid]="fields.feature_node_id.ariaInvalid()"
-            [aria-describedby]="fields.feature_node_id.describedBy()"
-            (blur)="fields.feature_node_id.blur()"
-          />
           <app-field-hint
-            [label]="copy.featureLabel"
-            [text]="copy.featureHint"
-            [descriptionId]="fields.feature_node_id.hintId"
-          />
-          <app-field-feedback [field]="fields.feature_node_id" />
-        </div>
-
-        <div class="requirement-editor__field">
-          <label hlmLabel [for]="fields.external_ref.id">{{ copy.externalLabel }}</label>
-          <input
-            hlmInput
-            type="text"
-            [id]="fields.external_ref.id"
-            formControlName="external_ref"
-            [readonly]="!editable()"
-            [aria-invalid]="fields.external_ref.ariaInvalid()"
-            [aria-describedby]="fields.external_ref.describedBy()"
-            (blur)="fields.external_ref.blur()"
-          />
-          <app-field-hint
+            class="max-lg:[&_button]:size-(--eg-control-touch)"
             [label]="copy.externalLabel"
             [text]="copy.externalHint"
             [descriptionId]="fields.external_ref.hintId"
+          >
+            <label hlmLabel [for]="fields.external_ref.id">{{ copy.externalLabel }}</label>
+          </app-field-hint>
+          <input
+            hlmInput
+            type="text"
+            class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+            [id]="fields.external_ref.id"
+            [value]="editor.draft()?.external_ref ?? ''"
+            [readOnly]="!editor.editable()"
+            [attr.aria-invalid]="fields.external_ref.ariaInvalid()"
+            [forceInvalid]="fields.external_ref.invalid()"
+            [aria-describedby]="fields.external_ref.describedBy()"
+            (input)="type('external_ref', $event)"
+            (blur)="fields.external_ref.blur()"
           />
           <app-field-feedback [field]="fields.external_ref" />
         </div>
 
         <div class="requirement-editor__field">
-          <label hlmLabel [for]="fields.body.id">{{ copy.bodyLabel }}</label>
-          <textarea
-            hlmInput
-            rows="10"
-            [id]="fields.body.id"
-            formControlName="body"
-            [readonly]="!editable()"
-            [aria-invalid]="fields.body.ariaInvalid()"
-            [aria-describedby]="fields.body.describedBy()"
-            (blur)="fields.body.blur()"
-          ></textarea>
           <app-field-hint
+            class="max-lg:[&_button]:size-(--eg-control-touch)"
             [label]="copy.bodyLabel"
             [text]="copy.bodyHint"
             [descriptionId]="fields.body.hintId"
-          />
+          >
+            <label hlmLabel [for]="fields.body.id">{{ copy.bodyLabel }}</label>
+          </app-field-hint>
+          <textarea
+            hlmInput
+            rows="10"
+            class="requirement-editor__body"
+            [id]="fields.body.id"
+            [value]="editor.draft()?.body ?? ''"
+            [readOnly]="!editor.editable()"
+            [attr.aria-invalid]="fields.body.ariaInvalid()"
+            [forceInvalid]="fields.body.invalid()"
+            [aria-describedby]="fields.body.describedBy()"
+            (input)="type('body', $event)"
+            (blur)="fields.body.blur()"
+          ></textarea>
           <p class="requirement-editor__count">{{ bodyCount() }}</p>
           <app-field-feedback [field]="fields.body" />
         </div>
 
         <div class="requirement-editor__field">
-          <label hlmLabel [for]="fields.reason.id">{{ copy.reasonLabel }}</label>
-          <input
-            hlmInput
-            type="text"
-            [id]="fields.reason.id"
-            formControlName="reason"
-            [readonly]="!editable()"
-            [aria-invalid]="fields.reason.ariaInvalid()"
-            [aria-describedby]="fields.reason.describedBy()"
-            (blur)="fields.reason.blur()"
-          />
           <app-field-hint
+            class="max-lg:[&_button]:size-(--eg-control-touch)"
             [label]="copy.reasonLabel"
             [text]="copy.reasonHint"
             [descriptionId]="fields.reason.hintId"
+          >
+            <label hlmLabel [for]="fields.reason.id">{{ copy.reasonLabel }}</label>
+          </app-field-hint>
+          <input
+            hlmInput
+            type="text"
+            class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+            [id]="fields.reason.id"
+            [value]="editor.draft()?.reason ?? ''"
+            [readOnly]="!editor.editable()"
+            [attr.aria-invalid]="fields.reason.ariaInvalid()"
+            [forceInvalid]="fields.reason.invalid()"
+            [aria-describedby]="fields.reason.describedBy()"
+            (input)="type('reason', $event)"
+            (blur)="fields.reason.blur()"
           />
           <app-field-feedback [field]="fields.reason" />
         </div>
 
-        @if (editor.failure() && editor.conflict() === null) {
-          <p class="requirement-editor__alert" role="alert">{{ copy.saveFailed }}</p>
-        }
+        <div #refusal class="requirement-editor__refusal" tabindex="-1">
+          @if (retryable(); as failure) {
+            <app-retry-after
+              class="max-lg:[&_button]:min-h-(--eg-control-touch)"
+              [kind]="failure.kind"
+              [retryAfterSeconds]="failure.retryAfterSeconds"
+              [retryEligible]="!editor.waiting() && editor.editable()"
+              [busy]="editor.busy()"
+              [code]="failure.code"
+              [requestId]="failure.requestId"
+              (retry)="save()"
+            />
+          } @else if (editor.retryAfterSeconds(); as seconds) {
+            <p class="requirement-editor__help" role="status">{{ copy.waiting(seconds) }}</p>
+          } @else if (editor.failure() && !editor.conflict() && !refusedFields()) {
+            <p class="requirement-editor__alert" role="alert">{{ copy.saveFailed }}</p>
+          }
+        </div>
 
         <div class="requirement-editor__actions">
           <button
             hlmBtn
             type="button"
+            class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
             [variant]="'outline'"
             (click)="cancel()"
             [disabled]="editor.busy()"
           >
             {{ copy.cancel }}
           </button>
-          @if (editable()) {
-            <button hlmBtn type="submit" [disabled]="!canSave()" [attr.aria-busy]="editor.busy()">
+          @if (writer()) {
+            <button
+              #saveButton
+              hlmBtn
+              type="submit"
+              class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+              [disabled]="!canSave()"
+              [attr.aria-busy]="editor.busy()"
+            >
               {{ editor.busy() ? copy.saving : copy.save }}
             </button>
           }
@@ -197,23 +241,53 @@
   </app-request-state>
 
   @if (editor.conflict(); as conflict) {
+    <!-- A stray click must not dismiss a choice about the draft; Escape keeps the draft. -->
     <hlm-dialog
       [state]="'open'"
       [role]="'alertdialog'"
-      [aria-labelledby]="conflictTitleId"
       [autoFocus]="true"
       [restoreFocus]="false"
+      [closeOnOutsidePointerEvents]="false"
+      (closed)="keepDraft()"
     >
-      <hlm-dialog-content *hlmDialogPortal [showCloseButton]="false" (keydown.escape)="keepDraft()">
-        <h3 hlmDialogTitle [id]="conflictTitleId">{{ copy.conflictTitle }}</h3>
-        <p>{{ copy.conflictBody }}</p>
-        <div class="requirement-editor__actions">
-          <button hlmBtn type="button" (click)="keepDraft()">{{ copy.keepEditing }}</button>
+      <hlm-dialog-content
+        *hlmDialogPortal
+        class="max-h-[calc(100dvh-var(--eg-space-8))] overflow-y-auto"
+        [showCloseButton]="false"
+      >
+        <header hlmDialogHeader>
+          <h3 hlmDialogTitle>{{ copy.conflictTitle }}</h3>
+          <p hlmDialogDescription>{{ copy.conflictBody }}</p>
+        </header>
+        @if (latestOpen() && latest(); as current) {
+          <section
+            class="requirement-editor__latest"
+            aria-labelledby="requirement-editor-latest-heading"
+          >
+            <h4 id="requirement-editor-latest-heading">{{ copy.latestHeading }}</h4>
+            <p>{{ copy.latestTitle }}: {{ current.view.title }}</p>
+            <p>{{ copy.latestBody }}</p>
+            <p class="requirement-editor__latest-body">{{ current.view.body }}</p>
+          </section>
+        }
+        @if (confirmOpen()) {
+          <p role="alert">{{ copy.confirmReplaceBody }}</p>
+        }
+        <footer hlmDialogFooter>
           <button
             hlmBtn
             type="button"
+            class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+            (click)="keepDraft()"
+          >
+            {{ copy.keepEditing }}
+          </button>
+          <button
+            hlmBtn
+            type="button"
+            class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
             [variant]="'outline'"
-            (click)="showLatest()"
+            (click)="latestOpen.set(true)"
             [disabled]="!conflict.current"
           >
             {{ copy.viewLatest }}
@@ -221,27 +295,25 @@
           <button
             hlmBtn
             type="button"
+            class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
             [variant]="'destructive'"
-            (click)="askReplace()"
+            (click)="confirmOpen.set(true)"
             [disabled]="!conflict.current"
           >
             {{ copy.replaceDraft }}
           </button>
-        </div>
-        @if (latestOpen() && latest(); as current) {
-          <section aria-labelledby="requirement-editor-latest-heading">
-            <h4 id="requirement-editor-latest-heading">{{ copy.latestHeading }}</h4>
-            <p>{{ copy.latestTitle }}: {{ current.view.title }}</p>
-            <p>{{ copy.latestBody }}</p>
-            <pre class="requirement-editor__latest-body">{{ current.view.body }}</pre>
-          </section>
-        }
-        @if (confirmOpen()) {
-          <p role="alert">{{ copy.confirmReplaceBody }}</p>
-          <button hlmBtn type="button" [variant]="'destructive'" (click)="replaceDraft()">
-            {{ copy.confirmReplace }}
-          </button>
-        }
+          @if (confirmOpen()) {
+            <button
+              hlmBtn
+              type="button"
+              class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+              [variant]="'destructive'"
+              (click)="replaceDraft()"
+            >
+              {{ copy.confirmReplace }}
+            </button>
+          }
+        </footer>
       </hlm-dialog-content>
     </hlm-dialog>
   }

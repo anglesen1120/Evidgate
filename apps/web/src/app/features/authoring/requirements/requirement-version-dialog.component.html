@@ -1,26 +1,13 @@
 <hlm-dialog
   [state]="'open'"
-  [restoreFocus]="false"
   [aria-modal]="true"
-  [aria-labelledby]="titleId"
-  [autoFocus]="true"
+  [autoFocus]="'first-heading'"
+  (stateChanged)="$event === 'closed' && close()"
 >
-  <hlm-dialog-content *hlmDialogPortal [showCloseButton]="false" (keydown.escape)="close()">
-    <header hlmDialogHeader class="flex items-start justify-between gap-3">
-      <div class="grid gap-1">
-        <h2 hlmDialogTitle [id]="titleId">{{ copy.versionTitle }}</h2>
-        <p hlmDialogDescription [id]="descriptionId">{{ copy.immutable }}</p>
-      </div>
-      <button
-        hlmBtn
-        [variant]="'ghost'"
-        [size]="'icon-sm'"
-        type="button"
-        [attr.aria-label]="copy.close"
-        (click)="close()"
-      >
-        <hlm-icon name="lucideX" />
-      </button>
+  <hlm-dialog-content *hlmDialogPortal [size]="'lg'">
+    <header hlmDialogHeader class="grid gap-1">
+      <h2 hlmDialogTitle tabindex="-1">{{ copy.versionTitle }}</h2>
+      <p hlmDialogDescription>{{ copy.immutable }}</p>
     </header>
 
     <dl class="grid gap-3 text-sm md:grid-cols-[max-content_minmax(0,1fr)]">
@@ -61,15 +48,30 @@
       }
     </section>
 
-    <footer hlmDialogFooter class="mt-4 flex flex-wrap items-center justify-between gap-2">
-      <button hlmBtn [variant]="'outline'" type="button" (click)="close()">{{ copy.close }}</button>
+    @if (!history.canRestore()) {
+      <p class="text-muted-foreground text-sm">{{ copy.unavailable }}</p>
+    }
+
+    <footer hlmDialogFooter>
+      <button
+        hlmBtn
+        [variant]="'outline'"
+        type="button"
+        class="max-lg:min-h-(--eg-control-touch)"
+        (click)="close()"
+      >
+        {{ copy.close }}
+      </button>
       @if (history.canRestore()) {
-        <button hlmBtn type="button" (click)="startRestore()">
+        <button
+          hlmBtn
+          type="button"
+          class="max-lg:min-h-(--eg-control-touch)"
+          (click)="startRestore()"
+        >
           <hlm-icon name="lucideRotateCw" />
           {{ copy.restoreBody }}
         </button>
-      } @else {
-        <p class="text-muted-foreground text-sm">{{ copy.unavailable }}</p>
       }
     </footer>
   </hlm-dialog-content>

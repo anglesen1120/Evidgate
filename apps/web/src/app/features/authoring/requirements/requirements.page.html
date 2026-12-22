@@ -14,11 +14,12 @@
   </div>
   @if (route.canRead()) {
     <div class="flex min-w-0 flex-wrap items-center gap-(--eg-space-2)">
-      @if (route.commands('import-export'); as importLink) {
+      @if (route.canWrite() && route.commands('import-export'); as importLink) {
         <a
           hlmBtn
           [variant]="'outline'"
           [routerLink]="importLink"
+          [queryParams]="{ returnTo: 'requirements' }"
           class="min-h-(--eg-control-touch) w-fit whitespace-normal"
           >{{ copy.import }}</a
         >
@@ -36,26 +37,38 @@
   }
 </header>
 @if (route.canRead()) {
+  @if (!route.canWrite()) {
+    <app-inline-feedback [tone]="'info'" [title]="copy.readOnly" [announcement]="'off'" />
+  }
+  <app-desktop-required-notice class="empty:hidden" />
   <nav
     [attr.aria-label]="copy.navigation"
     class="flex min-w-0 flex-wrap gap-(--eg-space-4) text-sm"
   >
     @if (route.commands(); as authoringLink) {
-      <a [routerLink]="authoringLink" class="underline-offset-4 hover:underline">{{
-        copy.authoring
-      }}</a>
+      <a
+        [routerLink]="authoringLink"
+        class="inline-flex items-center underline-offset-4 hover:underline max-xl:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+        >{{ copy.authoring }}</a
+      >
     }
     @if (route.commands('requirements'); as listLink) {
       <a
         [routerLink]="listLink"
         [attr.aria-current]="'page'"
-        class="font-medium underline-offset-4 hover:underline"
+        class="inline-flex items-center font-medium underline-offset-4 hover:underline max-xl:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
         >{{ copy.title }}</a
       >
     }
   </nav>
+  <!-- Browsing narrows the tree so the list is wide enough to stay a table. -->
   <div
-    class="grid min-w-0 items-start gap-(--eg-space-5) lg:grid-cols-[minmax(15rem,22rem)_minmax(0,1fr)]"
+    class="grid min-w-0 items-start gap-(--eg-space-5)"
+    [class]="
+      route.mode() === 'browse'
+        ? 'lg:grid-cols-[minmax(12rem,15rem)_minmax(0,1fr)]'
+        : 'lg:grid-cols-[minmax(15rem,22rem)_minmax(0,1fr)]'
+    "
   >
     <section [attr.aria-label]="copy.hierarchy" class="grid min-w-0 gap-(--eg-space-3)">
       <app-requirements-tree [selectedId]="route.requirementId()" />
@@ -69,20 +82,41 @@
           <app-requirement-editor [requirementId]="null" />
         }
         @default {
-          <div class="flex min-w-0 flex-wrap items-center justify-between gap-(--eg-space-3)">
-            <app-section-header
-              class="min-w-0"
-              [title]="editor.base()?.view.title ?? copy.untitled"
-            />
-            @if (route.commands('requirements'); as listLink) {
-              <a hlmBtn [variant]="'outline'" [routerLink]="listLink" class="whitespace-normal">{{
-                copy.back
-              }}</a>
+          <div class="flex min-w-0 flex-wrap items-center gap-(--eg-space-3)">
+            <!-- The editor panel heads itself with the title; a second one would repeat it. -->
+            @if (route.panel() !== 'editor') {
+              <app-section-header
+                data-selected-title
+                class="min-w-0"
+                [title]="editor.base()?.view.title ?? copy.untitled"
+              />
             }
+            <div class="ms-auto flex min-w-0 flex-wrap items-center gap-(--eg-space-2)">
+              @if (route.canWrite() && editor.base() && !editor.removed()) {
+                @if (route.commands('requirements', 'new'); as childLink) {
+                  <a
+                    *appDesktopMutation
+                    hlmBtn
+                    data-add-child
+                    [variant]="'outline'"
+                    [routerLink]="childLink"
+                    [queryParams]="{ parent: route.requirementId() }"
+                    class="whitespace-normal max-xl:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+                    >{{ copy.addChild }}</a
+                  >
+                }
+              }
+              @if (route.commands('requirements'); as listLink) {
+                <a
+                  hlmBtn
+                  [variant]="'outline'"
+                  [routerLink]="listLink"
+                  class="whitespace-normal max-xl:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+                  >{{ copy.back }}</a
+                >
+              }
+            </div>
           </div>
-          @if (!route.canWrite()) {
-            <app-inline-feedback [tone]="'info'" [title]="copy.readOnly" />
-          }
           @if (editor.removed()) {
             <app-inline-feedback [tone]="'warning'" [title]="copy.removed" />
           }
