@@ -58,6 +58,8 @@ internal sealed class ArtifactConfiguration : IEntityTypeConfiguration<Artifact>
         builder.Property(row => row.Version).HasColumnName("version").HasDefaultValue(1).IsConcurrencyToken();
         builder.Property(row => row.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("now()");
         builder.Property(row => row.UpdatedAt).HasColumnName("updated_at").HasDefaultValueSql("now()");
+        // Written only by the orphan sweeper's SQL: when it first found a ready row's object missing.
+        builder.Property<DateTimeOffset?>("ObjectAbsentAt").HasColumnName("object_absent_at");
     }
 }
 

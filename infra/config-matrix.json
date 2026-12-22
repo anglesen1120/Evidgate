@@ -3286,6 +3286,86 @@
       "note": "dev-stack only: password of the evidgate_worker_sched role, the only role with EXECUTE on the owner SECURITY DEFINER sweeps (TL T80); it is what makes EVIDGATE__TASKS__SWEEPCONNECTIONSTRING concrete in dev."
     },
     {
+      "key": "EVIDGATE__RETENTION__ENABLED",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "boolean",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "True by default; false stops the retention job before any storage call."
+    },
+    {
+      "key": "EVIDGATE__RETENTION__DRYRUN",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "boolean",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "True by default in every environment; the job counts and writes nothing until an operator sets false, so secret-rejected objects stay until then."
+    },
+    {
+      "key": "EVIDGATE__SWEEP__ENABLED",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "boolean",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "True by default; false stops the orphan sweeper before any storage call."
+    },
+    {
+      "key": "EVIDGATE__SWEEP__DRYRUN",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "boolean",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "True by default in every environment; the sweeper reports and changes nothing until an operator sets false."
+    },
+    {
       "key": "EVIDGATE__RETENTION__MINARTIFACTDAYS",
       "scope": "runtime",
       "consumers": ["api", "worker"],
