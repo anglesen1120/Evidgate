@@ -181,6 +181,8 @@ public sealed partial class HealingOptInEndpointTests
         var approved = await ApproveAsync(world, id, true);
         approved.Status.ShouldBe(HttpStatusCode.OK, approved.ErrorMessage);
         approved.Text("state").ShouldBe("active");
+        approved.Text("provider").ShouldBe("mock");
+        approved.Body.GetProperty("scope").GetProperty("all").GetBoolean().ShouldBeTrue();
         (await StateAsync(world, id)).ShouldBe("active");
     }
 
