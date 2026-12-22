@@ -231,6 +231,12 @@ The owner delegated the pending decisions to the coordinator in chat on 2026-11-
 |---|---|---|
 | D-MVP-NO-CI | **Decided 2026-12-22.** GitHub Actions is off for the MVP phase: the `ci` and `docker-tests` workflows are disabled in the repository settings and no workflow file is changed (`docker-tests.yml` is already gone from the tree; only its registration remains). A PR opens when the local tests pass, is reviewed and is merged without CI checks; reports say "CI off (MVP, owner 2026-12-22)". Local tests, the reviewers, the secret sweep and the full local gate with smoke on a frozen wave stay; that gate is the only full check. | owner and coordinator at MVP exit, before external pilot traffic; carried row "GitHub Actions disabled for the MVP phase" in `docs/status-carried.md` |
 
+### 8.6 MVP scope [DECISION] (owner, 2026-12-22)
+
+| # | Decision | Receiver / follow-up |
+|---|---|---|
+| D-POST-MVP | **Decided 2026-12-22.** MVP = phases G1 + G2. Every open G3 and G4 task is postponed, not removed: task ids, plans and feature plans stay, and the work is resumed at MVP exit. Two tasks move from G4 to G2 because the MVP needs them: 09.3.1-T10 (release view: the MVP makes release decisions and has no screen for them) and 11.7.1-T1 (cross-tenant red-team suite: must pass before the first external team). Landed G3 and G4 code stays and is only maintained; no lane finishes a partial G3 or G4 parent unless a G1 or G2 task is broken without it. | owner and coordinator at MVP exit; resume steps and story lists in `plans/13-product-phases.md` §4.5; carried row "Post-MVP backlog: G3 and G4 (D-POST-MVP)" in `docs/status-carried.md` |
+
 ## 9. Delta from the source design (review findings)
 
 | # | Source says | This plan set says | Why |
