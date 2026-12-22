@@ -1908,6 +1908,22 @@
         <source>Next</source>
         <target>Tiếp theo</target>
       </trans-unit>
+      <trans-unit id="onboarding.shell.skip" datatype="html">
+        <source>Skip for now</source>
+        <target>Tạm bỏ qua</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/shell/onboarding-shell.component.ts</context>
+          <context context-type="linenumber">205</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.shell.next-skippable" datatype="html">
+        <source>Complete this step to use Next, or skip it for now.</source>
+        <target>Hoàn thành bước này để dùng Tiếp theo, hoặc tạm bỏ qua.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/shell/onboarding-shell.component.ts</context>
+          <context context-type="linenumber">206</context>
+        </context-group>
+      </trans-unit>
 <trans-unit id="onboarding.shell.retry" datatype="html">
         <source>Retry loading setup</source>
         <target>Thử tải lại thiết lập</target>
@@ -1928,9 +1944,13 @@
         <source>Create project</source>
         <target>Tạo dự án</target>
       </trans-unit>
-<trans-unit id="onboarding.step.ci" datatype="html">
-        <source>Connect CI</source>
-        <target>Kết nối CI</target>
+      <trans-unit id="onboarding.step.source" datatype="html">
+        <source>Tracker or documents</source>
+        <target>Tracker hoặc tài liệu</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/shell/onboarding-summaries.ts</context>
+          <context context-type="linenumber">12</context>
+        </context-group>
       </trans-unit>
 <trans-unit id="onboarding.step.sample" datatype="html">
         <source>Sample run</source>
@@ -3140,8 +3160,141 @@
 <trans-unit id="onboarding.connect.token-name-hint" datatype="html"><source>Choose a name that identifies this token in your CI setup.</source><target>Đặt tên để dễ nhận biết token này trong cấu hình CI.</target></trans-unit>
 <trans-unit id="onboarding.fields.generic" datatype="html"><source>Submitted value</source><target>Giá trị đã gửi</target></trans-unit>
 <trans-unit id="onboarding.fields.reason" datatype="html"><source><x id="FIELD_LABEL" equiv-text="label"/>: <x id="SERVER_REASON" equiv-text="reason"/></source><target><x id="FIELD_LABEL"/>: <x id="SERVER_REASON"/></target></trans-unit>
+      <trans-unit id="onboarding.source.manage" datatype="html">
+        <source>Open Integrations</source>
+        <target>Mở Tích hợp</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
+          <context context-type="linenumber">196</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.source.reconnect" datatype="html">
+        <source>Reconnect <x id="provider" equiv-text="name"/></source>
+        <target>Kết nối lại <x id="provider" equiv-text="name"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
+          <context context-type="linenumber">199</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.source.connect" datatype="html">
+        <source>Connect <x id="provider" equiv-text="name"/></source>
+        <target>Kết nối <x id="provider" equiv-text="name"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
+          <context context-type="linenumber">200</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.source.legend" datatype="html">
+        <source>Where does your work come from?</source>
+        <target>Công việc của bạn đến từ đâu?</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
+          <context context-type="linenumber">203</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.source.jira-hint" datatype="html">
+        <source>Import epics, stories and bugs from Jira Cloud. Read access only.</source>
+        <target>Nhập epic, story và bug từ Jira Cloud. Chỉ quyền đọc.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
+          <context context-type="linenumber">212</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.source.linear-hint" datatype="html">
+        <source>Import projects and issues from Linear. Read access only.</source>
+        <target>Nhập dự án và issue từ Linear. Chỉ quyền đọc.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
+          <context context-type="linenumber">217</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.source.documents" datatype="html">
+        <source>Documents only</source>
+        <target>Chỉ tài liệu</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
+          <context context-type="linenumber">221</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.source.documents-hint" datatype="html">
+        <source>Add requirements and test cases in Evidgate. Nothing is connected.</source>
+        <target>Thêm yêu cầu và ca kiểm thử trong Evidgate. Không kết nối gì.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
+          <context context-type="linenumber">222</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.source.connected" datatype="html">
+        <source>Connected</source>
+        <target>Đã kết nối</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
+          <context context-type="linenumber">225</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.source.reauth" datatype="html">
+        <source>Reconnect needed</source>
+        <target>Cần kết nối lại</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
+          <context context-type="linenumber">226</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.source.loading" datatype="html">
+        <source>Checking tracker connections…</source>
+        <target>Đang kiểm tra kết nối tracker…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
+          <context context-type="linenumber">227</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.source.failed" datatype="html">
+        <source>Tracker connections could not be checked. You can still continue.</source>
+        <target>Không kiểm tra được kết nối tracker. Bạn vẫn có thể tiếp tục.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
+          <context context-type="linenumber">228</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.source.forbidden" datatype="html">
+        <source>You do not have access to tracker connections for this project. You can still continue with documents only.</source>
+        <target>Bạn không có quyền xem kết nối tracker của dự án này. Bạn vẫn có thể tiếp tục chỉ với tài liệu.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.source.retry" datatype="html">
+        <source>Check again</source>
+        <target>Kiểm tra lại</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
+          <context context-type="linenumber">229</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.source.integrations-hint" datatype="html">
+        <source>Connections are managed on the Integrations page. This step is optional.</source>
+        <target>Kết nối được quản lý ở trang Tích hợp. Bước này không bắt buộc.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
+          <context context-type="linenumber">230</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.source.ci-title" datatype="html">
+        <source>Send results from your CI</source>
+        <target>Gửi kết quả từ CI của bạn</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
+          <context context-type="linenumber">231</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.source.ci-hint" datatype="html">
+        <source>Optional. Create an ingest token to upload test results. You can skip this and do it later.</source>
+        <target>Không bắt buộc. Tạo token nạp dữ liệu để tải kết quả kiểm thử lên. Bạn có thể bỏ qua và làm sau.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
+          <context context-type="linenumber">232</context>
+        </context-group>
+      </trans-unit>
 <trans-unit id="onboarding.pending.no-evidence" datatype="html"><source>No evidence revision is recorded for this run yet. Setup does not display a report comparison; open Runs to check the run&apos;s progress.</source><target>Lượt chạy này chưa có phiên bản bằng chứng nào được ghi nhận. Phần thiết lập không hiển thị đối chiếu báo cáo; hãy mở Lượt chạy để kiểm tra tiến trình.</target></trans-unit>
 <trans-unit id="onboarding.pending.no-run" datatype="html"><source>No run is recorded for this project yet. This setup step cannot start a sample run. Run your connected CI, then reopen setup to refresh progress.</source><target>Dự án này chưa có lượt chạy nào được ghi nhận. Bước thiết lập này không thể khởi tạo lượt chạy mẫu. Hãy chạy CI đã kết nối, rồi mở lại phần thiết lập để cập nhật tiến trình.</target></trans-unit>
+<trans-unit id="onboarding.pending.no-run-compare" datatype="html"><source>No run is recorded for this project yet, so there are no reports to compare. Sending results from CI is optional; you can finish setup without it.</source><target>Dự án này chưa có lượt chạy nào được ghi nhận nên chưa có báo cáo để đối chiếu. Gửi kết quả từ CI là không bắt buộc; bạn vẫn có thể hoàn tất thiết lập mà không cần.</target></trans-unit>
 <trans-unit id="onboarding.pending.open-runs" datatype="html"><source>Open Runs</source><target>Mở Lượt chạy</target></trans-unit>
 <trans-unit id="onboarding.pending.recorded-evidence" datatype="html"><source>The server has recorded an evidence revision for this run. Setup does not display a report comparison; open Runs to inspect the run and its evidence.</source><target>Máy chủ đã ghi nhận một phiên bản bằng chứng cho lượt chạy này. Phần thiết lập không hiển thị đối chiếu báo cáo; hãy mở Lượt chạy để xem chi tiết và bằng chứng.</target></trans-unit>
 <trans-unit id="onboarding.pending.recorded-run" datatype="html"><source>The server has recorded a run for this project. This setup step does not run CI; open Runs to review the run&apos;s status, results and evidence.</source><target>Máy chủ đã ghi nhận một lượt chạy cho dự án này. Bước thiết lập này không thực thi CI; hãy mở Lượt chạy để xem trạng thái, kết quả và bằng chứng.</target></trans-unit>
@@ -3247,6 +3400,382 @@
 <trans-unit id="shared.gallery.values.requests" datatype="html"><source>requests</source><target>yêu cầu</target></trans-unit>
 <trans-unit id="shared.gallery.values.title" datatype="html"><source> Times, numbers and identifiers </source><target>Thời gian, số và định danh</target></trans-unit>
 <trans-unit id="shared.narrow.desktop-required.description" datatype="html"><source>Use a wider screen to make changes. You can still inspect information, copy values and navigate.</source><target>Hãy dùng màn hình rộng hơn để thay đổi. Bạn vẫn có thể xem thông tin, sao chép giá trị và điều hướng.</target></trans-unit>
+      <trans-unit id="shared.open-bugs.heading" datatype="html">
+        <source>Open bugs</source>
+        <target>Lỗi đang mở</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">5</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.intro" datatype="html">
+        <source>Bugs from the connected tracker that are linked to this case and not closed.</source>
+        <target>Các lỗi từ công cụ theo dõi đã kết nối, được liên kết với ca kiểm thử này và chưa đóng.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">6</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.link" datatype="html">
+        <source>Link a bug</source>
+        <target>Liên kết lỗi</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">7</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.unlink" datatype="html">
+        <source>Unlink</source>
+        <target>Bỏ liên kết</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">8</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.empty.description" datatype="html">
+        <source>No open bug is linked to this case.</source>
+        <target>Chưa có lỗi đang mở nào được liên kết với ca kiểm thử này.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">9</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.loading" datatype="html">
+        <source>Loading open bugs</source>
+        <target>Đang tải lỗi đang mở</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">10</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.open-in-tracker" datatype="html">
+        <source>Open in tracker</source>
+        <target>Mở trong công cụ theo dõi</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">11</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.narrow" datatype="html">
+        <source>Linking and unlinking bugs needs a wider screen.</source>
+        <target>Cần màn hình rộng hơn để liên kết hoặc bỏ liên kết lỗi.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">12</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.picker.search" datatype="html">
+        <source>Search bugs by key or title</source>
+        <target>Tìm lỗi theo mã hoặc tiêu đề</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">13</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.picker.title" datatype="html">
+        <source>Choose a bug to link</source>
+        <target>Chọn lỗi cần liên kết</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">14</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.picker.empty" datatype="html">
+        <source>No bug matches this search.</source>
+        <target>Không có lỗi nào khớp với từ khóa.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.picker.none" datatype="html">
+        <source>No bug has been imported from a tracker yet. Run a sync under Integrations.</source>
+        <target>Chưa có lỗi nào được nhập từ công cụ theo dõi. Hãy chạy đồng bộ trong mục Tích hợp.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.picker.loading" datatype="html">
+        <source>Loading bugs</source>
+        <target>Đang tải danh sách lỗi</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">17</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.picker.choose" datatype="html">
+        <source>Link</source>
+        <target>Liên kết</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">18</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.picker.already-linked" datatype="html">
+        <source>Already linked</source>
+        <target>Đã liên kết</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">19</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.picker.more" datatype="html">
+        <source>Load more bugs</source>
+        <target>Tải thêm lỗi</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">20</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.picker.limit" datatype="html">
+        <source>Search by key or title to find other bugs.</source>
+        <target>Tìm theo mã hoặc tiêu đề để thấy các lỗi khác.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">21</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.picker.more-failed" datatype="html">
+        <source>More bugs could not be loaded. Try again.</source>
+        <target>Không tải được thêm lỗi. Hãy thử lại.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">22</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.picker.close" datatype="html">
+        <source>Close</source>
+        <target>Đóng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">23</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.unlink.title" datatype="html">
+        <source>Unlink this bug?</source>
+        <target>Bỏ liên kết lỗi này?</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">24</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.unlink.body" datatype="html">
+        <source>The bug stays in your tracker. Only its link to this test case is removed.</source>
+        <target>Lỗi vẫn còn trong công cụ theo dõi của bạn. Chỉ liên kết với ca kiểm thử này bị xóa.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">25</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.unlink.cancel" datatype="html">
+        <source>Keep the link</source>
+        <target>Giữ liên kết</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">26</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.unlink.confirm" datatype="html">
+        <source>Unlink bug</source>
+        <target>Bỏ liên kết lỗi</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">27</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.unlink.confirming" datatype="html">
+        <source>Unlinking…</source>
+        <target>Đang bỏ liên kết…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">28</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.failed" datatype="html">
+        <source>The change was not made</source>
+        <target>Chưa thực hiện được thay đổi</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">29</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.picker.linking" datatype="html">
+        <source>Linking…</source>
+        <target>Đang liên kết…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">30</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.state.open" datatype="html">
+        <source>Open</source>
+        <target>Đang mở</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">34</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.state.closed" datatype="html">
+        <source>Closed</source>
+        <target>Đã đóng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">35</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.state.unknown" datatype="html">
+        <source>Status unknown</source>
+        <target>Chưa rõ trạng thái</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">36</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.notice.linked" datatype="html">
+        <source>Bug linked.</source>
+        <target>Đã liên kết lỗi.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">40</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.notice.linked-closed" datatype="html">
+        <source>Bug linked. It is closed, so it is not listed under open bugs.</source>
+        <target>Đã liên kết lỗi. Lỗi này đã đóng nên không hiển thị trong danh sách lỗi đang mở.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">41</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.notice.unlinked" datatype="html">
+        <source>Bug unlinked.</source>
+        <target>Đã bỏ liên kết lỗi.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">42</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.notice.already-removed" datatype="html">
+        <source>That link had already been removed.</source>
+        <target>Liên kết đó đã được gỡ trước đó.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">43</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.refusal.already-linked" datatype="html">
+        <source>This bug is already linked to the case. A closed bug is not listed here.</source>
+        <target>Lỗi này đã được liên kết với ca kiểm thử. Lỗi đã đóng không hiển thị ở đây.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">47</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.refusal.not-a-bug" datatype="html">
+        <source>That tracker item is not a bug.</source>
+        <target>Mục này trong công cụ theo dõi không phải là lỗi.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">48</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.refusal.bug-not-found" datatype="html">
+        <source>The bug is no longer in this project. Search again.</source>
+        <target>Lỗi này không còn trong dự án. Hãy tìm lại.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">49</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.refusal.case-not-found" datatype="html">
+        <source>This test case cannot take links any more. Reload the page.</source>
+        <target>Ca kiểm thử này không còn nhận liên kết được nữa. Hãy tải lại trang.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">50</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.refusal.link-not-found" datatype="html">
+        <source>The link no longer exists. Reload the page.</source>
+        <target>Liên kết này không còn tồn tại. Hãy tải lại trang.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">51</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.refusal.forbidden" datatype="html">
+        <source>You do not have permission to change bug links.</source>
+        <target>Bạn không có quyền thay đổi liên kết lỗi.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">52</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.refusal.busy" datatype="html">
+        <source>The server is busy. Try again shortly.</source>
+        <target>Máy chủ đang bận. Hãy thử lại sau giây lát.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">53</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.refusal.network" datatype="html">
+        <source>The server did not answer. Try again.</source>
+        <target>Máy chủ không phản hồi. Hãy thử lại.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">54</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.refusal.other" datatype="html">
+        <source>Something went wrong. Try again.</source>
+        <target>Đã xảy ra lỗi. Hãy thử lại.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">55</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.a11y.open" datatype="html">
+        <source>Open in tracker: <x id="KEY" equiv-text="key"/> (new tab)</source>
+        <target>Mở trong công cụ theo dõi: <x id="KEY" equiv-text="key"/> (tab mới)</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">60</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.a11y.unlink" datatype="html">
+        <source>Unlink <x id="KEY" equiv-text="key"/></source>
+        <target>Bỏ liên kết <x id="KEY" equiv-text="key"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">61</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.a11y.link" datatype="html">
+        <source>Link <x id="KEY" equiv-text="key"/></source>
+        <target>Liên kết <x id="KEY" equiv-text="key"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">62</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.more-linked" datatype="html">
+        <source>Only the first <x id="COUNT" equiv-text="shown"/> open bugs are listed. More are linked to this case.</source>
+        <target>Chỉ hiển thị <x id="COUNT" equiv-text="shown"/> lỗi đang mở đầu tiên. Còn lỗi khác được liên kết với ca kiểm thử này.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">66</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.picker.count" datatype="html">
+        <source><x id="COUNT" equiv-text="count"/> bugs shown</source>
+        <target>Đang hiển thị <x id="COUNT" equiv-text="count"/> lỗi</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">70</context>
+        </context-group>
+      </trans-unit>
 <trans-unit id="shared.narrow.desktop-required.title" datatype="html"><source>Desktop required</source><target>Cần dùng máy tính</target></trans-unit>
 <trans-unit id="shared.data-table.rows-per-page" datatype="html"><source>Rows per page</source><target>Số hàng mỗi trang</target></trans-unit>
 <trans-unit id="shared.data-table.pagination" datatype="html"><source>Table pagination</source><target>Phân trang bảng</target></trans-unit>
@@ -3339,6 +3868,14 @@
       <trans-unit id="onboarding.shell.viewed-summary" datatype="html"><source>Viewing <x id="NUMBER" equiv-text="number"/> of <x id="TOTAL" equiv-text="total"/>: <x id="LABEL" equiv-text="label"/></source><target>Đang xem bước <x id="NUMBER" equiv-text="number"/>/<x id="TOTAL" equiv-text="total"/>: <x id="LABEL" equiv-text="label"/></target></trans-unit>
       <trans-unit id="onboarding.shell.next-summary" datatype="html"><source>Next required <x id="NUMBER" equiv-text="number"/> of <x id="TOTAL" equiv-text="total"/>: <x id="LABEL" equiv-text="label"/>.</source><target>Bước cần làm <x id="NUMBER" equiv-text="number"/>/<x id="TOTAL" equiv-text="total"/>: <x id="LABEL" equiv-text="label"/>.</target></trans-unit>
       <trans-unit id="onboarding.shell.all-complete" datatype="html"><source>All <x id="TOTAL" equiv-text="required"/> steps complete.</source><target>Đã hoàn thành tất cả <x id="TOTAL" equiv-text="required"/> bước.</target></trans-unit>
+      <trans-unit id="onboarding.shell.collection-enabled" datatype="html">
+        <source>Evidence collection is enabled.</source>
+        <target>Đã bật thu thập bằng chứng.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/shell/onboarding-summaries.ts</context>
+          <context context-type="linenumber">60</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="onboarding.shell.required" datatype="html"><source>Next required</source><target>Bước cần làm</target></trans-unit>
       <trans-unit id="onboarding.shell.upcoming" datatype="html"><source>Upcoming</source><target>Sắp tới</target></trans-unit>
       <trans-unit id="onboarding.shell.viewing" datatype="html"><source>Viewing</source><target>Đang xem</target></trans-unit>

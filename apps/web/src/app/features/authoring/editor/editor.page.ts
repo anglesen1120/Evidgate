@@ -30,6 +30,8 @@ import {
 } from '../../../shared/forms/form-requirement.component';
 import { ConflictDialogComponent } from '../../../shared/ui/conflict/conflict-dialog.component';
 import { PageHeaderComponent } from '../../../shared/ui/page-header/page-header.component';
+import type { BugTarget } from '../../../core/data/tracker-bugs-data.service';
+import { CaseOpenBugsComponent } from '../../../shared/tracker-bugs/case-open-bugs.component';
 import { DesktopRequiredNoticeComponent, NarrowMutationPolicy } from '../../../shared/ui/narrow';
 import { RequestStateComponent } from '../../../shared/ui/states/request-state.component';
 import { ChecklistReviewTabComponent } from '../pending-changes/checklist-review-tab.component';
@@ -94,6 +96,7 @@ function stepsSnapshot(
     ShellIconComponent,
     TimelineComponent,
     ChecklistReviewTabComponent,
+    CaseOpenBugsComponent,
   ],
   providers: [EditorStore],
   templateUrl: './editor.page.html',
@@ -129,6 +132,10 @@ export class EditorPage {
   });
   protected readonly leaving = signal(false);
   protected readonly stepAnnouncement = signal('');
+  protected readonly bugTarget = computed((): BugTarget | null => {
+    const scope = this.store.scope();
+    return scope ? { projectId: scope.project, kind: 'manual', caseId: scope.caseId } : null;
+  });
   private readonly focusStep = signal<number | null>(null);
   protected readonly title = computed(() =>
     this.status() === 'ready'

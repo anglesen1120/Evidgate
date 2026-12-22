@@ -15,6 +15,7 @@ import { CatalogMembersReader } from './catalog-members.reader';
 import { CatalogPageHarness } from './case-list-page.testing';
 import { CASE_LIST_FIXTURE } from './case-list-store.fixtures';
 import { CaseListPage } from './case-list.page';
+import { provideNoLinkedBugs } from '../../shared/testing/tracker-bugs.testing';
 
 const row = CASE_LIST_FIXTURE.items[0];
 const other = CASE_LIST_FIXTURE.items[1];
@@ -70,6 +71,7 @@ describe('Catalog record dismissal and read-only boundaries', () => {
         provideZonelessChangeDetection(),
         provideRouter([{ path: '**', children: [] }]),
         { provide: CaseListDataService, useValue: { list, update } },
+        provideNoLinkedBugs(),
         { provide: SessionStore, useValue: { has: () => permission() } },
         {
           provide: NarrowMutationPolicy,

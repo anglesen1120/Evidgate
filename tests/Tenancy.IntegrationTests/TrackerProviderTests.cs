@@ -263,6 +263,22 @@ public sealed class TrackerProviderTests
     }
 
     [Fact]
+    public async Task Exchange_BodyCutMidRead_AnswersNullNeverThrows()
+    {
+        using var stream = new CutBodyStream();
+        using var handler = new StubHandler(HttpStatusCode.OK, responseStream: stream);
+        using var client = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
+        using var caller = new CancellationTokenSource();
+
+        var result = await Provider(client).ExchangeAsync(TrackerProvider.Linear, "code", "verifier", caller.Token);
+
+        result.ShouldBeNull();
+        handler.Calls.ShouldBe(1);
+        stream.ReadAttempted.ShouldBeTrue();
+        caller.IsCancellationRequested.ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task Exchange_OversizedOrWriteScopeResponse_IsRefused()
     {
         foreach (var body in new[] { new string('x', 65537), "{\"access_token\":\"token-canary\",\"scope\":\"read write\"}" })
@@ -330,6 +346,35 @@ public sealed class TrackerProviderTests
     private sealed class NonSeekableStream(byte[] bytes) : MemoryStream(bytes, writable: false)
     {
         public override bool CanSeek => false;
+    }
+
+    /// <summary>Yields a partial body and then drops the connection mid-read.</summary>
+    private sealed class CutBodyStream : MemoryStream
+    {
+        private bool _first = true;
+
+        public bool ReadAttempted { get; private set; }
+
+        public override bool CanSeek => false;
+
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            ReadAttempted = true;
+            if (_first)
+            {
+                _first = false;
+                "{\"access_token\":\"access-cut"u8.CopyTo(buffer.Span);
+                return "{\"access_token\":\"access-cut"u8.Length;
+            }
+
+            await Task.Yield();
+            throw new IOException("connection reset mid-body");
+        }
+
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+            ReadAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
+
+        public override int Read(byte[] buffer, int offset, int count) => throw new IOException("connection reset mid-body");
     }
 
     private sealed class StallingStream : MemoryStream

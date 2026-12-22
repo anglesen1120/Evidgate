@@ -91,7 +91,7 @@ public sealed partial class TrackerJiraImportTests
         rig.Handler.Uris[1].AbsolutePath.ShouldBe($"/ex/jira/{Site}/rest/api/3/search/jql");
         query["jql"].ToString().ShouldBe("project = \"DEMO\" ORDER BY key ASC");
         query["maxResults"].ToString().ShouldBe("50");
-        query["fields"].ToString().ShouldBe("summary,issuetype,parent,description");
+        query["fields"].ToString().ShouldBe("summary,issuetype,parent,description,status");
         query.ContainsKey("nextPageToken").ShouldBeFalse();
     }
 
@@ -130,7 +130,7 @@ public sealed partial class TrackerJiraImportTests
         var query = QueryHelpers.ParseQuery(rig.Handler.Uris[1].Query);
         query["nextPageToken"].ToString().ShouldBe("page 2&x=y");
         query.ContainsKey("x").ShouldBeFalse();
-        query["fields"].ToString().ShouldBe("summary,issuetype,parent,description,customfield_10042");
+        query["fields"].ToString().ShouldBe("summary,issuetype,parent,description,status,customfield_10042");
     }
 
     [Fact]

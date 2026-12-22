@@ -1,5 +1,5 @@
-// The eight tracker-connection routes the fixture scenario answers. Kept in their own module so
-// the hand-written route table stays within its size limit; the scenario holds the state.
+// The tracker routes the dev fixtures answer. Kept in their own module so the hand-written route
+// table stays within its size limit; the connection scenario holds its state.
 import type { FixtureRoute } from './fixture-routes';
 
 export const TRACKER_ROUTES: readonly FixtureRoute[] = [
@@ -42,5 +42,18 @@ export const TRACKER_ROUTES: readonly FixtureRoute[] = [
     operationId: 'getTrackerSyncStatus',
     method: 'GET',
     path: '/projects/{p}/tracker-connections/{c}/sync',
+  },
+  // Bug links are answered from the corpus alone; the stateful scenario does not match them.
+  { operationId: 'listTrackerBugs', method: 'GET', path: '/projects/{p}/tracker-bugs' },
+  { operationId: 'listTrackerItemLinks', method: 'GET', path: '/projects/{p}/tracker-item-links' },
+  {
+    operationId: 'createTrackerItemLink',
+    method: 'POST',
+    path: '/projects/{p}/tracker-item-links',
+  },
+  {
+    operationId: 'deleteTrackerItemLink',
+    method: 'DELETE',
+    path: '/projects/{p}/tracker-item-links/{l}',
   },
 ];

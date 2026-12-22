@@ -24,6 +24,7 @@ const HEADERS = {
   item: ['Item', 'Hạng mục'],
   state: ['State', 'Tình trạng'],
   description: ['Description', 'Mô tả'],
+  url: ['URL', 'Đường dẫn'],
 } as const satisfies Readonly<Record<string, LabelPair>>;
 
 export type ReportHeaderKey = keyof typeof HEADERS;

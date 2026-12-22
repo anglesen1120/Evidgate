@@ -50,6 +50,8 @@ describe('OnboardingProgressService (09.2.1-T1.2)', () => {
     const progress = await loading;
 
     expect(progress.activation).toEqual({ kind: 'active', state: ACTIVATION });
-    expect(progress.currentStep).toBe(3);
+    // Collection is on, so the wizard is finished even though no run was ever recorded.
+    expect(progress.currentStep).toBe('enabled');
+    expect(progress.done[3]).toBe(false);
   });
 });

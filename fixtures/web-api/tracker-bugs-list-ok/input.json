@@ -1,0 +1,30 @@
+{
+  "operation_id": "listTrackerBugs",
+  "variant": "ok",
+  "status": 200,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000000072b1"
+  },
+  "latency_ms": 0,
+  "body": {
+    "items": [
+      {
+        "tracker_item_id": "018f0000-0000-7000-8000-0000000072a1",
+        "provider": "jira_cloud",
+        "key": "PAY-481",
+        "title": "Checkout total rounds down on split payments",
+        "url": "https://acme.atlassian.net/browse/PAY-481",
+        "is_open": true
+      },
+      {
+        "tracker_item_id": "018f0000-0000-7000-8000-0000000072a2",
+        "provider": "linear",
+        "key": "WEB-77",
+        "title": null,
+        "url": null,
+        "is_open": null
+      }
+    ],
+    "next_cursor": null
+  }
+}

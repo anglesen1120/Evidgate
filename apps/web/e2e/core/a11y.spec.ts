@@ -146,8 +146,8 @@ test.describe('the onboarding wizard is WCAG 2.2 AA clean', () => {
   for (const locale of LOCALES) {
     for (const theme of THEMES) {
       test(`step 2 of the wizard, ${locale} bundle, ${theme} tokens`, async ({ page }) => {
-        // Step 2 carries the shell, the stepper and a form; the other steps differ only in their
-        // own page, and steps 2 and 5 already have their wide matrices in the shell suite.
+        // Step 2 carries the shell, the stepper and a choice group; the other steps differ only in
+        // their own page, and steps 2 and 5 already have their wide matrices in the shell suite.
         await seedStoredTheme(page, theme);
         const wizard = new OnboardingWizard(page);
         await wizard.open(locale, 'onboarding-project');

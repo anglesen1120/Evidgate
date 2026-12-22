@@ -21,4 +21,91 @@ internal static class TrackerSelectionSql
             scan_counts = '{}'::jsonb
         where public.tracker_sync.selection_hash <> excluded.selection_hash
         """;
+
+    /// <summary>
+    /// True when the JQL carries its own ORDER BY outside quoted literals: a changing sort field can move an
+    /// issue behind the page cursor, so a scan of it cannot tell unseen items from removed ones.
+    /// </summary>
+    internal static bool HasOwnOrderBy(string? query)
+    {
+        if (string.IsNullOrEmpty(query))
+        {
+            return false;
+        }
+
+        for (var i = 0; i < query.Length; i++)
+        {
+            var c = query[i];
+            if (c is '\'' or '"')
+            {
+                i = SkipQuoted(query, i, c);
+                continue;
+            }
+
+            if (c is not ('o' or 'O')
+                || (i > 0 && IsWordChar(query[i - 1]))
+                || !query.AsSpan(i + 1).StartsWith("rder", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            var afterOrder = i + 5;
+            if (afterOrder < query.Length && IsWordChar(query[afterOrder]))
+            {
+                continue;
+            }
+
+            var j = afterOrder;
+            while (j < query.Length && char.IsWhiteSpace(query[j]))
+            {
+                j++;
+            }
+
+            if (j == afterOrder
+                || j + 1 >= query.Length
+                || query[j] is not ('b' or 'B')
+                || query[j + 1] is not ('y' or 'Y'))
+            {
+                continue;
+            }
+
+            var afterBy = j + 2;
+            if (afterBy >= query.Length || !IsWordChar(query[afterBy]))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsWordChar(char c) => char.IsLetterOrDigit(c) || c == '_';
+
+    // Returns the index of the closing quote, or the last index when the literal is unterminated.
+    private static int SkipQuoted(string text, int open, char quote)
+    {
+        for (var i = open + 1; i < text.Length; i++)
+        {
+            if (text[i] == '\\')
+            {
+                i++;
+                continue;
+            }
+
+            if (text[i] != quote)
+            {
+                continue;
+            }
+
+            if (i + 1 < text.Length && text[i + 1] == quote)
+            {
+                i++;
+                continue;
+            }
+
+            return i;
+        }
+
+        return text.Length - 1;
+    }
 }

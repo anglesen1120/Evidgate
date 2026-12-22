@@ -4344,6 +4344,43 @@ export type TrackerImportPreviewResponse = {
 };
 
 /**
+ * One stored bug item. The title is untrusted tracker text.
+ */
+export type TrackerBugDto = {
+    tracker_item_id: string;
+    provider: 'jira_cloud' | 'linear';
+    key: string;
+    title: string | null;
+    url: string | null;
+    is_open: boolean | null;
+};
+
+export type TrackerBugListResponse = {
+    items: Array<TrackerBugDto>;
+    next_cursor: string | null;
+};
+
+export type TrackerItemLinkDto = {
+    link_id: string;
+    bug: TrackerBugDto;
+};
+
+export type TrackerItemLinkListResponse = {
+    items: Array<TrackerItemLinkDto>;
+    has_more: boolean;
+};
+
+export type CreateTrackerItemLinkRequest = {
+    tracker_item_id: string;
+    manual_test_case_id?: string;
+    test_case_id?: string;
+};
+
+export type CreateTrackerItemLinkResponse = {
+    link_id: string;
+};
+
+/**
  * What a scan read and wrote. A partial scan never infers that an upstream issue was removed.
  */
 export type TrackerImportResponse = {
@@ -5648,6 +5685,14 @@ export type IfMatchOrder = string;
  * The tracker. Any other value answers 404 `not_found`.
  */
 export type TrackerProvider = 'jira_cloud' | 'linear';
+
+export type TrackerBugQuery = string;
+
+export type TrackerLinkManualCase = string;
+
+export type TrackerLinkCase = string;
+
+export type TrackerItemLinkId = string;
 
 /**
  * The connection id the list route returns as `id`. An unknown id, another project's or another tenant's answers the same 404 `not_found`.
@@ -10078,6 +10123,241 @@ export type RequestTrackerSyncResponses = {
 };
 
 export type RequestTrackerSyncResponse = RequestTrackerSyncResponses[keyof RequestTrackerSyncResponses];
+
+export type ListTrackerBugsData = {
+    body?: never;
+    path: {
+        p: string;
+    };
+    query?: {
+        q?: string;
+        /**
+         * Opaque cursor from `next_cursor`; ordering `(created_at, id)` (00 §9.1).
+         */
+        cursor?: string;
+        limit?: number;
+    };
+    url: '/projects/{p}/tracker-bugs';
+};
+
+export type ListTrackerBugsErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+};
+
+export type ListTrackerBugsError = ListTrackerBugsErrors[keyof ListTrackerBugsErrors];
+
+export type ListTrackerBugsResponses = {
+    /**
+     * One page of bug items
+     */
+    200: TrackerBugListResponse;
+};
+
+export type ListTrackerBugsResponse = ListTrackerBugsResponses[keyof ListTrackerBugsResponses];
+
+export type ListTrackerItemLinksData = {
+    body?: never;
+    path: {
+        p: string;
+    };
+    query?: {
+        manual_test_case_id?: string;
+        test_case_id?: string;
+    };
+    url: '/projects/{p}/tracker-item-links';
+};
+
+export type ListTrackerItemLinksErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+};
+
+export type ListTrackerItemLinksError = ListTrackerItemLinksErrors[keyof ListTrackerItemLinksErrors];
+
+export type ListTrackerItemLinksResponses = {
+    /**
+     * The open bugs linked to the case
+     */
+    200: TrackerItemLinkListResponse;
+};
+
+export type ListTrackerItemLinksResponse = ListTrackerItemLinksResponses[keyof ListTrackerItemLinksResponses];
+
+export type CreateTrackerItemLinkData = {
+    body: CreateTrackerItemLinkRequest;
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+    };
+    query?: never;
+    url: '/projects/{p}/tracker-item-links';
+};
+
+export type CreateTrackerItemLinkErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type CreateTrackerItemLinkError = CreateTrackerItemLinkErrors[keyof CreateTrackerItemLinkErrors];
+
+export type CreateTrackerItemLinkResponses = {
+    /**
+     * The link was created
+     */
+    201: CreateTrackerItemLinkResponse;
+};
+
+export type CreateTrackerItemLinkResponse2 = CreateTrackerItemLinkResponses[keyof CreateTrackerItemLinkResponses];
+
+export type DeleteTrackerItemLinkData = {
+    body?: never;
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+        l: string;
+    };
+    query?: never;
+    url: '/projects/{p}/tracker-item-links/{l}';
+};
+
+export type DeleteTrackerItemLinkErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type DeleteTrackerItemLinkError = DeleteTrackerItemLinkErrors[keyof DeleteTrackerItemLinkErrors];
+
+export type DeleteTrackerItemLinkResponses = {
+    /**
+     * The link was removed
+     */
+    204: void;
+};
+
+export type DeleteTrackerItemLinkResponse = DeleteTrackerItemLinkResponses[keyof DeleteTrackerItemLinkResponses];
 
 export type ListIngestTokensData = {
     body?: never;

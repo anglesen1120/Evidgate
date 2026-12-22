@@ -20,7 +20,7 @@ internal static class LinearQueries
     /// <summary>One page of issues for the <c>$filter</c> variable, with labels, parent and acceptance-criteria sub-issues.</summary>
     internal const string Issues =
         "query Issues($after: String, $filter: IssueFilter) { issues(first: 50, after: $after, filter: $filter, orderBy: createdAt) { "
-        + "nodes { id identifier title description url parent { id } labels(first: 50) { nodes { name } } "
+        + "nodes { id identifier title description url state { type } parent { id } labels(first: 50) { nodes { name } } "
         + "children(first: 50, filter: { labels: { or: [{ name: { eqIgnoreCase: \"acceptance criteria\" } }, { name: { eqIgnoreCase: \"ac\" } }] } }) "
         + "{ nodes { id title description } } } pageInfo { hasNextPage endCursor } } }";
 

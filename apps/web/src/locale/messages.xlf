@@ -1959,15 +1959,15 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.ts</context>
-          <context context-type="linenumber">189</context>
+          <context context-type="linenumber">196</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.ts</context>
-          <context context-type="linenumber">214</context>
+          <context context-type="linenumber">221</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.ts</context>
-          <context context-type="linenumber">299</context>
+          <context context-type="linenumber">306</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.not-set" datatype="html">
@@ -2356,28 +2356,28 @@
         <source>Saving case…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.html</context>
-          <context context-type="linenumber">442,445</context>
+          <context context-type="linenumber">443,446</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.saved" datatype="html">
         <source>A new case version was saved.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.html</context>
-          <context context-type="linenumber">445,448</context>
+          <context context-type="linenumber">446,449</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.unchanged" datatype="html">
         <source>No changes; the existing version is unchanged.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.html</context>
-          <context context-type="linenumber">449,456</context>
+          <context context-type="linenumber">450,457</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.leave-title" datatype="html">
         <source>Discard unsaved changes?</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.html</context>
-          <context context-type="linenumber">472,474</context>
+          <context context-type="linenumber">473,475</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-editor-leave.ts</context>
@@ -2388,7 +2388,7 @@
         <source> Your draft is only in this tab. Leaving discards it without saving a version. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.html</context>
-          <context context-type="linenumber">474,480</context>
+          <context context-type="linenumber">475,481</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-editor-leave.ts</context>
@@ -2399,7 +2399,7 @@
         <source> Keep editing </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.html</context>
-          <context context-type="linenumber">486,491</context>
+          <context context-type="linenumber">487,492</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-editor-leave.ts</context>
@@ -2410,7 +2410,7 @@
         <source> Discard and leave </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.html</context>
-          <context context-type="linenumber">495,500</context>
+          <context context-type="linenumber">496,501</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-editor-leave.ts</context>
@@ -2421,18 +2421,18 @@
         <source>Case editor</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.ts</context>
-          <context context-type="linenumber">135</context>
+          <context context-type="linenumber">142</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.ts</context>
-          <context context-type="linenumber">136</context>
+          <context context-type="linenumber">143</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.version-column" datatype="html">
         <source>Version</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.ts</context>
-          <context context-type="linenumber">141</context>
+          <context context-type="linenumber">148</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/timeline.component.ts</context>
@@ -2443,42 +2443,42 @@
         <source>Edit an existing manual case. Saving appends a version; past versions remain unchanged.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.ts</context>
-          <context context-type="linenumber">142</context>
+          <context context-type="linenumber">149</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.case-content" datatype="html">
         <source>Case content</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.ts</context>
-          <context context-type="linenumber">144</context>
+          <context context-type="linenumber">151</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.step-field" datatype="html">
         <source>Step <x id="step" equiv-text="index + 1"/> · <x id="field" equiv-text="field.label"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.ts</context>
-          <context context-type="linenumber">195</context>
+          <context context-type="linenumber">202</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.steps" datatype="html">
         <source>Steps</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.ts</context>
-          <context context-type="linenumber">220</context>
+          <context context-type="linenumber">227</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.step-moved" datatype="html">
         <source>Step moved to position <x id="position" equiv-text="index + 1"/>.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.ts</context>
-          <context context-type="linenumber">316</context>
+          <context context-type="linenumber">323</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.step-removed" datatype="html">
         <source>Step removed. The remaining steps have been renumbered.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.ts</context>
-          <context context-type="linenumber">333</context>
+          <context context-type="linenumber">340</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.timeline-heading" datatype="html">
@@ -9374,7 +9374,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-record-dialog.component.html</context>
-          <context context-type="linenumber">116,121</context>
+          <context context-type="linenumber">119,124</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.owner-reload" datatype="html">
@@ -9385,7 +9385,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-record-dialog.component.html</context>
-          <context context-type="linenumber">110,115</context>
+          <context context-type="linenumber">113,118</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.owner-denied" datatype="html">
@@ -16622,7 +16622,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/onboarding-shell.component.ts</context>
-          <context context-type="linenumber">126</context>
+          <context context-type="linenumber">128</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.evidence.project" datatype="html">
@@ -16665,7 +16665,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/step-pending.component.ts</context>
-          <context context-type="linenumber">80</context>
+          <context context-type="linenumber">83</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.evidence.revision" datatype="html">
@@ -16676,7 +16676,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/step-pending.component.ts</context>
-          <context context-type="linenumber">81</context>
+          <context context-type="linenumber">84</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.evidence.activation" datatype="html">
@@ -16704,140 +16704,154 @@
         <source>Loading project setup</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/onboarding-shell.component.ts</context>
-          <context context-type="linenumber">102</context>
+          <context context-type="linenumber">104</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.shell.show-steps" datatype="html">
         <source>Show all steps</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/onboarding-shell.component.ts</context>
-          <context context-type="linenumber">123</context>
+          <context context-type="linenumber">125</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.shell.hide-steps" datatype="html">
         <source>Hide steps</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/onboarding-shell.component.ts</context>
-          <context context-type="linenumber">124</context>
+          <context context-type="linenumber">126</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.shell.confirmed-project" datatype="html">
         <source>Confirmed project:</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/onboarding-shell.component.ts</context>
-          <context context-type="linenumber">125</context>
+          <context context-type="linenumber">127</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.shell.required" datatype="html">
         <source>Next required</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/onboarding-shell.component.ts</context>
-          <context context-type="linenumber">149</context>
+          <context context-type="linenumber">151</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.shell.upcoming" datatype="html">
         <source>Upcoming</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/onboarding-shell.component.ts</context>
-          <context context-type="linenumber">150</context>
+          <context context-type="linenumber">152</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.shell.viewing" datatype="html">
         <source>Viewing</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/onboarding-shell.component.ts</context>
-          <context context-type="linenumber">151</context>
+          <context context-type="linenumber">153</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.shell.locked-step" datatype="html">
         <source>Finish earlier steps to open later steps.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/onboarding-shell.component.ts</context>
-          <context context-type="linenumber">152</context>
+          <context context-type="linenumber">154</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.shell.keyboard-help" datatype="html">
         <source>Use Tab or arrow keys to move between steps. Press Enter or Space to open a step.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/onboarding-shell.component.ts</context>
-          <context context-type="linenumber">153</context>
+          <context context-type="linenumber">155</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.shell.title" datatype="html">
         <source>Set up your project</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/onboarding-shell.component.ts</context>
-          <context context-type="linenumber">197</context>
+          <context context-type="linenumber">199</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.shell.description" datatype="html">
         <source>Resume from server-confirmed resources. Viewing a step does not change your progress.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/onboarding-shell.component.ts</context>
-          <context context-type="linenumber">198</context>
+          <context context-type="linenumber">200</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.shell.progress" datatype="html">
         <source>Setup progress</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/onboarding-shell.component.ts</context>
-          <context context-type="linenumber">199</context>
+          <context context-type="linenumber">201</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.shell.complete" datatype="html">
         <source>Complete</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/onboarding-shell.component.ts</context>
-          <context context-type="linenumber">200</context>
+          <context context-type="linenumber">202</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.shell.back" datatype="html">
         <source>Back</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/onboarding-shell.component.ts</context>
-          <context context-type="linenumber">201</context>
+          <context context-type="linenumber">203</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.shell.next" datatype="html">
         <source>Next</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/onboarding-shell.component.ts</context>
-          <context context-type="linenumber">202</context>
+          <context context-type="linenumber">204</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.shell.skip" datatype="html">
+        <source>Skip for now</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/shell/onboarding-shell.component.ts</context>
+          <context context-type="linenumber">205</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.shell.next-skippable" datatype="html">
+        <source>Complete this step to use Next, or skip it for now.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/shell/onboarding-shell.component.ts</context>
+          <context context-type="linenumber">206</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.shell.open-project" datatype="html">
         <source>Open project</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/onboarding-shell.component.ts</context>
-          <context context-type="linenumber">203</context>
+          <context context-type="linenumber">207</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.shell.retry" datatype="html">
         <source>Retry loading setup</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/onboarding-shell.component.ts</context>
-          <context context-type="linenumber">210</context>
+          <context context-type="linenumber">214</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.shell.next-disabled" datatype="html">
         <source>Complete this step before continuing.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/onboarding-shell.component.ts</context>
-          <context context-type="linenumber">211</context>
+          <context context-type="linenumber">215</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.shell.final-step" datatype="html">
         <source>There is no next setup step.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/onboarding-shell.component.ts</context>
-          <context context-type="linenumber">212</context>
+          <context context-type="linenumber">216</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.shell.project-created" datatype="html">
         <source>Project created</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/onboarding-shell.component.ts</context>
-          <context context-type="linenumber">213</context>
+          <context context-type="linenumber">217</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.step.project" datatype="html">
@@ -16847,8 +16861,8 @@
           <context context-type="linenumber">11</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="onboarding.step.ci" datatype="html">
-        <source>Connect CI</source>
+      <trans-unit id="onboarding.step.source" datatype="html">
+        <source>Tracker or documents</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/onboarding-summaries.ts</context>
           <context context-type="linenumber">12</context>
@@ -16893,70 +16907,84 @@
         <source>All <x id="TOTAL" equiv-text="required"/> steps complete.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/onboarding-summaries.ts</context>
-          <context context-type="linenumber">56</context>
+          <context context-type="linenumber">59</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.shell.collection-enabled" datatype="html">
+        <source>Evidence collection is enabled.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/shell/onboarding-summaries.ts</context>
+          <context context-type="linenumber">60</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.shell.next-summary" datatype="html">
         <source>Next required <x id="NUMBER" equiv-text="current"/> of <x id="TOTAL" equiv-text="total"/>: <x id="LABEL" equiv-text="label"/>.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/onboarding-summaries.ts</context>
-          <context context-type="linenumber">59</context>
+          <context context-type="linenumber">63</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.pending.summary-title" datatype="html">
         <source>Recorded setup progress</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/step-pending.component.ts</context>
-          <context context-type="linenumber">75</context>
+          <context context-type="linenumber">77</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.pending.recorded-run" datatype="html">
         <source>The server has recorded a run for this project. This setup step does not run CI; open Runs to review the run&apos;s status, results and evidence.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/step-pending.component.ts</context>
-          <context context-type="linenumber">76</context>
+          <context context-type="linenumber">78</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.pending.recorded-evidence" datatype="html">
         <source>The server has recorded an evidence revision for this run. Setup does not display a report comparison; open Runs to inspect the run and its evidence.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/step-pending.component.ts</context>
-          <context context-type="linenumber">77</context>
+          <context context-type="linenumber">79</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.pending.no-run" datatype="html">
         <source>No run is recorded for this project yet. This setup step cannot start a sample run. Run your connected CI, then reopen setup to refresh progress.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/step-pending.component.ts</context>
-          <context context-type="linenumber">78</context>
+          <context context-type="linenumber">80</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.pending.no-run-compare" datatype="html">
+        <source>No run is recorded for this project yet, so there are no reports to compare. Sending results from CI is optional; you can finish setup without it.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/shell/step-pending.component.ts</context>
+          <context context-type="linenumber">81</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.pending.no-evidence" datatype="html">
         <source>No evidence revision is recorded for this run yet. Setup does not display a report comparison; open Runs to check the run&apos;s progress.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/step-pending.component.ts</context>
-          <context context-type="linenumber">79</context>
+          <context context-type="linenumber">82</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.pending.open-runs" datatype="html">
         <source>Open Runs</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/step-pending.component.ts</context>
-          <context context-type="linenumber">82</context>
+          <context context-type="linenumber">85</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.pending.title" datatype="html">
         <source>This step is not available yet</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/step-pending.component.ts</context>
-          <context context-type="linenumber">83</context>
+          <context context-type="linenumber">86</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.pending.description" datatype="html">
         <source>Your setup progress is read from the server. Viewing a step does not complete it.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/step-pending.component.ts</context>
-          <context context-type="linenumber">84</context>
+          <context context-type="linenumber">87</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.connect.rotate-confirm-title" datatype="html">
@@ -17644,6 +17672,125 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/steps/field-details.ts</context>
           <context context-type="linenumber">54</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.source.manage" datatype="html">
+        <source>Open Integrations</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
+          <context context-type="linenumber">204</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.source.reconnect" datatype="html">
+        <source>Reconnect <x id="provider" equiv-text="name"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
+          <context context-type="linenumber">207</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.source.connect" datatype="html">
+        <source>Connect <x id="provider" equiv-text="name"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
+          <context context-type="linenumber">208</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.source.legend" datatype="html">
+        <source>Where does your work come from?</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
+          <context context-type="linenumber">211</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.source.jira-hint" datatype="html">
+        <source>Import epics, stories and bugs from Jira Cloud. Read access only.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
+          <context context-type="linenumber">220</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.source.linear-hint" datatype="html">
+        <source>Import projects and issues from Linear. Read access only.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
+          <context context-type="linenumber">225</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.source.documents" datatype="html">
+        <source>Documents only</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
+          <context context-type="linenumber">229</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.source.documents-hint" datatype="html">
+        <source>Add requirements and test cases in Evidgate. Nothing is connected.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
+          <context context-type="linenumber">230</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.source.connected" datatype="html">
+        <source>Connected</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
+          <context context-type="linenumber">233</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.source.reauth" datatype="html">
+        <source>Reconnect needed</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
+          <context context-type="linenumber">234</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.source.loading" datatype="html">
+        <source>Checking tracker connections…</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
+          <context context-type="linenumber">235</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.source.failed" datatype="html">
+        <source>Tracker connections could not be checked. You can still continue.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
+          <context context-type="linenumber">236</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.source.forbidden" datatype="html">
+        <source>You do not have access to tracker connections for this project. You can still continue with documents only.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
+          <context context-type="linenumber">237</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.source.retry" datatype="html">
+        <source>Check again</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
+          <context context-type="linenumber">238</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.source.integrations-hint" datatype="html">
+        <source>Connections are managed on the Integrations page. This step is optional.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
+          <context context-type="linenumber">239</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.source.ci-title" datatype="html">
+        <source>Send results from your CI</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
+          <context context-type="linenumber">240</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.source.ci-hint" datatype="html">
+        <source>Optional. Create an ingest token to upload test results. You can skip this and do it later.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
+          <context context-type="linenumber">241</context>
         </context-group>
       </trans-unit>
       <trans-unit id="orgoverview.retry-runs" datatype="html">
@@ -38387,6 +38534,335 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/narrow/desktop-required-notice.component.ts</context>
           <context context-type="linenumber">22</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.heading" datatype="html">
+        <source>Open bugs</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">5</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.intro" datatype="html">
+        <source>Bugs from the connected tracker that are linked to this case and not closed.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">6</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.link" datatype="html">
+        <source>Link a bug</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">7</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.unlink" datatype="html">
+        <source>Unlink</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">8</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.empty.description" datatype="html">
+        <source>No open bug is linked to this case.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">9</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.loading" datatype="html">
+        <source>Loading open bugs</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">10</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.open-in-tracker" datatype="html">
+        <source>Open in tracker</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">11</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.narrow" datatype="html">
+        <source>Linking and unlinking bugs needs a wider screen.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">12</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.picker.search" datatype="html">
+        <source>Search bugs by key or title</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">13</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.picker.title" datatype="html">
+        <source>Choose a bug to link</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">14</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.picker.empty" datatype="html">
+        <source>No bug matches this search.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.picker.none" datatype="html">
+        <source>No bug has been imported from a tracker yet. Run a sync under Integrations.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.picker.loading" datatype="html">
+        <source>Loading bugs</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">17</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.picker.choose" datatype="html">
+        <source>Link</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">18</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.picker.already-linked" datatype="html">
+        <source>Already linked</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">19</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.picker.more" datatype="html">
+        <source>Load more bugs</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">20</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.picker.limit" datatype="html">
+        <source>Search by key or title to find other bugs.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">21</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.picker.more-failed" datatype="html">
+        <source>More bugs could not be loaded. Try again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">22</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.picker.close" datatype="html">
+        <source>Close</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">23</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.unlink.title" datatype="html">
+        <source>Unlink this bug?</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">24</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.unlink.body" datatype="html">
+        <source>The bug stays in your tracker. Only its link to this test case is removed.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">25</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.unlink.cancel" datatype="html">
+        <source>Keep the link</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">26</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.unlink.confirm" datatype="html">
+        <source>Unlink bug</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">27</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.unlink.confirming" datatype="html">
+        <source>Unlinking…</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">28</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.failed" datatype="html">
+        <source>The change was not made</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">29</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.picker.linking" datatype="html">
+        <source>Linking…</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">30</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.state.open" datatype="html">
+        <source>Open</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">34</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.state.closed" datatype="html">
+        <source>Closed</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">35</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.state.unknown" datatype="html">
+        <source>Status unknown</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">36</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.notice.linked" datatype="html">
+        <source>Bug linked.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">40</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.notice.linked-closed" datatype="html">
+        <source>Bug linked. It is closed, so it is not listed under open bugs.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">41</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.notice.unlinked" datatype="html">
+        <source>Bug unlinked.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">42</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.notice.already-removed" datatype="html">
+        <source>That link had already been removed.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">43</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.refusal.already-linked" datatype="html">
+        <source>This bug is already linked to the case. A closed bug is not listed here.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">47</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.refusal.not-a-bug" datatype="html">
+        <source>That tracker item is not a bug.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">48</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.refusal.bug-not-found" datatype="html">
+        <source>The bug is no longer in this project. Search again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">49</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.refusal.case-not-found" datatype="html">
+        <source>This test case cannot take links any more. Reload the page.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">50</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.refusal.link-not-found" datatype="html">
+        <source>The link no longer exists. Reload the page.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">51</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.refusal.forbidden" datatype="html">
+        <source>You do not have permission to change bug links.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">52</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.refusal.busy" datatype="html">
+        <source>The server is busy. Try again shortly.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">53</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.refusal.network" datatype="html">
+        <source>The server did not answer. Try again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">54</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.refusal.other" datatype="html">
+        <source>Something went wrong. Try again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">55</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.a11y.open" datatype="html">
+        <source>Open in tracker: <x id="KEY" equiv-text="key"/> (new tab)</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">60</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.a11y.unlink" datatype="html">
+        <source>Unlink <x id="KEY" equiv-text="key"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">61</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.a11y.link" datatype="html">
+        <source>Link <x id="KEY" equiv-text="key"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">62</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.more-linked" datatype="html">
+        <source>Only the first <x id="COUNT" equiv-text="shown"/> open bugs are listed. More are linked to this case.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">66</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.open-bugs.picker.count" datatype="html">
+        <source><x id="COUNT" equiv-text="count"/> bugs shown</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
+          <context context-type="linenumber">70</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shared.report-document.sections" datatype="html">

@@ -177,6 +177,10 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
         // provider. Its refusals, its 404 for a foreign connection before any provider call and its token-free
         // bodies are asserted in Tenancy.IntegrationTests' TrackerImportEndpointTests.
         "/v1/projects/{p}/tracker-connections/{c}/resources",
+
+        // The bug-link list needs exactly one target case, and this suite seeds no authoring case; a documented call
+        // without one is 422. Its refusals and open-bug filtering are asserted in TrackerItemLinkTests.
+        "/v1/projects/{p}/tracker-item-links",
     ];
 
     /// <summary>The wire shape of the create bodies (snake_case, like the API).</summary>
@@ -570,6 +574,7 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
             ["/v1/projects/{p}/authoring/checklist-items"] = $"/v1/projects/{project}/authoring/checklist-items",
             ["/v1/projects/{p}/authoring/manual-cases"] = $"/v1/projects/{project}/authoring/manual-cases",
             ["/v1/projects/{p}/authoring/requirements"] = $"/v1/projects/{project}/authoring/requirements",
+            ["/v1/projects/{p}/tracker-bugs"] = $"/v1/projects/{project}/tracker-bugs?limit=1",
             ["/v1/projects/{p}/authoring/reports"] = $"/v1/projects/{project}/authoring/reports",
             ["/v1/projects/{p}/authoring/generations"] = $"/v1/projects/{project}/authoring/generations",
             ["/v1/projects/{p}/authoring/versions"] = $"/v1/projects/{project}/authoring/versions",

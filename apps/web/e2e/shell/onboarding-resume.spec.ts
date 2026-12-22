@@ -61,7 +61,7 @@ test.describe('a reload mid-flow resumes from the server (AC1)', () => {
       'the create navigation carried the fixture toggles to the new address',
     ).toBe('');
 
-    await expectCurrentStep(page, 3);
+    await expectCurrentStep(page, 2);
     await expectStepDone(page, 1, true);
     await expectStepDone(page, 2, false);
     await expectNoStepInStorage(page, 'after the create');
