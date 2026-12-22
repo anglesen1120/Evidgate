@@ -8,6 +8,7 @@
 @source '../app/features/org-overview';
 @source '../app/features/onboarding';
 @source '../app/features/settings';
+@source '../app/features/shared-report';
 @source '../app/features/suites';
 @source '../app/features/project';
 @source '../app/features/runs';

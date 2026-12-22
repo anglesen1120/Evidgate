@@ -115,7 +115,10 @@ export const ReportBuilderStore = signalStore(
       store.wait.start(error.retryAfterSeconds);
       const refusal = refusalOf(error);
       if (refusal.reloadSelection) store.picker.reload(submitted);
+      const draft = store.draft();
       patchState(store, {
+        // A refused selection is explained under the scope that was sent, not one picked since.
+        draft: refusal.fields.selected_ids ? { ...draft, scopeKind: submitted } : draft,
         failure: refusal.failure,
         serverErrors: refusal.fields,
         refusals: store.refusals() + (refusal.failure ? 0 : 1),

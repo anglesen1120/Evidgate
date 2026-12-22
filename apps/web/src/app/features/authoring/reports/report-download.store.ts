@@ -8,7 +8,7 @@ import { isApiRequestError, type ApiError } from '../../../core/http/api-error';
 import { createRetryAfterWait } from '../../../core/http/retry';
 import { SessionStore } from '../../../core/session/session.store';
 import { downloadBlobFile } from '../../../shared/browser/download-file';
-import { ReportViewAnnouncer } from './report-view-announcer';
+import { ReportAnnouncer } from '../../../shared/ui/report-document/report-announcer';
 import { REPORT_DOWNLOAD_COPY as copy } from './report-view.copy';
 import { ReportViewStore } from './report-view.store';
 
@@ -48,7 +48,7 @@ export const ReportDownloadStore = signalStore(
     _data: inject(ReportsDataService),
     _session: inject(SessionStore),
     _document: inject(DOCUMENT),
-    _announcer: inject(ReportViewAnnouncer),
+    _announcer: inject(ReportAnnouncer),
     _view: inject(ReportViewStore),
     _route: inject(ActivatedRoute),
     _lifetime: new AbortController(),

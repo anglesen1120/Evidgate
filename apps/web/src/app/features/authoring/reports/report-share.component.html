@@ -1,0 +1,131 @@
+<section class="grid min-w-0 gap-(--eg-space-3)" [attr.aria-labelledby]="titleId">
+  <app-section-header
+    [titleId]="titleId"
+    [title]="copy.title"
+    [description]="copy.description"
+    [size]="'subsection'"
+  >
+    @if (canCreate()) {
+      <button
+        *appDesktopMutation
+        appSectionHeaderActions
+        hlmBtn
+        data-share-new
+        type="button"
+        [variant]="'outline'"
+        class="min-h-(--eg-control-touch) whitespace-normal"
+        (click)="openCreate()"
+      >
+        {{ copy.create }}
+      </button>
+    }
+  </app-section-header>
+  <app-desktop-required-notice class="empty:hidden" />
+  @if (retryAfterPage(); as failure) {
+    <app-retry-after
+      data-share-page-error
+      [kind]="failure.kind === 'unavailable' ? 'unavailable' : 'rate_limited'"
+      [retryAfterSeconds]="failure.retryAfterSeconds"
+      [retryEligible]="store.retryReady()"
+      [busy]="store.loading()"
+      [code]="failure.code"
+      [requestId]="failure.requestId"
+      (retry)="store.retry()"
+    />
+  } @else if (store.pageError(); as failure) {
+    <app-inline-feedback
+      data-share-page-error
+      [tone]="'destructive'"
+      [title]="copy.pageFailed"
+      [description]="failure.message"
+      [actionLabel]="copy.retry"
+      (action)="store.retry()"
+    />
+  }
+  <app-request-state
+    [status]="status()"
+    [tableLoading]="true"
+    [loadingLabel]="copy.loading"
+    [error]="store.loadError()"
+    [empty]="empty()"
+    [emptyIcon]="'lucideInbox'"
+    [emptyTitle]="copy.empty"
+    [retryEligible]="store.retryReady()"
+    [retryBusy]="store.loading()"
+    (retry)="store.retry()"
+  >
+    <div hlmCard class="min-w-0 gap-0 p-0">
+      <app-data-table
+        [busy]="store.loading()"
+        [progressAtPager]="true"
+        [rowHeight]="'default'"
+        [fitToContainer]="true"
+        [columns]="columns()"
+        [rows]="store.rows()"
+        [rowId]="rowId"
+        [caption]="copy.caption"
+      />
+      @if (store.page() > 1 || store.hasNext()) {
+        <app-data-table-pager
+          class="block px-(--eg-space-4) pb-(--eg-space-3)"
+          [page]="store.page()"
+          [pageSize]="store.pageSize()"
+          [count]="store.rows().length"
+          [hasNext]="store.hasNext()"
+          [busy]="store.loading() || !store.retryReady()"
+          [fetching]="store.loading()"
+          [recovering]="!!store.pageError()"
+          (previous)="store.previous()"
+          (next)="store.next()"
+          (pageSizeChange)="store.setPageSize($event)"
+        />
+      }
+    </div>
+  </app-request-state>
+</section>
+
+@if (creating()) {
+  <app-report-share-create-dialog [language]="language()" (closed)="createClosed()" />
+}
+@if (revoking(); as row) {
+  <app-report-share-revoke-dialog [row]="row" (closed)="revokeClosed($event)" />
+}
+
+<ng-template #statusCell let-row>
+  <span
+    class="grid min-w-0 justify-items-start gap-(--eg-space-1)"
+    [attr.data-share-row]="row.share_id"
+  >
+    <app-status-pill [tone]="statusOf(row).tone" [label]="statusOf(row).label" />
+    @if (row.revoked_at) {
+      <span class="text-xs text-muted-foreground"
+        >{{ copy.revokedOn }} <app-absolute-time [value]="row.revoked_at"
+      /></span>
+    }
+  </span>
+</ng-template>
+
+<ng-template #createdCell let-row>
+  <app-absolute-time [value]="row.created_at" [utcColumn]="true" />
+</ng-template>
+
+<ng-template #expiresCell let-row>
+  <app-absolute-time [value]="row.expires_at" [utcColumn]="true" />
+</ng-template>
+
+<ng-template #actionCell let-row>
+  @if (row.status === 'active') {
+    <button
+      *appDesktopMutation
+      appRowAction
+      data-share-revoke
+      type="button"
+      class="max-xl:size-(--eg-control-touch) pointer-coarse:size-(--eg-control-touch)"
+      [icon]="'lucideX'"
+      [tone]="'danger'"
+      [label]="revokeName(row)"
+      [attr.aria-label]="revokeName(row)"
+      (click)="openRevoke(row)"
+    ></button>
+  }
+</ng-template>

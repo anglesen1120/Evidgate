@@ -1,10 +1,13 @@
-import { formatDate } from '@angular/common';
+import { DOCUMENT, formatDate } from '@angular/common';
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
   effect,
+  ElementRef,
   inject,
+  Injector,
   LOCALE_ID,
   type TemplateRef,
   untracked,
@@ -77,6 +80,9 @@ export class ReportHistoryPage {
   private readonly router = inject(Router);
   private readonly policy = inject(NarrowMutationPolicy);
   private readonly locale = inject(LOCALE_ID);
+  private readonly document = inject(DOCUMENT);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
   protected readonly copy = REPORT_HISTORY_COPY;
 
   protected readonly canRead = computed(() => this.session.has(AUTHORING_READ));
@@ -179,5 +185,22 @@ export class ReportHistoryPage {
   protected create(): void {
     const link = this.newLink();
     if (link && this.canCreate()) void this.router.navigate(link);
+  }
+
+  /** A refused list removes the Refresh button, so the state replacing it takes the focus. */
+  protected async refresh(): Promise<void> {
+    await this.store.refresh();
+    if (this.store.loadError()?.kind !== 'forbidden') return;
+    afterNextRender(() => this.focusRefusal(), { injector: this.injector });
+  }
+
+  private focusRefusal(): void {
+    const active = this.document.activeElement;
+    if (active && active !== this.document.body) return;
+    const panel = this.host.nativeElement.querySelector<HTMLElement>(
+      'app-request-state app-forbidden-pattern',
+    );
+    panel?.setAttribute('tabindex', '-1');
+    panel?.focus();
   }
 }

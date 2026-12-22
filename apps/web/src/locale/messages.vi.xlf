@@ -2,6 +2,14 @@
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
   <file source-language="en" target-language="vi" datatype="plaintext" original="ng2.template">
     <body>
+      <trans-unit id="authoring.reports.public.page-title" datatype="html">
+        <source>Shared test report · Evidgate</source>
+        <target>Báo cáo kiểm thử được chia sẻ · Evidgate</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/app.routes.ts</context>
+          <context context-type="linenumber">173</context>
+        </context-group>
+      </trans-unit>
 <trans-unit id="authoring.reports.download.too-large" datatype="html">
         <source>This file is too large to download here. Create a report with a smaller scope, or choose another format.</source>
         <target>Tệp này quá lớn để tải về tại đây. Hãy tạo báo cáo với phạm vi nhỏ hơn hoặc chọn định dạng khác.</target>
@@ -255,6 +263,86 @@
 <trans-unit id="settings.tab.agents" datatype="html">
         <source>Agents</source>
         <target>Tác nhân</target>
+      </trans-unit>
+      <trans-unit id="authoring.reports.public.title" datatype="html">
+        <source>Shared test report</source>
+        <target>Báo cáo kiểm thử được chia sẻ</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/shared-report/shared-report.copy.ts</context>
+          <context context-type="linenumber">2</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.public.read-only" datatype="html">
+        <source>Read only. Anyone with this link can read this report until it expires.</source>
+        <target>Chỉ đọc. Bất kỳ ai có liên kết này đều đọc được báo cáo cho tới khi liên kết hết hạn.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/shared-report/shared-report.copy.ts</context>
+          <context context-type="linenumber">3</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.public.loading" datatype="html">
+        <source>Loading the report…</source>
+        <target>Đang tải báo cáo…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/shared-report/shared-report.copy.ts</context>
+          <context context-type="linenumber">4</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.public.unavailable" datatype="html">
+        <source>This report is not available</source>
+        <target>Báo cáo này không khả dụng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/shared-report/shared-report.copy.ts</context>
+          <context context-type="linenumber">5</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.public.unavailable-hint" datatype="html">
+        <source>The link may be wrong, expired or revoked. Ask the person who sent it for a new one.</source>
+        <target>Liên kết có thể sai, đã hết hạn hoặc đã bị thu hồi. Hãy xin người gửi một liên kết mới.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/shared-report/shared-report.copy.ts</context>
+          <context context-type="linenumber">6</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.public.unreadable" datatype="html">
+        <source>This report cannot be displayed</source>
+        <target>Không hiển thị được báo cáo này</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/shared-report/shared-report.copy.ts</context>
+          <context context-type="linenumber">7</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.public.unreadable-hint" datatype="html">
+        <source>Ask the person who sent the link for a copy of the report.</source>
+        <target>Hãy xin người gửi liên kết một bản sao của báo cáo.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/shared-report/shared-report.copy.ts</context>
+          <context context-type="linenumber">8</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.public.created" datatype="html">
+        <source>Created</source>
+        <target>Ngày tạo</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/shared-report/shared-report.copy.ts</context>
+          <context context-type="linenumber">9</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.public.scope" datatype="html">
+        <source>Scope</source>
+        <target>Phạm vi</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/shared-report/shared-report.copy.ts</context>
+          <context context-type="linenumber">10</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.public.expires" datatype="html">
+        <source>Link expires</source>
+        <target>Liên kết hết hạn</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/shared-report/shared-report.copy.ts</context>
+          <context context-type="linenumber">11</context>
+        </context-group>
       </trans-unit>
 <trans-unit id="shell.overview.no-project" datatype="html">
         <source> No project selected </source>
@@ -5281,6 +5369,406 @@
           <context context-type="linenumber">25</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="authoring.reports.share.title" datatype="html">
+        <source>Share links</source>
+        <target>Liên kết chia sẻ</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">7</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.description" datatype="html">
+        <source>Let someone without an account read this report. No link exists until you create one.</source>
+        <target>Cho phép người không có tài khoản đọc báo cáo này. Chưa có liên kết nào cho tới khi bạn tạo.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">8</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.create" datatype="html">
+        <source>Create share link</source>
+        <target>Tạo liên kết chia sẻ</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">9</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.loading" datatype="html">
+        <source>Loading share links…</source>
+        <target>Đang tải liên kết chia sẻ…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">10</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.empty" datatype="html">
+        <source>No share links yet</source>
+        <target>Chưa có liên kết chia sẻ</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">11</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.caption" datatype="html">
+        <source>Share links of this report</source>
+        <target>Liên kết chia sẻ của báo cáo này</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">12</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.status" datatype="html">
+        <source>Status</source>
+        <target>Trạng thái</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">13</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.created" datatype="html">
+        <source>Created</source>
+        <target>Ngày tạo</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">14</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.expires" datatype="html">
+        <source>Expires</source>
+        <target>Hết hạn</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.actions" datatype="html">
+        <source>Actions</source>
+        <target>Thao tác</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.page-failed" datatype="html">
+        <source>Could not load the share links</source>
+        <target>Không tải được liên kết chia sẻ</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">17</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.retry" datatype="html">
+        <source>Retry</source>
+        <target>Thử lại</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">18</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.stalled" datatype="html">
+        <source>The share link list did not advance. Try again.</source>
+        <target>Danh sách liên kết chia sẻ không chuyển sang trang mới. Hãy thử lại.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">19</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.unresolved" datatype="html">
+        <source>The request did not complete. Try again.</source>
+        <target>Yêu cầu chưa hoàn tất. Hãy thử lại.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">20</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.revoked-on" datatype="html">
+        <source>Revoked</source>
+        <target>Đã thu hồi lúc</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">21</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.revoke-name" datatype="html">
+        <source>Revoke link created <x id="created" equiv-text="createdUtc"/> UTC</source>
+        <target>Thu hồi liên kết tạo lúc <x id="created" equiv-text="createdUtc"/> UTC</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">23</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.revoked-done" datatype="html">
+        <source>Share link revoked</source>
+        <target>Đã thu hồi liên kết chia sẻ</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">24</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.status-active" datatype="html">
+        <source>Active</source>
+        <target>Đang hoạt động</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">30</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.status-expired" datatype="html">
+        <source>Expired</source>
+        <target>Đã hết hạn</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">31</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.status-revoked" datatype="html">
+        <source>Revoked</source>
+        <target>Đã thu hồi</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">32</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.create-title" datatype="html">
+        <source>Create a share link</source>
+        <target>Tạo liên kết chia sẻ</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">36</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.intro" datatype="html">
+        <source>Before you create a link, know what becomes public:</source>
+        <target>Trước khi tạo liên kết, hãy biết nội dung nào sẽ trở thành công khai:</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">37</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.public-anyone" datatype="html">
+        <source>Anyone who has the link can read this report without signing in, until the link expires or you revoke it.</source>
+        <target>Bất kỳ ai có liên kết đều đọc được báo cáo này mà không cần đăng nhập, cho tới khi liên kết hết hạn hoặc bạn thu hồi.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">38</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.public-contents" datatype="html">
+        <source>The report includes its strategy and environment text, and the titles and steps of its requirements and test cases.</source>
+        <target>Báo cáo gồm nội dung chiến lược và môi trường kiểm thử, cùng tiêu đề và các bước của yêu cầu và ca kiểm thử.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">39</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.public-frozen" datatype="html">
+        <source>The link shows this report as it is now. Later changes to the project do not change it.</source>
+        <target>Liên kết hiển thị báo cáo đúng như hiện tại. Thay đổi sau này trong dự án không làm báo cáo thay đổi.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">40</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.days" datatype="html">
+        <source>Expires after (days)</source>
+        <target>Hết hạn sau (ngày)</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">41</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.days-hint" datatype="html">
+        <source>From 1 to 90 days.</source>
+        <target>Từ 1 đến 90 ngày.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">42</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.days-invalid" datatype="html">
+        <source>Enter a whole number of days from 1 to 90.</source>
+        <target>Nhập số ngày nguyên từ 1 đến 90.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">43</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.cancel" datatype="html">
+        <source>Cancel</source>
+        <target>Huỷ</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">44</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.submit" datatype="html">
+        <source>Create link</source>
+        <target>Tạo liên kết</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">45</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.submitting" datatype="html">
+        <source>Creating link…</source>
+        <target>Đang tạo liên kết…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">46</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.create-failed" datatype="html">
+        <source>Could not create the link</source>
+        <target>Không tạo được liên kết</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">47</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.create-uncertain" datatype="html">
+        <source>It is not known whether the link was created. Close this dialog and check the list before creating another.</source>
+        <target>Chưa rõ liên kết đã được tạo hay chưa. Đóng hộp thoại này và kiểm tra danh sách trước khi tạo liên kết khác.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">48</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.close" datatype="html">
+        <source>Close</source>
+        <target>Đóng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">49</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.reveal-title" datatype="html">
+        <source>Share link created</source>
+        <target>Đã tạo liên kết chia sẻ</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">50</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.reveal-warning" datatype="html">
+        <source>Copy the link now. It is shown only once and cannot be shown again.</source>
+        <target>Hãy sao chép liên kết ngay. Liên kết chỉ hiện một lần và không thể hiện lại.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">51</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.copy" datatype="html">
+        <source>Copy link</source>
+        <target>Sao chép liên kết</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">52</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.copied" datatype="html">
+        <source>Link copied</source>
+        <target>Đã sao chép liên kết</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">53</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.done" datatype="html">
+        <source>Done</source>
+        <target>Xong</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">54</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.revoke-title" datatype="html">
+        <source>Revoke this link?</source>
+        <target>Thu hồi liên kết này?</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">58</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.revoke-warning" datatype="html">
+        <source>People who have this link lose access right away. This cannot be undone.</source>
+        <target>Những người có liên kết này sẽ mất quyền truy cập ngay. Không thể hoàn tác.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">59</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.revoke-cancel" datatype="html">
+        <source>Keep link</source>
+        <target>Giữ liên kết</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">60</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.revoke-confirm" datatype="html">
+        <source>Revoke link</source>
+        <target>Thu hồi liên kết</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">61</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.revoking" datatype="html">
+        <source>Revoking…</source>
+        <target>Đang thu hồi…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">62</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.revoke-failed" datatype="html">
+        <source>Could not revoke the link</source>
+        <target>Không thu hồi được liên kết</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">63</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.forbidden" datatype="html">
+        <source>You no longer have permission to manage share links.</source>
+        <target>Bạn không còn quyền quản lý liên kết chia sẻ.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">68</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.gone" datatype="html">
+        <source>This report or link no longer exists.</source>
+        <target>Báo cáo hoặc liên kết này không còn tồn tại.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">69</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.csrf" datatype="html">
+        <source>Your session token changed. Try again.</source>
+        <target>Mã phiên của bạn đã thay đổi. Hãy thử lại.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">70</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.network" datatype="html">
+        <source>The connection failed. Try again.</source>
+        <target>Kết nối thất bại. Hãy thử lại.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">71</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.timeout" datatype="html">
+        <source>The request took too long. Try again.</source>
+        <target>Yêu cầu mất quá nhiều thời gian. Hãy thử lại.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">72</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="authoring.reports.view.title" datatype="html">
         <source>Test report</source>
         <target>Báo cáo kiểm thử</target>
@@ -5329,7 +5817,7 @@
           <context context-type="linenumber">9</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="authoring.reports.view.sections" datatype="html">
+      <trans-unit id="shared.report-document.sections" datatype="html">
         <source>Report sections</source>
         <target>Các phần của báo cáo</target>
         <context-group purpose="location">
@@ -5361,7 +5849,7 @@
           <context context-type="linenumber">13</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="authoring.reports.view.expand-all" datatype="html">
+      <trans-unit id="shared.report-document.expand-all" datatype="html">
         <source>Expand all on this page</source>
         <target>Mở rộng tất cả trên trang này</target>
         <context-group purpose="location">
@@ -5369,7 +5857,7 @@
           <context context-type="linenumber">14</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="authoring.reports.view.collapse-all" datatype="html">
+      <trans-unit id="shared.report-document.collapse-all" datatype="html">
         <source>Collapse all on this page</source>
         <target>Thu gọn tất cả trên trang này</target>
         <context-group purpose="location">
@@ -5377,7 +5865,7 @@
           <context context-type="linenumber">15</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="authoring.reports.view.page" datatype="html">
+      <trans-unit id="shared.report-document.page" datatype="html">
         <source>Page <x id="page" equiv-text="page"/>, <x id="caption" equiv-text="caption"/></source>
         <target>Trang <x id="page" equiv-text="page"/>, <x id="caption" equiv-text="caption"/></target>
         <context-group purpose="location">
@@ -5385,7 +5873,7 @@
           <context context-type="linenumber">17</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="authoring.reports.view.scope-feature-nodes" datatype="html">
+      <trans-unit id="shared.report-document.scope-feature-nodes" datatype="html">
         <source>Feature nodes</source>
         <target>Nút tính năng</target>
         <context-group purpose="location">
@@ -5393,7 +5881,7 @@
           <context context-type="linenumber">23</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="authoring.reports.view.scope-requirements" datatype="html">
+      <trans-unit id="shared.report-document.scope-requirements" datatype="html">
         <source>Requirements</source>
         <target>Yêu cầu</target>
         <context-group purpose="location">
@@ -5401,7 +5889,7 @@
           <context context-type="linenumber">24</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="authoring.reports.view.language-en" datatype="html">
+      <trans-unit id="shared.report-document.language-en" datatype="html">
         <source>English</source>
         <target>Tiếng Anh</target>
         <context-group purpose="location">
@@ -5409,7 +5897,7 @@
           <context context-type="linenumber">28</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="authoring.reports.view.language-vi" datatype="html">
+      <trans-unit id="shared.report-document.language-vi" datatype="html">
         <source>Vietnamese</source>
         <target>Tiếng Việt</target>
         <context-group purpose="location">

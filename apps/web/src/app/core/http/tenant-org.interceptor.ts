@@ -12,12 +12,14 @@ import { isApiRequestUrl } from './api-origin';
 export const ORG_HEADER = 'X-Evidgate-Org';
 
 /**
- * Routes answered before a tenant exists. Both are exact paths: `/v1/orgs` is the caller's own list
- * and `/v1/ci/token` CI's pre-tenant exchange, while `/v1/orgs/{o}/…` IS tenant-scoped.
+ * Routes answered before a tenant exists. All are exact paths: `/v1/orgs` is the caller's own list,
+ * `/v1/ci/token` CI's pre-tenant exchange and `/v1/shared-report` the anonymous report read, while
+ * `/v1/orgs/{o}/…` IS tenant-scoped.
  */
 const PRE_TENANT_PATHS: Readonly<Record<string, true>> = {
   '/v1/orgs': true,
   '/v1/ci/token': true,
+  '/v1/shared-report': true,
 };
 
 /** Route families whose first segment already identifies a non-tenant caller. */

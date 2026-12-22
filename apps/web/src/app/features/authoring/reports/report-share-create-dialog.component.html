@@ -1,0 +1,116 @@
+<hlm-dialog
+  [state]="opened() ? 'open' : 'closed'"
+  [closeOnOutsidePointerEvents]="false"
+  [disableClose]="true"
+  [restoreFocus]="false"
+  [autoFocus]="daysSelector"
+  [aria-label]="link() === null ? copy.title : copy.revealTitle"
+  (closed)="closed.emit()"
+>
+  <hlm-dialog-content
+    *hlmDialogPortal
+    [showCloseButton]="false"
+    data-share-create-dialog
+    [size]="'lg'"
+    class="wrap-anywhere"
+    (keydown.escape)="escape($event)"
+  >
+    <header hlmDialogHeader>
+      <h2 hlmDialogTitle>{{ link() === null ? copy.title : copy.revealTitle }}</h2>
+    </header>
+    @if (link(); as value) {
+      <app-connect-step-reveal
+        [heading]="copy.revealTitle"
+        [value]="value"
+        [warning]="copy.revealWarning"
+        [copyLabel]="copy.copyLink"
+        [copiedLabel]="copy.copied"
+        [dismissLabel]="copy.done"
+        (dismissed)="close()"
+      />
+    } @else {
+      <div hlmDialogDescription class="grid min-w-0 gap-(--eg-space-2)" data-share-disclosure>
+        <p class="m-0 font-medium text-foreground">{{ copy.intro }}</p>
+        <ul class="m-0 grid min-w-0 gap-(--eg-space-2) ps-(--eg-space-5)">
+          <li class="list-disc">{{ copy.anyone }}</li>
+          <li class="list-disc">{{ copy.contents }}</li>
+          <li class="list-disc">{{ copy.frozen }}</li>
+        </ul>
+      </div>
+      <form
+        novalidate
+        class="grid min-w-0 gap-(--eg-space-3)"
+        [attr.aria-busy]="store.creating()"
+        (submit)="submit($event)"
+      >
+        <app-form-error-summary [summaryId]="'report-share-errors'" [feedback]="feedback" />
+        <div class="grid min-w-0 gap-(--eg-space-2)">
+          <label hlmLabel [for]="daysId">{{ copy.days }}</label>
+          <input
+            hlmInput
+            type="number"
+            step="1"
+            min="1"
+            required
+            class="w-full max-w-40 min-h-(--eg-control-touch)"
+            [id]="daysId"
+            [attr.max]="maxDays"
+            [value]="days()"
+            [readOnly]="store.creating()"
+            [forceInvalid]="daysField.invalid()"
+            [attr.aria-invalid]="daysField.ariaInvalid()"
+            [aria-describedby]="daysField.describedBy()"
+            (input)="typed($event)"
+            (blur)="daysField.blur()"
+          />
+          <p class="m-0 text-sm text-muted-foreground" [id]="daysField.hintId">
+            {{ copy.daysHint }}
+          </p>
+          <app-field-feedback [field]="daysField" />
+        </div>
+        @if (retryAfter(); as failure) {
+          <app-retry-after
+            [kind]="failure.kind === 'unavailable' ? 'unavailable' : 'rate_limited'"
+            [retryAfterSeconds]="failure.retryAfterSeconds"
+            [retryEligible]="store.createReady()"
+            [busy]="store.creating()"
+            [code]="failure.code"
+            [requestId]="failure.requestId"
+            (retry)="submit()"
+          />
+        } @else if (refusal(); as message) {
+          <app-inline-feedback
+            data-share-create-error
+            [tone]="uncertain() ? 'warning' : 'destructive'"
+            [title]="copy.failed"
+            [description]="message"
+            [announcement]="'assertive'"
+          />
+        }
+        <footer hlmDialogFooter class="mt-(--eg-space-3)">
+          <button
+            hlmBtn
+            type="button"
+            data-share-cancel
+            class="min-h-(--eg-control-touch)"
+            [variant]="'outline'"
+            [disabled]="store.creating()"
+            (click)="close()"
+          >
+            {{ uncertain() ? copy.close : copy.cancel }}
+          </button>
+          <button
+            hlmBtn
+            type="submit"
+            data-share-submit
+            class="min-h-(--eg-control-touch)"
+            [attr.aria-busy]="store.creating()"
+            [attr.aria-disabled]="blocked()"
+          >
+            {{ store.creating() ? copy.submitting : copy.submit }}
+          </button>
+        </footer>
+      </form>
+    }
+  </hlm-dialog-content>
+</hlm-dialog>

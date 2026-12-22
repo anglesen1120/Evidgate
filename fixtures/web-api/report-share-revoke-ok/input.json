@@ -1,0 +1,9 @@
+{
+  "operation_id": "revokeTestReportShare",
+  "variant": "ok",
+  "status": 204,
+  "headers": {
+    "X-Request-Id": "b7160000-0000-4000-8000-000000000913"
+  },
+  "latency_ms": 0
+}

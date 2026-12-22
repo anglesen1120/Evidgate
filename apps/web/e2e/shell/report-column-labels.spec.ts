@@ -17,7 +17,7 @@ const CSHARP_FILE = resolve(
   WEB_ROOT,
   '../../src/Modules/Evidgate.Modules.Authoring/Application/Reports/Rendering/ReportColumnLabels.cs',
 );
-const TS_FILE = resolve(WEB_ROOT, 'src/app/features/authoring/reports/report-column-labels.ts');
+const TS_FILE = resolve(WEB_ROOT, 'src/app/shared/ui/report-document/report-column-labels.ts');
 
 const MIN_HEADERS = 17;
 const MIN_SETS = 5;

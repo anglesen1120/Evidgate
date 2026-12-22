@@ -9,14 +9,11 @@ import {
   TemplateRef,
   viewChild,
 } from '@angular/core';
-import { DataTableComponent } from '../../../shared/ui/data-table/data-table.component';
-import type {
-  DataTableCellContext,
-  DataTableColumn,
-} from '../../../shared/ui/data-table/data-table-column';
-import { DataTablePagerComponent } from '../../../shared/ui/data-table/data-table-pager.component';
-import { ReportViewAnnouncer } from './report-view-announcer';
-import { REPORT_VIEW_COPY } from './report-view.copy';
+import { DataTableComponent } from '../data-table/data-table.component';
+import type { DataTableCellContext, DataTableColumn } from '../data-table/data-table-column';
+import { DataTablePagerComponent } from '../data-table/data-table-pager.component';
+import { ReportAnnouncer } from './report-announcer';
+import { REPORT_DOCUMENT_COPY } from './report-document.copy';
 
 interface Row {
   readonly key: number;
@@ -58,7 +55,7 @@ const PAGE_SIZE = 20;
   `,
 })
 export class ReportDocumentTableComponent {
-  private readonly announcer = inject(ReportViewAnnouncer);
+  private readonly announcer = inject(ReportAnnouncer);
   protected readonly locale = inject(LOCALE_ID);
   protected readonly smallest = PAGE_SIZE;
 
@@ -97,7 +94,7 @@ export class ReportDocumentTableComponent {
 
   protected show(page: number): void {
     this.page.set(page);
-    this.announcer.message.set(REPORT_VIEW_COPY.page(page, this.caption()));
+    this.announcer.message.set(REPORT_DOCUMENT_COPY.page(page, this.caption()));
   }
 
   protected resize(size: number): void {

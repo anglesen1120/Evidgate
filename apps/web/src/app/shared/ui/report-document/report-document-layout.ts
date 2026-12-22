@@ -1,6 +1,6 @@
 // Turns the flat block list of a parsed report section into what the screen renders. Refs, codes and
 // titles are server text, so headings and table cells get their format characters made visible.
-import { escapeFormatChars } from '../../../shared/ui/values/ref-name-display';
+import { escapeFormatChars } from '../values/ref-name-display';
 import type { ReportBlock, ReportLanguage, ReportTableBlock } from './report-document';
 
 export type ReportViewItem =
