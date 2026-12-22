@@ -11,9 +11,9 @@ public static partial class EvidgateTelemetry
 {
     /// <summary>
     /// Counter of healing LLM calls refused before a provider call, tagged by <c>reason</c> from a closed set
-    /// (<c>provider_disabled</c>, <c>healing_disabled</c>, <c>budget_exceeded</c>, <c>budget_not_provisioned</c>,
-    /// <c>budget_unreadable</c>, <c>ai_credit_exhausted</c>). Low cardinality only: never an org id, a project id,
-    /// an incident or candidate id, a token count or any request value.
+    /// (<c>provider_disabled</c>, <c>healing_disabled</c>, <c>provider_not_approved</c>, <c>budget_exceeded</c>,
+    /// <c>budget_not_provisioned</c>, <c>budget_unreadable</c>, <c>ai_credit_exhausted</c>). Low cardinality only: never
+    /// an org id, a project id, an incident or candidate id, a token count or any request value.
     /// </summary>
     public const string HealingLlmRefusedMetricName = "evidgate_healing_llm_refused_total";
 
@@ -27,8 +27,8 @@ public static partial class EvidgateTelemetry
     /// project, incident or candidate id.
     /// </summary>
     /// <param name="reason">
-    /// <c>provider_disabled</c>, <c>healing_disabled</c>, <c>budget_exceeded</c>, <c>budget_not_provisioned</c> or
-    /// <c>budget_unreadable</c> or <c>ai_credit_exhausted</c>.
+    /// <c>provider_disabled</c>, <c>healing_disabled</c>, <c>provider_not_approved</c>, <c>budget_exceeded</c>,
+    /// <c>budget_not_provisioned</c>, <c>budget_unreadable</c> or <c>ai_credit_exhausted</c>.
     /// </param>
     public static void RecordHealingLlmRefused(string reason) =>
         HealingLlmRefused.Add(1, new KeyValuePair<string, object?>("reason", reason));

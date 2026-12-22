@@ -242,6 +242,11 @@ public static partial class IsolationRouteCases
             new(Get("/v1/orgs/{o}/audit"), "org B's audit events", bAdmin, $"/v1/orgs/{b.Id}/audit?limit=2", "id",
                 runner => runner.OwnerIdsAsync("select id::text from public.audit_log where org_id = @org", b.Id),
                 aAdmin, $"/v1/orgs/{a.Id}/audit?limit=1"),
+            new(Get("/v1/orgs/{o}/healing/optin-requests"), "org B's AI opt-in requests",
+                HealingTriageCaller(world), $"/v1/orgs/{b.Id}/healing/optin-requests?limit=1", "id",
+                runner => runner.OwnerIdsAsync("select id::text from public.healing_optin where org_id = @org", b.Id),
+                TriageCallerOf(a, "A"),
+                $"/v1/orgs/{a.Id}/healing/optin-requests?limit=1"),
             // 11.5.1-T5.2: the world seeds three security events per org, so limit=1 pages three times and org A's
             // first page carries a next_cursor for the cross-org cursor step below.
             new(Get("/v1/orgs/{o}/security-events"), "org B's security events", bAdmin, $"/v1/orgs/{b.Id}/security-events?limit=1", "id",
@@ -1099,6 +1104,7 @@ public static partial class IsolationRouteCases
         // ---- Healing switch (HealingEndpoints.cs; 08.6.3-T1) ----------------------------------------------------
         HealingSwitchReadCase(),
         HealingSwitchSetCase(),
+        .. HealingOptInCases(),
 
         // ---- Evidence (EvidenceEndpoints.cs:28; 06.1.2) ---------------------------------------------------------
         EvidenceUploadUrlCase(),
@@ -2266,6 +2272,31 @@ public static partial class IsolationRouteCases
                 Pair(route, "scope=project naming an org A project as ci_producer", ProbeExpect.ServiceRefused, OrgBService(w),
                     SetProject(w.Acme.Projects[0].Id), SetProject(Guid.CreateVersion7())),
             ]);
+    }
+
+    /// <summary>
+    /// The AI opt-in routes under <c>/v1/orgs/{o}/healing/optin-requests</c> (08.5.3-T3): every route is org scoped, so
+    /// org A in <c>{o}</c> is refused at tenant resolution and org B's service token is refused on org A.
+    /// </summary>
+    private static IEnumerable<RouteCase> HealingOptInCases()
+    {
+        static JsonObject Body(string path) => path switch
+        {
+            "approve" => new JsonObject { ["test_data_only_acknowledged"] = true },
+            "reject" or "revoke" => new JsonObject { ["reason"] = "isolation probe" },
+            _ => new JsonObject { ["provider"] = "mock", ["scope"] = new JsonObject { ["all"] = true } },
+        };
+
+        static ProbeRequest Read(Guid o) => new(HttpMethod.Get, $"/v1/orgs/{o}/healing/optin-requests?limit=1");
+        yield return OrgCase("GET", "/v1/orgs/{o}/healing/optin-requests", Read,
+            extra: (route, w) => [OwnObject(route, "own org answers 200", HealingTriageCaller(w), Read(w.Acme2.Id))]);
+        yield return OrgCase("POST", "/v1/orgs/{o}/healing/optin-requests",
+            o => new(HttpMethod.Post, $"/v1/orgs/{o}/healing/optin-requests", Body("request")));
+        foreach (var action in new[] { "approve", "reject", "revoke" })
+        {
+            yield return OrgCase("POST", $"/v1/orgs/{{o}}/healing/optin-requests/{{id}}/{action}",
+                o => new(HttpMethod.Post, $"/v1/orgs/{o}/healing/optin-requests/{Guid.CreateVersion7()}/{action}", Body(action)));
+        }
     }
 
     /// <summary>Org B's <c>qa_engineer</c> naming org B: the only built-in member role that holds <c>healing:triage</c>.</summary>

@@ -388,6 +388,13 @@ public sealed class HealingLlmGatewayGuardTests
             services.Replace(ServiceDescriptor.Singleton<IHealingLlmProvider>(spy));
 
             var built = services.BuildServiceProvider();
+            var configured = built.GetRequiredService<IOptions<HealingProviderOptions>>().Value.ProviderName;
+            if (configured is not null)
+            {
+                await HealingLlmOptInTestSupport.SeedActiveOptInAsync(
+                    _fixture.OwnerConnectionString(database), org, configured);
+            }
+
             await HealingLlmCreditTestSupport.GrantAsync(built, org, project);
             return new World(
                 org,

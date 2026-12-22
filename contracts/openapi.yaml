@@ -7038,6 +7038,249 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '503':
           $ref: '#/components/responses/Unavailable'
+  /orgs/{o}/healing/optin-requests:
+    get:
+      operationId: listHealingOptIns
+      tags: [healing]
+      summary: Cursor page of the org's AI opt-in requests, newest first
+      description: >-
+        Keyset-ordered on `(requested_at, id)` descending (00 §9.1). Requires `healing:triage`. Every row of the
+        org's tenant is returned — the two-person consent state, who requested and approved it, the stored scope
+        and the close or revocation fields. A `requested` row whose window has passed is shown as `expired` by
+        this read without writing the row; the next command touching the provider closes it. RLS leaves another
+        tenant's rows invisible; a resolved tenant that differs from `{o}` is 404 `not_found`, and a malformed
+        `cursor` or out-of-range `limit` is 422 `request_invalid`.
+      x-permission: healing:triage
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Page of the org's AI opt-in requests
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealingOptInPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    post:
+      operationId: requestHealingOptIn
+      tags: [healing]
+      summary: Request tenant consent to send healing context to the configured AI provider
+      description: >-
+        Requires `healing:configure` on a signed-in member — agent, CI and service identities are refused with
+        403 — and an `Idempotency-Key` (00 §9.1); a missing or over-long key is 400 `request_invalid`. `provider`
+        must equal the deployment's configured provider and `scope` must be `{"all": true}` or
+        `{"projects": [1..100 project ids]}` of live projects of the org, stored canonically (lowercase, distinct,
+        sorted); anything else is 422 `optin_invalid`. A requested or active consent already holding the provider
+        is 409 `optin_already_requested`; a pending request past its window is closed to `expired` first, freeing
+        the provider for this request. The new row is `requested` and audited as `healing.optin.request`.
+      x-permission: healing:configure
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/healing-optin-request.v1.json'
+      responses:
+        '201':
+          description: The requested consent
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealingOptInView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /orgs/{o}/healing/optin-requests/{id}/approve:
+    post:
+      operationId: approveHealingOptIn
+      tags: [healing]
+      summary: Approve an AI opt-in request as a different member acknowledging the test-data-only term
+      description: >-
+        Requires `healing:configure` on a signed-in member — agent, CI and service identities are refused — and
+        an `Idempotency-Key`. The body's `test_data_only_acknowledged` must be true; missing or false is 422
+        `optin_invalid`. The requester approving their own request is 403 `approver_must_differ` and the row stays
+        `requested`; the database enforces the same rule. An unknown or other-tenant id is 404; a row that is not
+        an unexpired `requested` row is 409 `optin_not_requested`; a pending row past its window is closed to
+        `expired` first. Two concurrent approvals leave one `active` row; the approved row is audited as
+        `healing.optin.approve`.
+      x-permission: healing:configure
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/HealingOptInId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/healing-optin-approve.v1.json'
+      responses:
+        '200':
+          description: The active consent
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealingOptInView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /orgs/{o}/healing/optin-requests/{id}/reject:
+    post:
+      operationId: rejectHealingOptIn
+      tags: [healing]
+      summary: Reject an AI opt-in request (the requester may self-withdraw)
+      description: >-
+        Requires `healing:configure` on a signed-in member and an `Idempotency-Key`; any holder, including the
+        requester as a self-withdraw, may close a pending request. The body's `reason` is required, 1..256
+        characters and must be storable as audit metadata; anything else is 422 `optin_invalid`. A pending row
+        past its window is closed to `expired` first; an unknown or other-tenant id is 404, and a row that is not
+        a pending request is 409 `optin_not_requested`. The rejected row is audited as `healing.optin.reject`
+        with the provider, status and reason.
+      x-permission: healing:configure
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/HealingOptInId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/healing-optin-close.v1.json'
+      responses:
+        '200':
+          description: The rejected consent
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealingOptInView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /orgs/{o}/healing/optin-requests/{id}/revoke:
+    post:
+      operationId: revokeHealingOptIn
+      tags: [healing]
+      summary: Revoke an active AI opt-in
+      description: >-
+        Requires `healing:configure` on a signed-in member and an `Idempotency-Key`. The body's `reason` is
+        required, 1..256 characters and must be storable as audit metadata; anything else is 422
+        `optin_invalid`. Only an `active` consent is revoked; an unknown or other-tenant id is 404 and any other
+        state is 409 `optin_not_active`. Revocation is effective before the next send because the consent is read
+        live; the revoked row is audited as `healing.optin.revoke` with the provider, status and reason.
+      x-permission: healing:configure
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/HealingOptInId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/healing-optin-close.v1.json'
+      responses:
+        '200':
+          description: The revoked consent
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealingOptInView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /waivers:
     post:
       operationId: createWaiver
@@ -11347,6 +11590,13 @@ components:
       schema:
         type: string
         format: uuid
+    HealingOptInId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     SuiteId:
       name: s
       in: path
@@ -15539,6 +15789,93 @@ components:
           type: string
           format: uuid
           description: A built-in catalogue role or one of the caller's own org roles (else 409 `unknown_role`).
+    HealingOptInView:
+      type: object
+      additionalProperties: false
+      description: >-
+        One AI opt-in consent: the two-person decision over sending healing context to the deployment's provider.
+        `state` is the stored state, except that a `requested` row past `requested_expires_at` is shown as
+        `expired` by a read without writing the row. `scope` is the stored canonical document, either
+        `{"all": true}` or `{"projects": [uuids]}`.
+      required:
+        [
+          id,
+          provider,
+          state,
+          scope,
+          requested_by,
+          requested_at,
+          requested_expires_at,
+          approved_by,
+          approved_at,
+          test_data_only_acknowledged,
+          closed_by,
+          closed_at,
+          close_reason,
+          revoked_by,
+          revoked_at,
+          revoke_reason,
+        ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        provider:
+          type: string
+          description: The destination the tenant consented to
+        state:
+          type: string
+          enum: [requested, active, rejected, expired, revoked]
+        scope:
+          type: object
+          description: >-
+            The stored canonical scope, `{"all": true}` or `{"projects": [project ids]}`
+        requested_by:
+          type: string
+          format: uuid
+        requested_at:
+          type: string
+          format: date-time
+        requested_expires_at:
+          type: string
+          format: date-time
+        approved_by:
+          type: [string, 'null']
+          format: uuid
+        approved_at:
+          type: [string, 'null']
+          format: date-time
+        test_data_only_acknowledged:
+          type: boolean
+        closed_by:
+          type: [string, 'null']
+          format: uuid
+        closed_at:
+          type: [string, 'null']
+          format: date-time
+        close_reason:
+          type: [string, 'null']
+          maxLength: 256
+        revoked_by:
+          type: [string, 'null']
+          format: uuid
+        revoked_at:
+          type: [string, 'null']
+          format: date-time
+        revoke_reason:
+          type: [string, 'null']
+          maxLength: 256
+    HealingOptInPage:
+      type: object
+      additionalProperties: false
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/HealingOptInView'
+        next_cursor:
+          type: [string, 'null']
     HealingSwitchView:
       type: object
       description: >-

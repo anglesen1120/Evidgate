@@ -242,6 +242,9 @@ public sealed class CompositeFkTests : HarnessTest
         {
             ("public.raw_report", "raw_report_run_fk") => "raw_report_artifact_fk",
             ("public.raw_report_reprocess", "raw_report_reprocess_run_fk") => "raw_report_reprocess_artifact_fk",
+            // Transfer evidence shares its project id between the project and call references.
+            ("public.cross_border_transfer_evidence", "cross_border_transfer_evidence_project_fk") =>
+                "cross_border_transfer_evidence_call_fk",
             // Moving the shared project id breaks both the project and feature-node references.
             ("public.authoring_intake", "authoring_intake_project_fk") => "authoring_intake_feature_node_fk",
             // A row whose suite revision is moved to the other org is refused by the BEFORE trigger that reads it

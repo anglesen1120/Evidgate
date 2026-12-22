@@ -122,6 +122,7 @@ internal sealed record HealingLlmInvocation(HealingLlmResult Result, Guid CallId
 internal sealed partial class HealingLlmGateway(
     IHealingLlmProvider provider,
     HealingLlmCallRecorder recorder,
+    HealingOptInStore optins,
     IHealingAvailabilityResolver availability,
     HealingLlmBudgetLedger ledger,
     IAiCreditMeter meter,
@@ -194,17 +195,17 @@ internal sealed partial class HealingLlmGateway(
             var attemptResult = await RunAttemptAsync(orgId, request, attempt, schema, reservation, credit, redacted, cancellationToken)
                 .ConfigureAwait(false);
 
+            // A revoke caught before the first send refuses the call; on a retry the recorded status answers.
+            if (attempt == 1 && attemptResult.Status == HealingLlmStatuses.BlockedNoOptin)
+            {
+                return Refuse(HealingLlmRefusals.ProviderNotApproved);
+            }
+
             // A token total that two attempts could push past int is clamped instead of wrapping negative.
             totalTokens = Math.Min(totalTokens + attemptResult.Tokens, int.MaxValue);
             totalCost += attemptResult.Cost;
 
-            last = new HealingLlmInvocation(
-                new HealingLlmResult(
-                    attemptResult.Status,
-                    attemptResult.Status == HealingLlmStatuses.Ok ? attemptResult.Content : null,
-                    (int)totalTokens,
-                    totalCost),
-                attemptResult.CallId);
+            last = Invocation(attemptResult, (int)totalTokens, totalCost);
 
             // A refused retry leaves the first attempt's recorded failure as the outcome: it is final, and no more is spent.
             if (attemptResult.RetryRefusal is { } retryReason)
@@ -223,6 +224,16 @@ internal sealed partial class HealingLlmGateway(
         }
     }
 
+    // Only an accepted answer carries content; the totals are the whole call's.
+    private static HealingLlmInvocation Invocation(AttemptOutcome attempt, int tokens, decimal cost) =>
+        new(
+            new HealingLlmResult(
+                attempt.Status,
+                attempt.Status == HealingLlmStatuses.Ok ? attempt.Content : null,
+                tokens,
+                cost),
+            attempt.CallId);
+
     /// <summary>
     /// One two-phase attempt: the reservation is already committed, the provider runs outside any transaction, and the
     /// settlement commits usage and the row together. A failure before the request is sent releases the reservation; once it may have been sent, the estimate stays charged.
@@ -237,7 +248,7 @@ internal sealed partial class HealingLlmGateway(
         RedactedPayload redacted,
         CancellationToken cancellationToken)
     {
-        var (result, outcome, notSent) = await SendAsync(orgId, request, attempt, reservation, credit, redacted, cancellationToken)
+        var (result, outcome, notSent, proof) = await SendAsync(orgId, request, attempt, reservation, credit, redacted, cancellationToken)
             .ConfigureAwait(false);
         credit.Add(CallCredit.AmountMicro(result, notSent, EstimateMicro(reservation)));
 
@@ -260,7 +271,7 @@ internal sealed partial class HealingLlmGateway(
 
         // One fresh call answers a schema violation; a second refusal is final and the caller sees no content.
         var willRetry = status == HealingLlmStatuses.SchemaViolation && attempt < HealingLlmRequestRules.MaxAttempts;
-        var settled = await SettleAttemptAsync(orgId, request, attempt, status, result, reservation, willRetry, credit, outcome.Report)
+        var settled = await SettleAttemptAsync(orgId, request, attempt, status, result, reservation, willRetry, credit, outcome.Report, proof)
             .ConfigureAwait(false);
         return new AttemptOutcome(
             status, content, result.Tokens, result.Cost, settled.CallId, settled.RetryPlanned, settled.RetryReservation, settled.RetryRefusal);
@@ -275,6 +286,11 @@ internal sealed partial class HealingLlmGateway(
         result.Status != HealingLlmStatuses.Timeout
         && result.Status != HealingLlmStatuses.Error
         && (result.Tokens > 0 || result.Cost > 0m);
+
+    /// <summary>The destination the deployment runs: the name the tenant must have approved for the project.</summary>
+    private string ProviderName =>
+        options.Value.ProviderName
+        ?? throw new InvalidOperationException("the healing LLM gateway ran without a selected provider");
 
     /// <summary>The tokens to hold for one attempt: the prompt and schema estimate plus the output ceiling.</summary>
     /// <param name="request">The call about to be placed.</param>

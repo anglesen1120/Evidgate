@@ -182,6 +182,13 @@ internal sealed partial class TenantRowFactory
             // purposes) together with the authoring CHECK that wants both attribution columns null.
             ("public.healing_llm_call", "purpose") => "authoring_generation",
             ("public.healing_llm_call", "status") => "ok",
+            // healing_optin's live key is (org_id, provider) while state is requested/active, so a fresh lowercase
+            // provider per generated row keeps generated siblings from colliding on that key first.
+            ("public.healing_optin", "provider") =>
+                "mock" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture)[..8],
+            ("public.healing_optin", "scope") => "{\"all\": true}",
+            // evidence's redaction_report_hash is the content-address grammar; provider and categories are generic.
+            ("public.cross_border_transfer_evidence", "redaction_report_hash") => "sha256:" + new string('a', 64),
             // healing_redaction_report (0136) closes `purpose` like the call ledger and wants a sha256 content address.
             ("public.healing_redaction_report", "purpose") => "authoring_generation",
             ("public.healing_redaction_report", "report_hash") => "sha256:" + new string('a', 64),

@@ -68,6 +68,8 @@ internal sealed partial class HealingLlmGateway
                                     0,
                                     0m,
                                     report ?? new RedactionReport(RedactionRules.Version, []),
+                                    ProviderName,
+                                    null,
                                     ct)
                                 .ConfigureAwait(false);
                         }

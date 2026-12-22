@@ -542,6 +542,7 @@ public sealed class IsolationWorld
             }
 
             await SeedSecurityEventsAsync(org, projects[0]).ConfigureAwait(false);
+            await SeedHealingOptInsAsync(org, admin.UserId).ConfigureAwait(false);
             var supportGrants = await SeedSupportGrantsAsync(org).ConfigureAwait(false);
 
             return new IsolationOrg
@@ -608,6 +609,37 @@ public sealed class IsolationWorld
             }
 
             return grants;
+        }
+
+        /// <summary>Two pending AI opt-in requests, so the list walk at <c>limit=1</c> has a cursor to carry across orgs.</summary>
+        private async Task SeedHealingOptInsAsync(Guid org, Guid requestedBy)
+        {
+            await using var connection = await OpenOwnerAsync().ConfigureAwait(false);
+            await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+
+            await using (var scope = new NpgsqlCommand("select set_config('evidgate.org_id', @org, true)", connection, transaction))
+            {
+                scope.Parameters.AddWithValue("org", org.ToString("D", CultureInfo.InvariantCulture));
+                await scope.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            foreach (var provider in new[] { "isolation-probe-one", "isolation-probe-two" })
+            {
+                await using var insert = new NpgsqlCommand(
+                    """
+                    insert into public.healing_optin (id, org_id, provider, scope, requested_by, requested_expires_at)
+                    values (@id, @org_id, @provider, '{"all": true}'::jsonb, @requested_by, now() + interval '30 days')
+                    """,
+                    connection,
+                    transaction);
+                insert.Parameters.AddWithValue("id", Guid.CreateVersion7());
+                insert.Parameters.AddWithValue("org_id", org);
+                insert.Parameters.AddWithValue("provider", provider);
+                insert.Parameters.AddWithValue("requested_by", requestedBy);
+                await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
 
         /// <summary>

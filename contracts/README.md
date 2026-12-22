@@ -138,6 +138,20 @@ answers that same retryable `503 unavailable` (with `Retry-After`) when the
 organization's audit chain is busy.
 `POST /v1/support-grants` (request) stays declared but unserved in this scope.
 
+The healing AI opt-in surface (08.5.3-T3) is the org's two-person consent to send healing context to the
+deployment's configured provider: `GET /v1/orgs/{o}/healing/optin-requests` (`healing:triage`) is a keyset
+page on `(requested_at, id)` descending whose requested rows past their window show as `expired` without a
+write; `POST /v1/orgs/{o}/healing/optin-requests` (`healing:configure`) requests a consent naming the
+configured provider and a canonical scope (`{"all": true}` or 1..100 live project ids), conflicts with a live
+request or active consent as `409 optin_already_requested`, and closes stale requests first;
+`POST /v1/orgs/{o}/healing/optin-requests/{id}/approve` requires `test_data_only_acknowledged: true`,
+refuses a self-approval with `403 approver_must_differ`, and answers `409 optin_not_requested` otherwise;
+`POST …/{id}/reject` (any holder, including the requester's self-withdraw) and `POST …/{id}/revoke` require a
+1..256 character reason storable in audit metadata (`422 optin_invalid` otherwise) and answer `409
+optin_not_requested` or `409 optin_not_active`. All four mutations take `Idempotency-Key`; missing or
+invalid domain values are `422 optin_invalid`, an unknown or other-tenant id is `404`, and the three close
+bodies are closed schemas under `contracts/schemas/healing-optin-*.v1.json`.
+
 The draft surface (03.6.1) is the editable file set a dry run and a pull request are made from:
 `POST /v1/projects/{p}/drafts` and `GET /v1/projects/{p}/drafts` (`draft:write`, `case:read`),
 plus `GET /v1/drafts/{d}` and `PATCH /v1/drafts/{d}` (`case:read`, `draft:write`). The two

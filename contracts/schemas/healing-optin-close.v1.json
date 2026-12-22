@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "healing-optin-close.v1.json",
+  "title": "Healing opt-in close v1",
+  "description": "The body of POST /v1/orgs/{o}/healing/optin-requests/{id}/reject and POST /v1/orgs/{o}/healing/optin-requests/{id}/revoke: a required reason of 1 to 256 characters that the audit metadata also accepts; missing, out of range or unstorable is 422 optin_invalid. The schema is closed: a member not listed here is refused with its JSON pointer in error.details[].path.",
+  "x-max-bytes": 2048,
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "reason": {
+      "type": "string",
+      "description": "Why the consent was rejected or revoked: required, 1..256 characters, and accepted by the audit metadata allowlist, else 422 optin_invalid"
+    }
+  }
+}
