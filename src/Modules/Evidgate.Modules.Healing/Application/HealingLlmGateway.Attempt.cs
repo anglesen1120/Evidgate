@@ -64,6 +64,7 @@ internal sealed partial class HealingLlmGateway
                                 masked.Report,
                                 reservation?.Tokens ?? 0,
                                 reservation?.Cost ?? 0m,
+                                credit.CallId,
                                 ct)
                             .ConfigureAwait(false);
                         return proof;
@@ -275,8 +276,8 @@ internal sealed partial class HealingLlmGateway
 
     /// <summary>
     /// Records a call whose outcome is unknown as an error row at the held estimate and settles the budget hold to exactly
-    /// that; the platform's day keeps it too, and the tenant's credit pays it only for a cancelled call. Faults here are
-    /// logged: the hold stays either way and must not mask the failure.
+    /// that; the platform's day keeps it too, while the tenant's credit pays nothing for an unsuccessful call. Faults
+    /// here are logged: the hold stays either way and must not mask the failure.
     /// </summary>
     private async Task ChargeEstimateAsync(
         Guid orgId,
@@ -288,11 +289,9 @@ internal sealed partial class HealingLlmGateway
         HealingLlmSendProof proof,
         CancellationToken cancellationToken)
     {
+        // The platform's day keeps the estimate whatever happened; the tenant is charged nothing for a call the
+        // caller cancelled, a timeout or a failure, because its final status is not ok.
         credit.AddPlatform(EstimateMicro(reservation));
-        if (cancellationToken.IsCancellationRequested)
-        {
-            credit.Add(EstimateMicro(reservation));
-        }
 
         var tokens = reservation?.Tokens ?? 0;
         var cost = reservation?.Cost ?? 0m;

@@ -17,6 +17,7 @@ internal sealed class AiTransferIntentStore(ITenantDb db, ITenantScopeAccessor s
     /// <param name="tokens">The tokens held for the attempt.</param>
     /// <param name="cost">The cost held for the attempt.</param>
     /// <param name="cancellationToken">Cancellation.</param>
+    /// <param name="creditCallId">The call id the credit is held under, recorded so an unrecorded send keeps it.</param>
     internal async Task<Guid> InsertAsync(
         HealingLlmRequest request,
         int attempt,
@@ -24,6 +25,7 @@ internal sealed class AiTransferIntentStore(ITenantDb db, ITenantScopeAccessor s
         RedactionReport report,
         int tokens,
         decimal cost,
+        Guid creditCallId,
         CancellationToken cancellationToken)
     {
         var id = Guid.CreateVersion7();
@@ -46,6 +48,7 @@ internal sealed class AiTransferIntentStore(ITenantDb db, ITenantScopeAccessor s
                     report = report.ToJson(),
                     tokens,
                     cost,
+                    credit_call_id = creditCallId,
                 },
                 cancellationToken)
             .ConfigureAwait(false);
@@ -85,6 +88,8 @@ internal sealed class AiTransferIntentStore(ITenantDb db, ITenantScopeAccessor s
 
         public int Attempt { get; set; }
 
+        public Guid? CreditCallId { get; set; }
+
         public string Provider { get; set; } = string.Empty;
 
         public Guid OptinId { get; set; }
@@ -99,16 +104,16 @@ internal sealed class AiTransferIntentStore(ITenantDb db, ITenantScopeAccessor s
     }
 }
 
-/// <summary>The statements of <see cref="AiTransferIntentStore"/> (migration 0147).</summary>
+/// <summary>The statements of <see cref="AiTransferIntentStore"/> (migrations 0147 and 0152).</summary>
 internal static class AiTransferIntentSql
 {
     internal const string Insert = """
         insert into public.ai_transfer_intent
           (id, org_id, project_id, incident_id, candidate_id, purpose, model, prompt_version, attempt, provider, optin_id,
-           request_hash, redaction_report, tokens, cost)
+           request_hash, redaction_report, tokens, cost, credit_call_id)
         values
           (@id, @org_id, @project_id, @incident_id, @candidate_id, @purpose, @model, @prompt_version, @attempt, @provider,
-           @optin_id, @request_hash, @report::jsonb, @tokens, @cost)
+           @optin_id, @request_hash, @report::jsonb, @tokens, @cost, @credit_call_id)
         """;
 
     internal const string Resolve = """
@@ -119,7 +124,7 @@ internal static class AiTransferIntentSql
 
     internal const string LockOpen = """
         select project_id, incident_id, candidate_id, purpose, model, prompt_version, attempt, provider, optin_id,
-               request_hash, redaction_report::text as redaction_report, tokens, cost
+               request_hash, redaction_report::text as redaction_report, tokens, cost, credit_call_id
           from public.ai_transfer_intent
          where org_id = @org_id and id = @id and resolved_at is null
            for update skip locked

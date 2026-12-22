@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.Json;
 using Evidgate.Modules.Healing.Contracts;
 
@@ -10,15 +9,18 @@ namespace Evidgate.Modules.Authoring.Application.Generation;
 /// <param name="Stage">The progress stage the run reached: <c>generate</c> or <c>validate</c>.</param>
 /// <param name="ErrorCode">The error code, or null when none is recorded.</param>
 /// <param name="Retryable">Whether the recorded error says a retry may succeed.</param>
-/// <param name="CostMicro">The settled credit of the call, 0 when nothing was consumed.</param>
-/// <param name="AiRunId">The call row id, or null when no call exists.</param>
+/// <param name="CostMicro">
+/// The credit the call consumed as the ledger reports it, 0 when no call was placed, or null while the call is not
+/// settled yet.
+/// </param>
+/// <param name="AiRunId">The call row id, or null when no call row exists.</param>
 internal sealed record GenerationTerminal(
     string State,
     string OutcomeCode,
     string Stage,
     string? ErrorCode,
     bool Retryable,
-    long CostMicro,
+    long? CostMicro,
     Guid? AiRunId);
 
 /// <summary>Maps gateway refusals, statuses and call faults to the closed failure matrix of a run.</summary>
@@ -33,6 +35,11 @@ internal static class GenerationRunMapping
     /// <summary>The refusal the gateway answers with when the organization cannot cover the reserve.</summary>
     internal const string CreditExhaustedCode = "ai_credit_exhausted";
 
+    /// <summary>The refusal the gateway answers with when the platform's daily AI spend ceiling has no room.</summary>
+    internal const string SpendCapReachedCode = "ai_spend_cap_reached";
+
+    // The terminals below leave cost and call id open: the run fills both from the ledger (WithCall), never from a reply.
+
     /// <summary>Maps a gateway refusal to its blocked or failed terminal shape.</summary>
     /// <param name="reply">The refusing reply.</param>
     internal static GenerationTerminal FromRefusal(AuthoringLlmReply reply)
@@ -42,16 +49,20 @@ internal static class GenerationRunMapping
         return reply.Refusal switch
         {
             AuthoringLlmRefusal.CreditExhausted => new(
-                "blocked", "budget_exceeded", GenerateStage, CreditExhaustedCode, false, reply.CostMicro, reply.CallId),
+                "blocked", "budget_exceeded", GenerateStage, CreditExhaustedCode, false, null, null),
             AuthoringLlmRefusal.BudgetExceeded => new(
-                "blocked", "budget_exceeded", GenerateStage, "budget_exceeded", true, reply.CostMicro, reply.CallId),
+                "blocked", "budget_exceeded", GenerateStage, "budget_exceeded", true, null, null),
+            AuthoringLlmRefusal.SpendCapReached => new(
+                "blocked", "budget_exceeded", GenerateStage, SpendCapReachedCode, true, null, null),
+            AuthoringLlmRefusal.ProviderKeyUnavailable => new(
+                "blocked", "error", GenerateStage, GenerationErrors.HealingUnavailableCode, true, null, null),
             AuthoringLlmRefusal.NotOptedIn => new(
-                "blocked", "blocked_no_optin", GenerateStage, null, false, reply.CostMicro, reply.CallId),
+                "blocked", "blocked_no_optin", GenerateStage, null, false, null, null),
             AuthoringLlmRefusal.KillSwitch or AuthoringLlmRefusal.ProviderDisabled => new(
                 "blocked", "blocked_kill_switch", GenerateStage, GenerationErrors.HealingUnavailableCode, false,
-                reply.CostMicro, reply.CallId),
+                null, null),
             _ => new(
-                "failed", "error", GenerateStage, ShortToken(reply.RefusalReason), false, reply.CostMicro, reply.CallId),
+                "failed", "error", GenerateStage, ShortToken(reply.RefusalReason), false, null, null),
         };
     }
 
@@ -63,50 +74,62 @@ internal static class GenerationRunMapping
 
         return reply.Status switch
         {
-            HealingLlmStatuses.Timeout => new(
-                "failed", "timeout", GenerateStage, "llm_timeout", true, reply.CostMicro, reply.CallId),
-            HealingLlmStatuses.Error => new(
-                "failed", "error", GenerateStage, "llm_provider_error", true, reply.CostMicro, reply.CallId),
+            HealingLlmStatuses.Timeout => new("failed", "timeout", GenerateStage, "llm_timeout", true, null, null),
+            HealingLlmStatuses.Error => new("failed", "error", GenerateStage, "llm_provider_error", true, null, null),
             HealingLlmStatuses.SchemaViolation => new(
-                "failed", "llm_schema_violation", ValidateStage, "llm_schema_violation", false, reply.CostMicro, reply.CallId),
-            HealingLlmStatuses.BlockedLeak => new(
-                "blocked", "blocked_leak", GenerateStage, null, false, reply.CostMicro, reply.CallId),
-            HealingLlmStatuses.BlockedNoOptin => new(
-                "blocked", "blocked_no_optin", GenerateStage, null, false, reply.CostMicro, reply.CallId),
-            HealingLlmStatuses.BudgetExceeded => new(
-                "blocked", "budget_exceeded", GenerateStage, null, false, reply.CostMicro, reply.CallId),
-            _ => new(
-                "failed", "error", GenerateStage, ShortToken(reply.Status), false, reply.CostMicro, reply.CallId),
+                "failed", "llm_schema_violation", ValidateStage, "llm_schema_violation", false, null, null),
+            HealingLlmStatuses.BlockedLeak => new("blocked", "blocked_leak", GenerateStage, null, false, null, null),
+            HealingLlmStatuses.BlockedNoOptin => new("blocked", "blocked_no_optin", GenerateStage, null, false, null, null),
+            HealingLlmStatuses.BudgetExceeded => new("blocked", "budget_exceeded", GenerateStage, null, false, null, null),
+            _ => new("failed", "error", GenerateStage, ShortToken(reply.Status), false, null, null),
         };
     }
 
     /// <summary>A call that threw: terminal failed with a short token, retryable only for a call fault.</summary>
     /// <param name="token">The short token, never an exception message.</param>
     internal static GenerationTerminal FromFailureToken(string token) =>
-        new("failed", "error", GenerateStage, token, string.Equals(token, "llm_call_failed", StringComparison.Ordinal), 0, null);
+        new("failed", "error", GenerateStage, token, string.Equals(token, "llm_call_failed", StringComparison.Ordinal), null, null);
 
     /// <summary>The blocked shape of a post-call access re-check.</summary>
     /// <param name="refusal">The access refusal.</param>
-    /// <param name="reply">The call that already ran.</param>
-    internal static GenerationTerminal FromPostCallAccess(AuthoringLlmRefusal refusal, AuthoringLlmReply reply) =>
+    internal static GenerationTerminal FromPostCallAccess(AuthoringLlmRefusal refusal) =>
         refusal == AuthoringLlmRefusal.NotOptedIn
-            ? new GenerationTerminal("blocked", "blocked_no_optin", ValidateStage, null, false, reply.CostMicro, reply.CallId)
+            ? new GenerationTerminal("blocked", "blocked_no_optin", ValidateStage, null, false, null, null)
             : new GenerationTerminal(
-                "blocked", "blocked_kill_switch", ValidateStage, GenerationErrors.HealingUnavailableCode, false,
-                reply.CostMicro, reply.CallId);
+                "blocked", "blocked_kill_switch", ValidateStage, GenerationErrors.HealingUnavailableCode, false, null, null);
 
     /// <summary>An invalid answer or a draft write that wrote nothing.</summary>
     /// <param name="code">The stable error code.</param>
     /// <param name="stage">The stage that refused.</param>
-    /// <param name="reply">The call that produced the answer.</param>
-    internal static GenerationTerminal FromValidationFailure(string code, string stage, AuthoringLlmReply reply) =>
-        new("failed", "error", stage, code, false, reply.CostMicro, reply.CallId);
+    internal static GenerationTerminal FromValidationFailure(string code, string stage) =>
+        new("failed", "error", stage, code, false, null, null);
 
-    /// <summary>The succeeded shape carrying the drafts and the call.</summary>
-    /// <param name="callId">The call row id.</param>
-    /// <param name="costMicro">The settled credit.</param>
-    internal static GenerationTerminal Succeeded(Guid callId, long costMicro) =>
-        new("succeeded", "ok", ValidateStage, null, false, costMicro, callId);
+    /// <summary>The failed shape of a run that was cut short after its call may have been sent.</summary>
+    internal static GenerationTerminal Interrupted() =>
+        new("failed", "error", GenerateStage, "generation_interrupted", true, null, null);
+
+    /// <summary>The succeeded shape carrying the drafts.</summary>
+    internal static GenerationTerminal Succeeded() =>
+        new("succeeded", "ok", ValidateStage, null, false, null, null);
+
+    /// <summary>
+    /// Fills in what the call cost and which call row it was: the cost is null while the call is still unsettled, and
+    /// the row is named only when it exists.
+    /// </summary>
+    /// <param name="terminal">The terminal shape.</param>
+    /// <param name="call">What the ledger and call table hold for the generation's call id.</param>
+    /// <param name="generationId">The generation id, which is the call id.</param>
+    internal static GenerationTerminal WithCall(GenerationTerminal terminal, AuthoringLlmCallRecord call, Guid generationId)
+    {
+        ArgumentNullException.ThrowIfNull(terminal);
+        ArgumentNullException.ThrowIfNull(call);
+
+        return terminal with
+        {
+            CostMicro = call.Pending ? null : call.ConsumedMicro,
+            AiRunId = call.Exists ? generationId : null,
+        };
+    }
 
     /// <summary>The error object as JSON text, or null when the terminal carries no error code.</summary>
     /// <param name="terminal">The terminal shape.</param>
@@ -157,8 +180,4 @@ internal static class GenerationRunMapping
 
         return chars;
     }
-
-    /// <summary>The total cost recorded for a terminal write, 0 when the call consumed nothing.</summary>
-    /// <param name="costMicro">The settled value from the reply.</param>
-    internal static string CostText(long costMicro) => costMicro.ToString(CultureInfo.InvariantCulture);
 }

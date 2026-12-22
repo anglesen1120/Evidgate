@@ -30,14 +30,14 @@ internal static class DocxTextReader
     /// <param name="deadline">The wall-clock budget.</param>
     /// <returns>The raw text; the caller normalises it.</returns>
     /// <exception cref="ExtractionRefusedException">The package breaks a cap or a safety rule.</exception>
-    public static string Read(IParsing parsing, byte[] document, IntakeCaps caps, ExtractionDeadline deadline)
+    public static string Read(IParsing parsing, ReadOnlyMemory<byte> document, IntakeCaps caps, ExtractionDeadline deadline)
     {
         deadline.ThrowIfExpired();
 
-        using var stream = new MemoryStream(document, writable: false);
+        using var stream = OpenDocument(document);
         var archive = parsing.ReadArchiveEntries(
             stream,
-            document.LongLength,
+            document.Length,
             new ArchiveCaps(caps.MaxZipEntries, MaxExpandedBytes, caps.MaxCompressionRatio) { RejectNestedArchives = true },
             IsXmlPart,
             MaxPartBytes,
@@ -70,6 +70,16 @@ internal static class DocxTextReader
         }
 
         return text.ToString();
+    }
+
+    private static MemoryStream OpenDocument(ReadOnlyMemory<byte> document)
+    {
+        if (MemoryMarshal.TryGetArray(document, out var segment) && segment.Array is not null)
+        {
+            return new MemoryStream(segment.Array, segment.Offset, segment.Count, writable: false, publiclyVisible: false);
+        }
+
+        return new MemoryStream(document.ToArray(), writable: false);
     }
 
     private static bool IsXmlPart(string name) =>

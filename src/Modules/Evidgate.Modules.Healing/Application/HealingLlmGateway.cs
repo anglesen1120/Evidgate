@@ -116,8 +116,10 @@ internal sealed record HealingLlmInvocation(HealingLlmResult Result, Guid CallId
 /// <para>
 /// A reservation is released in a fresh scope only for a failure before the request is sent. Once the provider call has
 /// started, a throw, a cancel, a timeout or a failed settlement keeps the estimate on the project's budget and on the
-/// platform's daily counter, because the provider may have billed the call. The tenant's AI credit pays only for an answer
-/// the provider returned, or for a call the caller cancelled after the send. A hard process kill between the phases
+/// platform's daily counter, because the provider may have billed the call. The tenant's AI credit pays only when the
+/// call's final status is <c>ok</c>: an answer the schema refused (on either attempt), a call the caller cancelled, a
+/// timeout and any failure cost the tenant nothing, while the project's budget and the platform's day keep what the
+/// provider may have billed. A hard process kill between the phases
 /// leaks until the period resets; such a leak over-counts, except that a cost above the hold that is never settled stays
 /// counted on the platform only as the hold. Real usage above
 /// an estimate is charged at settlement (the tenant's credit stays capped at its hold), so a call can overshoot a cap by
@@ -145,6 +147,10 @@ internal sealed partial class HealingLlmGateway(
     /// <param name="orgId">The tenant the call belongs to, from the caller's authenticated context.</param>
     /// <param name="request">The call; its payload is the raw prompt text, which the gateway masks before any send.</param>
     /// <param name="cancellationToken">Cancellation of the call.</param>
+    /// <param name="callId">
+    /// The id the call's credit is held under and its reporting row takes, or null to let the gateway choose. It names
+    /// one invocation: an id whose credit was already held is refused rather than sent again.
+    /// </param>
     /// <returns>
     /// The outcome, with the id of the row that reports it, or the failure of a guard that refused the call.
     /// </returns>
@@ -152,15 +158,20 @@ internal sealed partial class HealingLlmGateway(
     /// The request cannot be attributed, or its declared schema is not a JSON Schema document. Both are refused before
     /// the provider is called, so neither spends a token nor writes a row.
     /// </exception>
-    /// <exception cref="InvalidOperationException">The caller holds a tenant scope open.</exception>
+    /// <exception cref="InvalidOperationException">The caller holds a tenant scope open, or the call id was already used.</exception>
     internal async Task<Result<HealingLlmInvocation>> InvokeAsync(
         Guid orgId,
         HealingLlmRequest request,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Guid? callId = null)
     {
         ArgumentNullException.ThrowIfNull(request);
 
         HealingLlmRequestRules.EnsureValid(request);
+        if (callId == Guid.Empty)
+        {
+            throw new ArgumentException("a call id must not be the empty id", nameof(callId));
+        }
 
         if (await AdmissionRefusalAsync(orgId, request, cancellationToken).ConfigureAwait(false) is { } refusal)
         {
@@ -170,7 +181,8 @@ internal sealed partial class HealingLlmGateway(
         // Compiled before the first attempt: a declaration that does not compile is a caller bug, and refusing it here
         // keeps the provider, the budget and the table out of a failure that has nothing to do with them.
         var schema = HealingLlmResponseSchema.Compile(request.ResponseSchema);
-        return await InvokeAttemptsAsync(orgId, request, schema, cancellationToken).ConfigureAwait(false);
+        return await InvokeAttemptsAsync(orgId, request, schema, callId ?? Guid.CreateVersion7(), cancellationToken)
+            .ConfigureAwait(false);
     }
 
     /// <summary>Runs the bounded attempts of a validated call under its credit reserve and collects their spend.</summary>
@@ -178,6 +190,7 @@ internal sealed partial class HealingLlmGateway(
         Guid orgId,
         HealingLlmRequest request,
         Corvus.Json.Validator.JsonSchema? schema,
+        Guid callId,
         CancellationToken cancellationToken)
     {
         // The caller sees what the whole call spent, not only the attempt that happened to answer last (AC7).
@@ -185,7 +198,7 @@ internal sealed partial class HealingLlmGateway(
         var totalCost = 0m;
         HealingLlmInvocation? last = null;
         var redacted = new RedactedPayload();
-        var credit = new CallCredit(orgId, request.ProjectId);
+        var credit = new CallCredit(orgId, request.ProjectId, callId);
         HealingLlmReservation? reservation = null;
 
         for (var attempt = 1; ; attempt++)
@@ -260,20 +273,6 @@ internal sealed partial class HealingLlmGateway(
         var (result, outcome, notSent, proof) = await SendAsync(orgId, request, attempt, reservation, credit, redacted, cancellationToken)
             .ConfigureAwait(false);
         credit.MeteredMicro = ReportsUsage(result) && result.Cost > 0m ? CreditMath.ToMicro(result.Cost) : null;
-        credit.Add(CallCredit.AmountMicro(result, notSent, EstimateMicro(reservation)));
-        if (!notSent)
-        {
-            // Whatever the status, a sent request may be billed: the platform counts it even when the tenant pays nothing.
-            credit.AddPlatform(result.Cost > 0m ? CreditMath.ToMicro(result.Cost) : EstimateMicro(reservation));
-        }
-
-
-        if (reservation is not null && !notSent && !ReportsUsage(result))
-        {
-            // The adapter reports a timeout or error as a result, and a result without usage says nothing about what the
-            // provider billed: charge the held estimate rather than the zeros, the real status stays on the row.
-            result = result with { Tokens = reservation.Tokens, Cost = reservation.Cost };
-        }
 
         var status = result.Status;
         var content = result.Content;
@@ -283,6 +282,21 @@ internal sealed partial class HealingLlmGateway(
         {
             status = HealingLlmStatuses.SchemaViolation;
             content = null;
+        }
+
+        // The tenant pays for the status the caller will see, so this follows the schema check.
+        credit.Add(CallCredit.AmountMicro(status, result.Cost, notSent, EstimateMicro(reservation)));
+        if (!notSent)
+        {
+            // Whatever the status, a sent request may be billed: the platform counts it even when the tenant pays nothing.
+            credit.AddPlatform(result.Cost > 0m ? CreditMath.ToMicro(result.Cost) : EstimateMicro(reservation));
+        }
+
+        if (reservation is not null && !notSent && !ReportsUsage(result))
+        {
+            // The adapter reports a timeout or error as a result, and a result without usage says nothing about what the
+            // provider billed: charge the held estimate rather than the zeros, the real status stays on the row.
+            result = result with { Tokens = reservation.Tokens, Cost = reservation.Cost };
         }
 
         // One fresh call answers a schema violation; a second refusal is final and the caller sees no content.
