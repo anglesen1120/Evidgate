@@ -10,7 +10,7 @@ namespace Tenancy.IntegrationTests;
 /// </summary>
 [Trait("Category", "Docker")]
 public sealed class EvidenceRetentionIsolationTests(PostgresTenancyFixture fixture, SeaweedFsStore store)
-    : IClassFixture<PostgresTenancyFixture>, IClassFixture<SeaweedFsStore>
+    : IClassFixture<SeaweedFsStore>
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 23, 3, 0, 0, TimeSpan.Zero);
 

@@ -24,7 +24,7 @@ public sealed class EvidenceRetentionCompositionTests(
     PostgresTenancyFixture fixture,
     SeaweedFsStore store,
     TenancyHostPool hosts)
-    : IClassFixture<PostgresTenancyFixture>, IClassFixture<SeaweedFsStore>, IClassFixture<TenancyHostPool>
+    : IClassFixture<SeaweedFsStore>, IClassFixture<TenancyHostPool>
 {
     private readonly PostgresTenancyFixture _fixture = fixture;
 

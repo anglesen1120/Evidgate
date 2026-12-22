@@ -11,7 +11,7 @@ namespace Tenancy.IntegrationTests;
 /// </summary>
 [Trait("Category", "Docker")]
 public sealed class EvidenceRetentionOwnerFunctionTests(PostgresTenancyFixture fixture, SeaweedFsStore store)
-    : IClassFixture<PostgresTenancyFixture>, IClassFixture<SeaweedFsStore>
+    : IClassFixture<SeaweedFsStore>
 {
     private const string OrgIdsSignature = "evidgate.artifact_sweep_org_ids(uuid,integer)";
 

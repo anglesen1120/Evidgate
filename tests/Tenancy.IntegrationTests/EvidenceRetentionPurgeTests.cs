@@ -10,7 +10,7 @@ namespace Tenancy.IntegrationTests;
 /// </summary>
 [Trait("Category", "Docker")]
 public sealed class EvidenceRetentionPurgeTests(PostgresTenancyFixture fixture, SeaweedFsStore store)
-    : IClassFixture<PostgresTenancyFixture>, IClassFixture<SeaweedFsStore>
+    : IClassFixture<SeaweedFsStore>
 {
     private readonly PostgresTenancyFixture _fixture = fixture;
 
