@@ -52,7 +52,11 @@
       </div>
       <div class="coverage-item">
         <dt>{{ copy.staleLinks }}</dt>
-        <dd>{{ view.stale_link_count }}</dd>
+        <dd data-coverage-stale-count>{{ view.stale_link_count }}</dd>
+      </div>
+      <div class="coverage-item">
+        <dt>{{ copy.reviewedStaleLinks }}</dt>
+        <dd data-coverage-reviewed-count>{{ view.reviewed_stale_link_count }}</dd>
       </div>
     </dl>
     <p class="coverage-note">{{ copy.countsNote }}</p>

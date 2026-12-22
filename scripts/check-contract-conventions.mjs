@@ -240,6 +240,8 @@ const EXPECTED = [
   ['/projects/{p}/authoring/requirements/{r}/coverage', 'get', 'authoring:read', 'v1'],
   ['/projects/{p}/authoring/requirements/{r}/links', 'post', 'authoring:write', 'v1'],
   ['/projects/{p}/authoring/requirements/{r}/links/{l}', 'delete', 'authoring:write', 'v1'],
+  ['/projects/{p}/authoring/requirements/{r}/links/{l}/relink', 'post', 'authoring:write', 'v1'],
+  ['/projects/{p}/authoring/requirements/{r}/links/{l}/dismiss', 'post', 'authoring:write', 'v1'],
   ['/projects/{p}/authoring/reports', 'post', 'authoring:write', 'v1'],
   ['/projects/{p}/authoring/reports', 'get', 'authoring:read', 'v1'],
   ['/projects/{p}/authoring/reports/{r}', 'get', 'authoring:read', 'v1'],

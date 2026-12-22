@@ -59,6 +59,39 @@ internal static class RequirementAudit
     internal static AuditObject Linked(Guid projectId, RequirementLinkRow link) =>
         Association(projectId, link.LinkId, link.RequirementId, link.VersionId, link.VersionNo, link.ChecklistItemId, link.ManualTestCaseId, removed: false);
 
+    /// <summary>A stale link that was moved from an old pin to the current head version.</summary>
+    /// <param name="projectId">The project of the requirement.</param>
+    /// <param name="previousVersionId">The version the link pinned before the move.</param>
+    /// <param name="link">The link at its new pin.</param>
+    internal static AuditObject Relinked(Guid projectId, Guid previousVersionId, RequirementLinkRow link)
+    {
+        var digest = LinkDigest(link.RequirementId, link.VersionId, link.ChecklistItemId, link.ManualTestCaseId);
+        var metadata = Pin(previousVersionId, link.VersionNo);
+        metadata["fields"] = TargetField(link.ChecklistItemId, link.ManualTestCaseId);
+
+        return new AuditObject(
+            "requirement_link",
+            link.LinkId.ToString("D"),
+            AfterHash: digest,
+            Metadata: metadata,
+            ProjectId: projectId);
+    }
+
+    /// <summary>A stale link dismissed for the current head; ids and version numbers only, never the reason.</summary>
+    /// <param name="projectId">The project of the requirement.</param>
+    /// <param name="review">The recorded review.</param>
+    internal static AuditObject Dismissed(Guid projectId, RequirementLinkReviewRow review)
+    {
+        var metadata = Pin(review.PinnedVersionId, review.ReviewedVersionNo);
+        metadata["fields"] = TargetField(review.ChecklistItemId, review.ManualTestCaseId);
+
+        return new AuditObject(
+            "requirement_link",
+            review.LinkId.ToString("D"),
+            Metadata: metadata,
+            ProjectId: projectId);
+    }
+
     /// <summary>A link that was removed, as it looked when it went.</summary>
     /// <param name="projectId">The project of the requirement.</param>
     /// <param name="requirementId">The requirement from the route.</param>
@@ -78,17 +111,9 @@ internal static class RequirementAudit
         Guid? manualTestCaseId,
         bool removed)
     {
-        var digest = Digest(CanonicalHash.Compute(new JsonObject
-        {
-            ["requirement_id"] = requirementId.ToString("D"),
-            ["requirement_version_id"] = versionId.ToString("D"),
-            ["checklist_item_id"] = checklistItemId?.ToString("D"),
-            ["manual_test_case_id"] = manualTestCaseId?.ToString("D"),
-        }.ToJsonString()));
+        var digest = LinkDigest(requirementId, versionId, checklistItemId, manualTestCaseId);
         var metadata = Pin(requirementId, versionNo);
-        metadata["fields"] = checklistItemId is { } item
-            ? "checklist_item_id:" + item.ToString("D")
-            : "manual_test_case_id:" + manualTestCaseId!.Value.ToString("D");
+        metadata["fields"] = TargetField(checklistItemId, manualTestCaseId);
 
         return new AuditObject(
             "requirement_link",
@@ -98,6 +123,20 @@ internal static class RequirementAudit
             Metadata: metadata,
             ProjectId: projectId);
     }
+
+    private static string TargetField(Guid? checklistItemId, Guid? manualTestCaseId) =>
+        checklistItemId is { } item
+            ? "checklist_item_id:" + item.ToString("D")
+            : "manual_test_case_id:" + manualTestCaseId!.Value.ToString("D");
+
+    private static byte[] LinkDigest(Guid requirementId, Guid versionId, Guid? checklistItemId, Guid? manualTestCaseId) =>
+        Digest(CanonicalHash.Compute(new JsonObject
+        {
+            ["requirement_id"] = requirementId.ToString("D"),
+            ["requirement_version_id"] = versionId.ToString("D"),
+            ["checklist_item_id"] = checklistItemId?.ToString("D"),
+            ["manual_test_case_id"] = manualTestCaseId?.ToString("D"),
+        }.ToJsonString()));
 
     private static Dictionary<string, string> Pin(Guid previousId, int versionNo) => new(StringComparer.Ordinal)
     {

@@ -204,6 +204,8 @@ public sealed class RouteCoverageTests
         ("GET", "/v1/projects/{p}/authoring/requirements/{r}/coverage", "authoring:read"),
         ("POST", "/v1/projects/{p}/authoring/requirements/{r}/links", "authoring:write"),
         ("DELETE", "/v1/projects/{p}/authoring/requirements/{r}/links/{l}", "authoring:write"),
+        ("POST", "/v1/projects/{p}/authoring/requirements/{r}/links/{l}/relink", "authoring:write"),
+        ("POST", "/v1/projects/{p}/authoring/requirements/{r}/links/{l}/dismiss", "authoring:write"),
         ("POST", "/v1/projects/{p}/authoring/reports", "authoring:write"),
         ("GET", "/v1/projects/{p}/authoring/reports", "authoring:read"),
         ("GET", "/v1/projects/{p}/authoring/reports/{r}", "authoring:read"),

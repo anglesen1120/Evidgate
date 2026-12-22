@@ -2884,6 +2884,58 @@ export type RequirementCoverageTargetDto = {
      * The pin is older than the requirement's head.
      */
     stale: boolean;
+    /**
+     * `requirement_changed` exactly when `stale` is true, `current` otherwise. `stale` is kept for v1 compatibility; the two never disagree.
+     */
+    state?: 'current' | 'requirement_changed';
+    /**
+     * The dismissal of this pin for the current head version, or null: no review was recorded or the requirement has a newer version since. Present only for a stale target.
+     */
+    review?: RequirementCoverageReviewDto | null;
+};
+
+/**
+ * A recorded review of a stale link for the current head version.
+ */
+export type RequirementCoverageReviewDto = {
+    reason: string;
+    /**
+     * The reviewer; null for a service principal.
+     */
+    reviewed_by_membership_id: string | null;
+    reviewed_at: string;
+};
+
+/**
+ * Moves one stale link to the head. `pinned_version_id` is the version the link pins now and `expected_version_id` is the head the caller read; both are required.
+ */
+export type RelinkRequirementLinkRequest = {
+    pinned_version_id: string;
+    expected_version_id: string;
+};
+
+/**
+ * Records that a stale link was reviewed against the head. Same version members as the relink body, plus the required `reason`.
+ */
+export type DismissRequirementLinkRequest = {
+    pinned_version_id: string;
+    expected_version_id: string;
+    /**
+     * NFC, trimmed, 1..500 code points; no secret-shaped text.
+     */
+    reason: string;
+};
+
+/**
+ * The review a dismiss recorded (201) or found (200 with `changed` false). It never carries the reason.
+ */
+export type RequirementLinkReviewResponse = {
+    link_id: string;
+    requirement_id: string;
+    pinned_version_id: string;
+    reviewed_version_id: string;
+    reviewed_version_no: number;
+    changed: boolean;
 };
 
 /**
@@ -2914,6 +2966,10 @@ export type RequirementCoverageResponse = {
     approved_case_count: number;
     link_count: number;
     stale_link_count: number;
+    /**
+     * Stale links that have a recorded review for their pin and the current head, over every link. They are still counted in `stale_link_count`.
+     */
+    reviewed_stale_link_count: number;
     result_source_available: boolean;
     targets: Array<RequirementCoverageTargetDto>;
     targets_truncated: boolean;
@@ -16149,6 +16205,172 @@ export type DeleteRequirementLinkResponses = {
 };
 
 export type DeleteRequirementLinkResponse = DeleteRequirementLinkResponses[keyof DeleteRequirementLinkResponses];
+
+export type RelinkRequirementLinkData = {
+    body: RelinkRequirementLinkRequest;
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+        /**
+         * Requirement id.
+         */
+        r: string;
+        /**
+         * Requirement link id.
+         */
+        l: string;
+    };
+    query?: never;
+    url: '/projects/{p}/authoring/requirements/{r}/links/{l}/relink';
+};
+
+export type RelinkRequirementLinkErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 412 precondition failed — stale ETag; current revision id in `error.details` (00 §9.1/§9.2)
+     */
+    412: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type RelinkRequirementLinkError = RelinkRequirementLinkErrors[keyof RelinkRequirementLinkErrors];
+
+export type RelinkRequirementLinkResponses = {
+    /**
+     * The link now pins the head version (`changed` true)
+     */
+    200: RequirementLinkResponse;
+};
+
+export type RelinkRequirementLinkResponse = RelinkRequirementLinkResponses[keyof RelinkRequirementLinkResponses];
+
+export type DismissRequirementLinkData = {
+    body: DismissRequirementLinkRequest;
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+        /**
+         * Requirement id.
+         */
+        r: string;
+        /**
+         * Requirement link id.
+         */
+        l: string;
+    };
+    query?: never;
+    url: '/projects/{p}/authoring/requirements/{r}/links/{l}/dismiss';
+};
+
+export type DismissRequirementLinkErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 412 precondition failed — stale ETag; current revision id in `error.details` (00 §9.1/§9.2)
+     */
+    412: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type DismissRequirementLinkError = DismissRequirementLinkErrors[keyof DismissRequirementLinkErrors];
+
+export type DismissRequirementLinkResponses = {
+    /**
+     * The same review already existed; nothing was written
+     */
+    200: RequirementLinkReviewResponse;
+    /**
+     * The review that was recorded
+     */
+    201: RequirementLinkReviewResponse;
+};
+
+export type DismissRequirementLinkResponse = DismissRequirementLinkResponses[keyof DismissRequirementLinkResponses];
 
 export type ListManualCasesData = {
     body?: never;

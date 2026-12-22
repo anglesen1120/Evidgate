@@ -13,7 +13,7 @@
       <p class="requirement-editor__notice" role="status">{{ copy.stale }}</p>
     }
     <!-- Announced by the save itself: a status inserted with its text is often not read out. -->
-    @if (editor.savedVersionNo(); as savedVersion) {
+    @if (!savedInPlace() && editor.savedVersionNo(); as savedVersion) {
       <p class="requirement-editor__saved">{{ copy.saved(savedVersion) }}</p>
     }
   </header>
@@ -213,6 +213,10 @@
         </div>
 
         <div class="requirement-editor__actions">
+          <!-- A save of this form is confirmed beside Save: the header is scrolled away by then. -->
+          @if (savedInPlace() && editor.savedVersionNo(); as savedVersion) {
+            <p #savedNotice class="requirement-editor__saved">{{ copy.saved(savedVersion) }}</p>
+          }
           <!-- Stays mounted so the text that lands in it is announced. -->
           <p
             class="requirement-editor__help requirement-editor__unchanged"
@@ -223,17 +227,17 @@
               {{ copy.noChanges }}
             }
           </p>
-          <button
-            hlmBtn
-            type="button"
-            class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
-            [variant]="'outline'"
-            (click)="cancel()"
-            [disabled]="editor.busy()"
-          >
-            {{ copy.cancel }}
-          </button>
           @if (writer()) {
+            <button
+              hlmBtn
+              type="button"
+              class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+              [variant]="'outline'"
+              (click)="cancel()"
+              [disabled]="editor.busy()"
+            >
+              {{ copy.cancel }}
+            </button>
             <button
               #saveButton
               hlmBtn
@@ -260,9 +264,10 @@
       [closeOnOutsidePointerEvents]="false"
       (closed)="keepDraft()"
     >
+      <!-- Wide enough that the choices, confirmation included, stay on one row on desktop. -->
       <hlm-dialog-content
         *hlmDialogPortal
-        class="max-h-[calc(100dvh-var(--eg-space-8))] overflow-y-auto"
+        class="max-h-[calc(100dvh-var(--eg-space-8))] sm:max-w-[min(56rem,calc(100vw-var(--eg-space-8)))] overflow-y-auto"
         [showCloseButton]="false"
       >
         <header hlmDialogHeader>

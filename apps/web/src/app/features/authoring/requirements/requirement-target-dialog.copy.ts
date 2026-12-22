@@ -9,6 +9,7 @@ export const REQUIREMENT_TARGET_DIALOG_COPY = {
   status: $localize`:@@authoring.requirements.target-dialog.status:Status`,
   statusStale: $localize`:@@authoring.requirements.target-dialog.status-stale:Stale`,
   statusCurrent: $localize`:@@authoring.requirements.target-dialog.status-current:Current`,
+  statusUnknown: $localize`:@@authoring.requirements.target-dialog.status-unknown:Needs review`,
   readOnlyNote: $localize`:@@authoring.requirements.target-dialog.read-only-note:This link is read only here. Change it from the links table.`,
   compareTitle: $localize`:@@authoring.requirements.target-dialog.compare-title:Requirement text: pinned and current`,
   earlier: (version: number) =>

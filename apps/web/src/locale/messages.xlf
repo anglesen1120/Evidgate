@@ -20,7 +20,7 @@
         <source>The requirement response could not be used. Reload this view.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/data/requirements-data.service.ts</context>
-          <context context-type="linenumber">36</context>
+          <context context-type="linenumber">40</context>
         </context-group>
       </trans-unit>
       <trans-unit id="core.http.error.network" datatype="html">
@@ -6234,74 +6234,81 @@
           <context context-type="linenumber">7</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="authoring.requirements.coverage.reviewed-stale-links" datatype="html">
+        <source>Stale pins reviewed for current version</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
+          <context context-type="linenumber">8</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="authoring.requirements.coverage.counts-note" datatype="html">
         <source>Server totals across all links. The case table in Links may show one page only.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
-          <context context-type="linenumber">8</context>
+          <context context-type="linenumber">9</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.coverage.stale-notice" datatype="html">
         <source>Last loaded; refresh failed.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
-          <context context-type="linenumber">9</context>
+          <context context-type="linenumber">10</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.coverage.empty" datatype="html">
         <source>No tests linked to this requirement.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
-          <context context-type="linenumber">10</context>
+          <context context-type="linenumber">11</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.coverage.results-title" datatype="html">
         <source>Results not available</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
-          <context context-type="linenumber">11</context>
+          <context context-type="linenumber">12</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.coverage.results-body" datatype="html">
         <source>A manual-result source is not available for this view.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
-          <context context-type="linenumber">12</context>
+          <context context-type="linenumber">13</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.coverage.item-only-one" datatype="html">
         <source>1 linked item; no reachable manual cases.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
-          <context context-type="linenumber">13</context>
+          <context context-type="linenumber">14</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.coverage.item-only-many" datatype="html">
         <source><x id="count" equiv-text="count"/> linked items; no reachable manual cases.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
-          <context context-type="linenumber">15</context>
+          <context context-type="linenumber">16</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.coverage.unknown-title" datatype="html">
         <source>Unknown result state</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
-          <context context-type="linenumber">16</context>
+          <context context-type="linenumber">17</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.coverage.unknown-body" datatype="html">
         <source>This response has a result shape this view does not support. Counts are hidden until the view loads again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
-          <context context-type="linenumber">17</context>
+          <context context-type="linenumber">18</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.coverage.retry" datatype="html">
         <source>Retry</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
-          <context context-type="linenumber">18</context>
+          <context context-type="linenumber">19</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.history.title" datatype="html">
@@ -6847,6 +6854,167 @@
           <context context-type="linenumber">31</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.relink-title" datatype="html">
+        <source>Relink to current version</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">2</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.dismiss-title" datatype="html">
+        <source>Dismiss this change</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">3</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.relink-intro" datatype="html">
+        <source>The link moves from the pinned version to the current one. Read both texts first.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">4</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.dismiss-intro" datatype="html">
+        <source>The link keeps its old pin and stays stale. It is marked reviewed for the current version only; a newer version asks again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">5</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.versions" datatype="html">
+        <source>Pinned v<x id="pinned" equiv-text="pinned"/> · Current v<x id="current" equiv-text="current"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">7</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.reason" datatype="html">
+        <source>Reason</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">8</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.reason-hint" datatype="html">
+        <source>Why this change does not affect the test. Up to 500 characters. Do not include secrets.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">9</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.reason-required" datatype="html">
+        <source>Enter a reason.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">10</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.reason-too-long" datatype="html">
+        <source>Use 500 characters or fewer.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">11</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.reason-secret" datatype="html">
+        <source>The reason looks like it contains a secret or token. Remove it and try again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">12</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.reason-invalid" datatype="html">
+        <source>The reason contains text that is not allowed.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">13</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.changed" datatype="html">
+        <source>The requirement or this link changed. Nothing was saved. Review the current version before you confirm.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">14</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.review" datatype="html">
+        <source>Review current version</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.gone" datatype="html">
+        <source>This link no longer exists.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.already-current" datatype="html">
+        <source>This link already pins the current version.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">17</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.already-reviewed" datatype="html">
+        <source>This change is already reviewed for the current version.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">18</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.target-gone" datatype="html">
+        <source>The linked item is no longer available, so it cannot be relinked. Unlink it instead.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">19</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.forbidden" datatype="html">
+        <source>You need authoring write access to do this.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">20</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.failed" datatype="html">
+        <source>The change was not saved. Try again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">21</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.confirm-relink" datatype="html">
+        <source>Relink to current version</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">22</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.confirm-dismiss" datatype="html">
+        <source>Dismiss change</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">23</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.saving" datatype="html">
+        <source>Saving…</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">24</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.cancel" datatype="html">
+        <source>Cancel</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">25</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="authoring.requirements.links.targets-title" datatype="html">
         <source>Linked targets</source>
         <context-group purpose="location">
@@ -7281,6 +7449,69 @@
           <context context-type="linenumber">67</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="authoring.requirements.links.needs-review" datatype="html">
+        <source>Needs review</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
+          <context context-type="linenumber">68</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.links.relink" datatype="html">
+        <source>Relink to current version</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
+          <context context-type="linenumber">69</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.links.relink-named" datatype="html">
+        <source>Relink to current version: <x id="target" equiv-text="target"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
+          <context context-type="linenumber">71</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.links.dismiss" datatype="html">
+        <source>Dismiss…</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
+          <context context-type="linenumber">72</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.links.dismiss-named" datatype="html">
+        <source>Dismiss…: <x id="target" equiv-text="target"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
+          <context context-type="linenumber">74</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.links.reviewed-for" datatype="html">
+        <source>Reviewed for current version v<x id="version" equiv-text="version"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
+          <context context-type="linenumber">76</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.links.stale-counts" datatype="html">
+        <source>Stale: <x id="stale" equiv-text="stale"/>. Reviewed for current version: <x id="reviewed" equiv-text="reviewed"/>.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
+          <context context-type="linenumber">78</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.links.relink-done" datatype="html">
+        <source>Link now pins the current version.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
+          <context context-type="linenumber">79</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.links.dismiss-done" datatype="html">
+        <source>Change marked as reviewed.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
+          <context context-type="linenumber">80</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="authoring.requirements.target-dialog.title" datatype="html">
         <source>Link target</source>
         <context-group purpose="location">
@@ -7351,88 +7582,95 @@
           <context context-type="linenumber">11</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="authoring.requirements.target-dialog.status-unknown" datatype="html">
+        <source>Needs review</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-target-dialog.copy.ts</context>
+          <context context-type="linenumber">12</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="authoring.requirements.target-dialog.read-only-note" datatype="html">
         <source>This link is read only here. Change it from the links table.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-target-dialog.copy.ts</context>
-          <context context-type="linenumber">12</context>
+          <context context-type="linenumber">13</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.target-dialog.compare-title" datatype="html">
         <source>Requirement text: pinned and current</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-target-dialog.copy.ts</context>
-          <context context-type="linenumber">13</context>
+          <context context-type="linenumber">14</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.target-dialog.compare-earlier" datatype="html">
         <source>Earlier (pinned v<x id="version" equiv-text="version"/>)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-target-dialog.copy.ts</context>
-          <context context-type="linenumber">15</context>
+          <context context-type="linenumber">16</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.target-dialog.compare-current" datatype="html">
         <source>Current (v<x id="version" equiv-text="version"/>)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-target-dialog.copy.ts</context>
-          <context context-type="linenumber">17</context>
+          <context context-type="linenumber">18</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.target-dialog.compare-current-pending" datatype="html">
         <source>Current</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-target-dialog.copy.ts</context>
-          <context context-type="linenumber">18</context>
+          <context context-type="linenumber">19</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.target-dialog.compare-loading" datatype="html">
         <source>Loading requirement text…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-target-dialog.copy.ts</context>
-          <context context-type="linenumber">19</context>
+          <context context-type="linenumber">20</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.target-dialog.compare-failed" datatype="html">
         <source>The requirement text could not be loaded.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-target-dialog.copy.ts</context>
-          <context context-type="linenumber">20</context>
+          <context context-type="linenumber">21</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.target-dialog.compare-retry" datatype="html">
         <source>Retry</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-target-dialog.copy.ts</context>
-          <context context-type="linenumber">21</context>
+          <context context-type="linenumber">22</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.target-dialog.compare-older" datatype="html">
         <source>Load older versions</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-target-dialog.copy.ts</context>
-          <context context-type="linenumber">22</context>
+          <context context-type="linenumber">23</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.target-dialog.compare-not-loaded" datatype="html">
         <source>The pinned version is not among the versions loaded so far.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-target-dialog.copy.ts</context>
-          <context context-type="linenumber">23</context>
+          <context context-type="linenumber">24</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.target-dialog.compare-unavailable" datatype="html">
         <source>The pinned version is not in the version history, so it cannot be compared.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-target-dialog.copy.ts</context>
-          <context context-type="linenumber">24</context>
+          <context context-type="linenumber">25</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.target-dialog.compare-empty" datatype="html">
         <source>No text.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-target-dialog.copy.ts</context>
-          <context context-type="linenumber">25</context>
+          <context context-type="linenumber">26</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.view.open-workspace" datatype="html">
@@ -8086,144 +8324,158 @@
           <context context-type="linenumber">29</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="authoring.requirements.list.column.parent" datatype="html">
+        <source>Parent requirement</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
+          <context context-type="linenumber">30</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="authoring.requirements.list.column.updated" datatype="html">
         <source>Updated</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
-          <context context-type="linenumber">30</context>
+          <context context-type="linenumber">31</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.list.column.actions" datatype="html">
         <source>Actions</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
-          <context context-type="linenumber">31</context>
+          <context context-type="linenumber">32</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.list.view" datatype="html">
         <source>View</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
-          <context context-type="linenumber">33</context>
+          <context context-type="linenumber">34</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.list.not-set" datatype="html">
+        <source>Not set</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
+          <context context-type="linenumber">35</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.list.shown" datatype="html">
         <source><x id="shown" equiv-text="shown"/> of <x id="loaded" equiv-text="loaded"/> loaded requirements shown</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
-          <context context-type="linenumber">35</context>
+          <context context-type="linenumber">37</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.list.loaded-caption" datatype="html">
         <source><x id="loaded" equiv-text="loaded"/> loaded</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
-          <context context-type="linenumber">37</context>
+          <context context-type="linenumber">39</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.list.view-named" datatype="html">
         <source>View requirement <x id="title" equiv-text="title"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
-          <context context-type="linenumber">39</context>
+          <context context-type="linenumber">41</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.view.title" datatype="html">
         <source>Requirement</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
-          <context context-type="linenumber">41</context>
+          <context context-type="linenumber">43</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.view.description" datatype="html">
         <source>Read-only view of the current version.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
-          <context context-type="linenumber">42</context>
+          <context context-type="linenumber">44</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.view.close" datatype="html">
         <source>Close</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
-          <context context-type="linenumber">43</context>
+          <context context-type="linenumber">45</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.view.loading" datatype="html">
         <source>Loading requirement</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
-          <context context-type="linenumber">44</context>
+          <context context-type="linenumber">46</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.view.load-error" datatype="html">
         <source>This requirement could not be loaded.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
-          <context context-type="linenumber">45</context>
+          <context context-type="linenumber">47</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.view.body" datatype="html">
         <source>Body</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
-          <context context-type="linenumber">46</context>
+          <context context-type="linenumber">48</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.view.version" datatype="html">
         <source>Version</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
-          <context context-type="linenumber">47</context>
+          <context context-type="linenumber">49</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.view.parent" datatype="html">
         <source>Parent requirement ID</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
-          <context context-type="linenumber">48</context>
+          <context context-type="linenumber">50</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.view.parent-none" datatype="html">
         <source>No parent requirement</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
-          <context context-type="linenumber">49</context>
+          <context context-type="linenumber">51</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.view.id" datatype="html">
         <source>Requirement ID</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
-          <context context-type="linenumber">50</context>
+          <context context-type="linenumber">52</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.view.external-ref" datatype="html">
         <source>External reference</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
-          <context context-type="linenumber">51</context>
+          <context context-type="linenumber">53</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.view.no-ref" datatype="html">
         <source>No external reference</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
-          <context context-type="linenumber">52</context>
+          <context context-type="linenumber">54</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.view.updated" datatype="html">
         <source>Updated</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
-          <context context-type="linenumber">53</context>
+          <context context-type="linenumber">55</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.view.empty-body" datatype="html">
         <source>This requirement has no body text.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
-          <context context-type="linenumber">54</context>
+          <context context-type="linenumber">56</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.tree.windowed" datatype="html">
@@ -8310,81 +8562,95 @@
           <context context-type="linenumber">13</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="authoring.requirements.state.forbidden" datatype="html">
-        <source>Authoring read access is required to view requirements.</source>
+      <trans-unit id="authoring.requirements.page.view" datatype="html">
+        <source>Requirement view</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements.copy.ts</context>
           <context context-type="linenumber">14</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.page.view-list" datatype="html">
+        <source>List</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirements.copy.ts</context>
+          <context context-type="linenumber">15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.page.view-tree" datatype="html">
+        <source>Tree</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirements.copy.ts</context>
+          <context context-type="linenumber">16</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.a11y.workspace" datatype="html">
         <source>Requirement workspace</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements.copy.ts</context>
-          <context context-type="linenumber">15</context>
+          <context context-type="linenumber">17</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.a11y.panels" datatype="html">
         <source>Requirement panels</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements.copy.ts</context>
-          <context context-type="linenumber">16</context>
+          <context context-type="linenumber">18</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.state.untitled" datatype="html">
         <source>Requirement</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements.copy.ts</context>
-          <context context-type="linenumber">17</context>
+          <context context-type="linenumber">19</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.state.read-only" datatype="html">
         <source>Read only: authoring write access is required.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements.copy.ts</context>
-          <context context-type="linenumber">18</context>
+          <context context-type="linenumber">20</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.state.removed" datatype="html">
         <source>Removed: history and pins remain available.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements.copy.ts</context>
-          <context context-type="linenumber">19</context>
+          <context context-type="linenumber">21</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.kind.user-story" datatype="html">
         <source>User story</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements.copy.ts</context>
-          <context context-type="linenumber">22</context>
+          <context context-type="linenumber">24</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.kind.acceptance-criterion" datatype="html">
         <source>Acceptance criterion</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements.copy.ts</context>
-          <context context-type="linenumber">23</context>
+          <context context-type="linenumber">25</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.kind.epic" datatype="html">
         <source>Epic</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements.copy.ts</context>
-          <context context-type="linenumber">24</context>
+          <context context-type="linenumber">26</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.kind.spec-section" datatype="html">
         <source>Spec section</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements.copy.ts</context>
-          <context context-type="linenumber">25</context>
+          <context context-type="linenumber">27</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.kind.other" datatype="html">
         <source>Other</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements.copy.ts</context>
-          <context context-type="linenumber">26</context>
+          <context context-type="linenumber">28</context>
         </context-group>
       </trans-unit>
       <trans-unit id="healingswitch.title" datatype="html">

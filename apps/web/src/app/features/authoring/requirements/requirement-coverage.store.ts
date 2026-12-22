@@ -17,6 +17,7 @@ import {
   RequirementsDataService,
 } from '../../../core/data/requirements-data.service';
 import { RequirementsRoute } from './requirements-route';
+import { linkState } from './requirement-link-state';
 import { coverageHasUnknownResult, REQUIREMENTS_PAGE_SIZE } from './requirements.model';
 import { targetOutcome } from './requirements-outcome';
 
@@ -34,15 +35,10 @@ interface CoverageOutcome {
   readonly linkBusy: boolean;
   /** Refusal of adding a link: shown in the Add link dialog. */
   readonly linkFailure: ApiError | null;
-  /**
-   * A refused link means the head moved under the visitor. It stays until the new version has been
-   * read, so cancelling and reopening Add link cannot pin a version nobody has seen.
-   */
-  readonly reviewRequired: boolean;
-  /** The version number that refused link pinned; null when the caller did not know it. */
-  readonly refusedVersionNo: number | null;
   /** Refusal of removing a link: shown with the link row, never in the Add link dialog. */
   readonly unlinkFailure: ApiError | null;
+  /** Refusal of relinking or dismissing a stale link: shown in the review dialog. */
+  readonly staleFailure: ApiError | null;
   readonly linkChanged: boolean | null;
 }
 const EMPTY_OUTCOME: CoverageOutcome = {
@@ -51,16 +47,36 @@ const EMPTY_OUTCOME: CoverageOutcome = {
   staleOnly: false,
   linkBusy: false,
   linkFailure: null,
-  reviewRequired: false,
-  refusedVersionNo: null,
   unlinkFailure: null,
+  staleFailure: null,
   linkChanged: null,
 };
-type LinkAction = 'link' | 'unlink';
+type LinkAction = 'link' | 'unlink' | 'stale';
+
+interface CoverageState {
+  readonly tick: number;
+  /**
+   * Requirements whose Add link was refused because their head moved, with the version that was
+   * refused (null when unknown). Kept per requirement, so visiting another one and coming back
+   * cannot pin a version nobody has read.
+   */
+  readonly pendingReviews: Readonly<Record<string, number | null>>;
+}
+const INITIAL_STATE: CoverageState = { tick: 0, pendingReviews: {} };
+
+function clearedFailure(action: LinkAction): Partial<CoverageOutcome> {
+  if (action === 'link') return { linkFailure: null, linkChanged: null };
+  return action === 'unlink' ? { unlinkFailure: null } : { staleFailure: null };
+}
+
+function failureOf(action: LinkAction, error: ApiError): Partial<CoverageOutcome> {
+  if (action === 'link') return { linkFailure: error };
+  return action === 'unlink' ? { unlinkFailure: error } : { staleFailure: error };
+}
 
 /** Links and coverage of the open requirement; unknown result shapes are refused, never counted. */
 export const RequirementCoverageStore = signalStore(
-  withState({ tick: 0 }),
+  withState(INITIAL_STATE),
   withProps(() => ({
     data: inject(RequirementsDataService),
     route: inject(RequirementsRoute),
@@ -85,9 +101,13 @@ export const RequirementCoverageStore = signalStore(
     const staleOnly = computed(() => outcome.state().staleOnly);
     const linkBusy = computed(() => outcome.state().linkBusy);
     const linkFailure = computed(() => outcome.state().linkFailure);
-    const reviewRequired = computed(() => outcome.state().reviewRequired);
-    const refusedVersionNo = computed(() => outcome.state().refusedVersionNo);
+    const reviewRequired = computed(() => {
+      const key = targetKey();
+      return key !== undefined && Object.hasOwn(store.pendingReviews(), key);
+    });
+    const refusedVersionNo = computed(() => store.pendingReviews()[targetKey() ?? ''] ?? null);
     const unlinkFailure = computed(() => outcome.state().unlinkFailure);
+    const staleFailure = computed(() => outcome.state().staleFailure);
     const linkChanged = computed(() => outcome.state().linkChanged);
     const target = computed(() => {
       const scope = store.route.scope();
@@ -138,6 +158,7 @@ export const RequirementCoverageStore = signalStore(
       reviewRequired,
       refusedVersionNo,
       unlinkFailure,
+      staleFailure,
       linkChanged,
       coverage,
       kept,
@@ -162,7 +183,7 @@ export const RequirementCoverageStore = signalStore(
       }),
       targets: computed(() => {
         const targets = view()?.targets ?? [];
-        return store.staleOnly() ? targets.filter((entry) => entry.stale) : targets;
+        return store.staleOnly() ? targets.filter((e) => linkState(e) !== 'current') : targets;
       }),
       cases: computed(() => view()?.cases ?? []),
       hasNextCases: computed(() => view()?.next_code != null),
@@ -196,12 +217,7 @@ export const RequirementCoverageStore = signalStore(
       const scope = store.route.scope();
       const id = store.route.requirementId();
       if (!key || !scope || !id || !mayLink()) return false;
-      store.outcome.patch(
-        key,
-        action === 'link'
-          ? { linkBusy: true, linkFailure: null, linkChanged: null }
-          : { linkBusy: true, unlinkFailure: null },
-      );
+      store.outcome.patch(key, { ...clearedFailure(action), linkBusy: true });
       try {
         const changed = await request(scope.projectId, id);
         store.intent.settle(null);
@@ -214,23 +230,21 @@ export const RequirementCoverageStore = signalStore(
       } catch (error) {
         if (!isApiRequestError(error)) throw error;
         store.intent.settle(error.error);
+        const { kind } = error.error;
+        // Remembered even when the visitor has already left this requirement.
+        if (action === 'link' && kind === 'precondition_failed') {
+          patchState(store, {
+            pendingReviews: { ...store.pendingReviews(), [key]: pinnedNo },
+          });
+        }
         if (store.targetKey() !== key) return false;
-        store.outcome.patch(
-          key,
-          action === 'link'
-            ? {
-                linkFailure: error.error,
-                ...(error.error.kind === 'precondition_failed'
-                  ? { reviewRequired: true, refusedVersionNo: pinnedNo }
-                  : {}),
-              }
-            : { unlinkFailure: error.error },
-        );
-        // A stale expected version means the head and coverage moved: re-read both.
-        if (error.error.kind === 'precondition_failed' || error.error.kind === 'conflict') {
+        store.outcome.patch(key, failureOf(action, error.error));
+        // A stale expected version means the head and coverage moved: re-read both. A link that
+        // vanished under a review is re-read too.
+        const moved = kind === 'precondition_failed' || kind === 'conflict';
+        if (moved || (action === 'stale' && kind === 'not_found')) {
           patchState(store, { tick: store.tick() + 1 });
-          if (error.error.kind === 'precondition_failed' && !store.editor.dirty())
-            store.editor.head.reload();
+          if (kind === 'precondition_failed' && !store.editor.dirty()) store.editor.head.reload();
         }
         return false;
       } finally {
@@ -266,7 +280,53 @@ export const RequirementCoverageStore = signalStore(
       },
       /** The visitor has read the current version, so a link may pin it again. */
       markReviewed(): void {
-        store.outcome.patch(store.targetKey(), { reviewRequired: false, refusedVersionNo: null });
+        const key = store.targetKey();
+        if (key === undefined) return;
+        const pendingReviews = { ...store.pendingReviews() };
+        delete pendingReviews[key];
+        patchState(store, { pendingReviews });
+      },
+      dismissStaleFailure(): void {
+        store.outcome.patch(store.targetKey(), { staleFailure: null });
+      },
+      /** Moves a stale link to the current version the visitor saw. */
+      relink(linkId: string, pinnedVersionId: string, seenVersionId: string): Promise<boolean> {
+        const key = store.targetKey();
+        const body = { pinned_version_id: pinnedVersionId, expected_version_id: seenVersionId };
+        return attempt(key, 'stale', async (projectId, id) => {
+          await store.data.relinkRequirementLink(
+            projectId,
+            id,
+            linkId,
+            body,
+            store.intent.keyFor({ id, linkId, body }),
+          );
+          return null;
+        });
+      },
+      /** Records that the change from the pinned version does not affect the linked test. */
+      dismiss(
+        linkId: string,
+        pinnedVersionId: string,
+        seenVersionId: string,
+        reason: string,
+      ): Promise<boolean> {
+        const key = store.targetKey();
+        const body = {
+          pinned_version_id: pinnedVersionId,
+          expected_version_id: seenVersionId,
+          reason,
+        };
+        return attempt(key, 'stale', async (projectId, id) => {
+          await store.data.dismissRequirementLink(
+            projectId,
+            id,
+            linkId,
+            body,
+            store.intent.keyFor({ id, linkId, body }),
+          );
+          return null;
+        });
       },
       dismissUnlinkFailure(): void {
         store.outcome.patch(store.targetKey(), { unlinkFailure: null });
