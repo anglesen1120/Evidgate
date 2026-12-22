@@ -27,6 +27,9 @@
         (action)="checkAgain()"
       />
     }
+    @if (route.canWrite() && failureReason()) {
+      <app-desktop-required-notice class="empty:hidden" />
+    }
     <div class="flex min-w-0 flex-wrap items-center gap-(--eg-space-3)">
       @if (store.stalled() && !store.error()) {
         <button

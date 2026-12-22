@@ -12,6 +12,7 @@ import { RouterLink } from '@angular/router';
 import { HlmButton } from '@evidgate/ui/button';
 import { HlmCard, HlmCardContent, HlmCardHeader, HlmCardTitle } from '@evidgate/ui/card';
 import { DesktopMutationDirective } from '../../../shared/ui/narrow/desktop-mutation.directive';
+import { DesktopRequiredNoticeComponent } from '../../../shared/ui/narrow/desktop-required-notice.component';
 import {
   InlineFeedbackComponent,
   type InlineFeedbackTone,
@@ -35,6 +36,7 @@ import { ReportJobStore } from './report-job.store';
     HlmCardHeader,
     HlmCardTitle,
     DesktopMutationDirective,
+    DesktopRequiredNoticeComponent,
     InlineFeedbackComponent,
     RequestStateComponent,
   ],

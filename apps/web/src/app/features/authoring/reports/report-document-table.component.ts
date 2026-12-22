@@ -87,6 +87,8 @@ export class ReportDocumentTableComponent {
       id: `c${index}`,
       header,
       cell: (row: Row) => row.cells[index] ?? '',
+      // Every column is content: a secondary one is squeezed until words break.
+      priority: 'primary',
       overflow: 'wrap',
       cellTemplate,
     }));

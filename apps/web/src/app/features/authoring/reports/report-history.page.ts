@@ -128,12 +128,14 @@ export class ReportHistoryPage {
       id: 'scope',
       header: this.copy.scope,
       overflow: 'wrap',
+      width: { min: 'calc(14ch + var(--eg-space-4) * 2)' },
       cell: (row) => reportScopeLabel(row.scope_kind),
     },
     {
       id: 'language',
       header: this.copy.language,
       overflow: 'wrap',
+      width: { min: 'calc(11ch + var(--eg-space-4) * 2)' },
       cell: (row) => reportLanguageLabel(row.language),
     },
     {
@@ -147,6 +149,7 @@ export class ReportHistoryPage {
       id: 'actions',
       header: this.copy.actions,
       role: 'actions',
+      width: { min: 'calc(9ch + var(--eg-space-4) * 2)' },
       cell: () => '',
       cellTemplate: this.viewCell(),
     },
