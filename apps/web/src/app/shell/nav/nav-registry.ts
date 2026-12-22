@@ -1,4 +1,5 @@
 import type { NavEntry, NavGroupDef, SettingsGroupDef } from './nav.models';
+import { REPORT_NAV_DETAILS } from './report-nav-details';
 
 // The route table, sidebar, breadcrumbs and search share these rows; only presentation is grouped.
 // Segment, scope, permission and phase remain the contracts of the mounted routes.
@@ -209,18 +210,7 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
         path: ['requirements', ':requirementId'],
         label: $localize`:@@shell.screen.requirement-detail:Requirement`,
       },
-      {
-        path: ['reports'],
-        label: $localize`:@@shell.screen.test-reports:Test reports`,
-      },
-      {
-        path: ['reports', 'new'],
-        label: $localize`:@@shell.screen.test-report-new:New report`,
-      },
-      {
-        path: ['reports', ':reportId'],
-        label: $localize`:@@shell.screen.test-report-detail:Report`,
-      },
+      ...REPORT_NAV_DETAILS,
     ],
     group: 'authoring',
     phase: 'G1',
