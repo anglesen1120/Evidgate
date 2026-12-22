@@ -6870,6 +6870,43 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '503':
           $ref: '#/components/responses/Unavailable'
+  /orgs/{o}/ai-credit:
+    get:
+      operationId: getAiCredit
+      tags: [usage]
+      summary: The org's AI credit balance, monthly ceiling and this month's use per project
+      description: >-
+        Requires `usage:read`. The organization-wide balance and reserved amounts are micro-credits; the account's
+        monthly ceiling (`period_cap_micro`) is null when no tenant ceiling is set, and `period_spent_micro` is 0
+        when the account's `period_start` is older than the current UTC month. An organization with no credit
+        account answers every number and `usage` as null with `unavailable_reason` `no_ai_credit_account`, never 0.
+        `usage` holds one entry per project that made a call in the current UTC month; a project whose group has
+        any call with no metered cost answers `cost_micro` null and `unavailable_reason` `unmetered_calls`. RLS
+        leaves another tenant's rows invisible; a resolved tenant that differs from `{o}` is 404 `not_found`.
+      x-permission: usage:read
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+      responses:
+        '200':
+          description: The org's AI credit position and this UTC month's per-project use
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiCreditView'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /orgs/{o}/usage/summary:
     get:
       operationId: getUsageSummary
@@ -18959,6 +18996,84 @@ components:
             $ref: '#/components/schemas/AiSettingsTemplateView'
         next_cursor:
           type: 'null'
+    AiCreditView:
+      type: object
+      description: >-
+        The `200` answer of `GET /v1/orgs/{o}/ai-credit`. Amounts are micro-credits. Without an
+        `ai_credit_account` row every number, `period_start` and `usage` are null with `unavailable_reason`
+        `no_ai_credit_account`; a metered account with no monthly ceiling answers `period_cap_micro` null.
+      additionalProperties: false
+      required:
+        - balance_micro
+        - reserved_micro
+        - period_cap_micro
+        - period_spent_micro
+        - period_start
+        - unavailable_reason
+        - usage
+      properties:
+        balance_micro:
+          type: [integer, 'null']
+          format: int64
+          minimum: 0
+          description: Available balance, or null without an account.
+        reserved_micro:
+          type: [integer, 'null']
+          format: int64
+          minimum: 0
+          description: Credits held by calls in flight, or null without an account.
+        period_cap_micro:
+          type: [integer, 'null']
+          format: int64
+          minimum: 0
+          description: The tenant's monthly ceiling; null with an account means no tenant ceiling is set.
+        period_spent_micro:
+          type: [integer, 'null']
+          format: int64
+          minimum: 0
+          description: >-
+            Credits held or spent in the current UTC month, 0 when the account's `period_start` is older than
+            this month; null without an account.
+        period_start:
+          type: [string, 'null']
+          format: date
+          description: First day of the current UTC month, or null without an account.
+        unavailable_reason:
+          type: [string, 'null']
+          enum: [no_ai_credit_account, null]
+          description: Why every figure is null, or null when the account is present.
+        usage:
+          type: [array, 'null']
+          description: >-
+            One entry per project that called the provider this UTC month, or null without an account. The array
+            is bounded by the org's projects and is never truncated.
+          items:
+            $ref: '#/components/schemas/AiCreditProjectUsageView'
+    AiCreditProjectUsageView:
+      type: object
+      description: >-
+        One project's AI calls in the current UTC month. `cost_micro` is the sum of the metered costs only when
+        every call of the group carries one, otherwise null with `unavailable_reason` `unmetered_calls`.
+      additionalProperties: false
+      required: [project_id, calls, cost_micro, unavailable_reason]
+      properties:
+        project_id:
+          type: string
+          format: uuid
+        calls:
+          type: integer
+          format: int64
+          minimum: 0
+          description: How many calls the project made this month.
+        cost_micro:
+          type: [integer, 'null']
+          format: int64
+          minimum: 0
+          description: The group's metered cost, or null when any call has no cost.
+        unavailable_reason:
+          type: [string, 'null']
+          enum: [unmetered_calls, null]
+          description: Why `cost_micro` is null, else null.
     RoleProfileDocument:
       description: >-
         The content of one role profile version. The external JSON Schema is the single source of

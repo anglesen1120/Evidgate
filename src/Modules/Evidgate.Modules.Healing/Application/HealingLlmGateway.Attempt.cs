@@ -30,15 +30,16 @@ internal sealed partial class HealingLlmGateway
 
     /// <summary>
     /// The second consent check, read live right before the send so a revoke committed during redaction or between
-    /// attempts stops it. A fault or cancel here has sent nothing and gives the hold back.
+    /// attempts stops it, and the transfer record committed with it: without that commit nothing is sent. A fault or
+    /// cancel here has sent nothing and gives the hold back.
     /// </summary>
-    private async Task<Guid?> ConsentForSendAsync(
+    private async Task<HealingLlmSendProof?> ConsentForSendAsync(
         Guid orgId,
         HealingLlmRequest request,
         int attempt,
         HealingLlmReservation? reservation,
         CallCredit credit,
-        RedactionReport report,
+        RedactionOutcome masked,
         CancellationToken cancellationToken)
     {
         try
@@ -47,14 +48,42 @@ internal sealed partial class HealingLlmGateway
                 .RunAsync(
                     orgId,
                     request.ProjectId,
-                    ct => optins.FindActiveAsync(ProviderName, request.ProjectId, ct),
+                    async ct =>
+                    {
+                        if (await optins.FindActiveAsync(ProviderName, request.ProjectId, ct).ConfigureAwait(false) is not { } optin)
+                        {
+                            return null;
+                        }
+
+                        var proof = new HealingLlmSendProof(optin, HealingLlmSendProof.HashOf(masked.Text), ProviderName);
+                        credit.PendingIntent = await intents
+                            .InsertAsync(
+                                request,
+                                attempt,
+                                proof,
+                                masked.Report,
+                                reservation?.Tokens ?? 0,
+                                reservation?.Cost ?? 0m,
+                                ct)
+                            .ConfigureAwait(false);
+                        return proof;
+                    },
                     cancellationToken)
                 .ConfigureAwait(false);
         }
         catch
         {
-            await ReleaseAsync(request, attempt, reservation, credit, report).ConfigureAwait(false);
+            await ReleaseAsync(request, attempt, reservation, credit, masked.Report).ConfigureAwait(false);
             throw;
+        }
+    }
+
+    /// <summary>Closes the attempt's transfer record with the row that reports it, in that row's transaction.</summary>
+    private async Task ResolveIntentAsync(CallCredit credit, Guid rowId, CancellationToken cancellationToken)
+    {
+        if (credit.PendingIntent is { } intent)
+        {
+            await intents.ResolveAsync(intent, rowId, cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -71,6 +100,9 @@ internal sealed partial class HealingLlmGateway
         RedactedPayload redacted,
         CancellationToken cancellationToken)
     {
+        credit.PendingIntent = null;
+        credit.MeteredMicro = null;
+
         // Nothing has left the process yet, so nothing can have been billed: a cancel here gives the hold back whole.
         await ReleaseIfCancelledAsync(request, attempt, reservation, credit, redacted, cancellationToken).ConfigureAwait(false);
 
@@ -87,16 +119,14 @@ internal sealed partial class HealingLlmGateway
         // The mask runs synchronously and can outlive the caller's patience: a cancel seen now still sends nothing.
         await ReleaseIfCancelledAsync(request, attempt, reservation, credit, redacted, cancellationToken).ConfigureAwait(false);
 
-        var optin = await ConsentForSendAsync(orgId, request, attempt, reservation, credit, outcome.Report, cancellationToken)
+        var proof = await ConsentForSendAsync(orgId, request, attempt, reservation, credit, outcome, cancellationToken)
             .ConfigureAwait(false);
-        if (optin is null)
+        if (proof is null)
         {
             // The consent was revoked (or expired) since the reserve: the attempt is not sent and its row says why.
             return (new HealingLlmResult(HealingLlmStatuses.BlockedNoOptin, null, 0, 0m), outcome, true, null);
         }
 
-        // The proof of what is about to leave: read before the call so a throw can still record the attempt that was sent.
-        var proof = new HealingLlmSendProof(optin.Value, HealingLlmSendProof.HashOf(outcome.Text), ProviderName);
         try
         {
             // Bring the provider's numbers inside the row's bounds before recording, so an unknown status or impossible cost cannot fail the INSERT.
@@ -112,9 +142,9 @@ internal sealed partial class HealingLlmGateway
         }
         catch
         {
-            // The request may have left the process, so the provider may bill it whatever the outcome was: the hold
-            // stays as the charge (an over-count at worst) and an error row records it. Refunding here would let
-            // repeated failing calls drain the budget past its cap.
+            // The request may have left the process, so the provider may bill it whatever the outcome was: the budget and
+            // the platform's day keep the estimate (an over-count at worst) and an error row records it. Refunding them
+            // would let repeated failing calls drain past their caps.
             await ChargeEstimateAsync(orgId, request, attempt, reservation, credit, outcome.Report, proof, cancellationToken)
                 .ConfigureAwait(false);
             throw;
@@ -142,9 +172,8 @@ internal sealed partial class HealingLlmGateway
         try
         {
             // The provider was paid whether or not the caller is still listening, so the settlement ignores cancellation.
-            var callId = await transactions
-                .RunAsync(
-                    orgId,
+            var callId = await RunSettlingAsync(
+                    credit,
                     request.ProjectId,
                     ct => SettleRunAsync(request, attempt, status, result, reservation, planRetry, credit, report, proof, state, ct),
                     CancellationToken.None)
@@ -195,9 +224,16 @@ internal sealed partial class HealingLlmGateway
                 var (verdict, reserved) = await ledger
                     .ReserveInSavepointAsync(request.ProjectId, EstimatedTokens(request), llmOptions.Value.ReservedCostPerCall, ct)
                     .ConfigureAwait(false);
-                state.RetryRefusal = BudgetRefusal(verdict);
+                // A switch turned off since the first attempt stops the retry too.
+                state.RetryRefusal = Acts(await availability.ResolveAsync(request.ProjectId, ct).ConfigureAwait(false))
+                    ? BudgetRefusal(verdict)
+                    : HealingLlmRefusals.HealingDisabled;
                 state.RetryPlanned = state.RetryRefusal is null;
                 state.RetryReservation = state.RetryPlanned ? reserved : null;
+                if (!state.RetryPlanned && reserved is not null)
+                {
+                    await ledger.SettleAsync(request.ProjectId, reserved, 0, 0m, ct).ConfigureAwait(false);
+                }
             }
 
             var refunds = !state.RetryPlanned && credit.ConsumedMicro == 0;
@@ -208,10 +244,13 @@ internal sealed partial class HealingLlmGateway
 
             Guid? rowId = state.RetryPlanned ? null : credit.CallId;
             Func<Guid, Task>? consume = refunds || state.RetryPlanned ? null : id => SettleCreditAsync(credit, id, ct);
-            return await recorder
+            var recorded = await recorder
                 .RecordAsync(
-                    request, rowId, attempt, status, result.Tokens, result.Cost, report, ProviderName, proof, ct, consume)
+                    request, rowId, attempt, status, result.Tokens, result.Cost, report, ProviderName, proof, ct, consume,
+                    credit.MeteredMicro)
                 .ConfigureAwait(false);
+            await ResolveIntentAsync(credit, recorded, ct).ConfigureAwait(false);
+            return recorded;
         }
         catch
         {
@@ -235,8 +274,9 @@ internal sealed partial class HealingLlmGateway
     }
 
     /// <summary>
-    /// Records a call whose outcome is unknown as an error row at the held estimate and settles the hold to exactly that,
-    /// so the counters keep the charge. Faults here are logged: the hold stays either way and must not mask the failure.
+    /// Records a call whose outcome is unknown as an error row at the held estimate and settles the budget hold to exactly
+    /// that; the platform's day keeps it too, and the tenant's credit pays it only for a cancelled call. Faults here are
+    /// logged: the hold stays either way and must not mask the failure.
     /// </summary>
     private async Task ChargeEstimateAsync(
         Guid orgId,
@@ -248,6 +288,7 @@ internal sealed partial class HealingLlmGateway
         HealingLlmSendProof proof,
         CancellationToken cancellationToken)
     {
+        credit.AddPlatform(EstimateMicro(reservation));
         if (cancellationToken.IsCancellationRequested)
         {
             credit.Add(EstimateMicro(reservation));

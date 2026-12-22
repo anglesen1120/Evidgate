@@ -1,3 +1,4 @@
+using Evidgate.BuildingBlocks.SharedKernel.Secrets;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
@@ -52,6 +53,19 @@ internal static class HealingLlmCreditTestSupport
     }
 }
 
+/// <summary>Seams the DB-less gateway cases share.</summary>
+internal static class HealingLlmTestSeams
+{
+    /// <summary>A secret provider whose provider key is present, so only the case under test can refuse.</summary>
+    internal static ISecretProvider ReadableKey() => new FixedKey();
+
+    private sealed class FixedKey : ISecretProvider
+    {
+        public ValueTask<string?> GetSecretAsync(string name, CancellationToken cancellationToken = default) =>
+            ValueTask.FromResult<string?>("test-provider-key");
+    }
+}
+
 /// <summary>
 /// A credit meter for the DB-less gateway cases: it answers in memory and never touches the substituted database, so
 /// those cases keep measuring the budget and attempt statements alone.
@@ -78,6 +92,7 @@ internal sealed class HealingLlmFakeCreditMeter : IAiCreditMeter
         Guid callId,
         long reservedMicro,
         long consumedMicro,
+        long platformMicro,
         CancellationToken ct)
     {
         Settlements.Add((orgId, callId, reservedMicro, consumedMicro));

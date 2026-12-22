@@ -107,6 +107,7 @@ public sealed partial class HealingLlmGatewayTests
                 invocation.CallId,
                 CreditReserveMicro,
                 CreditMath.ToMicro(0.01m),
+                CreditMath.ToMicro(0.01m),
                 TestContext.Current.CancellationToken);
             replayed.ShouldBeTrue();
             await scope.CommitAsync(TestContext.Current.CancellationToken);

@@ -344,6 +344,10 @@ public sealed class RecordingTaskAlertSink : ITaskAlertSink
         _alerts.Enqueue(alert);
         return ValueTask.CompletedTask;
     }
+
+    /// <inheritdoc />
+    public ValueTask NotifyAsync(SpendThresholdAlert alert, CancellationToken cancellationToken = default) =>
+        ValueTask.CompletedTask;
 }
 
 /// <summary>
@@ -355,5 +359,9 @@ public sealed class ThrowingTaskAlertSink : ITaskAlertSink
 {
     /// <inheritdoc />
     public ValueTask NotifyAsync(TaskDeadLetterAlert alert, CancellationToken cancellationToken = default) =>
+        throw new InvalidOperationException("the alert sink is down");
+
+    /// <inheritdoc />
+    public ValueTask NotifyAsync(SpendThresholdAlert alert, CancellationToken cancellationToken = default) =>
         throw new InvalidOperationException("the alert sink is down");
 }

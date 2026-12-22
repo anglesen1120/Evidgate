@@ -54,10 +54,17 @@ internal static class AiCreditSql
         """;
 
     /// <summary>The append-only entry; the account trigger folds it into the balance.</summary>
+    /// <remarks>
+    /// The audit flush before it leaves a short <c>lock_timeout</c> on the transaction; the insert's trigger waits for
+    /// the platform's shared daily row, which must not fail a call whose answer is already paid for.
+    /// </remarks>
     internal const string InsertEntry = """
+        set local lock_timeout to default;
         insert into public.ai_credit_entry
-          (id, org_id, account_id, project_id, kind, amount_micro, released_micro, call_id, billing_key, payload_hash, reason, actor)
+          (id, org_id, account_id, project_id, kind, amount_micro, released_micro, call_id, billing_key, payload_hash, reason, actor,
+           platform_micro)
         values
-          (@id, @org_id, @account_id, @project_id, @kind, @amount_micro, @released_micro, @call_id, @billing_key, @payload_hash, @reason, @actor)
+          (@id, @org_id, @account_id, @project_id, @kind, @amount_micro, @released_micro, @call_id, @billing_key, @payload_hash, @reason, @actor,
+           @platform_micro)
         """;
 }

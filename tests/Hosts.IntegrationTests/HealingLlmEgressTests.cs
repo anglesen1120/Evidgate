@@ -132,6 +132,7 @@ public sealed class HealingLlmEgressTests
             Provider = "http",
             BaseAddress = address,
             ApiKeySecret = SecretNames.HealingLlmApiKey,
+            GlobalDailyCapMicro = "1000000",
         };
 
         var production = new HealingProviderOptionsValidator(new Env(Environments.Production)).Validate(null, options);

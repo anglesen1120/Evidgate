@@ -25,13 +25,18 @@ namespace Evidgate.Modules.Healing.Application;
 /// The project a reserve is held for (required), the project a call-less entry is metered for, or null for the organization.
 /// A consume or refund takes its project from the call's reserve.
 /// </param>
+/// <param name="PlatformMicro">
+/// What the provider may have charged for a consume or refund; null means the consumed amount. It is not part of the
+/// replay payload: it moves only the platform's counter.
+/// </param>
 internal sealed record CreditEntryRequest(
     CreditEntryKind Kind,
     long AmountMicro,
     Guid? CallId,
     string? IdempotencyKey,
     string? Reason,
-    Guid? ProjectId = null);
+    Guid? ProjectId = null,
+    long? PlatformMicro = null);
 
 /// <summary>What an append came to.</summary>
 /// <param name="EntryId">The entry that holds the write: the new one, or the earlier one a replay matched.</param>
@@ -210,6 +215,10 @@ internal sealed class AiCreditWriter(
         account ??= await CreateAccountAsync(orgId, cancellationToken).ConfigureAwait(false);
         var actor = AuditActorResolver.From(principals.Current);
         var entryId = Guid.CreateVersion7();
+
+        // Audit first: the insert locks the platform's daily row, which every organization shares, so no wait for this
+        // organization's audit lock may follow it.
+        await AuditAsync(orgId, entryId, request.Kind, actor, cancellationToken).ConfigureAwait(false);
         await db.ExecuteAsync(
             AiCreditSql.InsertEntry,
             new
@@ -226,10 +235,9 @@ internal sealed class AiCreditWriter(
                 payload_hash = hash,
                 reason = request.Reason,
                 actor = $"{actor.Type}:{actor.Id}",
+                platform_micro = request.PlatformMicro,
             },
             cancellationToken).ConfigureAwait(false);
-
-        await AuditAsync(orgId, entryId, request.Kind, actor, cancellationToken).ConfigureAwait(false);
 
         // The entry trigger folded the entry into the account; read the row this transaction already holds locked.
         var after = await LockAccountAsync(orgId, cancellationToken).ConfigureAwait(false) ?? account;

@@ -99,7 +99,7 @@ public sealed partial class HealingLlmGatewayTests
             provider.GetRequiredService<HttpHealingLlmProvider>()));
 
         // The key handler resolves the configured secret per request; this world has no secret store, so one fixed value.
-        services.TryAddSingleton<ISecretProvider>(new FixedSecret());
+        services.Replace(ServiceDescriptor.Singleton(HealingLlmTestSeams.ReadableKey()));
         services.PostConfigure<HealingProviderOptions>(options =>
         {
             options.ApiKeySecret = SecretNames.HealingLlmApiKey;
@@ -243,11 +243,5 @@ public sealed partial class HealingLlmGatewayTests
 
             return Task.FromResult(respond(request));
         }
-    }
-
-    private sealed class FixedSecret : ISecretProvider
-    {
-        public ValueTask<string?> GetSecretAsync(string name, CancellationToken cancellationToken = default) =>
-            ValueTask.FromResult<string?>("test-key-not-a-secret");
     }
 }

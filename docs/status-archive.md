@@ -2202,6 +2202,15 @@ The `Wave gate S715` row below was closed by #1519 and is moved here on the coor
 |Requirements workspace: known limits|Tree and filters cover the loaded window only; the CSP route walk skips requirements/new and requirements/:requirementId; the read-only editor leaves Cancel enabled; import success may be read twice by a screen reader (inference). Found in S713 (#1506, merged 5a64842741c8595c41221367d226d6713d4ba89d).|receiver: 13.10.1-T7|
 |Requirements workspace: five states have no fixture|0 of 12 variants in the state matrix, one row each: editor retention cap, tree load-more error, history empty, history stale refresh (no fixture variant); permission lost while the form is open (a session cannot change mid-run). Found in S713 (#1506, merged 5a64842741c8595c41221367d226d6713d4ba89d).|receiver: 13.10.1-T7|
 
+## Carried rows closed by S725 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+|AI credit reaper scan grows with history (S716)|`evidgate.stale_ai_credit_reserves` walks reserve entries oldest first and skips settled ones, so each fire reads the whole history. Not measured; bound it before real volume. Receiver: 08.5.5-T3.|owner|
+|AI credit reaper scan grows with history (S716)|`evidgate.stale_ai_credit_reserves` walks reserve entries oldest first and skips settled ones, so each fire reads the whole history. Not measured; bound it before real volume. Receiver: 08.5.5-T3.|owner|
+|Transfer evidence lost if settlement fails after a send (S718)|`healing_llm_call` and `cross_border_transfer_evidence` are written by the settlement transaction, after the provider got the payload. If that transaction fails or the process dies, data left with no call or evidence row, only a log line at most. Needs a durable pre-send record. Must close before the first real provider call. Receiver: 08.5.5-T3.|owner|
+|Outbound context control open parts (11.4.1-T3, S718)|Landed: per-tenant opt-in, allow list (the configured host), evidence per send. Open: the source redaction contract 11.3.1-T5 is not built, so T3.2 (AC5) covers server redaction only; T3.3 private-range and DNS rules for the provider endpoint are not applied (AC6). The task stays partial. Receivers: 11.3.1-T5; 08.5.5-T3 for the endpoint rule, before the first real call.|owner|
+
 ## Carried rows closed by S726 (moved verbatim from docs/status-carried.md)
 
 | Item | Detail | Receiver |
