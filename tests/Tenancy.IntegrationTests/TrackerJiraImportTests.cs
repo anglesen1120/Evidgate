@@ -35,6 +35,28 @@ public sealed partial class TrackerJiraImportTests
     }
 
     [Theory]
+    [InlineData("{\"id\":\"22222222-3333-4444-5555-666666666666\",\"name\":\"\\uD800\",\"url\":\"https://broken.atlassian.net\",\"scopes\":[\"read:jira-work\"]}")]
+    [InlineData("{\"id\":\"22222222-3333-4444-5555-666666666666\",\"name\":\"Broken\",\"url\":\"https://\\uD800.atlassian.net\",\"scopes\":[\"read:jira-work\"]}")]
+    [InlineData("{\"id\":\"\\uD800\",\"name\":\"Broken\",\"url\":\"https://broken.atlassian.net\",\"scopes\":[\"read:jira-work\"]}")]
+    [InlineData("{\"id\":\"22222222-3333-4444-5555-666666666666\",\"name\":\"Broken\",\"url\":\"https://broken.atlassian.net\",\"scopes\":[\"read:jira-work\",\"\\uD800\"]}")]
+    public async Task ListResources_LoneSurrogateInASite_SkipsOnlyThatSite(string brokenSite)
+    {
+        var resources = $$"""
+            [
+              {"id":"{{Site}}","name":"Good site","url":"https://demo.atlassian.net","scopes":["read:jira-work"]},
+              {{brokenSite}}
+            ]
+            """;
+        using var rig = new Rig(request => request.RequestUri?.AbsolutePath == ResourcesPath
+            ? Json(resources)
+            : Json("{\"issues\":[],\"isLast\":true}"));
+
+        var offered = await rig.Source.ListResourcesAsync(Token, TestContext.Current.CancellationToken);
+
+        offered.ShouldNotBeNull().Select(item => item.Id).ShouldBe([Site]);
+    }
+
+    [Theory]
     [InlineData("99999999-8888-7777-6666-555555555555")]
     [InlineData("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")]
     [InlineData("../../rest/api/3/myself")]
@@ -210,7 +232,7 @@ public sealed partial class TrackerJiraImportTests
     [Theory]
     [InlineData(7, 7)]
     [InlineData(0, 1)]
-    [InlineData(3600, 60)]
+    [InlineData(3600, 3600)]
     [InlineData(null, 5)]
     public async Task FetchPage_429_ReturnsThrottledWithClampedRetryAfter(int? seconds, int expected)
     {

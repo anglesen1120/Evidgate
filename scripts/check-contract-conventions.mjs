@@ -277,11 +277,11 @@ const EXPECTED = [
   ['/tracker-connections/{provider}/callback', 'get', 'project:write', 'v1'],
   ['/projects/{p}/tracker-connections', 'get', 'project:read', 'v1'],
   ['/projects/{p}/tracker-connections/{c}', 'delete', 'project:write', 'v1'],
-  // The read-only imports: the resource list and the preview read the provider and write nothing, and reading is
-  // `authoring:read`; the import writes requirements, so it is `authoring:write`.
-  ['/projects/{p}/tracker-connections/{c}/resources', 'get', 'authoring:read', 'v1'],
-  ['/projects/{p}/tracker-connections/{c}/import-preview', 'post', 'authoring:read', 'v1'],
-  ['/projects/{p}/tracker-connections/{c}/import', 'post', 'authoring:write', 'v1'],
+  // The imports read the provider with the connecting admin's token, which may see more than a project member
+  // should, so listing, previewing and importing are all `project:write`.
+  ['/projects/{p}/tracker-connections/{c}/resources', 'get', 'project:write', 'v1'],
+  ['/projects/{p}/tracker-connections/{c}/import-preview', 'post', 'project:write', 'v1'],
+  ['/projects/{p}/tracker-connections/{c}/import', 'post', 'project:write', 'v1'],
 ];
 
 const byKey = new Map(ops.map((o) => [`${o.method} ${o.path}`, o]));

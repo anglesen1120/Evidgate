@@ -1,4 +1,6 @@
 using System.Net;
+using System.Text.Json;
+using System.Text.RegularExpressions;
 using Evidgate.Modules.Authoring.Trackers.Application;
 using Evidgate.Modules.Authoring.Trackers.Infrastructure;
 using Microsoft.Extensions.Time.Testing;
@@ -61,7 +63,7 @@ public sealed class TrackerLinearImportFailureTests
     }
 
     [Theory]
-    [InlineData("120", 60)]
+    [InlineData("120", 120)]
     [InlineData("0", 1)]
     [InlineData("7", 7)]
     public async Task FetchPage_429_ReturnsClampedRetryAfter(string header, int expectedSeconds)
@@ -169,6 +171,60 @@ public sealed class TrackerLinearImportFailureTests
 
         page.Issues.Select(issue => issue.ProviderId).ShouldBe(["good"]);
         page.Issues.Single().Title.ShouldBe("valid");
+        page.Skipped.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task FetchPage_MarkdownScanTimesOut_SkipsOnlyThatIssue()
+    {
+        const string body = """
+            {"data":{"issues":{"nodes":[
+              {"id":"bad","identifier":"PLAT-1","title":"t"},
+              {"id":"good","identifier":"PLAT-2","title":"valid"}
+            ],"pageInfo":{"hasNextPage":false}}}}
+            """;
+        var host = Host(body);
+        var source = new LinearImportSource(new HttpClient(host, disposeHandler: false), new FakeTimeProvider())
+        {
+            Mapper = (JsonElement node, string? bugLabel, out ImportedIssue? issue) =>
+            {
+                if (node.GetProperty("id").GetString() == "bad")
+                {
+                    throw new RegexMatchTimeoutException();
+                }
+
+                return LinearIssueMapper.TryMap(node, bugLabel, out issue);
+            },
+        };
+
+        var page = (await source.FetchPageAsync(Token, Filter(), null, TestContext.Current.CancellationToken)).AsPage();
+
+        page.Issues.Select(issue => issue.ProviderId).ShouldBe(["good"]);
+        page.Skipped.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task FetchPage_BodyOverTwoMiB_IsReadWithinTheEightMiBPageCap()
+    {
+        var large = new string('a', 2_500_000);
+        var body = JsonSerializer.Serialize(new
+        {
+            data = new
+            {
+                issues = new
+                {
+                    nodes = new[]
+                    {
+                        new { id = "big", identifier = "PLAT-1", title = "Large page", description = large },
+                    },
+                    pageInfo = new { hasNextPage = false },
+                },
+            },
+        });
+
+        var page = (await Source(Host(body)).FetchPageAsync(Token, Filter(), null, TestContext.Current.CancellationToken)).AsPage();
+
+        page.Issues.ShouldHaveSingleItem().Body.Length.ShouldBe(20_000);
     }
 
     [Fact]

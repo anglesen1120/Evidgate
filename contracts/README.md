@@ -228,6 +228,8 @@ artifact kinds also extend the artifact-kind enum (`CaptureOptionsView.kinds` no
   provider page and stores nothing; the import upserts each issue on its
   provider id and appends a requirement version only when the normalized body
   hash changed, so a replay creates no second row or version (13.10.4).
+  Both are `project:write`: the provider is read with the connecting admin's
+  token. A Jira connection is bound to the first site it imports.
   A partial scan's `next_cursor` is opaque; a null cursor with a stop reason restarts from the first page. When too
   many children wait for a parent to fit a cursor, the reason is `parent_overflow`: narrow the filter or import the
   epics first. Either re-read is idempotent.

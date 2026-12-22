@@ -4487,12 +4487,12 @@ paths:
       tags: [authoring]
       summary: The Jira sites or Linear teams the connection's token may read (13.10.4)
       description: >-
-        `authoring:read`. Reads the provider with the stored read-only token and answers the sites or teams an import may
+        `project:write`. Reads the provider with the stored read-only token and answers the sites or teams an import may
         name; no token, cipher or provider payload is returned. An unknown id, another project's, another tenant's or a
         disconnected connection is 404 `not_found`, answered before the provider or the token is touched. A connection
         in `needs_reauth` or with an expired token is 409 `tracker_reauth_required`. A provider outage is 503
         `unavailable`.
-      x-permission: authoring:read
+      x-permission: project:write
       x-version: v1
       parameters:
         - $ref: '#/components/parameters/ProjectId'
@@ -4529,13 +4529,13 @@ paths:
       tags: [authoring]
       summary: Read one page of issues and report what an import would do; nothing is stored (13.10.4)
       description: >-
-        `authoring:read`. Reads one provider page with the stored read-only token and answers, per issue, the mapped
+        `project:write`. Reads one provider page with the stored read-only token and answers, per issue, the mapped
         kind, normalized title, a body excerpt of at most 300 code points and the number of acceptance criteria. Nothing
         is written and the tracker is never written to. The same refusals as the resource list apply; a `resource_id`
         the provider did not offer is 422 `request_invalid` with `details[].reason` `not_offered`. An unknown member or a
         string over 200 characters is 422 `request_invalid`; a body over 4 KiB is 413 `payload_too_large`.
         Idempotency-Key exempt: the call stores nothing.
-      x-permission: authoring:read
+      x-permission: project:write
       x-version: v1
       parameters:
         - $ref: '#/components/parameters/ProjectId'
@@ -4583,7 +4583,7 @@ paths:
       tags: [authoring]
       summary: Import issues as requirements and tracker items; never writes to the tracker (13.10.4)
       description: >-
-        `authoring:write`. Reads provider pages with the stored read-only token and writes each page in one short
+        `project:write`. Reads provider pages with the stored read-only token and writes each page in one short
         transaction: stories and epics become `user_story` and `epic` requirements of the connection's project (source
         `tracker`), acceptance criteria become `acceptance_criterion` children, and bugs and other issue types only a
         tracker item. An unchanged issue adds no requirement version. The scan stops at 5 000 issues, after three
@@ -4592,8 +4592,13 @@ paths:
         scan never marks anything removed. `parent_overflow` has no `next_cursor`: too many children still wait for
         their parent to fit one, so narrow the filter or import the epics first. The same refusals as the preview apply;
         the connection is taken from the route and never from the body.
+        A changed issue follows the tracker's parent: an imported parent it no longer names is cleared, a parent a
+        person chose outside the import is kept, and an unchanged issue keeps its parent. A Jira connection is bound to
+        the first site it imports; another `resource_id` is then 422 `not_offered`. A database lock conflict after a
+        committed page answers partial with `unavailable`; a `Retry-After` that does not fit the deadline stops at once
+        with `throttled`.
         Idempotency-Key exempt: a replay upserts the same rows and adds no version.
-      x-permission: authoring:write
+      x-permission: project:write
       x-version: v1
       parameters:
         - $ref: '#/components/parameters/ProjectId'
@@ -17799,11 +17804,13 @@ components:
         skipped:
           type: integer
           minimum: 0
-          description: Issues without a usable identity.
+          description: Issues the scan could not use (no usable identity, or text the source had to drop).
         parents_unresolved:
           type: integer
           minimum: 0
-          description: Children whose parent was not in the scan.
+          description: >-
+            Children whose parent was not in the scan. A parent that exists only as a tracker item (a bug or other
+            type) or whose requirement is hidden is not waited for.
         partial:
           type: boolean
         next_cursor:

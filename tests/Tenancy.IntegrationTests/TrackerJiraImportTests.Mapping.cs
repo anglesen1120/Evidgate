@@ -57,6 +57,72 @@ public sealed partial class TrackerJiraImportTests
         rig.Handler.Uris.Count.ShouldBe(2);
     }
 
+    [Theory]
+    [InlineData("{\"type\":\"doc\",\"version\":1,\"content\":[{\"type\":\"paragraph\",\"content\":[]}]}")]
+    [InlineData("{\"type\":\"doc\",\"version\":1,\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"   \"}]}]}")]
+    [InlineData("\"   \\n\\t \"")]
+    public async Task FetchPage_BlankCustomField_FallsBackToDescriptionCriteria(string customField)
+    {
+        var body = $$$"""
+            {"isLast":true,"issues":[{
+              "id":"301","key":"DEMO-31","fields":{
+                "summary":"Blank field falls back","issuetype":{"name":"Story"},
+                "description":{"type":"doc","version":1,"content":[
+                  {"type":"paragraph","content":[{"type":"text","text":"Body"}]},
+                  {"type":"heading","attrs":{"level":3},"content":[{"type":"text","text":"Acceptance criteria"}]},
+                  {"type":"bulletList","content":[{"type":"listItem","content":[
+                    {"type":"paragraph","content":[{"type":"text","text":"From description"}]}]}]}
+                ]},
+                "customfield_10042":{{{customField}}}
+              }}]}
+            """;
+        using var rig = Rig.Serving(body);
+
+        var page = (await rig.Source.FetchPageAsync(Token, Filter(acceptanceField: "customfield_10042"), null, TestContext.Current.CancellationToken))
+            .ShouldBeOfType<ImportPageResult.Page>();
+
+        page.Issues.ShouldHaveSingleItem().AcceptanceCriteria.ShouldBe(["From description"]);
+        page.Issues[0].Body.ShouldBe("Body");
+    }
+
+    [Fact]
+    public async Task FetchPage_PageOverTwoMiB_IsReadWithinTheEightMiBPageCap()
+    {
+        var body = JsonSerializer.Serialize(new
+        {
+            isLast = true,
+            issues = new[]
+            {
+                new
+                {
+                    id = "1", key = "DEMO-1",
+                    fields = new
+                    {
+                        summary = "Large page", issuetype = new { name = "Story" },
+                        description = new
+                        {
+                            type = "doc", version = 1,
+                            content = new[]
+                            {
+                                new
+                                {
+                                    type = "paragraph",
+                                    content = new[] { new { type = "text", text = new string('a', 2_500_000) } },
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        });
+        using var rig = Rig.Serving(body);
+
+        var page = (await rig.Source.FetchPageAsync(Token, Filter(), null, TestContext.Current.CancellationToken))
+            .ShouldBeOfType<ImportPageResult.Page>();
+
+        page.Issues.ShouldHaveSingleItem().Body.EnumerateRunes().Count().ShouldBe(20_000);
+    }
+
     [Fact]
     public async Task FetchPage_AdfBoldOrMarkdownHeading_ExtractsOnlyTheCriteriaSection()
     {
@@ -138,6 +204,7 @@ public sealed partial class TrackerJiraImportTests
 
         page.Issues.Select(issue => issue.ProviderId).ShouldBe(["2"]);
         page.Issues.Single().Title.ShouldBe("valid");
+        page.Skipped.ShouldBe(1);
     }
 
     [Fact]

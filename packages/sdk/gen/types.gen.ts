@@ -3839,11 +3839,11 @@ export type TrackerImportResponse = {
      */
     tracker_items: number;
     /**
-     * Issues without a usable identity.
+     * Issues the scan could not use (no usable identity, or text the source had to drop).
      */
     skipped: number;
     /**
-     * Children whose parent was not in the scan.
+     * Children whose parent was not in the scan. A parent that exists only as a tracker item (a bug or other type) or whose requirement is hidden is not waited for.
      */
     parents_unresolved: number;
     partial: boolean;

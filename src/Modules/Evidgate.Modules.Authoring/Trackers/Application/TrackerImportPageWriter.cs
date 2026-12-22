@@ -30,10 +30,14 @@ internal sealed class ImportTally
     public int Skipped { get; set; }
 }
 
-/// <summary>The outcome of one page: what was written and which children still wait for their parent.</summary>
+/// <summary>
+/// The outcome of one page: what was written, which children still wait for their parent, and how many links this
+/// transaction held back for a further short unit (<see cref="Deferred"/> is zero unless the link bound was reached).
+/// </summary>
 /// <param name="Tally">The counts.</param>
 /// <param name="Unresolved">Children whose parent is not imported yet.</param>
-internal sealed record PageOutcome(ImportTally Tally, IReadOnlyList<PendingParent> Unresolved);
+/// <param name="Deferred">Waiting children whose parent is known but whose link did not fit this unit.</param>
+internal sealed record PageOutcome(ImportTally Tally, IReadOnlyList<PendingParent> Unresolved, int Deferred = 0);
 
 /// <summary>
 /// Writes one page of issues on the caller's open tenant transaction. Tracker items are upserted by provider id; a story
@@ -52,11 +56,13 @@ internal sealed partial class TrackerImportPageWriter(ITenantDb db, RequirementW
     /// <param name="scope">The connection, project and author of the import.</param>
     /// <param name="issues">The page's issues as the source produced them.</param>
     /// <param name="retry">Children of earlier pages that still wait for a parent.</param>
+    /// <param name="maxLinks">The most parent links this transaction writes; the rest are left pending.</param>
     /// <param name="cancellationToken">Cancellation.</param>
     internal async ValueTask<Result<PageOutcome>> ApplyAsync(
         ImportScope scope,
         IReadOnlyList<ImportedIssue> issues,
         IReadOnlyList<PendingParent> retry,
+        int maxLinks,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(scope);
@@ -94,9 +100,9 @@ internal sealed partial class TrackerImportPageWriter(ITenantDb db, RequirementW
             }
         }
 
-        var linked = await LinkWaitingAsync(scope, StillNamed(retry, usable), unresolved, tally, cancellationToken).ConfigureAwait(false);
+        var linked = await LinkWaitingAsync(scope, StillNamed(retry, usable), unresolved, tally, maxLinks, cancellationToken).ConfigureAwait(false);
         return linked.IsSuccess
-            ? Result.Success(new PageOutcome(tally, [.. unresolved.Values]))
+            ? Result.Success(new PageOutcome(tally, [.. unresolved.Values], linked.Value))
             : Result.Failure<PageOutcome>(linked.Error!);
     }
 
@@ -120,20 +126,21 @@ internal sealed partial class TrackerImportPageWriter(ITenantDb db, RequirementW
 
         var existing = await db.QuerySingleOrDefaultAsync<ImportedRequirementRow>(
             TrackerImportSql.RequirementOfItem,
-            new { org_id = scope.OrgId, project_id = scope.ProjectId, item_id = item.Id },
+            new { org_id = scope.OrgId, project_id = scope.ProjectId, connection_id = scope.ConnectionId, item_id = item.Id },
             cancellationToken).ConfigureAwait(false);
 
         var changed = item.PreviousHash != hash;
+        var desired = DesiredParent(existing, parent, issue.ParentProviderId, changed);
 
-        // An unchanged issue never replaces a parent it already has, so it waits only when it has none.
-        if (issue.ParentProviderId is not null && parent is null && (changed || existing?.ParentRequirementId is null))
+        // A child with no parent yet waits for one; an unchanged issue that already has a parent keeps it as it is.
+        if (issue.ParentProviderId is not null && desired is null)
         {
             unresolved[issue.ProviderId] = new PendingParent(issue.ProviderId, issue.ParentProviderId);
         }
 
         var written = existing is null
-            ? await CreateStoryAsync(scope, issue, item.Id, parent, cancellationToken).ConfigureAwait(false)
-            : await UpdateStoryAsync(scope, issue, existing, parent, changed, tally, cancellationToken).ConfigureAwait(false);
+            ? await CreateStoryAsync(scope, issue, item.Id, desired, cancellationToken).ConfigureAwait(false)
+            : await UpdateStoryAsync(scope, issue, existing, desired, changed, tally, cancellationToken).ConfigureAwait(false);
         if (!written.IsSuccess)
         {
             return Result.Failure(written.Error!);
@@ -150,6 +157,28 @@ internal sealed partial class TrackerImportPageWriter(ITenantDb db, RequirementW
         }
 
         return Result.Success();
+    }
+
+    // A changed issue follows the tracker: the resolved parent, or null when it is not imported yet. An old parent the
+    // tracker itself imported is dropped when the tracker now names another; a parent a person chose stays. An unchanged
+    // issue only fills a missing parent, so a person's edit is not reverted by the next import of the same tracker text.
+    private static Guid? DesiredParent(ImportedRequirementRow? existing, Guid? parent, string? trackerParentProviderId, bool changed)
+    {
+        if (existing is null || !changed)
+        {
+            return existing?.ParentRequirementId ?? parent;
+        }
+
+        if (parent is not null)
+        {
+            return parent;
+        }
+
+        var importedOldParent = existing.ParentRequirementId is not null
+            && existing.ImportedParentProviderId is not null
+            && existing.ImportedParentProviderId != trackerParentProviderId;
+
+        return importedOldParent ? null : existing.ParentRequirementId;
     }
 
     private async ValueTask<TrackerItemUpsertRow> UpsertItemAsync(
@@ -206,7 +235,7 @@ internal sealed partial class TrackerImportPageWriter(ITenantDb db, RequirementW
         ImportScope scope,
         ImportedIssue issue,
         ImportedRequirementRow existing,
-        Guid? parent,
+        Guid? desiredParent,
         bool trackerChanged,
         ImportTally tally,
         CancellationToken cancellationToken)
@@ -218,7 +247,7 @@ internal sealed partial class TrackerImportPageWriter(ITenantDb db, RequirementW
         }
 
         var current = new RequirementIdentity(existing.Kind, existing.Title, existing.ExternalRef, existing.FeatureNodeId, existing.ParentRequirementId);
-        var wanted = await WantedIdentityAsync(scope, issue, existing, current, parent, trackerChanged, cancellationToken).ConfigureAwait(false);
+        var wanted = await WantedIdentityAsync(scope, issue, existing, current, desiredParent, trackerChanged, cancellationToken).ConfigureAwait(false);
         var bodyChanged = trackerChanged && RequirementRules.ContentHash(issue.Body) != existing.ContentHash;
         if (wanted == current && !bodyChanged)
         {
@@ -259,22 +288,23 @@ internal sealed partial class TrackerImportPageWriter(ITenantDb db, RequirementW
         return updated.IsSuccess ? Result.Success() : Result.Failure(updated.Error!);
     }
 
-    // A changed issue rewrites its title, reference and parent; an unchanged one only fills a parent that was missing, so
-    // a requirement a person re-titled or re-parented is not reverted by the next import of the same tracker text.
     private async ValueTask<RequirementIdentity> WantedIdentityAsync(
         ImportScope scope,
         ImportedIssue issue,
         ImportedRequirementRow existing,
         RequirementIdentity current,
-        Guid? parent,
+        Guid? desiredParent,
         bool trackerChanged,
         CancellationToken cancellationToken)
     {
-        var linkParent = parent is not null
-            && (trackerChanged || existing.ParentRequirementId is null)
-            && parent != existing.ParentRequirementId
-            && !await WouldCloseLoopAsync(scope, existing.Id, parent.Value, cancellationToken).ConfigureAwait(false);
-        var withParent = linkParent ? current with { ParentRequirementId = parent } : current;
+        var appliedParent = current.ParentRequirementId;
+        if (desiredParent != current.ParentRequirementId
+            && (desiredParent is null || !await WouldCloseLoopAsync(scope, existing.Id, desiredParent.Value, cancellationToken).ConfigureAwait(false)))
+        {
+            appliedParent = desiredParent;
+        }
+
+        var withParent = current with { ParentRequirementId = appliedParent };
 
         return trackerChanged
             ? withParent with
@@ -286,6 +316,12 @@ internal sealed partial class TrackerImportPageWriter(ITenantDb db, RequirementW
             : withParent;
     }
 
+    /// <summary>
+    /// Matches the issue's criteria to the criteria already imported for this story: first by body text hash (an
+    /// unchanged criterion keeps its row and its ordinal, whatever the order), then pairing the leftovers by ordinal.
+    /// A matched row keeps the ordinal in its label and only the key prefix follows a rename; a new criterion takes a
+    /// free ordinal, so a reorder or a removal never rewrites a neighbour.
+    /// </summary>
     private async ValueTask<Result> ReconcileAcceptanceAsync(
         ImportScope scope,
         ImportedIssue issue,
@@ -296,23 +332,12 @@ internal sealed partial class TrackerImportPageWriter(ITenantDb db, RequirementW
     {
         var children = await db.QueryAsync<ImportedRequirementRow>(
             TrackerImportSql.AcceptanceOfItem,
-            new { org_id = scope.OrgId, project_id = scope.ProjectId, item_id = itemId },
+            new { org_id = scope.OrgId, project_id = scope.ProjectId, item_id = itemId, story_id = storyId },
             cancellationToken).ConfigureAwait(false);
-        var byOrdinal = new Dictionary<int, ImportedRequirementRow>();
-        foreach (var child in children)
-        {
-            var ordinal = TrackerIssueShape.AcceptanceOrdinal(child.ExternalRef);
-            if (ordinal is { } number)
-            {
-                byOrdinal.TryAdd(number, child);
-            }
-        }
 
-        for (var index = 0; index < issue.AcceptanceCriteria.Count; index++)
+        foreach (var match in CriterionMatcher.Match(issue.Key, issue.AcceptanceCriteria, children))
         {
-            var label = TrackerIssueShape.AcceptanceRef(issue.Key, index + 1);
-            var found = byOrdinal.GetValueOrDefault(index + 1);
-            var written = await WriteCriterionAsync(scope, itemId, storyId, label, issue.AcceptanceCriteria[index], found, tally, cancellationToken).ConfigureAwait(false);
+            var written = await WriteCriterionAsync(scope, itemId, storyId, match.Label, match.Text, match.Found, tally, cancellationToken).ConfigureAwait(false);
             if (!written.IsSuccess)
             {
                 return written;

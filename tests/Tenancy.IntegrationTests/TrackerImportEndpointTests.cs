@@ -89,39 +89,24 @@ public sealed class TrackerImportEndpointTests
     }
 
     [Fact]
-    public async Task Routes_ReadOnlyCaller_MayListAndPreviewButNotImport()
+    public async Task Routes_CallerWithAuthoringGrantsOnly_IsRefusedBeforeAnyProviderCall()
     {
         await using var world = await TrackerImportWorld.StartAsync(_fixture);
         world.Source.Pages[Start] = PageOf(null, Issue("S1"));
-        var reader = world.Service("authoring:read");
+        var author = world.Service("authoring:read", "authoring:write");
 
-        (await world.ResourcesAsync(reader)).Status.ShouldBe(HttpStatusCode.OK);
-        (await world.PreviewAsync(null, reader)).Status.ShouldBe(HttpStatusCode.OK);
-        var calls = world.Source.AllCalls;
-        calls.ShouldBe(2);
-
-        var refused = await world.ImportAsync(null, reader);
-
-        refused.Status.ShouldBe(HttpStatusCode.Forbidden);
-        world.Source.AllCalls.ShouldBe(calls);
+        (await world.ResourcesAsync(author)).Status.ShouldBe(HttpStatusCode.Forbidden);
+        (await world.PreviewAsync(null, author)).Status.ShouldBe(HttpStatusCode.Forbidden);
+        (await world.ImportAsync(null, author)).Status.ShouldBe(HttpStatusCode.Forbidden);
+        world.Source.AllCalls.ShouldBe(0);
         (await world.CountAsync("requirement")).ShouldBe(0);
 
-        // Control: a writer imports.
-        (await world.ImportAsync(null, world.Service("authoring:write"))).Status.ShouldBe(HttpStatusCode.OK);
+        // Control: a project writer lists, previews and imports.
+        var admin = world.Service("project:write");
+        (await world.ResourcesAsync(admin)).Status.ShouldBe(HttpStatusCode.OK);
+        (await world.PreviewAsync(null, admin)).Status.ShouldBe(HttpStatusCode.OK);
+        (await world.ImportAsync(null, admin)).Status.ShouldBe(HttpStatusCode.OK);
         (await world.CountAsync("requirement")).ShouldBe(1);
-    }
-
-    [Fact]
-    public async Task Routes_CallerWithoutAnyAuthoringPermission_IsRefusedBeforeAnyProviderCall()
-    {
-        await using var world = await TrackerImportWorld.StartAsync(_fixture);
-        var nobody = world.Service("project:write");
-
-        (await world.ResourcesAsync(nobody)).Status.ShouldBe(HttpStatusCode.Forbidden);
-        (await world.PreviewAsync(null, nobody)).Status.ShouldBe(HttpStatusCode.Forbidden);
-        (await world.ImportAsync(null, nobody)).Status.ShouldBe(HttpStatusCode.Forbidden);
-
-        world.Source.AllCalls.ShouldBe(0);
     }
 
     [Fact]

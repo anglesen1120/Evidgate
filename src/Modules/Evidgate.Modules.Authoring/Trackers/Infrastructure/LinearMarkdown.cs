@@ -176,6 +176,7 @@ internal static partial class LinearMarkdown
     [GeneratedRegex(@"!\[(?<alt>[^\]\r\n]{0,200})\]\([^)\r\n]{0,2000}\)", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
     private static partial Regex Image();
 
-    [GeneratedRegex(@"\[(?<label>[^\]\r\n]{0,200})\]\((?:[^()\r\n]|\([^()\r\n]*\)){0,500}\)", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
+    // A label cannot hold '[': allowing it let every bracket start a 200-char scan across a run of brackets.
+    [GeneratedRegex(@"\[(?<label>[^\[\]\r\n]{0,200})\]\((?:[^()\r\n]|\([^()\r\n]*\)){0,500}\)", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
     private static partial Regex Link();
 }

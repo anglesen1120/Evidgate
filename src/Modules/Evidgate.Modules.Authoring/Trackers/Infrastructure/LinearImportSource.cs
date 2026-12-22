@@ -18,10 +18,13 @@ namespace Evidgate.Modules.Authoring.Trackers.Infrastructure;
 internal sealed class LinearImportSource(HttpClient http, TimeProvider clock) : ITrackerImportSource
 {
     /// <summary>The largest answer read, in bytes; a longer body is refused unread.</summary>
-    internal const int MaxResponseBytes = 2 * 1024 * 1024;
+    internal const int MaxResponseBytes = 8 * 1024 * 1024;
 
     /// <summary>The most team pages read when listing; 500 teams is far beyond a real workspace.</summary>
     internal const int MaxTeamPages = 10;
+
+    /// <summary>Maps one issue node; replaced only by tests to inject a mapper failure.</summary>
+    internal IssueMapper Mapper { get; init; } = LinearIssueMapper.TryMap;
 
     // Matches the Jira cursor bound so one wrapper cursor budget covers both providers.
     private const int MaxCursorLength = 2048;
@@ -142,7 +145,7 @@ internal sealed class LinearImportSource(HttpClient http, TimeProvider clock) : 
         return true;
     }
 
-    private static ImportPageResult ReadPage(JsonElement root, string? bugLabel, string? cursor)
+    private ImportPageResult ReadPage(JsonElement root, string? bugLabel, string? cursor)
     {
         if (!Connection(root, "issues", out var connection) || !PageInfo(connection, cursor, out var next)
             || !connection.TryGetProperty("nodes", out var nodes) || nodes.ValueKind != JsonValueKind.Array
@@ -152,6 +155,7 @@ internal sealed class LinearImportSource(HttpClient http, TimeProvider clock) : 
         }
 
         var issues = new List<ImportedIssue>(nodes.GetArrayLength());
+        var skipped = 0;
         foreach (var node in nodes.EnumerateArray())
         {
             // GetString throws on an unpaired surrogate escape, and a markdown regex can time out on a pathological
@@ -159,24 +163,26 @@ internal sealed class LinearImportSource(HttpClient http, TimeProvider clock) : 
             ImportedIssue? issue;
             try
             {
-                if (!LinearIssueMapper.TryMap(node, bugLabel, out issue) || issue is null)
+                if (!Mapper(node, bugLabel, out issue) || issue is null)
                 {
                     return new ImportPageResult.Failed("invalid_response");
                 }
             }
             catch (InvalidOperationException)
             {
+                skipped++;
                 continue;
             }
             catch (RegexMatchTimeoutException)
             {
+                skipped++;
                 continue;
             }
 
             issues.Add(issue);
         }
 
-        return new ImportPageResult.Page(issues, next);
+        return new ImportPageResult.Page(issues, next, skipped);
     }
 
     private static bool Connection(JsonElement root, string field, out JsonElement connection)
@@ -334,4 +340,10 @@ internal sealed class LinearImportSource(HttpClient http, TimeProvider clock) : 
 
     private ImportPageResult.Throttled Throttled(HttpResponseMessage response) =>
         new(TrackerImportHttp.RetryAfter(response.Headers, clock));
+
+    /// <summary>Maps one provider node to an issue; false when the node is not the expected shape.</summary>
+    /// <param name="node">One element of <c>data.issues.nodes</c>.</param>
+    /// <param name="bugLabel">The caller's bug label, or null for "bug".</param>
+    /// <param name="issue">The mapped issue when the result is true.</param>
+    internal delegate bool IssueMapper(JsonElement node, string? bugLabel, out ImportedIssue? issue);
 }

@@ -34,8 +34,7 @@ internal static partial class TrackerImportText
         try
         {
             var plain = StripMarkup(text);
-            var wellFormed = DropUnstorable(plain);
-            var composed = wellFormed.Normalize(NormalizationForm.FormC);
+            var composed = plain.Normalize(NormalizationForm.FormC);
             return CapCodePoints(composed.Trim(), maxCodePoints).TrimEnd();
         }
         catch (RegexMatchTimeoutException)
@@ -45,19 +44,29 @@ internal static partial class TrackerImportText
     }
 
     // A decoded layer is kept only when it exposed a tag; decoding every layer would rewrite an honest "a &amp; b".
+    // Layers that expose no tag are still peeled in the probe, so "&amp;lt;b&amp;gt;" reaches its tag.
+    // NUL and lone surrogates go before every tag scan, so "<\0img>" cannot become "<img>" after the scan has passed.
     private static string StripMarkup(string text)
     {
-        var current = RemoveTags(text);
+        var current = RemoveTags(DropUnstorable(text));
+        var probe = current;
         for (var layer = 0; layer < MaxDecodeLayers; layer++)
         {
-            var decoded = WebUtility.HtmlDecode(current);
-            var stripped = RemoveTags(decoded);
-            if (string.Equals(stripped, decoded, StringComparison.Ordinal))
+            var decoded = DropUnstorable(WebUtility.HtmlDecode(probe));
+            if (string.Equals(decoded, probe, StringComparison.Ordinal))
             {
                 break;
             }
 
+            probe = decoded;
+            var stripped = RemoveTags(probe);
+            if (string.Equals(stripped, probe, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
             current = stripped;
+            probe = stripped;
         }
 
         return current;
@@ -84,6 +93,11 @@ internal static partial class TrackerImportText
 
     private static string DropUnstorable(string text)
     {
+        if (IsStorable(text))
+        {
+            return text;
+        }
+
         var builder = new StringBuilder(text.Length);
         for (var index = 0; index < text.Length; index++)
         {
@@ -104,6 +118,30 @@ internal static partial class TrackerImportText
         }
 
         return builder.ToString();
+    }
+
+    // True when the text has no NUL, no CR and only paired surrogates, so the rewrite above would change nothing.
+    private static bool IsStorable(string text)
+    {
+        for (var index = 0; index < text.Length; index++)
+        {
+            var c = text[index];
+            if (c is '\0' or '\r')
+            {
+                return false;
+            }
+
+            if (char.IsHighSurrogate(c) && index + 1 < text.Length && char.IsLowSurrogate(text[index + 1]))
+            {
+                index++;
+            }
+            else if (char.IsSurrogate(c))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static string CapCodePoints(string text, int maxCodePoints)

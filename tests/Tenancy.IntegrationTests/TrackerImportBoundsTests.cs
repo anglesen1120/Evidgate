@@ -107,12 +107,12 @@ public sealed class TrackerImportBoundsTests
     }
 
     [Fact]
-    public async Task Import_ThrottledPastTheRetryBudget_StopsPartialAndWaitsAtMostAMinuteEach()
+    public async Task Import_ThrottledPastTheRetryBudget_StopsPartialAfterThreeWaits()
     {
         await using var world = await TrackerImportWorld.StartAsync(_fixture, new TrackerImportLimits { Deadline = Long });
         for (var attempt = 0; attempt < 4; attempt++)
         {
-            world.Source.Script.Enqueue(new ImportPageResult.Throttled(TimeSpan.FromHours(1)));
+            world.Source.Script.Enqueue(new ImportPageResult.Throttled(TimeSpan.FromSeconds(10)));
         }
 
         var answer = await world.ImportAsync();
@@ -124,11 +124,11 @@ public sealed class TrackerImportBoundsTests
         var calls = world.Source.Calls;
         calls.Count.ShouldBe(4);
 
-        // Each wait is the provider's hour clamped to 60 s, and the fake clock moved by exactly that between calls.
-        world.Waits.ShouldBe([TimeSpan.FromSeconds(60), TimeSpan.FromSeconds(60), TimeSpan.FromSeconds(60)]);
+        // Each wait is the provider's 10 s as asked, and the fake clock moved by exactly that between calls.
+        world.Waits.ShouldBe([TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(10)]);
         for (var index = 1; index < calls.Count; index++)
         {
-            (calls[index].At - calls[index - 1].At).ShouldBe(TimeSpan.FromSeconds(60));
+            (calls[index].At - calls[index - 1].At).ShouldBe(TimeSpan.FromSeconds(10));
         }
     }
 

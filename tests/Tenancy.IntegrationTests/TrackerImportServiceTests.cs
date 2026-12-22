@@ -143,8 +143,10 @@ public sealed class TrackerImportServiceTests
         again.Count("requirements_created").ShouldBe(0);
         (await world.RequirementIdsAsync()).ShouldBe(ids);
         (await world.CountAsync("tracker_item")).ShouldBe(1);
-        (await world.CountAsync("requirement", "external_ref in ('NEW-S1', 'NEW-S1#AC1', 'NEW-S1#AC2')")).ShouldBe(3);
-        (await world.CountAsync("requirement", "external_ref = 'NEW-S1#AC2' and deleted_at is not null")).ShouldBe(1);
+        // A hidden criterion is never relabelled: the story and its live criterion follow the key, the hidden one stays as it was.
+        (await world.CountAsync("requirement", "external_ref in ('NEW-S1', 'NEW-S1#AC1')")).ShouldBe(2);
+        (await world.CountAsync("requirement", "external_ref = 'NEW-S1#AC2'")).ShouldBe(0);
+        (await world.CountAsync("requirement", "external_ref = 'KEY-S1#AC2' and deleted_at is not null")).ShouldBe(1);
         (await world.CountAsync("requirement_version")).ShouldBe(3);
     }
 

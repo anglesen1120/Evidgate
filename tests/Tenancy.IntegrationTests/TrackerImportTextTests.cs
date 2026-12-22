@@ -22,6 +22,7 @@ public sealed class TrackerImportTextTests
 
     [Theory]
     [InlineData("a &amp; b", "a &amp; b")]
+    [InlineData("a &amp;amp; b", "a &amp;amp; b")]
     [InlineData("1 < 2 and 3 > 2", "1 < 2 and 3 > 2")]
     [InlineData("x <= y => z", "x <= y => z")]
     public void Normalize_HonestPunctuation_IsKeptUnchanged(string raw, string expected)
@@ -86,5 +87,24 @@ public sealed class TrackerImportTextTests
         result.ShouldNotContain("<");
         result.ShouldNotContain(">");
         TrackerImportText.Normalize("<b>safe</b>", 1_000).ShouldBe("safe");
+    }
+
+    [Theory]
+    [InlineData("<\0img src=x onerror=alert(1)>after", "after")]
+    [InlineData("&lt;\0img src=x onerror=alert(1)&gt;after", "after")]
+    [InlineData("&amp;lt;\0img src=x onerror=alert(1)&amp;gt;after", "after")]
+    public void Normalize_NulInsideATagStart_NeverRevealsTheTag(string raw, string expected)
+    {
+        TrackerImportText.Normalize(raw, 100).ShouldBe(expected);
+    }
+
+    [Theory]
+    [InlineData(0xD800)]
+    [InlineData(0xDC00)]
+    public void Normalize_LoneSurrogateInsideATagStart_NeverRevealsTheTag(int codeUnit)
+    {
+        var raw = "<" + (char)codeUnit + "img src=x onerror=alert(1)>after";
+
+        TrackerImportText.Normalize(raw, 100).ShouldBe("after");
     }
 }

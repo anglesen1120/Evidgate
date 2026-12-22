@@ -45,7 +45,9 @@ internal static class JiraIssueMapper
         {
             var (rest, section) = SplitCriteria(body);
             body = rest;
-            criteria = Clean(FieldCriteria(fields, acceptanceField) is { Count: > 0 } custom ? custom : section);
+            // Clean the field before choosing it: an empty paragraph or blank text must fall back to the description.
+            var custom = Clean(FieldCriteria(fields, acceptanceField) ?? []);
+            criteria = custom.Count > 0 ? custom : Clean(section);
         }
 
         return new ImportedIssue(

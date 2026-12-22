@@ -54,8 +54,8 @@ internal sealed record ImportedIssue(
 /// <summary>The outcome of reading one page.</summary>
 internal abstract record ImportPageResult
 {
-    /// <summary>A page of issues; <paramref name="NextCursor"/> is null on the last page.</summary>
-    internal sealed record Page(IReadOnlyList<ImportedIssue> Issues, string? NextCursor) : ImportPageResult;
+    /// <summary>A page of issues; <paramref name="NextCursor"/> is null on the last page; <paramref name="Skipped"/> counts issues the source dropped.</summary>
+    internal sealed record Page(IReadOnlyList<ImportedIssue> Issues, string? NextCursor, int Skipped = 0) : ImportPageResult;
 
     /// <summary>The provider answered 429; the caller waits and asks for the same cursor again.</summary>
     internal sealed record Throttled(TimeSpan RetryAfter) : ImportPageResult;

@@ -128,4 +128,15 @@ public sealed class TrackerLinearMarkdownTests
     {
         LinearMarkdown.Plain(markdown, 1_000).ShouldBe(expected);
     }
+
+    [Fact]
+    public void Plain_BracketRunShapedLikeUnclosedLinks_FinishesWithinTheMatchBudget()
+    {
+        var block = new string('[', 200) + "](" + new string('a', 500);
+        var markdown = string.Concat(Enumerable.Repeat(block, 1_000));
+
+        var text = LinearMarkdown.Plain(markdown, 20_000);
+
+        text.Length.ShouldBe(20_000);
+    }
 }

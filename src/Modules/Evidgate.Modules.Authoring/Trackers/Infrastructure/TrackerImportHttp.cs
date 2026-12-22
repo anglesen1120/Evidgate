@@ -11,7 +11,6 @@ internal static class TrackerImportHttp
     internal static readonly TimeSpan PageDeadline = TimeSpan.FromSeconds(30);
 
     private static readonly TimeSpan MinRetryAfter = TimeSpan.FromSeconds(1);
-    private static readonly TimeSpan MaxRetryAfter = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan DefaultRetryAfter = TimeSpan.FromSeconds(5);
 
     /// <summary>
@@ -50,6 +49,6 @@ internal static class TrackerImportHttp
             { Date: { } date } => date - clock.GetUtcNow(),
             _ => DefaultRetryAfter,
         };
-        return wait < MinRetryAfter ? MinRetryAfter : wait > MaxRetryAfter ? MaxRetryAfter : wait;
+        return wait < MinRetryAfter ? MinRetryAfter : wait;
     }
 }

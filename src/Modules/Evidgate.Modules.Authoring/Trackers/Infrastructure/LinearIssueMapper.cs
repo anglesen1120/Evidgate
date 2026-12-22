@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using Evidgate.Modules.Authoring.Trackers.Application;
 
 namespace Evidgate.Modules.Authoring.Trackers.Infrastructure;
@@ -21,20 +20,6 @@ internal static class LinearIssueMapper
     /// <param name="bugLabel">The caller's bug label, or null for "bug".</param>
     /// <param name="issue">The mapped issue when the result is true.</param>
     internal static bool TryMap(JsonElement node, string? bugLabel, out ImportedIssue? issue)
-    {
-        issue = null;
-        try
-        {
-            return Map(node, bugLabel, out issue);
-        }
-        catch (RegexMatchTimeoutException)
-        {
-            // A description built to stall the Markdown scan is refused, not partly imported.
-            return false;
-        }
-    }
-
-    private static bool Map(JsonElement node, string? bugLabel, out ImportedIssue? issue)
     {
         issue = null;
         if (node.ValueKind != JsonValueKind.Object

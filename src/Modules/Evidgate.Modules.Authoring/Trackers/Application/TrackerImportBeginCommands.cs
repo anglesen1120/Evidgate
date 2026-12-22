@@ -97,7 +97,7 @@ internal static class TrackerImportAccess
 /// <param name="tenant">The request's tenant context.</param>
 /// <param name="store">The connection store.</param>
 /// <param name="time">The clock.</param>
-[Permission(Permissions.Authoring.Read)]
+[Permission(Permissions.Project.Write)]
 internal sealed class BeginTrackerReadQueryHandler(
     IRequestPrincipalAccessor principals,
     IRequestTenantContextAccessor tenant,
@@ -124,7 +124,7 @@ internal sealed class BeginTrackerReadQueryHandler(
 /// <param name="time">The clock.</param>
 /// <param name="audit">The audit trail.</param>
 [AuditedAction("tracker.import.begin")]
-[Permission(Permissions.Authoring.Write)]
+[Permission(Permissions.Project.Write)]
 internal sealed class BeginTrackerImportCommandHandler(
     IRequestPrincipalAccessor principals,
     IRequestTenantContextAccessor tenant,

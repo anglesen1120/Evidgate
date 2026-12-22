@@ -33,27 +33,69 @@ internal static class TrackerImportSql
           from up
         """;
 
-    /// <summary>The story or epic requirement imported from one tracker item, with its head hash and body.</summary>
+    /// <summary>
+    /// The main requirement imported from one tracker item, with its head hash: the row of the item whose parent is not
+    /// another row of the same item, whatever kind a person gave it. The provider id of its current parent is answered
+    /// when that parent was imported through the same connection, so a parent a person chose stays recognisable.
+    /// </summary>
     internal const string RequirementOfItem = """
         select r.id, r.kind, r.title, r.external_ref, r.feature_node_id, r.parent_requirement_id,
-               r.version as row_version, r.deleted_at is not null as deleted, h.content_hash, h.body
+               r.version as row_version, r.deleted_at is not null as deleted, h.content_hash,
+               (select pt.provider_id
+                  from public.requirement pr
+                  join public.tracker_item pt
+                    on pt.org_id = pr.org_id and pt.project_id = pr.project_id and pt.id = pr.tracker_item_id
+                 where pr.org_id = r.org_id and pr.project_id = r.project_id and pr.id = r.parent_requirement_id
+                   and pt.connection_id = @connection_id) as imported_parent_provider_id
           from public.requirement r
           join public.requirement_version h
             on h.org_id = r.org_id and h.requirement_id = r.id and h.version_no = r.head_version_no
          where r.org_id = @org_id and r.project_id = @project_id
-           and r.tracker_item_id = @item_id and r.kind in ('user_story', 'epic')
+           and r.tracker_item_id = @item_id
+           and not exists (
+               select 1
+                 from public.requirement p
+                where p.org_id = r.org_id and p.project_id = r.project_id
+                  and p.tracker_item_id = r.tracker_item_id and p.id = r.parent_requirement_id)
+         order by (r.kind in ('user_story', 'epic')) desc,
+                  exists (
+                      select 1
+                        from public.requirement c
+                       where c.org_id = r.org_id and c.project_id = r.project_id
+                         and c.tracker_item_id = r.tracker_item_id and c.parent_requirement_id = r.id) desc,
+                  r.created_at, r.id
          limit 1
         """;
 
-    /// <summary>The acceptance-criterion requirements imported under one tracker item, hidden ones included.</summary>
+    /// <summary>
+    /// The other requirements imported under one tracker item (its criteria, whatever kind, label or parent a person gave
+    /// them), hidden ones included; the main requirement itself is excluded by id.
+    /// </summary>
     internal const string AcceptanceOfItem = """
         select r.id, r.kind, r.title, r.external_ref, r.feature_node_id, r.parent_requirement_id,
-               r.version as row_version, r.deleted_at is not null as deleted, h.content_hash, h.body
+               r.version as row_version, r.deleted_at is not null as deleted, h.content_hash
           from public.requirement r
           join public.requirement_version h
             on h.org_id = r.org_id and h.requirement_id = r.id and h.version_no = r.head_version_no
          where r.org_id = @org_id and r.project_id = @project_id
-           and r.tracker_item_id = @item_id and r.kind = 'acceptance_criterion'
+           and r.tracker_item_id = @item_id and r.id <> @story_id
+         order by r.created_at, r.id
+        """;
+
+    /// <summary>
+    /// The provider ids, among these, of the connection's items that exist but hold no live story or epic requirement
+    /// (a bug, another type, or a hidden requirement): a child naming one of them can never be linked.
+    /// </summary>
+    internal const string ItemsWithoutRequirement = """
+        select t.provider_id
+          from public.tracker_item t
+         where t.org_id = @org_id and t.project_id = @project_id
+           and t.connection_id = @connection_id and t.provider_id = any(@provider_ids::text[])
+           and not exists (
+               select 1
+                 from public.requirement r
+                where r.org_id = t.org_id and r.project_id = t.project_id and r.tracker_item_id = t.id
+                  and r.kind in ('user_story', 'epic') and r.deleted_at is null)
         """;
 
     /// <summary>The live story or epic requirement of the connection's issue with this provider id, or nothing.</summary>
@@ -118,7 +160,7 @@ internal sealed class ProviderRequirementRow
     public Guid Id { get; set; }
 }
 
-/// <summary>A requirement of an imported item with the head hash and body the dedupe compares against.</summary>
+/// <summary>A requirement of an imported item with the head hash the dedupe compares against.</summary>
 internal sealed class ImportedRequirementRow
 {
     public Guid Id { get; set; }
@@ -139,5 +181,6 @@ internal sealed class ImportedRequirementRow
 
     public string ContentHash { get; set; } = string.Empty;
 
-    public string Body { get; set; } = string.Empty;
+    /// <summary>The provider id of the current parent when it was imported through this connection, else null.</summary>
+    public string? ImportedParentProviderId { get; set; }
 }

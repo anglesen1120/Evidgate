@@ -22,7 +22,7 @@ internal sealed class JiraImportSource(HttpClient http, TimeProvider clock) : IT
     internal const int MaxResourceBytes = 64 * 1024;
 
     /// <summary>The largest search page read, in bytes; a longer body is refused unread.</summary>
-    internal const int MaxPageBytes = 2 * 1024 * 1024;
+    internal const int MaxPageBytes = 8 * 1024 * 1024;
 
     /// <summary>Issues asked for per page.</summary>
     internal const int PageSize = 50;
@@ -185,6 +185,7 @@ internal sealed class JiraImportSource(HttpClient http, TimeProvider clock) : IT
         }
 
         var issues = new List<ImportedIssue>(hits.GetArrayLength());
+        var skipped = 0;
         foreach (var hit in hits.EnumerateArray())
         {
             // GetString throws on an unpaired \uD800 escape, and a markdown regex can time out on a pathological
@@ -196,6 +197,7 @@ internal sealed class JiraImportSource(HttpClient http, TimeProvider clock) : IT
             }
             catch (Exception exception) when (exception is InvalidOperationException or RegexMatchTimeoutException)
             {
+                skipped++;
                 continue;
             }
 
@@ -210,7 +212,7 @@ internal sealed class JiraImportSource(HttpClient http, TimeProvider clock) : IT
         var isLast = root.TryGetProperty("isLast", out var last) && last.ValueKind == JsonValueKind.True;
         if (isLast || !root.TryGetProperty("nextPageToken", out var token) || token.ValueKind != JsonValueKind.String)
         {
-            return new ImportPageResult.Page(issues, null);
+            return new ImportPageResult.Page(issues, null, skipped);
         }
 
         string next;
@@ -225,13 +227,13 @@ internal sealed class JiraImportSource(HttpClient http, TimeProvider clock) : IT
 
         if (next.Length == 0)
         {
-            return new ImportPageResult.Page(issues, null);
+            return new ImportPageResult.Page(issues, null, skipped);
         }
 
         // A token that repeats the one just sent would loop the caller forever.
         return next.Length > MaxCursorLength || string.Equals(next, cursor, StringComparison.Ordinal)
             ? new ImportPageResult.Failed("invalid_response")
-            : new ImportPageResult.Page(issues, next);
+            : new ImportPageResult.Page(issues, next, skipped);
     }
 
     private async Task<SiteReply> ReadSitesAsync(string accessToken, CancellationToken cancellationToken)
@@ -263,16 +265,37 @@ internal sealed class JiraImportSource(HttpClient http, TimeProvider clock) : IT
                 break;
             }
 
-            if (item.ValueKind == JsonValueKind.Object
-                && Text(item, "id") is { } id && JiraShapes.IsCloudId(id)
-                && HasReadScope(item))
+            if (ReadSite(item) is { } site)
             {
-                var name = TrackerImportText.Normalize(Text(item, "name"), 200);
-                sites.Add(new Site(id, name.Length == 0 ? id : name, BrowseBase(Text(item, "url"))));
+                sites.Add(site);
             }
         }
 
         return sites;
+    }
+
+    // A lone surrogate escape in any string of the site makes GetString throw; that site alone is skipped.
+    private static Site? ReadSite(JsonElement item)
+    {
+        if (item.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+
+        try
+        {
+            if (Text(item, "id") is not { } id || !JiraShapes.IsCloudId(id) || !HasReadScope(item))
+            {
+                return null;
+            }
+
+            var name = TrackerImportText.Normalize(Text(item, "name"), 200);
+            return new Site(id, name.Length == 0 ? id : name, BrowseBase(Text(item, "url")));
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
     }
 
     private static bool HasReadScope(JsonElement site)

@@ -22,48 +22,78 @@ internal sealed partial class TrackerImportPageWriter
 
     /// <summary>
     /// Links children still waiting for a parent, from earlier pages or this one. A parent created later in the page is
-    /// found here, so a child listed before its parent does not wait for the next page.
+    /// found here, so a child listed before its parent does not wait for the next page. A parent whose item exists
+    /// without a live story or epic requirement (a bug, another type, a hidden requirement) can never resolve, so its
+    /// child stops waiting. At most <paramref name="maxLinks"/> children are linked in this transaction; the rest stay
+    /// waiting and are reported as deferred for a further short unit.
     /// </summary>
-    private async ValueTask<Result> LinkWaitingAsync(
+    /// <returns>The number of waiting children held back by the link bound.</returns>
+    private async ValueTask<Result<int>> LinkWaitingAsync(
         ImportScope scope,
         IReadOnlyList<PendingParent> retry,
         Dictionary<string, PendingParent> unresolved,
         ImportTally tally,
+        int maxLinks,
         CancellationToken cancellationToken)
     {
         var waiting = retry.Concat(unresolved.Values).DistinctBy(pending => pending.ChildProviderId).ToList();
         unresolved.Clear();
+        if (waiting.Count == 0)
+        {
+            return Result.Success<int>(0);
+        }
+
         var parents = await ResolveParentsAsync(scope, waiting.Select(pending => pending.ParentProviderId), cancellationToken).ConfigureAwait(false);
+        var missingParents = waiting
+            .Select(pending => pending.ParentProviderId)
+            .Where(parentId => !parents.ContainsKey(parentId))
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+        var hopeless = missingParents.Length == 0
+            ? new HashSet<string>(StringComparer.Ordinal)
+            : await ItemsWithoutRequirementAsync(scope, missingParents, cancellationToken).ConfigureAwait(false);
+
+        var slots = maxLinks;
+        var deferred = 0;
         foreach (var pending in waiting)
         {
-            var linked = await RetryParentAsync(scope, pending, ParentOf(parents, pending.ParentProviderId), tally, cancellationToken).ConfigureAwait(false);
-            if (!linked.IsSuccess)
+            var parent = ParentOf(parents, pending.ParentProviderId);
+            if (parent is null)
             {
-                return Result.Failure(linked.Error!);
+                if (hopeless.Contains(pending.ParentProviderId))
+                {
+                    continue;
+                }
+
+                unresolved[pending.ChildProviderId] = pending;
+                continue;
             }
 
-            if (linked.Value is false)
+            if (slots <= 0)
             {
+                deferred++;
                 unresolved[pending.ChildProviderId] = pending;
+                continue;
+            }
+
+            slots--;
+            var linked = await RetryParentAsync(scope, pending, parent.Value, tally, cancellationToken).ConfigureAwait(false);
+            if (!linked.IsSuccess)
+            {
+                return Result.Failure<int>(linked.Error!);
             }
         }
 
-        return Result.Success();
+        return Result.Success<int>(deferred);
     }
 
-    /// <returns>True when the child now has its parent or needs none, false when the parent is still missing.</returns>
-    private async ValueTask<Result<bool>> RetryParentAsync(
+    private async ValueTask<Result> RetryParentAsync(
         ImportScope scope,
         PendingParent pending,
-        Guid? parent,
+        Guid parent,
         ImportTally tally,
         CancellationToken cancellationToken)
     {
-        if (parent is null)
-        {
-            return Result.Success(false);
-        }
-
         var itemId = await db.ScalarAsync<Guid?>(
             TrackerImportSql.ItemOfProviderId,
             new { org_id = scope.OrgId, project_id = scope.ProjectId, connection_id = scope.ConnectionId, provider_id = pending.ChildProviderId },
@@ -72,24 +102,37 @@ internal sealed partial class TrackerImportPageWriter
             ? null
             : await db.QuerySingleOrDefaultAsync<ImportedRequirementRow>(
                 TrackerImportSql.RequirementOfItem,
-                new { org_id = scope.OrgId, project_id = scope.ProjectId, item_id = itemId },
+                new { org_id = scope.OrgId, project_id = scope.ProjectId, connection_id = scope.ConnectionId, item_id = itemId },
                 cancellationToken).ConfigureAwait(false);
 
         if (child is null || child.Deleted || child.ParentRequirementId == parent
-            || await WouldCloseLoopAsync(scope, child.Id, parent.Value, cancellationToken).ConfigureAwait(false))
+            || await WouldCloseLoopAsync(scope, child.Id, parent, cancellationToken).ConfigureAwait(false))
         {
-            return Result.Success(true);
+            return Result.Success();
         }
 
         var current = new RequirementIdentity(child.Kind, child.Title, child.ExternalRef, child.FeatureNodeId, child.ParentRequirementId);
         var linked = await WriteEditAsync(scope, child.Id, child.RowVersion, current with { ParentRequirementId = parent }, current, null, cancellationToken).ConfigureAwait(false);
         if (!linked.IsSuccess)
         {
-            return Result.Failure<bool>(linked.Error!);
+            return linked;
         }
 
         tally.Updated++;
-        return Result.Success(true);
+        return Result.Success();
+    }
+
+    private async ValueTask<HashSet<string>> ItemsWithoutRequirementAsync(
+        ImportScope scope,
+        string[] providerIds,
+        CancellationToken cancellationToken)
+    {
+        var rows = await db.QueryAsync<string>(
+            TrackerImportSql.ItemsWithoutRequirement,
+            new { org_id = scope.OrgId, project_id = scope.ProjectId, connection_id = scope.ConnectionId, provider_ids = providerIds },
+            cancellationToken).ConfigureAwait(false);
+
+        return new HashSet<string>(rows, StringComparer.Ordinal);
     }
 
     private async ValueTask<Guid?> ResolveParentAsync(ImportScope scope, string? parentProviderId, CancellationToken cancellationToken) =>

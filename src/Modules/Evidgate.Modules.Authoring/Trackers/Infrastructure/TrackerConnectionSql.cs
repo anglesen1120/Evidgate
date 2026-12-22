@@ -140,6 +140,28 @@ internal static class TrackerConnectionSql
            and state <> 'disconnected'
         """;
 
+    /// <summary>
+    /// Binds a connection to the first upstream site an import read while the column is null, answering the bound site
+    /// or nothing when it was already bound; the caller then reads <see cref="UpstreamResource"/> on a fresh snapshot.
+    /// A set-once trigger keeps a later call from changing it.
+    /// </summary>
+    internal const string BindUpstreamResource = """
+        update public.tracker_connection
+           set upstream_resource_id = @resource_id
+         where org_id = @org_id and project_id = @project_id and id = @id
+           and upstream_resource_id is null
+           and state <> 'disconnected'
+        returning upstream_resource_id
+        """;
+
+    /// <summary>The site a live connection is bound to, or nothing; read after <see cref="BindUpstreamResource"/> answered nothing.</summary>
+    internal const string UpstreamResource = """
+        select upstream_resource_id
+          from public.tracker_connection
+         where org_id = @org_id and project_id = @project_id and id = @id
+           and state <> 'disconnected'
+        """;
+
     /// <summary>Disconnects a live connection and clears both ciphers; returns its provider, or nothing.</summary>
     internal const string Disconnect = """
         update public.tracker_connection

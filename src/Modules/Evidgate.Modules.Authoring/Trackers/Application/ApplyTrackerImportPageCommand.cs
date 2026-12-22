@@ -8,7 +8,9 @@ using Evidgate.BuildingBlocks.SharedKernel.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Modules;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Authoring.Application;
+using Evidgate.Modules.Authoring.Trackers.Infrastructure;
 using Mediator;
+using Npgsql;
 
 namespace Evidgate.Modules.Authoring.Trackers.Application;
 
@@ -18,13 +20,19 @@ namespace Evidgate.Modules.Authoring.Trackers.Application;
 /// </summary>
 /// <param name="ProjectId">The project from the route; the only project requirements are written in.</param>
 /// <param name="ConnectionId">The connection from the route.</param>
+/// <param name="Provider">The connection's provider.</param>
+/// <param name="ResourceId">The site or team the page was read from; a Jira connection is bound to the first one it imports.</param>
 /// <param name="Issues">The page's issues.</param>
 /// <param name="Retry">Children of earlier pages that still wait for a parent.</param>
+/// <param name="MaxLinks">The most parent links this unit writes; the rest stay pending for a further unit.</param>
 internal sealed record ApplyTrackerImportPageCommand(
     Guid ProjectId,
     Guid ConnectionId,
+    TrackerProvider Provider,
+    string ResourceId,
     IReadOnlyList<ImportedIssue> Issues,
-    IReadOnlyList<PendingParent> Retry) : ICommand<Result<PageOutcome>>
+    IReadOnlyList<PendingParent> Retry,
+    int MaxLinks) : ICommand<Result<PageOutcome>>
 {
     /// <summary>The type name only: the page carries the tracker's text.</summary>
     public override string ToString() => nameof(ApplyTrackerImportPageCommand);
@@ -39,7 +47,7 @@ internal sealed record ApplyTrackerImportPageCommand(
 /// <param name="writer">The page writer.</param>
 /// <param name="audit">The audit trail.</param>
 [AuditedAction("tracker.import.page")]
-[Permission(Permissions.Authoring.Write)]
+[Permission(Permissions.Project.Write)]
 internal sealed class ApplyTrackerImportPageCommandHandler(
     ITenantDb db,
     ITenantScopeAccessor scopes,
@@ -67,28 +75,62 @@ internal sealed class ApplyTrackerImportPageCommandHandler(
         }
 
         var orgId = scopes.Require().OrgId;
-        var membership = await AuthoringRequestScope.ActorMembershipAsync(db, orgId, principals, cancellationToken).ConfigureAwait(false);
-        var applied = await writer
-            .ApplyAsync(new ImportScope(orgId, command.ProjectId, command.ConnectionId, membership), command.Issues, command.Retry, cancellationToken)
-            .ConfigureAwait(false);
-        if (!applied.IsSuccess)
+        try
         {
+            await AuthoringLockGuard.SetLockTimeoutAsync(db, cancellationToken).ConfigureAwait(false);
+            var refused = await BindResourceAsync(command, orgId, cancellationToken).ConfigureAwait(false);
+            if (refused is not null)
+            {
+                return Result.Failure<PageOutcome>(refused);
+            }
+
+            var membership = await AuthoringRequestScope.ActorMembershipAsync(db, orgId, principals, cancellationToken).ConfigureAwait(false);
+            var applied = await writer
+                .ApplyAsync(new ImportScope(orgId, command.ProjectId, command.ConnectionId, membership), command.Issues, command.Retry, command.MaxLinks, cancellationToken)
+                .ConfigureAwait(false);
+            if (!applied.IsSuccess)
+            {
+                return applied;
+            }
+
+            // Counts and identities only: the text of an issue belongs to the tracker and to the requirement versions, not to the audit log.
+            var tally = applied.Value.Tally;
+            audit.Describe(new AuditObject(
+                "tracker_connection",
+                command.ConnectionId.ToString("D", CultureInfo.InvariantCulture),
+                Metadata: new Dictionary<string, string>
+                {
+                    ["provider"] = TrackerWire.Code(command.Provider),
+                    ["resource_id"] = command.ResourceId,
+                    ["issues"] = command.Issues.Count.ToString(CultureInfo.InvariantCulture),
+                    ["requirements_created"] = tally.Created.ToString(CultureInfo.InvariantCulture),
+                    ["requirements_updated"] = tally.Updated.ToString(CultureInfo.InvariantCulture),
+                },
+                ProjectId: command.ProjectId));
+
             return applied;
         }
+        catch (PostgresException exception) when (AuthoringLockGuard.IsContention(exception))
+        {
+            return Result.Failure<PageOutcome>(AuthoringErrors.Unavailable());
+        }
+    }
 
-        // Counts only: the text of an issue belongs to the tracker and to the requirement versions, not to the audit log.
-        var tally = applied.Value.Tally;
-        audit.Describe(new AuditObject(
-            "tracker_connection",
-            command.ConnectionId.ToString("D", CultureInfo.InvariantCulture),
-            Metadata: new Dictionary<string, string>
-            {
-                ["issues"] = command.Issues.Count.ToString(CultureInfo.InvariantCulture),
-                ["requirements_created"] = tally.Created.ToString(CultureInfo.InvariantCulture),
-                ["requirements_updated"] = tally.Updated.ToString(CultureInfo.InvariantCulture),
-            },
-            ProjectId: command.ProjectId));
+    // A Jira connection reads one site: the first import binds it to that cloud id and any other site is refused as
+    // not offered. A Linear connection is not bound because its resource is a team the token may switch between.
+    private async ValueTask<Error?> BindResourceAsync(ApplyTrackerImportPageCommand command, Guid orgId, CancellationToken cancellationToken)
+    {
+        if (command.Provider != TrackerProvider.JiraCloud)
+        {
+            return null;
+        }
 
-        return applied;
+        var parameters = new { org_id = orgId, project_id = command.ProjectId, id = command.ConnectionId, resource_id = command.ResourceId };
+        var bound = await db.ScalarAsync<string?>(
+            TrackerConnectionSql.BindUpstreamResource, parameters, cancellationToken).ConfigureAwait(false)
+            ?? await db.ScalarAsync<string?>(
+                TrackerConnectionSql.UpstreamResource, parameters, cancellationToken).ConfigureAwait(false);
+
+        return bound is not null && bound != command.ResourceId ? TrackerImportService.ResourceNotOffered() : null;
     }
 }
