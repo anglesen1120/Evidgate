@@ -124,6 +124,11 @@ public sealed class AiCreditSchemaTests
         {
             (await scope.CaptureErrorAsync($"insert into public.ai_credit_account (id, org_id, balance_micro) values ('{Guid.CreateVersion7():D}', '{other.Org:D}', 100)"))
                 .SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
+        }
+
+        // A refused statement aborts its transaction, so the zero account needs its own.
+        await using (var scope = await TenantScope.BeginAsync(_fixture.AppConnectionString(world.Database), other.Org))
+        {
             (await scope.ExecuteAsync($"insert into public.ai_credit_account (id, org_id, balance_micro) values ('{Guid.CreateVersion7():D}', '{other.Org:D}', 0)"))
                 .ShouldBe(1);
         }
