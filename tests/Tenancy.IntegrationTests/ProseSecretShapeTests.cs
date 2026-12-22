@@ -135,6 +135,7 @@ public sealed class ProseSecretShapeTests
     [InlineData("(Authorization: Bea" + "rer {{accessToken}})")]
     [InlineData("**Authorization: Bea" + "rer {{accessToken}}**")]
     [InlineData("Logs never contain `tok" + "en=`. Reject them.")]
+    [InlineData("Reject the expired token. ISO27001 requires an audit entry.")]
     [InlineData("Logs never contain tok" + "en=\n- Expect 400")]
     public void ProseLooksSecret_OrdinaryProse_IsFalse(string text) =>
         SecretShape.ProseLooksSecret(text).ShouldBeFalse(text);

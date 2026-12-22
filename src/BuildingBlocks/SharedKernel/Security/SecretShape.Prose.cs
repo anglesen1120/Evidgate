@@ -113,10 +113,10 @@ public static partial class SecretShape
             return true;
         }
 
-        // A sentence that ends on the scheme word names it, so only a run of letters and digits after it is a value.
+        // A sentence that ends on Bearer or Basic names it, so only a run of letters and digits after it is a value.
         if (scan.Armed != ProseScheme.None && EndsSentence(word.Raw))
         {
-            scan.Armed = ProseScheme.Token;
+            scan.Armed = scan.Armed is ProseScheme.Bearer or ProseScheme.Basic ? ProseScheme.Token : ProseScheme.None;
         }
 
         // Only a word left open on "=" takes the next one; a quoted or finished mention of "token=" does not.
