@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Tenancy.IntegrationTests;
 
-/// <summary>The two operator gate-metric routes behind the operator filter and a test gate substitute.</summary>
+/// <summary>The two operator gate-metric routes behind the operator ingress and a test gate substitute.</summary>
 [Trait("Category", "Docker")]
 public sealed class GateMetricRouteTests
 {
@@ -23,7 +23,7 @@ public sealed class GateMetricRouteTests
     {
         var database = await _fixture.SharedDatabaseAsync();
         using var host = CreateHost(database, OperatorGateMode.Denied);
-        using var client = host.CreateClient();
+        using var client = CreateOperatorClient(host);
 
         var response = await client.GetAsync("/internal/operator/gate-metrics", TestContext.Current.CancellationToken);
 
@@ -35,9 +35,15 @@ public sealed class GateMetricRouteTests
     {
         var database = await _fixture.SharedDatabaseAsync();
         using var host = CreateHost(database, OperatorGateMode.Denied);
-        using var client = host.CreateClient();
+        using var tenantHostClient = host.CreateClient();
+        using var client = CreateOperatorClient(host);
         var admin = Guid.CreateVersion7();
-        var org = await RegistryApi.CreateOrgAsync(client, admin, Unique.Slug("gate-ops"));
+        var org = await RegistryApi.CreateOrgAsync(tenantHostClient, admin, Unique.Slug("gate-ops"));
+
+        // Off the operator origin the routes do not exist.
+        using var offOrigin = await tenantHostClient.GetAsync(
+            "/internal/operator/gate-metrics", TestContext.Current.CancellationToken);
+        offOrigin.StatusCode.ShouldBe(HttpStatusCode.NotFound);
 
         foreach (var caller in new[]
         {
@@ -58,6 +64,8 @@ public sealed class GateMetricRouteTests
             http =>
             {
                 http.Request.Method = "GET";
+                http.Request.Scheme = "https";
+                http.Request.Host = new HostString(new Uri(UsageReadsWorld.OperatorOrigin).Host);
                 http.Request.Path = "/internal/operator/gate-metrics";
                 http.User = new ClaimsPrincipal(new ClaimsIdentity(
                     [new Claim(ClaimTypes.NameIdentifier, admin.ToString("D"))],
@@ -72,7 +80,7 @@ public sealed class GateMetricRouteTests
     {
         var database = await _fixture.SharedDatabaseAsync();
         using var host = CreateHost(database, OperatorGateMode.Permitted);
-        using var client = host.CreateClient();
+        using var client = CreateOperatorClient(host);
 
         var response = await client.GetAsync("/internal/operator/gate-metrics/g9/latest", TestContext.Current.CancellationToken);
 
@@ -84,7 +92,7 @@ public sealed class GateMetricRouteTests
     {
         var database = await _fixture.SharedDatabaseAsync();
         using var host = CreateHost(database, OperatorGateMode.Permitted);
-        using var client = host.CreateClient();
+        using var client = CreateOperatorClient(host);
 
         foreach (var url in new[]
         {
@@ -111,7 +119,7 @@ public sealed class GateMetricRouteTests
     {
         var database = await _fixture.SharedDatabaseAsync();
         using var host = CreateHost(database, OperatorGateMode.Permitted);
-        using var client = host.CreateClient();
+        using var client = CreateOperatorClient(host);
 
         var (status, body) = await GetAsync(client, "/internal/operator/gate-metrics?metric=g1_bogus");
 
@@ -127,7 +135,7 @@ public sealed class GateMetricRouteTests
     {
         await using var database = await _fixture.CreateDedicatedDatabaseAsync();
         using var host = CreateHost(database, OperatorGateMode.Permitted);
-        using var client = host.CreateClient();
+        using var client = CreateOperatorClient(host);
 
         var (status, body) = await GetAsync(client, "/internal/operator/gate-metrics");
         status.ShouldBe(HttpStatusCode.OK);
@@ -171,7 +179,7 @@ public sealed class GateMetricRouteTests
             GateMetricTestSupport.RowJson(exportId, "g1_exports", value: null, reason: "export_not_recorded", sampleCountsJson: "{\"external_filter\":\"not_configured\",\"teams_exported\":0}"));
 
         using var host = CreateHost(database, OperatorGateMode.Permitted);
-        using var client = host.CreateClient();
+        using var client = CreateOperatorClient(host);
 
         var (status, body) = await GetAsync(client, "/internal/operator/gate-metrics");
         status.ShouldBe(HttpStatusCode.OK);
@@ -210,7 +218,7 @@ public sealed class GateMetricRouteTests
             GateMetricTestSupport.RowJson(secondId, "g1_active_teams", value: 2m, numerator: 2m));
 
         using var host = CreateHost(database, OperatorGateMode.Permitted);
-        using var client = host.CreateClient();
+        using var client = CreateOperatorClient(host);
 
         var (status, body) = await GetAsync(client, "/internal/operator/gate-metrics/g1/latest");
         status.ShouldBe(HttpStatusCode.OK);
@@ -232,6 +240,7 @@ public sealed class GateMetricRouteTests
     private TenancyApiFactory CreateHost(string database, OperatorGateMode gate) =>
         TenancyApiFactory.RealResolver(
             _fixture.AppConnectionString(database),
+            UsageReadsWorld.OperatorHost,
             services: services =>
             {
                 if (gate == OperatorGateMode.Permitted)
@@ -239,6 +248,13 @@ public sealed class GateMetricRouteTests
                     services.AddSingleton<IOperatorGate>(new PermitGate());
                 }
             });
+
+    private static HttpClient CreateOperatorClient(TenancyApiFactory host)
+    {
+        var client = host.CreateClient();
+        client.BaseAddress = new Uri(UsageReadsWorld.OperatorOrigin);
+        return client;
+    }
 
     private static async Task<(HttpStatusCode Status, string Body)> GetAsync(HttpClient client, string url)
     {

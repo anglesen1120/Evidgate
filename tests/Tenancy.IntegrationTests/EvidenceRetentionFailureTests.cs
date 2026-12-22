@@ -1,0 +1,193 @@
+using Evidgate.Modules.Evidence.Application.Deletion;
+using Shouldly;
+using Xunit;
+
+namespace Tenancy.IntegrationTests;
+
+/// <summary>
+/// A failure at any step after a row is marked leaves it <c>pending_delete</c>, a retry converges, and the
+/// object is never written off while a HEAD still finds it. The cases inject their failure through the storage seam or
+/// a temporary trigger on <c>audit_log</c>, then let a healthy run finish the same row.
+/// </summary>
+[Trait("Category", "Docker")]
+public sealed class EvidenceRetentionFailureTests(PostgresTenancyFixture fixture, SeaweedFsStore store)
+    : IClassFixture<SeaweedFsStore>
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 23, 3, 0, 0, TimeSpan.Zero);
+
+    private readonly PostgresTenancyFixture _fixture = fixture;
+
+    private readonly SeaweedFsStore _store = store;
+
+    [Theory]
+    [InlineData(RetentionFault.CrashBeforeDelete)]
+    [InlineData(RetentionFault.DeleteThenFail)]
+    [InlineData(RetentionFault.RefuseDelete)]
+    [InlineData(RetentionFault.FailHead)]
+    public async Task InjectedFailureAfterMark_LeavesPendingDelete_AndRetryConverges(RetentionFault fault)
+    {
+        await using var world = await EvidenceRetentionWorld.StartAsync(_fixture, _store);
+        var tenant = await world.SeedTenantAsync();
+        var seeded = await world.SeedArtifactAsync(
+            tenant, new ArtifactSeed { CreatedAt = Now.AddDays(-15) }, Now);
+        var storage = new RetentionFaultStorage(world.Storage) { Fault = fault };
+
+        await Record.ExceptionAsync(() =>
+            world.RunRetentionAsync(tenant, Now, new RetentionRun { Storage = storage }));
+
+        (await world.StateAsync(tenant, seeded.Id)).ShouldBe("pending_delete");
+        (await world.AuditCountAsync(tenant, ArtifactSweeps.ObjectDeletedAction, seeded.Id))
+            .ShouldBe(0, "no audit row exists until the deletion commits");
+        (await world.RowExistsAsync(tenant, seeded.Id)).ShouldBeTrue();
+
+        await world.RunRetentionAsync(tenant, Now);
+
+        (await world.StateAsync(tenant, seeded.Id)).ShouldBe("deleted");
+        (await world.ObjectExistsAsync(seeded.ObjectKey)).ShouldBeFalse();
+        (await world.AuditCountAsync(tenant, ArtifactSweeps.ObjectDeletedAction, seeded.Id)).ShouldBe(1);
+
+        await world.RunRetentionAsync(tenant, Now);
+        (await world.AuditCountAsync(tenant, ArtifactSweeps.ObjectDeletedAction, seeded.Id))
+            .ShouldBe(1, "a converged row is not audited twice");
+    }
+
+    [Fact]
+    public async Task ObjectsThatAlwaysRefuseDeletion_DoNotBlockTheOnesBehindThem()
+    {
+        await using var world = await EvidenceRetentionWorld.StartAsync(_fixture, _store);
+        var tenant = await world.SeedTenantAsync();
+        var seeded = new List<SeededArtifact>();
+        for (var index = 0; index <= ArtifactSweeps.ConsecutiveFailureLimit; index++)
+        {
+            seeded.Add(await world.SeedArtifactAsync(tenant, new ArtifactSeed { CreatedAt = Now.AddDays(-15) }, Now));
+        }
+
+        // The pending read goes by id: every object ahead of the last one refuses.
+        var ordered = seeded.OrderBy(item => item.Id.ToString("D"), StringComparer.Ordinal).ToList();
+        var healthy = ordered[^1];
+        var storage = new RetentionFaultStorage(world.Storage) { RefusesDelete = key => key != healthy.ObjectKey };
+
+        await world.RunRetentionAsync(tenant, Now, new RetentionRun { Storage = storage });
+
+        (await world.StateAsync(tenant, healthy.Id)).ShouldBe("deleted");
+        (await world.StateAsync(tenant, ordered[0].Id)).ShouldBe("pending_delete");
+    }
+
+    [Fact]
+    public async Task RefusedDeletionsFromASilentStore_StopThePass()
+    {
+        await using var world = await EvidenceRetentionWorld.StartAsync(_fixture, _store);
+        var tenant = await world.SeedTenantAsync();
+        for (var index = 0; index <= ArtifactSweeps.ConsecutiveFailureLimit; index++)
+        {
+            await world.SeedArtifactAsync(tenant, new ArtifactSeed { CreatedAt = Now.AddDays(-15) }, Now);
+        }
+
+        var storage = new RetentionFaultStorage(world.Storage)
+        {
+            RefusesDelete = _ => true,
+            Fault = RetentionFault.FailHead,
+        };
+
+        await Should.ThrowAsync<InvalidOperationException>(
+            () => world.RunRetentionAsync(tenant, Now, new RetentionRun { Storage = storage }));
+
+        storage.Deletes.ShouldBe(ArtifactSweeps.ConsecutiveFailureLimit);
+    }
+
+    [Fact]
+    public async Task NoOpDelete_HeadStillFindsObject_RowStaysPending_AndRetryConverges()
+    {
+        // This test goes red if `deleted` is written without the HEAD check: the object is still there.
+        await using var world = await EvidenceRetentionWorld.StartAsync(_fixture, _store);
+        var tenant = await world.SeedTenantAsync();
+        var seeded = await world.SeedArtifactAsync(
+            tenant, new ArtifactSeed { CreatedAt = Now.AddDays(-15) }, Now);
+        var storage = new RetentionFaultStorage(world.Storage) { Fault = RetentionFault.IgnoreDelete };
+
+        await world.RunRetentionAsync(tenant, Now, new RetentionRun { Storage = storage });
+
+        (await world.StateAsync(tenant, seeded.Id)).ShouldBe(
+            "pending_delete", "the object store still reports the object, so the row is not deleted");
+        (await world.ObjectExistsAsync(seeded.ObjectKey)).ShouldBeTrue();
+        (await world.AuditCountAsync(tenant, ArtifactSweeps.ObjectDeletedAction, seeded.Id)).ShouldBe(0);
+
+        await world.RunRetentionAsync(tenant, Now);
+
+        (await world.StateAsync(tenant, seeded.Id)).ShouldBe("deleted");
+        (await world.ObjectExistsAsync(seeded.ObjectKey)).ShouldBeFalse();
+        (await world.AuditCountAsync(tenant, ArtifactSweeps.ObjectDeletedAction, seeded.Id)).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task AuditInsertFailureBeforeLastCommit_RollsBackToPendingDelete_AndRetryConverges()
+    {
+        await using var world = await EvidenceRetentionWorld.StartAsync(_fixture, _store);
+        await InstallAuditFailureAsync(world.Database);
+        var tenant = await world.SeedTenantAsync();
+        var seeded = await world.SeedArtifactAsync(
+            tenant, new ArtifactSeed { CreatedAt = Now.AddDays(-15) }, Now);
+
+        await Should.ThrowAsync<Exception>(() => world.RunRetentionAsync(tenant, Now));
+
+        (await world.StateAsync(tenant, seeded.Id)).ShouldBe(
+            "pending_delete", "the row update and its audit row share one transaction, so both rolled back");
+        (await world.ObjectExistsAsync(seeded.ObjectKey)).ShouldBeFalse();
+        (await world.AuditCountAsync(tenant, ArtifactSweeps.ObjectDeletedAction, seeded.Id)).ShouldBe(0);
+
+        await DropAuditFailureAsync(world.Database);
+        await world.RunRetentionAsync(tenant, Now);
+
+        (await world.StateAsync(tenant, seeded.Id)).ShouldBe("deleted");
+        (await world.AuditCountAsync(tenant, ArtifactSweeps.ObjectDeletedAction, seeded.Id)).ShouldBe(1);
+
+        await world.RunRetentionAsync(tenant, Now);
+        (await world.AuditCountAsync(tenant, ArtifactSweeps.ObjectDeletedAction, seeded.Id))
+            .ShouldBe(1, "a retried commit never writes a second audit row");
+    }
+
+    [Fact]
+    public async Task RunningRunArtifact_Survives_WhileTerminalArtifactIsDeleted()
+    {
+        // Removing the terminal-run condition from the due query makes this test red: the running row would be due.
+        await using var world = await EvidenceRetentionWorld.StartAsync(_fixture, _store);
+        var tenant = await world.SeedTenantAsync();
+        var runningRun = await world.SeedRunAsync(tenant, "running");
+        var running = await world.SeedArtifactAsync(
+            tenant, new ArtifactSeed { RunId = runningRun, CreatedAt = Now.AddDays(-15) }, Now);
+        var settled = await world.SeedArtifactAsync(
+            tenant, new ArtifactSeed { CreatedAt = Now.AddDays(-15) }, Now);
+
+        await world.RunRetentionAsync(tenant, Now);
+
+        (await world.StateAsync(tenant, running.Id)).ShouldBe("ready");
+        (await world.ObjectExistsAsync(running.ObjectKey)).ShouldBeTrue();
+        (await world.StateAsync(tenant, settled.Id)).ShouldBe("deleted");
+    }
+
+    private Task InstallAuditFailureAsync(string database) =>
+        _fixture.ExecuteAsync(
+            database,
+            """
+            create or replace function public.retention_test_fail_audit() returns trigger
+              language plpgsql
+              as $$
+              begin
+                if new.action = 'artifact.object_deleted' then
+                  raise exception 'audit_log refused the row' using errcode = '23514';
+                end if;
+                return new;
+              end
+              $$;
+            drop trigger if exists retention_test_fail_audit on public.audit_log;
+            create trigger retention_test_fail_audit
+              before insert on public.audit_log
+              for each row execute function public.retention_test_fail_audit();
+            """);
+
+    private Task DropAuditFailureAsync(string database) =>
+        _fixture.ExecuteAsync(
+            database,
+            "drop trigger if exists retention_test_fail_audit on public.audit_log; "
+            + "drop function if exists public.retention_test_fail_audit();");
+}

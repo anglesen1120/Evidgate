@@ -71,6 +71,7 @@ public sealed class MetricCardinalityTests
         "failure_code",
         "operation",
         "field",
+        "step",
     };
 
     /// <summary>Id-shaped key names that must never become a label (they would be one series per row).</summary>

@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using Evidgate.BuildingBlocks.Observability;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
@@ -73,9 +71,6 @@ public static partial class LoginEndpoints
     /// is read, and the database check stays a backstop.
     /// </summary>
     private const int MaxUserAgentLength = 512;
-
-    /// <summary>Entropy of <c>state</c>, the nonce and the PKCE verifier, in bytes (32 bytes → 43 base64url characters).</summary>
-    private const int SecretBytes = 32;
 
     /// <summary>Telemetry outcome of a start that redirected to the provider.</summary>
     private const string OutcomeStarted = "started";
@@ -254,16 +249,16 @@ public static partial class LoginEndpoints
             throw new ArgumentException("a link names an account, never the empty id", nameof(linkUserId));
         }
 
-        var state = NewSecret();
-        var nonce = NewSecret();
-        var verifier = NewSecret();
+        var state = LoginAttemptSecrets.New();
+        var nonce = LoginAttemptSecrets.New();
+        var verifier = LoginAttemptSecrets.New();
         var issuedAt = clock.GetUtcNow();
 
         Uri authorization;
         try
         {
             authorization = provider.BuildAuthorizationUrl(
-                new LoginAuthorizationRequest(state, nonce, Challenge(verifier), callbackUri));
+                new LoginAuthorizationRequest(state, nonce, LoginAttemptSecrets.Challenge(verifier), callbackUri));
         }
         catch (ArgumentException)
         {
@@ -328,13 +323,4 @@ public static partial class LoginEndpoints
         return null;
     }
 
-    /// <summary>A fresh 256-bit secret as base64url (43 characters: a valid RFC 7636 verifier).</summary>
-    private static string NewSecret() => Base64Url(RandomNumberGenerator.GetBytes(SecretBytes));
-
-    /// <summary>The PKCE S256 challenge of <paramref name="verifier"/> (RFC 7636 §4.2).</summary>
-    private static string Challenge(string verifier) => Base64Url(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)));
-
-    /// <summary>base64url without padding (RFC 7636 §A).</summary>
-    private static string Base64Url(byte[] bytes) =>
-        Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 }

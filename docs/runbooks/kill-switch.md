@@ -92,7 +92,7 @@ How to verify it on a live deployment:
 |---|---|---|---|---|
 | `tenant`, `project` | `healing:configure` | `[Permission(Permissions.Healing.Configure)]`, `SetHealingSwitchCommandHandler` | built-in `tenant_admin` only; tenant-assignable/non-reserved (`0010_identity_permission_catalogue.sql`, `contracts/permissions.json`) | ✅ shipped |
 | `tenant`, `project` (read) | `healing:triage` | `[Permission(Permissions.Healing.Triage)]`, `GetHealingSwitchQueryHandler` | built-in `qa_engineer` only; tenant-assignable/non-reserved (same catalogue) | ✅ shipped |
-| `system` (HTTP) | planned `platform_operator` identity and audited support grant | `RequireOperatorFilter` on the operator route | planned platform operator | ⚠️ `DenyAllOperatorGate` denies every caller; current app-role writer also lacks definer EXECUTE |
+| `system` (HTTP) | staff session on the operator origin plus an opened `PlatformCommand` class | `OperatorIngressMiddleware` + `StaffSessionOperatorGate` (`RequireOperatorAccess(OperatorAccess.PlatformCommand)`) | planned platform operator | ⚠️ the gate admits only the staff-session class, so this route answers 401 without a staff session and 403 with one (404 off the operator origin or when `EVIDGATE__OPERATOR__ORIGIN` is unset); the app-role writer also lacks definer EXECUTE |
 | `system` (database) | dedicated runtime EXECUTE grant to `evidgate_platform_operator`; `PUBLIC`, app, operator, worker and scheduler revoked | definer ACL in `0105_platform_operator_role.sql` | authorized person at `psql`, never the Api process | ✅ shipped migration; deployment verification pending |
 
 Two boundaries worth stating explicitly:
@@ -176,7 +176,7 @@ unset PGPASSWORD
 
 The Apply write gate is Api-side, not in the definer: `HealingSystemSwitchWriter.SetAsync` rejects `enabled` while Apply is off, whereas SQL accepts it. On read, `HealingApplyClamp.Apply` additionally turns an otherwise `enabled` resolution into `shadow` while Apply is off; scope views still show stored `enabled`. Storing it through SQL does not demonstrate that healing apply is on.
 
-**Not possible yet:** `POST /internal/operator/healing/switch` cannot write on the shipped host. `DenyAllOperatorGate` refuses every caller; even with a gate override, the app-role writer lacks definer EXECUTE and returns a forbidden result. The operator-access receiver is 02.8.1-T2.1 (`plans/features/02-identity-tenancy/02.8.1-time-boxed-operator-access.md`), alongside the support-grant work in T1. Its operator-role access plan does not itself specify a credential authorized to call this platform-only definer: that system-write wiring remains an owner decision. Keep using the dedicated SQL path until both boundaries are explicitly resolved.
+**Not possible yet:** `POST /internal/operator/healing/switch` cannot write on the shipped host. `StaffSessionOperatorGate` admits only the staff-session class (401 without a staff session, 403 with one; 404 off the operator origin or while `EVIDGATE__OPERATOR__ORIGIN` is unset), and even with a gate override the app-role writer lacks definer EXECUTE and returns a forbidden result. The operator-access receiver is 02.8.1-T2.1 (`plans/features/02-identity-tenancy/02.8.1-time-boxed-operator-access.md`), alongside the support-grant work in T1. Its operator-role access plan does not itself specify a credential authorized to call this platform-only definer: that system-write wiring remains an owner decision. Keep using the dedicated SQL path until both boundaries are explicitly resolved.
 
 ### 5.3 The web UI
 
@@ -260,7 +260,7 @@ This implements the switch half of carried row **"A-F2 healing_switch_set_system
 ## 9. Known gaps
 
 - **Durable system audit exists in the migration.** `0105_platform_operator_role.sql` implements A-F2's switch half (§8). ✅ Actual deployment remains drill-pending.
-- **Not possible yet: system flip through operator HTTP.** `DenyAllOperatorGate` and the definer ACL both block it (§5.2). Receiver: 02.8.1-T2.1 plus support-grant work in 02.8.1-T1; the dedicated platform-write credential wiring is not specified by that task and remains an owner decision. `[OPEN]`
+- **Not possible yet: system flip through operator HTTP.** `StaffSessionOperatorGate` (only the staff-session class is open) and the definer ACL both block it (§5.2). Receiver: 02.8.1-T2.1 plus support-grant work in 02.8.1-T1; the dedicated platform-write credential wiring is not specified by that task and remains an owner decision. `[OPEN]`
 - **Not possible yet: the full API/UI enabled leg with shipped defaults.** Apply defaults false (`HealingOptions`, `infra/config-matrix.json`), so `HealingModeGate.Check` returns 422 `mode_not_available`. 08.6.1-T1.5 owns the flag-gated apply path, and 08.6.3-T3 owns its prerequisite drill (`plans/features/08-healing-learning/08.6.1-validation-pr-and-approval-binding.md`, Rollout). The definer accepts stored `enabled`, but `HealingApplyClamp` reports `shadow` while Apply is off; SQL storage alone does not verify enablement. Check the actual deployment flag in the pending drill. `[OPEN]`
 - **The gateway consumes resolution; in-flight control remains incomplete.** `HealingLlmGateway.AdmissionRefusalAsync` refuses disabled/unavailable before admission. **Not possible yet:** its retry-loop re-check needs 08.6.3-T2.2. No physical cancellation channel for an already-started provider call is implemented or specified by that task; do not claim one. `[OPEN]`
 - **Not possible yet: observe dependency-produced unavailable.** `GetHealingSwitchQueryHandler.Handle` returns null dependency fields until 08.6.3-T2.1 implements `IHealingDependencyHealth` (`plans/features/08-healing-learning/08.6.3-kill-switches-and-degradation.md`). This runbook can check non-settability, not observe that future degradation path. `[OPEN]`
@@ -269,7 +269,7 @@ This implements the switch half of carried row **"A-F2 healing_switch_set_system
 
 ## 10. Related runbooks
 
-- [dead-letter](dead-letter.md) — failed queue work; its §5.4 describes durable replay audit and the remaining fail-closed ingress limitation, not a shared missing-audit gap.
+- [dead-letter](dead-letter.md) — failed queue work; its §5.4 describes durable replay audit and the remaining refused tenant-scoped ingress limitation, not a shared missing-audit gap.
 - [stuck run](stuck-run.md) — a run past its collection deadline.
 - [incident process](incident-process.md) — severity ladder, on-call expectation and postmortem (10.7.1-T6).
 - [breach](breach.md) — security incidents; a kill-switch flip during one belongs in its timeline.
@@ -296,7 +296,7 @@ Every route, permission, table, column and UI path this runbook uses, and where 
 | `evidgate_platform_operator` (no table privileges; schema usage + definer EXECUTE) | role | `0105_platform_operator_role.sql`; `scripts/env/bootstrap-db.sh` credentials mode |
 | `PUT /v1/healing/switch` | route | `HealingEndpoints.MapHealingEndpoints`; OpenAPI `setHealingSwitch` |
 | `GET /v1/healing/switch` | route | `HealingEndpoints.MapHealingEndpoints`; OpenAPI `getHealingSwitch` |
-| `POST /internal/operator/healing/switch` (fail-closed) | route | `OperatorEndpoints.MapOperatorEndpoints`, `SetHealingSwitchSystemAsync`; `DenyAllOperatorGate` |
+| `POST /internal/operator/healing/switch` (PlatformCommand class, refused) | route | `OperatorEndpoints.MapOperatorEndpoints`, `SetHealingSwitchSystemAsync`; `OperatorIngressMiddleware` + `StaffSessionOperatorGate` |
 | `healing:configure` | permission/catalogue | `Permissions.Healing.Configure`; `contracts/permissions.json`; `0010_identity_permission_catalogue.sql` |
 | `healing:triage` | permission/catalogue | `Permissions.Healing.Triage`; same catalogue sources |
 | `membership_role` supports several roles | table/unique | `0011_identity_membership.sql`, `membership_role_membership_role_key` |

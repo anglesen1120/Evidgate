@@ -2254,6 +2254,12 @@ The batch-positions row closes because a split reads its new-item positions unde
 |Checklist generation can lose a paid call's id and cost (13.3.1-T2, S724)|A gateway throw after send (retry attempt fails) leaves the row `failed` with cost 0 and no call id; so does a run found stale after 10 minutes. Have the gateway surface both, or reconcile from `healing_llm_call` and the credit ledger. The `ai_run_id` key is org-scoped only.|13.3.1-T2.5|
 |Checklist run does not recheck the target node kind at claim (13.3.1-T2, S724)|The start refuses a node that cannot hold items; a later kind change is refused only by the draft writer, after the paid call (claim reads the title only). Recheck the kind at claim.|13.3.1-T2.5|
 
+## Carried rows closed by S730 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+| Rejected or lost-race `complete` can leave a promoted final object (06.1.2-T2, from S34) | The verifier copies `pending/` to the final key before the writer commits; a post-copy size/checksum rejection, a lost race answered 409, or a failed commit leaves the final object without a `ready` row (and no `artifact_staging_delete` row on a rejection, so the staging object ages out under the 24 h lifecycle). The retry path is T86's idempotent copy; the sweep is 06.4.3. The writer's project-status re-guard takes no row lock, so a `deleted` flip committed between its read and its commit still gets through (plan 06.1.2 §10 T2 Notes, item 10) | receiver: queue row F39; recorded owner: 06.4.3; hand-over Notes: `plans/features/06-evidence-artifacts/06.1.2-presigned-upload-and-completion.md:153` |
+
 ## Moved from `docs/status-carried.md` by S732 (13.4.1-T7.2)
 
 | Item | Detail | Receiver |

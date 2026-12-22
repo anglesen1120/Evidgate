@@ -878,6 +878,166 @@
       "note": "`EVIDGATE:OIDC:GOOGLE:MaxResponseBytes` (02.3.1-T1.2): largest provider response body the server reads, in bytes; default 65536, and a longer body is refused unread rather than buffered. No environment provides it."
     },
     {
+      "key": "EVIDGATE__OPERATOR__ORIGIN",
+      "scope": "runtime",
+      "consumers": ["api", "migrator", "worker"],
+      "type": "string",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "environment",
+        "prod": "environment"
+      },
+      "note": "`EVIDGATE:Operator:Origin`: the https origin (scheme and host, no path, query or fragment) of the platform-staff ingress. Every operator route, the callback included, answers 404 on any other host, and the workforce client's redirect URI is `<origin>/internal/operator/auth/callback`. A present value that is not such an origin, or that shares a host name with `EVIDGATE:Login:PublicBaseUrl`, fails the boot. Absent leaves staff sign-in off; dev sets none because the dev stack has no https origin. Setup and operation: docs/runbooks/operator-sign-in.md."
+    },
+    {
+      "key": "EVIDGATE__OPERATOR__CLIENTID",
+      "scope": "runtime",
+      "consumers": ["api", "migrator", "worker"],
+      "type": "string",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "environment",
+        "prod": "environment"
+      },
+      "note": "`EVIDGATE:Operator:ClientId`: OAuth client id of the dedicated Google Workspace client used for platform staff only, never the customer login client (`EVIDGATE__OIDC__GOOGLE__CLIENTID`; a boot failure if equal). Plain configuration, never a secret. Absent leaves staff sign-in off."
+    },
+    {
+      "key": "EVIDGATE__OPERATOR__CLIENTSECRET",
+      "scope": "runtime",
+      "consumers": ["api", "migrator", "worker"],
+      "type": "string",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": true,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "secret-store",
+        "prod": "secret-store"
+      },
+      "note": "`EVIDGATE:Operator:ClientSecret`: secret of the dedicated staff client, declared once in `SecretNames` (`OperatorClientSecret`) and resolved through `ISecretProvider` by `OperatorAuthOptionsSecretPostConfigure` (the property has an internal setter, so the binder never reads it from configuration); never logged. It must differ from the customer client's secret. Absent leaves staff sign-in off; dev does not set it."
+    },
+    {
+      "key": "EVIDGATE__OPERATOR__HOSTEDDOMAIN",
+      "scope": "runtime",
+      "consumers": ["api", "migrator", "worker"],
+      "type": "string",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "environment",
+        "prod": "environment"
+      },
+      "note": "`EVIDGATE:Operator:HostedDomain`: the one Workspace domain (such as example.com, no scheme, path, port or wildcard) that the validated ID token's `hd` claim must equal; any other or missing value is refused with the audit reason `tenant_mismatch`. Absent leaves staff sign-in off."
+    },
+    {
+      "key": "EVIDGATE__OPERATOR__ASSURANCE__CHECKEDBY",
+      "scope": "runtime",
+      "consumers": ["api", "migrator", "worker"],
+      "type": "string",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "environment",
+        "prod": "environment"
+      },
+      "note": "`EVIDGATE:Operator:Assurance:CheckedBy`: who read the Workspace admin console and confirmed that 2-step verification is enforced for the staff accounts. Google's ID token carries no multi-factor claim, so this attestation stands in for it. Without CheckedBy, CheckedOn and Evidence all three, every sign-in is refused with `assurance_missing`."
+    },
+    {
+      "key": "EVIDGATE__OPERATOR__ASSURANCE__CHECKEDON",
+      "scope": "runtime",
+      "consumers": ["api", "migrator", "worker"],
+      "type": "string",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "environment",
+        "prod": "environment"
+      },
+      "note": "`EVIDGATE:Operator:Assurance:CheckedOn`: the day of that check, written yyyy-MM-dd (a malformed value fails the boot). The attestation is accepted for 90 days: a later day is refused with `assurance_expired`, a date in the future with `assurance_future`. Renew it by re-checking the console and setting a new date."
+    },
+    {
+      "key": "EVIDGATE__OPERATOR__ASSURANCE__EVIDENCE",
+      "scope": "runtime",
+      "consumers": ["api", "migrator", "worker"],
+      "type": "string",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "environment",
+        "prod": "environment"
+      },
+      "note": "`EVIDGATE:Operator:Assurance:Evidence`: where the proof of the check is kept (a ticket or document reference, never the proof itself). Required with CheckedBy and CheckedOn for a sign-in to be admitted."
+    },
+    {
+      "key": "EVIDGATE__OPERATOR__CONNECTIONSTRING",
+      "scope": "runtime",
+      "consumers": ["api", "dev-stack", "migrator", "worker"],
+      "type": "string",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": true,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "env-file",
+        "staging": "secret-store",
+        "prod": "secret-store"
+      },
+      "note": "`EVIDGATE:Operator:ConnectionString`: connection string of the `evidgate_operator_auth` role, the only credential that can execute the four operator-session functions (it holds no table privilege and no tenant data access). Declared once in `SecretNames` (`OperatorConnectionString`), resolved through `ISecretProvider` by `OperatorAuthOptionsSecretPostConfigure`, never logged. Only the Api opens it; the dev stack starts the Worker without it. Absent leaves staff sign-in off."
+    },
+    {
       "key": "EVIDGATE__OAUTH__GITHUB__CLIENTID",
       "scope": "runtime",
       "consumers": ["api", "migrator", "worker"],
@@ -2804,6 +2964,26 @@
       "note": "dev-stack only: password of the evidgate_platform_operator role, the sole grantee of evidgate.healing_switch_set_system. Operator-run psql only: no host consumes it and there is no connection-string key for it, so the Api and Worker are started with it unset (scripts/dev/up.sh) and the person setting the platform switch supplies it to psql alone. Staging and prod keep the same role's password in the provider secret store for the runbook's operator, never for a process."
     },
     {
+      "key": "EVIDGATE_OPERATOR_AUTH_PASSWORD",
+      "scope": "dev-stack",
+      "consumers": ["dev-stack"],
+      "type": "string",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": true,
+      "required": {
+        "dev": true,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "env-file",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "dev-stack only: password of the evidgate_operator_auth role (login set by db-init.sh), which makes EVIDGATE__OPERATOR__CONNECTIONSTRING concrete in dev. The Api reads the connection string, never this variable, and the Worker gets neither. Staging and prod keep the role's credential in the provider secret store as the connection string."
+    },
+    {
       "key": "EVIDGATE_S3_ACCESS_KEY",
       "scope": "dev-stack",
       "consumers": ["dev-stack"],
@@ -3104,6 +3284,86 @@
         "prod": "default"
       },
       "note": "dev-stack only: password of the evidgate_worker_sched role, the only role with EXECUTE on the owner SECURITY DEFINER sweeps (TL T80); it is what makes EVIDGATE__TASKS__SWEEPCONNECTIONSTRING concrete in dev."
+    },
+    {
+      "key": "EVIDGATE__RETENTION__ENABLED",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "boolean",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "True by default; false stops the retention job before any storage call."
+    },
+    {
+      "key": "EVIDGATE__RETENTION__DRYRUN",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "boolean",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "True by default in every environment; the job counts and writes nothing until an operator sets false, so secret-rejected objects stay until then."
+    },
+    {
+      "key": "EVIDGATE__SWEEP__ENABLED",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "boolean",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "True by default; false stops the orphan sweeper before any storage call."
+    },
+    {
+      "key": "EVIDGATE__SWEEP__DRYRUN",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "boolean",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "True by default in every environment; the sweeper reports and changes nothing until an operator sets false."
     },
     {
       "key": "EVIDGATE__RETENTION__MINARTIFACTDAYS",

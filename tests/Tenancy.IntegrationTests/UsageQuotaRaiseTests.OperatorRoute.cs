@@ -71,8 +71,13 @@ public sealed partial class UsageQuotaRaiseTests
         var database = await _fixture.SharedDatabaseAsync();
         await using var api = TenancyApiFactory.RealResolver(
             _fixture.AppConnectionString(database),
+            configuration: new Dictionary<string, string?>(StringComparer.Ordinal)
+            {
+                ["EVIDGATE:Operator:Origin"] = UsageQuotaWorld.OperatorOrigin,
+            },
             services: services => services.AddSingleton<IOperatorGate>(new SubjectlessGate()));
         using var client = api.CreateClient();
+        client.BaseAddress = new Uri(UsageQuotaWorld.OperatorOrigin);
         var user = Guid.CreateVersion7();
         var org = await CreateOrgAsync(client, user, Unique.Slug("quota-subjectless"));
         var project = await CreateProjectAsync(client, user, org, Unique.Slug("meter"));

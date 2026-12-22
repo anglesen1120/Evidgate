@@ -23,6 +23,38 @@ internal static partial class ArtifactKeyMinter
     [GeneratedRegex("\\A[0-9a-f]{64}\\z", RegexOptions.CultureInvariant)]
     private static partial Regex ExecutionKeyShape();
 
+    /// <summary>The two forms <see cref="Mint"/> and <see cref="StagingKey"/> produce, ids in lowercase <c>D</c>.</summary>
+    [GeneratedRegex(
+        "\\A(?:pending/(?<org>[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})"
+        + "|org/(?<org>[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})"
+        + "/project/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+        + "/run/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+        + "/attempt/[0-9a-f]{64}/[1-9][0-9]*)"
+        + "/(?<id>[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\\z",
+        RegexOptions.CultureInvariant,
+        matchTimeoutMilliseconds: 250)]
+    private static partial Regex MintedKeyShape();
+
+    /// <summary>
+    /// The artifact id of a key this system mints for <paramref name="org"/>. False for any other shape and for a key
+    /// under another organization, so a listed object is never acted on for a tenant it does not belong to.
+    /// </summary>
+    /// <param name="key">A key as the store lists it.</param>
+    /// <param name="org">The organization in scope.</param>
+    /// <param name="artifactId">The artifact the key names.</param>
+    public static bool TryParse(string key, Guid org, out Guid artifactId)
+    {
+        artifactId = Guid.Empty;
+        var match = MintedKeyShape().Match(key);
+        if (!match.Success || Guid.ParseExact(match.Groups["org"].Value, "D") != org)
+        {
+            return false;
+        }
+
+        artifactId = Guid.ParseExact(match.Groups["id"].Value, "D");
+        return true;
+    }
+
     /// <summary>
     /// The final object key of one artifact (06.1.1 §2 AC2, §5). <paramref name="executionKey"/> must be 64 lowercase
     /// hex characters and <paramref name="attemptNo"/> at least 1; every id is rendered lowercase <c>D</c>.
