@@ -270,7 +270,7 @@ public sealed class TrackerImportBoundsTests
     {
         var body = System.Text.Json.JsonSerializer.SerializeToElement(new { resource_id = "team-1", cursor = new string('x', length) });
 
-        var parsed = TrackerImportRequest.Parse(body);
+        var parsed = TrackerImportInput.Parse(body);
 
         parsed.IsSuccess.ShouldBe(accepted);
         if (accepted)

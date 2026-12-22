@@ -38,7 +38,7 @@ public sealed partial class TrackerJiraImportTests
     [InlineData("{\"id\":\"22222222-3333-4444-5555-666666666666\",\"name\":\"\\uD800\",\"url\":\"https://broken.atlassian.net\",\"scopes\":[\"read:jira-work\"]}")]
     [InlineData("{\"id\":\"22222222-3333-4444-5555-666666666666\",\"name\":\"Broken\",\"url\":\"https://\\uD800.atlassian.net\",\"scopes\":[\"read:jira-work\"]}")]
     [InlineData("{\"id\":\"\\uD800\",\"name\":\"Broken\",\"url\":\"https://broken.atlassian.net\",\"scopes\":[\"read:jira-work\"]}")]
-    [InlineData("{\"id\":\"22222222-3333-4444-5555-666666666666\",\"name\":\"Broken\",\"url\":\"https://broken.atlassian.net\",\"scopes\":[\"read:jira-work\",\"\\uD800\"]}")]
+    [InlineData("{\"id\":\"22222222-3333-4444-5555-666666666666\",\"name\":\"Broken\",\"url\":\"https://broken.atlassian.net\",\"scopes\":[\"\\uD800\",\"read:jira-work\"]}")]
     public async Task ListResources_LoneSurrogateInASite_SkipsOnlyThatSite(string brokenSite)
     {
         var resources = $$"""

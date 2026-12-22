@@ -1,3 +1,4 @@
+using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Authoring.Application;
 using Evidgate.Modules.Authoring.Trackers.Infrastructure;
@@ -129,7 +130,7 @@ internal sealed partial class TrackerImportPageWriter
     {
         var rows = await db.QueryAsync<string>(
             TrackerImportSql.ItemsWithoutRequirement,
-            new { org_id = scope.OrgId, project_id = scope.ProjectId, connection_id = scope.ConnectionId, provider_ids = providerIds },
+            new { org_id = scope.OrgId, project_id = scope.ProjectId, connection_id = scope.ConnectionId, provider_ids = new TextArrayParameter(providerIds) },
             cancellationToken).ConfigureAwait(false);
 
         return new HashSet<string>(rows, StringComparer.Ordinal);
@@ -158,7 +159,7 @@ internal sealed partial class TrackerImportPageWriter
 
         var rows = await db.QueryAsync<ProviderRequirementRow>(
             TrackerImportSql.RequirementsOfProviderIds,
-            new { org_id = scope.OrgId, project_id = scope.ProjectId, connection_id = scope.ConnectionId, provider_ids = ids },
+            new { org_id = scope.OrgId, project_id = scope.ProjectId, connection_id = scope.ConnectionId, provider_ids = new TextArrayParameter(ids) },
             cancellationToken).ConfigureAwait(false);
         foreach (var row in rows)
         {

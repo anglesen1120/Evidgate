@@ -46,12 +46,12 @@ internal static class AuthoringTrackerEndpoints
             .WithSummary("The Jira sites or Linear teams the connection's token may read");
 
         v1.MapPost("/projects/{p}/tracker-connections/{c}/import-preview", PreviewImportAsync)
-            .Accepts<TrackerImportRequestDto>("application/json")
+            .Accepts<TrackerImportRequest>("application/json")
             .Produces<TrackerImportPreviewResponse>(StatusCodes.Status200OK)
             .WithSummary("Read one page of issues and report what an import would do; nothing is stored");
 
         v1.MapPost("/projects/{p}/tracker-connections/{c}/import", ImportAsync)
-            .Accepts<TrackerImportRequestDto>("application/json")
+            .Accepts<TrackerImportRequest>("application/json")
             .Produces<TrackerImportResponse>(StatusCodes.Status200OK)
             .WithSummary("Import issues as requirements and tracker items; never writes to the tracker");
     }
@@ -182,6 +182,6 @@ internal static class AuthoringTrackerEndpoints
 
         return read.Error is not null
             ? read
-            : (read.Body, AuthoringEndpointSupport.UnknownMembers(read.Body, TrackerImportRequest.Members, "tracker import"));
+            : (read.Body, AuthoringEndpointSupport.UnknownMembers(read.Body, TrackerImportInput.Members, "tracker import"));
     }
 }

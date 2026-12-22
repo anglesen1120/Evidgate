@@ -18,7 +18,7 @@ public sealed record TrackerResourceResponse(IReadOnlyList<TrackerResourceDto> R
 /// <param name="BugLabel">Linear bug label.</param>
 /// <param name="AcceptanceField">Jira acceptance custom field.</param>
 /// <param name="Cursor">Opaque provider cursor.</param>
-public sealed record TrackerImportRequestDto(string ResourceId, string? Query = null, string? ProjectRef = null,
+public sealed record TrackerImportRequest(string ResourceId, string? Query = null, string? ProjectRef = null,
     string? EpicRef = null, string? CycleRef = null, string? BugLabel = null, string? AcceptanceField = null, string? Cursor = null);
 
 /// <summary>A bounded preview of one mapped issue.</summary>

@@ -101,11 +101,10 @@ public sealed class TrackerImportEndpointTests
         world.Source.AllCalls.ShouldBe(0);
         (await world.CountAsync("requirement")).ShouldBe(0);
 
-        // Control: a project writer lists, previews and imports.
-        var admin = world.Service("project:write");
-        (await world.ResourcesAsync(admin)).Status.ShouldBe(HttpStatusCode.OK);
-        (await world.PreviewAsync(null, admin)).Status.ShouldBe(HttpStatusCode.OK);
-        (await world.ImportAsync(null, admin)).Status.ShouldBe(HttpStatusCode.OK);
+        // Control: a member who writes the project lists, previews and imports; no automation token can hold that grant.
+        (await world.ResourcesAsync()).Status.ShouldBe(HttpStatusCode.OK);
+        (await world.PreviewAsync()).Status.ShouldBe(HttpStatusCode.OK);
+        (await world.ImportAsync()).Status.ShouldBe(HttpStatusCode.OK);
         (await world.CountAsync("requirement")).ShouldBe(1);
     }
 

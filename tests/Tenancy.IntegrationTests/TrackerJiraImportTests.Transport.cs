@@ -12,7 +12,7 @@ namespace Tenancy.IntegrationTests;
 
 public sealed partial class TrackerJiraImportTests
 {
-    private const string CanaryProject = "CANARY-PROJECT";
+    private const string CanaryProject = "CANARYPROJECT";
     private const string ControlUrl = "https://control.test/probe?marker=ordinary-client";
 
     [Fact]

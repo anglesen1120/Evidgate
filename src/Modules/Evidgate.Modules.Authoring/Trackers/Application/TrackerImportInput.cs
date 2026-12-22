@@ -7,7 +7,7 @@ namespace Evidgate.Modules.Authoring.Trackers.Application;
 /// <summary>A parsed import body: the filter and the cursor of the page to resume from.</summary>
 /// <param name="Filter">What to read.</param>
 /// <param name="Cursor">The provider cursor, or null for the first page.</param>
-internal sealed record TrackerImportRequest(TrackerImportFilter Filter, string? Cursor)
+internal sealed record TrackerImportInput(TrackerImportFilter Filter, string? Cursor)
 {
     /// <summary>The members an import body may carry.</summary>
     internal static readonly string[] Members =
@@ -21,11 +21,11 @@ internal sealed record TrackerImportRequest(TrackerImportFilter Filter, string? 
     /// to the provider's own query language by the source and never joined into query text here.
     /// </summary>
     /// <param name="body">The parsed JSON object whose root members were already checked.</param>
-    internal static Result<TrackerImportRequest> Parse(JsonElement body)
+    internal static Result<TrackerImportInput> Parse(JsonElement body)
     {
         if (body.ValueKind != JsonValueKind.Object)
         {
-            return Result.Failure<TrackerImportRequest>(AuthoringErrors.Invalid(string.Empty, "invalid_type", "the body must be a JSON object"));
+            return Result.Failure<TrackerImportInput>(AuthoringErrors.Invalid(string.Empty, "invalid_type", "the body must be a JSON object"));
         }
 
         var values = new Dictionary<string, string?>(StringComparer.Ordinal);
@@ -34,7 +34,7 @@ internal sealed record TrackerImportRequest(TrackerImportFilter Filter, string? 
             var read = Read(body, name, name == "cursor" ? MaxCursorLength : MaxValueLength);
             if (!read.IsSuccess)
             {
-                return Result.Failure<TrackerImportRequest>(read.Error!);
+                return Result.Failure<TrackerImportInput>(read.Error!);
             }
 
             values[name] = read.Value;
@@ -42,10 +42,10 @@ internal sealed record TrackerImportRequest(TrackerImportFilter Filter, string? 
 
         if (values["resource_id"] is null)
         {
-            return Result.Failure<TrackerImportRequest>(AuthoringErrors.Invalid("/resource_id", "required", "resource_id is required"));
+            return Result.Failure<TrackerImportInput>(AuthoringErrors.Invalid("/resource_id", "required", "resource_id is required"));
         }
 
-        return Result.Success(new TrackerImportRequest(
+        return Result.Success(new TrackerImportInput(
             new TrackerImportFilter(
                 values["resource_id"]!,
                 values["query"],

@@ -96,7 +96,7 @@ internal sealed class TrackerImportService(
             return Result.Failure<TrackerImportPreviewResponse>(begun.Error!);
         }
 
-        var request = TrackerImportRequest.Parse(body);
+        var request = TrackerImportInput.Parse(body);
         var source = SourceFor(begun.Value);
         if (!request.IsSuccess || source is null)
         {
@@ -136,7 +136,7 @@ internal sealed class TrackerImportService(
             return Result.Failure<TrackerImportResponse>(begun.Error!);
         }
 
-        var request = TrackerImportRequest.Parse(body);
+        var request = TrackerImportInput.Parse(body);
         var source = SourceFor(begun.Value);
         if (!request.IsSuccess || source is null)
         {
@@ -153,7 +153,7 @@ internal sealed class TrackerImportService(
     private async ValueTask<Result<TrackerImportResponse>> RunAsync(
         ITrackerImportSource source,
         TrackerImportSession session,
-        TrackerImportRequest request,
+        TrackerImportInput request,
         TrackerImportCursor resume,
         CancellationToken cancellationToken)
     {
@@ -230,7 +230,7 @@ internal sealed class TrackerImportService(
     private async ValueTask<ApplyOutcome> ApplyPageAsync(
         ImportTally tally,
         TrackerImportSession session,
-        TrackerImportRequest request,
+        TrackerImportInput request,
         IReadOnlyList<ImportedIssue> issues,
         int dropped,
         List<PendingParent> pending,
@@ -271,7 +271,7 @@ internal sealed class TrackerImportService(
 
     private async ValueTask<Result<PageOutcome>> SendApplyAsync(
         TrackerImportSession session,
-        TrackerImportRequest request,
+        TrackerImportInput request,
         IReadOnlyList<ImportedIssue> issues,
         IReadOnlyList<PendingParent> pending,
         CancellationToken cancellationToken)
@@ -294,7 +294,7 @@ internal sealed class TrackerImportService(
     private async Task<ImportPageResult> ReadPageAsync(
         ITrackerImportSource source,
         TrackerImportSession session,
-        TrackerImportRequest request,
+        TrackerImportInput request,
         string? cursor,
         DateTimeOffset deadlineAt,
         CancellationToken readToken,
