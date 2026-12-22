@@ -481,10 +481,10 @@ public sealed partial class HealingOptInEndpointTests
         var id = Guid.CreateVersion7();
         await using var owner = await TenantScope.BeginAsync(_fixture.OwnerConnectionString(world.Database));
         await owner.ExecuteAsync(
-            $"""
+            $$"""
             insert into public.healing_optin
                 (id, org_id, provider, scope, requested_by, requested_at, requested_expires_at)
-            values (@id, @org_id, @provider, '{"all": true}'::jsonb, @requested_by, {requestedAtSql}, {expiresAtSql})
+            values (@id, @org_id, @provider, '{"all": true}'::jsonb, @requested_by, {{requestedAtSql}}, {{expiresAtSql}})
             """,
             ("id", id), ("org_id", world.Org), ("provider", provider), ("requested_by", world.Requester));
         await owner.CommitAsync();

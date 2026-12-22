@@ -310,7 +310,7 @@ public sealed partial class HealingOptInEndpointTests
         other.Status.ShouldBe(HttpStatusCode.Created, other.ErrorMessage);
         var otherId = other.Id();
 
-        var mismatch = await ListAsync(world, As(world.Requester, world.Org), world.OtherOrg);
+        var mismatch = await ListAsync(world, As(world.Triage, world.Org), world.OtherOrg);
         mismatch.Status.ShouldBe(HttpStatusCode.NotFound);
 
         var foreignApprove = await ApproveAsync(world, otherId, true);

@@ -242,8 +242,9 @@ public static partial class IsolationRouteCases
             new(Get("/v1/orgs/{o}/audit"), "org B's audit events", bAdmin, $"/v1/orgs/{b.Id}/audit?limit=2", "id",
                 runner => runner.OwnerIdsAsync("select id::text from public.audit_log where org_id = @org", b.Id),
                 aAdmin, $"/v1/orgs/{a.Id}/audit?limit=1"),
-            new(Get("/v1/orgs/{o}/healing/optin-requests"), "org B's AI opt-in requests (none seeded)",
-                HealingTriageCaller(world), $"/v1/orgs/{b.Id}/healing/optin-requests?limit=1", "id", Fixed([]),
+            new(Get("/v1/orgs/{o}/healing/optin-requests"), "org B's AI opt-in requests",
+                HealingTriageCaller(world), $"/v1/orgs/{b.Id}/healing/optin-requests?limit=1", "id",
+                runner => runner.OwnerIdsAsync("select id::text from public.healing_optin where org_id = @org", b.Id),
                 TriageCallerOf(a, "A"),
                 $"/v1/orgs/{a.Id}/healing/optin-requests?limit=1"),
             // 11.5.1-T5.2: the world seeds three security events per org, so limit=1 pages three times and org A's
