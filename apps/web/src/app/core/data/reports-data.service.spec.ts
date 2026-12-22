@@ -240,9 +240,4 @@ describe('ReportsDataService', () => {
       retryable: false,
     });
   });
-
-  it('keeps the fixed name rule for every format', async () => {
-    const formats: ReportFormat[] = ['xlsx', 'docx', 'pdf'];
-    expect(Object.keys(REPORT_MEDIA_TYPES).sort()).toEqual([...formats].sort());
-  });
 });

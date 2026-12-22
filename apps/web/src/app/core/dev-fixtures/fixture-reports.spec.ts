@@ -23,8 +23,8 @@ function sectionsOf(detail: TestReportDetailDto): PayloadSection[] {
   if (!Array.isArray(sections)) throw new Error('detail payload has no sections');
   return sections.map((section) => {
     if (typeof section !== 'object' || section === null) throw new Error('bad section');
-    const id = Reflect.get(section, 'id');
-    const data = Reflect.get(section, 'data');
+    const id: unknown = Reflect.get(section, 'id');
+    const data: unknown = Reflect.get(section, 'data');
     if (typeof id !== 'string' || typeof data !== 'object' || data === null) {
       throw new Error('bad section fields');
     }
