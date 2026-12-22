@@ -996,6 +996,7 @@
           "Evidgate.Modules.Authoring.Contracts": "[1.0.0, )",
           "Evidgate.Modules.Catalog.Contracts": "[1.0.0, )",
           "Evidgate.Modules.Evidence.Contracts": "[1.0.0, )",
+          "Evidgate.Modules.Healing.Contracts": "[1.0.0, )",
           "Evidgate.Modules.Tenancy.Contracts": "[1.0.0, )",
           "FluentValidation": "[12.2.0, )",
           "Mediator.Abstractions": "[3.0.2, )",
