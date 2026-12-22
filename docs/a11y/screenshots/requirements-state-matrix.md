@@ -179,7 +179,8 @@ Build: `22e1e60d3c` fixtures build; the rows for N6, N9, N10, N11 and F26 were r
 | import / returned | list · press View requirements | all 12 | pass |
 | editor / retention-cap | no fixture variant | 0/12 | harness gap |
 | tree / load-more-error | no fixture variant | 0/12 | harness gap |
-| history / empty, refresh-stale | no fixture variant | 0/12 | harness gap |
+| history / empty | no fixture variant | 0/12 | harness gap |
+| history / refresh-stale | no fixture variant | 0/12 | harness gap |
 | editor / permission lost while the form is open | session cannot change mid-run | 0/12 | harness gap |
 
 Open on every route (not repeated per row): F23 (no "Browse requirements" disclosure at 1024/768; at 768 the tree is stacked above the content), F19 residual (some shared icon/copy/retry controls are 24-32px at 768).
