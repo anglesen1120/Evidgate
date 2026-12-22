@@ -12,6 +12,12 @@ public interface ITenantLimits
 
     /// <summary>The limits of one project of the current tenant, or null when it is not visible.</summary>
     ValueTask<ProjectLimits?> ForProjectAsync(Guid projectId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Custom role profiles one organization may hold across all its projects, retired ones included. A
+    /// deployment-wide ceiling from configuration, not a per-organization column.
+    /// </summary>
+    int MaxRoleProfilesPerOrganization { get; }
 }
 
 /// <summary>Org-level limits; a null value means "no limit set".</summary>

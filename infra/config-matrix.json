@@ -3184,6 +3184,29 @@
       "note": "`EVIDGATE:Retention:DefaultMetadataDays` (06.4.1-T1, `RetentionLimits`): the `metadata_days` a project with no `retention_policy` row reads (90 per 06-O1), returned without creating a row and required by the boot validator to sit inside this section's bounds; no environment provides it."
     },
     {
+      "key": "EVIDGATE__TENANCY__ROLEPROFILES__MAXPERORGANIZATION",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {
+        "min": 1,
+        "max": 100000
+      },
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Tenancy:RoleProfiles:MaxPerOrganization` (`RoleProfileLimitsOptions`): ceiling of custom role profiles one organization may hold across its projects, retired ones included; exposed through `ITenantLimits`. Default 200; no environment provides it."
+    },
+    {
       "key": "EVIDGATE__FORWARDEDHEADERS__KNOWNPROXIES",
       "scope": "runtime",
       "consumers": ["api"],
