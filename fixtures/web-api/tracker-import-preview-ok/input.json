@@ -1,0 +1,46 @@
+{
+  "operation_id": "previewTrackerImport",
+  "variant": "ok",
+  "status": 200,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000000013a5"
+  },
+  "latency_ms": 0,
+  "body": {
+    "items": [
+      {
+        "key": "PAY-101",
+        "kind": "epic",
+        "title": "Quản lý giỏ hàng và thanh toán trực tuyến cho khách hàng doanh nghiệp",
+        "body_excerpt": "Khách hàng doanh nghiệp cần thêm nhiều sản phẩm vào giỏ hàng, áp dụng mã giảm giá và thanh toán một lần.",
+        "acceptance_criteria_count": 2,
+        "becomes": "requirement"
+      },
+      {
+        "key": "PAY-102",
+        "kind": "story",
+        "title": "Đặt lại mật khẩu qua thư điện tử khi tài khoản bị khóa tạm thời",
+        "body_excerpt": "Người dùng nhận liên kết đặt lại mật khẩu có hiệu lực mười lăm phút.",
+        "acceptance_criteria_count": 3,
+        "becomes": "requirement"
+      },
+      {
+        "key": "PAY-103",
+        "kind": "story",
+        "title": "Xuất hóa đơn điện tử cho đơn hàng đã hoàn tất thanh toán",
+        "body_excerpt": "Hóa đơn ghi rõ mã số thuế, địa chỉ xuất hóa đơn và tổng tiền đã thanh toán.",
+        "acceptance_criteria_count": 4,
+        "becomes": "requirement"
+      },
+      {
+        "key": "PAY-104",
+        "kind": "bug",
+        "title": "Màn hình chi tiết đơn hàng hiển thị sai số lượng khi sản phẩm vượt quá chín mươi chín",
+        "body_excerpt": "Số lượng hiển thị thành 10 và tổng tiền bị thiếu một mặt hàng.",
+        "acceptance_criteria_count": 0,
+        "becomes": "requirement"
+      }
+    ],
+    "next_cursor": "preview:4"
+  }
+}
