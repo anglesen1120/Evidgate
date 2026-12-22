@@ -127,7 +127,7 @@ All PRs above merged into wave branches that are ancestors of `0e6d8b86c`; "land
 | 13.4.1-T5 | T5.2 AC10 restore asks for a reason | #910, #915 |
 | 13.4.1-T7 | T7.2 org AI-credit balance and usage region | #908 |
 | 13.2.2-T1 | Done-when test `RolePromptResearchReviewTests.MemoAndLicenceLedgerComplete` is not built (S655 close-out) | #199 |
-| 08.5.5-T2 | AC3 opt-in gate before the reserve (T2.1 part; lands with 08.5.3-T3, carried row 'AI credit call has no opt-in gate (S716)') | #1517 |
+| 08.5.5-T2 | AC3 opt-in gate before the reserve landed with 08.5.3-T3; credit waits for the next recount | #1517, #1520 |
 
 The 45 table rows above (13.2.2-T1 and 08.5.5-T2 are the ones added after the S655 merge) represent 46 partial parents (the 10.7.1-T1/T2 row covers two); with 09.5.2-T3 (T3.2 open; T3.1 landed in #684), 10.7.1-T3 (drill open, #698), 10.7.1-T5 (T5.2 open; T5.1 landed in #696) and 10.7.1-T6 (T6.2 open; T6.1 landed in #696) they make 49 (S655: 03.1.4-T2, 02.4.3-T2 and 07.5.1-T2 left the table, 04.8.1-T2 joined). Rows 10.3.1-T2, 10.3.2-T1 and 11.2.1-T2 were withheld by S369; 03.4.1-T1 was counted partial at S372 and stays so (S599). They are excluded from done counts and dependency satisfaction; landed subrows and remainders are in the delivery table and §5.
 
@@ -307,6 +307,8 @@ The 45 table rows above (13.2.2-T1 and 08.5.5-T2 are the ones added after the S6
 | 05.2.2 | 05.2.2-T3 (T3.1-T3.4) | merged (#837, f865f6bf; head e241bfc4) | Fork runs advisory-only: `GET /v1/runs/{r}` serves required `advisory_only` (derived from `ref.is_fork`, not stored); evaluator holds an otherwise passing fork run at INCONCLUSIVE with `advisory_only_run` (a FAIL stays FAIL, no layer lifts it); migration `0109` widens `evaluation_reasons_check`; counter `evidgate_runs_created_total{trigger_event,is_fork,unverified_ref}`; recipe §13. Bind refusal existed (05.6.1). Merge debt D-S412-M1. |
 | 04.2.2 | 04.2.2-T3 PARTIAL (T3.1a landed; T3.1b and T3.2 open; no parent credit) | merged (#963, ca78cd8e; head 1e1bbde2) | CLI mapping of a Playwright `--list --reporter=json` report to suite revision members behind an input port (`manifestMapping.ts`, `playwrightList.ts`, `boundedFile.ts`): refuses unmapped, ambiguous, malformed and oversize input, symlink and traversal paths. The `execution-plan` route is a DRAFT in the 04.2.2 plan; no openapi, SDK or server change. |
 | 13.10.3 | 13.10.3-T6 PARTIAL (report screens landed; sharing open; no parent credit) | #1518 | Web only: report history, builder and job progress, report view with XLSX/DOCX/PDF download, vi + en, dev fixtures. Share links and the public page wait for 13.10.3-T5 (carried row 'Report sharing screens (S717)'). |
+| 08.5.3 | 08.5.3-T3 (T3.1–T3.4) | #1520 | Two-person AI opt-in (migration `0142`), consent checked before any hold and before each send, `cross_border_transfer_evidence` per sent attempt, opt-in routes; API only; open items are carried rows (S718) |
+| 11.4.1 | 11.4.1-T3 PARTIAL (opt-in, configured-host allow list and per-send evidence landed; T3.2 waits for 11.3.1-T5, T3.3 open; no parent credit) | #1520 | Carried row "Outbound context control open parts (11.4.1-T3, S718)" |
 
 ## 3-4. Delivered waves
 
