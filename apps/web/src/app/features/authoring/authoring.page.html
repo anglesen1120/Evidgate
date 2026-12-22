@@ -41,6 +41,17 @@
   >
     {{ copy.refresh }}
   </button>
+  @if (reportsRoute(); as route) {
+    <a
+      hlmBtn
+      data-authoring-reports
+      class="eg-header-action"
+      [variant]="'outline'"
+      [routerLink]="route"
+      [relativeTo]="null"
+      >{{ copy.reports }}</a
+    >
+  }
   @if (importRoute(); as route) {
     <a
       hlmBtn

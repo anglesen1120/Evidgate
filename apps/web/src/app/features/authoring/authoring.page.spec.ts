@@ -144,7 +144,10 @@ describe('AuthoringPage', () => {
     );
     expect(
       Array.from(header?.querySelectorAll('a') ?? [], (link) => link.getAttribute('href')),
-    ).toEqual(['/orgs/org/projects/project/authoring/import-export']);
+    ).toEqual([
+      '/orgs/org/projects/project/authoring/reports',
+      '/orgs/org/projects/project/authoring/import-export',
+    ]);
     expect(await (await harness.heading()).text()).toBe('Feature tree');
     expect(await (await harness.table()).text()).toContain('Manual cases');
     expect(await (await harness.table()).getAttribute('aria-busy')).not.toBe('true');

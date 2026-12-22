@@ -1,0 +1,74 @@
+<header class="flex min-w-0 flex-wrap items-start justify-between gap-(--eg-space-5)">
+  <div class="flex min-w-0 flex-1 items-start gap-(--eg-space-4)">
+    <span
+      aria-hidden="true"
+      class="grid size-(--eg-space-9) shrink-0 place-items-center rounded-(--eg-radius-md) border border-border bg-(--eg-accent-soft) text-primary md:size-(--eg-space-10)"
+    >
+      <app-shell-icon [name]="'folder'" class="size-(--eg-space-6)" />
+    </span>
+    <app-page-header class="min-w-0" [title]="copy.title" />
+  </div>
+  @if (view.canRead()) {
+    <div class="flex min-w-0 flex-wrap items-center gap-(--eg-space-2)">
+      @if (view.report()) {
+        <app-report-download-actions />
+      }
+      @if (view.historyLink(); as link) {
+        <a
+          hlmBtn
+          [variant]="'ghost'"
+          [routerLink]="link"
+          class="h-auto min-h-(--eg-control-touch) w-fit whitespace-normal"
+          data-report-back
+          >{{ copy.back }}</a
+        >
+      }
+    </div>
+  }
+</header>
+@if (!view.canRead()) {
+  <app-forbidden-pattern />
+} @else {
+  <app-request-state
+    [status]="view.status()"
+    [error]="view.error()"
+    [retryEligible]="view.retryEligible()"
+    [loadingLabel]="copy.loading"
+    (retry)="view.retry()"
+  >
+    <div class="grid min-w-0 gap-(--eg-space-5)">
+      @if (view.report(); as report) {
+        <dl class="m-0 flex min-w-0 flex-wrap gap-x-(--eg-space-7) gap-y-(--eg-space-3) text-sm">
+          <div class="grid gap-(--eg-space-1)">
+            <dt class="text-muted-foreground">{{ copy.created }}</dt>
+            <dd class="m-0"><app-absolute-time [value]="report.created_at" /></dd>
+          </div>
+          <div class="grid gap-(--eg-space-1)">
+            <dt class="text-muted-foreground">{{ copy.scope }}</dt>
+            <dd class="m-0">{{ scopeKinds[report.scope_kind] ?? report.scope_kind }}</dd>
+          </div>
+          <div class="grid gap-(--eg-space-1)">
+            <dt class="text-muted-foreground">{{ copy.language }}</dt>
+            <dd class="m-0">{{ languages[report.language] }}</dd>
+          </div>
+          <div class="grid min-w-0 gap-(--eg-space-1)">
+            <dt class="text-muted-foreground">{{ copy.hash }}</dt>
+            <dd class="m-0 min-w-0"><app-hash-chip [value]="report.content_hash" /></dd>
+          </div>
+        </dl>
+        <app-report-download-notice />
+        @if (view.document(); as document) {
+          <app-report-document-view [document]="document" />
+        } @else {
+          <app-inline-feedback
+            [tone]="'destructive'"
+            [title]="copy.unreadable"
+            [description]="copy.unreadableHint"
+            data-report-unreadable
+          />
+        }
+      }
+    </div>
+  </app-request-state>
+}
+<app-live-status [text]="announcer.message()" />

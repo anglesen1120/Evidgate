@@ -1,0 +1,40 @@
+<header class="flex min-w-0 items-start gap-(--eg-space-4)">
+  <span
+    aria-hidden="true"
+    class="grid size-(--eg-space-9) shrink-0 place-items-center rounded-(--eg-radius-md) border border-border bg-(--eg-accent-soft) text-primary md:size-(--eg-space-10)"
+  >
+    <app-shell-icon [name]="'folder'" class="size-(--eg-space-6)" />
+  </span>
+  @if (ownsPageHeading) {
+    <app-page-header class="min-w-0" [title]="copy.title" [description]="copy.description" />
+  } @else {
+    <app-section-header class="min-w-0" [title]="copy.title" [description]="copy.description" />
+  }
+</header>
+@switch (view()) {
+  @case ('not_found') {
+    <app-not-found-pattern />
+  }
+  @case ('forbidden') {
+    <app-forbidden-pattern />
+  }
+  @case ('job') {
+    <app-report-job
+      (startOver)="startOver()"
+      (changeSelection)="changeSelection()"
+      (retryDraft)="retryDraft()"
+    />
+  }
+  @case ('form') {
+    <app-desktop-required-notice class="empty:hidden" />
+    <app-report-builder-form *appDesktopMutation (submitRequested)="create()" />
+  }
+}
+@if (view() === 'not_found' || (view() === 'form' && policy.narrow())) {
+  @if (route.commands('reports'); as list) {
+    <a data-back [routerLink]="list" class="text-primary underline underline-offset-4">{{
+      copy.back
+    }}</a>
+  }
+}
+<app-live-status [text]="announcement()" />

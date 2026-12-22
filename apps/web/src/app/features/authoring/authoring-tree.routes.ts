@@ -3,6 +3,7 @@
 import type { Routes } from '@angular/router';
 
 import { AuthoringPage } from './authoring.page';
+import { reportsRoutes } from './reports/reports.routes';
 import { requirementsRoutes } from './requirements/requirements.routes';
 
 export const routes: Routes = [
@@ -14,4 +15,5 @@ export const routes: Routes = [
     data: { pageHeadingLevel: 1 },
   },
   ...requirementsRoutes,
+  ...reportsRoutes,
 ];

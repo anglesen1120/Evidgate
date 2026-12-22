@@ -230,7 +230,13 @@ export function pageOf<T>(
 export function answer(
   operation: string,
   body: unknown,
-  options: { status?: number; etag?: string; latency?: number; variant?: string } = {},
+  options: {
+    status?: number;
+    etag?: string;
+    latency?: number;
+    variant?: string;
+    headers?: Record<string, string>;
+  } = {},
 ): FixtureEntry {
   return {
     name: 'requirement-review-state',
@@ -238,7 +244,10 @@ export function answer(
       operation_id: operation,
       variant: options.variant ?? 'ok',
       status: options.status ?? 200,
-      headers: options.etag === undefined ? {} : { ETag: options.etag },
+      headers: {
+        ...(options.etag === undefined ? {} : { ETag: options.etag }),
+        ...(options.headers ?? {}),
+      },
       latency_ms: options.latency ?? 0,
       ...(body === undefined ? {} : { body }),
     },

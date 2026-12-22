@@ -1,0 +1,12 @@
+{
+  "operation_id": "downloadTestReport",
+  "variant": "ok",
+  "status": 200,
+  "headers": {
+    "X-Request-Id": "b7160000-0000-4000-8000-000000000905",
+    "Content-Disposition": "attachment; filename=\"test-report-b7140000-0000-4000-9000-000000000020.xlsx\"",
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+  },
+  "latency_ms": 0
+}

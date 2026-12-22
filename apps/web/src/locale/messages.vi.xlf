@@ -2,7 +2,15 @@
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
   <file source-language="en" target-language="vi" datatype="plaintext" original="ng2.template">
     <body>
-<trans-unit id="auth.callback.heading" datatype="html">
+<trans-unit id="authoring.reports.download.too-large" datatype="html">
+        <source>This file is too large to download here. Create a report with a smaller scope, or choose another format.</source>
+        <target>Tệp này quá lớn để tải về tại đây. Hãy tạo báo cáo với phạm vi nhỏ hơn hoặc chọn định dạng khác.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/data/reports-data.service.ts</context>
+          <context context-type="linenumber">88</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.callback.heading" datatype="html">
         <source>Finishing sign-in</source>
         <target>Đang hoàn tất đăng nhập</target>
         <context-group purpose="location">
@@ -4449,6 +4457,1094 @@
       <trans-unit id="authoring.pending-changes.reason-rejected" datatype="html"><source>The server refused the change reason. Review it before trying again.</source><target>Máy chủ từ chối lý do thay đổi. Xem lại trước khi thử lại.</target></trans-unit>
       <trans-unit id="authoring.pending-changes.quota-reached" datatype="html"><source>The pending-change limit has been reached. Review or discard existing changes before queueing another.</source><target>Đã đạt giới hạn thay đổi đang chờ. Xem xét hoặc loại bỏ thay đổi hiện có trước khi xếp hàng thay đổi khác.</target></trans-unit>
       <trans-unit id="authoring.pending-changes.write-denied" datatype="html"><source>Write access was refused. The queue stays readable; reload after your permissions have been restored.</source><target>Quyền ghi bị từ chối. Vẫn có thể đọc hàng chờ; tải lại sau khi quyền được khôi phục.</target></trans-unit>
+      <trans-unit id="authoring.reports.builder.title" datatype="html">
+        <source>New report</source>
+        <target>Báo cáo mới</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">2</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.description" datatype="html">
+        <source>Choose what to report, then build a snapshot.</source>
+        <target>Chọn nội dung cần báo cáo rồi tạo bản chụp.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">3</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.scope-card" datatype="html">
+        <source>Scope</source>
+        <target>Phạm vi</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">4</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.selection" datatype="html">
+        <source>Selection</source>
+        <target>Lựa chọn</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">5</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.contents-card" datatype="html">
+        <source>Contents</source>
+        <target>Nội dung</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">6</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.scope" datatype="html">
+        <source>Scope</source>
+        <target>Phạm vi</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">7</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.scope-nodes" datatype="html">
+        <source>Feature nodes</source>
+        <target>Nút tính năng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">8</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.scope-requirements" datatype="html">
+        <source>Requirements</source>
+        <target>Yêu cầu</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">9</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.sections" datatype="html">
+        <source>Sections</source>
+        <target>Các phần</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">10</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.section-plan" datatype="html">
+        <source>Test plan</source>
+        <target>Kế hoạch kiểm thử</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">11</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.section-cases" datatype="html">
+        <source>Test cases</source>
+        <target>Ca kiểm thử</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">12</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.section-traceability" datatype="html">
+        <source>Traceability</source>
+        <target>Ma trận truy vết</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">13</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.section-execution" datatype="html">
+        <source>Execution</source>
+        <target>Thực thi</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">14</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.language" datatype="html">
+        <source>Report language</source>
+        <target>Ngôn ngữ báo cáo</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.language-hint" datatype="html">
+        <source>Language of the report, not of this screen</source>
+        <target>Ngôn ngữ của báo cáo, không phải của màn hình này</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.language-vi" datatype="html">
+        <source>Vietnamese</source>
+        <target>Tiếng Việt</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">17</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.language-en" datatype="html">
+        <source>English</source>
+        <target>Tiếng Anh</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">18</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.strategy" datatype="html">
+        <source>Strategy</source>
+        <target>Chiến lược kiểm thử</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">19</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.environment" datatype="html">
+        <source>Environment</source>
+        <target>Môi trường</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">20</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.optional" datatype="html">
+        <source>(optional)</source>
+        <target>(không bắt buộc)</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">21</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.create" datatype="html">
+        <source>Create report</source>
+        <target>Tạo báo cáo</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">22</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.creating" datatype="html">
+        <source>Creating…</source>
+        <target>Đang tạo…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">23</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.cancel" datatype="html">
+        <source>Cancel</source>
+        <target>Hủy</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">24</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.back" datatype="html">
+        <source>Back to reports</source>
+        <target>Quay lại danh sách báo cáo</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">25</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.failure-title" datatype="html">
+        <source>The report was not created</source>
+        <target>Chưa tạo được báo cáo</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">26</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.try-again" datatype="html">
+        <source>Try again</source>
+        <target>Thử lại</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">27</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.submit-again" datatype="html">
+        <source>Submit again</source>
+        <target>Gửi lại</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">28</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.need-selection" datatype="html">
+        <source>Select at least one item.</source>
+        <target>Hãy chọn ít nhất một mục.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">29</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.too-many-selected" datatype="html">
+        <source>Select at most 1000 items.</source>
+        <target>Chỉ được chọn tối đa 1000 mục.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">30</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.need-section" datatype="html">
+        <source>Select at least one section.</source>
+        <target>Hãy chọn ít nhất một phần.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">31</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.too-long" datatype="html">
+        <source>Use at most 2000 characters.</source>
+        <target>Chỉ được nhập tối đa 2000 ký tự.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">32</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.unsupported-scope" datatype="html">
+        <source>This scope cannot be reported.</source>
+        <target>Không thể tạo báo cáo cho phạm vi này.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">33</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.unsupported-section" datatype="html">
+        <source>A selected section is not available. Clear it and try again.</source>
+        <target>Một phần đã chọn hiện không dùng được. Hãy bỏ chọn phần đó rồi thử lại.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">34</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.unknown-selection" datatype="html">
+        <source>Some selected items no longer exist.</source>
+        <target>Một số mục đã chọn không còn tồn tại.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">35</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.refused-value" datatype="html">
+        <source>This value was not accepted.</source>
+        <target>Giá trị này không được chấp nhận.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">36</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.request-too-large" datatype="html">
+        <source>Request too large. Select fewer items or shorten the texts.</source>
+        <target>Yêu cầu quá lớn. Hãy chọn ít mục hơn hoặc rút ngắn nội dung nhập.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">37</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.key-conflict" datatype="html">
+        <source>This request was already used with different content. Submit again.</source>
+        <target>Yêu cầu này đã được dùng với nội dung khác. Hãy gửi lại.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">38</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.csrf" datatype="html">
+        <source>The security check expired. Try again.</source>
+        <target>Phiên kiểm tra bảo mật đã hết hạn. Hãy thử lại.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">39</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.unreachable" datatype="html">
+        <source>The server could not be reached. Your choices are kept.</source>
+        <target>Không kết nối được máy chủ. Lựa chọn của bạn vẫn được giữ.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">40</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.failed" datatype="html">
+        <source>The request could not be completed. Your choices are kept.</source>
+        <target>Không hoàn tất được yêu cầu. Lựa chọn của bạn vẫn được giữ.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">41</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.request-id" datatype="html">
+        <source>Request id: <x id="requestId" equiv-text="id"/></source>
+        <target>Mã yêu cầu: <x id="requestId" equiv-text="id"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">44</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.text-count" datatype="html">
+        <source><x id="count" equiv-text="count"/> / 2000</source>
+        <target><x id="count" equiv-text="count"/> / 2000</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">46</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.history.title" datatype="html">
+        <source>Test reports</source>
+        <target>Báo cáo kiểm thử</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-history.copy.ts</context>
+          <context context-type="linenumber">4</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.history.description" datatype="html">
+        <source>Reports appear here once built.</source>
+        <target>Báo cáo xuất hiện tại đây sau khi được tạo.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-history.copy.ts</context>
+          <context context-type="linenumber">5</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.history.refresh" datatype="html">
+        <source>Refresh</source>
+        <target>Làm mới</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-history.copy.ts</context>
+          <context context-type="linenumber">6</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.history.new" datatype="html">
+        <source>New report</source>
+        <target>Báo cáo mới</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-history.copy.ts</context>
+          <context context-type="linenumber">7</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.history.read-only" datatype="html">
+        <source>Read only: authoring write access is required.</source>
+        <target>Chỉ đọc: cần quyền ghi trong phần soạn kiểm thử.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-history.copy.ts</context>
+          <context context-type="linenumber">8</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.history.empty" datatype="html">
+        <source>No test reports yet</source>
+        <target>Chưa có báo cáo kiểm thử</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-history.copy.ts</context>
+          <context context-type="linenumber">9</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.history.loading" datatype="html">
+        <source>Loading test reports…</source>
+        <target>Đang tải báo cáo kiểm thử…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-history.copy.ts</context>
+          <context context-type="linenumber">10</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.history.caption" datatype="html">
+        <source>Published reports</source>
+        <target>Báo cáo đã phát hành</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-history.copy.ts</context>
+          <context context-type="linenumber">11</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.history.created" datatype="html">
+        <source>Created</source>
+        <target>Ngày tạo</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-history.copy.ts</context>
+          <context context-type="linenumber">12</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.history.scope" datatype="html">
+        <source>Scope</source>
+        <target>Phạm vi</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-history.copy.ts</context>
+          <context context-type="linenumber">13</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.history.language" datatype="html">
+        <source>Language</source>
+        <target>Ngôn ngữ</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-history.copy.ts</context>
+          <context context-type="linenumber">14</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.history.content-hash" datatype="html">
+        <source>Content hash</source>
+        <target>Mã băm nội dung</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-history.copy.ts</context>
+          <context context-type="linenumber">15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.history.actions" datatype="html">
+        <source>Actions</source>
+        <target>Thao tác</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-history.copy.ts</context>
+          <context context-type="linenumber">16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.history.page-failed" datatype="html">
+        <source>Could not load the report page</source>
+        <target>Không tải được trang báo cáo</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-history.copy.ts</context>
+          <context context-type="linenumber">17</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.history.retry" datatype="html">
+        <source>Retry</source>
+        <target>Thử lại</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-history.copy.ts</context>
+          <context context-type="linenumber">18</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.history.stalled" datatype="html">
+        <source>The report list did not advance. Try again.</source>
+        <target>Danh sách báo cáo không chuyển được trang. Hãy thử lại.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-history.copy.ts</context>
+          <context context-type="linenumber">19</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.history.unresolved" datatype="html">
+        <source>The request did not complete. Try again.</source>
+        <target>Yêu cầu chưa hoàn tất. Hãy thử lại.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-history.copy.ts</context>
+          <context context-type="linenumber">20</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.history.scope-feature-nodes" datatype="html">
+        <source>Feature nodes</source>
+        <target>Nút tính năng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-history.copy.ts</context>
+          <context context-type="linenumber">24</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.history.scope-requirements" datatype="html">
+        <source>Requirements</source>
+        <target>Yêu cầu</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-history.copy.ts</context>
+          <context context-type="linenumber">25</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.history.language-vi" datatype="html">
+        <source>Vietnamese</source>
+        <target>Tiếng Việt</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-history.copy.ts</context>
+          <context context-type="linenumber">29</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.history.language-en" datatype="html">
+        <source>English</source>
+        <target>Tiếng Anh</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-history.copy.ts</context>
+          <context context-type="linenumber">30</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.history.view-name" datatype="html">
+        <source>View report created <x id="created" equiv-text="createdUtc"/> UTC</source>
+        <target>Xem báo cáo tạo lúc <x id="created" equiv-text="createdUtc"/> UTC</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-history.copy.ts</context>
+          <context context-type="linenumber">44</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.job.heading" datatype="html">
+        <source>Report job</source>
+        <target>Tác vụ tạo báo cáo</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-job.copy.ts</context>
+          <context context-type="linenumber">2</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.job.loading" datatype="html">
+        <source>Checking the report job</source>
+        <target>Đang kiểm tra tác vụ tạo báo cáo</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-job.copy.ts</context>
+          <context context-type="linenumber">3</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.job.pending" datatype="html">
+        <source>Waiting to start</source>
+        <target>Đang chờ bắt đầu</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-job.copy.ts</context>
+          <context context-type="linenumber">4</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.job.running" datatype="html">
+        <source>Building the report</source>
+        <target>Đang tạo báo cáo</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-job.copy.ts</context>
+          <context context-type="linenumber">5</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.job.retry" datatype="html">
+        <source>Build attempt failed, trying again automatically</source>
+        <target>Lần tạo trước không thành công, đang tự động thử lại</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-job.copy.ts</context>
+          <context context-type="linenumber">6</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.job.complete" datatype="html">
+        <source>The report is ready</source>
+        <target>Báo cáo đã sẵn sàng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-job.copy.ts</context>
+          <context context-type="linenumber">7</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.job.too-large" datatype="html">
+        <source>The report is too large. Select fewer items or sections.</source>
+        <target>Báo cáo quá lớn. Hãy chọn ít mục hoặc ít phần hơn.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-job.copy.ts</context>
+          <context context-type="linenumber">8</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.job.build-failed" datatype="html">
+        <source>The report could not be built.</source>
+        <target>Không tạo được báo cáo.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-job.copy.ts</context>
+          <context context-type="linenumber">9</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.job.stalled" datatype="html">
+        <source>Still working</source>
+        <target>Vẫn đang xử lý</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-job.copy.ts</context>
+          <context context-type="linenumber">10</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.job.waiting-note" datatype="html">
+        <source>You can leave this page; this link brings you back to the job.</source>
+        <target>Bạn có thể rời trang này; đường liên kết này sẽ đưa bạn trở lại tác vụ.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-job.copy.ts</context>
+          <context context-type="linenumber">11</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.job.stalled-note" datatype="html">
+        <source>The job is not finished yet. Check again later.</source>
+        <target>Tác vụ chưa hoàn tất. Hãy kiểm tra lại sau.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-job.copy.ts</context>
+          <context context-type="linenumber">12</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.job.cannot-check" datatype="html">
+        <source>Cannot check the job</source>
+        <target>Không kiểm tra được tác vụ</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-job.copy.ts</context>
+          <context context-type="linenumber">13</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.job.check-again" datatype="html">
+        <source>Check again</source>
+        <target>Kiểm tra lại</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-job.copy.ts</context>
+          <context context-type="linenumber">14</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.job.open" datatype="html">
+        <source>Open report</source>
+        <target>Mở báo cáo</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-job.copy.ts</context>
+          <context context-type="linenumber">15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.job.create-another" datatype="html">
+        <source>Create another</source>
+        <target>Tạo báo cáo khác</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-job.copy.ts</context>
+          <context context-type="linenumber">16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.job.change-selection" datatype="html">
+        <source>Change selection</source>
+        <target>Đổi lựa chọn</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-job.copy.ts</context>
+          <context context-type="linenumber">17</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.job.try-again" datatype="html">
+        <source>Try again</source>
+        <target>Thử lại</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-job.copy.ts</context>
+          <context context-type="linenumber">18</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.job.new-report" datatype="html">
+        <source>New report</source>
+        <target>Báo cáo mới</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-job.copy.ts</context>
+          <context context-type="linenumber">19</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.job.back" datatype="html">
+        <source>Back to reports</source>
+        <target>Quay lại danh sách báo cáo</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-job.copy.ts</context>
+          <context context-type="linenumber">20</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.picker.nodes-label" datatype="html">
+        <source>Feature nodes to report</source>
+        <target>Nút tính năng cần đưa vào báo cáo</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-picker.copy.ts</context>
+          <context context-type="linenumber">2</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.picker.requirements-label" datatype="html">
+        <source>Requirements to report</source>
+        <target>Yêu cầu cần đưa vào báo cáo</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-picker.copy.ts</context>
+          <context context-type="linenumber">3</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.picker.children-note" datatype="html">
+        <source>Only the requirements you tick are included. Children are not added automatically.</source>
+        <target>Chỉ những yêu cầu bạn đánh dấu mới được đưa vào. Yêu cầu con không được tự động thêm.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-picker.copy.ts</context>
+          <context context-type="linenumber">4</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.picker.clear" datatype="html">
+        <source>Clear selection</source>
+        <target>Bỏ chọn tất cả</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-picker.copy.ts</context>
+          <context context-type="linenumber">5</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.picker.filter" datatype="html">
+        <source>Filter loaded requirements</source>
+        <target>Lọc các yêu cầu đã tải</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-picker.copy.ts</context>
+          <context context-type="linenumber">6</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.picker.load-more" datatype="html">
+        <source>Load more</source>
+        <target>Tải thêm</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-picker.copy.ts</context>
+          <context context-type="linenumber">7</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.picker.retry" datatype="html">
+        <source>Retry</source>
+        <target>Thử lại</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-picker.copy.ts</context>
+          <context context-type="linenumber">8</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.picker.inherited" datatype="html">
+        <source>Included with parent</source>
+        <target>Đã gồm trong mục cha</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-picker.copy.ts</context>
+          <context context-type="linenumber">9</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.picker.load-failed" datatype="html">
+        <source>This list could not be loaded.</source>
+        <target>Không tải được danh sách này.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-picker.copy.ts</context>
+          <context context-type="linenumber">10</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.picker.loading" datatype="html">
+        <source>Loading items</source>
+        <target>Đang tải các mục</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-picker.copy.ts</context>
+          <context context-type="linenumber">11</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.picker.empty-nodes" datatype="html">
+        <source>No feature nodes yet</source>
+        <target>Chưa có nút tính năng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-picker.copy.ts</context>
+          <context context-type="linenumber">12</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.picker.empty-requirements" datatype="html">
+        <source>No requirements yet</source>
+        <target>Chưa có yêu cầu</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-picker.copy.ts</context>
+          <context context-type="linenumber">13</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.picker.no-match" datatype="html">
+        <source>No loaded requirement matches the filter.</source>
+        <target>Không có yêu cầu đã tải nào khớp bộ lọc.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-picker.copy.ts</context>
+          <context context-type="linenumber">14</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.picker.go-authoring" datatype="html">
+        <source>Open test authoring</source>
+        <target>Mở phần soạn kiểm thử</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-picker.copy.ts</context>
+          <context context-type="linenumber">15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.picker.go-requirements" datatype="html">
+        <source>Open requirements</source>
+        <target>Mở trang yêu cầu</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-picker.copy.ts</context>
+          <context context-type="linenumber">16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.picker.capped-nodes" datatype="html">
+        <source>Not all rows are listed. Narrow the choice by selecting a parent.</source>
+        <target>Chưa liệt kê hết các dòng. Hãy chọn một mục cha để thu hẹp lựa chọn.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-picker.copy.ts</context>
+          <context context-type="linenumber">17</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.picker.capped-requirements" datatype="html">
+        <source>Not all rows are listed. Use the filter to narrow the list.</source>
+        <target>Chưa liệt kê hết các dòng. Hãy dùng bộ lọc để thu hẹp danh sách.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-picker.copy.ts</context>
+          <context context-type="linenumber">18</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.picker.selected-count" datatype="html">
+        <source><x id="count" equiv-text="count"/> selected (max 1000)</source>
+        <target>Đã chọn <x id="count" equiv-text="count"/> (tối đa 1000)</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-picker.copy.ts</context>
+          <context context-type="linenumber">21</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.picker.expand" datatype="html">
+        <source>Expand <x id="title" equiv-text="title"/></source>
+        <target>Mở rộng <x id="title" equiv-text="title"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-picker.copy.ts</context>
+          <context context-type="linenumber">23</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.picker.collapse" datatype="html">
+        <source>Collapse <x id="title" equiv-text="title"/></source>
+        <target>Thu gọn <x id="title" equiv-text="title"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-picker.copy.ts</context>
+          <context context-type="linenumber">25</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.view.title" datatype="html">
+        <source>Test report</source>
+        <target>Báo cáo kiểm thử</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
+          <context context-type="linenumber">4</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.view.created" datatype="html">
+        <source>Created</source>
+        <target>Ngày tạo</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
+          <context context-type="linenumber">5</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.view.scope" datatype="html">
+        <source>Scope</source>
+        <target>Phạm vi</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
+          <context context-type="linenumber">6</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.view.language" datatype="html">
+        <source>Report language</source>
+        <target>Ngôn ngữ báo cáo</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
+          <context context-type="linenumber">7</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.view.content-hash" datatype="html">
+        <source>Content hash</source>
+        <target>Mã băm nội dung</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
+          <context context-type="linenumber">8</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.view.back" datatype="html">
+        <source>Back to reports</source>
+        <target>Quay lại danh sách báo cáo</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
+          <context context-type="linenumber">9</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.view.sections" datatype="html">
+        <source>Report sections</source>
+        <target>Các phần của báo cáo</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
+          <context context-type="linenumber">10</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.view.loading" datatype="html">
+        <source>Loading report…</source>
+        <target>Đang tải báo cáo…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
+          <context context-type="linenumber">11</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.view.unreadable" datatype="html">
+        <source>This report cannot be displayed</source>
+        <target>Không hiển thị được báo cáo này</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
+          <context context-type="linenumber">12</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.view.unreadable-hint" datatype="html">
+        <source>You can still download it.</source>
+        <target>Bạn vẫn có thể tải báo cáo về.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
+          <context context-type="linenumber">13</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.view.expand-all" datatype="html">
+        <source>Expand all on this page</source>
+        <target>Mở rộng tất cả trên trang này</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
+          <context context-type="linenumber">14</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.view.collapse-all" datatype="html">
+        <source>Collapse all on this page</source>
+        <target>Thu gọn tất cả trên trang này</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
+          <context context-type="linenumber">15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.view.page" datatype="html">
+        <source>Page <x id="page" equiv-text="page"/>, <x id="caption" equiv-text="caption"/></source>
+        <target>Trang <x id="page" equiv-text="page"/>, <x id="caption" equiv-text="caption"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
+          <context context-type="linenumber">17</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.view.scope-feature-nodes" datatype="html">
+        <source>Feature nodes</source>
+        <target>Nút tính năng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
+          <context context-type="linenumber">23</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.view.scope-requirements" datatype="html">
+        <source>Requirements</source>
+        <target>Yêu cầu</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
+          <context context-type="linenumber">24</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.view.language-en" datatype="html">
+        <source>English</source>
+        <target>Tiếng Anh</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
+          <context context-type="linenumber">28</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.view.language-vi" datatype="html">
+        <source>Vietnamese</source>
+        <target>Tiếng Việt</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
+          <context context-type="linenumber">29</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.download.button" datatype="html">
+        <source>Download <x id="format" equiv-text="REPORT_FORMAT_NAMES[format]"/></source>
+        <target>Tải xuống <x id="format" equiv-text="REPORT_FORMAT_NAMES[format]"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
+          <context context-type="linenumber">42</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.download.preparing" datatype="html">
+        <source>Preparing <x id="format" equiv-text="REPORT_FORMAT_NAMES[format]"/>…</source>
+        <target>Đang chuẩn bị <x id="format" equiv-text="REPORT_FORMAT_NAMES[format]"/>…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
+          <context context-type="linenumber">44</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.download.started" datatype="html">
+        <source>Download started</source>
+        <target>Đã bắt đầu tải xuống</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
+          <context context-type="linenumber">45</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.download.format-too-large" datatype="html">
+        <source>Too large for this format. Create a report with a smaller scope.</source>
+        <target>Quá lớn đối với định dạng này. Hãy tạo báo cáo với phạm vi nhỏ hơn.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
+          <context context-type="linenumber">46</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.download.unrenderable" datatype="html">
+        <source>This report cannot be turned into a file. Create a new report.</source>
+        <target>Không thể chuyển báo cáo này thành tệp. Hãy tạo báo cáo mới.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
+          <context context-type="linenumber">47</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.download.pdf-busy" datatype="html">
+        <source>Another PDF is being prepared.</source>
+        <target>Một tệp PDF khác đang được chuẩn bị.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
+          <context context-type="linenumber">48</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.download.forbidden" datatype="html">
+        <source>You no longer have access</source>
+        <target>Bạn không còn quyền truy cập</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
+          <context context-type="linenumber">49</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.download.gone" datatype="html">
+        <source>This report no longer exists</source>
+        <target>Báo cáo này không còn tồn tại</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
+          <context context-type="linenumber">50</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.download.failed" datatype="html">
+        <source>Download failed</source>
+        <target>Tải xuống thất bại</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
+          <context context-type="linenumber">51</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.download.retry" datatype="html">
+        <source>Try again</source>
+        <target>Thử lại</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
+          <context context-type="linenumber">52</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.download.pdf-limit" datatype="html">
+        <source>This report is over the PDF <x id="limit" equiv-text="limit"/>. Download it in another format.</source>
+        <target>Báo cáo này vượt <x id="limit" equiv-text="limit"/> của PDF. Hãy tải xuống ở định dạng khác.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
+          <context context-type="linenumber">54</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.download.limit-rows" datatype="html">
+        <source>row limit</source>
+        <target>giới hạn số dòng bảng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
+          <context context-type="linenumber">59</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.download.limit-characters" datatype="html">
+        <source>character limit</source>
+        <target>giới hạn số ký tự</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
+          <context context-type="linenumber">60</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.download.limit-lines" datatype="html">
+        <source>line limit</source>
+        <target>giới hạn số dòng chữ</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
+          <context context-type="linenumber">61</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.download.limit-pages" datatype="html">
+        <source>page limit</source>
+        <target>giới hạn số trang</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
+          <context context-type="linenumber">62</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.download.limit-unknown" datatype="html">
+        <source>size limit</source>
+        <target>giới hạn kích thước</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
+          <context context-type="linenumber">65</context>
+        </context-group>
+      </trans-unit>
 <trans-unit id="authoring.requirements.coverage.title" datatype="html">
         <source>Coverage</source>
         <target>Độ bao phủ</target>
@@ -6785,14 +7881,6 @@
           <context context-type="linenumber">3</context>
         </context-group>
       </trans-unit>
-<trans-unit id="authoring.requirements.page.authoring" datatype="html">
-        <source>Test authoring</source>
-        <target>Biên soạn kiểm thử</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/authoring/requirements/requirements.copy.ts</context>
-          <context context-type="linenumber">4</context>
-        </context-group>
-      </trans-unit>
 <trans-unit id="authoring.requirements.a11y.navigation" datatype="html">
         <source>Authoring workspace navigation</source>
         <target>Điều hướng không gian biên soạn</target>
@@ -7310,6 +8398,30 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
           <context context-type="linenumber">210</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shell.screen.test-reports" datatype="html">
+        <source>Test reports</source>
+        <target>Báo cáo kiểm thử</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
+          <context context-type="linenumber">214</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shell.screen.test-report-new" datatype="html">
+        <source>New report</source>
+        <target>Báo cáo mới</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
+          <context context-type="linenumber">218</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shell.screen.test-report-detail" datatype="html">
+        <source>Report</source>
+        <target>Báo cáo</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
+          <context context-type="linenumber">222</context>
         </context-group>
       </trans-unit>
 <trans-unit id="shell.screen.scripts" datatype="html">

@@ -93,6 +93,7 @@ import {
 } from './fixture-authoring-editor';
 import { RequirementsFixtureScenario } from './fixture-requirements';
 import { RequirementCoverageFixtureScenario } from './fixture-requirement-coverage';
+import { ReportsFixtureScenario } from './fixture-reports';
 
 import {
   FIXTURE_CORPUS_HINT,
@@ -141,6 +142,7 @@ export class FixtureHttpBackend implements HttpBackend {
   private readonly requirementCoverage = new RequirementCoverageFixtureScenario((project, id) =>
     this.requirements.head(project, id),
   );
+  private readonly reports = new ReportsFixtureScenario();
   private readonly cursorPaging = new CursorPagingFixtureScenario();
 
   handle(request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> {
@@ -237,6 +239,10 @@ export class FixtureHttpBackend implements HttpBackend {
       this.toggles.variantFor(operation),
     );
     if (requirementLinks !== undefined) return requirementLinks;
+    const report = this.reports.entry(request, relativePath, (operation) =>
+      this.toggles.variantFor(operation),
+    );
+    if (report !== undefined) return report;
     const cancellation = this.runCancellation.entry(
       request,
       relativePath,
@@ -380,7 +386,12 @@ export class FixtureHttpBackend implements HttpBackend {
   ): Observable<HttpEvent<unknown>> {
     const contentType = headers.get('Content-Type') ?? JSON_CONTENT_TYPE;
     const event = (): Observable<HttpEvent<unknown>> => {
-      const wire = wireBody(body, request.responseType, contentType);
+      const wire = wireBody(
+        body,
+        request.responseType,
+        contentType,
+        headers.get('Content-Disposition'),
+      );
       const statusText = STATUS_TEXT[status] ?? '';
       if (status >= 400) {
         const failure = new HttpErrorResponse({

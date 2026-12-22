@@ -97,6 +97,9 @@ const READY: Readonly<Record<string, string>> = {
   ImportExportPage: 'app-authoring-import-export-page [data-impex-import-tab]',
   RequirementsPage: 'app-requirements-page app-requirements-list app-data-table',
   AiSettingsPage: 'app-ai-settings-page [data-ai-save]',
+  ReportHistoryPage: 'app-report-history-page app-data-table',
+  ReportBuilderPage: 'app-report-builder-page app-report-builder-form',
+  ReportViewPage: 'app-report-view-page app-report-document-view',
   EditorPage: 'app-authoring-editor #case-title',
   // Review-only screens fed by static view models: the host element is their ready contract.
   ReleaseDecisionReviewPage: 'app-release-decision-review',
@@ -185,6 +188,7 @@ const IDS: Readonly<Record<string, string>> = {
   runId: runFixture.body.run_id,
   revisionId: suiteFixture.body.id,
   caseId: 'a4430000-0000-4000-8000-000000000001',
+  reportId: 'b7140000-0000-4000-9000-000000000001',
 };
 
 /**
@@ -201,8 +205,12 @@ function grantOf(permissions: readonly string[]): GrantSet | undefined {
 
 /** The session that reaches a surface: the index's own, every other surface's narrowest match. */
 const WALK: readonly { surface: Surface; grant: GrantSet }[] = SURFACES.map((surface) => {
-  const grant =
-    surface.component === 'SettingsNoTabsPage' ? NO_TAB_SESSION : grantOf(surface.permissions);
+  // The builder's route asks for read, but only a writer is shown its form.
+  const needed =
+    surface.component === 'ReportBuilderPage'
+      ? [...surface.permissions, 'authoring:write']
+      : surface.permissions;
+  const grant = surface.component === 'SettingsNoTabsPage' ? NO_TAB_SESSION : grantOf(needed);
   // A surface whose codes no corpus session holds could only be asserted as a refusal; it must
   // fail the walk rather than drop out of it.
   if (grant === undefined) throw new Error(`No corpus session grants ${surface.path}`);

@@ -168,6 +168,21 @@ export const FIXTURE_ROUTES: readonly FixtureRoute[] = [
     method: 'POST',
     path: '/projects/{p}/authoring/versions/{v}/restore',
   },
+  // The test-report workspace. The scenario holds jobs, published snapshots and downloads;
+  // the corpus carries a representative success row per operation.
+  { operationId: 'listTestReports', method: 'GET', path: '/projects/{p}/authoring/reports' },
+  { operationId: 'createTestReport', method: 'POST', path: '/projects/{p}/authoring/reports' },
+  { operationId: 'getTestReport', method: 'GET', path: '/projects/{p}/authoring/reports/{r}' },
+  {
+    operationId: 'getTestReportJob',
+    method: 'GET',
+    path: '/projects/{p}/authoring/reports/jobs/{j}',
+  },
+  {
+    operationId: 'downloadTestReport',
+    method: 'GET',
+    path: '/projects/{p}/authoring/reports/{r}/download',
+  },
   // The requirement workspace. One path serves read, edit and remove (method separates them);
   // the requirement scenarios answer the stateful reads, the corpus holds every refusal.
   { operationId: 'listRequirements', method: 'GET', path: '/projects/{p}/authoring/requirements' },

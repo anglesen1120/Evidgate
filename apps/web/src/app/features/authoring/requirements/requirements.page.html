@@ -41,26 +41,7 @@
     <app-inline-feedback [tone]="'info'" [title]="copy.readOnly" [announcement]="'off'" />
   }
   <app-desktop-required-notice class="empty:hidden" />
-  <nav
-    [attr.aria-label]="copy.navigation"
-    class="flex min-w-0 flex-wrap gap-(--eg-space-4) text-sm"
-  >
-    @if (route.commands(); as authoringLink) {
-      <a
-        [routerLink]="authoringLink"
-        class="inline-flex items-center text-primary underline-offset-4 hover:underline max-xl:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
-        >{{ copy.authoring }}</a
-      >
-    }
-    @if (route.commands('requirements'); as listLink) {
-      <a
-        [routerLink]="listLink"
-        [attr.aria-current]="'page'"
-        class="inline-flex items-center font-medium text-primary underline-offset-4 hover:underline max-xl:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
-        >{{ copy.title }}</a
-      >
-    }
-  </nav>
+  <app-authoring-section-nav [current]="'requirements'" [base]="route.commands()" />
   <!-- Browsing narrows the tree so the list is wide enough to stay a table. -->
   <div
     class="grid min-w-0 items-start gap-(--eg-space-5)"

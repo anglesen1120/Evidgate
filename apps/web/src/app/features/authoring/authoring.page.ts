@@ -32,6 +32,7 @@ import { AuthoringTreePaneComponent } from './authoring-tree-pane.component';
 import { AuthoringCaseTableComponent } from './authoring-case-table.component';
 import { AUTHORING_TREE_COPY, treeBrowseCappedHelp } from './authoring-tree.copy';
 import { AuthoringStore } from './authoring.store';
+import { REPORT_HISTORY_COPY } from './reports/report-history.copy';
 
 @Component({
   selector: 'app-authoring-page',
@@ -70,6 +71,7 @@ export class AuthoringPage {
   protected readonly copy = {
     ...AUTHORING_TREE_COPY,
     browseCappedHelp: treeBrowseCappedHelp(this.cap, this.locale),
+    reports: REPORT_HISTORY_COPY.title,
   };
   private readonly scope = toSignal(
     combineLatest([
@@ -125,11 +127,19 @@ export class AuthoringPage {
       : path;
   });
   private readonly cases = viewChild(AuthoringCaseTableComponent);
-  protected readonly importRoute = computed(() => {
+  private readonly authoringBase = computed(() => {
     const scope = this.scope();
     return scope?.orgId && scope.projectId && !this.denied()
-      ? ['/orgs', scope.orgId, 'projects', scope.projectId, 'authoring', 'import-export']
+      ? ['/orgs', scope.orgId, 'projects', scope.projectId, 'authoring']
       : null;
+  });
+  protected readonly importRoute = computed(() => {
+    const base = this.authoringBase();
+    return base && [...base, 'import-export'];
+  });
+  protected readonly reportsRoute = computed(() => {
+    const base = this.authoringBase();
+    return base && [...base, 'reports'];
   });
   protected readonly projectEmpty = computed(
     () =>

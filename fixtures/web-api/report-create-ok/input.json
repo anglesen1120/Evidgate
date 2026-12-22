@@ -1,0 +1,12 @@
+{
+  "operation_id": "createTestReport",
+  "variant": "ok",
+  "status": 202,
+  "headers": {
+    "X-Request-Id": "b7160000-0000-4000-8000-000000000902"
+  },
+  "latency_ms": 0,
+  "body": {
+    "job_id": "b7150000-0000-4000-9000-000000000010"
+  }
+}
