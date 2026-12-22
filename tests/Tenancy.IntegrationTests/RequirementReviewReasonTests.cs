@@ -81,8 +81,9 @@ public sealed class RequirementReviewReasonTests(PostgresTenancyFixture fixture)
             expectedStored.Append(nonBmp);
         }
 
-        decomposed.Append('a', 300);
-        expectedStored.Append('a', 300);
+        // Not a hex digit: a long run of those is a key to the shared rule once the emoji before it is set aside.
+        decomposed.Append('z', 300);
+        expectedStored.Append('z', 300);
 
         var accepted = await world.Client.SendAsync(
             HttpMethod.Post, LinkPath(scene, scene.CaseLink, "dismiss"), scene.Caller,
