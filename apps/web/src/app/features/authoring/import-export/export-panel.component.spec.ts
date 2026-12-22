@@ -5,10 +5,11 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { of } from 'rxjs';
 import { SessionStore } from '../../../core/session/session.store';
+import { downloadBlobFile } from '../../../shared/browser/download-file';
 import { provideLayoutTestStubs, stubLayoutApis } from '../../../shared/testing/layout.testing';
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow/narrow-mutation-policy';
 import { ImportExportDataService } from './import-export-data.service';
-import { ExportPanelComponent, downloadExportFile } from './export-panel.component';
+import { ExportPanelComponent } from './export-panel.component';
 import { ExportStore } from './export.store';
 
 class OptionListHarness extends ComponentHarness {
@@ -180,7 +181,7 @@ describe('ExportPanelComponent', () => {
       .spyOn(HTMLAnchorElement.prototype, 'click')
       .mockImplementation(() => undefined);
     try {
-      downloadExportFile(document, {
+      downloadBlobFile(document, {
         blob: new Blob(['kind\nnode']),
         filename: 'authoring-export.csv',
       });
@@ -208,7 +209,7 @@ describe('ExportPanelComponent', () => {
     const controller = new AbortController();
     const blob = new Blob(['<svg data-hostile-export onload="alert(1)"/>']);
     try {
-      downloadExportFile(document, { blob, filename: 'authoring-export.xlsx' }, controller.signal);
+      downloadBlobFile(document, { blob, filename: 'authoring-export.xlsx' }, controller.signal);
       expect(create).toHaveBeenCalledWith(blob);
       expect(click).toHaveBeenCalledTimes(1);
       expect(document.querySelector('[data-hostile-export]')).toBeNull();
@@ -228,7 +229,7 @@ describe('ExportPanelComponent', () => {
     const controller = new AbortController();
     controller.abort();
     expect(() =>
-      downloadExportFile(
+      downloadBlobFile(
         document,
         { blob: new Blob(['PK']), filename: 'authoring-export.xlsx' },
         controller.signal,
