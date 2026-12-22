@@ -16,6 +16,12 @@ internal static class HealingLlmRefusals
     /// <summary>The kill switch resolves to <c>disabled</c> (or a dependency is unavailable) for the scope.</summary>
     internal const string HealingDisabled = "healing_disabled";
 
+    /// <summary>The tenant has no active consent for this destination that covers the project, so nothing is sent.</summary>
+    internal const string ProviderNotApproved = "provider_not_approved";
+
+    /// <summary>The wire code of <see cref="ProviderNotApproved"/>: 403, and never retryable until an admin approves.</summary>
+    internal const string ProviderNotApprovedCode = "healing_provider_not_approved";
+
     /// <summary>The project's daily budget is used up by cost or by tokens.</summary>
     internal const string BudgetExceeded = "budget_exceeded";
 
@@ -30,7 +36,15 @@ internal static class HealingLlmRefusals
 
     /// <summary>Every reason a call may be refused with, in the order the gateway checks them.</summary>
     internal static IReadOnlyList<string> Reasons { get; } =
-        [ProviderDisabled, HealingDisabled, BudgetExceeded, BudgetNotProvisioned, BudgetUnreadable, AiCreditExhausted];
+        [
+            ProviderDisabled,
+            HealingDisabled,
+            ProviderNotApproved,
+            BudgetExceeded,
+            BudgetNotProvisioned,
+            BudgetUnreadable,
+            AiCreditExhausted,
+        ];
 
     /// <summary>The failure of an invocation refused for <paramref name="reason"/>.</summary>
     /// <param name="reason">One of the constants of this class.</param>
@@ -61,6 +75,14 @@ internal static class HealingLlmRefusals
             ApiErrorCode.Unavailable,
             "healing is switched off for this scope",
             503,
+            Retryable: false,
+            Details: Detail(reason)),
+
+        // Only an admin's consent unblocks the call, so retrying the same request changes nothing.
+        ProviderNotApproved => new Error(
+            ProviderNotApprovedCode,
+            "this tenant has not approved AI processing by the configured healing provider",
+            403,
             Retryable: false,
             Details: Detail(reason)),
 

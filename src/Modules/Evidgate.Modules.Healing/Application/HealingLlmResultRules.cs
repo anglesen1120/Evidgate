@@ -21,6 +21,7 @@ internal static class HealingLlmResultRules
     internal static HealingLlmResult Recordable(HealingLlmResult result) =>
         HealingLlmStatuses.IsKnown(result.Status)
         && result.Status != HealingLlmStatuses.BlockedLeak
+        && result.Status != HealingLlmStatuses.BlockedNoOptin
         && result.Tokens >= 0
         && IsRecordableCost(result.Cost)
             ? result

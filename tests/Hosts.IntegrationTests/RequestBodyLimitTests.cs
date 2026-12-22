@@ -23,6 +23,10 @@ public sealed class RequestBodyLimitTests
         ("POST", "/v1/projects/{p}/environments/{e}/revisions", ContractSchemaKeys.EnvironmentRevision),
         ("POST", "/v1/projects/{p}/policies", ContractSchemaKeys.PolicyRevision),
         ("PUT", "/v1/healing/switch", ContractSchemaKeys.HealingSwitchSet),
+        ("POST", "/v1/orgs/{o}/healing/optin-requests", ContractSchemaKeys.HealingOptInRequest),
+        ("POST", "/v1/orgs/{o}/healing/optin-requests/{id}/approve", ContractSchemaKeys.HealingOptInApprove),
+        ("POST", "/v1/orgs/{o}/healing/optin-requests/{id}/reject", ContractSchemaKeys.HealingOptInClose),
+        ("POST", "/v1/orgs/{o}/healing/optin-requests/{id}/revoke", ContractSchemaKeys.HealingOptInClose),
     ];
 
     [Fact]

@@ -67,8 +67,8 @@ public sealed class HealingLlmGatewayAvailabilityTests
 
         result.IsSuccess.ShouldBeTrue(result.Error?.Message);
         provider.Calls.ShouldBe(1);
-        // The attempt row and the settlement of the hold.
-        await db.Received(2).ExecuteAsync(
+        // The attempt row, the settlement of the hold and the transfer evidence of the sent attempt.
+        await db.Received(3).ExecuteAsync(
             Arg.Any<string>(),
             Arg.Any<object?>(),
             Arg.Any<CancellationToken>());
@@ -84,6 +84,7 @@ public sealed class HealingLlmGatewayAvailabilityTests
         new(
             provider,
             new HealingLlmCallRecorder(db, scopes, new AuditTrail()),
+            new HealingOptInStore(db, scopes),
             new FixedAvailability(availability),
             new HealingLlmBudgetLedger(db, scopes),
             new HealingLlmFakeCreditMeter(),
@@ -96,6 +97,7 @@ public sealed class HealingLlmGatewayAvailabilityTests
     private static (ITenantDb Db, ITenantScopeAccessor Scopes) Database()
     {
         var db = Substitute.For<ITenantDb>();
+        db.StubActiveOptIn();
         var factory = Substitute.For<ITenantScopeFactory>();
         var tenant = Substitute.For<ITenantScope>();
         tenant.OrgId.Returns(Org);

@@ -2111,6 +2111,41 @@ export type GrantRoleRequest = {
 };
 
 /**
+ * One AI opt-in consent: the two-person decision over sending healing context to the deployment's provider. `state` is the stored state, except that a `requested` row past `requested_expires_at` is shown as `expired` by a read without writing the row. `scope` is the stored canonical document, either `{"all": true}` or `{"projects": [uuids]}`.
+ */
+export type HealingOptInView = {
+    id: string;
+    /**
+     * The destination the tenant consented to
+     */
+    provider: string;
+    state: 'requested' | 'active' | 'rejected' | 'expired' | 'revoked';
+    /**
+     * The stored canonical scope, `{"all": true}` or `{"projects": [project ids]}`
+     */
+    scope: {
+        [key: string]: unknown;
+    };
+    requested_by: string;
+    requested_at: string;
+    requested_expires_at: string;
+    approved_by: string | null;
+    approved_at: string | null;
+    test_data_only_acknowledged: boolean;
+    closed_by: string | null;
+    closed_at: string | null;
+    close_reason: string | null;
+    revoked_by: string | null;
+    revoked_at: string | null;
+    revoke_reason: string | null;
+};
+
+export type HealingOptInPage = {
+    items: Array<HealingOptInView>;
+    next_cursor: string | null;
+};
+
+/**
  * One stored switch scope (08.6.3-T1, 00 §8.7). `scope`, `org_id` and `project_id` are the row's identity and cannot be rewritten: a change re-stamps only the mode, the reason, who set it and when, and the database bumps `version` itself. The `system` member of a tenant's `GET` is redacted (SR-F2): it carries `mode`, `at` and `version` only, with `set_by` and `reason` null, because the platform operator's identity and incident notes are not the tenants' to read. The operator's own write response keeps both.
  */
 export type HealingSwitchView = {
@@ -4366,6 +4401,48 @@ export type Event = unknown & {
 };
 
 /**
+ * Healing opt-in approve v1
+ *
+ * The body of POST /v1/orgs/{o}/healing/optin-requests/{id}/approve: a second member acknowledges that only test data may be sent before a request becomes active. `test_data_only_acknowledged` must be true; missing or false is 422 optin_invalid. The schema is closed: a member not listed here is refused with its JSON pointer in error.details[].path.
+ */
+export type HealingOptinApproveV1 = {
+    /**
+     * Must be true; a missing or false acknowledgement is 422 optin_invalid
+     */
+    test_data_only_acknowledged?: boolean;
+};
+
+/**
+ * Healing opt-in close v1
+ *
+ * The body of POST /v1/orgs/{o}/healing/optin-requests/{id}/reject and POST /v1/orgs/{o}/healing/optin-requests/{id}/revoke: a required reason of 1 to 256 characters that the audit metadata also accepts; missing, out of range or unstorable is 422 optin_invalid. The schema is closed: a member not listed here is refused with its JSON pointer in error.details[].path.
+ */
+export type HealingOptinCloseV1 = {
+    /**
+     * Why the consent was rejected or revoked: required, 1..256 characters, and accepted by the audit metadata allowlist, else 422 optin_invalid
+     */
+    reason?: string;
+};
+
+/**
+ * Healing opt-in request v1
+ *
+ * The body of POST /v1/orgs/{o}/healing/optin-requests: one member asks the tenant to consent to sending healing context to the deployment's configured AI provider. `provider` must equal the configured provider and `scope` must be either {"all": true} or {"projects": [1..100 project uuids]} of live projects of the org; anything else is 422 optin_invalid. The schema is closed: a member not listed here is refused with its JSON pointer in error.details[].path.
+ */
+export type HealingOptinRequestV1 = {
+    /**
+     * The destination the tenant consents to: must equal the deployment's configured provider, else 422 optin_invalid
+     */
+    provider: string;
+    /**
+     * Exactly {"all": true} or {"projects": [1..100 project uuids]} of live projects of the org; the handler checks the exact shape and stores the canonical form (lowercase, distinct, sorted), else 422 optin_invalid
+     */
+    scope: {
+        [key: string]: unknown;
+    };
+};
+
+/**
  * Healing switch set v1
  *
  * The body of PUT /v1/healing/switch (08.6.3-T1, 00 §8.7, rulings T33/T72): the kill switch of one scope. The server refuses scope=system with 403 forbidden_scope (only the operator ingress writes the platform row), a project scope without a project_id, and a tenant scope that carries one, each as 422 with a field detail. `mode` is deliberately a free string here instead of an enum: the mode vocabulary is checked by the handler so that `unavailable` and every other value answer 422 invalid_switch_mode rather than a generic schema failure, and `enabled` answers 422 mode_not_available while the deployment runs with Healing:Apply off. The schema is closed: a member not listed here is refused with its JSON pointer in error.details[].path. The transport cap is 4 KiB.
@@ -4770,6 +4847,8 @@ export type PolicyRevisionId = string;
 export type EnvironmentSlug = string;
 
 export type SupportGrantId = string;
+
+export type HealingOptInId = string;
 
 export type SuiteId = string;
 
@@ -12736,6 +12815,322 @@ export type SetHealingSwitchResponses = {
 };
 
 export type SetHealingSwitchResponse = SetHealingSwitchResponses[keyof SetHealingSwitchResponses];
+
+export type ListHealingOptInsData = {
+    body?: never;
+    path: {
+        o: string;
+    };
+    query?: {
+        /**
+         * Opaque cursor from `next_cursor`; ordering `(created_at, id)` (00 §9.1).
+         */
+        cursor?: string;
+        limit?: number;
+    };
+    url: '/orgs/{o}/healing/optin-requests';
+};
+
+export type ListHealingOptInsErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type ListHealingOptInsError = ListHealingOptInsErrors[keyof ListHealingOptInsErrors];
+
+export type ListHealingOptInsResponses = {
+    /**
+     * Page of the org's AI opt-in requests
+     */
+    200: HealingOptInPage;
+};
+
+export type ListHealingOptInsResponse = ListHealingOptInsResponses[keyof ListHealingOptInsResponses];
+
+export type RequestHealingOptInData = {
+    body: HealingOptinRequestV1;
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        o: string;
+    };
+    query?: never;
+    url: '/orgs/{o}/healing/optin-requests';
+};
+
+export type RequestHealingOptInErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type RequestHealingOptInError = RequestHealingOptInErrors[keyof RequestHealingOptInErrors];
+
+export type RequestHealingOptInResponses = {
+    /**
+     * The requested consent
+     */
+    201: HealingOptInView;
+};
+
+export type RequestHealingOptInResponse = RequestHealingOptInResponses[keyof RequestHealingOptInResponses];
+
+export type ApproveHealingOptInData = {
+    body: HealingOptinApproveV1;
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        o: string;
+        id: string;
+    };
+    query?: never;
+    url: '/orgs/{o}/healing/optin-requests/{id}/approve';
+};
+
+export type ApproveHealingOptInErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type ApproveHealingOptInError = ApproveHealingOptInErrors[keyof ApproveHealingOptInErrors];
+
+export type ApproveHealingOptInResponses = {
+    /**
+     * The active consent
+     */
+    200: HealingOptInView;
+};
+
+export type ApproveHealingOptInResponse = ApproveHealingOptInResponses[keyof ApproveHealingOptInResponses];
+
+export type RejectHealingOptInData = {
+    body: HealingOptinCloseV1;
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        o: string;
+        id: string;
+    };
+    query?: never;
+    url: '/orgs/{o}/healing/optin-requests/{id}/reject';
+};
+
+export type RejectHealingOptInErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type RejectHealingOptInError = RejectHealingOptInErrors[keyof RejectHealingOptInErrors];
+
+export type RejectHealingOptInResponses = {
+    /**
+     * The rejected consent
+     */
+    200: HealingOptInView;
+};
+
+export type RejectHealingOptInResponse = RejectHealingOptInResponses[keyof RejectHealingOptInResponses];
+
+export type RevokeHealingOptInData = {
+    body: HealingOptinCloseV1;
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        o: string;
+        id: string;
+    };
+    query?: never;
+    url: '/orgs/{o}/healing/optin-requests/{id}/revoke';
+};
+
+export type RevokeHealingOptInErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type RevokeHealingOptInError = RevokeHealingOptInErrors[keyof RevokeHealingOptInErrors];
+
+export type RevokeHealingOptInResponses = {
+    /**
+     * The revoked consent
+     */
+    200: HealingOptInView;
+};
+
+export type RevokeHealingOptInResponse = RevokeHealingOptInResponses[keyof RevokeHealingOptInResponses];
 
 export type CreateWaiverData = {
     body: WaiverCreateRequest;

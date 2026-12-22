@@ -173,6 +173,13 @@ internal sealed partial class TenantRowFactory
             values["project_id"] = ownProject.Values[TenantFkScan.TenantKeyColumn];
         }
 
+        // Transfer evidence names its project twice (project and call keys), so no call can stay valid once the project
+        // is moved; a call id of its own keeps the corrupt row off unique (org_id, call_id).
+        if (string.Equals(corruptedForeignKey, "cross_border_transfer_evidence_project_fk", StringComparison.Ordinal))
+        {
+            values["call_id"] = Guid.CreateVersion7();
+        }
+
         // quarantine_entry's partial unique index (org_id, project_id, case_id) WHERE state = 'active'
         // is not a composite-FK target, so the schema scan above never sees it — but it would reject the
         // corrupt row with 23505 before the composite FK under test is reached: the corrupt row differs

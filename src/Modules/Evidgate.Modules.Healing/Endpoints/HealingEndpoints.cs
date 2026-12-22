@@ -29,6 +29,7 @@ public static class HealingEndpoints
 
         var group = routes.MapGroup("/v1").WithTags("healing");
         group.MapIncidentEndpoints();
+        group.MapHealingOptInEndpoints();
 
         group.MapGet("/healing/switch", GetHealingSwitchAsync)
             .Produces<HealingSwitchResolutionView>(StatusCodes.Status200OK)
@@ -82,7 +83,7 @@ public static class HealingEndpoints
     /// Reads the body under <paramref name="limit"/> bytes (413 rather than buffering a hostile body), the shape the
     /// policy routes use.
     /// </summary>
-    private static async Task<(ReadOnlyMemory<byte> Bytes, Error? TooLarge)> ReadBodyAsync(
+    internal static async Task<(ReadOnlyMemory<byte> Bytes, Error? TooLarge)> ReadBodyAsync(
         HttpContext context,
         int limit,
         CancellationToken cancellationToken)

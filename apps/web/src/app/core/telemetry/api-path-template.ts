@@ -89,6 +89,7 @@ export const KNOWN_API_SEGMENTS: ReadonlySet<string> = new Set<string>([
   'memberships',
   'nodes',
   'oidc',
+  'optin-requests',
   'orgs',
   'pending',
   'permissions',

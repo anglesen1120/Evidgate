@@ -960,15 +960,40 @@ public sealed partial class TenantGucTests
         // row — the app role's INSERT grant omits both NOT NULL caps — which is why this seed runs on the
         // owner connection this method opened. One call attempt and one budget counter for the org, so
         // the fail-closed-zero assertions below have a row to hide.
+        var callId = Guid.CreateVersion7();
         await scope.ExecuteAsync(
             """
             insert into public.healing_llm_call
                 (id, org_id, project_id, purpose, model, prompt_version, status)
             values (@id, @org_id, @project_id, 'authoring_generation', 'probe-model', 'v1', 'ok')
             """,
-            ("id", Guid.CreateVersion7()),
+            ("id", callId),
             ("org_id", orgId),
             ("project_id", projectId));
+        // The AI consent and its evidence row (migration 0142), owner-seeded so both tenant tables have
+        // a row the fail-closed-zero read must hide.
+        var optinId = Guid.CreateVersion7();
+        await scope.ExecuteAsync(
+            """
+            insert into public.healing_optin
+                (id, org_id, provider, scope, requested_by, requested_expires_at)
+            values (@id, @org_id, 'mock', '{"all": true}'::jsonb, @requested_by, now() + interval '1 hour')
+            """,
+            ("id", optinId),
+            ("org_id", orgId),
+            ("requested_by", Guid.CreateVersion7()));
+        await scope.ExecuteAsync(
+            """
+            insert into public.cross_border_transfer_evidence
+                (id, org_id, project_id, provider, optin_id, call_id, redaction_report_hash, data_categories)
+            values (@id, @org_id, @project_id, 'mock', @optin_id, @call_id, @hash, array['prompt'])
+            """,
+            ("id", Guid.CreateVersion7()),
+            ("org_id", orgId),
+            ("project_id", projectId),
+            ("optin_id", optinId),
+            ("call_id", callId),
+            ("hash", "sha256:" + new string('a', 64)));
         await scope.ExecuteAsync(
             """
             insert into public.healing_llm_budget
