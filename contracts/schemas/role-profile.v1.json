@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "role-profile.v1.json",
+  "title": "Role profile document v1",
+  "description": "The content of one custom role profile version: who the generator writes as and in which language. One shape validates the API `content` member, the stored version content and the input to `content_hash`, so the three cannot drift. The document is closed: an unknown member is a 422 rather than silently stored content. Lengths are Unicode code points (RFC 8259 string length), the same unit as PostgreSQL `char_length` and the server's own counter, measured after the server's text preparation (NFC, then trim). Control and format characters, lone surrogates and U+0000 are refused at runtime, as is any secret-shaped text; those rules are not expressible here.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "description", "language", "style_instructions", "allowed_output_kinds"],
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "description": "The profile's display name, one line (contractual cap: 80 code points, at least one)."
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "What the profile is for, in a sentence or two; may be empty (contractual cap: 300 code points)."
+    },
+    "language": {
+      "type": "string",
+      "enum": ["vi", "en"],
+      "description": "The output language of text written under this profile. Closed to the two G1 locales: widening the set needs a migration, because the table's CHECK carries the same pair."
+    },
+    "style_instructions": {
+      "type": "string",
+      "maxLength": 1500,
+      "description": "How the profile writes: voice, level of detail, what to stress; may be empty (contractual cap: 1500 code points)."
+    },
+    "allowed_output_kinds": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "enum": ["checklist", "test_case"] },
+      "description": "The output kinds the profile may be selected for, stored sorted ordinal ('checklist' before 'test_case'). At least one; a duplicate is refused."
+    }
+  }
+}

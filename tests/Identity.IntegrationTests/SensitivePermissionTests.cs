@@ -105,6 +105,12 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
         // list and the template catalogue are scanned.
         "/v1/projects/{p}/ai-settings/versions/{version_no}",
 
+        // Role profile detail and version timeline: both answer only for a profile id this suite has no row for (custom
+        // profiles are created by a write, and those rows are Tenancy.IntegrationTests' subject). The project list and
+        // the platform template catalogue are scanned.
+        "/v1/projects/{p}/role-profiles/{id}",
+        "/v1/projects/{p}/role-profiles/{id}/versions",
+
         // The pending-changes detail: it only answers for a change id this suite does not have (a change exists only
         // after a queue write, and those rows are Tenancy.IntegrationTests' subject). The queue's list is scanned.
         "/v1/projects/{p}/authoring/changes/{c}",
@@ -558,6 +564,10 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
             ["/v1/projects/{p}/ai-settings"] = $"/v1/projects/{project}/ai-settings",
             ["/v1/projects/{p}/ai-settings/versions"] = $"/v1/projects/{project}/ai-settings/versions",
             ["/v1/projects/{p}/ai-settings/templates"] = $"/v1/projects/{project}/ai-settings/templates",
+            // Role profiles: a project with no custom profile answers an empty page, and the platform template
+            // catalogue ships empty — the full read and version timeline are the skipped entries above.
+            ["/v1/projects/{p}/role-profiles"] = $"/v1/projects/{project}/role-profiles",
+            ["/v1/role-prompt-templates"] = "/v1/role-prompt-templates",
             // 13.1.1-T5's export: a project with no authoring rows exports an empty rows array, so the download is
             // callable here like the lists above (no seeded tree, no secret in the file). The scan reads a JSON
             // document, so the call takes the JSON format rather than the CSV default: the permission, the projection

@@ -1096,6 +1096,23 @@ internal static class RouteRequests
             new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/ai-settings/versions/1"));
         Add("GET", "/v1/projects/{p}/ai-settings/templates", ctx =>
             new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/ai-settings/templates"));
+        // Role profile edge. No project has a custom profile in this host, so the lists answer empty pages
+        // and the template catalogue is empty; the detail and version reads name a fresh id (404), and the save/update
+        // probes are well-formed, which the permission and XSRF stages refuse for this caller before any write.
+        Add("GET", "/v1/projects/{p}/role-profiles", ctx =>
+            new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/role-profiles"));
+        Add("POST", "/v1/projects/{p}/role-profiles", ctx =>
+            new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/role-profiles",
+                RoleProfileContentBody(), IdempotencyKey: Key()));
+        Add("GET", "/v1/projects/{p}/role-profiles/{id}", ctx =>
+            new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/role-profiles/{Guid.CreateVersion7()}"));
+        Add("PUT", "/v1/projects/{p}/role-profiles/{id}", ctx =>
+            new(HttpMethod.Put, $"/v1/projects/{ctx.ProjectId}/role-profiles/{Guid.CreateVersion7()}",
+                RoleProfileSaveBody(), IfMatch: "\"1\"", IdempotencyKey: Key()));
+        Add("GET", "/v1/projects/{p}/role-profiles/{id}/versions", ctx =>
+            new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/role-profiles/{Guid.CreateVersion7()}/versions"));
+        Add("GET", "/v1/role-prompt-templates", _ =>
+            new(HttpMethod.Get, "/v1/role-prompt-templates"));
         Add("POST", "/v1/projects/{p}/authoring/nodes/{n}/restore", ctx =>
             new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/authoring/nodes/{ctx.NodeId}/restore",
                 IfMatch: "\"1\"", IdempotencyKey: Key()));
@@ -1205,6 +1222,31 @@ internal static class RouteRequests
     }
 
     private static string Key() => Guid.NewGuid().ToString("N");
+
+    /// <summary>A role profile document inside every contract bound, for the create and update probes.</summary>
+    private static JsonObject RoleProfileContent() => new()
+    {
+        ["name"] = "Probe profile",
+        ["description"] = string.Empty,
+        ["language"] = "en",
+        ["style_instructions"] = string.Empty,
+        ["allowed_output_kinds"] = new JsonArray("checklist"),
+    };
+
+    /// <summary>The create body: the document alone, no clone.</summary>
+    private static JsonObject RoleProfileContentBody() => new()
+    {
+        ["content"] = RoleProfileContent(),
+        ["reason"] = null,
+    };
+
+    /// <summary>The update body: the document and the `retired` flag every save carries.</summary>
+    private static JsonObject RoleProfileSaveBody() => new()
+    {
+        ["content"] = RoleProfileContent(),
+        ["retired"] = false,
+        ["reason"] = null,
+    };
 
     /// <summary>The draft body the create route accepts (03.6.1): one file inside every content bound.</summary>
     private static JsonObject DraftBody() => new()

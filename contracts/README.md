@@ -197,6 +197,28 @@ intake of the same artifact `409 idempotency_conflict`, another tenant's or proj
 (snake_case; `extraction_timeout` is a `TimeSpan` string such as `00:00:20`) — never the extracted text. The two
 artifact kinds also extend the artifact-kind enum (`CaptureOptionsView.kinds` now has ten rows).
 
+The role profile surface (13.2.2-T3) is a project's custom, append-only style profiles and the
+read-only platform catalogue they are cloned from: `GET`/`POST /v1/projects/{p}/role-profiles`
+(`authoring:read`, `project:write`), `GET`/`PUT /v1/projects/{p}/role-profiles/{id}`, `GET
+/v1/projects/{p}/role-profiles/{id}/versions` and `GET /v1/role-prompt-templates?locale=&output_kind=`
+(`authoring:read`). The content document is `schemas/role-profile.v1.json` (closed, all five members
+required: `name` 1..80, `description` 0..300, `style_instructions` 0..1500 code points, `language`
+`vi`|`en`, unique non-empty `allowed_output_kinds`), and `content_hash` is `sha256:` over the RFC 8785
+canonical form of `{"content": <document>, "retired": <bool>}`. `POST` takes exactly one of `content`
+and `clone_seed` (`{id, seed_version}`, copying the template's `profile_defaults` into version 1); `PUT`
+takes `content` and `retired`, requires `If-Match` (the head version in quotes; missing or malformed is
+`422 request_invalid` on `If-Match`, stale is `412 precondition_failed` with the current version in
+`error.details`, compared before the no-op decision) and `Idempotency-Key` (scoped to the profile id),
+answers `201` with a new version's `Receipt` and `200` with the head's when content and `retired` are
+unchanged. The version and profile reads carry `ETag: "<version_no>"`; an unknown id or version, another
+project's or another tenant's profile are one `404 not_found`, and a credential scoped to a sibling
+project is `403`. Validation failures are `422 request_invalid` with `details[].path` naming the member
+(`/content/...`, `/clone_seed/...`, `/reason`, `/retired`, or a query/header parameter) and `reason` in
+`required`, `invalid`, `too_long`, `invalid_text`, `secret_value_detected`, `not_allowed_value`,
+`duplicate`, `profile_quota_exceeded` (20 custom profiles per project, an owner-configurable tenant
+ceiling default 200). Bodies are capped at 32 KiB (`413 payload_too_large`); lock contention past 5 s
+is `503 unavailable`. The catalogue never serves the prompt body.
+
 `Idempotency-Key` exemptions (00-grounded, enforced by the spectral
 `evg-mutation-idempotency` rule — keep this list, the function's
 `IDEMPOTENCY_EXEMPT` map and the helper's `IDEM_EXEMPT` in sync):

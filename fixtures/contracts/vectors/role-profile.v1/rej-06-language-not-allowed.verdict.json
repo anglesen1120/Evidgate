@@ -1,0 +1,6 @@
+{
+  "schema": "role-profile.v1",
+  "valid": false,
+  "errors": [{ "index": null, "path": "/language", "reason": "enum" }],
+  "comment": "G1 locales are closed to vi and en"
+}
