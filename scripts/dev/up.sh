@@ -425,12 +425,14 @@ build_hosts
 # The Api never holds the worker credential, and neither host holds the platform
 # operator's: `env -u` drops them from the child env, so only a human's psql has
 # the role that may execute the system healing-switch definer. The staff-session
-# role's password is read by no host, and its connection string only by the Api.
+# role's password is read by no host, and its connection strings (staff sign-in and
+# the grant-scoped tenant read) only by the Api.
 start_host api env -u EVIDGATE__TASKS__WORKERCONNECTIONSTRING -u EVIDGATE_WORKER_PASSWORD \
   -u EVIDGATE_PLATFORM_OPERATOR_PASSWORD -u EVIDGATE_OPERATOR_AUTH_PASSWORD \
   dotnet watch --project "$EVG_ROOT/src/Evidgate.Api" --non-interactive run
 start_host worker env -u EVIDGATE_PLATFORM_OPERATOR_PASSWORD -u EVIDGATE_OPERATOR_AUTH_PASSWORD \
-  -u EVIDGATE__OPERATOR__CONNECTIONSTRING dotnet watch --project "$EVG_ROOT/src/Evidgate.Worker" --non-interactive run
+  -u EVIDGATE__OPERATOR__CONNECTIONSTRING -u EVIDGATE__OPERATOR__DATACONNECTIONSTRING \
+  dotnet watch --project "$EVG_ROOT/src/Evidgate.Worker" --non-interactive run
 # CI=1 and NG_CLI_ANALYTICS=false keep `ng serve` non-interactive under nohup (a
 # first run would otherwise ask about usage-data); --scrub drops every credential.
 start_host web --scrub env CI=1 NG_CLI_ANALYTICS=false \

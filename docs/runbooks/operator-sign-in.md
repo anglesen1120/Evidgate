@@ -20,7 +20,7 @@ Available now:
 Not available yet:
 
 - **No console bundle.** Nothing serves a staff web application; the session route is the only page a signed-in person can open. ⚠️ Whether the browser can be steered through the sign-in without it depends on the ingress hostname, which is still `[OPEN]` (OI-13-824 in `plans/features/13-product-phases/13.12.1-console-shell-and-operator-sign-in.md`).
-- **Every other operator route stays closed.** A signed-in operator is still refused by every pre-existing operator route (for example the dead-letter list and replay), because those open a tenant scope and wait for the support-grant check of 02.8.1. Signing in grants no tenant, billing or support permission.
+- **Every other operator route stays closed.** A signed-in operator is still refused by every operator route that opens a tenant scope (for example the dead-letter list and replay), except the one grant-scoped read described in [Support access](#support-access). Signing in grants no tenant, billing or support permission.
 - **No step-up** before destructive commands (OI-13-823 is `[OPEN]`).
 
 Session limits are fixed in the database: 30 minutes idle (each use slides it) and 8 hours absolute (activity never extends it), both judged on the database clock.
@@ -45,8 +45,11 @@ All are optional at boot; a present value that is malformed fails the boot, nami
 | `EVIDGATE__OPERATOR__HOSTEDDOMAIN` | the one Workspace domain the ID token's `hd` claim must equal |
 | `EVIDGATE__OPERATOR__ASSURANCE__CHECKEDBY`, `…__CHECKEDON` (yyyy-MM-dd), `…__EVIDENCE` | the 2-step verification attestation (see below) |
 | `EVIDGATE__OPERATOR__CONNECTIONSTRING` | connection string of the `evidgate_operator_auth` role (secret store) |
+| `EVIDGATE__OPERATOR__DATACONNECTIONSTRING` | connection string of the `evidgate_operator` role, used only to serve a read under an approved support grant (secret store; see [Support access](#support-access)). Optional: absent means support access is off. |
 
-The role `evidgate_operator_auth` is created by migration 0154 without login. `scripts/env/bootstrap-db.sh <env> credentials` (and `scripts/dev/db-init.sh` in dev) gives it LOGIN and the password `EVIDGATE_OPERATOR_AUTH_PASSWORD`. It can execute four functions and has no table privilege. The dev stack sets only the connection string, so sign-in stays off there.
+The role `evidgate_operator_auth` is created by migration 0154 without login. `scripts/env/bootstrap-db.sh <env> credentials` (and `scripts/dev/db-init.sh` in dev) gives it LOGIN and the password `EVIDGATE_OPERATOR_AUTH_PASSWORD`. It can execute the four operator-session functions plus the two that file and list a person's own support requests, and has no table privilege. The dev stack sets only the connection strings, so sign-in stays off there.
+
+The role `evidgate_operator` comes from migration 0001 without login; the same two scripts, and the review stack's `db-init grants`, give it LOGIN and the password `EVIDGATE_OPERATOR_PASSWORD`. The data connection string must use `Username=evidgate_operator` (any other user fails the boot, naming the key). Only the Api holds it: the dev stack starts the Worker without it, and the review stack does not inject it, so there is no review-host env upgrade for it (`EVIDGATE_OPERATOR_PASSWORD` is already in every `.env.review`).
 
 ## Create the Google Workspace client
 
@@ -91,14 +94,42 @@ Disabling a person is the way to end access:
 - Their **next request is refused** even before that, because every request checks the operator list.
 - A new sign-in by them is refused as `disabled` (audit `operator.sign_in.refused`).
 
-To end **all** sessions of a suspected account: run `disable` for that person. To end every staff session at once, disable every listed person, or clear `EVIDGATE__OPERATOR__CONNECTIONSTRING` (or `…__ORIGIN`) and restart the Api: sign-in and the session route then stop working. ⚠️ the second route also stops the session checks; the rows stay open in the database until their limits, so prefer `disable` when you want the rows ended.
+Disabling a person also ends their support access: a disabled operator is answered 401 on every operator route, and an approved grant they hold is never read again. To end **all** sessions of a suspected account: run `disable` for that person. To end every staff session at once, disable every listed person, or clear `EVIDGATE__OPERATOR__CONNECTIONSTRING` (or `…__ORIGIN`) and restart the Api: sign-in and the session route then stop working. ⚠️ the second route also stops the session checks; the rows stay open in the database until their limits, so prefer `disable` when you want the rows ended.
 
 Also for a suspected account: suspend it in Google Workspace, and rotate the client secret if the compromise may include it. Read the audit with the `public.platform_operator_audit` rows for `operator_id`; the table holds `operator.add`, `operator.disable`, `operator.sign_in`, `operator.sign_in.refused` (reasons `disabled`, `tenant_mismatch`), `operator.sign_out`, `operator.session.ended_disabled` and `operator.session.ended_rotated` (a sign-in ended a session the same browser still presented; `actor` is the person signing in, `operator_id` and `session_id` name the ended session).
+
+## Support access
+
+A signed-in operator can read a tenant's **project list** only while a tenant administrator has approved a time-boxed grant that names the operator, the project and the scope. This is the only tenant-scoped read open to staff.
+
+**Request (operator).** All routes are on the operator origin, need the staff session cookie, and are not in the OpenAPI contract.
+
+- `POST /internal/operator/support-grants` with header `Idempotency-Key` (1 to 128 characters), the `X-XSRF-TOKEN` of the staff session (as for sign-out), and the operator origin. Body: `{"org_id": "<uuid>", "scopes": ["project:read"], "project_ids": ["<uuid>", ...1 to 100], "reason": "<1 to 1000 characters, no secret>", "expires_at": "<RFC 3339>"}`. 201 returns `{id, created_at, expires_at}`; the same key and body returns the same 201.
+- Refusals: 400 missing key or bad body; 401 no session; 404 unknown or deleted org, or a project of another org (one answer for both); 409 `idempotency_conflict` (key reused with a different body) or `too_many_open_requests` (20 open per operator); 422 `scope_not_allowed` (only `project:read`), `grant_window_too_long` (more than **72 hours** from now), `grant_window_invalid` (in the past), `secret_value_detected` (the reason looks like a credential), `validation_failed`.
+- `GET /internal/operator/support-grants/mine?cursor&limit` lists the operator's own requests.
+
+**Approve or revoke (tenant administrator).** The request appears in the tenant's support-grant list. `POST /v1/support-grants/{id}/approve` and `…/revoke` (with `Idempotency-Key`) are the existing tenant routes. No mail or webhook tells the administrator: they find the request in the list, so tell them out of band. A grant that is requested but not approved reads nothing.
+
+**Read (operator).** `GET /internal/operator/orgs/{org}/projects` lists only the grant's projects, with `X-Evidgate-Support-Access: <grant id>` and `Cache-Control: no-store`. 403 `no_support_grant` covers no grant, a request not yet approved, another operator's grant and a project outside the grant; 403 `support_grant_expired` covers a revoked or expired grant.
+
+**Same-identity rule.** An approval is refused (422 `approver_must_differ`) when the approver's linked Google identity (issuer and subject) is the requesting operator's. ⚠️ Limit: two different Google accounts of one person are **not** detected by any database rule; the administrator must know who is asking.
+
+**What is logged.**
+
+- `public.audit_event`: `support_grant.request` and, in the same transaction as each read, `support.read`, both with actor type `platform_operator` and closed metadata only.
+- `security_event` type `support_access` (visible to the tenant) on request, approve, revoke, each sensitive read and each refused out-of-scope use. Neither carries the reason text.
+
+**What stays denied.** Every write; every other tenant read; any scope other than `project:read`; any project not named by the grant; any organization other than the grant's; a grant that is unapproved, revoked or past `expires_at`.
+
+**Disable support access.** Clear `EVIDGATE__OPERATOR__DATACONNECTIONSTRING` and restart the Api: every tenant-scoped operator route is then denied, while staff sign-in keeps working. To end one grant, the tenant administrator revokes it, which takes effect on the next read. The setting is optional at boot; a present value that is not PostgreSQL or not `Username=evidgate_operator` fails the boot.
+
+**Roll back migration 0158.** It is forward-only; the full manual restore sequence is in the file header and needs the application rolled back first. Grants filed by operators cannot satisfy the old foreign key to `public."user"`: export them first. On the way forward, 0158 stops, changing nothing, when a `support_grant` row names an operator that is not in `public.platform_operator`. Check with `select id, org_id, operator_user_id from public.support_grant g where not exists (select 1 from public.platform_operator o where o.id = g.operator_user_id)`. Before 0158 no route could file a request, so zero rows is expected `[INFERENCE]`. If rows appear: export them, record them with the owner, and do not delete them (the table's guard refuses deletes by design); the owner decides whether to provision a matching operator or to change the migration, and then runs the migrator again.
 
 ## Secret rotation
 
 - **Workforce client secret.** Create a new secret on the Google client, set `EVIDGATE__OPERATOR__CLIENTSECRET` in the secret delivery, restart the Api, check a sign-in, then delete the old secret at Google. ⚠️ unverified: whether Google allows two active secrets on one client at the same time; if it does not, expect a short window in which sign-in is refused. See also [key-rotation §2.6](key-rotation.md#26-provider-keys).
 - **Database credential.** Change the password of `evidgate_operator_auth` with `scripts/env/bootstrap-db.sh <env> credentials` (variable `EVIDGATE_OPERATOR_AUTH_PASSWORD`), update `EVIDGATE__OPERATOR__CONNECTIONSTRING`, restart the Api. See [key-rotation §2.5](key-rotation.md#25-database-credentials). Open sessions survive a credential change; they live in the database.
+- **Support-access credential.** Change the password of `evidgate_operator` with `scripts/env/bootstrap-db.sh <env> credentials` (variable `EVIDGATE_OPERATOR_PASSWORD`), update `EVIDGATE__OPERATOR__DATACONNECTIONSTRING`, restart the Api. Grants are rows in the database and survive it.
 - **Session pepper.** Staff session tokens are hashed with the session pepper (`EVIDGATE__SESSION__PEPPER`); rotating it follows [key-rotation §3.2](key-rotation.md#32-session-pepper) and ends the sessions whose hash no longer matches. ⚠️ unverified for the operator cookie: confirm the previous-pepper window applies to it before relying on a rolling change.
 
 ## Related
