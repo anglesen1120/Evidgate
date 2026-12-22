@@ -135,6 +135,38 @@ public sealed class TrackerSyncRunProviderTests
         (await world.AuditTextAsync()).ShouldAllBe(row => !row.Contains("needs_reauth", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData(HttpStatusCode.OK)]
+    [InlineData(HttpStatusCode.BadRequest)]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    public async Task LinearSync_ErrorAnswerEchoingSecrets_LeavesNoneInLogsAuditOrTheSyncRow(HttpStatusCode status)
+    {
+        var echoed = $"{TokenCanary} {BodyCanary} {FilterCanary}";
+        var host = Host(_ => Json($"{{\"errors\":[{{\"message\":\"{echoed}\"}}]}}", status));
+        var tokens = new FakeTokenSource { Provider = TrackerProvider.Linear, Token = TokenCanary };
+        await using var world = await TrackerSyncWorld.StartAsync(_fixture, Source(host), tokens);
+        await world.SelectAsync(new TrackerImportFilter(
+            "team-1", Query: null, ProjectRef: null, EpicRef: null, CycleRef: null, BugLabel: FilterCanary, AcceptanceField: null));
+        var initialLogCount = world.Logs.Entries.Count;
+
+        await world.SyncAsync();
+
+        host.Requests.ShouldNotBeEmpty();
+        (await world.ColumnTextAsync("last_outcome")).ShouldBe("failed");
+        string[] canaries = [TokenCanary, BodyCanary, FilterCanary];
+        var audit = await world.AuditTextAsync();
+        audit.ShouldContain(row => row.Contains("tracker.sync.finish", StringComparison.Ordinal));
+        var syncLogs = world.Logs.Entries.Skip(initialLogCount).SelectMany(entry => entry.Texts).ToList();
+        syncLogs.ShouldNotBeEmpty();
+        var row = await world.SyncRowTextAsync();
+        foreach (var canary in canaries)
+        {
+            audit.ShouldAllBe(text => !text.Contains(canary, StringComparison.Ordinal));
+            syncLogs.ShouldAllBe(text => !text.Contains(canary, StringComparison.Ordinal));
+            row.ShouldNotContain(canary, Case.Insensitive);
+        }
+    }
+
     /// <summary>Mirrors the configured redirect setting over the fake host and records every URI a request reached.</summary>
     private sealed class RedirectProbe(HttpMessageHandler inner, bool followRedirects) : DelegatingHandler(inner)
     {
