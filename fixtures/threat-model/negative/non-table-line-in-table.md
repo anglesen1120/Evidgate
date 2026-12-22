@@ -61,7 +61,7 @@ oops
 
 | ID                | STRIDE | Threat             | Attacker          | Impact           | Disposition                                          |
 | ----------------- | ------ | ------------------ | ----------------- | ---------------- | ---------------------------------------------------- |
-| TH-orchestrator-1 | S      | Forged CI identity | External attacker | Unauthorized run | control: OIDC token validation — 02.4.1-T1 [planned] |
+| TH-orchestrator-1 | S      | Forged CI identity | External attacker | Unauthorized run | control: OIDC token validation — 02.4.1-T3 [planned] |
 
 ### M-ingestion — Ingestion
 
@@ -123,7 +123,7 @@ oops
 
 | ID         | STRIDE | Threat                | Attacker          | Impact           | Disposition                                          |
 | ---------- | ------ | --------------------- | ----------------- | ---------------- | ---------------------------------------------------- |
-| TH-agent-1 | S      | Forged agent identity | External attacker | Unauthorized run | control: agent OIDC validation — 02.4.1-T1 [planned] |
+| TH-agent-1 | S      | Forged agent identity | External attacker | Unauthorized run | control: agent OIDC validation — 02.4.1-T3 [planned] |
 
 ### B-healing-sandbox — Worker and sandbox to LLM
 
