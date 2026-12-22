@@ -1537,6 +1537,12 @@ target)` and `session_revoke_audit_append(org, actor, object_type, object_id, me
 - Three owner-owned definers with `set search_path = ''`: `evidgate.gate_metric_org_ids(date, date, uuid, integer)` and `evidgate.record_gate_metric_snapshot(jsonb)` grant EXECUTE to `evidgate_worker_sched` only; `evidgate.read_gate_metric_snapshots(text, text, date, date, boolean, timestamptz, uuid, integer)` grants EXECUTE to `evidgate_app` only.
 - `contracts/rls-exceptions.txt` carries the matching `platform` row. Rollback: drop the trigger, the three definers and the trigger function, then the table, and remove that row in the same change.
 
+## Notes on the generation answer cache (`0156`)
+
+- `0156` adds `public.authoring_generation_cache`: one validated model answer per organization, project and content key, with FORCE RLS narrowed to the connection's project. The application role selects, inserts the answer columns and updates only `hits`/`last_hit_at`; no operator or scheduler grant.
+- A trigger refuses any other update and any delete but the owner's. No erasure sweep removes these rows yet; the project erasure path must delete them before `authoring_generation` and the project.
+- Locks: a new table only; `lock_timeout` is 5 s. Numbering: the migrator refuses a gap, so apply only on a tree that holds `0155`. Deploy: the migrator before the API and Worker of this change. Rollback: stop them, then drop the table and its guard function.
+
 ## Notes on operator support access (`0158`)
 
 - `0158` repoints `support_grant.operator_user_id` at `public.platform_operator`, drops the `approver <> operator` CHECK, adds `request_key`/`request_hash` (one idempotency key per operator) and the trigger `support_grant_separation_guard`, which refuses an approval by the user whose linked Google identity is the requesting operator's. It stops, changing nothing, when a grant names an operator that is not provisioned.

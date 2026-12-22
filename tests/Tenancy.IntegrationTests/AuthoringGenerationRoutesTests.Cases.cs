@@ -24,7 +24,7 @@ public sealed partial class AuthoringChecklistGenerationTests
     private async Task RunHandlerAsync(World world, Guid generationId)
     {
         const string runTask = "authoring_generation_run";
-        var payload = await fixture.ScalarAsync<string>(
+        var payload = await Fixture.ScalarAsync<string>(
             world.Database,
             $"select payload::text from public.outbox where org_id = '{world.Org:D}' and task_type = '{runTask}' and aggregate_id = '{generationId:D}'");
         var invoker = world.Api.Services.GetServices<ITaskHandlerInvoker>().Single(handler => handler.TaskType == runTask);
@@ -66,7 +66,7 @@ public sealed partial class AuthoringChecklistGenerationTests
             var version = detail.GetProperty("version").GetInt32();
             var body = RefsBody(Drafts(detail));
             var sibling = Guid.CreateVersion7();
-            await fixture.ExecuteAsync(
+            await Fixture.ExecuteAsync(
                 world.Database,
                 $"insert into public.project (id, org_id, name, slug) values ('{sibling:D}', '{world.Org:D}', 'S', '{Unique.Slug("sibling")}')");
             var narrowed = TenancyApiFactory.Caller(org: world.Org, user: world.User, project: sibling);
@@ -200,7 +200,7 @@ public sealed partial class AuthoringChecklistGenerationTests
                 (await CreateAsync(world, client)).ToString("D"),
             ];
             const string Instant = "2026-01-02T03:04:05Z";
-            await fixture.ExecuteAsync(
+            await Fixture.ExecuteAsync(
                 world.Database,
                 "begin; set local session_replication_role = replica; "
                 + $"update public.authoring_generation set created_at = '{Instant}' where org_id = '{world.Org:D}'; commit;");

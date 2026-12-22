@@ -148,7 +148,7 @@ public sealed partial class AuthoringChecklistGenerationTests
         await using var world = await SeedWorldAsync();
         try
         {
-            await fixture.ExecuteAsync(world.Database, $"update public.feature_node set kind = 'module' where id = '{world.Node:D}'");
+            await Fixture.ExecuteAsync(world.Database, $"update public.feature_node set kind = 'module' where id = '{world.Node:D}'");
 
             var reply = await StartAsync(world);
 
@@ -172,15 +172,15 @@ public sealed partial class AuthoringChecklistGenerationTests
 
     private async Task<Guid> SeedImageIntakeAsync(World world)
     {
-        var run = await RunRowSeeder.SeedRunAsync(fixture, world.Database, world.Org);
+        var run = await RunRowSeeder.SeedRunAsync(Fixture, world.Database, world.Org);
         var executionKey = Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture)
             + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture);
-        await RunRowSeeder.PlanExecutionAsync(fixture, world.Database, world.Org, run, executionKey);
+        await RunRowSeeder.PlanExecutionAsync(Fixture, world.Database, world.Org, run, executionKey);
         var artifact = Guid.CreateVersion7();
         var intake = Guid.CreateVersion7();
         var key = $"org/{world.Org:D}/project/{world.Project:D}/run/{run:D}/attempt/{executionKey}/1/{artifact:D}";
         var checksum = "sha256:" + new string('a', 64);
-        await fixture.ExecuteAsync(
+        await Fixture.ExecuteAsync(
             world.Database,
             string.Create(
                 CultureInfo.InvariantCulture,

@@ -8236,14 +8236,19 @@ paths:
     post:
       operationId: createAuthoringGeneration
       tags: [authoring]
-      summary: Queue a checklist generation from a ready intake
+      summary: Queue a checklist or test case generation
       description: >-
-        `authoring:generate`. Only `action = checklist` is served: `test_case`, `rebuild` and
-        `translate` answer 422 `request_invalid` with `details[].path = /action` and
-        `reason = action_not_available` before any row is written; an absent `action` is `required`
-        and an unknown one `invalid`. A `run_note` stays refused with `details[].path = /run_note`
-        and `reason = not_supported`; `checklist_item_ids`, `manual_case_ids` and `target_language`
-        are refused with `reason = not_supported` for the checklist action. The body is a closed
+        `authoring:generate`. `action = checklist` reads a ready intake (`intake_id`);
+        `action = test_case` drafts manual test cases under 1 to 10 live checklist items of the
+        project (`checklist_item_ids`, else `required`, `too_many_items` or `duplicate`; an unknown,
+        deleted or foreign item is `checklist_item_not_found` and a retired one
+        `checklist_item_retired` at `/checklist_item_ids/{i}`). `rebuild` and `translate` answer 422
+        `request_invalid` with `details[].path = /action` and `reason = action_not_available` before
+        any row is written; an absent `action` is `required` and an unknown one `invalid`. A
+        `run_note` stays refused with `details[].path = /run_note` and `reason = not_supported`, as
+        are `manual_case_ids`, `target_language` and the input member of the other action. A request
+        whose stored answer exists in the project is served from it: `cache_hit` is true,
+        `credit_cost_micro` 0, no credit is checked and no call is placed. The body is a closed
         object; unknown members are 422 `unknown_field`, and a body over 64 KiB is 413
         `payload_too_large`. `role_profile_ref {profile_id?, version_no?, source}` is required
         (`/role_profile_ref`, `required`); `source` is `custom` or `seed` and must match what the id
@@ -8252,7 +8257,8 @@ paths:
         existence (404 `not_found`), body validation, idempotent replay (same key and body answers
         the first 202; same key and another body is 409 `idempotency_conflict`), intake
         (`input_not_found`, `image_input_not_supported`, `input_state_invalid`,
-        `feature_node_mismatch`, `feature_node_not_found`, `parent_kind_invalid`), settings, role
+        `feature_node_mismatch`, `feature_node_not_found`, `parent_kind_invalid`; for test cases the
+        item reasons above), settings, role
         profile (`profile_not_found`, `profile_retired`, `output_kind_not_allowed`), input size
         (`input_too_large`), provider access (503 `healing_unavailable`,
         403 `healing_provider_not_approved`), credit (429 `quota_exceeded` with detail
@@ -8337,6 +8343,58 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /projects/{p}/authoring/generations/estimate:
+    post:
+      operationId: estimateAuthoringGeneration
+      tags: [authoring]
+      summary: What a generation request would cost, without queueing it
+      description: >-
+        `authoring:generate`. Takes the body of the create route and runs its checks and lookups in
+        the same order without writing anything: no generation row, no credit hold, no send. The
+        refusals about the request (scope, project, body, inputs, role profile, size, routing) are
+        the create route's. Provider access and credit never refuse; they are reported:
+        `opt_in` is `on`, `off` (not opted in), `pending` (an opt-in request awaits approval) or
+        `unavailable` (the provider is switched off); `credits_available_micro` is null without an
+        AI credit account; `cap_blocked` says the create would be refused for credit.
+        `credit_cost_micro` is exactly what one call would hold, 0 when `cache_hit` is true. The
+        answer names the model tier, never the model.
+      x-permission: authoring:generate
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateGenerationRequest'
+      responses:
+        '200':
+          description: The estimate
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenerationEstimateResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/TooLarge'
         '422':
           $ref: '#/components/responses/Unprocessable'
         '429':
@@ -17716,9 +17774,10 @@ components:
     CreateGenerationRequest:
       type: object
       description: >-
-        The body of `POST /v1/projects/{p}/authoring/generations`. Only `checklist` is served; the
-        other actions in the enum answer 422 `request_invalid` with reason `action_not_available`.
-        `run_note` is accepted by the contract and refused on this route with reason `not_supported`.
+        The body of `POST /v1/projects/{p}/authoring/generations` and of its `estimate` route.
+        `checklist` and `test_case` are served; the other actions in the enum answer 422
+        `request_invalid` with reason `action_not_available`. `run_note` is accepted by the contract
+        and refused on these routes with reason `not_supported`.
       additionalProperties: false
       required: [action, role_profile_ref]
       properties:
@@ -17748,6 +17807,28 @@ components:
         model_tier: { type: string, enum: [small, large] }
         cache_hit: { type: boolean }
         credit_cost_micro: { type: integer, format: int64, minimum: 0 }
+    GenerationEstimateResponse:
+      type: object
+      description: The 200 body of `POST /v1/projects/{p}/authoring/generations/estimate`.
+      additionalProperties: false
+      required:
+        - model_tier
+        - cache_hit
+        - credit_cost_micro
+        - credits_available_micro
+        - cap_blocked
+        - opt_in
+        - output_kind
+        - output_schema_version
+      properties:
+        model_tier: { type: string, enum: [small, large] }
+        cache_hit: { type: boolean }
+        credit_cost_micro: { type: integer, format: int64, minimum: 0 }
+        credits_available_micro: { type: [integer, 'null'], format: int64 }
+        cap_blocked: { type: boolean }
+        opt_in: { type: string, enum: [on, off, pending, unavailable] }
+        output_kind: { type: string, maxLength: 64 }
+        output_schema_version: { type: string, maxLength: 64 }
     GenerationSummaryDto:
       type: object
       description: One row of the generation history; identity, state and cost only, never text.

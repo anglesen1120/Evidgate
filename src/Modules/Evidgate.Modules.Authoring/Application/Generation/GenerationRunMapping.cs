@@ -112,6 +112,10 @@ internal static class GenerationRunMapping
     internal static GenerationTerminal Succeeded() =>
         new("succeeded", "ok", ValidateStage, null, false, null, null);
 
+    /// <summary>A run whose drafts came from a stored answer.</summary>
+    internal static GenerationTerminal ServedFromCache() =>
+        new("succeeded", "cache_hit", ValidateStage, null, false, null, null);
+
     /// <summary>
     /// Fills in what the call cost and which call row it was: the cost is null while the call is still unsettled, and
     /// the row is named only when it exists.

@@ -46,11 +46,19 @@ public sealed class AuthoringGenerationRoutingTests
     }
 
     [Fact]
+    public void Resolve_TestCaseIsRoutedLikeChecklist()
+    {
+        var routing = Routing(Valid());
+
+        routing.Resolve("test_case", MaxChars, MaxItems).ShouldBe(new GenerationRoute("small", "small-model"));
+        routing.Resolve("test_case", MaxChars + 1, 1).ShouldBe(new GenerationRoute("large", "large-model"));
+    }
+
+    [Fact]
     public void Resolve_OtherActionIsNotRouted()
     {
         var routing = Routing(Valid());
 
-        routing.Resolve("test_case", 1, 1).ShouldBeNull();
         routing.Resolve("rebuild", 1, 1).ShouldBeNull();
         routing.Resolve("translate", 1, 1).ShouldBeNull();
         routing.Resolve("Checklist", 1, 1).ShouldBeNull();
@@ -132,15 +140,6 @@ public sealed class AuthoringGenerationRoutingTests
 
         GenerationCacheKey.Compute(Guid.CreateVersion7(), Project, Parts).ShouldNotBe(baseline);
         GenerationCacheKey.Compute(Org, Guid.CreateVersion7(), Parts).ShouldNotBe(baseline);
-    }
-
-    [Fact]
-    public async Task EmptyGenerationCache_NeverContains()
-    {
-        var cache = new EmptyGenerationCache();
-
-        (await cache.ContainsAsync(Project, "sha256:any", CancellationToken.None)).ShouldBeFalse();
-        (await cache.ContainsAsync(Guid.Empty, string.Empty, CancellationToken.None)).ShouldBeFalse();
     }
 
     private static GenerationRoutingOptions Valid() => new()

@@ -72,7 +72,7 @@ internal sealed partial class AuthoringVersionWriter
             return AuthoringErrors.Fail<AuthoringAppendOutcome>(AuthoringErrors.Invalid("/batch_id", "required", "the batch id is required"));
         }
 
-        if (CheckContext(settings) is { } contextFailure)
+        if (CheckContext(settings, cacheHitAllowed: true) is { } contextFailure)
         {
             return AuthoringErrors.Fail<AuthoringAppendOutcome>(contextFailure);
         }
@@ -80,6 +80,17 @@ internal sealed partial class AuthoringVersionWriter
         // One bound for every lock this call takes (the allocator's 5 s design, SuiteCommands.cs:161): a holder that
         // never commits answers the retryable 503 instead of piling writers up.
         await db.ExecuteAsync(AuthoringSql.SetLockTimeout, cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        // A change without a call id is accepted only for a generation row that says a stored answer serves it.
+        if (settings.CacheHitGenerationId is { } generationId
+            && await db.ScalarAsync<int?>(
+                AuthoringGenerationSql.RunningCacheHit,
+                new { org_id = orgId, project_id = projectId, id = generationId },
+                cancellationToken).ConfigureAwait(false) is null)
+        {
+            return AuthoringErrors.Fail<AuthoringAppendOutcome>(AuthoringErrors.Invalid(
+                "/ai_run_id", "required", "no running generation served from the cache has that id"));
+        }
 
         // Everything that only reads a caller's own values is decided before the first statement, so a malformed batch
         // writes nothing at all even before the transaction aborts.

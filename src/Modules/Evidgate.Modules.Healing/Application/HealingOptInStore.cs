@@ -98,6 +98,16 @@ internal sealed class HealingOptInStore(ITenantDb db, ITenantScopeAccessor scope
            and (scope @> '{"all": true}'::jsonb or scope -> 'projects' @> to_jsonb(@project_id::text))
         """;
 
+    private const string FindPendingSql = """
+        select id
+          from public.healing_optin
+         where org_id = @org_id::uuid
+           and provider = @provider::text
+           and state = 'requested'
+           and requested_expires_at > now()
+           and (scope @> '{"all": true}'::jsonb or scope -> 'projects' @> to_jsonb(@project_id::text))
+        """;
+
     private const string ListSql = $"""
         select {Columns}
           from public.healing_optin
@@ -156,6 +166,13 @@ internal sealed class HealingOptInStore(ITenantDb db, ITenantScopeAccessor scope
     internal Task<Guid?> FindActiveAsync(string provider, Guid projectId, CancellationToken cancellationToken) =>
         db.QuerySingleOrDefaultAsync<Guid?>(
             FindActiveSql,
+            new { org_id = OrgId, provider, project_id = projectId.ToString("D") },
+            cancellationToken);
+
+    /// <summary>The unexpired request for this destination that covers the project, or null.</summary>
+    internal Task<Guid?> FindPendingAsync(string provider, Guid projectId, CancellationToken cancellationToken) =>
+        db.QuerySingleOrDefaultAsync<Guid?>(
+            FindPendingSql,
             new { org_id = OrgId, provider, project_id = projectId.ToString("D") },
             cancellationToken);
 
