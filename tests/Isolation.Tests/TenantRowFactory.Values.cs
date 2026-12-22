@@ -119,6 +119,10 @@ internal sealed partial class TenantRowFactory
                 "[\"" + Guid.CreateVersion7().ToString("D", CultureInfo.InvariantCulture) + "\"]",
             ("public.test_report", "sections") => "[\"test_plan\"]",
             ("public.test_report", "content_hash") => "sha256:" + new string('d', 64),
+            // test_report_share's prefix is a closed 12-character platform-wide key, and its expiry must fall
+            // within 90 days of creation, which the generic 400-day timestamp does not.
+            ("public.test_report_share", "prefix") => Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture)[..12],
+            ("public.test_report_share", "expires_at") => DateTimeOffset.UtcNow.AddDays(1),
             ("public.project", "case_prefix") =>
                 "P" + Interlocked.Increment(ref _casePrefix).ToString("D4", CultureInfo.InvariantCulture),
             ("public.producer_slot", "producer_id") => "shard-1",

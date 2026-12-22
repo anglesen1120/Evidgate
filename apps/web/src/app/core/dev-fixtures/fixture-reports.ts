@@ -239,6 +239,11 @@ export class ReportsFixtureScenario {
     }
   }
 
+  /** The frozen snapshot of one report, for the share-link scenario's anonymous read. */
+  detail(project: string, report: string): TestReportDetailDto | undefined {
+    return this.project(project).reports.find((row) => row.report_id === report);
+  }
+
   private project(project: string): ProjectReports {
     const known = this.projects.get(project);
     if (known !== undefined) return known;

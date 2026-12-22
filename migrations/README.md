@@ -1438,6 +1438,16 @@ target)` and `session_revoke_audit_append(org, actor, object_type, object_id, me
 - Purge order (owner erasure): delete `tracker_sync` rows before the `tracker_connection` rows they name (`23503` otherwise).
 - Locks: one new table, nullable columns on `tracker_item` and `tracker_connection`, and one index on `tracker_oauth_state`; `lock_timeout` is 5 s. Numbering: the migrator refuses a gap, so apply only on a tree that holds `0142`. Rollback: drop the two definers, then `public.tracker_sync` and `evidgate.tracker_sync_guard()`, then the added columns and the index; items already marked removed keep their mark.
 
+## Notes on report share links (`0144`)
+
+- `0144` adds `public.test_report_share`: one read-only share link per row for one `test_report` (public prefix, HMAC-SHA256 of the secret under the shared credential pepper ring with a purpose label, pepper version, mandatory `expires_at` at most 90 days after creation, nullable `revoked_at`). The token itself is never stored.
+- Keys: composite `(org_id, project_id, report_id)` to `test_report` and nullable `(org_id, created_by)` to `membership`; `unique (org_id, id)` and platform-wide `unique (prefix)`. A share cannot cross projects or tenants.
+- Guard (SQLSTATE `23514`): `evidgate.test_report_share_guard` freezes the credential, report and expiry columns, refuses a second write or clearing of `revoked_at`, and refuses DELETE except by `evidgate_owner`. RLS is FORCE with `TO evidgate_app` and `TO evidgate_owner` policies.
+- Grants: `evidgate_app` holds SELECT, column-scoped INSERT and UPDATE on `revoked_at` only, never DELETE; the operator and sweep roles hold nothing.
+- Resolver: `evidgate_resolve.resolve_report_share(text)` returns `(org_id, project_id, share_id)` only; revocation, expiry and a deleted project or organization are judged in the tenant-scoped read, before the HMAC is checked.
+- Purge order (owner erasure): delete `test_report_share` rows before the `test_report` rows they name (`23503` otherwise).
+- Locks: new table only; `lock_timeout` is 5 s. Numbering: the migrator refuses a gap, so apply only on a tree that holds `0143`. Rollback: stop the writer, then drop the resolver, the table and `evidgate.test_report_share_guard()`.
+
 ## Notes on role profiles (`0145`)
 
 - `0145` adds `public.role_prompt_template` (the platform seed catalogue; ships EMPTY with no placeholder rows), `public.role_profile` (one identity per custom profile, project-scoped, recording the seed it was cloned from), `public.role_profile_version` (one immutable row per saved version: `content`, `retired`, `content_hash`, author, reason) and `public.role_profile_use` (the profile and version a generation was pinned to, by custom version or by direct seed; one row per AI run).

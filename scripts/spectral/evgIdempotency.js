@@ -12,6 +12,10 @@ var IDEMPOTENCY_EXEMPT = {
     'the response carries a one-time secret and is never replayed, so no key can be honoured (00 §5.7 S3, 02.4.4)',
   'post /ingest-tokens/{t}/rotate':
     'the response carries a one-time secret and is never replayed, so no key can be honoured (00 §5.7 S3, 02.4.2)',
+  'post /projects/{p}/authoring/reports/{r}/shares':
+    'the response carries a one-time secret and is never replayed, so no key can be honoured; a retried create mints a second link (13.10.3)',
+  'delete /projects/{p}/authoring/reports/{r}/shares/{s}':
+    'revocation is a row state: the first call sets revoked_at and every repeat answers the same 204 without a second audit row, so a key could change nothing (13.10.3)',
   'post /projects/{p}/tracker-connections/{provider}/authorize':
     'no connection is created: the route draws a one-time consent state and answers the tracker URL, so a retry mints a fresh state and only the callback that consumes one can bind (13.10.4)',
   'post /projects/{p}/tracker-connections/{c}/import-preview':

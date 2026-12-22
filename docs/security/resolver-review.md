@@ -417,3 +417,9 @@ Both functions are owner-owned, pin `search_path = ''` and revoke `PUBLIC` execu
 | Function | Final definition | `search_path = ''` | Returns | EXECUTE (revoke / grant) | Audit per call | Verdict |
 |---|---|---|---|---|---|---|
 | `evidgate.stale_ai_credit_reserves(timestamptz, integer)` | `0141` | yes; `public.ai_credit_entry` qualified; `stable` | `(org_id, project_id, call_id, amount_micro)` of unsettled reserves older than the cutoff, at most 1000 | PUBLIC revoked / `evidgate_worker_sched` | exempt (`DEFINER_AUDIT_EXEMPT`): read only across orgs; the refund it leads to writes the ledger entry | OK |
+
+## 11. Report share resolution (migration `0144`)
+
+| Function | Non-owner EXECUTE | Scope and return shape | Audit boundary |
+|---|---|---|---|
+| `evidgate_resolve.resolve_report_share(text)` | `evidgate_app` | Owner-owned, stable `SECURITY DEFINER`, `search_path = ''`, `PUBLIC` revoked. Resolves one share prefix to `(org_id, project_id, share_id)` only — never status, expiry, hash or report content. Revocation, expiry and a deleted project or organization are judged afterwards in the tenant-scoped, app-role read, before the HMAC is checked, so such a share still resolves and is refused with the same 404 as an unknown one. | No audit row: the read is anonymous and a refusal must not distinguish unknown, expired and revoked tokens. |

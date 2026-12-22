@@ -285,6 +285,20 @@ describe('ReportHistoryPage states and actions', () => {
     expect(await harness.newReport()).toBeNull();
   });
 
+  it('moves focus to the refusal that replaces the list when Refresh is forbidden', async () => {
+    const { fixture, harness } = await setup([page(['r1']), failure('forbidden', 403)]);
+    const host = fixture.nativeElement as HTMLElement;
+    document.body.append(host);
+    const refresh = (await harness.refresh())!;
+
+    await refresh.focus();
+    await refresh.click();
+    await fixture.whenStable();
+
+    expect(document.activeElement?.tagName).toBe('APP-FORBIDDEN-PATTERN');
+    host.remove();
+  });
+
   it('shows the not-found state for a project the server does not know', async () => {
     const { harness } = await setup([failure('not_found', 404)]);
 

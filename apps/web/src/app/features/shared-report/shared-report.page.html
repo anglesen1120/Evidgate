@@ -1,0 +1,82 @@
+<header
+  class="box-border flex flex-wrap items-center justify-between gap-(--eg-space-4) border-0 border-b-(length:--eg-border-width) border-solid border-border bg-card px-(--eg-space-4) py-(--eg-space-4) md:px-(--eg-space-7)"
+>
+  <div
+    class="flex items-center gap-(--eg-space-4) font-(family-name:--eg-font-display) text-xl font-(weight:--eg-weight-bold) tracking-tight"
+  >
+    <span
+      aria-hidden="true"
+      class="grid size-(--eg-control-md) shrink-0 place-items-center rounded-md bg-primary text-primary-foreground"
+    >
+      <app-shell-icon class="size-(--eg-space-7)" [name]="'logo'" />
+    </span>
+    <span i18n="@@shell.layout.brand">Evidgate</span>
+  </div>
+  <button
+    type="button"
+    hlmBtn
+    data-shared-theme
+    [variant]="'ghost'"
+    [size]="'icon'"
+    class="size-(--eg-control-touch) text-muted-foreground aria-pressed:bg-secondary aria-pressed:text-foreground"
+    [attr.aria-label]="darkLabel"
+    [hlmTooltip]="darkLabel"
+    [attr.aria-pressed]="isDark()"
+    (click)="toggleTheme()"
+  >
+    <app-shell-icon [name]="isDark() ? 'moon' : 'sun'" />
+  </button>
+</header>
+<main
+  class="mx-auto box-border grid w-full min-w-0 max-w-6xl grid-cols-[minmax(0,1fr)] content-start gap-(--eg-space-5) px-(--eg-space-4) py-(--eg-space-7) md:px-(--eg-space-7)"
+>
+  <div class="grid min-w-0 gap-(--eg-space-2)">
+    <app-page-header class="min-w-0" [title]="copy.title" />
+    @if (store.report()) {
+      <p class="m-0 text-sm text-muted-foreground" data-shared-read-only>{{ copy.readOnly }}</p>
+    }
+  </div>
+  <app-request-state
+    [status]="store.status()"
+    [loadingLabel]="copy.loading"
+    [error]="store.error()"
+    [empty]="store.unavailable()"
+    [emptyIcon]="'lucideInfo'"
+    [emptyTitle]="copy.unavailableTitle"
+    [emptyDescription]="copy.unavailableHint"
+    [retryEligible]="store.retryEligible()"
+    (retry)="store.retry()"
+  >
+    <div class="grid min-w-0 gap-(--eg-space-5)">
+      @if (store.report(); as report) {
+        <dl class="m-0 flex min-w-0 flex-wrap gap-x-(--eg-space-7) gap-y-(--eg-space-3) text-sm">
+          <div class="grid gap-(--eg-space-1)">
+            <dt class="text-muted-foreground">{{ copy.created }}</dt>
+            <dd class="m-0"><app-absolute-time [value]="report.created_at" /></dd>
+          </div>
+          <div class="grid gap-(--eg-space-1)">
+            <dt class="text-muted-foreground">{{ copy.scope }}</dt>
+            <dd class="m-0">{{ scopeKinds[report.scope_kind] ?? report.scope_kind }}</dd>
+          </div>
+          <div class="grid gap-(--eg-space-1)">
+            <dt class="text-muted-foreground">{{ copy.expires }}</dt>
+            <dd class="m-0" data-shared-expires>
+              <app-absolute-time [value]="report.expires_at" />
+            </dd>
+          </div>
+        </dl>
+        @if (store.document(); as document) {
+          <app-report-document-view [document]="document" [linkSections]="false" />
+        } @else {
+          <app-inline-feedback
+            data-shared-unreadable
+            [tone]="'destructive'"
+            [title]="copy.unreadable"
+            [description]="copy.unreadableHint"
+          />
+        }
+      }
+    </div>
+  </app-request-state>
+</main>
+<app-live-status [text]="announcement()" />

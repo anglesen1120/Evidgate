@@ -182,7 +182,29 @@ describe('ReportBuilderPage', () => {
 
     expect(tree.listTree.mock.calls.length).toBe(reads + 1);
     expect(requirements.listRequirements).toHaveBeenCalledTimes(1);
+    await page.chooseScope('requirements');
     expect(await page.text('[data-selected-count]')).toContain('1 selected');
+  });
+
+  it('shows a refused selection under the submitted scope, not the one picked since', async () => {
+    const { page, reports, advance } = await setupBuilder();
+    const answer = deferred<{ job_id: string }>();
+    reports.createReport.mockReturnValueOnce(answer.promise);
+    await pickNode(page);
+    await page.click('[data-create]');
+    await page.chooseScope('requirements');
+    await advance(0);
+    answer.reject(
+      refused({
+        kind: 'validation',
+        status: 422,
+        details: [{ path: '/selected_ids', reason: 'unknown_selection' }],
+      }),
+    );
+    await advance(0);
+
+    expect(await page.text('#report-builder-scope')).not.toContain('Requirements');
+    expect(await page.text('app-report-picker')).toContain('no longer exist');
   });
 
   it('explains a request the report queue cannot take, with nothing to press again', async () => {

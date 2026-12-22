@@ -36,6 +36,7 @@ class ViewHarness extends ComponentHarness {
   readonly expand = this.locatorForOptional('[data-report-expand]');
   readonly unreadable = this.locatorForOptional('[data-report-unreadable]');
   readonly back = this.locatorForOptional('[data-report-back]');
+  readonly shares = this.locatorForOptional('app-report-share');
   readonly forbidden = this.locatorForOptional('app-forbidden-pattern');
   readonly notFound = this.locatorForOptional('app-not-found-pattern');
   readonly errorPattern = this.locatorForOptional('app-error-pattern');
@@ -112,6 +113,7 @@ const fileFor = (format: ReportFormat) => ({
 describe('ReportViewPage', () => {
   const getReport = vi.fn<ReportsDataService['getReport']>();
   const downloadReport = vi.fn<ReportsDataService['downloadReport']>();
+  const listShares = vi.fn<ReportsDataService['listShares']>();
   const saved: string[] = [];
   let granted: string[];
 
@@ -119,6 +121,7 @@ describe('ReportViewPage', () => {
     granted = ['authoring:read'];
     saved.length = 0;
     getReport.mockReset().mockResolvedValue(report());
+    listShares.mockReset().mockResolvedValue({ items: [], next_cursor: null });
     downloadReport.mockReset().mockImplementation((_p, _r, format) => {
       return Promise.resolve(fileFor(format));
     });
@@ -135,7 +138,7 @@ describe('ReportViewPage', () => {
         provideRouter([
           { path: 'orgs/:o/projects/:p/authoring/reports/:reportId', component: ReportViewPage },
         ]),
-        { provide: ReportsDataService, useValue: { getReport, downloadReport } },
+        { provide: ReportsDataService, useValue: { getReport, downloadReport, listShares } },
         {
           provide: SessionStore,
           useValue: {
@@ -429,5 +432,21 @@ describe('ReportViewPage', () => {
     await (await page.button('Retry')).click();
 
     expect(await page.body()).not.toBeNull();
+  });
+
+  it('gives a reader without project write the downloads but no share control or request', async () => {
+    const { page } = await open();
+
+    expect(await page.shares()).toBeNull();
+    expect(listShares).not.toHaveBeenCalled();
+    expect(await (await page.download('pdf')).getAttribute('aria-disabled')).toBeNull();
+  });
+
+  it('lists the share links of the shown report for a project writer', async () => {
+    granted = ['authoring:read', 'project:write'];
+    const { page } = await open();
+
+    expect(await page.shares()).not.toBeNull();
+    expect(listShares).toHaveBeenCalledWith('project', ID, { limit: 20 }, expect.anything());
   });
 });

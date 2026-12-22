@@ -311,6 +311,66 @@
       "note": "`EVIDGATE:Identity:RateLimits:CiExchangeMaxKeys` (CR-13): approximate exchange key bound before the exchange surface evicts its oldest windows; a new key is never refused for lack of capacity, and no other surface's rows are touched. Concurrent acquisitions can exceed the bound temporarily. Default 50000; a value outside 1..1000000 fails the boot naming this key."
     },
     {
+      "key": "EVIDGATE__IDENTITY__RATELIMITS__REPORTSHARELIMIT",
+      "scope": "runtime",
+      "consumers": ["api", "migrator", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Identity:RateLimits:ReportShareLimit`: attempts one client address may make on the public shared-report route within `ReportShareWindowSeconds`, counted in the shared PostgreSQL window before any token lookup. Default 60; a value outside 1..1000000 fails the boot naming this key."
+    },
+    {
+      "key": "EVIDGATE__IDENTITY__RATELIMITS__REPORTSHAREWINDOWSECONDS",
+      "scope": "runtime",
+      "consumers": ["api", "migrator", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Identity:RateLimits:ReportShareWindowSeconds`: length of the shared-report window in seconds, on the database clock so every replica shares it. Default 60; a value outside 1..86400 fails the boot naming this key."
+    },
+    {
+      "key": "EVIDGATE__IDENTITY__RATELIMITS__REPORTSHAREMAXKEYS",
+      "scope": "runtime",
+      "consumers": ["api", "migrator", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Identity:RateLimits:ReportShareMaxKeys`: approximate shared-report key bound before the surface evicts its oldest windows; a new key is never refused for lack of capacity, and no other surface's rows are touched. Concurrent acquisitions can exceed the bound temporarily. Default 50000; a value outside 1..1000000 fails the boot naming this key."
+    },
+    {
       "key": "EVIDGATE__HEALING__APPLY",
       "scope": "runtime",
       "consumers": ["api", "worker"],

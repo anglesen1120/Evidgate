@@ -9,12 +9,12 @@ import {
 } from '@angular/core';
 import { HlmButton } from '@evidgate/ui/button';
 import { HlmIcon } from '@evidgate/ui/icon';
-import { DataTablePagerComponent } from '../../../shared/ui/data-table/data-table-pager.component';
+import { DataTablePagerComponent } from '../data-table/data-table-pager.component';
 import type { ReportBlock, ReportLanguage } from './report-document';
 import { ReportDocumentBlocksComponent } from './report-document-blocks.component';
 import { caseGroups, caseSlice, REPORT_NONE } from './report-document-layout';
-import { ReportViewAnnouncer } from './report-view-announcer';
-import { REPORT_VIEW_COPY } from './report-view.copy';
+import { ReportAnnouncer } from './report-announcer';
+import { REPORT_DOCUMENT_COPY } from './report-document.copy';
 
 const PAGE_SIZE = 20;
 
@@ -100,9 +100,9 @@ const PAGE_SIZE = 20;
   `,
 })
 export class ReportDocumentCasesComponent {
-  private readonly announcer = inject(ReportViewAnnouncer);
+  private readonly announcer = inject(ReportAnnouncer);
   protected readonly locale = inject(LOCALE_ID);
-  protected readonly copy = REPORT_VIEW_COPY;
+  protected readonly copy = REPORT_DOCUMENT_COPY;
   protected readonly smallest = PAGE_SIZE;
 
   readonly blocks = input.required<readonly ReportBlock[]>();

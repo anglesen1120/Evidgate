@@ -27,6 +27,9 @@ internal enum RateSurface
 
     /// <summary>CI token exchange, bearer and ingest-token paths alike.</summary>
     CiExchange,
+
+    /// <summary>Public report share link reads, counted per client address before any token lookup.</summary>
+    ReportShare,
 }
 
 /// <summary>One throttle decision; <see cref="RetryAfterSeconds"/> is 0 when admitted and at least 1 when refused.</summary>
@@ -129,6 +132,7 @@ internal sealed class ExchangeRateLimiter(NpgsqlDataSource dataSource, IOptions<
         RateSurface.Link => "link",
         RateSurface.Invite => "invite",
         RateSurface.CiExchange => "ci_exchange",
+        RateSurface.ReportShare => "report_share",
         _ => throw new ArgumentOutOfRangeException(nameof(surface)),
     };
 }
@@ -235,7 +239,7 @@ internal static class RateLimitGate
     }
 
     /// <summary>
-    /// One outage answer for all four surfaces: 503 <c>unavailable</c>, retryable. The body names no store, host or
+    /// One outage answer for all surfaces: 503 <c>unavailable</c>, retryable. The body names no store, host or
     /// SQL, because the reason a window could not be counted is an operator's concern, never a client's.
     /// </summary>
     private static readonly Error StoreUnavailable = new(

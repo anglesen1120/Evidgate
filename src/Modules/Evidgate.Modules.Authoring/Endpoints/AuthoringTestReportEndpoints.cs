@@ -31,6 +31,7 @@ internal static class AuthoringTestReportEndpoints
 
         MapReportReadEndpoints(authoring);
         MapReportWriteEndpoints(authoring);
+        AuthoringReportShareEndpoints.MapAuthoringReportShareEndpoints(authoring);
     }
 
     private static void MapReportReadEndpoints(RouteGroupBuilder authoring)

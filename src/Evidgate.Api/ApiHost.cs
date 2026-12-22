@@ -300,6 +300,9 @@ public static partial class ApiHost
         // request route stays unmapped in this change.
         app.MapSupportGrantEndpoints().AddEndpointFilter<TenantResolutionFilter>().AddEndpointFilter<ResultEndpointFilter>();
         app.MapCiTokenEndpoints().AddEndpointFilter<ResultEndpointFilter>();
+        // Report share links: the anonymous shared-report read resolves its own tenant (no TenantResolutionFilter);
+        // the share headers and throttle filter runs first, then the envelope filter.
+        app.MapSharedReportEndpoints().AddEndpointFilter<ReportShareEndpointFilter>().AddEndpointFilter<ResultEndpointFilter>();
         // 02.3.1-T1: the federated login start/callback routes. Pre-tenant as well (the browser holds no
         // session yet), and the callback resolves nothing before the provider has verified the identity, so
         // only the envelope filter applies.

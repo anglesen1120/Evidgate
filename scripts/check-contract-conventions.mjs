@@ -244,6 +244,10 @@ const EXPECTED = [
   ['/projects/{p}/authoring/reports/{r}', 'get', 'authoring:read', 'v1'],
   ['/projects/{p}/authoring/reports/{r}/download', 'get', 'authoring:read', 'v1'],
   ['/projects/{p}/authoring/reports/jobs/{j}', 'get', 'authoring:read', 'v1'],
+  ['/projects/{p}/authoring/reports/{r}/shares', 'post', 'project:write', 'v1'],
+  ['/projects/{p}/authoring/reports/{r}/shares', 'get', 'project:write', 'v1'],
+  ['/projects/{p}/authoring/reports/{r}/shares/{s}', 'delete', 'project:write', 'v1'],
+  ['/shared-report', 'get', 'none', 'v1'],
   // 13.1.1-T3 (S80): the version timeline (routes 22, 23) and the four restore routes (6, 11, 18, 24).
   // 00 §9.3's authoring row carries them; the two reads are `authoring:read`, the four restores `authoring:write`.
   ['/projects/{p}/authoring/versions', 'get', 'authoring:read', 'v1'],
@@ -380,6 +384,8 @@ const IDEM_EXEMPT = new Set([
   'post /ci/token',
   'post /projects/{p}/ingest-tokens',
   'post /projects/{p}/api-tokens',
+  'post /projects/{p}/authoring/reports/{r}/shares',
+  'delete /projects/{p}/authoring/reports/{r}/shares/{s}',
   'post /ingest-tokens/{t}/rotate',
   'post /projects/{p}/tracker-connections/{provider}/authorize',
   'post /projects/{p}/tracker-connections/{c}/import-preview',
