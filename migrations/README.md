@@ -1506,3 +1506,10 @@ target)` and `session_revoke_audit_append(org, actor, object_type, object_id, me
 - The reviewed text is `docs/research/role-prompts-seed-library-v1.md`; `RolePromptLibraryTests` compares the installed rows with it. A changed text is a new seed version in a new migration, never an edit of these rows.
 - Idempotent: the insert conflicts on `(seed_code, seed_version, output_kind, locale)`, and a closing check aborts the run when a row with that key differs in body, profile document, content hash or provenance.
 - Rollback: an owner deletes the eight rows while no `role_profile` or `role_profile_use` row names them; a referenced seed stays (the foreign keys refuse the delete).
+
+## Notes on the gate metric snapshot store (`0155`)
+
+- `0155` adds `public.gate_metric_snapshot`: one append-only observation of one phase-gate metric over one period, holding counts, rates and closed reasons only, with no `org_id` or any tenant identifier. `gate`, `metric`, `unavailable_reason`, `recorded_by` and `metric_version` are closed checks; `sample_counts` is a JSON object capped at 4 KiB; `period_start <= period_end`.
+- One guard trigger (`evidgate.gate_metric_snapshot_append_only`, SQLSTATE `23514`) refuses UPDATE and DELETE; TRUNCATE is revoked from every runtime role. ENABLE + FORCE RLS with owner insert/select policies only; `revoke all` from `public`, `evidgate_app`, `evidgate_operator` and `evidgate_worker_sched`, so no runtime role holds a table privilege.
+- Three owner-owned definers with `set search_path = ''`: `evidgate.gate_metric_org_ids(date, date, uuid, integer)` and `evidgate.record_gate_metric_snapshot(jsonb)` grant EXECUTE to `evidgate_worker_sched` only; `evidgate.read_gate_metric_snapshots(text, text, date, date, boolean, timestamptz, uuid, integer)` grants EXECUTE to `evidgate_app` only.
+- `contracts/rls-exceptions.txt` carries the matching `platform` row. Rollback: drop the trigger, the three definers and the trigger function, then the table, and remove that row in the same change.

@@ -417,3 +417,21 @@ entries:
     description: Incidents the worker created from a frozen evidence revision, counted once per new incident after its transaction commits. A repeat of the same revision creates nothing and counts nothing.
     labels: []
     source: src/BuildingBlocks/Observability/EvidgateTelemetry.Incident.cs
+
+  - id: gate_metric_snapshot_written_total
+    instrument: gate_metric_snapshot_written_total
+    meter: evidgate
+    kind: counter
+    unit: '{snapshot}'
+    description: Gate metric snapshot rows written or failed by the daily job, by closed gate, metric and state vocabularies; never a tenant, project, case or person identifier.
+    labels: [gate, metric, state]
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.GateMetrics.cs
+
+  - id: gate_metric_read_total
+    instrument: gate_metric_read_total
+    meter: evidgate
+    kind: counter
+    unit: '{read}'
+    description: Operator reads of gate metric snapshots, by closed gate vocabulary (g1, g2, g3 or all for an unfiltered page); never a tenant, project, case or person identifier.
+    labels: [gate]
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.GateMetrics.cs
