@@ -1,0 +1,83 @@
+<hlm-dialog
+  [state]="'open'"
+  [restoreFocus]="false"
+  [aria-modal]="true"
+  [aria-labelledby]="titleId"
+  [autoFocus]="true"
+>
+  <hlm-dialog-content
+    *hlmDialogPortal
+    [showCloseButton]="false"
+    (keydown.escape)="close()"
+    [attr.aria-busy]="requirement.isLoading()"
+  >
+    <header hlmDialogHeader class="flex items-start justify-between gap-3">
+      <div class="grid gap-1">
+        <h2 hlmDialogTitle [id]="titleId">{{ copy.title }}</h2>
+        <p hlmDialogDescription [id]="descriptionId">{{ copy.description }}</p>
+      </div>
+      <button
+        hlmBtn
+        [variant]="'ghost'"
+        [size]="'icon-sm'"
+        type="button"
+        [attr.aria-label]="copy.close"
+        (click)="close()"
+      >
+        <hlm-icon name="lucideX" />
+      </button>
+    </header>
+
+    <app-request-state
+      [status]="requirement.isLoading() ? 'loading' : apiError() ? 'error' : 'ready'"
+      [loadingLabel]="copy.loading"
+      [error]="apiError()"
+      [retryEligible]="true"
+      (retry)="requirement.reload()"
+    >
+      @if (view(); as view) {
+        <dl class="grid gap-3 text-sm md:grid-cols-[max-content_minmax(0,1fr)]">
+          <dt class="text-muted-foreground">{{ listCopy.columns.title }}</dt>
+          <dd class="font-medium break-words">{{ view.title }}</dd>
+
+          <dt class="text-muted-foreground">{{ listCopy.columns.kind }}</dt>
+          <dd>{{ kindLabel(view.kind) }}</dd>
+
+          <dt class="text-muted-foreground">{{ copy.version }}</dt>
+          <dd>{{ view.head_version_no }}</dd>
+
+          <dt class="text-muted-foreground">{{ copy.id }}</dt>
+          <dd><app-copyable-identifier [value]="view.requirement_id" [label]="copy.id" /></dd>
+
+          <dt class="text-muted-foreground">{{ copy.parent }}</dt>
+          <dd>
+            @if (view.parent_requirement_id) {
+              <app-copyable-identifier [value]="view.parent_requirement_id" [label]="copy.parent" />
+            } @else {
+              {{ copy.parentNone }}
+            }
+          </dd>
+
+          <dt class="text-muted-foreground">{{ copy.externalRef }}</dt>
+          <dd class="break-words">{{ view.external_ref || copy.noRef }}</dd>
+
+          <dt class="text-muted-foreground">{{ copy.updated }}</dt>
+          <dd><app-absolute-time [value]="view.updated_at" /></dd>
+        </dl>
+
+        <section class="mt-4 grid gap-2" [attr.aria-label]="copy.body">
+          <h3 class="text-sm font-medium">{{ copy.body }}</h3>
+          @if (view.body) {
+            <p class="text-sm whitespace-pre-wrap break-words">{{ view.body }}</p>
+          } @else {
+            <p class="text-muted-foreground text-sm">{{ copy.empty }}</p>
+          }
+        </section>
+      }
+    </app-request-state>
+
+    <footer hlmDialogFooter class="mt-4">
+      <button hlmBtn [variant]="'outline'" type="button" (click)="close()">{{ copy.close }}</button>
+    </footer>
+  </hlm-dialog-content>
+</hlm-dialog>

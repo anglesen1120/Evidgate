@@ -1,0 +1,192 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  TemplateRef,
+  computed,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
+import type { RequirementCoverageCaseDto, RequirementCoverageTargetDto } from '@evidgate/sdk';
+import { HlmButton } from '@evidgate/ui/button';
+import { HlmCheckbox } from '@evidgate/ui/checkbox';
+import { HlmDialogImports } from '@evidgate/ui/dialog';
+import { CopyableIdentifierComponent } from '../../../shared/ui/values/copyable-identifier.component';
+import { DataTableComponent } from '../../../shared/ui/data-table/data-table.component';
+import type {
+  DataTableCellContext,
+  DataTableColumn,
+} from '../../../shared/ui/data-table/data-table-column';
+import { RowActionComponent } from '../../../shared/ui/data-table/row-action.component';
+import {
+  StatusPillComponent,
+  type StatusTone,
+} from '../../../shared/ui/chips/status-pill.component';
+import { RequestStateComponent } from '../../../shared/ui/states/request-state.component';
+import { REQUIREMENT_LINKS_COPY } from './requirement-links.copy';
+import { RequirementCoverageStore } from './requirement-coverage.store';
+import { RequirementLinkDialogComponent } from './requirement-link-dialog.component';
+import { RequirementTargetDialogComponent } from './requirement-target-dialog.component';
+
+type TargetCell = TemplateRef<DataTableCellContext<RequirementCoverageTargetDto>>;
+type CaseCell = TemplateRef<DataTableCellContext<RequirementCoverageCaseDto>>;
+
+const COPY = REQUIREMENT_LINKS_COPY;
+
+@Component({
+  selector: 'app-requirement-links',
+  imports: [
+    CopyableIdentifierComponent,
+    DataTableComponent,
+    HlmButton,
+    HlmCheckbox,
+    HlmDialogImports,
+    RequestStateComponent,
+    RowActionComponent,
+    StatusPillComponent,
+    RequirementLinkDialogComponent,
+    RequirementTargetDialogComponent,
+  ],
+  templateUrl: './requirement-links.component.html',
+  styleUrl: './requirement-links.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'block min-w-0' },
+})
+export class RequirementLinksComponent {
+  protected readonly store = inject(RequirementCoverageStore);
+  readonly requirementId = input<string | null>(null);
+
+  protected readonly copy = COPY;
+
+  protected readonly linkOpen = signal(false);
+  protected readonly viewTarget = signal<RequirementCoverageTargetDto | null>(null);
+  protected readonly unlinkTarget = signal<RequirementCoverageTargetDto | null>(null);
+
+  protected readonly canUnlink = computed(
+    () => this.store.route.canWrite() && this.store.viewport.canMutate(),
+  );
+  protected readonly headNo = computed(() => this.store.view()?.head_version_no ?? null);
+  protected readonly truncated = computed(() => this.store.view()?.targets_truncated === true);
+  protected readonly requestStatus = computed(() => {
+    const status = this.store.status();
+    return status === 'idle' ? 'loading' : status;
+  });
+
+  private readonly targetIdCell = viewChild.required<TargetCell>('targetIdCell');
+  private readonly targetStatusCell = viewChild.required<TargetCell>('targetStatusCell');
+  private readonly targetActionsCell = viewChild.required<TargetCell>('targetActionsCell');
+  private readonly caseCodeCell = viewChild.required<CaseCell>('caseCodeCell');
+  private readonly caseApprovalCell = viewChild.required<CaseCell>('caseApprovalCell');
+  private readonly caseAutomatedCell = viewChild.required<CaseCell>('caseAutomatedCell');
+  private readonly caseResultCell = viewChild.required<CaseCell>('caseResultCell');
+
+  protected readonly targetColumns = computed<DataTableColumn<RequirementCoverageTargetDto>[]>(
+    () => [
+      {
+        id: 'type',
+        header: COPY.colType,
+        role: 'text',
+        cell: (t) => (t.checklist_item_id ? COPY.typeChecklistItem : COPY.typeManualCase),
+      },
+      {
+        id: 'id',
+        header: COPY.colId,
+        role: 'identity',
+        cell: (t) => t.checklist_item_id ?? t.manual_test_case_id ?? '',
+        cellTemplate: this.targetIdCell(),
+      },
+      { id: 'pinned', header: COPY.colPinned, role: 'number', cell: (t) => t.version_no },
+      { id: 'current', header: COPY.colCurrent, role: 'number', cell: () => this.headNo() ?? '' },
+      {
+        id: 'status',
+        header: COPY.colStatus,
+        role: 'status',
+        cell: (t) => (t.stale ? COPY.stale : COPY.current),
+        cellTemplate: this.targetStatusCell(),
+      },
+      {
+        id: 'actions',
+        header: COPY.colActions,
+        role: 'actions',
+        cell: () => '',
+        cellTemplate: this.targetActionsCell(),
+      },
+    ],
+  );
+
+  protected readonly caseColumns = computed<DataTableColumn<RequirementCoverageCaseDto>[]>(() => [
+    {
+      id: 'code',
+      header: COPY.colCode,
+      role: 'identity',
+      cell: (c) => c.code,
+      cellTemplate: this.caseCodeCell(),
+    },
+    { id: 'title', header: COPY.colTitle, role: 'text', cell: (c) => c.title },
+    {
+      id: 'approval',
+      header: COPY.colApproval,
+      role: 'status',
+      cell: approvalLabel,
+      cellTemplate: this.caseApprovalCell(),
+    },
+    { id: 'path', header: COPY.colLinkPath, role: 'text', cell: pathLabel },
+    {
+      id: 'automated',
+      header: COPY.colAutomated,
+      role: 'text',
+      cell: (c) => automatedDisclosure(c.automated_case_ids),
+      cellTemplate: this.caseAutomatedCell(),
+    },
+    {
+      id: 'result',
+      header: COPY.colResult,
+      role: 'status',
+      cell: () => COPY.resultUnavailable,
+      cellTemplate: this.caseResultCell(),
+    },
+  ]);
+
+  protected readonly targetKey = (t: RequirementCoverageTargetDto): string => t.link_id;
+  protected readonly caseKey = (c: RequirementCoverageCaseDto): string => c.case_id;
+  protected readonly approvalText = approvalLabel;
+  protected readonly pathText = pathLabel;
+  protected readonly automatedText = automatedDisclosure;
+
+  protected approvalTone(c: RequirementCoverageCaseDto): StatusTone {
+    if (c.state === 'approved') return 'success';
+    return c.state === 'retired' ? 'neutral' : 'info';
+  }
+
+  protected onUnlinkState(state: string): void {
+    if (state === 'closed') this.unlinkTarget.set(null);
+  }
+
+  protected unlink(): void {
+    const target = this.unlinkTarget();
+    this.unlinkTarget.set(null);
+    if (target) {
+      void this.store.unlink(target.link_id);
+    }
+  }
+}
+
+function approvalLabel(c: RequirementCoverageCaseDto): string {
+  if (c.state === 'approved') return COPY.approvalApproved;
+  return c.state === 'retired' ? COPY.approvalRetired : COPY.approvalDraft;
+}
+
+function pathLabel(c: RequirementCoverageCaseDto): string {
+  if (c.link_path === 'both') return COPY.pathBoth;
+  return c.link_path === 'via_item' ? COPY.pathViaItem : COPY.pathDirect;
+}
+
+function automatedDisclosure(ids: readonly string[]): string {
+  if (ids.length === 0) return COPY.noAutomated;
+  const shown = ids.slice(0, 2);
+  const rest = ids.length - shown.length;
+  return rest > 0
+    ? `${shown.join(', ')} ${COPY.moreAutomated.replace('{{count}}', String(rest))}`
+    : shown.join(', ');
+}

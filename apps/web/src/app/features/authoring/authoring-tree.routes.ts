@@ -3,6 +3,7 @@
 import type { Routes } from '@angular/router';
 
 import { AuthoringPage } from './authoring.page';
+import { requirementsRoutes } from './requirements/requirements.routes';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', component: AuthoringPage, data: { pageHeadingLevel: 1 } },
@@ -12,4 +13,5 @@ export const routes: Routes = [
       import('./import-export/import-export.page').then((m) => m.ImportExportPage),
     data: { pageHeadingLevel: 1 },
   },
+  ...requirementsRoutes,
 ];

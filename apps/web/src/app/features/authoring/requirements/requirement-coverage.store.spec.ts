@@ -1,0 +1,260 @@
+import { provideZonelessChangeDetection, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import type { RequirementCoverageCaseDto, RequirementCoverageResponse } from '@evidgate/sdk';
+import { NarrowMutationPolicy } from '../../../shared/ui/narrow';
+import { RequirementCoverageStore, COVERAGE_UNKNOWN_RESULT } from './requirement-coverage.store';
+import { RequirementEditorStore } from './requirement-editor.store';
+import {
+  RequirementsDataService,
+  type RequirementHead,
+} from '../../../core/data/requirements-data.service';
+import { RequirementsRoute } from './requirements-route';
+import {
+  failure,
+  fakeRoute,
+  headOf,
+  NARROW_ALLOWED,
+  RequirementsSpecHost,
+} from './requirements.testing';
+
+function caseRow(code: string): RequirementCoverageCaseDto {
+  return {
+    case_id: 'case-' + code,
+    code,
+    title: 'Case ' + code,
+    state: 'approved',
+    checklist_item_id: 'item-1',
+    link_path: 'via_item',
+    automated_case_ids: [],
+    result_availability: 'unavailable',
+  };
+}
+
+function coverage(extra: Partial<RequirementCoverageResponse> = {}): RequirementCoverageResponse {
+  return {
+    requirement_id: 'r1',
+    head_version_id: 'v2',
+    head_version_no: 2,
+    linked_case_count: 2,
+    approved_case_count: 2,
+    link_count: 2,
+    stale_link_count: 1,
+    result_source_available: false,
+    targets: [
+      {
+        link_id: 'l1',
+        version_id: 'v2',
+        version_no: 2,
+        checklist_item_id: 'item-1',
+        manual_test_case_id: null,
+        stale: false,
+      },
+      {
+        link_id: 'l2',
+        version_id: 'v1',
+        version_no: 1,
+        checklist_item_id: null,
+        manual_test_case_id: 'case-TC-2',
+        stale: true,
+      },
+    ],
+    targets_truncated: false,
+    cases: [caseRow('TC-1'), caseRow('TC-2')],
+    next_code: null,
+    ...extra,
+  };
+}
+
+describe('RequirementCoverageStore', () => {
+  const route = fakeRoute();
+  const editor = {
+    base: signal<RequirementHead | undefined>(undefined),
+    removed: signal(false),
+  };
+  const getRequirementCoverage = vi.fn();
+  const createRequirementLink = vi.fn();
+  const deleteRequirementLink = vi.fn();
+  beforeEach(() => {
+    route.scope.set({ orgId: 'o1', projectId: 'p1' });
+    route.requirementId.set('r1');
+    route.mode.set('selected');
+    route.panel.set('coverage');
+    route.canWrite.set(true);
+    editor.base.set(headOf());
+    editor.removed.set(false);
+    getRequirementCoverage.mockReset().mockResolvedValue(coverage());
+    createRequirementLink.mockReset().mockResolvedValue({ link_id: 'l3', changed: true });
+    deleteRequirementLink.mockReset().mockResolvedValue(undefined);
+    TestBed.configureTestingModule({
+      imports: [RequirementsSpecHost],
+      providers: [
+        provideZonelessChangeDetection(),
+        RequirementCoverageStore,
+        { provide: RequirementsRoute, useValue: route },
+        { provide: RequirementEditorStore, useValue: editor },
+        { provide: NarrowMutationPolicy, useValue: NARROW_ALLOWED },
+        {
+          provide: RequirementsDataService,
+          useValue: { getRequirementCoverage, createRequirementLink, deleteRequirementLink },
+        },
+      ],
+    });
+  });
+  afterEach(() => TestBed.resetTestingModule());
+
+  async function mount() {
+    const fixture = TestBed.createComponent(RequirementsSpecHost);
+    const store = TestBed.inject(RequirementCoverageStore);
+    await fixture.whenStable();
+    return { fixture, store };
+  }
+
+  it('reads nothing while the editor or history panel is shown', async () => {
+    route.panel.set('history');
+    const { store } = await mount();
+    expect(getRequirementCoverage).not.toHaveBeenCalled();
+    expect(store.status()).toBe('idle');
+  });
+
+  it('reads the first page of cases and shows the counts it was given', async () => {
+    const { store } = await mount();
+    expect(getRequirementCoverage).toHaveBeenCalledWith(
+      'p1',
+      'r1',
+      { limit: 20 },
+      expect.any(AbortSignal),
+    );
+    expect(store.status()).toBe('ready');
+    expect(store.view()?.linked_case_count).toBe(2);
+    expect(store.cases()).toHaveLength(2);
+    expect(store.refused()).toBe(false);
+  });
+
+  it('refuses a response that claims a test result source', async () => {
+    getRequirementCoverage.mockResolvedValue(coverage({ result_source_available: true }));
+    const { store } = await mount();
+    expect(store.refused()).toBe(true);
+    expect(store.view()).toBeUndefined();
+    expect(store.cases()).toEqual([]);
+    expect(store.status()).toBe('error');
+    expect(store.error()?.code).toBe(COVERAGE_UNKNOWN_RESULT);
+  });
+
+  it('refuses a case whose result is anything but unavailable', async () => {
+    const unknown = { ...caseRow('TC-9'), result_availability: 'passed' };
+    getRequirementCoverage.mockResolvedValue({ ...coverage(), cases: [caseRow('TC-1'), unknown] });
+    const { store } = await mount();
+    expect(store.refused()).toBe(true);
+    expect(store.view()).toBeUndefined();
+    expect(store.readStale()).toBe(false);
+  });
+
+  it('keeps the last accepted coverage when a refresh fails, and says it may be stale', async () => {
+    const { fixture, store } = await mount();
+    getRequirementCoverage.mockRejectedValue(failure('unavailable'));
+    store.reload();
+    await fixture.whenStable();
+    expect(store.view()?.link_count).toBe(2);
+    expect(store.readStale()).toBe(true);
+    expect(store.status()).toBe('ready');
+  });
+
+  it('drops the coverage of the previous requirement when another is opened', async () => {
+    const { fixture, store } = await mount();
+    getRequirementCoverage.mockImplementation(() => new Promise(() => undefined));
+    route.requirementId.set('r2');
+    await fixture.whenStable();
+    expect(store.view()).toBeUndefined();
+    expect(store.status()).toBe('loading');
+  });
+
+  it('can show only the stale links without another request', async () => {
+    const { store } = await mount();
+    getRequirementCoverage.mockClear();
+    store.setStaleOnly(true);
+    expect(store.targets().map((entry) => entry.link_id)).toEqual(['l2']);
+    store.setStaleOnly(false);
+    expect(store.targets()).toHaveLength(2);
+    expect(getRequirementCoverage).not.toHaveBeenCalled();
+  });
+
+  it('pages cases by the code it was given and walks back to the first page', async () => {
+    getRequirementCoverage.mockResolvedValueOnce(coverage({ next_code: 'TC-2' }));
+    const { fixture, store } = await mount();
+    expect(store.hasNextCases()).toBe(true);
+    expect(store.hasPreviousCases()).toBe(false);
+    getRequirementCoverage.mockResolvedValue(coverage({ cases: [caseRow('TC-3')] }));
+    store.nextCases();
+    await fixture.whenStable();
+    expect(getRequirementCoverage).toHaveBeenLastCalledWith(
+      'p1',
+      'r1',
+      { limit: 20, after_code: 'TC-2' },
+      expect.any(AbortSignal),
+    );
+    expect(store.hasPreviousCases()).toBe(true);
+    store.previousCases();
+    await fixture.whenStable();
+    expect(getRequirementCoverage).toHaveBeenLastCalledWith(
+      'p1',
+      'r1',
+      { limit: 20 },
+      expect.any(AbortSignal),
+    );
+    expect(store.hasPreviousCases()).toBe(false);
+  });
+
+  it('links exactly one target at the version the visitor saw, then reads coverage again', async () => {
+    const { fixture, store } = await mount();
+    expect(await store.link({}, 'v2')).toBe(false);
+    expect(await store.link({ checklistItemId: 'i', manualTestCaseId: 'c' }, 'v2')).toBe(false);
+    expect(createRequirementLink).not.toHaveBeenCalled();
+    expect(await store.link({ checklistItemId: 'item-2' }, 'v2')).toBe(true);
+    const [project, id, body, key] = createRequirementLink.mock.calls[0] as unknown[];
+    expect([project, id]).toEqual(['p1', 'r1']);
+    expect(body).toEqual({ expected_version_id: 'v2', checklist_item_id: 'item-2' });
+    expect(typeof key).toBe('string');
+    await fixture.whenStable();
+    expect(getRequirementCoverage).toHaveBeenCalledTimes(2);
+  });
+
+  it('reads coverage and shows the refusal when the pinned version moved (412)', async () => {
+    const { fixture, store } = await mount();
+    createRequirementLink.mockRejectedValueOnce(failure('precondition_failed'));
+    expect(await store.link({ manualTestCaseId: 'case-1' }, 'v1')).toBe(false);
+    expect(store.linkFailure()?.kind).toBe('precondition_failed');
+    await fixture.whenStable();
+    expect(getRequirementCoverage).toHaveBeenCalledTimes(2);
+  });
+
+  it('reuses the Idempotency-Key only for an identical retry after a retryable failure', async () => {
+    const { store } = await mount();
+    createRequirementLink.mockRejectedValueOnce(failure('unavailable'));
+    await store.link({ checklistItemId: 'item-2' }, 'v2');
+    await store.link({ checklistItemId: 'item-2' }, 'v2');
+    await store.link({ checklistItemId: 'item-3' }, 'v2');
+    const keys = createRequirementLink.mock.calls.map((call) => (call as unknown[])[3]);
+    expect(keys[0]).toBe(keys[1]);
+    expect(keys[2]).not.toBe(keys[1]);
+  });
+
+  it('unlinks one link and reads coverage again', async () => {
+    const { fixture, store } = await mount();
+    expect(await store.unlink('l2')).toBe(true);
+    expect(deleteRequirementLink.mock.calls[0]?.slice(0, 3)).toEqual(['p1', 'r1', 'l2']);
+    await fixture.whenStable();
+    expect(getRequirementCoverage).toHaveBeenCalledTimes(2);
+  });
+
+  it('offers no link or unlink without the write grant or on a removed requirement', async () => {
+    const { store } = await mount();
+    route.canWrite.set(false);
+    expect(store.canLink()).toBe(false);
+    expect(await store.link({ checklistItemId: 'item-2' }, 'v2')).toBe(false);
+    route.canWrite.set(true);
+    editor.removed.set(true);
+    expect(await store.unlink('l1')).toBe(false);
+    expect(createRequirementLink).not.toHaveBeenCalled();
+    expect(deleteRequirementLink).not.toHaveBeenCalled();
+  });
+});

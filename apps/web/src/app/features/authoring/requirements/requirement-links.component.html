@@ -1,0 +1,211 @@
+<app-request-state
+  [status]="requestStatus()"
+  [error]="store.error()"
+  [retryEligible]="true"
+  (retry)="store.reload()"
+>
+  <section class="links" aria-labelledby="requirement-links-title">
+    <header class="links-head">
+      <h2 id="requirement-links-title" class="links-title">{{ copy.targetsTitle }}</h2>
+      @if (store.route.canWrite()) {
+        <button
+          hlmBtn
+          type="button"
+          data-link-add
+          [disabled]="!store.canLink()"
+          [hlmDialogTriggerFor]="linkDialog"
+          (click)="linkOpen.set(true)"
+        >
+          {{ copy.add }}
+        </button>
+      }
+    </header>
+
+    @if (!store.route.canWrite()) {
+      <p class="links-notice" role="note" data-read-only>{{ copy.readOnlyNotice }}</p>
+    } @else if (!store.viewport.canMutate()) {
+      <p class="links-notice" role="note" data-narrow>{{ copy.addDisabledNarrow }}</p>
+    }
+
+    @if (store.readStale()) {
+      <p class="links-notice" role="status" data-stale-view>{{ copy.refreshFailed }}</p>
+    }
+
+    <label class="links-filter" [for]="'requirement-links-stale-only'">
+      <hlm-checkbox
+        [inputId]="'requirement-links-stale-only'"
+        [aria-labelledby]="'requirement-links-stale-only-label'"
+        [checked]="store.staleOnly()"
+        (checkedChange)="store.setStaleOnly($event === true)"
+      />
+      <span id="requirement-links-stale-only-label">{{ copy.staleOnly }}</span>
+    </label>
+
+    @if (truncated()) {
+      <p class="links-notice" role="note" data-targets-truncated>{{ copy.truncated }}</p>
+    }
+
+    @if (store.targets().length === 0) {
+      <p class="links-empty" data-no-links>{{ copy.noLinks }}</p>
+    } @else {
+      <app-data-table
+        class="links-table"
+        [columns]="targetColumns()"
+        [rows]="store.targets()"
+        [rowId]="targetKey"
+        [caption]="copy.targetsTitle"
+        [fitToContainer]="true"
+      />
+    }
+
+    <h3 class="links-title links-title-cases">{{ copy.casesTitle }}</h3>
+    @if (store.cases().length === 0) {
+      <p class="links-empty" data-no-cases>{{ copy.noCases }}</p>
+    } @else {
+      <app-data-table
+        class="links-table"
+        [columns]="caseColumns()"
+        [rows]="store.cases()"
+        [rowId]="caseKey"
+        [caption]="copy.casesTitle"
+        [fitToContainer]="true"
+      />
+    }
+    <nav class="links-pager" aria-label="{{ copy.casesTitle }}">
+      <button
+        hlmBtn
+        type="button"
+        [variant]="'outline'"
+        data-cases-previous
+        [disabled]="!store.hasPreviousCases()"
+        (click)="store.previousCases()"
+      >
+        {{ copy.previousPage }}
+      </button>
+      <button
+        hlmBtn
+        type="button"
+        [variant]="'outline'"
+        data-cases-next
+        [disabled]="!store.hasNextCases()"
+        (click)="store.nextCases()"
+      >
+        {{ copy.nextPage }}
+      </button>
+    </nav>
+  </section>
+</app-request-state>
+
+<ng-template #targetIdCell let-row>
+  <app-copyable-identifier
+    [value]="row.checklist_item_id ?? row.manual_test_case_id ?? ''"
+    [label]="copy.colId"
+  />
+</ng-template>
+
+<ng-template #targetStatusCell let-row>
+  <app-status-pill
+    [tone]="row.stale ? 'warning' : 'success'"
+    [label]="row.stale ? copy.stale : copy.current"
+  />
+</ng-template>
+
+<ng-template #targetActionsCell let-row>
+  <button
+    appRowAction
+    type="button"
+    [icon]="'lucideEye'"
+    [label]="copy.viewTarget"
+    [attr.aria-label]="copy.viewTarget"
+    [hlmDialogTriggerFor]="viewDialog"
+    (click)="viewTarget.set(row)"
+  ></button>
+  @if (canUnlink()) {
+    <button
+      appRowAction
+      type="button"
+      [icon]="'lucideX'"
+      [tone]="'danger'"
+      [label]="copy.unlinkTitle"
+      [attr.aria-label]="copy.unlinkTitle"
+      [hlmDialogTriggerFor]="unlinkDialog"
+      (click)="unlinkTarget.set(row)"
+    ></button>
+  }
+</ng-template>
+
+<ng-template #caseCodeCell let-row>
+  <code
+    ><bdi>{{ row.code }}</bdi></code
+  >
+</ng-template>
+
+<ng-template #caseApprovalCell let-row>
+  <app-status-pill [tone]="approvalTone(row)" [label]="approvalText(row)" />
+</ng-template>
+
+<ng-template #caseAutomatedCell let-row>
+  <span>{{ automatedText(row.automated_case_ids) }}</span>
+</ng-template>
+
+<ng-template #caseResultCell>
+  <span>{{ copy.resultUnavailable }}</span>
+</ng-template>
+
+<hlm-dialog
+  #linkDialog
+  [aria-modal]="true"
+  [autoFocus]="'first-heading'"
+  [state]="linkOpen() ? 'open' : 'closed'"
+  (stateChanged)="$event === 'closed' && linkOpen.set(false)"
+>
+  <hlm-dialog-content *hlmDialogPortal [size]="'lg'">
+    @if (linkOpen()) {
+      <app-requirement-link-dialog (done)="linkOpen.set(false)" />
+    }
+  </hlm-dialog-content>
+</hlm-dialog>
+
+<hlm-dialog
+  #viewDialog
+  [aria-modal]="true"
+  [autoFocus]="'first-heading'"
+  [state]="viewTarget() ? 'open' : 'closed'"
+  (stateChanged)="$event === 'closed' && viewTarget.set(null)"
+>
+  <hlm-dialog-content *hlmDialogPortal [size]="'md'">
+    @if (viewTarget(); as target) {
+      <app-requirement-target-dialog [target]="target" [currentNo]="headNo()" />
+      <footer hlmDialogFooter>
+        <button hlmBtn type="button" [variant]="'outline'" hlmDialogClose>{{ copy.cancel }}</button>
+      </footer>
+    }
+  </hlm-dialog-content>
+</hlm-dialog>
+
+<hlm-dialog
+  #unlinkDialog
+  role="alertdialog"
+  [aria-modal]="true"
+  [autoFocus]="'first-heading'"
+  [closeOnOutsidePointerEvents]="false"
+  [state]="unlinkTarget() ? 'open' : 'closed'"
+  (stateChanged)="onUnlinkState($event)"
+>
+  <hlm-dialog-content *hlmDialogPortal [size]="'md'">
+    @if (unlinkTarget(); as target) {
+      <header hlmDialogHeader>
+        <h2 hlmDialogTitle tabindex="-1">{{ copy.unlinkTitle }}</h2>
+        <p hlmDialogDescription>{{ copy.unlinkBody }}</p>
+      </header>
+      <footer hlmDialogFooter>
+        <button hlmBtn type="button" [variant]="'outline'" data-unlink-cancel hlmDialogClose>
+          {{ copy.cancel }}
+        </button>
+        <button hlmBtn type="button" data-unlink-confirm (click)="unlink()">
+          {{ copy.unlinkConfirm }}
+        </button>
+      </footer>
+    }
+  </hlm-dialog-content>
+</hlm-dialog>

@@ -1,0 +1,29 @@
+<header hlmDialogHeader>
+  <h2 hlmDialogTitle tabindex="-1">{{ copy.title }}</h2>
+</header>
+
+<dl class="target-details" data-target-details>
+  <dt>{{ copy.type }}</dt>
+  <dd>{{ isItem() ? copy.checklistItem : copy.manualCase }}</dd>
+
+  <dt>{{ copy.exactId }}</dt>
+  <dd>
+    <app-copyable-identifier [value]="exactId()" [label]="copy.exactId" />
+  </dd>
+
+  <dt>{{ copy.pinned }}</dt>
+  <dd data-target-pinned>{{ target().version_no }}</dd>
+
+  <dt>{{ copy.current }}</dt>
+  <dd data-target-current>{{ currentNo() ?? '' }}</dd>
+
+  <dt>{{ copy.status }}</dt>
+  <dd>
+    <app-status-pill
+      [tone]="target().stale ? 'warning' : 'success'"
+      [label]="target().stale ? copy.statusStale : copy.statusCurrent"
+    />
+  </dd>
+</dl>
+
+<p class="target-note">{{ copy.readOnlyNote }}</p>

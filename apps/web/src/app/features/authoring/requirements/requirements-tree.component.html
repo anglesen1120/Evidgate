@@ -1,0 +1,48 @@
+<section class="flex flex-col gap-2" [attr.aria-label]="copy.tree.label">
+  @if (requirements.hasMore() || requirements.capped()) {
+    <p class="text-sm text-muted-foreground" role="status">{{ copy.tree.incomplete }}</p>
+  }
+  <ul role="tree" [attr.aria-label]="copy.tree.label" class="flex flex-col">
+    @for (item of items(); track item.entry.row.requirement_id) {
+      @if (item.groupStart) {
+        <li role="none" class="px-2 pt-2 text-xs text-muted-foreground">
+          {{ copy.tree.outsideGroup }}
+        </li>
+      }
+      <li
+        role="treeitem"
+        class="flex cursor-pointer items-baseline gap-2 rounded-md px-2 py-1 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        [class.bg-accent]="selectedId() === item.entry.row.requirement_id"
+        [style.padding-inline-start.rem]="0.5 + item.entry.depth * 1.25"
+        [attr.data-requirement-id]="item.entry.row.requirement_id"
+        [attr.aria-level]="item.entry.depth + 1"
+        [attr.aria-selected]="selectedId() === item.entry.row.requirement_id"
+        [attr.aria-expanded]="
+          item.entry.hasChildren ? isExpanded(item.entry.row.requirement_id) : null
+        "
+        [attr.tabindex]="item.entry.row.requirement_id === tabStopId() ? 0 : -1"
+        (keydown)="keydown($event, item.entry)"
+        (focus)="focusedId.set(item.entry.row.requirement_id)"
+        (click)="open(item.entry.row.requirement_id)"
+      >
+        <span class="min-w-0 flex-1 truncate">{{ item.entry.row.title }}</span>
+        <span class="shrink-0 text-xs text-muted-foreground">{{
+          kindLabels[item.entry.row.kind]
+        }}</span>
+      </li>
+    }
+  </ul>
+  @if (requirements.hasMore()) {
+    <button
+      type="button"
+      class="self-start rounded-md border px-3 py-1 text-sm"
+      [disabled]="requirements.loadingMore()"
+      (click)="requirements.loadMore()"
+    >
+      {{ requirements.loadingMore() ? copy.tree.loadingMore : copy.tree.loadMore }}
+    </button>
+  }
+  @if (requirements.moreError()) {
+    <p class="text-sm text-destructive" role="alert">{{ copy.tree.loadMoreError }}</p>
+  }
+</section>

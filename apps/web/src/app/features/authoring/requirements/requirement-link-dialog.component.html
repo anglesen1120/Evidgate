@@ -1,0 +1,102 @@
+<header hlmDialogHeader>
+  <h2 hlmDialogTitle tabindex="-1">{{ copy.title }}</h2>
+  <p hlmDialogDescription>{{ copy.description }}</p>
+</header>
+
+<fieldset class="link-kind">
+  <legend>{{ copy.kindLegend }}</legend>
+  <label>
+    <input
+      type="radio"
+      name="requirement-link-kind"
+      value="item"
+      [checked]="kind() === 'item'"
+      (change)="setKind('item')"
+    />
+    {{ copy.kindItem }}
+  </label>
+  <label>
+    <input
+      type="radio"
+      name="requirement-link-kind"
+      value="case"
+      [checked]="kind() === 'case'"
+      (change)="setKind('case')"
+    />
+    {{ copy.kindCase }}
+  </label>
+</fieldset>
+
+<label class="link-search">
+  <span>{{ copy.searchLabel }}</span>
+  <input
+    type="search"
+    [placeholder]="copy.searchPlaceholder"
+    [ngModel]="term()"
+    (ngModelChange)="onTermChange($event)"
+  />
+</label>
+
+@switch (listStatus()) {
+  @case ('loading') {
+    <p role="status" data-link-loading>{{ copy.loading }}</p>
+  }
+  @case ('error') {
+    <p role="alert" data-link-list-error>{{ copy.listError }}</p>
+  }
+  @default {
+    @if (rows().length === 0) {
+      <p data-link-empty>{{ copy.empty }}</p>
+    } @else {
+      <ul class="link-candidates">
+        @for (row of rows(); track row.id) {
+          <li>
+            <button
+              type="button"
+              data-link-candidate
+              [attr.aria-pressed]="selectedId() === row.id"
+              (click)="select(row.id)"
+            >
+              @if (row.code) {
+                <code
+                  ><bdi>{{ row.code }}</bdi></code
+                >
+              }
+              <bdi>{{ row.title }}</bdi>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+    @if (nextCursor(); as _cursor) {
+      <button hlmBtn type="button" [variant]="'outline'" data-link-more (click)="loadMore()">
+        {{ copy.loadMore }}
+      </button>
+    }
+  }
+}
+
+<p class="link-summary" data-link-summary>
+  @if (selected(); as chosen) {
+    <span>{{ copy.pinsToHead }}</span>
+    <strong>{{ headNo() }}</strong>
+    <bdi>{{ chosen.code ?? chosen.title }}</bdi>
+  } @else {
+    {{ copy.noneSelected }}
+  }
+</p>
+
+@if (alreadyLinked()) {
+  <p role="status" data-already-linked>{{ copy.alreadyLinked }}</p>
+}
+
+@if (failure(); as error) {
+  <p role="alert" data-link-failure>{{ failureText(error) }}</p>
+}
+
+<footer hlmDialogFooter>
+  <button hlmBtn type="button" [variant]="'outline'" hlmDialogClose>{{ copy.cancel }}</button>
+  <button hlmBtn type="button" data-link-confirm [disabled]="!canConfirm()" (click)="confirm()">
+    {{ copy.confirm }}
+  </button>
+</footer>

@@ -1,0 +1,70 @@
+<hlm-dialog
+  [state]="'open'"
+  [restoreFocus]="false"
+  [aria-modal]="true"
+  [aria-labelledby]="titleId"
+  [autoFocus]="true"
+>
+  <hlm-dialog-content *hlmDialogPortal [showCloseButton]="false" (keydown.escape)="close()">
+    <header hlmDialogHeader class="grid gap-1">
+      <h2 hlmDialogTitle [id]="titleId">{{ copy.restoreTitle }}</h2>
+      <p hlmDialogDescription [id]="descriptionId">{{ copy.restoreExplanation }}</p>
+    </header>
+
+    <p class="text-sm">
+      <span class="text-muted-foreground">{{ copy.restoreFrom }}:</span>
+      {{ version().version_no }}
+    </p>
+
+    <app-form-error-summary [summaryId]="'requirement-restore-errors'" [feedback]="feedback" />
+    <app-form-required-note />
+
+    <div class="mt-3 grid gap-2">
+      <label hlmLabel [for]="reasonId" class="flex items-center gap-1">
+        {{ copy.reasonRequired }}
+        <app-field-requirement [required]="true" />
+      </label>
+      <textarea
+        hlmInput
+        #reasonInput
+        rows="3"
+        class="min-h-20 w-full"
+        [id]="reasonId"
+        [value]="reason()"
+        [attr.aria-describedby]="feedback.fields[0]?.describedBy()"
+        [attr.aria-invalid]="feedback.fields[0]?.ariaInvalid()"
+        (input)="onReason(reasonInput.value)"
+      ></textarea>
+      @for (field of feedback.fields; track field.id) {
+        <app-field-feedback [field]="field" />
+      }
+    </div>
+
+    @if (failed()) {
+      <p class="text-destructive mt-3 text-sm" role="alert">{{ copy.restoreFailed }}</p>
+    }
+
+    <footer hlmDialogFooter class="mt-4 flex flex-wrap items-center justify-between gap-2">
+      <button hlmBtn [variant]="'outline'" type="button" (click)="close()">
+        {{ copy.cancel }}
+      </button>
+      @if (history.canRestore()) {
+        <button hlmBtn type="button" [disabled]="history.restoring()" (click)="submit()">
+          {{ history.restoring() ? copy.restoring : copy.restore }}
+        </button>
+      } @else {
+        <p class="text-muted-foreground text-sm">{{ copy.unavailable }}</p>
+      }
+    </footer>
+  </hlm-dialog-content>
+</hlm-dialog>
+
+@if (conflictOpen()) {
+  <app-conflict-dialog
+    [open]="conflictOpen()"
+    [fields]="conflict()?.fields ?? []"
+    [currentRevision]="conflict()?.currentRevision ?? null"
+    (reload)="dismissConflict()"
+    (keepEditing)="dismissConflict()"
+  />
+}

@@ -1,0 +1,157 @@
+<header class="flex min-w-0 flex-wrap items-start justify-between gap-(--eg-space-5)">
+  <div class="flex min-w-0 flex-1 items-start gap-(--eg-space-4)">
+    <span
+      aria-hidden="true"
+      class="grid size-(--eg-space-9) shrink-0 place-items-center rounded-(--eg-radius-md) border border-border bg-(--eg-accent-soft) text-primary md:size-(--eg-space-10)"
+    >
+      <app-shell-icon [name]="'folder'" class="size-(--eg-space-6)" />
+    </span>
+    @if (ownsPageHeading) {
+      <app-page-header class="min-w-0" [title]="copy.title" [description]="copy.description" />
+    } @else {
+      <app-section-header class="min-w-0" [title]="copy.title" [description]="copy.description" />
+    }
+  </div>
+  @if (route.canRead()) {
+    <div class="flex min-w-0 flex-wrap items-center gap-(--eg-space-2)">
+      @if (route.commands('import-export'); as importLink) {
+        <a
+          hlmBtn
+          [variant]="'outline'"
+          [routerLink]="importLink"
+          class="min-h-(--eg-control-touch) w-fit whitespace-normal"
+          >{{ copy.import }}</a
+        >
+      }
+      @if (route.canWrite() && route.commands('requirements', 'new'); as newLink) {
+        <a
+          *appDesktopMutation
+          hlmBtn
+          [routerLink]="newLink"
+          class="min-h-(--eg-control-touch) w-fit whitespace-normal"
+          >{{ copy.newRequirement }}</a
+        >
+      }
+    </div>
+  }
+</header>
+@if (route.canRead()) {
+  <nav
+    [attr.aria-label]="copy.navigation"
+    class="flex min-w-0 flex-wrap gap-(--eg-space-4) text-sm"
+  >
+    @if (route.commands(); as authoringLink) {
+      <a [routerLink]="authoringLink" class="underline-offset-4 hover:underline">{{
+        copy.authoring
+      }}</a>
+    }
+    @if (route.commands('requirements'); as listLink) {
+      <a
+        [routerLink]="listLink"
+        [attr.aria-current]="'page'"
+        class="font-medium underline-offset-4 hover:underline"
+        >{{ copy.title }}</a
+      >
+    }
+  </nav>
+  <div
+    class="grid min-w-0 items-start gap-(--eg-space-5) lg:grid-cols-[minmax(15rem,22rem)_minmax(0,1fr)]"
+  >
+    <section [attr.aria-label]="copy.hierarchy" class="grid min-w-0 gap-(--eg-space-3)">
+      <app-requirements-tree [selectedId]="route.requirementId()" />
+    </section>
+    <section [attr.aria-label]="copy.workspace" class="grid min-w-0 gap-(--eg-space-4)">
+      @switch (route.mode()) {
+        @case ('browse') {
+          <app-requirements-list [selectedId]="route.requirementId()" />
+        }
+        @case ('new') {
+          <app-requirement-editor [requirementId]="null" />
+        }
+        @default {
+          <div class="flex min-w-0 flex-wrap items-center justify-between gap-(--eg-space-3)">
+            <app-section-header
+              class="min-w-0"
+              [title]="editor.base()?.view.title ?? copy.untitled"
+            />
+            @if (route.commands('requirements'); as listLink) {
+              <a hlmBtn [variant]="'outline'" [routerLink]="listLink" class="whitespace-normal">{{
+                copy.back
+              }}</a>
+            }
+          </div>
+          @if (!route.canWrite()) {
+            <app-inline-feedback [tone]="'info'" [title]="copy.readOnly" />
+          }
+          @if (editor.removed()) {
+            <app-inline-feedback [tone]="'warning'" [title]="copy.removed" />
+          }
+          <div
+            hlmTabs
+            [tab]="route.panel()"
+            (tabActivated)="selectPanel($event)"
+            class="min-w-0 gap-(--eg-space-5)"
+          >
+            <div
+              hlmTabsList
+              [variant]="'line'"
+              [attr.aria-label]="copy.panels"
+              class="h-auto w-fit min-w-0 max-w-full flex-nowrap justify-start overflow-x-auto overscroll-x-contain p-(--eg-space-2)"
+            >
+              <button
+                type="button"
+                [hlmTabsTrigger]="'editor'"
+                class="min-h-(--eg-control-touch) flex-none whitespace-nowrap"
+              >
+                {{ copy.editor }}
+              </button>
+              <button
+                type="button"
+                [hlmTabsTrigger]="'history'"
+                class="min-h-(--eg-control-touch) flex-none whitespace-nowrap"
+              >
+                {{ copy.history }}
+              </button>
+              <button
+                type="button"
+                [hlmTabsTrigger]="'links'"
+                class="min-h-(--eg-control-touch) flex-none whitespace-nowrap"
+              >
+                {{ copy.links }}
+              </button>
+              <button
+                type="button"
+                [hlmTabsTrigger]="'coverage'"
+                class="min-h-(--eg-control-touch) flex-none whitespace-nowrap"
+              >
+                {{ copy.coverage }}
+              </button>
+            </div>
+            <div [hlmTabsContent]="'editor'" class="min-w-0">
+              @if (route.panel() === 'editor') {
+                <app-requirement-editor [requirementId]="route.requirementId()" />
+              }
+            </div>
+            <div [hlmTabsContent]="'history'" class="min-w-0">
+              @if (route.panel() === 'history') {
+                <app-requirement-history [requirementId]="route.requirementId()" />
+              }
+            </div>
+            <div [hlmTabsContent]="'links'" class="min-w-0">
+              @if (route.panel() === 'links') {
+                <app-requirement-links [requirementId]="route.requirementId()" />
+              }
+            </div>
+            <div [hlmTabsContent]="'coverage'" class="min-w-0">
+              @if (route.panel() === 'coverage') {
+                <app-requirement-coverage [requirementId]="route.requirementId()" />
+              }
+            </div>
+          </div>
+        }
+      }
+    </section>
+  </div>
+} @else {
+  <app-inline-feedback [title]="copy.forbidden" [tone]="'warning'" />
+}

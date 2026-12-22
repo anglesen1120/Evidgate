@@ -1,0 +1,23 @@
+.target-details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--eg-space-2) var(--eg-space-4);
+  margin: 0;
+  font-size: var(--eg-text-sm);
+}
+
+.target-details dt {
+  color: var(--eg-text-muted);
+}
+
+.target-details dd {
+  margin: 0;
+  color: var(--eg-text);
+  overflow-wrap: anywhere;
+}
+
+.target-note {
+  margin: var(--eg-space-3) 0 0;
+  font-size: var(--eg-text-sm);
+  color: var(--eg-text-muted);
+}

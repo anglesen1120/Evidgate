@@ -1,0 +1,28 @@
+export const REQUIREMENTS_COPY = {
+  title: $localize`:@@authoring.requirements.page.title:Requirements`,
+  description: $localize`:@@authoring.requirements.page.description:Stable requirements and their test links.`,
+  authoring: $localize`:@@authoring.requirements.page.authoring:Test authoring`,
+  navigation: $localize`:@@authoring.requirements.a11y.navigation:Authoring workspace navigation`,
+  newRequirement: $localize`:@@authoring.requirements.page.new:New requirement`,
+  import: $localize`:@@authoring.requirements.page.import:Import`,
+  hierarchy: $localize`:@@authoring.requirements.tree.heading:Hierarchy of loaded requirements`,
+  browse: $localize`:@@authoring.requirements.tree.browse:Browse requirements`,
+  back: $localize`:@@authoring.requirements.page.back:Back to requirement list`,
+  editor: $localize`:@@authoring.requirements.page.editor:Editor`,
+  history: $localize`:@@authoring.requirements.page.history:History`,
+  links: $localize`:@@authoring.requirements.page.links:Links`,
+  coverage: $localize`:@@authoring.requirements.page.coverage:Coverage`,
+  forbidden: $localize`:@@authoring.requirements.state.forbidden:Authoring read access is required to view requirements.`,
+  workspace: $localize`:@@authoring.requirements.a11y.workspace:Requirement workspace`,
+  panels: $localize`:@@authoring.requirements.a11y.panels:Requirement panels`,
+  untitled: $localize`:@@authoring.requirements.state.untitled:Requirement`,
+  readOnly: $localize`:@@authoring.requirements.state.read-only:Read only: authoring write access is required.`,
+  removed: $localize`:@@authoring.requirements.state.removed:Removed: history and pins remain available.`,
+};
+export const REQUIREMENT_KIND_LABELS = {
+  user_story: $localize`:@@authoring.requirements.kind.user-story:User story`,
+  acceptance_criterion: $localize`:@@authoring.requirements.kind.acceptance-criterion:Acceptance criterion`,
+  epic: $localize`:@@authoring.requirements.kind.epic:Epic`,
+  spec_section: $localize`:@@authoring.requirements.kind.spec-section:Spec section`,
+  other: $localize`:@@authoring.requirements.kind.other:Other`,
+};

@@ -1,0 +1,101 @@
+<section hlmCard class="grid gap-4 p-4" [attr.aria-labelledby]="'requirement-history-title'">
+  <h2 hlmCardTitle id="requirement-history-title" class="text-base">{{ copy.title }}</h2>
+  <p class="text-muted-foreground text-sm">{{ copy.caption }}</p>
+
+  @if (history.restoredVersionNo(); as no) {
+    <p hlmAlert class="text-sm" role="status">{{ copy.restored(no) }}</p>
+  }
+  @if (history.readStale()) {
+    <p hlmAlert class="text-sm" role="status">{{ copy.stale }}</p>
+  }
+  @if (history.capped()) {
+    <p hlmAlert class="text-sm" role="status">{{ copy.capped }}</p>
+  }
+
+  @if (history.status() === 'ready' && history.versions().length === 0) {
+    <app-request-state
+      [status]="'ready'"
+      [empty]="true"
+      [emptyTitle]="copy.empty"
+      [emptyDescription]="copy.emptyDescription"
+    />
+  } @else {
+    <app-request-state
+      [status]="stateStatus()"
+      [tableLoading]="fetching()"
+      [loadingLabel]="copy.loading"
+      [error]="history.error()"
+      [retryEligible]="true"
+      (retry)="history.reload()"
+    >
+      <div
+        role="region"
+        tabindex="0"
+        [attr.aria-label]="copy.caption"
+        class="min-w-0 max-w-full overflow-x-auto focus-visible:outline-ring"
+      >
+        <app-data-table
+          [busy]="fetching()"
+          [progressAtPager]="true"
+          [rowHeight]="'default'"
+          [columns]="columns()"
+          [rows]="history.versions()"
+          [rowId]="rowId"
+          [caption]="copy.caption"
+          [fixedHeightCells]="true"
+        />
+      </div>
+      <app-data-table-pager
+        [count]="history.versions().length"
+        [hasNext]="history.hasMore()"
+        [busy]="history.loadingMore()"
+        [fetching]="fetching()"
+        [loadedCaption]="loadedCaption()"
+        (next)="history.loadMore()"
+      />
+      @if (history.moreError()) {
+        <p hlmAlert class="text-sm" role="alert">{{ copy.moreError }}</p>
+      }
+    </app-request-state>
+  }
+</section>
+
+<ng-template #authorCell let-row>
+  @if (row.author_membership_id; as author) {
+    <app-copyable-identifier [value]="author" [label]="copy.author" />
+  } @else {
+    <span class="text-muted-foreground text-sm">{{ copy.noAuthor }}</span>
+  }
+</ng-template>
+
+<ng-template #hashCell let-row>
+  <app-copyable-identifier [value]="row.content_hash" [label]="copy.hash" />
+</ng-template>
+
+<ng-template #createdCell let-row>
+  <app-absolute-time [value]="row.created_at" [utcColumn]="true" />
+</ng-template>
+
+<ng-template #viewCell let-row>
+  <button
+    appRowAction
+    [label]="viewName(row)"
+    [attr.aria-label]="viewName(row)"
+    [attr.aria-haspopup]="'dialog'"
+    (click)="view(row)"
+  >
+    {{ copy.view }}
+  </button>
+</ng-template>
+
+@if (dialog(); as current) {
+  @if (current.mode === 'view') {
+    <app-requirement-version-dialog
+      [version]="current.version"
+      (closed)="close()"
+      (restore)="startRestore($event)"
+    />
+  } @else {
+    <app-requirement-restore-dialog [version]="current.version" (closed)="close()" />
+  }
+}

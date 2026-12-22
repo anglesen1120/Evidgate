@@ -1,0 +1,53 @@
+:host {
+  display: block;
+}
+
+.links-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--eg-space-3);
+  margin-bottom: var(--eg-space-3);
+}
+
+.links-title {
+  margin: 0;
+  font-size: var(--eg-text-lg);
+  color: var(--eg-text);
+}
+
+.links-title-cases {
+  margin-top: var(--eg-space-6);
+}
+
+.links-filter {
+  display: flex;
+  align-items: center;
+  gap: var(--eg-space-2);
+  font-size: var(--eg-text-sm);
+  color: var(--eg-text-muted);
+}
+
+.links-notice {
+  margin: var(--eg-space-2) 0;
+  font-size: var(--eg-text-sm);
+  color: var(--eg-text-muted);
+}
+
+.links-empty {
+  padding: var(--eg-space-4) 0;
+  font-size: var(--eg-text-sm);
+  color: var(--eg-text-muted);
+}
+
+.links-table {
+  width: 100%;
+}
+
+.links-pager {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--eg-space-2);
+  margin-top: var(--eg-space-3);
+}

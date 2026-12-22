@@ -90,6 +90,8 @@ import {
   AuthoringEditorFixtureScenario,
   authoringEditorPermissions,
 } from './fixture-authoring-editor';
+import { RequirementsFixtureScenario } from './fixture-requirements';
+import { RequirementCoverageFixtureScenario } from './fixture-requirement-coverage';
 
 import {
   FIXTURE_CORPUS_HINT,
@@ -133,6 +135,10 @@ export class FixtureHttpBackend implements HttpBackend {
   private readonly aiSettings = new AiSettingsFixtureScenario();
   private readonly authoringPending = new AuthoringPendingFixtureScenario();
   private readonly authoringEditor = new AuthoringEditorFixtureScenario();
+  private readonly requirements = new RequirementsFixtureScenario();
+  private readonly requirementCoverage = new RequirementCoverageFixtureScenario((project, id) =>
+    this.requirements.head(project, id),
+  );
   private readonly cursorPaging = new CursorPagingFixtureScenario();
 
   handle(request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> {
@@ -218,6 +224,14 @@ export class FixtureHttpBackend implements HttpBackend {
       this.toggles.variantFor(operation),
     );
     if (editor !== undefined) return editor;
+    const requirement = this.requirements.entry(request, relativePath, (operation) =>
+      this.toggles.variantFor(operation),
+    );
+    if (requirement !== undefined) return requirement;
+    const requirementLinks = this.requirementCoverage.entry(request, relativePath, (operation) =>
+      this.toggles.variantFor(operation),
+    );
+    if (requirementLinks !== undefined) return requirementLinks;
     const cancellation = this.runCancellation.entry(
       request,
       relativePath,

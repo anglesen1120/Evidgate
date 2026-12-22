@@ -1,0 +1,90 @@
+@if (coverage.refused()) {
+  <section class="coverage" aria-labelledby="requirement-coverage-title">
+    <h2 id="requirement-coverage-title" class="coverage-title">{{ copy.title }}</h2>
+    <div class="coverage-unknown" role="alert" data-coverage-unknown>
+      <h3 class="coverage-unknown-title">{{ copy.unknownTitle }}</h3>
+      <p>{{ copy.unknownBody }}</p>
+      <button
+        hlmBtn
+        type="button"
+        [variant]="'outline'"
+        data-coverage-retry
+        (click)="coverage.reload()"
+      >
+        {{ copy.retry }}
+      </button>
+    </div>
+  </section>
+} @else if (coverage.view(); as view) {
+  <section class="coverage" aria-labelledby="requirement-coverage-title">
+    <h2 id="requirement-coverage-title" class="coverage-title">{{ copy.title }}</h2>
+    <p class="coverage-intro">{{ copy.intro }}</p>
+
+    @if (coverage.readStale()) {
+      <div class="coverage-stale" role="status" data-coverage-stale>
+        <p>{{ copy.staleNotice }}</p>
+        <button
+          hlmBtn
+          type="button"
+          [variant]="'outline'"
+          data-coverage-retry
+          (click)="coverage.reload()"
+        >
+          {{ copy.retry }}
+        </button>
+      </div>
+    }
+
+    <dl class="coverage-summary">
+      <div class="coverage-item">
+        <dt>{{ copy.linkedCases }}</dt>
+        <dd>{{ view.linked_case_count }}</dd>
+      </div>
+      <div class="coverage-item">
+        <dt>{{ copy.approvedCases }}</dt>
+        <dd>{{ view.approved_case_count }}</dd>
+      </div>
+      <div class="coverage-item">
+        <dt>{{ copy.draftCases }}</dt>
+        <dd>{{ draftCount() }}</dd>
+      </div>
+      <div class="coverage-item">
+        <dt>{{ copy.pinnedTargets }}</dt>
+        <dd>{{ view.link_count }}</dd>
+      </div>
+      <div class="coverage-item">
+        <dt>{{ copy.staleLinks }}</dt>
+        <dd>{{ view.stale_link_count }}</dd>
+      </div>
+    </dl>
+    <p class="coverage-note">{{ copy.countsNote }}</p>
+
+    @if (view.link_count === 0) {
+      <p class="coverage-empty" data-coverage-empty>{{ copy.empty }}</p>
+    } @else if (view.linked_case_count === 0) {
+      <p class="coverage-empty" data-coverage-item-no-cases>
+        @if (view.link_count === 1) {
+          {{ copy.itemOnlyOne }}
+        } @else {
+          {{ copy.itemOnlyMany(view.link_count) }}
+        }
+      </p>
+    }
+
+    @if (!view.result_source_available) {
+      <section class="coverage-results" aria-labelledby="requirement-coverage-results-title">
+        <h3 id="requirement-coverage-results-title" class="coverage-results-title">
+          {{ copy.resultsTitle }}
+        </h3>
+        <p>{{ copy.resultsBody }}</p>
+      </section>
+    }
+  </section>
+} @else {
+  <app-request-state
+    [status]="requestStatus()"
+    [error]="coverage.error()"
+    [retryEligible]="true"
+    (retry)="coverage.reload()"
+  />
+}
