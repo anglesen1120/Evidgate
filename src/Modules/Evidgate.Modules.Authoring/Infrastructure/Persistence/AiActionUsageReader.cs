@@ -53,7 +53,8 @@ internal sealed class ActionUsageRow
 /// <summary>The statement of <see cref="AiActionUsageReader"/>; the org is named beside row security.</summary>
 internal static class AiActionUsageSql
 {
-    /// <summary>Grouped by action over the window's non-cache-hit runs that placed a call.</summary>
+    // A run refused before the provider still names a call row; it cost nothing. A refusal after the call did cost.
+    /// <summary>Grouped by action over the window's non-cache-hit runs that reached the provider.</summary>
     internal const string WindowActions = """
         select g.action,
                count(*)::bigint as calls,
@@ -65,6 +66,8 @@ internal static class AiActionUsageSql
            and g.ai_run_id is not null
            and not g.cache_hit
            and g.outcome_code is distinct from 'cache_hit'
+           and not (coalesce(g.outcome_code, '') in ('blocked_leak', 'blocked_no_optin')
+                    and g.cost_micro is not distinct from 0)
          group by g.action
         """;
 }

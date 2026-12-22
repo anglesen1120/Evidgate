@@ -5,13 +5,15 @@ namespace Evidgate.Modules.Healing.Contracts;
 /// <param name="Calls">Sent calls; a refused (blocked) row is not one.</param>
 /// <param name="UnmeteredCalls">Sent calls with no metered cost, which make <paramref name="CostMicro"/> partial.</param>
 /// <param name="BlockedCalls">Refused rows of the window.</param>
-/// <param name="BlockedRuns">Of the given run call ids, those whose call was refused.</param>
-/// <param name="UnreconciledRuns">Of the other given run call ids, those with no credit settlement entry.</param>
+/// <param name="CountedRuns">Of the given run call ids, those whose sent call lies in the window.</param>
+/// <param name="BlockedRuns">Of the given run call ids, those whose call of the window was refused.</param>
+/// <param name="UnreconciledRuns">Of the counted runs, those with no credit settlement entry.</param>
 public sealed record AuthoringCallCost(
     long CostMicro,
     long Calls,
     long UnmeteredCalls,
     long BlockedCalls,
+    long CountedRuns,
     long BlockedRuns,
     long UnreconciledRuns);
 

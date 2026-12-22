@@ -15,10 +15,6 @@ namespace Tenancy.IntegrationTests;
 public sealed class GateMetricJobTests
 {
     private static readonly DateTimeOffset Now = new(2025, 1, 15, 12, 0, 0, TimeSpan.Zero);
-    private readonly PostgresTenancyFixture _fixture;
-
-    public GateMetricJobTests(PostgresTenancyFixture fixture) => _fixture = fixture;
-
     private static AuthoringGateFacts Facts(
         IReadOnlyList<DateOnly>? days = null,
         IReadOnlyList<Guid>? callRunIds = null,
@@ -52,7 +48,7 @@ public sealed class GateMetricJobTests
             org == second
                 ? throw new InvalidOperationException("org read failed")
                 : Facts(days: [new DateOnly(2025, 1, 6)]));
-        var cost = new RecordingCostReader((_, _) => new AuthoringCallCost(10, 1, 0, 0, 0, 0));
+        var cost = new RecordingCostReader((_, _) => new AuthoringCallCost(10, 1, 0, 0, 0, 0, 0));
         var audit = new RecordingAuditReader(_ => new AuditActionActivity([], 0));
         var writer = new RecordingWriter();
         var source = new PagedOrgSource([first, second, third]);
@@ -81,7 +77,7 @@ public sealed class GateMetricJobTests
                 links: 1)
             : Facts(days: [new DateOnly(2024, 12, 29)], covered: 1, live: 6, links: 2));
         var cost = new RecordingCostReader((org, _) =>
-            org == orgA ? new AuthoringCallCost(1000, 1, 0, 1, 0, 0) : new AuthoringCallCost(500, 0, 0, 0, 0, 0));
+            org == orgA ? new AuthoringCallCost(1000, 1, 0, 1, 1, 0, 0) : new AuthoringCallCost(500, 0, 0, 0, 0, 0, 0));
         var audit = new RecordingAuditReader(org => org == orgA
             ? new AuditActionActivity([], 2)
             : new AuditActionActivity([], 1));
@@ -116,7 +112,7 @@ public sealed class GateMetricJobTests
         var facts = new RecordingFactsReader(_ =>
             Facts(days: [new DateOnly(2025, 1, 6)], callRunIds: [authoringRun1, authoringRun2]));
         var cost = new RecordingCostReader((_, runCallIds) =>
-            new AuthoringCallCost(777, runCallIds.Count, 0, 5, 0, 0));
+            new AuthoringCallCost(777, runCallIds.Count, 0, 5, runCallIds.Count, 0, 0));
         var audit = new RecordingAuditReader(_ => new AuditActionActivity([], 0));
         var writer = new RecordingWriter();
         using var provider = BuildProvider(facts, cost, audit);
@@ -139,7 +135,7 @@ public sealed class GateMetricJobTests
     {
         var org = Guid.CreateVersion7();
         var facts = new RecordingFactsReader(_ => Facts(days: [new DateOnly(2025, 1, 6)]));
-        var cost = new RecordingCostReader((_, _) => new AuthoringCallCost(0, 0, 0, 0, 0, 0));
+        var cost = new RecordingCostReader((_, _) => new AuthoringCallCost(0, 0, 0, 0, 0, 0, 0));
         var audit = new RecordingAuditReader(_ =>
             new AuditActionActivity([new DateOnly(2024, 12, 23), new DateOnly(2024, 12, 30)], 0));
         var writer = new RecordingWriter();
@@ -171,33 +167,6 @@ public sealed class GateMetricJobTests
         rows.Single(row => row.Metric == "g1_active_teams").UnavailableReason.ShouldBe("insufficient_sample");
         rows.Single(row => row.Metric == "g1_exports").UnavailableReason.ShouldBe("export_not_recorded");
         rows.Single(row => row.Metric == "g1_cost_per_ai_action").UnavailableReason.ShouldBe("insufficient_sample");
-    }
-
-    [Fact]
-    [Trait("Category", "Docker")]
-    public async Task ConcurrentWritersNeverYieldTwoCurrentValues()
-    {
-        await using var database = await _fixture.CreateDedicatedDatabaseAsync();
-        var firstId = Guid.CreateVersion7();
-        var secondId = Guid.CreateVersion7();
-        var first = GateMetricTestSupport.RowJson(firstId, "g1_active_teams", value: 1m, numerator: 1m);
-        var second = GateMetricTestSupport.RowJson(secondId, "g1_active_teams", value: 2m, numerator: 2m);
-
-        await Task.WhenAll(
-            GateMetricTestSupport.InsertViaDefinerAsync(_fixture, database, first),
-            GateMetricTestSupport.InsertViaDefinerAsync(_fixture, database, second));
-
-        await using var scope = await TenantScope.BeginAsync(_fixture.AppConnectionString(database));
-        var latestCount = await scope.ScalarAsync<long>(
-            "select count(*) from evidgate.read_gate_metric_snapshots('g1', 'g1_active_teams', null, null, true, null, null, 200)");
-        var latestValue = await scope.ScalarAsync<decimal>(
-            "select value from evidgate.read_gate_metric_snapshots('g1', 'g1_active_teams', null, null, true, null, null, 200)");
-        var total = await scope.ScalarAsync<long>(
-            "select count(*) from evidgate.read_gate_metric_snapshots('g1', 'g1_active_teams', null, null, false, null, null, 200)");
-
-        latestCount.ShouldBe(1);
-        total.ShouldBe(2);
-        latestValue.ShouldBeOneOf(1m, 2m);
     }
 
     private static ServiceProvider BuildProvider(

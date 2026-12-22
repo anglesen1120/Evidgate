@@ -4,8 +4,6 @@ using System.Text.Json;
 using Evidgate.Api.OperatorIngress;
 using Evidgate.Modules.Usage.Application.GateMetrics;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
@@ -33,28 +31,23 @@ public sealed class GateMetricRouteTests
     }
 
     [Fact]
-    public async Task NotOperatorIs403()
+    public async Task TenantAdminAndCiTokenAreRefusedByTheRealGate()
     {
         var database = await _fixture.SharedDatabaseAsync();
-        using var host = CreateHost(database, OperatorGateMode.Refused);
+        using var host = CreateHost(database, OperatorGateMode.Denied);
         using var client = host.CreateClient();
+        var admin = Guid.CreateVersion7();
+        var org = await RegistryApi.CreateOrgAsync(client, admin, Unique.Slug("gate-ops"));
 
-        foreach (var header in new[]
+        foreach (var caller in new[]
         {
-            new[] { new KeyValuePair<string, string>("Authorization", "Bearer tenant-admin-token") },
-            new[]
-            {
-                new KeyValuePair<string, string>("Authorization", "Bearer ci-token"),
-                new KeyValuePair<string, string>("X-Evidgate-Org", Guid.CreateVersion7().ToString("D")),
-            },
+            TenancyApiFactory.Resolved(user: admin, orgHeader: org),
+            TenancyApiFactory.Resolved(
+                serviceOrg: org, serviceProject: Guid.CreateVersion7(), servicePermissions: ["run:create"]),
         })
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, "/internal/operator/gate-metrics");
-            foreach (var pair in header)
-            {
-                request.Headers.Add(pair.Key, pair.Value);
-            }
-
+            caller(request.Headers);
             using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
             response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         }
@@ -221,18 +214,17 @@ public sealed class GateMetricRouteTests
             clause.GetProperty("text").GetString() == GateMetricClauses.G1Go);
     }
 
-    private WebApplicationFactory<Program> CreateHost(string database, OperatorGateMode gate)
-    {
-        var api = TenancyApiFactory.RealResolver(_fixture.AppConnectionString(database));
-        return gate switch
-        {
-            OperatorGateMode.Permitted => api.WithWebHostBuilder(builder => builder.ConfigureTestServices(
-                services => services.AddSingleton<IOperatorGate>(new PermitGate()))),
-            OperatorGateMode.Refused => api.WithWebHostBuilder(builder => builder.ConfigureTestServices(
-                services => services.AddSingleton<IOperatorGate>(new RefusingGate()))),
-            _ => api,
-        };
-    }
+    // One factory per case: a derived WithWebHostBuilder host would leave its parent undisposed.
+    private TenancyApiFactory CreateHost(string database, OperatorGateMode gate) =>
+        TenancyApiFactory.RealResolver(
+            _fixture.AppConnectionString(database),
+            services: services =>
+            {
+                if (gate == OperatorGateMode.Permitted)
+                {
+                    services.AddSingleton<IOperatorGate>(new PermitGate());
+                }
+            });
 
     private static async Task<(HttpStatusCode Status, string Body)> GetAsync(HttpClient client, string url)
     {
@@ -248,17 +240,6 @@ public sealed class GateMetricRouteTests
                 [new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString("D"))],
                 authenticationType: "operator-test"));
             return ValueTask.FromResult(true);
-        }
-    }
-
-    private sealed class RefusingGate : IOperatorGate
-    {
-        public ValueTask<bool> IsOperatorAsync(HttpContext httpContext)
-        {
-            httpContext.User = new ClaimsPrincipal(new ClaimsIdentity(
-                [new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString("D"))],
-                authenticationType: "operator-test"));
-            return ValueTask.FromResult(false);
         }
     }
 }

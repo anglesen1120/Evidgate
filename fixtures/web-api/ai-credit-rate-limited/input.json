@@ -10,7 +10,7 @@
   "body": {
     "error": {
       "code": "rate_limited",
-      "message": "Too many requests.",
+      "message": "AI credit fixture: read burst limit reached.",
       "request_id": "018f0000-0000-7000-8000-00000000ac06",
       "retryable": true,
       "details": []

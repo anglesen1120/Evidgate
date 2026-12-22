@@ -31,7 +31,7 @@ namespace Evidgate.Modules.Authoring.Application.Import;
 /// The 413 is the row cap, the walk bound the exporter applies to a filtered file, or this handler's own bound on the
 /// emitted bytes (<c>ImportLimits.MaxBodyBytes</c>, the import's body cap): an export the import could not accept would be
 /// a download a consumer cannot load back (AC14).
-/// Nothing is persisted and nothing is cached (<c>Cache-Control: no-store</c> is the delegate's header).
+/// No file is stored and nothing is cached (<c>Cache-Control: no-store</c> is the delegate's header).
 /// </para>
 /// </remarks>
 /// <param name="ProjectId">The project from the route.</param>

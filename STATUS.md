@@ -125,7 +125,7 @@ All PRs above merged into wave branches that are ancestors of `0e6d8b86c`; "land
 | 13.4.1-T2 | AC3 source and owner filters (not served server-side) | #911, #914 |
 | 13.4.1-T3 | T3.3 Apply for merge/split selections blocked | #915, #917 |
 | 13.4.1-T5 | T5.2 AC10 restore asks for a reason | #910, #915 |
-| 13.4.1-T7 | T7.2 org AI-credit balance and usage region | #908 |
+| 13.4.1-T7 | nothing open: T7.2 landed with #PRNUM, not #908 (navigation only); credit waits for the next recount | #908, #PRNUM |
 | 13.2.2-T1 | Done-when test `RolePromptResearchReviewTests.MemoAndLicenceLedgerComplete` built by #1529; credit re-applied at the next recount | #199, #1529 |
 | 08.5.5-T2 | AC3 opt-in gate before the reserve landed with 08.5.3-T3; credit waits for the next recount | #1517, #1520 |
 
@@ -321,6 +321,7 @@ The 45 table rows above (13.2.2-T1 and 08.5.5-T2 are the ones added after the S6
 | 13.1.2 | 13.1.2-T2; 13.4.1-T2, T3, T5 | #1530 | Merge and split of checklist items apply in one transaction with append-only lineage (migration `0150`), a reason on case save, restore and apply, and source and creator filters on the case list; closes the withheld partials 13.4.1-T2, T3 and T5 (recount at the wave gate) |
 | 13.3.1 | 13.3.1-T2 (T2.5 create, list, detail and cancel routes; T2.6 accept); every T2 sub-row is now built, recount at the wave gate | #1531 | Migration `0152` (accept columns, late cost record, credit call id), routes 4–8 with contract and SDK, a paid call is recorded from the ledger, a schema-violating answer is not charged, intake decoding is bounded. Mock provider only, no screen; open items are carried rows (S729) |
 | 13.2.2 | 13.2.2-T2 (T2.1, T2.2) and the rest of 13.2.2-T1; recount at the wave gate | #1529 | Migration `0151` installs eight platform seeds (`ba`, `qa`; checklist and test case; vi, en); the research memo test exists; the shared prose secret rule is hardened and AI settings use it. |
+| 13.9.1 | 13.9.1-T1 (T1.1, T1.2); 13.4.1-T7 (T7.2); recount at the wave gate | #PRNUM | Migration `0155` (platform `gate_metric_snapshot`, three definers), daily job, two operator read routes, six G1 metrics, one `authoring.export` audit row per export, AI credit region and usage by action on the org usage page, G2 quota badge hidden at G1; open items are carried rows (S732) |
 
 ## 3-4. Delivered waves
 

@@ -135,7 +135,8 @@ public sealed class AiCreditReadTests
         Guid? runId,
         long? costMicro,
         bool cacheHit = false,
-        string createdAtSql = "now()")
+        string createdAtSql = "now()",
+        string? refusal = null)
     {
         var id = Guid.CreateVersion7();
         var key = "generation-" + id.ToString("N");
@@ -143,7 +144,8 @@ public sealed class AiCreditReadTests
         var run = runId is { } value ? $"'{value:D}'" : "null";
         var cost = costMicro is { } micro ? micro.ToString(CultureInfo.InvariantCulture) : "null";
         var hit = cacheHit ? "true" : "false";
-        var outcome = cacheHit ? "'cache_hit'" : "'ok'";
+        var outcome = refusal is not null ? $"'{refusal}'" : cacheHit ? "'cache_hit'" : "'ok'";
+        var state = refusal is null ? "succeeded" : "blocked";
 
         return _fixture.ExecuteAsync(world.Database, $$"""
             insert into public.authoring_generation
@@ -155,7 +157,7 @@ public sealed class AiCreditReadTests
                     '{{key}}', '{{hash}}', null, {{createdAtSql}});
             update public.authoring_generation set state = 'running', started_at = now() where id = '{{id:D}}';
             update public.authoring_generation
-               set state = 'succeeded', finished_at = now(), outcome_code = {{outcome}},
+               set state = '{{state}}', finished_at = now(), outcome_code = {{outcome}},
                    ai_run_id = {{run}}, cost_micro = {{cost}}, cache_hit = {{hit}}
              where id = '{{id:D}}';
             """);
@@ -347,6 +349,10 @@ public sealed class AiCreditReadTests
             999,
             createdAtSql: "(date_trunc('month', now() at time zone 'utc') - interval '1 day') at time zone 'utc'");
         await SeedGenerationAsync(world, world.Org, world.Project, "test_case", unmetered, null);
+        var refused = await SeedCallAsync(world, world.Org, world.Project, costMicro: 0);
+        var recheck = await SeedCallAsync(world, world.Org, world.Project, costMicro: 40);
+        await SeedGenerationAsync(world, world.Org, world.Project, "translate", refused, 0, refusal: "blocked_leak");
+        await SeedGenerationAsync(world, world.Org, world.Project, "rebuild", recheck, 40, refusal: "blocked_no_optin");
         await SeedGenerationAsync(world, world.OtherOrg, world.OtherProject, "checklist", foreign, 777);
 
         var answer = await GetAsync(world, world.Org);
@@ -364,11 +370,11 @@ public sealed class AiCreditReadTests
         ShouldBeNull(actions[1], "credits_micro");
         actions[1].GetProperty("unavailable_reason").GetString().ShouldBe("unmetered_calls");
 
-        actions[2].GetProperty("calls").GetInt64().ShouldBe(0);
-        actions[2].GetProperty("credits_micro").GetInt64().ShouldBe(0, "an action with no runs answers zero credits");
+        actions[2].GetProperty("calls").GetInt64().ShouldBe(1, "a refusal after the call still cost credit");
+        actions[2].GetProperty("credits_micro").GetInt64().ShouldBe(40);
         ShouldBeNull(actions[2], "unavailable_reason");
 
-        actions[3].GetProperty("calls").GetInt64().ShouldBe(0);
+        actions[3].GetProperty("calls").GetInt64().ShouldBe(0, "a run refused before the provider is not a call");
         actions[3].GetProperty("credits_micro").GetInt64().ShouldBe(0);
         ShouldBeNull(actions[3], "unavailable_reason");
     }
@@ -382,6 +388,7 @@ public sealed class AiCreditReadTests
         var to = from.AddDays(2);
         var firstRun = Guid.CreateVersion7();
         var secondRun = Guid.CreateVersion7();
+        var queuedBefore = Guid.CreateVersion7();
         await _fixture.ExecuteAsync(world.Database, $"""
             insert into public.healing_llm_call
                 (id, org_id, project_id, purpose, model, prompt_version, status)
@@ -390,6 +397,10 @@ public sealed class AiCreditReadTests
                 ('{secondRun:D}', '{world.Org:D}', '{world.Project:D}', 'authoring_generation', 'test-model', 'v1', 'ok');
             """);
 
+        // Queued before the window, so its call may still fall inside it.
+        await SeedGenerationAsync(
+            world, world.Org, world.Project, "translate", queuedBefore, 5,
+            createdAtSql: "'2025-12-29T12:00:00Z'");
         await SeedGenerationAsync(
             world, world.Org, world.Project, "checklist", firstRun, 250,
             createdAtSql: "'2026-01-01T12:00:00Z'");
@@ -417,7 +428,7 @@ public sealed class AiCreditReadTests
             world.Org, from, to, TestContext.Current.CancellationToken);
 
         facts.ActiveDays.ShouldBe([new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 2)]);
-        facts.CallRunIds.ShouldBe([firstRun, secondRun], ignoreOrder: true);
+        facts.CallRunIds.ShouldBe([firstRun, secondRun, queuedBefore], ignoreOrder: true);
         facts.CacheHitRuns.ShouldBe(1);
         facts.NoCallRuns.ShouldBe(1, "the start boundary, the end instant and the cache hit are excluded");
         facts.LiveCases.ShouldBe(0);

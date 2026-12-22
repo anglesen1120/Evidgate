@@ -160,6 +160,9 @@ create or replace function evidgate.gate_metric_org_ids(
 -- A per-call audit row has no tenant to belong to: the projection spans orgs and
 -- audit_log.org_id is NOT NULL, exactly like usage_ledger_org_ids. The fire and its
 -- org count are observed through the task row the job writes, so no audit is owed.
+-- lint: audit-deferred platform-metric-store evidgate.record_gate_metric_snapshot, evidgate.read_gate_metric_snapshots
+-- The rows belong to no tenant, so no audit_log row can name one. The job is observed through its task row and the
+-- operator read through a counter.
 revoke all on function evidgate.gate_metric_org_ids(date, date, uuid, integer) from public;
 grant execute on function evidgate.gate_metric_org_ids(date, date, uuid, integer) to evidgate_worker_sched;
 

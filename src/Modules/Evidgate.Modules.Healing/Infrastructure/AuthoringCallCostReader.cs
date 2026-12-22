@@ -25,7 +25,7 @@ internal sealed class AuthoringCallCostReader(ITenantDb db) : IAuthoringCallCost
         if (ids.Length == 0)
         {
             return new AuthoringCallCost(
-                window.CostMicro, window.Calls, window.UnmeteredCalls, window.BlockedCalls, 0, 0);
+                window.CostMicro, window.Calls, window.UnmeteredCalls, window.BlockedCalls, 0, 0, 0);
         }
 
         var runs = await db.QuerySingleOrDefaultAsync<RunCallRow>(
@@ -33,6 +33,8 @@ internal sealed class AuthoringCallCostReader(ITenantDb db) : IAuthoringCallCost
             new
             {
                 org_id = orgId,
+                from = windowStart,
+                to = windowEnd,
                 run_call_ids = new TextArrayParameter([.. ids.Select(id => id.ToString("D"))]),
             },
             cancellationToken).ConfigureAwait(false) ?? new RunCallRow();
@@ -42,6 +44,7 @@ internal sealed class AuthoringCallCostReader(ITenantDb db) : IAuthoringCallCost
             window.Calls,
             window.UnmeteredCalls,
             window.BlockedCalls,
+            runs.CountedRuns,
             runs.BlockedRuns,
             runs.UnreconciledRuns);
     }
@@ -66,10 +69,13 @@ internal sealed class CallWindowRow
 /// <summary>The counted runs of the given call ids.</summary>
 internal sealed class RunCallRow
 {
+    /// <summary>Given call ids whose sent call lies in the window.</summary>
+    public long CountedRuns { get; set; }
+
     /// <summary>Given call ids whose call was refused.</summary>
     public long BlockedRuns { get; set; }
 
-    /// <summary>Other given call ids with no consume or refund settlement.</summary>
+    /// <summary>Counted runs with no consume or refund settlement.</summary>
     public long UnreconciledRuns { get; set; }
 }
 
@@ -89,8 +95,8 @@ internal static class AuthoringCallCostSql
            and created_at < @to
         """;
 
-    // Of the given call ids: a refused row counts as a blocked run; any other run counts as unreconciled when no
-    // consume or refund names it. A missing row cannot be blocked and still has no settlement, so it joins the latter.
+    // The call's timestamp places a run in the window, as it does the cost: a run queued before midnight and sent
+    // after it counts on the same side as its money. A missing row has no timestamp, so it counts and is unreconciled.
     internal const string Runs = """
         with run_ids as (
             select distinct unnest(@run_call_ids::text[]::uuid[]) as call_id
@@ -109,8 +115,11 @@ internal static class AuthoringCallCostSql
               left join public.healing_llm_call c
                 on c.org_id = @org_id
                and c.id = r.call_id
+             where c.id is null
+                or (c.created_at >= @from and c.created_at < @to)
         )
-        select count(*) filter (where runs.status like 'blocked%')::bigint as blocked_runs,
+        select count(*) filter (where runs.status is null or runs.status not like 'blocked%')::bigint as counted_runs,
+               count(*) filter (where runs.status like 'blocked%')::bigint as blocked_runs,
                count(*) filter (where (runs.status is null or runs.status not like 'blocked%') and not runs.settled)::bigint
                    as unreconciled_runs
           from runs

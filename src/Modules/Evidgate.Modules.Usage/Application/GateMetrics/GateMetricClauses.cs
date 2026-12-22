@@ -1,6 +1,6 @@
 namespace Evidgate.Modules.Usage.Application.GateMetrics;
 
-/// <summary>One clause of a gate's §4.3 definition, quoted verbatim and compared with a stored snapshot value.</summary>
+/// <summary>One clause of a phase gate's definition, quoted verbatim and compared with a stored snapshot value.</summary>
 internal sealed record GateMetricClause(
     string Text,
     string Kind,
@@ -11,7 +11,7 @@ internal sealed record GateMetricClause(
     string? Note);
 
 /// <summary>
-/// The §4.3 gate clauses as data: G1 compares its stored metrics against the quoted bars; G2 and G3 are
+/// The phase gate clauses as data: G1 compares its stored metrics against the quoted bars; G2 and G3 are
 /// present with <c>observed</c>/<c>result</c> null until their producers write snapshots.
 /// </summary>
 internal static class GateMetricClauses
@@ -19,22 +19,22 @@ internal static class GateMetricClauses
     private const string Computed = "computed";
     private const string OperatorJudgement = "operator_judgement";
 
-    /// <summary>The §4.3 G1 go-when sentence, quoted verbatim.</summary>
+    /// <summary>The G1 go-when sentence, quoted verbatim.</summary>
     public const string G1Go = "At least 5 external teams use authoring for at least 3 weeks and export or use the test cases";
 
-    /// <summary>The §4.3 G1 stop signal, quoted verbatim.</summary>
+    /// <summary>The G1 stop signal, quoted verbatim.</summary>
     public const string G1Stop = "Fewer than 3 teams return after week 1";
 
-    /// <summary>The §4.3 G2 go-when sentence, quoted verbatim.</summary>
+    /// <summary>The G2 go-when sentence, quoted verbatim.</summary>
     public const string G2Go = "At least 70 % of generated scripts pass 3 of 3 runs on one build without manual edits; at least 3 teams agree to pay";
 
-    /// <summary>The §4.3 G2 stop signal, quoted verbatim.</summary>
+    /// <summary>The G2 stop signal, quoted verbatim.</summary>
     public const string G2Stop = "Most scripts need manual repair";
 
-    /// <summary>The §4.3 G3 go-when sentence, quoted verbatim.</summary>
+    /// <summary>The G3 go-when sentence, quoted verbatim.</summary>
     public const string G3Go = "0 adjudicated false repairs on the 08.8.1 corpus over at least 300 proposals, with the rule-of-three caveat (08.8.2-T2); acceptance rate reported, not gated; threshold stays O6 `[OPEN]`";
 
-    /// <summary>The §4.3 G3 stop signal, quoted verbatim.</summary>
+    /// <summary>The G3 stop signal, quoted verbatim.</summary>
     public const string G3Stop = "Any false repair whose cause is not understood and fixed";
 
     /// <summary>Builds the gate's clause rows over the newest snapshot per metric.</summary>

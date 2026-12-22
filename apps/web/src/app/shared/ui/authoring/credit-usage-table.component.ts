@@ -75,6 +75,8 @@ export class CreditUsageTableComponent {
       header: this.creditsHeader(),
       role: 'text',
       align: 'end',
+      // Room for the unavailable reason, which the default text track wraps word by word.
+      width: { min: 'calc(24ch + var(--eg-space-4) * 2)' },
       cell: (row) => row.creditsMicro ?? row.unavailableText,
       cellTemplate: this.creditsCell(),
     },

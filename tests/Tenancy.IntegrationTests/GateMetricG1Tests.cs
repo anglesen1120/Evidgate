@@ -15,7 +15,7 @@ public sealed class GateMetricG1Tests
 
     private static GateMetricOrgCounts Counts(
         IReadOnlyList<DateOnly>? days = null,
-        long callRunIds = 0,
+        long countedRuns = 0,
         long cacheHitRuns = 0,
         long noCallRuns = 0,
         long covered = 0,
@@ -29,7 +29,7 @@ public sealed class GateMetricG1Tests
         long exportRows = 0) =>
         new(
             days ?? [],
-            callRunIds,
+            countedRuns,
             cacheHitRuns,
             noCallRuns,
             covered,
@@ -203,7 +203,7 @@ public sealed class GateMetricG1Tests
     [Fact]
     public void CostIsProviderMeasuredNotCredited()
     {
-        var rows = GateMetricCalculator.ComputeG1(Window, [Counts(callRunIds: 2, costMicro: 1500)]);
+        var rows = GateMetricCalculator.ComputeG1(Window, [Counts(countedRuns: 2, costMicro: 1500)]);
 
         var cost = Row(rows, "g1_cost_per_ai_action");
         cost.Numerator.ShouldBe(1500m);
@@ -217,7 +217,7 @@ public sealed class GateMetricG1Tests
     {
         var rows = GateMetricCalculator.ComputeG1(
             Window,
-            [Counts(callRunIds: 1, cacheHitRuns: 2, noCallRuns: 1, costMicro: 400)]);
+            [Counts(countedRuns: 1, cacheHitRuns: 2, noCallRuns: 1, costMicro: 400)]);
 
         var cost = Row(rows, "g1_cost_per_ai_action");
         cost.Denominator.ShouldBe(1m);
@@ -232,7 +232,7 @@ public sealed class GateMetricG1Tests
     {
         var rows = GateMetricCalculator.ComputeG1(
             Window,
-            [Counts(callRunIds: 2, blockedRuns: 1, blockedCalls: 3, costMicro: 900)]);
+            [Counts(countedRuns: 1, blockedRuns: 1, blockedCalls: 3, costMicro: 900)]);
 
         var cost = Row(rows, "g1_cost_per_ai_action");
         cost.Denominator.ShouldBe(1m);
@@ -244,7 +244,7 @@ public sealed class GateMetricG1Tests
     [Fact]
     public void UnmeteredCallMakesCostNull()
     {
-        var rows = GateMetricCalculator.ComputeG1(Window, [Counts(callRunIds: 2, unmetered: 1, costMicro: 500)]);
+        var rows = GateMetricCalculator.ComputeG1(Window, [Counts(countedRuns: 2, unmetered: 1, costMicro: 500)]);
 
         var cost = Row(rows, "g1_cost_per_ai_action");
         cost.Value.ShouldBeNull();
@@ -257,7 +257,7 @@ public sealed class GateMetricG1Tests
     [Fact]
     public void LedgerReconciliationGapIsIncompleteCost()
     {
-        var rows = GateMetricCalculator.ComputeG1(Window, [Counts(callRunIds: 1, unreconciled: 1, costMicro: 300)]);
+        var rows = GateMetricCalculator.ComputeG1(Window, [Counts(countedRuns: 1, unreconciled: 1, costMicro: 300)]);
 
         var cost = Row(rows, "g1_cost_per_ai_action");
         cost.Value.ShouldBeNull();
@@ -268,7 +268,7 @@ public sealed class GateMetricG1Tests
     [Fact]
     public void ZeroCallsMeansNull()
     {
-        var rows = GateMetricCalculator.ComputeG1(Window, [Counts(callRunIds: 1, blockedRuns: 1, costMicro: 0)]);
+        var rows = GateMetricCalculator.ComputeG1(Window, [Counts(countedRuns: 1, blockedRuns: 1, costMicro: 0)]);
 
         var cost = Row(rows, "g1_cost_per_ai_action");
         cost.Denominator.ShouldBe(0m);

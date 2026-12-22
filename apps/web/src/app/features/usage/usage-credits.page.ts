@@ -1,9 +1,12 @@
-import { formatDate } from '@angular/common';
+import { DOCUMENT, formatDate } from '@angular/common';
 import {
+  afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   effect,
+  ElementRef,
   inject,
   LOCALE_ID,
 } from '@angular/core';
@@ -12,6 +15,12 @@ import { HlmButton } from '@evidgate/ui/button';
 import { HlmCardImports } from '@evidgate/ui/card';
 
 import { SessionStore } from '../../core/session/session.store';
+import {
+  captureRefreshFocus,
+  releaseRefreshFocus,
+  restoreRefreshFocus,
+  type RefreshFocusHandoff,
+} from '../../shared/a11y/refresh-focus';
 import { rfc3339InstantMs } from '../../shared/time/rfc3339-instant';
 import { shortDateFormat } from '../../shared/time/short-date-format';
 import {
@@ -56,8 +65,12 @@ export class UsageCreditsPage {
   private readonly session = inject(SessionStore);
   private readonly router = inject(Router);
   private readonly locale = inject(LOCALE_ID);
+  private readonly document = inject(DOCUMENT);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly copy = usageCreditsCopy();
   private readonly actionLabels = creditActionLabels();
+  /** The place a retry from the stale notice may take away, held until the read settles. */
+  private staleRetryFocus: RefreshFocusHandoff | null = null;
 
   protected readonly orgName = computed(() => {
     const name = this.session.currentOrg()?.name;
@@ -153,6 +166,31 @@ export class UsageCreditsPage {
         void this.router.navigateByUrl('/forbidden', { replaceUrl: true });
       }
     });
+    // A recovered read removes the notice that held focus; the page heading takes its place.
+    afterRenderEffect({
+      write: () => {
+        this.store.view();
+        this.store.failure();
+        const handoff = this.staleRetryFocus;
+        if (this.store.loading() || handoff === null) return;
+        this.releaseStaleRetryFocus();
+        const heading = this.host.nativeElement.querySelector('h1') ?? undefined;
+        restoreRefreshFocus(this.document, handoff, 0, heading);
+      },
+    });
+    inject(DestroyRef).onDestroy(() => this.releaseStaleRetryFocus());
+  }
+
+  protected retryStale(): void {
+    this.releaseStaleRetryFocus();
+    this.staleRetryFocus = captureRefreshFocus(this.document, this.host.nativeElement, 0);
+    this.store.refresh();
+  }
+
+  private releaseStaleRetryFocus(): void {
+    if (this.staleRetryFocus === null) return;
+    releaseRefreshFocus(this.document, this.staleRetryFocus);
+    this.staleRetryFocus = null;
   }
 
   private caption(title: string): string {

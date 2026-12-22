@@ -67,6 +67,8 @@ class UsagePageHarness extends ComponentHarness {
   private readonly projects = this.locatorForOptional('[data-usage-project]');
   readonly refresh = this.locatorFor('[data-usage-refresh]');
   readonly stale = this.locatorForOptional('[data-usage-stale]');
+  readonly staleNote = this.locatorForOptional('[data-usage-stale-note]');
+  readonly staleRetry = this.locatorFor('[data-usage-stale] button');
   readonly noAccount = this.locatorForOptional('[data-usage-no-account]');
   readonly exhausted = this.locatorForOptional('[data-usage-exhausted]');
   readonly forbidden = this.locatorForOptional('app-forbidden-pattern');
@@ -302,6 +304,62 @@ describe('UsageCreditsPage', () => {
 
     expect(await page.stale()).not.toBeNull();
     expect(await page.fact('balance')).toBe('1,240');
+  });
+
+  it.each([
+    ['429', apiError('rate_limited', 429)],
+    ['503', apiError('unavailable', 503)],
+  ])('says the values were read before while it waits out a %s refresh', async (_status, error) => {
+    const failure = new ApiRequestError({ ...error.error, retryAfterSeconds: 60 });
+    const read = vi.fn().mockResolvedValueOnce(VIEW).mockRejectedValueOnce(failure);
+    const page = await harnessOf(setUp(read));
+    expect(await page.staleNote()).toBeNull();
+
+    await (await page.refresh()).click();
+
+    expect(await (await page.staleNote())?.text()).toContain('These are the values read before.');
+    expect(await page.retryAfter()).not.toBeNull();
+    expect(await page.fact('balance')).toBe('1,240');
+  });
+
+  it('moves focus to the page heading when a retry from the stale notice recovers', async () => {
+    const read = vi
+      .fn()
+      .mockResolvedValueOnce(VIEW)
+      .mockRejectedValueOnce(apiError('network', 0))
+      .mockResolvedValueOnce(VIEW);
+    const setup = setUp(read);
+    const root = setup.fixture.nativeElement as HTMLElement;
+    document.body.append(root);
+    const page = await harnessOf(setup);
+    await (await page.refresh()).click();
+
+    const retry = await page.staleRetry();
+    await retry.focus();
+    await retry.click();
+    await setup.fixture.whenStable();
+
+    expect(await page.stale()).toBeNull();
+    expect(document.activeElement).toBe(root.querySelector('h1'));
+    root.remove();
+  });
+
+  it('leaves focus on the stale retry when the retry fails again', async () => {
+    const read = vi.fn().mockResolvedValueOnce(VIEW).mockRejectedValue(apiError('network', 0));
+    const setup = setUp(read);
+    const root = setup.fixture.nativeElement as HTMLElement;
+    document.body.append(root);
+    const page = await harnessOf(setup);
+    await (await page.refresh()).click();
+
+    const retry = await page.staleRetry();
+    await retry.focus();
+    await retry.click();
+    await setup.fixture.whenStable();
+
+    expect(read).toHaveBeenCalledTimes(3);
+    expect(await (await page.staleRetry()).isFocused()).toBe(true);
+    root.remove();
   });
 
   it('keeps no figure when a refresh finds the session gone', async () => {

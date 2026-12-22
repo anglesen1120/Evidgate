@@ -21,7 +21,10 @@ internal sealed class AuthoringGateFactsReader(ITenantDb db, ICatalogContracts c
         var days = await db.QueryAsync<string>(AuthoringGateFactsSql.ActiveDays, window, cancellationToken).ConfigureAwait(false);
         var generation = await db.QuerySingleOrDefaultAsync<GenerationWindowRow>(
             AuthoringGateFactsSql.GenerationWindow, window, cancellationToken).ConfigureAwait(false) ?? new GenerationWindowRow();
-        var callRunIds = await db.QueryAsync<Guid>(AuthoringGateFactsSql.CallRunIds, window, cancellationToken).ConfigureAwait(false);
+        var callRunIds = await db.QueryAsync<Guid>(
+            AuthoringGateFactsSql.CallRunIds,
+            new { org_id = orgId, from = windowStart - AuthoringGateFactsSql.QueueLead, to = windowEnd },
+            cancellationToken).ConfigureAwait(false);
         var liveCases = await db.ScalarAsync<long>(
             AuthoringGateFactsSql.LiveCases, new { org_id = orgId }, cancellationToken).ConfigureAwait(false);
         var manualCaseLinks = await db.ScalarAsync<long>(
@@ -123,7 +126,13 @@ internal static class AuthoringGateFactsSql
            and g.created_at < @to
         """;
 
-    /// <summary>Distinct call ids of the window's non-cache-hit generations that placed a call.</summary>
+    /// <summary>How long before the window a generation can be queued and still send its call inside it.</summary>
+    internal static readonly TimeSpan QueueLead = TimeSpan.FromDays(7);
+
+    /// <summary>
+    /// Distinct call ids of the non-cache-hit generations that could have a call in the window; the cost reader
+    /// places each one by its call's own timestamp.
+    /// </summary>
     internal const string CallRunIds = """
         select distinct g.ai_run_id
           from public.authoring_generation g

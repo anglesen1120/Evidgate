@@ -11,7 +11,7 @@ namespace Evidgate.Api.Endpoints;
 
 /// <summary>
 /// The operator's read of the phase-gate metrics: one keyset page of stored snapshots and one gate's newest
-/// snapshot per metric with its §4.3 clauses. Both sit on the operator ingress, are excluded from the served
+/// snapshot per metric with its phase gate clauses. Both sit on the operator ingress, are excluded from the served
 /// OpenAPI document, the SDK and the permission catalogue, and call the reader directly rather than through
 /// the Mediator pipeline.
 /// </summary>

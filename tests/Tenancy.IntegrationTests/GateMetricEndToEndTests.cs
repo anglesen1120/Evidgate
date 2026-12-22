@@ -55,7 +55,12 @@ public sealed class GateMetricEndToEndTests
     {
         await using var world = await StartAsync();
 
-        // First org: weeks of 12-22, 12-29 (both sides of the new year) and 01-12, so three weeks and a return.
+        // The purpose filter is what this case proves, so the other purpose's row needs no incident behind it.
+        await _fixture.ExecuteAsync(
+            world.Database,
+            "alter table public.healing_llm_call drop constraint healing_llm_call_incident_required_check");
+
+        // First org: weeks of 12-22, 12-29 (both sides of the new year), 01-12 and 01-19, so four weeks and a return.
         var firstRun = await SeedCallAsync(world, world.First, 600, "2025-12-28T23:59:59Z");
         await SettleAsync(world, world.First, firstRun);
         await SeedCallAsync(world, world.First, 100, "2025-12-29T00:00:00Z");
@@ -65,6 +70,8 @@ public sealed class GateMetricEndToEndTests
         await SeedGenerationAsync(world, world.First, null, null, "2025-12-29T00:00:00Z");
         await SeedGenerationAsync(world, world.First, null, null, "2026-01-01T10:00:00Z");
         await SeedGenerationAsync(world, world.First, null, null, "2026-01-12T09:00:00Z");
+        await SeedGenerationAsync(world, world.First, null, null, "2026-01-19T09:00:00Z");
+        // At the closure instant: outside the window.
         await SeedGenerationAsync(world, world.First, null, null, "2026-02-02T00:00:00Z");
 
         // Second org: one week only, spanning the year boundary, plus one export and one import in that week.
@@ -91,6 +98,45 @@ public sealed class GateMetricEndToEndTests
         cost.Numerator.ShouldBe(1_000m);
         cost.Denominator.ShouldBe(2m);
         cost.Value.ShouldBe(500m);
+    }
+
+    [Fact]
+    public async Task TwoWorkersAtOnce_EveryCurrentValueComesFromTheLaterFire()
+    {
+        await using var world = await StartAsync();
+        await SeedGenerationAsync(world, world.First, null, null, "2026-01-12T09:00:00Z");
+
+        await Task.WhenAll(RunJobAsync(world), RunJobAsync(world));
+
+        var history = await StampsAsync(world, latestOnly: false);
+        var current = await StampsAsync(world, latestOnly: true);
+        history.Count.ShouldBe(12);
+        history.Select(row => row.ComputedAt).Distinct().Count().ShouldBe(2);
+        current.Select(row => row.Metric).ShouldBeUnique();
+        current.Count.ShouldBe(6);
+        var later = history.Max(row => row.ComputedAt);
+        current.ShouldAllBe(row => row.ComputedAt == later);
+    }
+
+    private sealed record Stamp(string Metric, DateTime ComputedAt);
+
+    private async Task<List<Stamp>> StampsAsync(World world, bool latestOnly)
+    {
+        await using var connection = new NpgsqlConnection(_fixture.AppConnectionString(world.Database));
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await using var command = new NpgsqlCommand(
+            "select metric, computed_at from evidgate.read_gate_metric_snapshots('g1', null, null, null, @latest, null, null, 200)",
+            connection);
+        command.Parameters.AddWithValue("latest", latestOnly);
+        await using var reader = await command.ExecuteReaderAsync(TestContext.Current.CancellationToken);
+
+        var rows = new List<Stamp>();
+        while (await reader.ReadAsync(TestContext.Current.CancellationToken))
+        {
+            rows.Add(new Stamp(reader.GetString(0), reader.GetDateTime(1)));
+        }
+
+        return rows;
     }
 
     private Task<World> StartAsync() =>
@@ -137,11 +183,13 @@ public sealed class GateMetricEndToEndTests
     {
         var id = Guid.CreateVersion7();
         var cost = costMicro?.ToString(CultureInfo.InvariantCulture) ?? "null";
+        var report = status == "blocked_leak" ? $"'sha256:{new string('c', 64)}'" : "null";
         await _fixture.ExecuteAsync(world.Database, $"""
             insert into public.healing_llm_call
-                (id, org_id, project_id, purpose, model, prompt_version, status, cost_micro, created_at)
+                (id, org_id, project_id, purpose, model, prompt_version, status, cost_micro, created_at,
+                 redaction_report_hash)
             values ('{id:D}', '{org.Id:D}', '{org.Project:D}', '{purpose}', 'test-model', 'v1', '{status}',
-                    {cost}, '{createdAt}')
+                    {cost}, '{createdAt}', {report})
             """);
         return id;
     }

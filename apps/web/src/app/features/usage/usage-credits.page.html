@@ -25,6 +25,12 @@
 } @else {
   @if (store.view() !== null && store.failed()) {
     @if (retryAfterStale(); as failure) {
+      <app-inline-feedback
+        data-usage-stale-note
+        [tone]="'warning'"
+        [title]="copy.stale"
+        [announcement]="'off'"
+      />
       <app-retry-after
         data-usage-stale
         [kind]="failure.kind === 'unavailable' ? 'unavailable' : 'rate_limited'"
@@ -33,7 +39,7 @@
         [busy]="store.loading()"
         [code]="failure.code"
         [requestId]="failure.requestId"
-        (retry)="store.refresh()"
+        (retry)="retryStale()"
       />
     } @else {
       <app-inline-feedback
@@ -42,7 +48,7 @@
         [title]="copy.stale"
         [description]="store.failure()?.message"
         [actionLabel]="copy.retry"
-        (action)="store.refresh()"
+        (action)="retryStale()"
       />
     }
   }

@@ -5,7 +5,7 @@ namespace Evidgate.Modules.Usage.Application.GateMetrics;
 
 /// <summary>One org's counts for the G1 window; no row content and no identifier.</summary>
 /// <param name="ActiveDays">UTC days of the window with a new authoring version, a generation or an import.</param>
-/// <param name="CallRunIds">Call ids of the window's generations that placed a call and were not cache hits.</param>
+/// <param name="CountedRuns">Non-cache-hit generations whose sent call lies in the window.</param>
 /// <param name="CacheHitRuns">Generations served from cache.</param>
 /// <param name="NoCallRuns">Finished generations that placed no call.</param>
 /// <param name="CoveredCases">Live manual cases linked to a live catalog case.</param>
@@ -19,7 +19,7 @@ namespace Evidgate.Modules.Usage.Application.GateMetrics;
 /// <param name="ExportRows">Authoring export audit rows in the window.</param>
 internal sealed record GateMetricOrgCounts(
     IReadOnlyList<DateOnly> ActiveDays,
-    long CallRunIds,
+    long CountedRuns,
     long CacheHitRuns,
     long NoCallRuns,
     long CoveredCases,
@@ -62,7 +62,7 @@ internal sealed record GateMetricSnapshotReadRow(
     DateTimeOffset ComputedAt,
     string RecordedBy);
 
-/// <summary>Filter of one reader call over <c>evidgate.read_gate_metric_snapshots</c>.</summary>
+/// <summary>Filter of one reader call over the snapshot read definer.</summary>
 internal sealed record GateMetricReadQuery(
     string? Gate,
     string? Metric,

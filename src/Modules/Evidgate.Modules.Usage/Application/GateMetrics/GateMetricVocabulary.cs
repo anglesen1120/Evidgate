@@ -10,9 +10,6 @@ internal static class GateMetricVocabulary
     /// <summary>Current metric definition version written on every snapshot row.</summary>
     public const int MetricVersion = 1;
 
-    /// <summary>The constant stamped inside the writer, never accepted from a caller.</summary>
-    public const string RecordedBy = "gate_metrics_snapshot";
-
     /// <summary>The closed gate list.</summary>
     public static readonly string[] Gates = ["g1", "g2", "g3"];
 

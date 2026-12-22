@@ -24,7 +24,7 @@ internal static class GateMetricCalculator
         var returningOrgs = 0;
         DateOnly? firstActiveWeek = null;
         long covered = 0, live = 0, links = 0, exportRows = 0, exportedTeams = 0;
-        long callRunIds = 0, blockedRuns = 0, cacheHits = 0, noCallRuns = 0;
+        long countedRuns = 0, blockedRuns = 0, cacheHits = 0, noCallRuns = 0;
         long costMicro = 0, unmetered = 0, blockedCalls = 0, unreconciled = 0;
 
         foreach (var org in orgs)
@@ -60,7 +60,7 @@ internal static class GateMetricCalculator
                 exportedTeams++;
             }
 
-            callRunIds += Math.Max(0, org.CallRunIds);
+            countedRuns += Math.Max(0, org.CountedRuns);
             blockedRuns += Math.Max(0, org.BlockedRuns);
             cacheHits += Math.Max(0, org.CacheHitRuns);
             noCallRuns += Math.Max(0, org.NoCallRuns);
@@ -111,17 +111,16 @@ internal static class GateMetricCalculator
             exportRows == 0 ? "export_not_recorded" : null,
             Samples(("teams_exported", exportedTeams))));
 
-        var callDenominator = Math.Max(0, callRunIds - blockedRuns);
         var costReason = unmetered > 0 || unreconciled > 0
             ? "incomplete_cost"
-            : callDenominator == 0 ? "insufficient_sample" : null;
-        var costValue = costReason is null ? (decimal)costMicro / callDenominator : (decimal?)null;
+            : countedRuns == 0 ? "insufficient_sample" : null;
+        var costValue = costReason is null ? (decimal)costMicro / countedRuns : (decimal?)null;
 
         // A partial sum would read as a smaller cost, so an incomplete window publishes no numerator.
         decimal? costNumerator = costReason == "incomplete_cost" ? null : costMicro;
         rows.Add(Row(
             newId, periodStart, periodEnd, "g1_cost_per_ai_action",
-            costNumerator, callDenominator, costValue, costReason,
+            costNumerator, countedRuns, costValue, costReason,
             Samples(
                 ("no_call_actions", noCallRuns + blockedRuns),
                 ("cache_hit_actions", cacheHits),

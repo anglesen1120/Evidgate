@@ -2253,3 +2253,9 @@ The batch-positions row closes because a split reads its new-item positions unde
 |Checklist generation bills an invalid answer; AC19 says refund (13.3.1-T2, S724)|`HealingLlmGateway.Credit.cs` consumes the measured cost when the status is `llm_schema_violation`, so two invalid answers charge the tenant. AC19 is unchanged and open; a test pins one settlement and no open reservation. Must close before generation is reachable.|13.3.1-T2.5|
 |Checklist generation can lose a paid call's id and cost (13.3.1-T2, S724)|A gateway throw after send (retry attempt fails) leaves the row `failed` with cost 0 and no call id; so does a run found stale after 10 minutes. Have the gateway surface both, or reconcile from `healing_llm_call` and the credit ledger. The `ai_run_id` key is org-scoped only.|13.3.1-T2.5|
 |Checklist run does not recheck the target node kind at claim (13.3.1-T2, S724)|The start refuses a node that cannot hold items; a later kind change is refused only by the draft writer, after the paid call (claim reads the title only). Recheck the kind at claim.|13.3.1-T2.5|
+
+## Moved from `docs/status-carried.md` by S732 (13.4.1-T7.2)
+
+| Item | Detail | Receiver |
+|---|---|---|
+| Shell quota badge ignores product phase (S439, #908) | Found by the S439 design review (pre-existing): shell.component.html:165 and quota-badge.component.ts create and load the resource-quota badge without the phase predicate, so a G1 user with usage:read and a quota warning sees a G2 resource warning linking to Settings quota-retention; authoring-nav-phase.md:131 and authoring-usage-credits.md:54 require it hidden at G1. Fix: apply isPhaseActive before instantiating the badge, plus a spec; receiver 13.4.1-T7.2 or 09.7.1-T5. | web foundation |

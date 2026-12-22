@@ -28519,8 +28519,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="usage.credits.spent" datatype="html">
-        <source>Spent this month</source>
-        <target>Đã dùng trong tháng</target>
+        <source>Held or spent this month</source>
+        <target>Đang giữ hoặc đã dùng trong tháng</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
           <context context-type="linenumber">17</context>

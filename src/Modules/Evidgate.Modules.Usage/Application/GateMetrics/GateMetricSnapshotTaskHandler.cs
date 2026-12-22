@@ -44,7 +44,7 @@ internal sealed partial class GateMetricSnapshotTaskHandler(
 
         var window = GateMetricWindow.For(clock.GetUtcNow());
         var limit = Math.Clamp(payload.OrgBatch, 1, GateMetricSweeps.OrgBatch);
-        var (perOrg, failedOrgIds, failures) = await CollectOrgCountsAsync(window, limit, cancellationToken)
+        var (perOrg, failures) = await CollectOrgCountsAsync(window, limit, cancellationToken)
             .ConfigureAwait(false);
 
         if (failures is not null)
@@ -57,7 +57,7 @@ internal sealed partial class GateMetricSnapshotTaskHandler(
             throw new AggregateException(
                 string.Create(
                     CultureInfo.InvariantCulture,
-                    $"gate metric snapshot failed for {failures.Count} org(s): {string.Join(", ", failedOrgIds!)}"),
+                    $"gate metric snapshot failed for {failures.Count} org(s)"),
                 failures);
         }
 
@@ -65,11 +65,10 @@ internal sealed partial class GateMetricSnapshotTaskHandler(
         await WriteRowsAsync(rows, perOrg.Count, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<(List<GateMetricOrgCounts> PerOrg, List<Guid>? FailedOrgIds, List<Exception>? Failures)>
+    private async Task<(List<GateMetricOrgCounts> PerOrg, List<Exception>? Failures)>
         CollectOrgCountsAsync(GateMetricWindow window, int limit, CancellationToken cancellationToken)
     {
         var perOrg = new List<GateMetricOrgCounts>();
-        List<Guid>? failedOrgIds = null;
         List<Exception>? failures = null;
         Guid? after = null;
 
@@ -96,9 +95,8 @@ internal sealed partial class GateMetricSnapshotTaskHandler(
                 }
                 catch (Exception exception)
                 {
-                    (failedOrgIds ??= []).Add(orgId);
                     (failures ??= []).Add(exception);
-                    LogOrgFailed(orgId, exception);
+                    LogOrgFailed(exception);
                 }
             }
 
@@ -109,7 +107,7 @@ internal sealed partial class GateMetricSnapshotTaskHandler(
             }
         }
 
-        return (perOrg, failedOrgIds, failures);
+        return (perOrg, failures);
     }
 
     private async Task WriteRowsAsync(
@@ -172,7 +170,7 @@ internal sealed partial class GateMetricSnapshotTaskHandler(
 
         return new GateMetricOrgCounts(
             activeDays,
-            facts.CallRunIds.Count,
+            cost.CountedRuns,
             facts.CacheHitRuns,
             facts.NoCallRuns,
             facts.CoveredCases,
@@ -186,8 +184,8 @@ internal sealed partial class GateMetricSnapshotTaskHandler(
             audit.ExportRows);
     }
 
-    [LoggerMessage(EventId = 2490, Level = LogLevel.Warning, Message = "Gate metric snapshot failed for org {Org}")]
-    private partial void LogOrgFailed(Guid org, Exception exception);
+    [LoggerMessage(EventId = 2490, Level = LogLevel.Warning, Message = "Gate metric snapshot failed for an organization")]
+    private partial void LogOrgFailed(Exception exception);
 
     [LoggerMessage(EventId = 2491, Level = LogLevel.Error, Message = "Gate metric snapshot write failed; no snapshot was written")]
     private partial void LogWriteFailed(Exception exception);

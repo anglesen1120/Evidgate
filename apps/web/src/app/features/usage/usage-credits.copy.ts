@@ -14,7 +14,7 @@ export function usageCreditsCopy() {
     balanceScope: $localize`:@@usage.credits.balance-scope:Organization-wide, shared by every project. Credits, not money.`,
     balance: $localize`:@@usage.credits.balance:Available balance`,
     reserved: $localize`:@@usage.credits.reserved:Held by calls in progress`,
-    spent: $localize`:@@usage.credits.spent:Spent this month`,
+    spent: $localize`:@@usage.credits.spent:Held or spent this month`,
     ceiling: $localize`:@@usage.credits.ceiling:Monthly ceiling`,
     noCeiling: $localize`:@@usage.credits.no-ceiling:No ceiling set`,
     period: $localize`:@@usage.credits.period:Usage period (UTC)`,

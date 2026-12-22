@@ -142,11 +142,15 @@ public sealed class GateMetricSchemaTests
             (await app.ScalarAsync<long>(
                 "select count(*) from evidgate.read_gate_metric_snapshots('g1', 'g1_active_teams', null, null, false, null, null, 200)"))
                 .ShouldBe(1);
-            (await app.CaptureErrorAsync("select evidgate.record_gate_metric_snapshot('[]'::jsonb)"))
-                .SqlState.ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
-            (await app.CaptureErrorAsync(
-                "select count(*) from evidgate.gate_metric_org_ids(date '2025-01-06', date '2025-01-13', null, 10)"))
-                .SqlState.ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
+        }
+
+        foreach (var refused in new[]
+        {
+            "select evidgate.record_gate_metric_snapshot('[]'::jsonb)",
+            "select count(*) from evidgate.gate_metric_org_ids(date '2025-01-06', date '2025-01-13', null, 10)",
+        })
+        {
+            (await AppRefusalAsync(database, refused)).ShouldBe(PostgresErrorCodes.InsufficientPrivilege, refused);
         }
 
         await using (var operatorScope = await TenantScope.BeginAsync(_fixture.OperatorConnectionString(database)))
@@ -260,15 +264,22 @@ public sealed class GateMetricSchemaTests
         (await _fixture.ScalarAsync<long>(database, $"select count(*) from public.{Table} where id = '{id:D}'"))
             .ShouldBe(1);
 
-        await using (var app = await TenantScope.BeginAsync(_fixture.AppConnectionString(database)))
+        foreach (var refused in new[]
         {
-            (await app.CaptureErrorAsync($"update public.{Table} set value = 99 where id = '{id:D}'"))
-                .SqlState.ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
-            (await app.CaptureErrorAsync($"delete from public.{Table} where id = '{id:D}'"))
-                .SqlState.ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
-            (await app.CaptureErrorAsync($"truncate public.{Table}"))
-                .SqlState.ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
+            $"update public.{Table} set value = 99 where id = '{id:D}'",
+            $"delete from public.{Table} where id = '{id:D}'",
+            $"truncate public.{Table}",
+        })
+        {
+            (await AppRefusalAsync(database, refused)).ShouldBe(PostgresErrorCodes.InsufficientPrivilege, refused);
         }
+    }
+
+    // A refused statement aborts its transaction, so each one gets its own.
+    private async Task<string> AppRefusalAsync(DedicatedDatabase database, string sql)
+    {
+        await using var app = await TenantScope.BeginAsync(_fixture.AppConnectionString(database));
+        return (await app.CaptureErrorAsync(sql)).SqlState;
     }
 
     [Fact]

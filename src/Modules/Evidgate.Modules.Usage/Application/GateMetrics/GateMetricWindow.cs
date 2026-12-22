@@ -1,5 +1,3 @@
-using System.Globalization;
-
 namespace Evidgate.Modules.Usage.Application.GateMetrics;
 
 /// <summary>
@@ -38,8 +36,4 @@ internal sealed record GateMetricWindow(DateOnly Start, DateOnly End)
     /// <summary>The Monday (week start) of the ISO week containing <paramref name="day"/>.</summary>
     public static DateOnly WeekStart(DateOnly day) =>
         day.AddDays(-(((int)day.DayOfWeek + 6) % 7));
-
-    /// <summary>A stable ISO-week key: <c>yyyymmdd</c> of that week's Monday.</summary>
-    public static int IsoWeekKey(DateOnly day) =>
-        int.Parse(WeekStart(day).ToString("yyyyMMdd", CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
 }
