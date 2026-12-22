@@ -1063,6 +1063,8 @@ public sealed partial class TenantGucTests
             ("org_id", orgId),
             ("run_id", runId));
 
+        await SeedRoleProfilesAsync(scope, orgId, projectId, aiMembership);
+
         await scope.CommitAsync();
     }
 }
