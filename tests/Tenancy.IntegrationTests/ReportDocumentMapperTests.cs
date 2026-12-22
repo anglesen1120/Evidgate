@@ -41,6 +41,68 @@ public sealed class ReportDocumentMapperTests
         AllText(document).ShouldContain(ReportRenderFixtures.HostileText);
     }
 
+    [Theory]
+    [InlineData("en")]
+    [InlineData("vi")]
+    public void Map_PinnedStrategyAndEnvironment_RetainsSnapshotValues(string language)
+    {
+        var text = AllText(ReportRenderFixtures.Document(language)).ToArray();
+
+        text.ShouldContain("PINNED strategy sentinel");
+        text.ShouldContain("PINNED environment sentinel");
+    }
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("vi")]
+    public void Map_AbsentExecution_KeepsNotesWithoutInventingResults(string language)
+    {
+        var payload = ReportRenderFixtures.Payload(language, execution: false);
+        var execution = payload.GetProperty("sections").EnumerateArray()
+            .Single(section => section.GetProperty("id").GetString() == ReportSectionIds.Execution).GetProperty("data");
+        var text = AllText(ReportDocumentMapper.Map(payload)).ToArray();
+
+        text.ShouldContain(execution.GetProperty("release_decision").GetProperty("note").GetString()!);
+        text.ShouldContain(execution.GetProperty("manual").GetProperty("note").GetString()!);
+        text.ShouldNotContain("total_cases");
+        text.ShouldNotContain("Total cases");
+        text.ShouldNotContain("Tổng số ca kiểm thử");
+        text.ShouldNotContain("PASS");
+    }
+
+    [Theory]
+    [InlineData("en", "Checklist items")]
+    [InlineData("vi", "Mục checklist")]
+    public void Map_ItemOnlyRequirementLink_KeepsPinnedTargetTitle(string language, string itemHeader)
+    {
+        var source = ReportSectionFixture.Source(language);
+        var itemId = ReportSectionFixture.Id(30);
+        source = source with
+        {
+            Items = [.. source.Items, new ReportItem(itemId, ReportSectionFixture.Feature, "Pinned item without cases", "", "high", "approved")],
+            Links = [new ReportLink(ReportSectionFixture.Id(31), ReportSectionFixture.Covered, ReportSectionFixture.CurrentVersion, 2, itemId, null)],
+        };
+        var section = ReportDocumentMapper.Map(ReportRenderFixtures.Payload(source)).Sections
+            .Single(section => section.Id == ReportSectionIds.Traceability);
+        var table = section.Blocks.OfType<ReportTable>().Single(table => table.Columns.Contains(itemHeader));
+        var row = table.Rows.Single(row => row[0] == "REQ-1");
+
+        row[1].ShouldBe("covered");
+        row[table.Columns.ToList().IndexOf(itemHeader)].ShouldBe("Pinned item without cases");
+    }
+
+    [Theory]
+    [InlineData("en", "Total cases")]
+    [InlineData("vi", "Tổng số ca kiểm thử")]
+    public void Map_ManualCounts_LocalizesHeaderlessTotalLabel(string language, string expectedLabel)
+    {
+        var execution = ReportRenderFixtures.Document(language).Sections.Single(section => section.Id == ReportSectionIds.Execution);
+        var table = execution.Blocks.OfType<ReportTable>().Single(table => table.Columns.Count == 0);
+
+        table.Rows[0].ShouldBe(new[] { expectedLabel, "3" });
+        table.Rows.Select(row => row[0]).ShouldNotContain("total_cases");
+    }
+
     [Fact]
     public void Map_UnsupportedSchemaVersion_ThrowsUnsupportedSchema()
     {
@@ -128,6 +190,7 @@ public sealed class ReportDocumentMapperTests
     [Fact]
     public void ColumnLabels_VietnameseDiffersFromEnglishForEveryKey()
     {
+        ReportColumnLabels.Keys.ShouldContain("total_cases");
         foreach (var key in ReportColumnLabels.Keys)
         {
             ReportColumnLabels.Header("vi", key).ShouldNotBe(ReportColumnLabels.Header("en", key), key);

@@ -34,10 +34,17 @@ internal static partial class ReportDocumentMapper
             RequirementText(Child(row, "requirement")),
             Cell(row, "status"),
             Joined(row, "cases", CodeText),
+            Joined(row, "items", item => Cell(item, "title")),
             Joined(row, "stale_cases", CodeText),
         });
         blocks.Add(Table(
-            [Text(labels, "requirements"), Header(language, "status"), Text(labels, "cases"), Header(language, "stale_cases")],
+            [
+                Text(labels, "requirements"),
+                Header(language, "status"),
+                Text(labels, "cases"),
+                Header(language, "checklist_items"),
+                Header(language, "stale_cases"),
+            ],
             rows));
     }
 
@@ -97,11 +104,11 @@ internal static partial class ReportDocumentMapper
             rows));
     }
 
-    private static List<ReportBlock> MapExecution(JsonElement data)
+    private static List<ReportBlock> MapExecution(JsonElement data, string language)
     {
         var blocks = new List<ReportBlock> { new ReportHeading(Text(data, "title")) };
         AddReleaseDecision(blocks, Child(data, "release_decision"));
-        AddManualResults(blocks, Child(data, "manual"));
+        AddManualResults(blocks, Child(data, "manual"), language);
         return blocks;
     }
 
@@ -125,7 +132,7 @@ internal static partial class ReportDocumentMapper
         }
     }
 
-    private static void AddManualResults(List<ReportBlock> blocks, JsonElement manual)
+    private static void AddManualResults(List<ReportBlock> blocks, JsonElement manual, string language)
     {
         blocks.Add(new ReportHeading(Text(manual, "label")));
         switch (Text(manual, "state"))
@@ -134,7 +141,7 @@ internal static partial class ReportDocumentMapper
                 blocks.Add(new ReportParagraph(Text(manual, "note")));
                 break;
             case "recorded":
-                blocks.Add(ManualCounts(manual));
+                blocks.Add(ManualCounts(manual, language));
                 break;
             default:
                 throw Malformed("manual.state");
@@ -142,9 +149,9 @@ internal static partial class ReportDocumentMapper
     }
 
     // The counts run over every manual status, including not-executed, so the total reconciles with the rows.
-    private static ReportTable ManualCounts(JsonElement manual)
+    private static ReportTable ManualCounts(JsonElement manual, string language)
     {
-        var rows = new List<IReadOnlyList<string>> { new List<string> { "total_cases", Cell(manual, "total_cases") } };
+        var rows = new List<IReadOnlyList<string>> { new List<string> { Header(language, "total_cases"), Cell(manual, "total_cases") } };
         rows.AddRange(Objects(manual, "counts").Select(count => (IReadOnlyList<string>)new List<string>
         {
             Cell(count, "label"),

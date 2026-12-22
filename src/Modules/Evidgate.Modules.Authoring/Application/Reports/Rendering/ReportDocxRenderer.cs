@@ -11,11 +11,9 @@ namespace Evidgate.Modules.Authoring.Application.Reports.Rendering;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Text goes through the same storable and composed (NFC) rule as the spreadsheet carrier, then through
-/// <see cref="XlsxFormat.Escape"/>, the OOXML <c>ST_Xstring</c> rule shared by every WordprocessingML part. XML-1.0
-/// illegal characters become <c>_xHHHH_</c>; a literal <c>_xHHHH_</c> becomes <c>_x005F_xHHHH_</c> so it reads back as typed. Formula
-/// neutralisation is deliberately absent: a document is not a spreadsheet, and a leading apostrophe would be
-/// visible text in Word.
+/// Text is composed (NFC) and characters XML 1.0 cannot carry are spelled <c>_xHHHH_</c>. Word does not decode that
+/// spelling, so a literal sequence of the same shape is left as typed. Formula neutralisation is deliberately absent:
+/// a document is not a spreadsheet, and a leading apostrophe would be visible text in Word.
 /// </para>
 /// <para>
 /// The parts are streamed through <see cref="XmlWriter"/> with the shared <see cref="OoxmlPackage"/> profile, so the
@@ -313,21 +311,8 @@ internal static class ReportDocxRenderer
         writer.WriteEndElement();
     }
 
-    /// <summary>
-    /// The text as the carrier stores it: composed, with XML-illegal characters and literal <c>_xHHHH_</c> sequences
-    /// escaped per <c>ST_Xstring</c>. A value the storable rule refuses (NUL, a lone surrogate, a noncharacter) cannot
-    /// be written at all, so it fails the render rather than being silently dropped.
-    /// </summary>
-    private static string Clean(string value)
-    {
-        var composed = ImportText.Normalise(value, out var invalid);
-        if (invalid || composed is null)
-        {
-            throw new ReportRenderException("malformed_payload", "A report text holds a character the document cannot store.");
-        }
-
-        return XlsxFormat.Escape(composed);
-    }
+    /// <summary>The text as the document stores it; a character XML cannot carry is spelled out, never dropped.</summary>
+    private static string Clean(string value) => XlsxFormat.EscapeForbidden(ImportText.Compose(value));
 
     /// <summary>
     /// Splits text into the lines a paragraph carries; each line break becomes one <c>w:br</c>. <c>\r</c> is split

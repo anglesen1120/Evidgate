@@ -109,6 +109,40 @@ public sealed class ReportPdfRendererTests
     }
 
     [Fact]
+    public void Render_RowsAboveCap_ThrowsRenderTooLarge()
+    {
+        var error = Should.Throw<ReportRenderException>(() => Render(LongTable(ReportPdfRenderer.DefaultMaxRows + 1)));
+        error.Code.ShouldBe("render_too_large");
+    }
+
+    [Fact]
+    public void Render_CharactersAboveCap_ThrowsRenderTooLarge()
+    {
+        var text = new string('a', ReportPdfRenderer.DefaultMaxCharacters + 1);
+        var error = Should.Throw<ReportRenderException>(() => Render(OneSection(new ReportParagraph(text))));
+        error.Code.ShouldBe("render_too_large");
+    }
+
+    [Fact]
+    public void Render_CellTallerThanAPage_KeepsEveryWordOnThePage()
+    {
+        var words = Enumerable.Range(1, 1500).Select(i => $"w{i:D4}").ToList();
+        var bytes = Render(OneSection(new ReportTable(["ID", "Title", "Data", "Expected"], [["TC-1", "t", string.Join(' ', words), "e"]])));
+        PageCount(bytes).ShouldBeGreaterThan(1);
+        var text = Extract(bytes);
+        words.Where(word => !text.Contains(word, StringComparison.Ordinal)).ShouldBeEmpty();
+        AssertLettersInsidePages(bytes);
+    }
+
+    [Fact]
+    public void Render_UnbreakableWordInNarrowColumn_StaysOnThePage()
+    {
+        var bytes = Render(OneSection(new ReportTable(["ID", "Title", "Data", "Expected"], [["a", "b", "c", new string('x', 600)]])));
+        Extract(bytes).Count(character => character == 'x').ShouldBeGreaterThanOrEqualTo(600);
+        AssertLettersInsidePages(bytes);
+    }
+
+    [Fact]
     public void Render_OutputStream_IsLeftOpen()
     {
         using var stream = new MemoryStream();
@@ -130,6 +164,17 @@ public sealed class ReportPdfRendererTests
         }
 
         return stream.ToArray();
+    }
+
+    private static void AssertLettersInsidePages(byte[] bytes)
+    {
+        using var pdf = PdfDocument.Open(bytes);
+        foreach (var page in pdf.GetPages())
+        {
+            page.Letters.ShouldAllBe(letter => letter.BoundingBox.Bottom >= 0
+                && letter.BoundingBox.Left >= 0
+                && letter.BoundingBox.Right <= page.Width);
+        }
     }
 
     private static ReportDocument OneSection(params ReportBlock[] blocks) =>

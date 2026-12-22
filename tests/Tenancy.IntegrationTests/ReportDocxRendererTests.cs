@@ -13,7 +13,6 @@ public sealed class ReportDocxRendererTests
     private const string Word = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
     private const string Relationships = "http://schemas.openxmlformats.org/package/2006/relationships";
     private const string OfficeRelationships = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
-    private static readonly Regex EscapedCharacter = new("_x([0-9A-Fa-f]{4})_", RegexOptions.CultureInvariant);
     private static readonly string[] EmptyNoteParagraphs = ["Test plan", "No test cases.\n  Still empty.  \n"];
     private static readonly string[] NormalizedFormulaParagraphs = ["Test plan", "=SUM(1+1) Ti\u1EBFng Vi\u1EC7t 😀\nkeep"];
     private static readonly string[] HeaderlessCells = ["one", "two", "three", "four"];
@@ -86,19 +85,62 @@ public sealed class ReportDocxRendererTests
         var paragraphs = Nodes(Part(package, "word/document.xml"), "//w:p").Select(Text).ToArray();
         var joined = string.Join('\n', paragraphs);
         joined.ShouldContain(Stored(ReportRenderFixtures.HostileText));
-        joined.ShouldContain("<b>x</b><script>&amp;\u0001\u000B Tiếng Việt 😀");
+        joined.ShouldContain("<b>x</b><script>&amp;_x0001__x000B_ Tiếng Việt 😀");
     }
 
     [Theory]
-    [InlineData("_x0041_", "_x005F_x0041_")]
-    [InlineData("_x005F_", "_x005F_x005F_")]
-    [InlineData("x_x0041_y", "x_x005F_x0041_y")]
-    public void Render_LiteralEscapeLookalike_RoundTripsAsTypedText(string literal, string stored)
+    [InlineData("_x0041_")]
+    [InlineData("_x005F_")]
+    [InlineData("x_x0041_y")]
+    public void Render_LiteralEscapeLookalike_RoundTripsAsTypedText(string literal)
     {
         using var package = Open(Render(OneSection(new ReportParagraph(literal))));
         var document = Part(package, "word/document.xml");
         Nodes(document, "/w:document/w:body/w:p").Select(Text).ShouldBe(new[] { "Test plan", literal });
-        Nodes(document, "//w:t").Select(node => node.InnerText).ShouldContain(stored);
+        Nodes(document, "//w:t").Select(node => node.InnerText).ShouldContain(literal);
+    }
+
+    [Theory]
+    [InlineData("\u0000\u0001\u000B\u001F", "_x0000__x0001__x000B__x001F_")]
+    [InlineData("\uD800x\uDC00", "_xD800_x_xDC00_")]
+    [InlineData("\uFFFE\uFFFF", "_xFFFE__xFFFF_")]
+    [InlineData("\tTiếng Việt 😀\u0085", "\tTiếng Việt 😀\u0085")]
+    public void Render_XmlText_ReplacesOnlyForbiddenCharacters(string text, string expected)
+    {
+        using var package = Open(Render(OneSection(new ReportParagraph(text))));
+
+        Nodes(Part(package, "word/document.xml"), "//w:t").Select(node => node.InnerText).ShouldContain(expected);
+    }
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("vi")]
+    public void Render_PinnedSnapshotValues_KeepsStrategyAndEnvironment(string language)
+    {
+        using var package = Open(Render(ReportRenderFixtures.Document(language)));
+        var text = Nodes(Part(package, "word/document.xml"), "//w:t").Select(node => node.InnerText).ToArray();
+
+        text.ShouldContain("PINNED strategy sentinel");
+        text.ShouldContain("PINNED environment sentinel");
+    }
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("vi")]
+    public void Render_AbsentExecution_KeepsNotesWithoutInventingResults(string language)
+    {
+        var payload = ReportRenderFixtures.Payload(language, execution: false);
+        var execution = payload.GetProperty("sections").EnumerateArray()
+            .Single(section => section.GetProperty("id").GetString() == "execution").GetProperty("data");
+        using var package = Open(Render(ReportDocumentMapper.Map(payload)));
+        var text = Nodes(Part(package, "word/document.xml"), "//w:t").Select(node => node.InnerText).ToArray();
+
+        text.ShouldContain(execution.GetProperty("release_decision").GetProperty("note").GetString()!);
+        text.ShouldContain(execution.GetProperty("manual").GetProperty("note").GetString()!);
+        text.ShouldNotContain("total_cases");
+        text.ShouldNotContain("Total cases");
+        text.ShouldNotContain("Tổng số ca kiểm thử");
+        text.ShouldNotContain("PASS");
     }
 
     [Fact]
@@ -252,14 +294,12 @@ public sealed class ReportDocxRendererTests
         var result = new StringBuilder();
         foreach (var element in Nodes(node, ".//w:t | .//w:br"))
         {
-            result.Append(element.LocalName == "br" ? "\n" : Decode(element.InnerText));
+            result.Append(element.LocalName == "br" ? "\n" : element.InnerText);
         }
         return result.ToString();
     }
 
-    private static string Decode(string text) =>
-        EscapedCharacter.Replace(text, match => ((char)Convert.ToInt32(match.Groups[1].Value, 16)).ToString());
-
     private static string Stored(string text) =>
-        Regex.Replace(text.Normalize(NormalizationForm.FormC), "\r\n|\r|\n", "\n");
+        Regex.Replace(text.Normalize(NormalizationForm.FormC), "\r\n|\r|\n", "\n")
+            .Replace("\u0001", "_x0001_", StringComparison.Ordinal).Replace("\u000B", "_x000B_", StringComparison.Ordinal);
 }

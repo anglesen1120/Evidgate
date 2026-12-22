@@ -9,12 +9,14 @@ internal static class ReportRenderFixtures
 {
     internal const string HostileText = "=SUM(1+1)\n+1\n-1\n@A1\n\t=1\n\r=1\n<b>x</b><script>&amp;\u0001\u000b Tiếng Việt 😀";
 
-    internal static JsonElement Payload(string language, bool hostile = false)
+    internal static JsonElement Payload(string language, bool hostile = false, bool execution = true)
     {
-        var source = ReportSectionFixture.Source(language, ReportScopeKinds.Release) with
+        var source = ReportSectionFixture.Source(language, ReportScopeKinds.Release);
+        source = source with
         {
-            ReleaseDecision = new ReportReleaseDecision("INCONCLUSIVE", [hostile ? HostileText : "manual_evidence_missing"]),
-            ManualResults = [new ReportManualResult(ReportSectionFixture.CurrentCase, "blocked")],
+            Request = source.Request with { Strategy = "PINNED strategy sentinel", Environment = "PINNED environment sentinel" },
+            ReleaseDecision = execution ? new ReportReleaseDecision("INCONCLUSIVE", [hostile ? HostileText : "manual_evidence_missing"]) : null,
+            ManualResults = execution ? [new ReportManualResult(ReportSectionFixture.CurrentCase, "blocked")] : [],
         };
         if (hostile)
         {

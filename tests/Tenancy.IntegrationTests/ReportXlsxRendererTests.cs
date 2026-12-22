@@ -15,6 +15,10 @@ public sealed class ReportXlsxRendererTests
     private static readonly string[] SeparatedBlockRows = ["Manual", "", "Heading", "", "Paragraph", "", "Column", "Cell"];
     private static readonly string[] EmptyParagraphRows = ["Manual", ""];
 
+    // XML parsing folds a literal CR to LF, so both sides are compared with CR normalised.
+    private static string[] LineEndings(IEnumerable<string> values) =>
+        values.Select(value => value.Replace("\r\n", "\n").Replace('\r', '\n')).ToArray();
+
     [Theory]
     [InlineData("vi")]
     [InlineData("en")]
@@ -39,6 +43,41 @@ public sealed class ReportXlsxRendererTests
     }
 
     [Theory]
+    [InlineData("en")]
+    [InlineData("vi")]
+    public void Render_PinnedSnapshotValues_KeepsStrategyAndEnvironment(string language)
+    {
+        using var stream = Render(ReportRenderFixtures.Document(language));
+        using var archive = new ZipArchive(stream, ZipArchiveMode.Read);
+        var text = Part(archive, "xl/worksheets/sheet1.xml").Descendants(Spreadsheet + "t")
+            .Select(cell => XlsxFormat.Unescape(cell.Value)).ToArray();
+
+        text.ShouldContain("PINNED strategy sentinel");
+        text.ShouldContain("PINNED environment sentinel");
+    }
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("vi")]
+    public void Render_AbsentExecution_KeepsNotesWithoutInventingResults(string language)
+    {
+        var payload = ReportRenderFixtures.Payload(language, execution: false);
+        var execution = payload.GetProperty("sections").EnumerateArray()
+            .Single(section => section.GetProperty("id").GetString() == "execution").GetProperty("data");
+        using var stream = Render(ReportDocumentMapper.Map(payload));
+        using var archive = new ZipArchive(stream, ZipArchiveMode.Read);
+        var text = Part(archive, "xl/worksheets/sheet4.xml").Descendants(Spreadsheet + "t")
+            .Select(cell => XlsxFormat.Unescape(cell.Value)).ToArray();
+
+        text.ShouldContain(execution.GetProperty("release_decision").GetProperty("note").GetString()!);
+        text.ShouldContain(execution.GetProperty("manual").GetProperty("note").GetString()!);
+        text.ShouldNotContain("total_cases");
+        text.ShouldNotContain("Total cases");
+        text.ShouldNotContain("Tổng số ca kiểm thử");
+        text.ShouldNotContain("PASS");
+    }
+
+    [Theory]
     [InlineData("vi")]
     [InlineData("en")]
     public void Render_HostileSnapshot_TextRemainsInertAndXmlParses(string language)
@@ -57,7 +96,8 @@ public sealed class ReportXlsxRendererTests
         {
             var actual = Part(archive, $"xl/worksheets/sheet{index + 1}.xml")
                 .Descendants(Spreadsheet + "t").Select(cell => XlsxFormat.Unescape(cell.Value));
-            actual.ShouldBe(Texts(document.Sections[index]).Select(ImportText.NeutraliseForSpreadsheet));
+            LineEndings(actual).ShouldBe(
+                LineEndings(Texts(document.Sections[index]).Select(ImportText.NeutraliseForSpreadsheet)));
         }
     }
 
@@ -76,7 +116,7 @@ public sealed class ReportXlsxRendererTests
         using var archive = new ZipArchive(stream, ZipArchiveMode.Read);
         var sheet = Part(archive, "xl/worksheets/sheet1.xml");
         var values = sheet.Descendants(Spreadsheet + "t").Select(cell => XlsxFormat.Unescape(cell.Value)).ToArray();
-        values.ShouldBe(new[] { "Manual", ImportText.NeutraliseForSpreadsheet(text) });
+        LineEndings(values).ShouldBe(LineEndings(new[] { "Manual", ImportText.NeutraliseForSpreadsheet(text) }));
         sheet.Descendants(Spreadsheet + "f").ShouldBeEmpty();
     }
 

@@ -43,7 +43,7 @@ internal static partial class ReportDocumentMapper
             ReportSectionIds.TestPlan => data => MapTestPlan(data, language),
             ReportSectionIds.TestCases => data => MapTestCases(data, language),
             ReportSectionIds.Traceability => data => MapTraceability(data, language),
-            ReportSectionIds.Execution => MapExecution,
+            ReportSectionIds.Execution => data => MapExecution(data, language),
             _ => throw new ReportRenderException("unknown_section", "the snapshot holds a section this renderer does not know"),
         };
         var data = Child(section, "data");

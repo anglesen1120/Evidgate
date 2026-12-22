@@ -19,11 +19,11 @@ namespace Evidgate.Modules.Authoring.Application.Reports;
 /// so a download is the same file whenever it is taken. <paramref name="RequestError"/> carries a format the
 /// endpoint refused; it is answered after the refusal gate so an unknown format never reveals whether a report exists.
 /// </summary>
-[Permission(Permissions.Authoring.Read)]
 internal sealed record DownloadTestReportQuery(Guid ProjectId, Guid ReportId, string Format, Error? RequestError = null)
     : IQuery<Result<IResult>>;
 
 /// <summary>Answers <see cref="DownloadTestReportQuery"/>: the refusal gate, the format error, then one snapshot read.</summary>
+[Permission(Permissions.Authoring.Read)]
 internal sealed class DownloadTestReportQueryHandler(
     ITenantDb db,
     ITenantScopeAccessor scopes,

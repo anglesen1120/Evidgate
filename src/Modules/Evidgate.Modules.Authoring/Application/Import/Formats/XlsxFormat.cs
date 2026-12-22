@@ -175,11 +175,21 @@ internal static class XlsxFormat
     /// </summary>
     /// <param name="value">The NFC text to carry.</param>
     /// <returns>The cell text to write.</returns>
-    internal static string Escape(string value)
+    internal static string Escape(string value) => Encode(value, lookalikes: true);
+
+    /// <summary>
+    /// Replaces only the characters XML 1.0 cannot carry with their <c>_xHHHH_</c> spelling, leaving a literal
+    /// sequence of that shape as typed: a WordprocessingML reader never decodes it, so escaping it would show.
+    /// </summary>
+    /// <param name="value">The text to carry.</param>
+    /// <returns>The XML-safe text.</returns>
+    internal static string EscapeForbidden(string value) => Encode(value, lookalikes: false);
+
+    private static string Encode(string value, bool lookalikes)
     {
         ArgumentNullException.ThrowIfNull(value);
 
-        if (!NeedsEscape(value))
+        if (!NeedsEscape(value, lookalikes))
         {
             return value;
         }
@@ -190,7 +200,7 @@ internal static class XlsxFormat
         {
             var current = value[index];
 
-            if (current == '_' && StartsEscapeSequence(value, index))
+            if (lookalikes && current == '_' && StartsEscapeSequence(value, index))
             {
                 escaped.Append("_x005F_");
                 continue;
@@ -253,16 +263,17 @@ internal static class XlsxFormat
         return unescaped.ToString();
     }
 
-    /// <summary>True when the value holds a character or a literal escape sequence that must be escaped.</summary>
+    /// <summary>True when the value holds a character (or, with <paramref name="lookalikes"/>, a literal escape sequence) that must be escaped.</summary>
     /// <param name="value">The text to inspect.</param>
-    /// <returns>True when <see cref="Escape"/> changes the value.</returns>
-    private static bool NeedsEscape(string value)
+    /// <param name="lookalikes">Whether a literal <c>_xHHHH_</c> counts.</param>
+    /// <returns>True when encoding changes the value.</returns>
+    private static bool NeedsEscape(string value, bool lookalikes)
     {
         for (var index = 0; index < value.Length; index++)
         {
             var current = value[index];
 
-            if (current == '_' && StartsEscapeSequence(value, index))
+            if (lookalikes && current == '_' && StartsEscapeSequence(value, index))
             {
                 return true;
             }

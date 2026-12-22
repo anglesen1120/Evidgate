@@ -11,6 +11,10 @@ namespace Evidgate.Modules.Authoring.Application.Reports.Rendering;
 internal static class ReportPdfLayout
 {
     private const double UsableWidthCm = 17;
+    private const double CellPaddingPoints = 7;
+
+    // Far below a page of 9 point lines, so a row of this height always fits under the repeated header row.
+    private const int MaxRowLines = 40;
 
     internal static Document Build(ReportDocument report, CancellationToken cancellationToken)
     {
@@ -91,17 +95,17 @@ internal static class ReportPdfLayout
 
     private static void AddSection(Section page, ReportDocumentSection section, CancellationToken cancellationToken)
     {
-        AddStyledText(page.AddParagraph(), section.Title, "SectionHeading");
+        AddStyledText(page.AddParagraph(), section.Title, "SectionHeading", fontSize: 16);
         foreach (var block in section.Blocks)
         {
             cancellationToken.ThrowIfCancellationRequested();
             switch (block)
             {
                 case ReportHeading heading:
-                    AddStyledText(page.AddParagraph(), heading.Text, "BlockHeading");
+                    AddStyledText(page.AddParagraph(), heading.Text, "BlockHeading", fontSize: 12);
                     break;
                 case ReportParagraph paragraph:
-                    AddStyledText(page.AddParagraph(), paragraph.Text, "Normal");
+                    AddStyledText(page.AddParagraph(), paragraph.Text, "Normal", fontSize: 10);
                     break;
                 case ReportTable table:
                     AddTable(page, table, cancellationToken);
@@ -133,32 +137,47 @@ internal static class ReportPdfLayout
         {
             layout.AddColumn(columnWidth);
         }
+        var lineWidth = ReportPdfWrap.CharactersPerLine(columnWidth.Point - CellPaddingPoints, fontSize: 9);
         if (table.Columns.Count > 0)
         {
-            AddRow(layout, table.Columns, "TableHeader", headingFormat: true);
+            AddRow(layout, table.Columns, "TableHeader", headingFormat: true, lineWidth);
         }
         foreach (var row in table.Rows)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            AddRow(layout, row, "TableCell", headingFormat: false);
+            AddRow(layout, row, "TableCell", headingFormat: false, lineWidth);
         }
     }
 
-    private static void AddRow(Table layout, IReadOnlyList<string> cells, string styleName, bool headingFormat)
+    // A row never splits across pages and a taller one is clipped, so long cells continue in further rows.
+    private static void AddRow(Table layout, IReadOnlyList<string> cells, string styleName, bool headingFormat, int lineWidth)
     {
-        var row = layout.AddRow();
-        row.HeadingFormat = headingFormat;
-        for (var column = 0; column < cells.Count; column++)
+        var parts = cells
+            .Select(cell => ReportPdfWrap.Lines(Clean(cell), lineWidth).Chunk(MaxRowLines).ToArray())
+            .ToArray();
+        var rows = parts.Max(part => part.Length);
+        for (var index = 0; index < rows; index++)
         {
-            AddStyledText(row.Cells[column].AddParagraph(), cells[column], styleName);
+            var row = layout.AddRow();
+            row.HeadingFormat = headingFormat;
+            for (var column = 0; column < parts.Length; column++)
+            {
+                var lines = index < parts[column].Length ? parts[column][index] : [];
+                AddLines(row.Cells[column].AddParagraph(), lines, styleName);
+            }
         }
     }
 
-    private static void AddStyledText(Paragraph paragraph, string text, string styleName)
+    private static void AddStyledText(Paragraph paragraph, string text, string styleName, double fontSize)
+    {
+        var lineWidth = ReportPdfWrap.CharactersPerLine(Unit.FromCentimeter(UsableWidthCm).Point, fontSize);
+        AddLines(paragraph, ReportPdfWrap.Lines(Clean(text), lineWidth), styleName);
+    }
+
+    private static void AddLines(Paragraph paragraph, IReadOnlyList<string> lines, string styleName)
     {
         paragraph.Style = styleName;
-        var lines = Clean(text).Split('\n');
-        for (var line = 0; line < lines.Length; line++)
+        for (var line = 0; line < lines.Count; line++)
         {
             if (line > 0)
             {

@@ -16,7 +16,7 @@ accepted
 
 ## Decision
 
-Use PDFsharp-MigraDoc 6.2.4 (MIT) to render the format-neutral `ReportDocument`. Two embedded static Public Sans TTFs (Regular, Bold; SIL OFL 1.1, text shipped beside them as `PublicSans-OFL.txt`) are the only fonts; a custom font resolver serves them from assembly resources, so the renderer reads no system font and no file. PdfPig remains extraction-only and is used by tests to read the produced PDF. `System.Security.Cryptography.Pkcs` is pinned centrally at 10.0.13 because PDFsharp's own dependency range (8.0.1) is lower than the runtime's patched line. A page cap (2,000 pages) refuses an oversized report with `render_too_large`; nothing is truncated.
+Use PDFsharp-MigraDoc 6.2.4 (MIT) to render the format-neutral `ReportDocument`. Two embedded static Public Sans TTFs (Regular, Bold; SIL OFL 1.1, text shipped beside them as `PublicSans-OFL.txt`) are the only fonts; a custom font resolver serves them from assembly resources, so the renderer reads no system font and no file. PdfPig remains extraction-only and is used by tests to read the produced PDF. `System.Security.Cryptography.Pkcs` is pinned centrally at 10.0.13 because PDFsharp's own dependency range (8.0.1) is lower than the runtime's patched line. An oversized report is refused with `render_too_large`, never truncated: before layout at 20,000 headings, paragraphs and table rows or 2,000,000 characters, and after layout at 2,000 pages. MigraDoc neither splits a table row across pages nor breaks inside a word, so the renderer wraps long text itself and continues a tall cell in further rows.
 
 ## Alternatives rejected
 
@@ -39,4 +39,4 @@ Two new packages in the Worker/API image: about 2.1 MB of PDFsharp and MigraDoc 
 
 ## Revisit trigger
 
-A published advisory against PDFsharp or MigraDoc, a licence change, a report needing more than 2,000 pages, or the owner decision on image size removing the dependency.
+A published advisory against PDFsharp or MigraDoc, a licence change, a report needing more than the PDF caps, or the owner decision on image size removing the dependency.

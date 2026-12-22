@@ -16,6 +16,7 @@ internal static class ReportColumnLabels
         ["priority"] = ("Priority", "Ưu tiên"),
         ["checklist_items"] = ("Checklist items", "Mục checklist"),
         ["cases"] = ("Cases", "Ca kiểm thử"),
+        ["total_cases"] = ("Total cases", "Tổng số ca kiểm thử"),
         ["status"] = ("Status", "Trạng thái"),
         ["stale_cases"] = ("Stale cases", "Ca kiểm thử lỗi thời"),
         ["stale_requirements"] = ("Stale requirements", "Yêu cầu lỗi thời"),
