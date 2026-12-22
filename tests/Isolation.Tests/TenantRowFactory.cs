@@ -174,6 +174,7 @@ internal sealed partial class TenantRowFactory
             "public.healing_llm_budget",
             "public.support_grant",
             "public.tracker_oauth_state",
+            "public.role_profile_use",
         };
 
     /// <summary>

@@ -198,6 +198,9 @@ public sealed class IsolationProject
     /// <summary>A second link of the same report, revoked by the caller's own positive control.</summary>
     public required Guid ReportDisposableShareId { get; init; }
 
+    /// <summary>The project's custom role profile (<c>{id}</c> of <c>…/role-profiles/{id}</c>), inserted by the owner connection.</summary>
+    public required Guid RoleProfileId { get; init; }
+
     /// <summary>
     /// A soft-deleted leaf <c>sub_category</c> node under <see cref="AuthoringChildNodeId"/> — the tombstone route 6
     /// restores (13.1.1-T3).
@@ -1081,6 +1084,8 @@ public sealed class IsolationWorld
 
             var (reportId, reportJobId, reportShareId, reportDisposableShareId) = await ReportReadSeed.SeedAsync(ownerConnectionString, org, project, authoringRequirement, cancellationToken)
                 .ConfigureAwait(false);
+            var roleProfileId = await RoleProfileReadSeed.SeedAsync(ownerConnectionString, org, project, admin.MembershipId, cancellationToken)
+                .ConfigureAwait(false);
 
             return new IsolationProject
             {
@@ -1128,6 +1133,7 @@ public sealed class IsolationWorld
                 ReportJobId = reportJobId,
                 ReportShareId = reportShareId,
                 ReportDisposableShareId = reportDisposableShareId,
+                RoleProfileId = roleProfileId,
                 AuthoringDeletedNodeId = authoringRestorableNode,
                 AuthoringDeletedNodeVersion = authoringRestorableNodeVersion,
                 AuthoringDeletedItemId = authoringRestorableItem,

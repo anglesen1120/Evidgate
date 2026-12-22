@@ -63,5 +63,9 @@ public static partial class AuditMetadata
         "issues",
         "requirements_created",
         "requirements_updated",
+        // A role profile save records the seed it was cloned from, when it has one: the reviewed seed code and
+        // version number, never the profile text or a name.
+        "seed_code",
+        "seed_version",
     };
 }

@@ -217,6 +217,18 @@ internal static class SchemaConventionScan
             "public.requirement_link",
             SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
             "A requirement link is insert-or-delete (migration 0138): the app role holds SELECT, INSERT and DELETE but UPDATE is revoked, so the row keeps created_at only — no updated_at/version and no version trigger. A repeat link is answered by `requirement_link_target_key` rather than by a version bump. Its tenant key, composite FKs (requirement, pinned version, item, case) and RLS are NOT exempt."),
+        new SchemaExemption(
+            "public.role_profile",
+            SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
+            "Append-only role profile identities (migration 0145): the app role holds SELECT + INSERT, UPDATE/DELETE are revoked and the `role_profile_immutable` trigger refuses UPDATE for every role and DELETE for every role but `evidgate_owner`, so the row keeps created_at only — no updated_at/version and no version trigger. Its tenant key, composite FKs and RLS are NOT exempt."),
+        new SchemaExemption(
+            "public.role_profile_version",
+            SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
+            "Append-only role profile versions (migration 0145): the app role holds SELECT + INSERT, UPDATE/DELETE are revoked and the `role_profile_immutable` trigger refuses UPDATE for every role and DELETE for every role but `evidgate_owner`, so a version is written once and keeps created_at only — no updated_at/version and no version trigger; `version_no` is the profile's own counter, not a concurrency token. Its tenant key, composite FKs and RLS are NOT exempt."),
+        new SchemaExemption(
+            "public.role_profile_use",
+            SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
+            "Append-only pinned profile uses (migration 0145): the app role holds SELECT only, UPDATE/DELETE are revoked and the `role_profile_immutable` trigger refuses UPDATE for every role and DELETE for every role but `evidgate_owner`, so a pin is written once and keeps created_at only — no updated_at/version and no version trigger. Its tenant key, composite FKs and RLS are NOT exempt."),
     ];
 
     /// <summary>
