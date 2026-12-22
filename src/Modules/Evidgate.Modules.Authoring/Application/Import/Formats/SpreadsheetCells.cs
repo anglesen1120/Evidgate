@@ -19,9 +19,11 @@ internal static class SpreadsheetCells
     /// <summary>Writes the worksheet root and its sheetData around the rows the body writes.</summary>
     /// <param name="writer">The worksheet's writer.</param>
     /// <param name="body">Writes the rows, in order.</param>
-    internal static void WriteSheetData(XmlWriter writer, Action body)
+    /// <param name="preamble">Writes the elements the schema puts before the rows, such as column widths.</param>
+    internal static void WriteSheetData(XmlWriter writer, Action body, Action? preamble = null)
     {
         writer.WriteStartElement("worksheet", XlsxFormat.MainNamespace);
+        preamble?.Invoke();
         writer.WriteStartElement("sheetData", XlsxFormat.MainNamespace);
         body();
         writer.WriteEndElement();
@@ -40,10 +42,15 @@ internal static class SpreadsheetCells
     /// <param name="writer">The worksheet's writer.</param>
     /// <param name="reference">The cell's A1-style reference.</param>
     /// <param name="carried">The composed, neutralised text, not yet escaped.</param>
-    internal static void WriteCarriedTextCell(XmlWriter writer, string reference, string carried)
+    /// <param name="style">The cell format index in the styles part, or null for a package without one.</param>
+    internal static void WriteCarriedTextCell(XmlWriter writer, string reference, string carried, string? style = null)
     {
         writer.WriteStartElement("c", XlsxFormat.MainNamespace);
         writer.WriteAttributeString("r", reference);
+        if (style is not null)
+        {
+            writer.WriteAttributeString("s", style);
+        }
         writer.WriteAttributeString("t", "inlineStr");
         writer.WriteStartElement("is", XlsxFormat.MainNamespace);
         writer.WriteStartElement("t", XlsxFormat.MainNamespace);

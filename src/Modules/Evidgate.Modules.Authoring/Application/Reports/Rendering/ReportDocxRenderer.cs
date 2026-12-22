@@ -133,7 +133,7 @@ internal static class ReportDocxRenderer
         }
     }
 
-    private static void WriteParagraph(XmlWriter writer, string? style, string text)
+    private static void WriteParagraph(XmlWriter writer, string? style, string text, bool bold = false)
     {
         writer.WriteStartElement("w", "p", WordNamespace);
         if (style is not null)
@@ -144,6 +144,14 @@ internal static class ReportDocxRenderer
         }
 
         writer.WriteStartElement("w", "r", WordNamespace);
+        if (bold)
+        {
+            writer.WriteStartElement("w", "rPr", WordNamespace);
+            writer.WriteStartElement("w", "b", WordNamespace);
+            writer.WriteEndElement();
+            writer.WriteEndElement();
+        }
+
         var lines = Lines(Clean(text));
         for (var index = 0; index < lines.Length; index++)
         {
@@ -223,7 +231,7 @@ internal static class ReportDocxRenderer
         foreach (var cell in cells)
         {
             writer.WriteStartElement("w", "tc", WordNamespace);
-            WriteParagraph(writer, null, cell);
+            WriteParagraph(writer, null, cell, header);
             writer.WriteEndElement();
         }
 
@@ -262,6 +270,10 @@ internal static class ReportDocxRenderer
         writer.WriteEndElement();
         writer.WriteStartElement("w", "pPr", WordNamespace);
         writer.WriteStartElement("w", "keepNext", WordNamespace);
+        writer.WriteEndElement();
+        writer.WriteStartElement("w", "spacing", WordNamespace);
+        writer.WriteAttributeString("w", "before", WordNamespace, "240");
+        writer.WriteAttributeString("w", "after", WordNamespace, "80");
         writer.WriteEndElement();
         WriteValue(writer, "outlineLvl", outlineLevel.ToString(System.Globalization.CultureInfo.InvariantCulture));
         writer.WriteEndElement();

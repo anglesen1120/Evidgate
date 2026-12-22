@@ -206,6 +206,17 @@ public sealed class ReportDocxRendererTests
     }
 
     [Fact]
+    public void Render_TableWithColumns_BoldsOnlyTheHeaderRow()
+    {
+        var model = OneSection(new ReportTable(["A"], [["one"]]));
+        using var package = Open(Render(model));
+        var document = Part(package, "word/document.xml");
+
+        Nodes(document, "//w:tr[w:trPr/w:tblHeader]//w:r/w:rPr/w:b").Length.ShouldBe(1);
+        Nodes(document, "//w:tr[not(w:trPr/w:tblHeader)]//w:r/w:rPr/w:b").ShouldBeEmpty();
+    }
+
+    [Fact]
     public void Render_SameDocumentTwice_ProducesIdenticalBytes()
     {
         var model = ReportRenderFixtures.Document("vi", hostile: true);

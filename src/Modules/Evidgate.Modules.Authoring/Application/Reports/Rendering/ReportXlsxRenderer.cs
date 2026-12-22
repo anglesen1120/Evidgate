@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO.Compression;
 using System.Text;
 using System.Xml;
@@ -15,6 +16,25 @@ internal static class ReportXlsxRenderer
     private const int MaxCellLength = 32_767;
     private const int MaxSheetNameLength = 31;
 
+    // Widths are in characters of the default font. The first column holds names, labels and identifiers.
+    private const string FirstColumnWidth = "40";
+    private const string OtherColumnWidth = "24";
+
+    /// <summary>The index of the wrapped, top-aligned format in <see cref="StyleSheet"/>.</summary>
+    private const string WrappedStyle = "1";
+
+    // Fixed text, so the workbook stays byte-stable. The second cell format is the only one the cells use.
+    private const string StyleSheet =
+        "<fonts count=\"1\"><font><sz val=\"11\"/><name val=\"Calibri\"/></font></fonts>"
+        + "<fills count=\"2\"><fill><patternFill patternType=\"none\"/></fill>"
+        + "<fill><patternFill patternType=\"gray125\"/></fill></fills>"
+        + "<borders count=\"1\"><border><left/><right/><top/><bottom/><diagonal/></border></borders>"
+        + "<cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs>"
+        + "<cellXfs count=\"2\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/>"
+        + "<xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyAlignment=\"1\">"
+        + "<alignment vertical=\"top\" wrapText=\"1\"/></xf></cellXfs>"
+        + "<cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/></cellStyles>";
+
     /// <summary>Writes the workbook into <paramref name="output"/>, which stays open for the caller.</summary>
     /// <param name="document">The report to render.</param>
     /// <param name="output">The destination; it is not disposed.</param>
@@ -30,7 +50,7 @@ internal static class ReportXlsxRenderer
 
         var names = SheetNames(document.Sections);
         using var archive = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true);
-        SpreadsheetPackage.WriteWorkbookParts(archive, names);
+        SpreadsheetPackage.WriteWorkbookParts(archive, names, WriteStyles);
         for (var index = 0; index < document.Sections.Count; index++)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -38,8 +58,42 @@ internal static class ReportXlsxRenderer
             var entry = OoxmlPackage.CreateEntry(archive, SpreadsheetPackage.WorksheetPartName(index + 1));
             using var part = entry.Open();
             OoxmlPackage.WriteDocument(part, writer => SpreadsheetCells.WriteSheetData(
-                writer, () => WriteSection(writer, section, cancellationToken)));
+                writer, () => WriteSection(writer, section, cancellationToken), () => WriteColumns(writer, section)));
         }
+    }
+
+    private static void WriteStyles(XmlWriter writer)
+    {
+        writer.WriteStartElement("styleSheet", XlsxFormat.MainNamespace);
+        writer.WriteRaw(StyleSheet);
+        writer.WriteEndElement();
+    }
+
+    /// <summary>Gives every column the section uses a fixed width, so wrapped text stays readable.</summary>
+    private static void WriteColumns(XmlWriter writer, ReportDocumentSection section)
+    {
+        var columns = section.Blocks.OfType<ReportTable>()
+            .Select(table => table.Columns.Count > 0 ? table.Columns.Count : table.Rows.Select(row => row.Count).DefaultIfEmpty().Max())
+            .DefaultIfEmpty()
+            .Max();
+        writer.WriteStartElement("cols", XlsxFormat.MainNamespace);
+        WriteColumnWidth(writer, 1, 1, FirstColumnWidth);
+        if (columns > 1)
+        {
+            WriteColumnWidth(writer, 2, columns, OtherColumnWidth);
+        }
+
+        writer.WriteEndElement();
+    }
+
+    private static void WriteColumnWidth(XmlWriter writer, int first, int last, string width)
+    {
+        writer.WriteStartElement("col", XlsxFormat.MainNamespace);
+        writer.WriteAttributeString("min", first.ToString(CultureInfo.InvariantCulture));
+        writer.WriteAttributeString("max", last.ToString(CultureInfo.InvariantCulture));
+        writer.WriteAttributeString("width", width);
+        writer.WriteAttributeString("customWidth", "1");
+        writer.WriteEndElement();
     }
 
     /// <summary>Counts a section's rows from the lists' lengths, so an oversized table is refused before any row is read.</summary>
@@ -107,7 +161,7 @@ internal static class ReportXlsxRenderer
         for (var column = 0; column < cells.Count; column++)
         {
             var carried = CarriedWithinLimit(cells[column]);
-            SpreadsheetCells.WriteCarriedTextCell(writer, SpreadsheetCells.Reference(column + 1, row), carried);
+            SpreadsheetCells.WriteCarriedTextCell(writer, SpreadsheetCells.Reference(column + 1, row), carried, WrappedStyle);
         }
 
         writer.WriteEndElement();

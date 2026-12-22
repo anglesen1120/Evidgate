@@ -43,6 +43,33 @@ public sealed class ReportXlsxRendererTests
     }
 
     [Theory]
+    [InlineData("vi")]
+    [InlineData("en")]
+    public void Render_Snapshot_EveryUsedColumnHasAWidthAndEveryCellWraps(string language)
+    {
+        using var stream = Render(ReportRenderFixtures.Document(language));
+        using var archive = new ZipArchive(stream, ZipArchiveMode.Read);
+        var formats = Part(archive, "xl/styles.xml").Root!.Element(Spreadsheet + "cellXfs")!.Elements().ToArray();
+        foreach (var entry in archive.Entries.Where(entry => entry.FullName.StartsWith("xl/worksheets/", StringComparison.Ordinal)))
+        {
+            var sheet = Part(archive, entry.FullName);
+            var widths = sheet.Descendants(Spreadsheet + "col")
+                .SelectMany(column => Enumerable.Range(
+                    (int)column.Attribute("min")!, (int)column.Attribute("max")! - (int)column.Attribute("min")! + 1))
+                .ToHashSet();
+            foreach (var cell in sheet.Descendants(Spreadsheet + "c"))
+            {
+                var index = ((string)cell.Attribute("r")!).TakeWhile(char.IsAsciiLetter)
+                    .Aggregate(0, (total, letter) => total * 26 + letter - 'A' + 1);
+                widths.ShouldContain(index);
+                var alignment = formats[(int)cell.Attribute("s")!].Element(Spreadsheet + "alignment").ShouldNotBeNull();
+                ((string?)alignment.Attribute("wrapText")).ShouldBe("1");
+                ((string?)alignment.Attribute("vertical")).ShouldBe("top");
+            }
+        }
+    }
+
+    [Theory]
     [InlineData("en")]
     [InlineData("vi")]
     public void Render_PinnedSnapshotValues_KeepsStrategyAndEnvironment(string language)
