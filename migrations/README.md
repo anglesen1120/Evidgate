@@ -1501,6 +1501,13 @@ target)` and `session_revoke_audit_append(org, actor, object_type, object_id, me
 - Also adds `manual_test_case_source_idx` (live cases by source in `(code, id)` order) and `authoring_version_case_creator_idx` (the first versions of cases by author), for the manual-case `source` and `owner` filters.
 - Locks: one new table plus two non-concurrent index builds, which block writes to `manual_test_case` and `authoring_version` while they build. Rollback: drop the two indexes, the trigger and `evidgate.authoring_lineage_immutable()`, then the table.
 
+## Notes on the role prompt seed library (`0151`)
+
+- `0151` inserts version 1 of the platform seed catalogue into `public.role_prompt_template` (`0145`): eight rows, `ba` and `qa`, `checklist` and `test_case`, `vi` and `en`. It adds no table, column, grant or policy.
+- The reviewed text is `docs/research/role-prompts-seed-library-v1.md`; `RolePromptLibraryTests` compares the installed rows with it. A changed text is a new seed version in a new migration, never an edit of these rows.
+- Idempotent: the insert conflicts on `(seed_code, seed_version, output_kind, locale)`, and a closing check aborts the run when a row with that key differs in body, profile document, content hash or provenance.
+- Rollback: an owner deletes the eight rows while no `role_profile` or `role_profile_use` row names them; a referenced seed stays (the foreign keys refuse the delete).
+
 ## Notes on operator identity and staff sessions (`0154`)
 
 - `0154` adds `public.platform_operator` (one row per provisioned `(issuer, subject)` pair, `state` `enabled`/`disabled` with `disabled_at` coupled by a CHECK) and `public.platform_operator_session` (one row per staff session: 32-byte `token_hash`, `idle_expires_at <= absolute_expires_at`, `revoked_at`/`revoke_reason` coupled by a CHECK), and extends `public.platform_operator_audit` with nullable `operator_id`, `session_id` and `reason` so identity acts share the platform trail. Both tables carry no `org_id`; they are listed as `platform` in `contracts/rls-exceptions.txt`.

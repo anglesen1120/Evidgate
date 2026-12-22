@@ -109,15 +109,19 @@ public sealed class RespawnTests : TenantTest
 
     /// <summary>
     /// The positive control of the reset: the migration-seeded catalogue is present on a fresh copy, a tenant
-    /// role and template next to it are swept, and the catalogue rows are exactly the same after the reset. A reset that
+    /// role and template and an added prompt seed next to it are swept, and the catalogue rows are exactly the same after the reset. A reset that
     /// truncated the catalogue again would fail here instead of letting a "denied" assertion pass against nothing.
     /// </summary>
     [Fact]
     public async Task Respawn_KeepsTheMigrationSeededCatalogue()
     {
         var before = await Fixture.ReferenceRowDigestsAsync(Token);
+        // A private copy takes its checkpoint on the first reset: take it before adding a catalogue row.
+        await Fixture.ResetAsync(Token);
 
-        foreach (var table in RespawnCheckpoint.SeedOnlyTables.Concat(RespawnCheckpoint.SeedAndTenantTables))
+        foreach (var table in RespawnCheckpoint.SeedOnlyTables
+            .Concat(RespawnCheckpoint.PlatformSeedTables)
+            .Concat(RespawnCheckpoint.SeedAndTenantTables))
         {
             before[table].ShouldNotStartWith("0:");
         }
@@ -135,6 +139,14 @@ public sealed class RespawnTests : TenantTest
             [("id", Guid.CreateVersion7()), ("org_id", org)],
             Token);
         (await Fixture.NonEmptyApplicationTablesAsync(Token)).ShouldContain("public.template (1 row(s))");
+        await Fixture.SeedAsync(
+            """
+            insert into public.role_prompt_template
+                (id, seed_code, seed_version, output_kind, locale, body, profile_defaults, content_hash, provenance)
+            values (@id, 'tenant-reset-probe', 1, 'checklist', 'en', 'probe', '{}'::jsonb, 'sha256:' || repeat('a', 64), 'probe')
+            """,
+            [("id", Guid.CreateVersion7())],
+            Token);
 
         await Fixture.ResetAsync(Token);
 
@@ -143,7 +155,7 @@ public sealed class RespawnTests : TenantTest
     }
 
     /// <summary>
-    /// A table a migration seeds must be listed in the checkpoint (seed-only or seed-and-tenant): on a freshly
+    /// A table a migration seeds must be listed in the checkpoint (seed-only, platform seed or seed-and-tenant): on a freshly
     /// migrated copy, nothing outside those lists may hold a row, or the reset would silently empty it.
     /// </summary>
     [Fact]

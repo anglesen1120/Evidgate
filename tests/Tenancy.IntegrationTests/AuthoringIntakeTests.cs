@@ -43,7 +43,19 @@ public sealed class AuthoringIntakeTests(PostgresTenancyFixture fixture)
         var refused = await world.PostAsync(new { kind = "text", feature_node_id = world.Node, text = "Bearer " + marker });
         refused.Status.ShouldBe(HttpStatusCode.UnprocessableEntity);
         refused.Body.GetRawText().ShouldNotContain(marker);
+        var token = "gh" + "p_" + "0123456789abcdefghijABCDEFGHIJ456789";
+        foreach (var shaped in new[] { $"see**{token}**now", $"key:{token}", "Mật khẩu: password" + "=hunter2" })
+        {
+            var wrapped = await world.PostAsync(new { kind = "text", feature_node_id = world.Node, text = shaped });
+            wrapped.Status.ShouldBe(HttpStatusCode.UnprocessableEntity, shaped);
+            wrapped.Body.GetRawText().ShouldContain("secret_value_detected");
+            wrapped.Body.GetRawText().ShouldNotContain(token);
+        }
+
         (await fixture.ScalarAsync<int>(world.Database, $"select count(*)::int from public.authoring_intake where org_id='{world.Org}'")).ShouldBe(1);
+
+        var guidance = await world.PostAsync(new { kind = "text", feature_node_id = world.Node, text = "Include basic positive/negative cases." });
+        guidance.Status.ShouldBe(HttpStatusCode.Created, guidance.ErrorMessage);
     }
 
     [Fact]

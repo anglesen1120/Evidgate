@@ -512,7 +512,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
     /// <summary>
     /// The truncate plan of this database. The shared fixture builds it during the lazy
     /// start; a dedicated copy builds its own on the first reset, because most copies
-    /// never reset at all.
+    /// never reset at all. Platform catalogue rows added before that first reset are kept.
     /// </summary>
     private Task<RespawnCheckpoint> CheckpointAsync()
     {
@@ -680,7 +680,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
             .ConfigureAwait(false);
 
     /// <summary>
-    /// The row count and a digest of the content of every migration-seeded reference table (<see cref="RespawnCheckpoint.SeedOnlyTables"/> whole,
+    /// The row count and a digest of the content of every migration-seeded reference table (<see cref="RespawnCheckpoint.SeedOnlyTables"/> and <see cref="RespawnCheckpoint.PlatformSeedTables"/> whole,
     /// <see cref="RespawnCheckpoint.SeedAndTenantTables"/> only their built-in rows), read through the superuser
     /// connection. The names are the checkpoint's constants, never caller input.
     /// </summary>
@@ -690,7 +690,9 @@ public sealed class DatabaseFixture : IAsyncLifetime
         await using var connection = await OpenSuperuserAsync(_database, cancellationToken);
         var counts = new Dictionary<string, string>(StringComparer.Ordinal);
 
-        foreach (var table in RespawnCheckpoint.SeedOnlyTables.Concat(RespawnCheckpoint.SeedAndTenantTables))
+        foreach (var table in RespawnCheckpoint.SeedOnlyTables
+            .Concat(RespawnCheckpoint.PlatformSeedTables)
+            .Concat(RespawnCheckpoint.SeedAndTenantTables))
         {
             var builtIn = RespawnCheckpoint.SeedAndTenantTables.Contains(table, StringComparer.Ordinal)
                 ? " where org_id is null"
@@ -750,7 +752,8 @@ public sealed class DatabaseFixture : IAsyncLifetime
 
         foreach (var table in tables)
         {
-            if (RespawnCheckpoint.SeedOnlyTables.Contains(table, StringComparer.Ordinal))
+            if (RespawnCheckpoint.SeedOnlyTables.Contains(table, StringComparer.Ordinal)
+                || RespawnCheckpoint.PlatformSeedTables.Contains(table, StringComparer.Ordinal))
             {
                 continue;
             }
