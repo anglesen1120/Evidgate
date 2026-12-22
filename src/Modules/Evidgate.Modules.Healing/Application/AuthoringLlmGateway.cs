@@ -17,13 +17,21 @@ internal sealed class AuthoringLlmGateway(
     IHealingAvailabilityResolver availability,
     IPromptContextBuilder prompts,
     ITenantDb db,
+    TimeProvider clock,
     IOptions<HealingProviderOptions> options) : IAuthoringLlmGateway
 {
-    /// <summary>The embedded checklist response schema: the only schema an authoring call may declare.</summary>
+    /// <summary>The embedded checklist response schema.</summary>
     internal const string ChecklistSchemaKey = "Evidgate.Modules.Healing.contracts.schemas.authoring-generation-checklist.v1.json";
+
+    /// <summary>The embedded test-case response schema.</summary>
+    internal const string TestCasesSchemaKey = "Evidgate.Modules.Healing.contracts.schemas.authoring-generation-test-cases.v1.json";
 
     private static readonly Lazy<string> ChecklistSchema = new(
         () => ReadResource(ChecklistSchemaKey),
+        LazyThreadSafetyMode.ExecutionAndPublication);
+
+    private static readonly Lazy<string> TestCasesSchema = new(
+        () => ReadResource(TestCasesSchemaKey),
         LazyThreadSafetyMode.ExecutionAndPublication);
 
     /// <inheritdoc />
@@ -47,14 +55,31 @@ internal sealed class AuthoringLlmGateway(
     }
 
     /// <inheritdoc />
-    public async ValueTask<bool> HasCreditAsync(Guid orgId, CancellationToken cancellationToken)
+    public async ValueTask<bool> HasCreditAsync(Guid orgId, CancellationToken cancellationToken) =>
+        await AvailableCreditMicroAsync(orgId, cancellationToken).ConfigureAwait(false) is { } available
+        && available >= gateway.CallReserveMicro();
+
+    /// <inheritdoc />
+    public async ValueTask<long?> AvailableCreditMicroAsync(Guid orgId, CancellationToken cancellationToken)
     {
-        var available = await db.ScalarAsync<long?>(
-            AuthoringGenerationCreditSql.AvailableBalance,
-            new { org_id = orgId },
-            cancellationToken).ConfigureAwait(false);
-        return available is { } balance && balance >= gateway.CallReserveMicro();
+        var now = clock.GetUtcNow().UtcDateTime;
+        var monthStart = new DateTimeOffset(now.Year, now.Month, 1, 0, 0, 0, TimeSpan.Zero);
+        var account = await AiCreditReadStore.FindAccountAsync(db, orgId, monthStart, cancellationToken)
+            .ConfigureAwait(false);
+        if (account is null)
+        {
+            return null;
+        }
+
+        return account.PeriodCapMicro is { } cap
+            ? Math.Min(account.BalanceMicro, Math.Max(0, cap - account.PeriodSpentMicro))
+            : account.BalanceMicro;
     }
+
+    /// <inheritdoc />
+    public async ValueTask<bool> HasPendingOptInAsync(Guid projectId, CancellationToken cancellationToken) =>
+        options.Value.ProviderName is { } provider
+        && await optins.FindPendingAsync(provider, projectId, cancellationToken).ConfigureAwait(false) is not null;
 
     /// <inheritdoc />
     public long CallReserveMicro() => gateway.CallReserveMicro();
@@ -155,6 +180,7 @@ internal sealed class AuthoringLlmGateway(
     private static string SchemaText(AuthoringOutputSchema schema) => schema switch
     {
         AuthoringOutputSchema.ChecklistV1 => ChecklistSchema.Value,
+        AuthoringOutputSchema.TestCasesV1 => TestCasesSchema.Value,
         _ => throw new ArgumentOutOfRangeException(
             nameof(schema),
             schema,
@@ -176,7 +202,7 @@ internal sealed class AuthoringLlmGateway(
     private static string ReadResource(string name)
     {
         using var stream = typeof(AuthoringLlmGateway).Assembly.GetManifestResourceStream(name)
-            ?? throw new InvalidOperationException("the checklist response schema is missing from the healing module");
+            ?? throw new InvalidOperationException("an authoring response schema is missing from the healing module");
         using var reader = new StreamReader(stream, Encoding.UTF8);
         return reader.ReadToEnd();
     }

@@ -589,6 +589,18 @@ public static partial class IsolationRouteCases
                     ["source"] = "custom",
                 },
             })),
+        ProjectCase("POST", "/v1/projects/{p}/authoring/generations/estimate", p => new(HttpMethod.Post,
+            $"/v1/projects/{p}/authoring/generations/estimate", new JsonObject
+            {
+                ["action"] = "test_case",
+                ["checklist_item_ids"] = new JsonArray { Guid.CreateVersion7().ToString("D") },
+                ["role_profile_ref"] = new JsonObject
+                {
+                    ["profile_id"] = Guid.CreateVersion7().ToString("D"),
+                    ["version_no"] = 1,
+                    ["source"] = "custom",
+                },
+            })),
         ProjectCase("GET", "/v1/projects/{p}/authoring/generations", p => new(HttpMethod.Get,
             $"/v1/projects/{p}/authoring/generations?limit=1"), list: true, ownControl: true),
         ObjectCaseWith("GET", "/v1/projects/{p}/authoring/generations/{g}", p => [("recorded generation", p.AuthoringGenerationId)],

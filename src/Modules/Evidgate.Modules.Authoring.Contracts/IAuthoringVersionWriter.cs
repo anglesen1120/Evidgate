@@ -9,8 +9,17 @@ public sealed record AuthoringAppendContext
     /// <summary>An optional 1..500 character reason recorded on every version row of the call.</summary>
     public string? Reason { get; init; }
 
-    /// <summary>The <c>healing_llm_call.id</c> of the generation run; required exactly when <see cref="Source"/> is <see cref="AuthoringSource.Ai"/>.</summary>
+    /// <summary>
+    /// The <c>healing_llm_call.id</c> of the generation run. An <see cref="AuthoringSource.Ai"/> change names it, or
+    /// <see cref="CacheHitGenerationId"/>, never both; no other source carries either.
+    /// </summary>
     public Guid? AiRunId { get; init; }
+
+    /// <summary>
+    /// The running generation that serves a stored answer and so placed no call. Accepted when versions are appended
+    /// for a generation row already marked as a cache hit.
+    /// </summary>
+    public Guid? CacheHitGenerationId { get; init; }
 }
 
 /// <summary>One appended (or re-appended) version: the row the timeline and generation provenance read (13.1.1 AC9).</summary>

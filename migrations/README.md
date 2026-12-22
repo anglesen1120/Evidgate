@@ -1514,3 +1514,9 @@ target)` and `session_revoke_audit_append(org, actor, object_type, object_id, me
 - Grants: `evidgate_app` gains UPDATE on `accepted_at`, `accepted_by` and `accepted_refs`.
 - Indexes: `authoring_generation_live_idx` (`org_id, created_at, id` of queued and running rows) serves the detail read's waiting class.
 - Locks: one nullable column and two partial indexes on small tables; `lock_timeout` is 5 s. Numbering: the migrator refuses a gap, so apply only on a tree that holds `0151`. Deploy: the migrator before the API and Worker of this change. Rollback: stop them, then revoke the three column grants, restore the `0147` and `0148` function bodies, drop both indexes and the column.
+
+## Notes on the generation answer cache (`0156`)
+
+- `0156` adds `public.authoring_generation_cache`: one validated model answer per organization, project and content key, with FORCE RLS narrowed to the connection's project. The application role selects, inserts the answer columns and updates only `hits`/`last_hit_at`; no operator or scheduler grant.
+- A trigger refuses any other update and any delete but the owner's. No erasure sweep removes these rows yet; the project erasure path must delete them before `authoring_generation` and the project.
+- Locks: a new table only; `lock_timeout` is 5 s. Numbering: the migrator refuses a gap, so apply only on a tree that holds `0155`. Deploy: the migrator before the API and Worker of this change. Rollback: stop them, then drop the table and its guard function.

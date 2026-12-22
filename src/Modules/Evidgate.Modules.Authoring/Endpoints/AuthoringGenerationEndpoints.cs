@@ -14,7 +14,7 @@ using Microsoft.AspNetCore.Routing;
 namespace Evidgate.Modules.Authoring.Endpoints;
 
 /// <summary>
-/// The generation routes under <c>/v1/projects/{p}/authoring/generations</c>: create, list, detail, cancel and accept.
+/// The generation routes under <c>/v1/projects/{p}/authoring/generations</c>: create, estimate, list, detail, cancel and accept.
 /// Delegates only bind the route, query and body and answer in <see cref="Result"/> terms; the pipeline decides the
 /// permission and the tenant, and the host filter renders the envelope.
 /// </summary>
@@ -43,7 +43,17 @@ internal static class AuthoringGenerationEndpoints
             .Produces(StatusCodes.Status422UnprocessableEntity)
             .Produces(StatusCodes.Status429TooManyRequests)
             .Produces(StatusCodes.Status503ServiceUnavailable)
-            .WithSummary("Queue a checklist generation from a ready intake");
+            .WithSummary("Queue a checklist or test case generation");
+
+        authoring.MapPost("/generations/estimate", EstimateAsync)
+            .Accepts<CreateGenerationRequest>("application/json")
+            .Produces<GenerationEstimateResponse>(StatusCodes.Status200OK)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces(StatusCodes.Status404NotFound)
+            .Produces(StatusCodes.Status413PayloadTooLarge)
+            .Produces(StatusCodes.Status422UnprocessableEntity)
+            .Produces(StatusCodes.Status503ServiceUnavailable)
+            .WithSummary("What a create with the same body would cost, without queueing anything");
 
         authoring.MapGet("/generations/{g}", GetAsync)
             .Produces<GenerationDetailDto>(StatusCodes.Status200OK)
@@ -130,6 +140,25 @@ internal static class AuthoringGenerationEndpoints
             AuthoringEndpointSupport.IdempotencyKey(context));
 
         return await mediator.Send(command, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<Result<GenerationEstimateResponse>> EstimateAsync(
+        Guid p,
+        HttpContext context,
+        IMediator mediator,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        RawBodyGuard.RequireAuthenticatedTenant(context.RequestServices);
+
+        var (body, readError) = await AuthoringEndpointSupport
+            .ReadBodyAsync(context, AuthoringGenerationPayload.BodyCap, cancellationToken)
+            .ConfigureAwait(false);
+        var command = AuthoringGenerationPayload.Read(p, body, readError, idempotencyKey: string.Empty);
+
+        return await mediator
+            .Send(new EstimateGenerationQuery(command.Ask, command.RequestError), cancellationToken)
+            .ConfigureAwait(false);
     }
 
     private static async Task<Result<GenerationDetailDto>> GetAsync(

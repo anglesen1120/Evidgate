@@ -2594,7 +2594,7 @@ export type GenerationRoleProfileRef = {
 };
 
 /**
- * The body of `POST /v1/projects/{p}/authoring/generations`. Only `checklist` is served; the other actions in the enum answer 422 `request_invalid` with reason `action_not_available`. `run_note` is accepted by the contract and refused on this route with reason `not_supported`.
+ * The body of `POST /v1/projects/{p}/authoring/generations` and of its `estimate` route. `checklist` and `test_case` are served; the other actions in the enum answer 422 `request_invalid` with reason `action_not_available`. `run_note` is accepted by the contract and refused on these routes with reason `not_supported`.
  */
 export type CreateGenerationRequest = {
     action: 'checklist' | 'test_case' | 'rebuild' | 'translate';
@@ -2616,6 +2616,20 @@ export type GenerationCreateResponse = {
     model_tier: 'small' | 'large';
     cache_hit: boolean;
     credit_cost_micro: number;
+};
+
+/**
+ * The 200 body of `POST /v1/projects/{p}/authoring/generations/estimate`.
+ */
+export type GenerationEstimateResponse = {
+    model_tier: 'small' | 'large';
+    cache_hit: boolean;
+    credit_cost_micro: number;
+    credits_available_micro: number | null;
+    cap_blocked: boolean;
+    opt_in: 'on' | 'off' | 'pending' | 'unavailable';
+    output_kind: string;
+    output_schema_version: string;
 };
 
 /**
@@ -15036,6 +15050,67 @@ export type CreateAuthoringGenerationResponses = {
 };
 
 export type CreateAuthoringGenerationResponse = CreateAuthoringGenerationResponses[keyof CreateAuthoringGenerationResponses];
+
+export type EstimateAuthoringGenerationData = {
+    body: CreateGenerationRequest;
+    headers?: {
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+    };
+    query?: never;
+    url: '/projects/{p}/authoring/generations/estimate';
+};
+
+export type EstimateAuthoringGenerationErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type EstimateAuthoringGenerationError = EstimateAuthoringGenerationErrors[keyof EstimateAuthoringGenerationErrors];
+
+export type EstimateAuthoringGenerationResponses = {
+    /**
+     * The estimate
+     */
+    200: GenerationEstimateResponse;
+};
+
+export type EstimateAuthoringGenerationResponse = EstimateAuthoringGenerationResponses[keyof EstimateAuthoringGenerationResponses];
 
 export type GetAuthoringGenerationData = {
     body?: never;

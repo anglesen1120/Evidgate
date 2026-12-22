@@ -47,7 +47,7 @@ internal static class GenerationErrors
         Details: [new ErrorDetail("/routing", reason)]);
 
     /// <summary>The actions the contract names but this release does not serve yet.</summary>
-    private static readonly string[] UnservedActions = ["test_case", "rebuild", "translate"];
+    private static readonly string[] UnservedActions = ["rebuild", "translate"];
 
     /// <summary>The refusal of the <c>action</c> member: absent, outside the closed set, or a named action not served yet.</summary>
     /// <param name="action">The requested action, or null when absent.</param>
@@ -58,13 +58,13 @@ internal static class GenerationErrors
             return Invalid("/action", "required", "an action is required");
         }
 
-        if (string.Equals(action, GenerationRunTask.ChecklistAction, StringComparison.Ordinal))
+        if (GenerationActionSpec.For(action) is not null)
         {
             return null;
         }
 
         return UnservedActions.Contains(action, StringComparer.Ordinal)
-            ? Invalid("/action", "action_not_available", "only the checklist action is served by this route")
+            ? Invalid("/action", "action_not_available", "this action is not served by this route yet")
             : Invalid("/action", "invalid", "the action is not one this route knows");
     }
 

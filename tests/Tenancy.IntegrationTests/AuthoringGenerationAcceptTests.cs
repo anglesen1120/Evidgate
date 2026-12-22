@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Headers;
 using System.Text.Json;
 using Shouldly;
 using Xunit;
@@ -14,9 +13,6 @@ namespace Tenancy.IntegrationTests;
 public sealed partial class AuthoringChecklistGenerationTests
 {
     private sealed record DraftRef(Guid EntityId, int VersionNo);
-
-    private static Action<HttpRequestHeaders> As(World world) =>
-        TenancyApiFactory.Caller(org: world.Org, user: world.User);
 
     private static string GenerationUrl(World world, Guid generationId) =>
         $"/v1/projects/{world.Project:D}/authoring/generations/{generationId:D}";
@@ -93,7 +89,7 @@ public sealed partial class AuthoringChecklistGenerationTests
         await CountAsync(world, $"select count(*)::int from public.audit_log where org_id = '{world.Org:D}' and action = 'authoring.generation.accept'");
 
     private async Task<string?> ItemStateAsync(World world, Guid itemId) =>
-        await fixture.ScalarAsync<string>(world.Database, $"select state from public.checklist_item where id = '{itemId:D}'");
+        await Fixture.ScalarAsync<string>(world.Database, $"select state from public.checklist_item where id = '{itemId:D}'");
 
     private async Task<int> AcceptVersionsAsync(World world, Guid itemId) =>
         await CountAsync(world, $"select count(*)::int from public.authoring_version where org_id = '{world.Org:D}' and entity_id = '{itemId:D}' and change_kind = 'update'");
@@ -131,7 +127,7 @@ public sealed partial class AuthoringChecklistGenerationTests
                 world,
                 $"select count(*)::int from public.authoring_version where org_id = '{world.Org:D}' and batch_id = "
                 + $"(select batch_id from public.authoring_version where org_id = '{world.Org:D}' and entity_id = '{drafts[0].EntityId:D}' and change_kind = 'update')")).ShouldBe(1);
-            (await fixture.ScalarAsync<string>(
+            (await Fixture.ScalarAsync<string>(
                 world.Database,
                 $"select concat_ws('|', accepted_at is not null, accepted_by = '{world.Membership:D}', jsonb_array_length(accepted_refs), version = {version + 1}) "
                 + $"from public.authoring_generation where id = '{id:D}'")).ShouldBe("t|t|1|t");
@@ -168,7 +164,7 @@ public sealed partial class AuthoringChecklistGenerationTests
 
             (await AcceptAsync(world, client, id, version, [drafts[0]])).Status.ShouldBe(HttpStatusCode.OK);
             var first = (await DetailAsync(world, client, id)).Body;
-            var firstAt = await fixture.ScalarAsync<string>(
+            var firstAt = await Fixture.ScalarAsync<string>(
                 world.Database,
                 $"select accepted_at::text || '|' || accepted_by::text from public.authoring_generation where id = '{id:D}'");
 
@@ -178,7 +174,7 @@ public sealed partial class AuthoringChecklistGenerationTests
 
             var final = (await DetailAsync(world, client, id)).Body;
             final.GetProperty("accepted_refs").GetArrayLength().ShouldBe(2);
-            (await fixture.ScalarAsync<string>(
+            (await Fixture.ScalarAsync<string>(
                 world.Database,
                 $"select accepted_at::text || '|' || accepted_by::text from public.authoring_generation where id = '{id:D}'")).ShouldBe(firstAt);
             (await ItemStateAsync(world, drafts[0].EntityId)).ShouldBe("active");
@@ -205,7 +201,7 @@ public sealed partial class AuthoringChecklistGenerationTests
             (await AcceptAsync(world, client, id, version, [drafts[0]])).Status.ShouldBe(HttpStatusCode.OK);
             var afterFirst = (await DetailAsync(world, client, id)).Body;
             var generationVersion = afterFirst.GetProperty("version").GetInt32();
-            var itemVersion = await fixture.ScalarAsync<int>(world.Database, $"select version from public.checklist_item where id = '{drafts[0].EntityId:D}'");
+            var itemVersion = await Fixture.ScalarAsync<int>(world.Database, $"select version from public.checklist_item where id = '{drafts[0].EntityId:D}'");
             var auditCount = await AcceptAuditsAsync(world);
             var versionRows = await AcceptVersionsAsync(world, drafts[0].EntityId);
 
@@ -215,7 +211,7 @@ public sealed partial class AuthoringChecklistGenerationTests
             repeat.Body.GetProperty("accepted").GetArrayLength().ShouldBe(1);
 
             (await DetailAsync(world, client, id)).Body.GetProperty("version").GetInt32().ShouldBe(generationVersion);
-            (await fixture.ScalarAsync<int>(world.Database, $"select version from public.checklist_item where id = '{drafts[0].EntityId:D}'")).ShouldBe(itemVersion);
+            (await Fixture.ScalarAsync<int>(world.Database, $"select version from public.checklist_item where id = '{drafts[0].EntityId:D}'")).ShouldBe(itemVersion);
             (await AcceptAuditsAsync(world)).ShouldBe(auditCount);
             (await AcceptVersionsAsync(world, drafts[0].EntityId)).ShouldBe(versionRows);
         }

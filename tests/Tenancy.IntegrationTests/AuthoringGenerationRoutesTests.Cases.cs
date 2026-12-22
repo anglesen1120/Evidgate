@@ -29,7 +29,7 @@ public sealed partial class AuthoringChecklistGenerationTests
             var version = detail.GetProperty("version").GetInt32();
             var body = RefsBody(Drafts(detail));
             var sibling = Guid.CreateVersion7();
-            await fixture.ExecuteAsync(
+            await Fixture.ExecuteAsync(
                 world.Database,
                 $"insert into public.project (id, org_id, name, slug) values ('{sibling:D}', '{world.Org:D}', 'S', '{Unique.Slug("sibling")}')");
             var narrowed = TenancyApiFactory.Caller(org: world.Org, user: world.User, project: sibling);
@@ -163,7 +163,7 @@ public sealed partial class AuthoringChecklistGenerationTests
                 (await CreateAsync(world, client)).ToString("D"),
             ];
             const string Instant = "2026-01-02T03:04:05Z";
-            await fixture.ExecuteAsync(
+            await Fixture.ExecuteAsync(
                 world.Database,
                 "begin; set local session_replication_role = replica; "
                 + $"update public.authoring_generation set created_at = '{Instant}' where org_id = '{world.Org:D}'; commit;");

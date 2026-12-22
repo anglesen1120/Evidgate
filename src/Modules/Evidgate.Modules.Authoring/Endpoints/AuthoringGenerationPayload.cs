@@ -5,8 +5,8 @@ using Evidgate.Modules.Authoring.Domain;
 
 namespace Evidgate.Modules.Authoring.Endpoints;
 
-/// <summary>The body of the generation create route, read once into the command; shape errors travel on the command
-/// so the handler answers them after the project scope checks.</summary>
+/// <summary>The body of the generation create and estimate routes, read once into the command; shape errors travel on
+/// the command so the handler answers them after the project scope checks.</summary>
 internal static class AuthoringGenerationPayload
 {
     /// <summary>The create body cap: 64 KiB.</summary>
@@ -71,7 +71,7 @@ internal static class AuthoringGenerationPayload
                 GenerationErrors.Invalid("/run_note", "too_long", "the run note exceeds its length limit"));
         }
 
-        if (OtherActionMember(action, checklistItemIds, manualCaseIds, targetLanguage) is { } unsupported)
+        if (OtherActionMember(action, intakeId, checklistItemIds, manualCaseIds, targetLanguage) is { } unsupported)
         {
             return Shape(projectId, idempotencyKey, unsupported);
         }
@@ -85,36 +85,44 @@ internal static class AuthoringGenerationPayload
             profileVersionNo,
             runNote,
             idempotencyKey,
-            profileSource);
+            profileSource,
+            ChecklistItemIds: checklistItemIds);
     }
 
-    // Members of the other actions are refused for the one served action; any other action answers
-    // action_not_available in the handler.
+    // A served action refuses the members it does not read; any other action answers action_not_available in the handler.
     private static Error? OtherActionMember(
         string? action,
+        Guid? intakeId,
         IReadOnlyList<Guid>? checklistItemIds,
         IReadOnlyList<Guid>? manualCaseIds,
         string? targetLanguage)
     {
-        if (!string.Equals(action, "checklist", StringComparison.Ordinal))
+        if (GenerationActionSpec.For(action) is not { } spec)
         {
             return null;
         }
 
-        if (checklistItemIds is not null)
+        var isTestCase = string.Equals(spec.Action, GenerationActionSpec.TestCaseAction, StringComparison.Ordinal);
+        if (isTestCase && intakeId is not null)
         {
-            return GenerationErrors.Invalid("/checklist_item_ids", "not_supported", "checklist items are not an input of the checklist action");
+            return NotAnInput("/intake_id", "an intake", spec);
+        }
+
+        if (!isTestCase && checklistItemIds is not null)
+        {
+            return NotAnInput("/checklist_item_ids", "a checklist item list", spec);
         }
 
         if (manualCaseIds is not null)
         {
-            return GenerationErrors.Invalid("/manual_case_ids", "not_supported", "manual cases are not an input of the checklist action");
+            return NotAnInput("/manual_case_ids", "a manual case list", spec);
         }
 
-        return targetLanguage is null
-            ? null
-            : GenerationErrors.Invalid("/target_language", "not_supported", "a target language is not an input of the checklist action");
+        return targetLanguage is null ? null : NotAnInput("/target_language", "a target language", spec);
     }
+
+    private static Error NotAnInput(string path, string what, GenerationActionSpec spec) =>
+        GenerationErrors.Invalid(path, "not_supported", $"{what} is not an input of the {spec.Action} action");
 
     private static StartGenerationCommand Shape(Guid projectId, string key, Error error) =>
         new(projectId, null, null, null, null, null, null, key, RequestError: error);
