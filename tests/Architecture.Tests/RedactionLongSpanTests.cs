@@ -18,22 +18,21 @@ public sealed class RedactionLongSpanTests
     private static readonly string Token = string.Concat("Q7w8E9r0T1y2U3i4", "O5p6A7s8D9f0G1h2");
     private static readonly RedactionPipeline Pipeline = new();
 
-    [Theory]
-    [InlineData("single run")]
-    [InlineData("bearer value")]
-    [InlineData("api key")]
-    [InlineData("email")]
-    [InlineData("private key")]
-    public void Redact_AfterALongSpan_StillCatchesKnownSecrets(string shape)
+    [Fact]
+    public void Redact_AfterLongSpans_StillCatchesKnownSecrets()
     {
-        Pipeline.Redact(LongSpan(shape));
+        // The single run goes first: it is the one shape no rule masks before the run finder reads it.
+        foreach (var shape in new[] { "single run", "bearer value", "api key", "email", "private key" })
+        {
+            Pipeline.Redact(LongSpan(shape));
 
-        var hex = Pipeline.Redact(Hex(Key + "=" + Secret) + "!");
-        var bearer = Pipeline.Redact("Bearer " + Token + " z");
+            var hex = Pipeline.Redact(Hex(Key + "=" + Secret) + "!");
+            var bearer = Pipeline.Redact("Bearer " + Token + " z");
 
-        hex.Blocked.ShouldBeTrue(shape);
-        hex.Report.Findings.ShouldContain(finding => finding.RuleId == "residual_hex", shape);
-        bearer.Text.ShouldNotContain(Token, Case.Sensitive, shape);
+            hex.Blocked.ShouldBeTrue(shape);
+            hex.Report.Findings.ShouldContain(finding => finding.RuleId == "residual_hex", shape);
+            bearer.Text.ShouldNotContain(Token, Case.Sensitive, shape);
+        }
     }
 
     [Fact]
