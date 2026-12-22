@@ -98,18 +98,19 @@ begin
   select array(
     select a.id
       from public.artifact a
-      left join public.retention_policy p on p.org_id = a.org_id and p.project_id = a.project_id
      where a.org_id = p_org_id
        and a.state in ('deleted', 'rejected')
        and a.attempt_id is null
-       and a.created_at <= v_as_of - make_interval(days => coalesce(p.metadata_days, p_default_days))
+       and a.created_at <= v_as_of - make_interval(days => coalesce(
+             (select p.metadata_days from public.retention_policy p
+               where p.org_id = a.org_id and p.project_id = a.project_id), p_default_days))
        and not exists (select 1 from public.raw_report r where r.org_id = p_org_id and r.artifact_id = a.id)
        and not exists (select 1 from public.raw_report_reprocess r
                         where r.org_id = p_org_id and r.artifact_id = a.id)
        and not exists (select 1 from public.authoring_intake i where i.org_id = p_org_id and i.artifact_id = a.id)
      order by a.id
      limit v_limit
-       for update of a skip locked) into v_ids;
+       for update skip locked) into v_ids;
 
   -- Capped: the number is a report, and rows kept for evidence only ever accumulate.
   select count(*)::integer into v_referenced
