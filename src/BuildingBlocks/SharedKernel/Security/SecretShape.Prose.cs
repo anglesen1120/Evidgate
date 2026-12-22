@@ -86,6 +86,7 @@ public static partial class SecretShape
         if (inner.IsEmpty)
         {
             // Punctuation or a fence on its own: a scheme word before it stays armed for the next word.
+            scan.InTemplate |= scan.Armed != ProseScheme.None && word.Raw.Contains("{{", StringComparison.Ordinal);
             CloseLabel(word, ref scan);
             return false;
         }
@@ -97,6 +98,7 @@ public static partial class SecretShape
             return true;
         }
 
+        scan.InTemplate = false;
         if (IsLabelledDigestWord(inner))
         {
             CloseLabel(word, ref scan);
@@ -111,13 +113,14 @@ public static partial class SecretShape
             return true;
         }
 
-        // A sentence that ends on the scheme word names it; nothing after it is its credential.
+        // A sentence that ends on the scheme word names it, so only a run of letters and digits after it is a value.
         if (scan.Armed != ProseScheme.None && EndsSentence(word.Raw))
         {
-            scan.Armed = ProseScheme.None;
+            scan.Armed = ProseScheme.Token;
         }
 
-        if (assignment == ProseAssignment.Open)
+        // Only a word left open on "=" takes the next one; a quoted or finished mention of "token=" does not.
+        if (assignment == ProseAssignment.Open && !word.EndsLine && word.Raw.TrimEnd("*_~").EndsWith("="))
         {
             scan.Armed = ProseScheme.Assigned;
         }
@@ -178,8 +181,10 @@ public static partial class SecretShape
             end = end < 0 ? bounded.Length : end;
 
             // The scheme stays with the text before it, so a key glued to it is still judged.
+            // The userinfo rule reads back into the text before, where the URL before this one left the scheme.
+            var offset = inner.Length - rest.Length;
             if (PiecesLookSecret(rest[..colon], ProsePart.Text, word, ref scan, inner.Length)
-                || UrlCredentialLooksSecret(rest[..(colon + 3 + bounded.Length)], colon)
+                || UrlCredentialLooksSecret(inner[..(offset + colon + 3 + bounded.Length)], offset + colon)
                 || UrlLooksSecret(after[..end], word, ref scan, inner.Length))
             {
                 return true;
@@ -286,17 +291,31 @@ public static partial class SecretShape
     // A token glued after a full stop or a slash: only prefixes, JWTs and markers count for a segment.
     private static bool SegmentLooksSecret(ReadOnlySpan<char> piece)
     {
-        foreach (var range in piece.SplitAny('/', '.'))
+        foreach (var range in piece.Split('/'))
         {
-            var segment = piece[range];
-            if (segment.Length >= 8 && segment.Length < piece.Length && ValueLooksSecret(Capped(segment), UrlPieceMatch))
+            var part = piece[range];
+
+            // A JWT holds full stops itself, so it is read from its header to the end of the path part.
+            var jwt = part.IndexOf(".eyJ", StringComparison.Ordinal);
+            if (IsGluedToken(part, piece.Length) || (jwt >= 0 && IsGluedToken(part[(jwt + 1)..], piece.Length)))
             {
                 return true;
+            }
+
+            foreach (var word in part.Split('.'))
+            {
+                if (IsGluedToken(part[word], piece.Length))
+                {
+                    return true;
+                }
             }
         }
 
         return false;
     }
+
+    private static bool IsGluedToken(ReadOnlySpan<char> segment, int pieceLength) =>
+        segment.Length >= 8 && segment.Length < pieceLength && ValueLooksSecret(Capped(segment), UrlPieceMatch);
 
     /// <summary>The word without what wraps it, including curly quotes, ellipses and invisible marks.</summary>
     private static ReadOnlySpan<char> Unwrap(ReadOnlySpan<char> word)

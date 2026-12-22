@@ -20,6 +20,11 @@ public static partial class SecretShape
     private static readonly SearchValues<char> PlaceholderName =
         SearchValues.Create("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_-.");
 
+    private static readonly SearchValues<char> ShellName = SearchValues.Create("ABCDEFGHIJKLMNOPQRSTUVWXYZ_");
+
+    // What may close a sentence, a bracket or a JSON string after a placeholder.
+    private static readonly SearchValues<char> PlaceholderTail = SearchValues.Create("\"'`,;.:!?)]}*_~");
+
     /// <summary>A commit id or content hash that the word before it names as one. An unlabelled hex run stays a key.</summary>
     private static bool IsLabelledDigest(ReadOnlySpan<char> piece, ReadOnlySpan<char> label)
     {
@@ -32,7 +37,7 @@ public static partial class SecretShape
         return fits && !piece.ContainsAnyExcept(HexDigits);
     }
 
-    /// <summary>The label and the digest written as one word: <c>commit=…</c>, <c>sha256-…</c>, <c>image@sha256:…</c>.</summary>
+    /// <summary>The label and the digest written as one word: <c>commit=…</c>, <c>sha256-…</c>.</summary>
     private static bool IsLabelledDigestWord(ReadOnlySpan<char> word)
     {
         var split = word.LastIndexOfAny("=:-");
@@ -41,8 +46,8 @@ public static partial class SecretShape
             return false;
         }
 
-        var label = word[..split];
-        return IsLabelledDigest(word[(split + 1)..], label[(label.LastIndexOf('@') + 1)..]);
+        // The label is everything before the separator: anything glued in front of it is judged as usual.
+        return IsLabelledDigest(word[(split + 1)..], word[..split]);
     }
 
     private static bool Is(ReadOnlySpan<char> word, string expected) => word.Equals(expected, StringComparison.OrdinalIgnoreCase);
@@ -82,7 +87,7 @@ public static partial class SecretShape
     private static bool CredentialLooksSecret(
         ReadOnlySpan<char> credential, ReadOnlySpan<char> raw, ProseScheme scheme, bool endsLine, in ProseScan scan)
     {
-        if (IsPlaceholder(raw))
+        if (IsPlaceholder(raw) || (scan.InTemplate && !credential.ContainsAnyExcept(PlaceholderName)))
         {
             return false;
         }
@@ -120,18 +125,33 @@ public static partial class SecretShape
     /// <summary><c>&lt;token&gt;</c>, <c>{{token}}</c>, <c>${TOKEN}</c> or <c>$TOKEN</c>: a name to fill in, not a value.</summary>
     private static bool IsPlaceholder(ReadOnlySpan<char> raw)
     {
-        var word = raw.Trim("\"'`,;.:");
-        var name = word switch
+        var word = raw.TrimStart("\"'`(*[");
+        var (opening, closing) = word switch
         {
-            ['$', '{', .. var inside, '}'] => inside,
-            ['{', '{', .. var inside, '}', '}'] => inside,
-            ['{', .. var inside, '}'] => inside,
-            ['<', .. var inside, '>'] => inside,
-            ['$', .. var rest] => rest,
-            _ => default,
+            ['{', '{', ..] => (2, "}}"),
+            ['$', '{', ..] => (2, "}"),
+            ['{', ..] => (1, "}"),
+            ['<', ..] => (1, ">"),
+            ['$', ..] => (1, string.Empty),
+            _ => (0, string.Empty),
         };
+        if (opening == 0)
+        {
+            return false;
+        }
 
-        return !name.IsEmpty && !name.ContainsAnyExcept(PlaceholderName);
+        // A bare $NAME is a shell variable only in capitals; "$uperSecret" is a password.
+        var rest = word[opening..];
+        var length = closing.Length == 0 ? rest.IndexOfAnyExcept(ShellName) : rest.IndexOf(closing, StringComparison.Ordinal);
+        if (length < 0)
+        {
+            length = closing.Length == 0 ? rest.Length : 0;
+        }
+
+        var name = rest[..length];
+        return !name.IsEmpty
+            && !name.ContainsAnyExcept(PlaceholderName)
+            && !rest[(length + closing.Length)..].ContainsAnyExcept(PlaceholderTail);
     }
 
     // Eight or more characters run together with letters and digits: how keys and passwords are made, not words.
@@ -294,6 +314,7 @@ public static partial class SecretShape
         public ReadOnlySpan<char> Previous;
         public ReadOnlySpan<char> DigestLabel;
         public ProseScheme Armed;
+        public bool InTemplate;
         public bool AfterHeader;
         public bool HeaderShaped;
     }

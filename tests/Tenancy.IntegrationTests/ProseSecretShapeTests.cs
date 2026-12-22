@@ -13,6 +13,7 @@ public sealed class ProseSecretShapeTests
     // Token-shaped and worthless, assembled so the repository secret scan does not read them as keys.
     private const string Tail = "0123456789abcdefghij" + "ABCDEFGHIJ456789";
     private const string Token = "gh" + "p_" + Tail;
+    private const string Jwt = "ey" + "JhbGciOiJIUzI1NiJ9.eyJzdWIiOiJxYS11c2VyIn0.c2lnbmF0dXJlLXZhbHVl";
     private const string Hex32 = "0123456789abcdef" + "0123456789abcdef";
     private const string Hex40 = Hex32 + "01234567";
     private const string Hex64 = Hex32 + Hex32;
@@ -79,6 +80,15 @@ public sealed class ProseSecretShapeTests
     [InlineData("tok" + "en= hunter2value")]
     [InlineData("sec" + "ret= abc123")]
     [InlineData("log in with pw" + "d=abc first")]
+    [InlineData("https://ci:hunter2pass@registry.test/team/app@sha256:" + Hex64)]
+    [InlineData("pass" + "word=hunter2@commit=" + Hex40)]
+    [InlineData(Token + "@sha256:" + Hex64)]
+    [InlineData("https://app.test/connect?dsn=postgre" + "s://admin:hunter2@db.internal/app")]
+    [InlineData("https://a.test;https:" + "//user:pw@b.test")]
+    [InlineData("xong." + Jwt + " nhé")]
+    [InlineData("keys/" + Jwt)]
+    [InlineData("Authorization: Bea" + "rer $uperSecretPassword")]
+    [InlineData("Staging uses Bea" + "rer. abcdefghij1234klmn")]
     public void ProseLooksSecret_CredentialInAWritingShape_IsTrue(string text) =>
         SecretShape.ProseLooksSecret(text).ShouldBeTrue(text);
 
@@ -120,6 +130,12 @@ public sealed class ProseSecretShapeTests
     [InlineData("/projects/018f2f0e-8a52-7c4b-9d3e-5a1b2c3d4e5f/requirements")]
     [InlineData("See https://github.com/org/repo/commit/" + Hex40 + " and user@example.com about #regression-2024.")]
     [InlineData("Run the Bas" + "ic regression-suite-2024 today, token expires in 3600 seconds.")]
+    [InlineData("Authorization: Bea" + "rer {{ accessToken }}")]
+    [InlineData("{\"Authorization\":\"Bea" + "rer {{accessToken}}\"}")]
+    [InlineData("(Authorization: Bea" + "rer {{accessToken}})")]
+    [InlineData("**Authorization: Bea" + "rer {{accessToken}}**")]
+    [InlineData("Logs never contain `tok" + "en=`. Reject them.")]
+    [InlineData("Logs never contain tok" + "en=\n- Expect 400")]
     public void ProseLooksSecret_OrdinaryProse_IsFalse(string text) =>
         SecretShape.ProseLooksSecret(text).ShouldBeFalse(text);
 
