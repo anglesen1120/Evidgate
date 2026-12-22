@@ -40,13 +40,10 @@ internal sealed class GenerationRouting(IOptionsMonitor<GenerationRoutingOptions
     /// <summary>The tier name of a large input.</summary>
     internal const string Large = "large";
 
-    /// <summary>The only action this routing covers.</summary>
-    internal const string ChecklistAction = "checklist";
-
     /// <summary>
-    /// A checklist is small when both the input and the scope are within their thresholds, large otherwise.
+    /// A run is small when both the input and the scope are within their thresholds, large otherwise.
     /// </summary>
-    /// <param name="action">The generation action; only <c>checklist</c> is routed.</param>
+    /// <param name="action">The generation action; only a served action is routed.</param>
     /// <param name="inputCodePoints">Size of the assembled input in code points.</param>
     /// <param name="scopeItems">Number of scope items the generation covers.</param>
     /// <returns>
@@ -56,7 +53,7 @@ internal sealed class GenerationRouting(IOptionsMonitor<GenerationRoutingOptions
     /// </returns>
     public GenerationRoute? Resolve(string action, int inputCodePoints, int scopeItems)
     {
-        if (!string.Equals(action, ChecklistAction, StringComparison.Ordinal))
+        if (GenerationActionSpec.For(action) is null)
         {
             return null;
         }

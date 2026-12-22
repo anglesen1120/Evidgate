@@ -235,7 +235,7 @@ public sealed partial class AuthoringChecklistGenerationTests
             answers.Single(answer => answer.Status == HttpStatusCode.OK).Body.GetProperty("changed").GetBoolean().ShouldBeTrue();
 
             (await ItemStateAsync(world, drafts[0].EntityId)).ShouldBe("active");
-            (await fixture.ScalarAsync<int>(world.Database, $"select version from public.checklist_item where id = '{drafts[0].EntityId:D}'")).ShouldBe(drafts[0].VersionNo + 1);
+            (await Fixture.ScalarAsync<int>(world.Database, $"select version from public.checklist_item where id = '{drafts[0].EntityId:D}'")).ShouldBe(drafts[0].VersionNo + 1);
             (await AcceptVersionsAsync(world, drafts[0].EntityId)).ShouldBe(1);
             (await AcceptAuditsAsync(world)).ShouldBe(1);
             (await DetailAsync(world, client, id)).Body.GetProperty("accepted_refs").GetArrayLength().ShouldBe(1);

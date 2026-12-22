@@ -64,6 +64,7 @@ export const KNOWN_API_SEGMENTS: ReadonlySet<string> = new Set<string>([
   'dry-run',
   'environment-revisions',
   'environments',
+  'estimate',
   'events',
   'evidence-revisions',
   'execution-plan',

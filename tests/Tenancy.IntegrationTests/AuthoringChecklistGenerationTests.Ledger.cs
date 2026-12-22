@@ -85,7 +85,7 @@ public sealed partial class AuthoringChecklistGenerationTests
         {
             var started = await StartAsync(world);
             var generationId = started.Value!.GenerationId;
-            world.Spy.OnInvoke = _ => fixture.ExecuteAsync(
+            world.Spy.OnInvoke = _ => Fixture.ExecuteAsync(
                 world.Database,
                 $"update public.authoring_generation set started_at = now() - interval '11 minutes' where id = '{generationId:D}'");
             world.Spy.Throw = new InvalidOperationException("connection reset while waiting for the answer");
@@ -179,7 +179,7 @@ public sealed partial class AuthoringChecklistGenerationTests
             var generationId = started.Value!.GenerationId;
             await SeedCallRowAsync(world, generationId);
             world.Spy.FindResult = new AuthoringLlmCallRecord(false, true, 520);
-            await fixture.ExecuteAsync(
+            await Fixture.ExecuteAsync(
                 world.Database,
                 $"update public.authoring_generation set state = 'canceled', outcome_code = 'canceled', finished_at = now(), started_at = now() - interval '11 minutes' where id = '{generationId:D}'");
 
@@ -215,7 +215,7 @@ public sealed partial class AuthoringChecklistGenerationTests
             world.Spy.OnInvoke = async _ =>
             {
                 // Hold the target node so the first draft write rolls back, then cancel while settlement is in flight.
-                blocker = new NpgsqlConnection(fixture.OwnerConnectionString(world.Database));
+                blocker = new NpgsqlConnection(Fixture.OwnerConnectionString(world.Database));
                 await blocker.OpenAsync(Token);
                 lockTransaction = await blocker.BeginTransactionAsync(Token);
                 await using (var lockCommand = new NpgsqlCommand(
@@ -231,7 +231,7 @@ public sealed partial class AuthoringChecklistGenerationTests
                     await Task.Delay(TimeSpan.FromMilliseconds(6500), Token);
                     await held.CommitAsync(Token);
                 });
-                cancel = Task.Run(() => fixture.ExecuteAsync(
+                cancel = Task.Run(() => Fixture.ExecuteAsync(
                     world.Database,
                     $"update public.authoring_generation set state = 'canceled', outcome_code = 'canceled', finished_at = now() where id = '{generationId:D}' and state = 'running'"));
             };
@@ -283,7 +283,7 @@ public sealed partial class AuthoringChecklistGenerationTests
         {
             var started = await StartAsync(world);
             var generationId = started.Value!.GenerationId;
-            await fixture.ExecuteAsync(
+            await Fixture.ExecuteAsync(
                 world.Database,
                 $"update public.feature_node set kind = 'module' where id = '{world.Node:D}'");
 
@@ -343,12 +343,12 @@ public sealed partial class AuthoringChecklistGenerationTests
     }
 
     private async Task SeedCallRowAsync(World world, Guid generationId) =>
-        await fixture.ExecuteAsync(
+        await Fixture.ExecuteAsync(
             world.Database,
             $"insert into public.healing_llm_call (id, org_id, project_id, purpose, model, prompt_version, status) values ('{generationId:D}', '{world.Org:D}', '{world.Project:D}', 'authoring_generation', 'small-model', 'v1', 'ok')");
 
     private async Task MarkRunningStaleAsync(World world, Guid generationId) =>
-        await fixture.ExecuteAsync(
+        await Fixture.ExecuteAsync(
             world.Database,
             $"update public.authoring_generation set state = 'running', started_at = now() - interval '11 minutes' where id = '{generationId:D}'");
 }

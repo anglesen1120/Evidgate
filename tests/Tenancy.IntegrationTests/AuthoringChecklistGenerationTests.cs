@@ -23,7 +23,7 @@ namespace Tenancy.IntegrationTests;
 /// and the no-text rule on audit rows and logs.
 /// </summary>
 [Trait("Category", "Docker")]
-public sealed partial class AuthoringChecklistGenerationTests(PostgresTenancyFixture fixture)
+public sealed partial class AuthoringChecklistGenerationTests(PostgresTenancyFixture database) : AuthoringGenerationTestBase(database)
 {
     [Fact]
     public async Task Preflight_Refusals_WriteNoRow()
@@ -31,7 +31,7 @@ public sealed partial class AuthoringChecklistGenerationTests(PostgresTenancyFix
         await using var world = await SeedWorldAsync();
         try
         {
-            (await StartAsync(world, action: "test_case")).Error!.Status.ShouldBe(422);
+            (await StartAsync(world, action: "rebuild")).Error!.Status.ShouldBe(422);
             (await StartAsync(world, note: "extra")).Error!.Details![0].Path.ShouldBe("/run_note");
             (await StartAsync(world, key: " ")).Error!.Details![0].Path.ShouldBe("/idempotency_key");
             (await StartAsync(world, intake: Guid.CreateVersion7())).Error!.Details![0].Reason.ShouldBe("input_not_found");
@@ -102,7 +102,7 @@ public sealed partial class AuthoringChecklistGenerationTests(PostgresTenancyFix
 
             world.Spy.InvokeCalls.ShouldBe(1);
             world.Spy.RequestedCallIds.ShouldBe([generationId]);
-            (await fixture.ScalarAsync<string>(world.Database, $"select concat_ws(' ', state, outcome_code, error::text) from public.authoring_generation where org_id = '{world.Org:D}'")).ShouldBe("succeeded ok");
+            (await Fixture.ScalarAsync<string>(world.Database, $"select concat_ws(' ', state, outcome_code, error::text) from public.authoring_generation where org_id = '{world.Org:D}'")).ShouldBe("succeeded ok");
             (await CountAsync(world, $"select count(*)::int from public.checklist_item where org_id = '{world.Org:D}' and state = 'draft' and source = 'ai' and feature_node_id = '{world.Node:D}'")).ShouldBe(2);
             (await CountAsync(world, $"select count(distinct batch_id)::int from public.authoring_version where org_id = '{world.Org:D}' and source = 'ai' and ai_run_id = '{generationId:D}'")).ShouldBe(1);
             (await CountAsync(world, $"select count(*)::int from public.authoring_version where org_id = '{world.Org:D}' and source = 'ai' and ai_run_id = '{generationId:D}'")).ShouldBe(2);
@@ -132,7 +132,7 @@ public sealed partial class AuthoringChecklistGenerationTests(PostgresTenancyFix
         try
         {
             var started = await StartAsync(world);
-            await fixture.ExecuteAsync(
+            await Fixture.ExecuteAsync(
                 world.Database,
                 $"update public.authoring_generation set state = 'running', started_at = now() where id = '{started.Value!.GenerationId:D}'");
 
@@ -198,7 +198,7 @@ public sealed partial class AuthoringChecklistGenerationTests(PostgresTenancyFix
         try
         {
             var started = await StartAsync(world);
-            world.Spy.OnInvoke = _ => fixture.ExecuteAsync(
+            world.Spy.OnInvoke = _ => Fixture.ExecuteAsync(
                 world.Database,
                 $"update public.authoring_generation set state = 'canceled', outcome_code = 'canceled', finished_at = now() where id = '{started.Value!.GenerationId:D}'");
 

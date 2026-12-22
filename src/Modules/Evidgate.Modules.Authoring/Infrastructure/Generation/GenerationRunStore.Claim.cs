@@ -1,9 +1,6 @@
 using System.Text.Json;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
-using Evidgate.Modules.Authoring.Application;
 using Evidgate.Modules.Authoring.Application.Generation;
-using Evidgate.Modules.Authoring.Application.Intake;
-using Evidgate.Modules.Authoring.Domain;
 using Evidgate.Modules.Authoring.Infrastructure.Persistence;
 using Evidgate.Modules.Healing.Contracts;
 
@@ -141,57 +138,66 @@ internal sealed partial class GenerationRunStore
         AuthoringGenerationSql.RunRow row,
         CancellationToken cancellationToken)
     {
-        var intakeId = FirstGuid(row.IntakeIds);
-        var refs = ParseInputRefs(row.InputRefs);
+        var spec = GenerationActionSpec.For(row.Action);
         var settingsPin = SettingsPin.Parse(row.AiSettingsRef);
         var profilePin = RoleProfilePin.Parse(row.RoleProfileRef);
-        if (intakeId is null || refs.NodeId is null || refs.TextHash is null || settingsPin is null || profilePin is null)
+        if (spec is null || settingsPin is null || profilePin is null)
         {
             return (null, "input_unavailable");
         }
 
         var settings = await inputs.PinnedSettingsAsync(orgId, row.ProjectId, settingsPin, cancellationToken).ConfigureAwait(false);
         var profile = await inputs.PinnedProfileAsync(orgId, row.ProjectId, profilePin, row.OutputKind, cancellationToken).ConfigureAwait(false);
-        if (settings is null || profile is null)
+        if (settings is null || profile is null
+            || await ReadSourceAsync(orgId, row, spec, cancellationToken).ConfigureAwait(false) is not { } source)
         {
             return (null, "input_unavailable");
         }
-
-        var intake = await db.QuerySingleOrDefaultAsync<AuthoringGenerationSql.RunIntakeRow>(
-            AuthoringGenerationSql.IntakeForRun,
-            new { org_id = orgId, project_id = row.ProjectId, id = intakeId.Value },
-            cancellationToken).ConfigureAwait(false);
-        if (intake is null
-            || string.Equals(intake.Kind, "image", StringComparison.Ordinal)
-            || !string.Equals(intake.State, "ready", StringComparison.Ordinal)
-            || string.IsNullOrEmpty(intake.Text)
-            || !string.Equals(intake.TextHash, refs.TextHash, StringComparison.Ordinal)
-            || (intake.TextHash is not null && !string.Equals(IntakeText.Hash(intake.Text), intake.TextHash, StringComparison.Ordinal)))
-        {
-            return (null, "input_unavailable");
-        }
-
-        var node = await db.QuerySingleOrDefaultAsync<AuthoringGenerationSql.LiveNodeRow>(
-            AuthoringGenerationSql.LiveNode,
-            new { org_id = orgId, project_id = row.ProjectId, id = refs.NodeId.Value },
-            cancellationToken).ConfigureAwait(false);
-        // The node may have changed kind since the request: the writer would refuse the drafts only after the call is paid.
-        if (node is null || !FeatureNodeKinds.ItemParentKinds.Contains(node.Kind, StringComparer.Ordinal))
-        {
-            return (null, "input_unavailable");
-        }
-
-        var nodeTitle = node.Title;
 
         var settingsText = GenerationEnvelopeBuilder.PromptText(settings.ToJson());
         var profileText = GenerationEnvelopeBuilder.PromptText(profile.ToJson());
-        var envelope = GenerationEnvelopeBuilder.Build(intakeId.Value, intake.Text, settingsText, profileText, nodeTitle);
-        if (!GenerationEnvelopeBuilder.Fits(envelope))
+        if (!GenerationEnvelopeBuilder.Fits(GenerationEnvelopeBuilder.Build(source, settingsText, profileText)))
         {
             return (null, "input_too_large");
         }
 
-        return (new RunWork(row, intakeId.Value, refs.NodeId.Value, intake.Text, nodeTitle, settingsText, profileText), null);
+        var cached = await cache.FindAsync(
+            orgId,
+            row.ProjectId,
+            row.CacheKey,
+            row.OutputSchemaVersion,
+            content => GenerationOutput.Parse(
+                spec.Action, schemas.Value, content, source.ChecklistItemIds, settings.PriorityCriteria) is not null,
+            cancellationToken).ConfigureAwait(false);
+
+        return (new RunWork(row, spec, source, settingsText, profileText, cached), null);
+    }
+
+    // The same reads the request made: a source that changed, was deleted or can no longer take drafts is refused here,
+    // before a call is paid for.
+    private async Task<GenerationSource?> ReadSourceAsync(
+        Guid orgId,
+        AuthoringGenerationSql.RunRow row,
+        GenerationActionSpec spec,
+        CancellationToken cancellationToken)
+    {
+        var refs = ParseInputRefs(row.InputRefs);
+        GenerationSource? source = null;
+        if (string.Equals(spec.Action, GenerationActionSpec.TestCaseAction, StringComparison.Ordinal))
+        {
+            if (refs.ItemIds.Count > 0)
+            {
+                (source, _) = await sources.TestCasesAsync(orgId, row.ProjectId, refs.ItemIds, null, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+        }
+        else if (FirstGuid(row.IntakeIds) is { } intakeId && refs.NodeId is { } nodeId)
+        {
+            (source, _) = await sources.ChecklistAsync(orgId, row.ProjectId, intakeId, nodeId, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        return string.Equals(source?.InputHash, row.InputHash, StringComparison.Ordinal) ? source : null;
     }
 
     private static Guid? FirstGuid(string json)
@@ -204,11 +210,7 @@ internal sealed partial class GenerationRunStore
                 return null;
             }
 
-            var first = document.RootElement[0];
-            return first.ValueKind == JsonValueKind.String
-                && Guid.TryParseExact(first.GetString(), "D", out var id)
-                ? id
-                : null;
+            return ReadGuid(document.RootElement[0]);
         }
         catch (JsonException)
         {
@@ -216,7 +218,7 @@ internal sealed partial class GenerationRunStore
         }
     }
 
-    private static (Guid? NodeId, string? TextHash) ParseInputRefs(string json)
+    private static (Guid? NodeId, IReadOnlyList<Guid> ItemIds) ParseInputRefs(string json)
     {
         try
         {
@@ -224,26 +226,21 @@ internal sealed partial class GenerationRunStore
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
             {
-                return (null, null);
+                return (null, []);
             }
 
-            Guid? nodeId = null;
-            if (root.TryGetProperty("feature_node_id", out var nodeElement)
-                && nodeElement.ValueKind == JsonValueKind.String
-                && Guid.TryParseExact(nodeElement.GetString(), "D", out var parsedNode))
-            {
-                nodeId = parsedNode;
-            }
-
-            var textHash = root.TryGetProperty("text_hash", out var hashElement)
-                && hashElement.ValueKind == JsonValueKind.String
-                ? hashElement.GetString()
-                : null;
-            return (nodeId, textHash);
+            var nodeId = root.TryGetProperty("feature_node_id", out var nodeElement) ? ReadGuid(nodeElement) : null;
+            var itemIds = root.TryGetProperty("checklist_item_ids", out var items) && items.ValueKind == JsonValueKind.Array
+                ? items.EnumerateArray().Select(ReadGuid).OfType<Guid>().ToArray()
+                : [];
+            return (nodeId, itemIds);
         }
         catch (JsonException)
         {
-            return (null, null);
+            return (null, []);
         }
     }
+
+    private static Guid? ReadGuid(JsonElement element) =>
+        element.ValueKind == JsonValueKind.String && Guid.TryParseExact(element.GetString(), "D", out var id) ? id : null;
 }

@@ -25,20 +25,24 @@ internal enum RunClaimKind
 
 /// <summary>The data one claimed run needs to build its call, all read inside the claim transaction.</summary>
 /// <param name="Row">The locked generation row.</param>
-/// <param name="IntakeId">The intake the requirement text belongs to.</param>
-/// <param name="NodeId">The target node the drafts sit under.</param>
-/// <param name="RequirementText">The intake text.</param>
-/// <param name="NodeTitle">The target node's title.</param>
+/// <param name="Spec">The row's action.</param>
+/// <param name="Source">What the run reads from the project.</param>
 /// <param name="SettingsText">The pinned settings document as prompt text.</param>
 /// <param name="ProfileText">The pinned role profile document as prompt text.</param>
+/// <param name="CachedContent">The stored answer that serves the run instead of a call, or null.</param>
 internal sealed record RunWork(
     AuthoringGenerationSql.RunRow Row,
-    Guid IntakeId,
-    Guid NodeId,
-    string RequirementText,
-    string NodeTitle,
+    GenerationActionSpec Spec,
+    GenerationSource Source,
     string SettingsText,
-    string ProfileText);
+    string ProfileText,
+    string? CachedContent);
+
+/// <summary>What a claimed run has to settle: a gateway reply, a failure before one, or a stored answer.</summary>
+/// <param name="Reply">The gateway reply, or null when no call returned.</param>
+/// <param name="FailureToken">The short failure token when the call threw or the envelope was refused.</param>
+/// <param name="CachedContent">The stored answer, when no call is placed.</param>
+internal sealed record RunAnswer(AuthoringLlmReply? Reply, string? FailureToken, string? CachedContent);
 
 /// <summary>The claim result.</summary>
 /// <param name="Kind">Whether there is work, nothing, or a deferral.</param>
@@ -67,8 +71,11 @@ internal sealed partial class GenerationRunStore(
     ITenantDb db,
     IAuditTrail audit,
     GenerationInputReader inputs,
+    GenerationSourceReader sources,
+    GenerationCache cache,
     IAuthoringLlmGateway gateway,
     Lazy<ContractSchemaSet> schemas,
+    AuthoringCodeAllocator allocator,
     AuthoringVersionWriter writer,
     TimeProvider time)
 {

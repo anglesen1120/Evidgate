@@ -105,8 +105,11 @@ internal static class AuthoringModule
         // Generation routing is bound to its single config key; a missing or half-set value fails closed in the resolver.
         services.AddOptions<GenerationRoutingOptions>().BindConfiguration(GenerationRoutingOptions.SectionName);
         services.TryAddSingleton<GenerationRouting>();
-        services.TryAddSingleton<IGenerationCacheReader, EmptyGenerationCache>();
         services.TryAddScoped<GenerationInputReader>();
+        services.TryAddScoped<GenerationSourceReader>();
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddScoped<GenerationCache>();
+        services.TryAddScoped<GenerationPlanner>();
 
         // The gate metrics' authoring reads and the AI credit's per-action usage: scoped reads over the callers' open
         // tenant scope, answered on demand by the operator snapshot job and the credit read.

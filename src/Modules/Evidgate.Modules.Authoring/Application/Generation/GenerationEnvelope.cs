@@ -6,13 +6,13 @@ using Evidgate.Modules.Healing.Contracts;
 namespace Evidgate.Modules.Authoring.Application.Generation;
 
 /// <summary>The four data groups of one call.</summary>
-/// <param name="Inputs">The inputs, in a fixed order: requirement text, settings, role profile, target node.</param>
-/// <param name="InputCodePoints">Unicode code points of the requirement text, for the routing threshold.</param>
+/// <param name="Inputs">The inputs, in a fixed order: the records, settings, role profile, target.</param>
+/// <param name="InputCodePoints">Unicode code points of the records, for the routing threshold.</param>
 internal sealed record GenerationEnvelope(IReadOnlyList<AuthoringLlmInput> Inputs, int InputCodePoints);
 
 /// <summary>
-/// Builds the untrusted data inputs of one checklist call and counts their size. Every group is one whole input: a
-/// cut in the requirement text could part a secret from its keyword before redaction sees it.
+/// Builds the untrusted data inputs of one call and counts their size. Every record is one whole input: a cut in its
+/// text could part a secret from its keyword before redaction sees it.
 /// </summary>
 internal static class GenerationEnvelopeBuilder
 {
@@ -55,33 +55,25 @@ internal static class GenerationEnvelopeBuilder
         }
     }
 
-    /// <summary>Builds the inputs for one intake and the pinned data beside it.</summary>
-    /// <param name="intakeId">The intake the requirement text belongs to.</param>
-    /// <param name="intakeText">The extracted requirement text.</param>
+    /// <summary>Builds the inputs of one run: its records, then the pinned data, then what follows them.</summary>
+    /// <param name="source">What the run reads from the project.</param>
     /// <param name="settingsText">The pinned settings document as prompt text.</param>
     /// <param name="profileText">The pinned role profile document as prompt text.</param>
-    /// <param name="nodeTitle">The target node's title.</param>
-    internal static GenerationEnvelope Build(
-        Guid intakeId,
-        string intakeText,
-        string settingsText,
-        string profileText,
-        string nodeTitle)
+    internal static GenerationEnvelope Build(GenerationSource source, string settingsText, string profileText)
     {
-        ArgumentNullException.ThrowIfNull(intakeText);
+        ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(settingsText);
         ArgumentNullException.ThrowIfNull(profileText);
-        ArgumentNullException.ThrowIfNull(nodeTitle);
 
-        var inputs = new List<AuthoringLlmInput>(4)
-        {
-            new("intake:" + intakeId.ToString("D", System.Globalization.CultureInfo.InvariantCulture), intakeText),
+        AuthoringLlmInput[] inputs =
+        [
+            .. source.Records,
             new("ai_settings", settingsText),
             new("role_profile", profileText),
-            new("target_node_title", nodeTitle),
-        };
+            .. source.Target,
+        ];
 
-        return new GenerationEnvelope(inputs, CountCodePoints(intakeText));
+        return new GenerationEnvelope(inputs, source.InputCodePoints);
     }
 
     /// <summary>True when the envelope fits every gateway input bound: count, empty inputs and total chars.</summary>

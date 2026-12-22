@@ -14,26 +14,6 @@ public sealed partial class AuthoringChecklistGenerationTests
 {
     private static readonly string[] RunStages = ["queued", "generate", "validate"];
 
-    private static Dictionary<string, object?> GenerationBody(World world, string action = "checklist", string? note = null)
-    {
-        var body = new Dictionary<string, object?>
-        {
-            ["action"] = action,
-            ["intake_id"] = world.Intake,
-            ["feature_node_id"] = world.Node,
-            ["role_profile_ref"] = new { profile_id = world.Template, version_no = 1, source = "seed" },
-        };
-        if (note is not null)
-        {
-            body["run_note"] = note;
-        }
-
-        return body;
-    }
-
-    private static string ReasonOf(ApiAnswer answer) =>
-        answer.Body.GetProperty("error").GetProperty("details")[0].GetProperty("reason").GetString()!;
-
     [Fact]
     public async Task Create_AnswersActionNotAvailableRunNoteUnsupportedAndReplaysByKey()
     {
@@ -44,7 +24,7 @@ public sealed partial class AuthoringChecklistGenerationTests
             var url = $"/v1/projects/{world.Project:D}/authoring/generations";
 
             var otherAction = await client.SendAsync(
-                HttpMethod.Post, url, As(world), GenerationBody(world, action: "test_case"), NewKey());
+                HttpMethod.Post, url, As(world), GenerationBody(world, action: "rebuild"), NewKey());
             otherAction.Status.ShouldBe(HttpStatusCode.UnprocessableEntity);
             ReasonOf(otherAction).ShouldBe("action_not_available");
 

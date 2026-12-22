@@ -28,6 +28,9 @@ internal sealed record GenerationCacheKeyParts(
 /// <summary>The cache key of a generation: a canonical hash over the tenant, the project and every input part.</summary>
 internal static class GenerationCacheKey
 {
+    /// <summary>The run-note digest while the route refuses notes.</summary>
+    internal static readonly string NoRunNoteHash = CanonicalHash.Compute("null");
+
     /// <summary>
     /// <c>sha256:&lt;hex&gt;</c> of the RFC 8785 canonical JSON of the tenant, the project and the nine parts. Equal input
     /// gives an equal key; a change in any part, the organization or the project gives another.
@@ -60,18 +63,4 @@ internal static class GenerationCacheKey
 
         return CanonicalHash.Compute(buffer.WrittenSpan);
     }
-}
-
-/// <summary>Tells whether a finished generation with the same cache key already exists in a project.</summary>
-internal interface IGenerationCacheReader
-{
-    /// <summary>True when <paramref name="cacheKey"/> was already produced in <paramref name="projectId"/>.</summary>
-    ValueTask<bool> ContainsAsync(Guid projectId, string cacheKey, CancellationToken ct);
-}
-
-/// <summary>The reader while no cache store exists: nothing is ever a hit, so every generation runs.</summary>
-internal sealed class EmptyGenerationCache : IGenerationCacheReader
-{
-    /// <inheritdoc />
-    public ValueTask<bool> ContainsAsync(Guid projectId, string cacheKey, CancellationToken ct) => ValueTask.FromResult(false);
 }
