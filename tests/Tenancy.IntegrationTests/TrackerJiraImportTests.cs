@@ -96,6 +96,29 @@ public sealed partial class TrackerJiraImportTests
     }
 
     [Fact]
+    public async Task FetchPage_LaterPages_ReadTheSiteListOnceAndRevalidateANewTokenOrSite()
+    {
+        using var rig = new Rig(request => request.RequestUri?.AbsolutePath == ResourcesPath
+            ? Json(Fixture("accessible-resources.json"))
+            : Json(Fixture("structured.json")));
+        const string otherSite = "22222222-3333-4444-5555-666666666666";
+
+        (await rig.Source.FetchPageAsync(Token, Filter(), null, TestContext.Current.CancellationToken))
+            .ShouldBeOfType<ImportPageResult.Page>();
+        (await rig.Source.FetchPageAsync(Token, Filter(), "page-3", TestContext.Current.CancellationToken))
+            .ShouldBeOfType<ImportPageResult.Page>();
+        rig.Handler.Uris.Count(uri => uri.AbsolutePath == ResourcesPath).ShouldBe(1);
+
+        (await rig.Source.FetchPageAsync("another-token-canary", Filter(), null, TestContext.Current.CancellationToken))
+            .ShouldBeOfType<ImportPageResult.Page>();
+        rig.Handler.Uris.Count(uri => uri.AbsolutePath == ResourcesPath).ShouldBe(2);
+
+        (await rig.Source.FetchPageAsync("another-token-canary", Filter(site: otherSite), null, TestContext.Current.CancellationToken))
+            .ShouldBeOfType<ImportPageResult.Page>();
+        rig.Handler.Uris.Count(uri => uri.AbsolutePath == ResourcesPath).ShouldBe(3);
+    }
+
+    [Fact]
     public async Task FetchPage_NextCursor_IsSentAsAQueryValueNotFollowedAsAUrl()
     {
         using var rig = Rig.Serving(Fixture("custom-field.json"));
@@ -187,7 +210,7 @@ public sealed partial class TrackerJiraImportTests
 
     [Theory]
     [InlineData(HttpStatusCode.Unauthorized, "unauthorized")]
-    [InlineData(HttpStatusCode.Forbidden, "unauthorized")]
+    [InlineData(HttpStatusCode.Forbidden, "forbidden")]
     [InlineData(HttpStatusCode.InternalServerError, "unavailable")]
     [InlineData(HttpStatusCode.Redirect, "unavailable")]
     public async Task FetchPage_SearchAnswersWithAStatus_ReturnsASafeCategory(HttpStatusCode status, string category)

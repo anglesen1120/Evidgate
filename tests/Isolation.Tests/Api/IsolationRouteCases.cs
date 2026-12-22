@@ -566,6 +566,10 @@ public static partial class IsolationRouteCases
         ProjectCase("POST", "/v1/projects/{p}/tracker-connections/{c}/import", p => new(HttpMethod.Post,
             $"/v1/projects/{p}/tracker-connections/{Guid.CreateVersion7()}/import",
             new JsonObject { ["resource_id"] = "probe" })),
+        ProjectCase("POST", "/v1/projects/{p}/tracker-connections/{c}/sync", p => new(HttpMethod.Post,
+            $"/v1/projects/{p}/tracker-connections/{Guid.CreateVersion7()}/sync")),
+        ProjectCase("GET", "/v1/projects/{p}/tracker-connections/{c}/sync", p => new(HttpMethod.Get,
+            $"/v1/projects/{p}/tracker-connections/{Guid.CreateVersion7()}/sync")),
         Case("GET", "/v1/tracker-connections/{provider}/callback", (route, w) =>
         [
             Pair(route, "forged state", ProbeExpect.NotSuccess, OrgBAdmin(w),

@@ -1,4 +1,6 @@
 using System.Net.Http.Headers;
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -35,7 +37,10 @@ internal static class TrackerImportHttp
             .AddHttpMessageHandler<TrackerOutboundAllowlistHandler>();
     }
 
-    /// <summary>The provider's <c>Retry-After</c> (seconds or a date) clamped to 1..60 s; five seconds when absent or unreadable.</summary>
+    /// <summary>
+    /// The provider's <c>Retry-After</c> (seconds or a date) with a one-second floor and no upper clamp: the run only waits
+    /// when the whole value fits before its deadline. Five seconds when the header is absent or unreadable.
+    /// </summary>
     /// <param name="headers">The 429 response headers.</param>
     /// <param name="clock">The clock a date value is measured against.</param>
     internal static TimeSpan RetryAfter(HttpResponseHeaders headers, TimeProvider clock)
@@ -51,4 +56,9 @@ internal static class TrackerImportHttp
         };
         return wait < MinRetryAfter ? MinRetryAfter : wait;
     }
+
+    /// <summary>A digest of a token for in-memory equality checks, so a source never keeps the token itself.</summary>
+    /// <param name="token">The access token.</param>
+    internal static string TokenFingerprint(string token) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 }

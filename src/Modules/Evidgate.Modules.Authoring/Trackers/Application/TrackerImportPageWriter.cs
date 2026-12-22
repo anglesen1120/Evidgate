@@ -31,6 +31,24 @@ internal sealed class ImportTally
 
     /// <summary>Issues the source sent for committed pages, dropped ones included.</summary>
     public int Read { get; set; }
+
+    /// <summary>Requirements this page created, for its audit entries; a run's total does not collect them.</summary>
+    public List<Guid> CreatedIds { get; } = [];
+
+    /// <summary>Requirements this page changed (a new version, a new title, key, label or parent).</summary>
+    public List<Guid> UpdatedIds { get; } = [];
+
+    internal void MarkCreated(Guid requirementId)
+    {
+        Created++;
+        CreatedIds.Add(requirementId);
+    }
+
+    internal void MarkUpdated(Guid requirementId)
+    {
+        Updated++;
+        UpdatedIds.Add(requirementId);
+    }
 }
 
 /// <summary>
@@ -50,8 +68,7 @@ internal sealed record PageOutcome(ImportTally Tally, IReadOnlyList<PendingParen
 /// </summary>
 /// <param name="db">The tenant-scoped database.</param>
 /// <param name="requirements">The one code path that writes requirements and versions.</param>
-/// <param name="time">The clock for <c>last_seen_at</c>.</param>
-internal sealed partial class TrackerImportPageWriter(ITenantDb db, RequirementWriter requirements, TimeProvider time)
+internal sealed partial class TrackerImportPageWriter(ITenantDb db, RequirementWriter requirements)
 {
     private const string ImportSource = "tracker";
 
@@ -74,7 +91,6 @@ internal sealed partial class TrackerImportPageWriter(ITenantDb db, RequirementW
 
         var tally = new ImportTally();
         var unresolved = new Dictionary<string, PendingParent>(StringComparer.Ordinal);
-        var now = time.GetUtcNow();
 
         var cleaned = issues.Select(TrackerIssueShape.Clean).ToList();
         tally.Skipped = cleaned.Count(issue => issue is null);
@@ -84,7 +100,7 @@ internal sealed partial class TrackerImportPageWriter(ITenantDb db, RequirementW
         foreach (var epic in usable.Where(issue => issue.Kind == TrackerItemKind.Epic))
         {
             var epicParent = await ResolveParentAsync(scope, epic.ParentProviderId, cancellationToken).ConfigureAwait(false);
-            var epicApplied = await ApplyIssueAsync(scope, epic, epicParent, now, tally, unresolved, cancellationToken).ConfigureAwait(false);
+            var epicApplied = await ApplyIssueAsync(scope, epic, epicParent, tally, unresolved, cancellationToken).ConfigureAwait(false);
             if (!epicApplied.IsSuccess)
             {
                 return Result.Failure<PageOutcome>(epicApplied.Error!);
@@ -96,7 +112,7 @@ internal sealed partial class TrackerImportPageWriter(ITenantDb db, RequirementW
         var parents = await ResolveParentsAsync(scope, others.Select(issue => issue.ParentProviderId), cancellationToken).ConfigureAwait(false);
         foreach (var issue in others)
         {
-            var applied = await ApplyIssueAsync(scope, issue, ParentOf(parents, issue.ParentProviderId), now, tally, unresolved, cancellationToken).ConfigureAwait(false);
+            var applied = await ApplyIssueAsync(scope, issue, ParentOf(parents, issue.ParentProviderId), tally, unresolved, cancellationToken).ConfigureAwait(false);
             if (!applied.IsSuccess)
             {
                 return Result.Failure<PageOutcome>(applied.Error!);
@@ -113,13 +129,12 @@ internal sealed partial class TrackerImportPageWriter(ITenantDb db, RequirementW
         ImportScope scope,
         ImportedIssue issue,
         Guid? parent,
-        DateTimeOffset now,
         ImportTally tally,
         Dictionary<string, PendingParent> unresolved,
         CancellationToken cancellationToken)
     {
         var hash = TrackerIssueShape.Hash(issue);
-        var item = await UpsertItemAsync(scope, issue, hash, now, cancellationToken).ConfigureAwait(false);
+        var item = await UpsertItemAsync(scope, issue, hash, cancellationToken).ConfigureAwait(false);
 
         if (issue.Kind is TrackerItemKind.Bug or TrackerItemKind.Other)
         {
@@ -151,7 +166,7 @@ internal sealed partial class TrackerImportPageWriter(ITenantDb db, RequirementW
 
         if (existing is null)
         {
-            tally.Created++;
+            tally.MarkCreated(written.Value!.Value);
         }
 
         if (written.Value is { } storyId && issue.Kind == TrackerItemKind.Story && (existing is null || changed))
@@ -188,7 +203,6 @@ internal sealed partial class TrackerImportPageWriter(ITenantDb db, RequirementW
         ImportScope scope,
         ImportedIssue issue,
         string hash,
-        DateTimeOffset now,
         CancellationToken cancellationToken) =>
         await db.QuerySingleOrDefaultAsync<TrackerItemUpsertRow>(
             TrackerImportSql.UpsertItem,
@@ -203,7 +217,7 @@ internal sealed partial class TrackerImportPageWriter(ITenantDb db, RequirementW
                 kind = TrackerIssueShape.KindCode(issue.Kind),
                 url = issue.Url,
                 content_hash = hash,
-                now,
+                selection_hash = scope.SelectionHash,
             },
             cancellationToken).ConfigureAwait(false) ?? throw new InvalidOperationException("the tracker item upsert returned no row");
 
@@ -264,7 +278,7 @@ internal sealed partial class TrackerImportPageWriter(ITenantDb db, RequirementW
             return Result.Failure<Guid?>(written.Error!);
         }
 
-        tally.Updated++;
+        tally.MarkUpdated(existing.Id);
         return Result.Success<Guid?>(existing.Id);
     }
 
@@ -367,9 +381,13 @@ internal sealed partial class TrackerImportPageWriter(ITenantDb db, RequirementW
                 scope.OrgId,
                 new RequirementCreate(scope.ProjectId, "acceptance_criterion", title, label, null, storyId, text, ImportSource, scope.MembershipId, null, itemId),
                 cancellationToken).ConfigureAwait(false);
-            tally.Created += created.IsSuccess ? 1 : 0;
+            if (!created.IsSuccess)
+            {
+                return Result.Failure(created.Error!);
+            }
 
-            return created.IsSuccess ? Result.Success() : Result.Failure(created.Error!);
+            tally.MarkCreated(created.Value.RequirementId);
+            return Result.Success();
         }
 
         if (found.Deleted)
@@ -389,7 +407,7 @@ internal sealed partial class TrackerImportPageWriter(ITenantDb db, RequirementW
         var written = await WriteEditAsync(scope, found.Id, found.RowVersion, next, current, bodyChanged ? text : null, cancellationToken).ConfigureAwait(false);
         if (written.IsSuccess)
         {
-            tally.Updated++;
+            tally.MarkUpdated(found.Id);
         }
 
         return written;
@@ -398,9 +416,10 @@ internal sealed partial class TrackerImportPageWriter(ITenantDb db, RequirementW
     private static string RequirementKindOf(TrackerItemKind kind) => kind == TrackerItemKind.Epic ? "epic" : "user_story";
 }
 
-/// <summary>The identity of an import: the tenant, the connection's project, the connection and the acting member.</summary>
+/// <summary>The identity of an import: the tenant, the connection's project, the connection, the acting member and the selection.</summary>
 /// <param name="OrgId">The open scope's organization.</param>
 /// <param name="ProjectId">The connection's project: the only project requirements are written in.</param>
 /// <param name="ConnectionId">The connection the issues are read through.</param>
 /// <param name="MembershipId">The acting member, or null for a service principal.</param>
-internal sealed record ImportScope(Guid OrgId, Guid ProjectId, Guid ConnectionId, Guid? MembershipId);
+/// <param name="SelectionHash">The hash of the selection the issues were read with; every item written carries it.</param>
+internal sealed record ImportScope(Guid OrgId, Guid ProjectId, Guid ConnectionId, Guid? MembershipId, string SelectionHash);

@@ -295,6 +295,10 @@ const EXPECTED = [
   ['/projects/{p}/tracker-connections/{c}/resources', 'get', 'project:write', 'v1'],
   ['/projects/{p}/tracker-connections/{c}/import-preview', 'post', 'project:write', 'v1'],
   ['/projects/{p}/tracker-connections/{c}/import', 'post', 'project:write', 'v1'],
+  // The sync pair: requesting a run writes a claim and an outbox row (project:write, Idempotency-Key per the
+  // repository-wide rule); reading its state exposes no selection and no token, so it is project:read.
+  ['/projects/{p}/tracker-connections/{c}/sync', 'post', 'project:write', 'v1'],
+  ['/projects/{p}/tracker-connections/{c}/sync', 'get', 'project:read', 'v1'],
 ];
 
 const byKey = new Map(ops.map((o) => [`${o.method} ${o.path}`, o]));

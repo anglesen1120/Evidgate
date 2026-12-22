@@ -371,7 +371,7 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
 
         served.ShouldNotBeEmpty("the host must serve GET routes for the scan to mean anything");
 
-        var callable = CallableGetRoutes(org, project, membership, webhook.Id, seeded);
+        var callable = CallableGetRoutes(org, project, membership, webhook.Id, seeded, tracker.Id);
 
         var unclassified = served
             .Where(template => !callable.ContainsKey(template) && !SkippedGetRoutes.Contains(template, StringComparer.Ordinal))
@@ -498,7 +498,8 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
         Guid project,
         Guid membership,
         Guid webhookEndpointId,
-        SeededResources seeded) =>
+        SeededResources seeded,
+        Guid trackerId) =>
         new(StringComparer.Ordinal)
         {
             ["/v1/orgs"] = "/v1/orgs",
@@ -524,6 +525,9 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
             ["/v1/projects/{p}/api-tokens"] = $"/v1/projects/{project}/api-tokens",
             ["/v1/projects/{p}/webhook-endpoints"] = $"/v1/projects/{project}/webhook-endpoints",
             ["/v1/projects/{p}/tracker-connections"] = $"/v1/projects/{project}/tracker-connections",
+            // Sync status: the seeded connection was never synced, so it answers 200 idle with zero counts
+            // and no selection, token or state — the scan checks the envelope is clean.
+            ["/v1/projects/{p}/tracker-connections/{c}/sync"] = $"/v1/projects/{project}/tracker-connections/{trackerId}/sync",
             ["/v1/projects/{p}/webhook-endpoints/{e}"] = $"/v1/projects/{project}/webhook-endpoints/{webhookEndpointId}",
             ["/v1/projects/{p}/webhook-deliveries"] = $"/v1/projects/{project}/webhook-deliveries",
             // 03.6.1's draft page: a draft is a path, a body hash and a body reference — no secret among them.

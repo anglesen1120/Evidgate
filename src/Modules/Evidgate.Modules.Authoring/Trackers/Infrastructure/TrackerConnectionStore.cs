@@ -16,7 +16,7 @@ internal sealed class TrackerConnectionStore(
     ITenantDb db,
     ITenantScopeAccessor scopes,
     TrackerTokenProtector protector,
-    TimeProvider time) : ITrackerConnectionStore
+    TimeProvider time) : ITrackerConnectionStore, ITrackerTokenStore
 {
     /// <summary>Unspent, unexpired consents one user may hold; a start past it is refused, as GitHub's install flow does.</summary>
     internal const int MaxOpenConsentsPerUser = 10;
@@ -157,23 +157,6 @@ internal sealed class TrackerConnectionStore(
         return row is null ? null : TrackerWire.ToView(row);
     }
 
-    /// <inheritdoc />
-    public async Task<TrackerAccessGrant?> ReadAccessAsync(Guid projectId, Guid connectionId, CancellationToken ct)
-    {
-        var row = await db.QuerySingleOrDefaultAsync<TrackerAccessRow>(
-            TrackerConnectionSql.ReadAccess,
-            new { org_id = scopes.Require().OrgId, project_id = projectId, id = connectionId },
-            ct).ConfigureAwait(false);
-        if (row is null)
-        {
-            return null;
-        }
-
-        var provider = TrackerWire.ParseProvider(row.Provider);
-        var state = TrackerWire.ParseState(row.State);
-        return new TrackerAccessGrant(provider, state, Unprotect(provider, state, row.AccessTokenCipher), row.TokenExpiresAt);
-    }
-
     // A tampered or foreign cipher reads as "no usable token": the caller asks for reauthorisation and nothing is echoed.
     private string? Unprotect(TrackerProvider provider, TrackerConnectionState state, string? cipher)
     {
@@ -217,5 +200,88 @@ internal sealed class TrackerConnectionStore(
             new { org_id = orgId, project_id = projectId, id = connectionId, now },
             ct).ConfigureAwait(false);
         return disconnected is not null;
+    }
+
+    /// <inheritdoc />
+    public async Task<TrackerTokenRow?> LockForRefreshAsync(Guid projectId, Guid connectionId, CancellationToken ct)
+    {
+        var row = await db.QuerySingleOrDefaultAsync<TrackerTokenRowDto>(
+            TrackerConnectionSql.LockForRefresh,
+            new { org_id = scopes.Require().OrgId, project_id = projectId, id = connectionId },
+            ct).ConfigureAwait(false);
+        if (row is null)
+        {
+            return null;
+        }
+
+        var provider = TrackerWire.ParseProvider(row.Provider);
+        var state = TrackerWire.ParseState(row.State);
+        return new TrackerTokenRow(
+            provider,
+            state,
+            Unprotect(provider, state, row.AccessTokenCipher),
+            Unprotect(provider, state, row.RefreshTokenCipher),
+            row.TokenExpiresAt,
+            row.RefreshClaimId,
+            row.RefreshClaimUntil);
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> TryClaimRefreshAsync(
+        Guid projectId, Guid connectionId, Guid claimId, DateTimeOffset now, DateTimeOffset until, CancellationToken ct)
+    {
+        var updated = await db.ExecuteAsync(
+            TrackerConnectionSql.ClaimRefresh,
+            new { org_id = scopes.Require().OrgId, project_id = projectId, id = connectionId, claim_id = claimId, now, until },
+            ct).ConfigureAwait(false);
+        return updated == 1;
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> StoreRefreshedAsync(
+        Guid projectId, Guid connectionId, TrackerProvider provider, Guid claimId,
+        string accessToken, string refreshToken, DateTimeOffset? expiresAt, IReadOnlyList<string> grantedScopes,
+        CancellationToken ct)
+    {
+        var updated = await db.ExecuteAsync(
+            TrackerConnectionSql.StoreRefreshed,
+            new
+            {
+                org_id = scopes.Require().OrgId,
+                project_id = projectId,
+                id = connectionId,
+                claim_id = claimId,
+                access_token_cipher = protector.ProtectToken(provider, accessToken),
+                refresh_token_cipher = protector.ProtectToken(provider, refreshToken),
+                token_expires_at = expiresAt,
+                granted_scopes = TrackerWire.JoinScopes(grantedScopes),
+            },
+            ct).ConfigureAwait(false);
+        return updated == 1;
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> MarkNeedsReauthAsync(Guid projectId, Guid connectionId, Guid? claimId, CancellationToken ct)
+    {
+        var orgId = scopes.Require().OrgId;
+        var updated = claimId is { } claim
+            ? await db.ExecuteAsync(
+                TrackerConnectionSql.MarkNeedsReauth,
+                new { org_id = orgId, project_id = projectId, id = connectionId, claim_id = claim },
+                ct).ConfigureAwait(false)
+            : await db.ExecuteAsync(
+                TrackerConnectionSql.MarkNeedsReauthWithoutClaim,
+                new { org_id = orgId, project_id = projectId, id = connectionId, now = time.GetUtcNow() },
+                ct).ConfigureAwait(false);
+        return updated == 1;
+    }
+
+    /// <inheritdoc />
+    public async Task ClearRefreshClaimAsync(Guid projectId, Guid connectionId, Guid claimId, CancellationToken ct)
+    {
+        await db.ExecuteAsync(
+            TrackerConnectionSql.ClearRefreshClaim,
+            new { org_id = scopes.Require().OrgId, project_id = projectId, id = connectionId, claim_id = claimId },
+            ct).ConfigureAwait(false);
     }
 }

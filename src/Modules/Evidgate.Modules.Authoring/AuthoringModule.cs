@@ -95,6 +95,7 @@ internal static class AuthoringModule
         // The read-only tracker connections (Jira Cloud, Linear): OAuth clients, the allowlisted provider HTTP client,
         // the callback and the store. An absent client leaves its provider unavailable rather than failing the host.
         services.AddTrackerConnections();
+        services.AddTrackerSyncRequests();
 
         return services;
     }
