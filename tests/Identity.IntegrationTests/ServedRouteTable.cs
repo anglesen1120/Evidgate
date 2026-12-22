@@ -1154,6 +1154,17 @@ internal static class RouteRequests
             new(HttpMethod.Delete, $"/v1/projects/{ctx.ProjectId}/tracker-connections/{Guid.NewGuid():D}",
                 IdempotencyKey: Key()));
 
+        // The tracker import routes. The connection is a random id, so a granted caller answers 404 and a denied one
+        // 403; the bodies are valid so a denied probe is refused by the permission stage, not by validation.
+        Add("GET", "/v1/projects/{p}/tracker-connections/{c}/resources", ctx =>
+            new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/tracker-connections/{Guid.NewGuid():D}/resources"));
+        Add("POST", "/v1/projects/{p}/tracker-connections/{c}/import-preview", ctx =>
+            new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/tracker-connections/{Guid.NewGuid():D}/import-preview",
+                new JsonObject { ["resource_id"] = "probe" }));
+        Add("POST", "/v1/projects/{p}/tracker-connections/{c}/import", ctx =>
+            new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/tracker-connections/{Guid.NewGuid():D}/import",
+                new JsonObject { ["resource_id"] = "probe" }));
+
         // 13.1.1-T5: route 25, the import/export pair. The import probe is a dry run of a valid one-row JSON document —
         // a body the readers refuse would answer 422 before the permission stage, so a denied probe could not observe
         // the 403 it asserts — and a dry run writes nothing even for a granted caller.

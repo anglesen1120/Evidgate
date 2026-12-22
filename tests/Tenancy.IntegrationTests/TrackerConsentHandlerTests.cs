@@ -317,6 +317,12 @@ public sealed class TrackerConsentHandlerTests
         public Task<TrackerConnectionView?> FindLiveAsync(Guid projectId, TrackerProvider provider, CancellationToken ct) =>
             Task.FromResult(Live);
 
+        public Task<TrackerConnectionView?> FindAsync(Guid projectId, Guid connectionId, CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<TrackerAccessGrant?> ReadAccessAsync(Guid projectId, Guid connectionId, CancellationToken ct) =>
+            throw new NotSupportedException();
+
         public Task<IReadOnlyList<TrackerConnectionView>> ListAsync(Guid projectId, CancellationToken ct) =>
             throw new NotSupportedException();
 
