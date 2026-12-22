@@ -1,18 +1,59 @@
 // State sheet: docs/design/web/state-sheet.md#429-retry-after-indicator
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { clearTranslations, loadTranslations } from '@angular/localize';
+import { Xliff1TranslationParser } from '@angular/localize/tools';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 import { RetryAfterComponent } from './retry-after.component';
+
+function vietnameseMessages(): Record<string, string> {
+  const file = resolve('src/locale/messages.vi.xlf');
+  const contents = readFileSync(file, 'utf8');
+  const parser = new Xliff1TranslationParser();
+  const analysis = parser.analyze(file, contents);
+  if (!analysis.canParse) throw new Error('Expected a Vietnamese XLIFF catalogue');
+  const bundle = parser.parse(file, contents, analysis.hint);
+  const translations: Record<string, { text: string }> = bundle.translations;
+  return Object.fromEntries(Object.entries(translations).map(([id, t]) => [id, t.text]));
+}
+
+const sentences = {
+  en: {
+    known: 'Retry after: 30 s',
+    unknown: 'The server did not say how long to wait',
+    eligible: 'You can retry now.',
+    waiting: 'Retry available after the wait',
+  },
+  vi: {
+    known: 'Thử lại sau: 30 giây',
+    unknown: 'Máy chủ chưa cho biết thời gian cần chờ',
+    eligible: 'Bạn có thể thử lại ngay.',
+    waiting: 'Có thể thử lại sau khi chờ',
+  },
+};
+
+const statusCases = (['en', 'vi'] as const).flatMap((locale) =>
+  (['known', 'unknown'] as const).flatMap((interval) =>
+    (['eligible', 'waiting'] as const).map((retry) => ({ locale, interval, retry })),
+  ),
+);
 
 describe('RetryAfterComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [RetryAfterComponent],
       providers: [provideZonelessChangeDetection()],
-    }).compileComponents();
+    })
+      // A compiled view keeps the messages of its first render, which another spec file sharing
+      // this worker may already have made in English. The empty override forces a new one.
+      .overrideComponent(RetryAfterComponent, {})
+      .compileComponents();
   });
 
   afterEach(() => {
+    clearTranslations();
     TestBed.resetTestingModule();
     vi.useRealTimers();
   });
@@ -29,6 +70,17 @@ describe('RetryAfterComponent', () => {
     if (!button) throw new Error('Expected native retry button');
     return { fixture, root, button };
   }
+
+  it.each(statusCases)(
+    'separates the status sentences by one space: $locale, $interval interval, $retry',
+    ({ locale, interval, retry }) => {
+      if (locale === 'vi') loadTranslations(vietnameseMessages());
+      const { root } = render(interval === 'known' ? 30 : null, retry === 'eligible');
+      // Collapse as `white-space: normal` renders it; a translated span may pad its own text.
+      const status = root.querySelector('[role="status"]')?.textContent?.replace(/\s+/g, ' ');
+      expect(status?.trim()).toBe(`${sentences[locale][interval]} ${sentences[locale][retry]}`);
+    },
+  );
 
   it('shows the supplied interval and original error context without automatic retry', () => {
     const { fixture, root, button } = render();

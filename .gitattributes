@@ -1,0 +1,2 @@
+# Parallel lanes append carried rows at the end of this file; keep both sides.
+docs/status-carried.md merge=union

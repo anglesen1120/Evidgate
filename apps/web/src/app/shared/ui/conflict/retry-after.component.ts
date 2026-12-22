@@ -35,6 +35,8 @@ import { HlmButton } from '@evidgate/ui/button';
             The server did not say how long to wait
           </span>
         }
+        <!-- Angular drops blank text after an @if chain, &ngsp; included. -->
+        {{ ' ' }}
         @if (retryEligible()) {
           <span i18n="@@shared.retry-after.eligible">You can retry now.</span>
         } @else {

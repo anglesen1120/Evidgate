@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import type {} from '../../src/app/core/dev-fixtures/fixture-request-log';
 import { expectNoA11yViolations } from '../a11y/axe-scan';
 import {
   LOCALES,
@@ -20,6 +21,15 @@ const path = (locale: 'en' | 'vi', variants: string[] = []) =>
   ]);
 async function ready(page: Page): Promise<void> {
   await expect(page.locator(host)).toHaveAttribute('data-security-phase', 'ready');
+}
+/**
+ * `fixture.latency` also delays the session bootstrap reads ahead of the list, which alone takes
+ * most of an assertion's budget, so a loading case waits for the list read to start first.
+ */
+async function listReadStarted(page: Page): Promise<void> {
+  await page.waitForFunction(() =>
+    window.__evidgateFixtureRequests?.some((request) => request.url.includes('/security-events?')),
+  );
 }
 
 for (const locale of LOCALES) {
@@ -96,6 +106,7 @@ for (const locale of LOCALES) {
       await page.goto(
         path(locale, [`?fixture.variant.listSecurityEvents=${variant}`, '?fixture.latency=1500']),
       );
+      await listReadStarted(page);
       const pager = page.locator(`${host} app-data-table-pager`);
       await expect(pager.getByRole('progressbar')).toBeVisible();
       const results = page.locator('#security-results');
@@ -110,6 +121,7 @@ for (const locale of LOCALES) {
   }
   test(`security loading state ${locale}`, async ({ page }) => {
     await page.goto(path(locale, ['?fixture.latency=1500']));
+    await listReadStarted(page);
     const results = page.locator('#security-results');
     await expect(results.locator('[data-table-progress]')).toBeVisible();
     await expect(results.getByRole('progressbar')).toHaveCount(1);
