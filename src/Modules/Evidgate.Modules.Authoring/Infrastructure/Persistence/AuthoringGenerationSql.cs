@@ -42,8 +42,8 @@ internal static class AuthoringGenerationSql
         """;
 
     /// <summary>The live node a draft will sit under.</summary>
-    internal const string LiveNodeTitle = """
-        select n.title
+    internal const string LiveNode = """
+        select n.title, n.kind
           from public.feature_node n
          where n.org_id = @org_id
            and n.project_id = @project_id
@@ -158,6 +158,16 @@ internal static class AuthoringGenerationSql
 
         /// <summary>Whether the row was answered from the cache.</summary>
         public bool CacheHit { get; init; }
+    }
+
+    /// <summary>One live node as the start reads it.</summary>
+    internal sealed class LiveNodeRow
+    {
+        /// <summary>The node title.</summary>
+        public string Title { get; init; } = string.Empty;
+
+        /// <summary>The node kind.</summary>
+        public string Kind { get; init; } = string.Empty;
     }
 
     /// <summary>One intake as the start reads it.</summary>

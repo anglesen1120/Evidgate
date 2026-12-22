@@ -12,9 +12,10 @@ namespace Tenancy.IntegrationTests;
 /// </summary>
 [Collection(ExclusiveTenancySuite.Name)]
 [Trait("Category", "Docker")]
-public sealed class AuthoringGenerationRunSchemaTests(PostgresTenancyFixture fixture)
+public sealed partial class AuthoringGenerationRunSchemaTests(PostgresTenancyFixture fixture)
 {
-    private const string Table = "public.authoring_generation";
+    private const string Name = "authoring_generation";
+    private const string Table = "public." + Name;
     private static readonly string Hash = "sha256:" + new string('a', 64);
 
     private const string InsertApp = """
@@ -23,7 +24,7 @@ public sealed class AuthoringGenerationRunSchemaTests(PostgresTenancyFixture fix
              output_kind, output_schema_version, prompt_version, model_tier, model, input_hash, cache_key,
              idempotency_key, request_hash, requested_by)
         values (@id, @org, @project, @action, @intakes::jsonb, @refs::jsonb, '{}', '{}',
-             @okind, 'v1', 'v1', @tier, 'model-a', @hash, @hash,
+             @okind, 'v1', 'v1', @tier, @model, @hash, @hash,
              @key, @hash, @member)
         """;
 
@@ -34,15 +35,10 @@ public sealed class AuthoringGenerationRunSchemaTests(PostgresTenancyFixture fix
              idempotency_key, request_hash, requested_by, state, progress, ai_run_id, cost_micro, cache_hit,
              outcome_code, error, output_refs, started_at, finished_at, accepted_at, accepted_by, accepted_refs)
         values (@id, @org, @project, @action, @intakes::jsonb, @refs::jsonb, '{}', '{}',
-             @okind, 'v1', 'v1', @tier, 'model-a', @hash, @hash,
+             @okind, 'v1', 'v1', @tier, @model, @hash, @hash,
              @key, @hash, @member, @state, @progress::jsonb, @ai_run, @cost, @hit,
              @outcome, @error::jsonb, @outputs::jsonb, @started, @finished, @accepted_at::timestamptz, @accepted_by,
              @accepted_refs::jsonb)
-        """;
-
-    private const string InsertCall = """
-        insert into public.healing_llm_call (id, org_id, project_id, purpose, model, prompt_version, status)
-        values (@id, @org, @project, 'authoring_generation', 'test-model', 'v1', 'ok')
         """;
 
     // ------------------------------------------------------------------ shape: RLS, grants, keys, indexes
@@ -52,12 +48,12 @@ public sealed class AuthoringGenerationRunSchemaTests(PostgresTenancyFixture fix
     public async Task Shape_ForcesRlsGrantsTheDeclaredColumnsAndDefersTheRunKey()
     {
         var database = await fixture.SharedDatabaseAsync();
-        (await fixture.RowSecurityAsync(database, Table)).ShouldBe((true, true));
-        (await fixture.HasTablePrivilegeAsync(database, "evidgate_app", Table, "SELECT")).ShouldBeTrue();
-        (await fixture.HasTablePrivilegeAsync(database, "evidgate_app", Table, "DELETE")).ShouldBeFalse();
+        (await fixture.RowSecurityAsync(database, Name)).ShouldBe((true, true));
+        (await fixture.HasTablePrivilegeAsync(database, "evidgate_app", Name, "SELECT")).ShouldBeTrue();
+        (await fixture.HasTablePrivilegeAsync(database, "evidgate_app", Name, "DELETE")).ShouldBeFalse();
         foreach (var role in new[] { "evidgate_operator", "evidgate_worker_sched" })
         {
-            (await fixture.HasTablePrivilegeAsync(database, role, Table, "SELECT")).ShouldBeFalse(role);
+            (await fixture.HasTablePrivilegeAsync(database, role, Name, "SELECT")).ShouldBeFalse(role);
         }
 
         (await fixture.ScalarAsync<long>(
@@ -69,7 +65,7 @@ public sealed class AuthoringGenerationRunSchemaTests(PostgresTenancyFixture fix
             "select count(*) from pg_policies where schemaname = 'public' and tablename = 'authoring_generation' "
             + "and policyname = 'authoring_generation_app_tenant' and qual like '%current_project_id%'")).ShouldBe(1L);
 
-        var indexes = await fixture.IndexesAsync(database, Table);
+        var indexes = await fixture.IndexesAsync(database, Name);
         indexes.ShouldContain(index => index.Contains("(org_id, project_id, created_at DESC, id DESC)", StringComparison.Ordinal));
         indexes.ShouldContain(index => index.Contains("(org_id, project_id, state)", StringComparison.Ordinal));
 
@@ -176,6 +172,19 @@ public sealed class AuthoringGenerationRunSchemaTests(PostgresTenancyFixture fix
             error.SqlState.ShouldBe("23503");
             error.ConstraintName.ShouldBe("authoring_generation_ai_run_fk");
         }
+
+        // The app role cannot write the accept columns, so the owner reaches the accepting member's key.
+        await using var owner = await TenantScope.BeginAsync(fixture.OwnerConnectionString(w.Database));
+        var accepted = Guid.CreateVersion7();
+        (await owner.ExecuteAsync(InsertApp, Row(w, accepted, "accept-fk"))).ShouldBe(1);
+        (await owner.ExecuteAsync(Update("state = 'running', started_at = now()"), ("id", accepted))).ShouldBe(1);
+        var foreign = await RefusesAsync(
+            owner,
+            Update("state = 'succeeded', outcome_code = 'ok', finished_at = now(), accepted_at = now(), accepted_refs = '[]', accepted_by = @member"),
+            "23503",
+            ("id", accepted),
+            ("member", w.ForeignMember));
+        foreign.ConstraintName.ShouldBe("authoring_generation_accepted_by_fk");
     }
 
     // ------------------------------------------------------------------ guard: insert shape and identity
@@ -207,7 +216,7 @@ public sealed class AuthoringGenerationRunSchemaTests(PostgresTenancyFixture fix
         foreach (var set in new[]
         {
             "id = gen_random_uuid()", "org_id = gen_random_uuid()", $"project_id = '{w.Sibling}'", "action = 'translate'",
-            "intake_ids = '[]'", "input_refs = '{\"x\":1}'", "ai_settings_ref = '{\"x\":1}'", "role_profile_ref = '{\"x\":1}'",
+            "intake_ids = '[1]'", "input_refs = '{\"x\":1}'", "ai_settings_ref = '{\"x\":1}'", "role_profile_ref = '{\"x\":1}'",
             "output_kind = 'test_case'", "output_schema_version = 'v2'", "prompt_version = 'v2'", "model_tier = 'large'",
             "model = 'model-b'", "input_hash = 'sha256:' || repeat('b', 64)", "cache_key = 'sha256:' || repeat('b', 64)",
             "idempotency_key = 'other'", "request_hash = 'sha256:' || repeat('b', 64)", "requested_by = null",
@@ -428,7 +437,7 @@ public sealed class AuthoringGenerationRunSchemaTests(PostgresTenancyFixture fix
     [
         ("id", id), ("org", org ?? w.Org), ("project", project ?? w.Project), ("member", member ?? w.Member),
         ("action", "checklist"), ("intakes", "[]"), ("refs", "{\"feature_node_id\":\"" + Guid.NewGuid() + "\"}"),
-        ("okind", "checklist"), ("tier", "small"), ("hash", Hash), ("key", key),
+        ("okind", "checklist"), ("tier", "small"), ("model", "model-a"), ("hash", Hash), ("key", key),
     ];
 
     private static (string Name, object Value)[] OwnerRow(World w, Guid id, string key) =>
@@ -439,58 +448,4 @@ public sealed class AuthoringGenerationRunSchemaTests(PostgresTenancyFixture fix
         ("outputs", "[]"), ("started", DBNull.Value), ("finished", DBNull.Value),
         ("accepted_at", DBNull.Value), ("accepted_by", DBNull.Value), ("accepted_refs", DBNull.Value),
     ];
-
-    private Task<TenantScope> AppAsync(World w) => TenantScope.BeginAsync(fixture.AppConnectionString(w.Database), w.Org);
-
-    private async Task<Guid> NewCallAsync(string database, Guid org, Guid project)
-    {
-        var id = Guid.CreateVersion7();
-        await using var owner = await TenantScope.BeginAsync(fixture.OwnerConnectionString(database));
-        (await owner.ExecuteAsync(InsertCall, ("id", id), ("org", org), ("project", project))).ShouldBe(1);
-        await owner.CommitAsync();
-        return id;
-    }
-
-    private sealed record World(string Database, Guid Org, Guid OrgB, Guid Project, Guid ProjectB, Guid Sibling, Guid Member, Guid ForeignMember);
-
-    private async Task<World> SeedAsync()
-    {
-        var database = await fixture.SharedDatabaseAsync();
-        var org = Guid.CreateVersion7();
-        var orgB = Guid.CreateVersion7();
-        var project = Guid.CreateVersion7();
-        var projectB = Guid.CreateVersion7();
-        var sibling = Guid.CreateVersion7();
-        var user = Guid.CreateVersion7();
-        var userB = Guid.CreateVersion7();
-        var member = Guid.CreateVersion7();
-        var foreignMember = Guid.CreateVersion7();
-
-        await using var seed = await TenantScope.BeginAsync(fixture.OwnerConnectionString(database));
-        foreach (var (orgId, memberId, userId) in new[] { (org, member, user), (orgB, foreignMember, userB) })
-        {
-            await seed.ExecuteAsync(
-                "insert into public.organization (id, name, slug) values (@org, 'gen', @slug)",
-                ("org", orgId), ("slug", Unique.Slug("gen")));
-            await seed.ExecuteAsync(
-                "insert into public.\"user\" (id, email) values (@user, @email)",
-                ("user", userId), ("email", $"gen-{userId:N}@example.test"));
-            await seed.ExecuteAsync(
-                "insert into public.membership (id, org_id, user_id, invited_email, status) values (@id, @org, @user, @email, 'active')",
-                ("id", memberId), ("org", orgId), ("user", userId), ("email", $"gen-{userId:N}@example.test"));
-        }
-
-        foreach (var (id, orgId, name, slug, prefix) in new[]
-        {
-            (project, org, "Shop", "shop", "SHOP"), (sibling, org, "Other", "other", "OTHR"), (projectB, orgB, "Second", "second", "SCND"),
-        })
-        {
-            await seed.ExecuteAsync(
-                "insert into public.project (id, org_id, name, slug, case_prefix) values (@id, @org, @name, @slug, @prefix)",
-                ("id", id), ("org", orgId), ("name", name), ("slug", slug), ("prefix", prefix));
-        }
-
-        await seed.CommitAsync();
-        return new World(database, org, orgB, project, projectB, sibling, member, foreignMember);
-    }
 }

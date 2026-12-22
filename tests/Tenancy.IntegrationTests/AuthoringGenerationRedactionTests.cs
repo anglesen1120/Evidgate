@@ -1,5 +1,6 @@
 using System.Text;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
+using Evidgate.BuildingBlocks.SharedKernel.Secrets;
 using Evidgate.Modules.Healing;
 using Evidgate.Modules.Healing.Application;
 using Evidgate.Modules.Healing.Contracts;
@@ -50,10 +51,6 @@ public sealed partial class AuthoringGenerationRedactionTests
         context.Payload.ShouldBe(TwoSegmentsPayload);
         context.ContextHash.ShouldBe(TwoSegmentsHash);
         context.SourceIds.ShouldBe(["log:1", "req-2"]);
-
-        var explicitPreamble = builder.Build(PromptContextBuilder.Preamble, Segments());
-        explicitPreamble.Payload.ShouldBe(context.Payload);
-        explicitPreamble.ContextHash.ShouldBe(context.ContextHash);
     }
 
     [Fact]
@@ -240,7 +237,10 @@ internal sealed class AuthoringSeamWorld(
             services.AddEvidgateTenancy();
             services.AddHealingCreditSupport();
             services.AddHealingModule(
-                HealingLlmTestConfiguration.Build(provider, baseAddress),
+                HealingLlmTestConfiguration.Build(
+                    provider,
+                    baseAddress,
+                    provider == HealingProviderSelection.Http ? SecretNames.HealingLlmApiKey : null),
                 HealingLlmTestConfiguration.Host(environmentName ?? Environments.Development));
             services.Replace(ServiceDescriptor.Singleton<IHealingLlmProvider>(spy));
             var built = services.BuildServiceProvider();

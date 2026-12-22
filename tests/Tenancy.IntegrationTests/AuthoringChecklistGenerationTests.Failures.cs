@@ -1,4 +1,5 @@
 using System.Globalization;
+using Evidgate.Modules.Healing.Contracts;
 using Npgsql;
 using Shouldly;
 using Xunit;
@@ -11,6 +12,91 @@ namespace Tenancy.IntegrationTests;
 /// </summary>
 public sealed partial class AuthoringChecklistGenerationTests
 {
+    [Fact]
+    public async Task Run_LongRequirement_IsSentAsOneWholeInput()
+    {
+        var requirement = new string('a', 40_000) + " end of requirement";
+        await using var world = await SeedWorldAsync(requirement: requirement);
+        try
+        {
+            IReadOnlyList<AuthoringLlmInput> sent = [];
+            world.Spy.OnInvoke = call =>
+            {
+                sent = call.Inputs;
+                return Task.CompletedTask;
+            };
+            var started = await StartAsync(world);
+
+            await RunAsync(world, started.Value!.GenerationId);
+
+            sent.Where(input => input.SourceId.StartsWith("intake:", StringComparison.Ordinal))
+                .ShouldHaveSingleItem().Text.ShouldBe(requirement);
+        }
+        finally
+        {
+            await world.Api.DisposeAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Run_DraftWriteBlockedByANodeLock_RetriesAndKeepsTheOnePaidAnswer()
+    {
+        await using var world = await SeedWorldAsync();
+        NpgsqlConnection? blocker = null;
+        NpgsqlTransaction? lockTransaction = null;
+        Task? release = null;
+        try
+        {
+            var started = await StartAsync(world);
+            world.Spy.OnInvoke = async _ =>
+            {
+                // Hold the target node past the writer's 5 s lock timeout, so the first draft write rolls back.
+                blocker = new NpgsqlConnection(fixture.OwnerConnectionString(world.Database));
+                await blocker.OpenAsync(Token);
+                lockTransaction = await blocker.BeginTransactionAsync(Token);
+                await using (var lockCommand = new NpgsqlCommand(
+                    "select 1 from public.feature_node where id = @id for update", blocker, lockTransaction))
+                {
+                    lockCommand.Parameters.AddWithValue("id", world.Node);
+                    await lockCommand.ExecuteNonQueryAsync(Token);
+                }
+
+                var held = lockTransaction;
+                release = Task.Run(async () =>
+                {
+                    await Task.Delay(TimeSpan.FromMilliseconds(6500), Token);
+                    await held.CommitAsync(Token);
+                });
+            };
+
+            await RunAsync(world, started.Value!.GenerationId);
+
+            world.Spy.InvokeCalls.ShouldBe(1);
+            (await ItemsAsync(world)).ShouldBe(2);
+            (await CountAsync(world, $"select count(*)::int from public.authoring_generation where org_id = '{world.Org:D}' and state = 'succeeded' and cost_micro = 500")).ShouldBe(1);
+            (await AuditAsync(world)).ShouldBe(1);
+        }
+        finally
+        {
+            if (release is not null)
+            {
+                await release;
+            }
+
+            if (lockTransaction is not null)
+            {
+                await lockTransaction.DisposeAsync();
+            }
+
+            if (blocker is not null)
+            {
+                await blocker.DisposeAsync();
+            }
+
+            await world.Api.DisposeAsync();
+        }
+    }
+
     [Fact]
     public async Task Run_StaleRunningLease_FailsGenerationInterruptedWithoutCall()
     {

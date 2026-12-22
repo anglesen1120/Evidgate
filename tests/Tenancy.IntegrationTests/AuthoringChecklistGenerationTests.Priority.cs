@@ -14,9 +14,9 @@ public sealed partial class AuthoringChecklistGenerationTests
     {
         const string Answer = """
             {"items":[
-              {"title":"Pinned critical phrase","description":null,"priority_evidence":"critical","requirement_refs":["r1"]},
-              {"title":"Newer high phrase","description":null,"priority_evidence":"high","requirement_refs":["r2"]},
-              {"title":"Unrelated wording","description":null,"priority_evidence":"low","requirement_refs":["r3"]}
+              {"title":"Pinned critical phrase","priority_evidence":"critical","requirement_refs":["r1"]},
+              {"title":"Newer high phrase","priority_evidence":"high","requirement_refs":["r2"]},
+              {"title":"Unrelated wording","priority_evidence":"low","requirement_refs":["r3"]}
             ]}
             """;
         await using var world = await SeedWorldAsync(spy => spy.Content = Answer);

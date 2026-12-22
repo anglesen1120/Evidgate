@@ -29,16 +29,16 @@ internal enum RunClaimKind
 /// <param name="NodeId">The target node the drafts sit under.</param>
 /// <param name="RequirementText">The intake text.</param>
 /// <param name="NodeTitle">The target node's title.</param>
-/// <param name="SettingsJson">The pinned settings document as JSON.</param>
-/// <param name="ProfileJson">The pinned role profile document as JSON.</param>
+/// <param name="SettingsText">The pinned settings document as prompt text.</param>
+/// <param name="ProfileText">The pinned role profile document as prompt text.</param>
 internal sealed record RunWork(
     AuthoringGenerationSql.RunRow Row,
     Guid IntakeId,
     Guid NodeId,
     string RequirementText,
     string NodeTitle,
-    string SettingsJson,
-    string ProfileJson);
+    string SettingsText,
+    string ProfileText);
 
 /// <summary>The claim result.</summary>
 /// <param name="Kind">Whether there is work, nothing, or a deferral.</param>

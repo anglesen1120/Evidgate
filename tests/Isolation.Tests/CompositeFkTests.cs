@@ -161,8 +161,8 @@ public sealed class CompositeFkTests : HarnessTest
                 .ForeignKeysOf(table)
                 .Where(foreignKey => scan.TenantTables.Contains(foreignKey.PrincipalTable)
                     || (TenantFkScan.HasCrossOrgGuard(table, foreignKey.Name)
-                        && !GuardedCatalogueNotGeneratable.Contains((table, foreignKey.Name))
-                        && !InsertGuardedNotGeneratable.Contains((table, foreignKey.Name))))
+                        && !GuardedCatalogueNotGeneratable.Contains((table, foreignKey.Name))))
+                .Where(foreignKey => !InsertGuardedNotGeneratable.Contains((table, foreignKey.Name)))
                 // A key carried by a generated column cannot be written by the corrupt-row builder (PostgreSQL refuses
                 // a value for it); its composite shape is still checked above, and the generated columns themselves
                 // are exercised by the owning module's integration tests.

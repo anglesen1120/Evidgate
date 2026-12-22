@@ -266,7 +266,7 @@ public sealed partial class AuthoringChecklistGenerationTests
                 insert into public.membership (id, org_id, user_id, invited_email, status, created_at, updated_at, version)
                 values ('{membership:D}', '{org:D}', '{user:D}', 'member-{user:N}@example.test', 'active', now(), now(), 1);
                 insert into public.feature_node (id, org_id, project_id, kind, title, position)
-                values ('{node:D}', '{org:D}', '{project:D}', 'module', 'Checkout', 0);
+                values ('{node:D}', '{org:D}', '{project:D}', 'category', 'Checkout', 0);
                 insert into public.role_prompt_template (id, seed_code, seed_version, output_kind, locale, body, profile_defaults, content_hash, provenance)
                 values ('{template:D}', '{NewSeedCode()}', 1, 'checklist', 'en', 'body', '{ProfileJson}'::jsonb, '{profileHash}', 'seed');
                 insert into public.authoring_intake (id, org_id, project_id, feature_node_id, kind, input_text, media_type, declared_bytes, caps)

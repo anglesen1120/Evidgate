@@ -142,6 +142,26 @@ public sealed partial class AuthoringChecklistGenerationTests
         }
     }
 
+    [Fact]
+    public async Task Start_NodeThatCannotHoldItems_IsRefusedBeforeAnyPaidWork()
+    {
+        await using var world = await SeedWorldAsync();
+        try
+        {
+            await fixture.ExecuteAsync(world.Database, $"update public.feature_node set kind = 'module' where id = '{world.Node:D}'");
+
+            var reply = await StartAsync(world);
+
+            reply.Error!.Details![0].Path.ShouldBe("/feature_node_id");
+            reply.Error.Details[0].Reason.ShouldBe("parent_kind_invalid");
+            await AssertNoStartEffectsAsync(world);
+        }
+        finally
+        {
+            await world.Api.DisposeAsync();
+        }
+    }
+
     private async Task AssertNoStartEffectsAsync(World world)
     {
         (await GenerationsAsync(world)).ShouldBe(0);

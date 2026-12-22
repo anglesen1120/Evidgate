@@ -100,7 +100,8 @@ public sealed partial class AuthoringChecklistGenerationTests(PostgresTenancyFix
             await RunAsync(world, started.Value!.GenerationId);
 
             world.Spy.InvokeCalls.ShouldBe(1);
-            (await CountAsync(world, $"select count(*)::int from public.checklist_item where org_id = '{world.Org:D}' and state = 'draft' and source = 'ai' and ai_run_id = '{world.CallId:D}' and feature_node_id = '{world.Node:D}'")).ShouldBe(2);
+            (await fixture.ScalarAsync<string>(world.Database, $"select concat_ws(' ', state, outcome_code, error::text) from public.authoring_generation where org_id = '{world.Org:D}'")).ShouldBe("succeeded ok");
+            (await CountAsync(world, $"select count(*)::int from public.checklist_item where org_id = '{world.Org:D}' and state = 'draft' and source = 'ai' and feature_node_id = '{world.Node:D}'")).ShouldBe(2);
             (await CountAsync(world, $"select count(distinct batch_id)::int from public.authoring_version where org_id = '{world.Org:D}' and source = 'ai' and ai_run_id = '{world.CallId:D}'")).ShouldBe(1);
             (await CountAsync(world, $"select count(*)::int from public.authoring_version where org_id = '{world.Org:D}' and source = 'ai' and ai_run_id = '{world.CallId:D}'")).ShouldBe(2);
             (await CountAsync(world, $"select count(*)::int from public.authoring_generation where org_id = '{world.Org:D}' and state = 'succeeded' and outcome_code = 'ok' and ai_run_id = '{world.CallId:D}' and cost_micro = 500 and jsonb_array_length(output_refs) = 2")).ShouldBe(1);

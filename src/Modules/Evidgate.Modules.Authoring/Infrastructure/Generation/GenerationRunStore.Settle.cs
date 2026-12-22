@@ -27,13 +27,16 @@ internal sealed partial class GenerationRunStore
     /// <param name="generationId">The generation row.</param>
     /// <param name="reply">The gateway reply, or null when the call threw.</param>
     /// <param name="failureToken">The short failure token when the call threw or the envelope was refused.</param>
+    /// <param name="lastAttempt">True when a contended draft write must end the row instead of being retried.</param>
     /// <param name="cancellationToken">Cancellation.</param>
-    internal async Task SettleAsync(
+    /// <returns>False when the draft write was contended and nothing was written.</returns>
+    internal async Task<bool> SettleAsync(
         Guid orgId,
         Guid projectId,
         Guid generationId,
         AuthoringLlmReply? reply,
         string? failureToken,
+        bool lastAttempt,
         CancellationToken cancellationToken)
     {
         var scope = await scopes
@@ -47,18 +50,18 @@ internal sealed partial class GenerationRunStore
                 var row = await LockRowAsync(orgId, generationId, cancellationToken).ConfigureAwait(false);
                 if (row is null)
                 {
-                    return;
+                    return true;
                 }
 
                 if (string.Equals(row.State, "canceled", StringComparison.Ordinal))
                 {
                     await SettleCanceledAsync(scope, orgId, row, reply, cancellationToken).ConfigureAwait(false);
-                    return;
+                    return true;
                 }
 
                 if (!string.Equals(row.State, "running", StringComparison.Ordinal))
                 {
-                    return;
+                    return true;
                 }
 
                 var plan = await DecideAsync(orgId, projectId, row, reply, failureToken, cancellationToken).ConfigureAwait(false);
@@ -66,12 +69,18 @@ internal sealed partial class GenerationRunStore
                 {
                     await scope.DisposeAsync().ConfigureAwait(false);
                     disposed = true;
+                    if (plan.Retryable && !lastAttempt)
+                    {
+                        return false;
+                    }
+
                     await FinishRolledBackAsync(orgId, projectId, generationId, plan, reply, cancellationToken).ConfigureAwait(false);
-                    return;
+                    return true;
                 }
 
                 await FinishWithAuditAsync(scope, orgId, row, plan.Terminal, plan.OutputRefsJson, plan.DraftCount, cancellationToken)
                     .ConfigureAwait(false);
+                return true;
             }
         }
         finally

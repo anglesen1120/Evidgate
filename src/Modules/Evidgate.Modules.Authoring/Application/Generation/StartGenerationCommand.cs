@@ -230,10 +230,10 @@ internal sealed class StartGenerationCommandHandler(
         }
         else
         {
-            var settingsJson = GenerationEnvelopeBuilder.PromptJson(settings.Settings.ToJson());
-            var profileJson = GenerationEnvelopeBuilder.PromptJson(profile.Profile.Document.ToJson());
+            var settingsText = GenerationEnvelopeBuilder.PromptText(settings.Settings.ToJson());
+            var profileText = GenerationEnvelopeBuilder.PromptText(profile.Profile.Document.ToJson());
             var envelope = GenerationEnvelopeBuilder.Build(
-                command.IntakeId!.Value, intakeText, settingsJson, profileJson, intake.NodeTitle);
+                command.IntakeId!.Value, intakeText, settingsText, profileText, intake.NodeTitle);
             if (!GenerationEnvelopeBuilder.Fits(envelope))
             {
                 return (null, Result.Failure<StartGenerationResponse>(Oversized()));
@@ -312,8 +312,8 @@ internal sealed class StartGenerationCommandHandler(
             return (null, Guid.Empty, string.Empty, GenerationErrors.Invalid("/feature_node_id", "required", "a feature node is required"));
         }
 
-        var live = await db.ScalarAsync<string?>(
-            AuthoringGenerationSql.LiveNodeTitle,
+        var live = await db.QuerySingleOrDefaultAsync<AuthoringGenerationSql.LiveNodeRow>(
+            AuthoringGenerationSql.LiveNode,
             new { org_id = orgId, project_id = command.ProjectId, id = nodeId.Value },
             cancellationToken).ConfigureAwait(false);
         if (live is null)
@@ -321,7 +321,13 @@ internal sealed class StartGenerationCommandHandler(
             return (null, Guid.Empty, string.Empty, GenerationErrors.Invalid("/feature_node_id", "feature_node_not_found", "no live feature node with that id is visible in this project"));
         }
 
-        return (row, nodeId.Value, live, null);
+        // Refused here: the writer would refuse the drafts only after the call is paid for.
+        if (!FeatureNodeKinds.ItemParentKinds.Contains(live.Kind, StringComparer.Ordinal))
+        {
+            return (null, Guid.Empty, string.Empty, GenerationErrors.Invalid("/feature_node_id", "parent_kind_invalid", "checklist items attach to a category or sub-category node"));
+        }
+
+        return (row, nodeId.Value, live.Title, null);
     }
 
     private StartGenerationPlan BuildPlan(

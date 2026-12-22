@@ -135,7 +135,7 @@ internal sealed partial class GenerationRunStore
         }
 
         var nodeTitle = await db.ScalarAsync<string?>(
-            AuthoringGenerationSql.LiveNodeTitle,
+            AuthoringGenerationSql.LiveNode,
             new { org_id = orgId, project_id = row.ProjectId, id = refs.NodeId.Value },
             cancellationToken).ConfigureAwait(false);
         if (nodeTitle is null)
@@ -143,15 +143,15 @@ internal sealed partial class GenerationRunStore
             return (null, "input_unavailable");
         }
 
-        var settingsJson = GenerationEnvelopeBuilder.PromptJson(settings.ToJson());
-        var profileJson = GenerationEnvelopeBuilder.PromptJson(profile.ToJson());
-        var envelope = GenerationEnvelopeBuilder.Build(intakeId.Value, intake.Text, settingsJson, profileJson, nodeTitle);
+        var settingsText = GenerationEnvelopeBuilder.PromptText(settings.ToJson());
+        var profileText = GenerationEnvelopeBuilder.PromptText(profile.ToJson());
+        var envelope = GenerationEnvelopeBuilder.Build(intakeId.Value, intake.Text, settingsText, profileText, nodeTitle);
         if (!GenerationEnvelopeBuilder.Fits(envelope))
         {
             return (null, "input_too_large");
         }
 
-        return (new RunWork(row, intakeId.Value, refs.NodeId.Value, intake.Text, nodeTitle, settingsJson, profileJson), null);
+        return (new RunWork(row, intakeId.Value, refs.NodeId.Value, intake.Text, nodeTitle, settingsText, profileText), null);
     }
 
     private static Guid? FirstGuid(string json)

@@ -52,13 +52,15 @@ public sealed partial class AuthoringGenerationRedactionTests
     }
 
     [Fact]
-    public async Task InvokeAsync_PhoneInSettingsPromptJson_IsMaskedWithoutBlockingTheCall()
+    public async Task InvokeAsync_ValuesInSettingsPromptText_AreMaskedWithoutBlockingTheCall()
     {
         var phone = "+84 912 345 678";
+        var typed = string.Concat("hunt", "er2");
         var settings = JsonNode.Parse(
-            $$"""{"priority_criteria":{"critical":"Call {{phone}} to confirm payment","high":"","medium":"","low":""} }""");
-        var serialized = GenerationEnvelopeBuilder.PromptJson(settings!);
+            $$"""{"priority_criteria":{"critical":"Call {{phone}} to confirm payment","high":"<input name=\"pwd\" value=\"{{typed}}\">","medium":"","low":""} }""");
+        var serialized = GenerationEnvelopeBuilder.PromptText(settings!);
         serialized.ShouldContain(phone);
+        serialized.ShouldContain($"value=\"{typed}\"");
 
         var spy = new AuthoringSpyProvider();
         await using var world = await AuthoringSeamWorld.StartAsync(_fixture, spy);
@@ -69,6 +71,7 @@ public sealed partial class AuthoringGenerationRedactionTests
         spy.Calls.ShouldBe(1);
         var sent = spy.Payloads.ShouldHaveSingleItem();
         ContainsBytes(sent, phone).ShouldBeFalse("a phone value in the settings record must be masked");
+        ContainsBytes(sent, typed).ShouldBeFalse("a quoted input value in the settings record must be masked");
         sent.ShouldContain("[redacted:", Case.Sensitive);
         sent.ShouldContain("confirm payment", Case.Sensitive);
     }

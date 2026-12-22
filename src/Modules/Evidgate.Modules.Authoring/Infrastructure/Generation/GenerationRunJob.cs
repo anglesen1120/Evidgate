@@ -51,16 +51,19 @@ internal sealed class GenerationRunJob(
         {
             try
             {
-                await store
-                    .SettleAsync(orgId, projectId, generationId, reply, failureToken, budget.Token)
-                    .ConfigureAwait(false);
-                return;
+                if (await store
+                    .SettleAsync(orgId, projectId, generationId, reply, failureToken, attempt == SettleAttempts, budget.Token)
+                    .ConfigureAwait(false))
+                {
+                    return;
+                }
             }
             catch (Exception exception) when (attempt < SettleAttempts
                 && exception is AuditBusyException or NpgsqlException { IsTransient: true })
             {
-                await Task.Delay(SettleRetryDelay, budget.Token).ConfigureAwait(false);
             }
+
+            await Task.Delay(SettleRetryDelay, budget.Token).ConfigureAwait(false);
         }
     }
 
@@ -72,8 +75,8 @@ internal sealed class GenerationRunJob(
         var envelope = GenerationEnvelopeBuilder.Build(
             work.IntakeId,
             work.RequirementText,
-            work.SettingsJson,
-            work.ProfileJson,
+            work.SettingsText,
+            work.ProfileText,
             work.NodeTitle);
         if (!GenerationEnvelopeBuilder.Fits(envelope))
         {

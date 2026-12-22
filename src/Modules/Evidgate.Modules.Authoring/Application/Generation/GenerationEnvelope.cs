@@ -1,4 +1,4 @@
-using System.Text.Encodings.Web;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Evidgate.Modules.Healing.Contracts;
@@ -16,41 +16,68 @@ internal sealed record GenerationEnvelope(IReadOnlyList<AuthoringLlmInput> Input
 /// </summary>
 internal static class GenerationEnvelopeBuilder
 {
-    // Relaxed escaping keeps non-ASCII text and "+" readable, so redaction matches a value where it stands.
-    private static readonly JsonSerializerOptions PromptJsonOptions = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
-
-    /// <summary>Serializes a pinned document as it is sent to the model.</summary>
+    /// <summary>
+    /// Writes a pinned document as <c>path: value</c> lines. Strings stay as written: any escaping would hide or
+    /// split a value that redaction has to match.
+    /// </summary>
     /// <param name="document">The settings or role profile document.</param>
-    internal static string PromptJson(JsonNode document)
+    internal static string PromptText(JsonNode document)
     {
         ArgumentNullException.ThrowIfNull(document);
 
-        return document.ToJsonString(PromptJsonOptions);
+        var text = new StringBuilder();
+        AppendLines(text, string.Empty, document);
+        return text.ToString();
+    }
+
+    private static void AppendLines(StringBuilder text, string path, JsonNode? node)
+    {
+        switch (node)
+        {
+            case JsonObject members:
+                foreach (var (name, value) in members)
+                {
+                    AppendLines(text, path.Length == 0 ? name : path + "." + name, value);
+                }
+
+                break;
+            case JsonArray items:
+                for (var index = 0; index < items.Count; index++)
+                {
+                    AppendLines(text, path + "[" + index.ToString(System.Globalization.CultureInfo.InvariantCulture) + "]", items[index]);
+                }
+
+                break;
+            case not null:
+                var scalar = node.GetValueKind() == JsonValueKind.String ? node.GetValue<string>() : node.ToJsonString();
+                text.Append(path).Append(": ").Append(scalar).Append('\n');
+                break;
+        }
     }
 
     /// <summary>Builds the inputs for one intake and the pinned data beside it.</summary>
     /// <param name="intakeId">The intake the requirement text belongs to.</param>
     /// <param name="intakeText">The extracted requirement text.</param>
-    /// <param name="settingsJson">The pinned settings document as JSON.</param>
-    /// <param name="profileJson">The pinned role profile document as JSON.</param>
+    /// <param name="settingsText">The pinned settings document as prompt text.</param>
+    /// <param name="profileText">The pinned role profile document as prompt text.</param>
     /// <param name="nodeTitle">The target node's title.</param>
     internal static GenerationEnvelope Build(
         Guid intakeId,
         string intakeText,
-        string settingsJson,
-        string profileJson,
+        string settingsText,
+        string profileText,
         string nodeTitle)
     {
         ArgumentNullException.ThrowIfNull(intakeText);
-        ArgumentNullException.ThrowIfNull(settingsJson);
-        ArgumentNullException.ThrowIfNull(profileJson);
+        ArgumentNullException.ThrowIfNull(settingsText);
+        ArgumentNullException.ThrowIfNull(profileText);
         ArgumentNullException.ThrowIfNull(nodeTitle);
 
         var inputs = new List<AuthoringLlmInput>(4)
         {
             new("intake:" + intakeId.ToString("D", System.Globalization.CultureInfo.InvariantCulture), intakeText),
-            new("ai_settings", settingsJson),
-            new("role_profile", profileJson),
+            new("ai_settings", settingsText),
+            new("role_profile", profileText),
             new("target_node_title", nodeTitle),
         };
 
