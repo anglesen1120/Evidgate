@@ -95,8 +95,9 @@ internal sealed partial class UsageQuotaWorld : IAsyncDisposable
         {
             ["EVIDGATE:Operator:Origin"] = OperatorOrigin,
         };
-        var api = hosts?.RealResolver(database, hosted, services)
-            ?? TenancyApiFactory.RealResolver(connectionString, hosted, services);
+        // Only a caller with no settings of its own shares the pooled host.
+        var pooled = configuration is null && services is null ? hosts?.RealResolverConfigured(database, hosted) : null;
+        var api = pooled ?? TenancyApiFactory.RealResolver(connectionString, hosted, services);
         var client = api.CreateClient();
         client.BaseAddress = new Uri(OperatorOrigin);
         var user = Guid.CreateVersion7();
