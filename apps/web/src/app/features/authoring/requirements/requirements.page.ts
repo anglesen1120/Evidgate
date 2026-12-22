@@ -8,6 +8,7 @@ import { PageHeaderComponent } from '../../../shared/ui/page-header/page-header.
 import { SectionHeaderComponent } from '../../../shared/ui/page-header/section-header.component';
 import { InlineFeedbackComponent } from '../../../shared/ui/states/inline-feedback.component';
 import { ShellIconComponent } from '../../../shell/layout/shell-icon.component';
+import { AuthoringSectionNavComponent } from '../reports/reports-nav.component';
 import { RequirementCoverageComponent } from './requirement-coverage.component';
 import { RequirementCoverageStore } from './requirement-coverage.store';
 import { RequirementEditorComponent } from './requirement-editor.component';
@@ -37,6 +38,7 @@ import { RequirementsStore } from './requirements.store';
     HlmButton,
     HlmTabsImports,
     ShellIconComponent,
+    AuthoringSectionNavComponent,
     DesktopMutationDirective,
     DesktopRequiredNoticeComponent,
     PageHeaderComponent,

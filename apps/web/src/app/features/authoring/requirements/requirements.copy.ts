@@ -1,8 +1,6 @@
 export const REQUIREMENTS_COPY = {
   title: $localize`:@@authoring.requirements.page.title:Requirements`,
   description: $localize`:@@authoring.requirements.page.description:Stable requirements and their test links.`,
-  authoring: $localize`:@@authoring.requirements.page.authoring:Test authoring`,
-  navigation: $localize`:@@authoring.requirements.a11y.navigation:Authoring workspace navigation`,
   newRequirement: $localize`:@@authoring.requirements.page.new:New requirement`,
   import: $localize`:@@authoring.requirements.page.import:Import`,
   hierarchy: $localize`:@@authoring.requirements.tree.heading:Hierarchy of loaded requirements`,

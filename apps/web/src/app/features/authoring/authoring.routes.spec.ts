@@ -4,6 +4,7 @@ import { RouteStubPage } from '../../shell/stub/route-stub.page';
 import { AuthoringPage } from './authoring.page';
 import { routes as areaRoutes } from './authoring.routes';
 import { ImportExportPage } from './import-export/import-export.page';
+import { ReportHistoryPage } from './reports/report-history.page';
 import { RequirementsPage } from './requirements/requirements.page';
 import { PendingChangesPage } from './pending-changes/pending-changes.page';
 
@@ -32,7 +33,18 @@ describe('authoring route tables', () => {
   it('mounts the tree page only on the authoring entry', async () => {
     const table = await loadTable(entryRoute('authoring'));
     expect(table.filter((route) => route.component === AuthoringPage)).toEqual([TREE_ROUTE]);
-    expect(table.map((route) => route.path)).toEqual(['', 'import-export', 'requirements']);
+    expect(table.map((route) => route.path)).toEqual([
+      '',
+      'import-export',
+      'requirements',
+      'reports',
+      'reports/new',
+      'reports/:reportId',
+    ]);
+    const history = table[3];
+    if (typeof history?.loadComponent !== 'function')
+      throw new Error('the reports child route has no component loader');
+    expect(await history.loadComponent()).toBe(ReportHistoryPage);
     const importExport = table[1];
     if (importExport === undefined) throw new Error('authoring has no import-export child route');
     if (typeof importExport.loadComponent !== 'function')

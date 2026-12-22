@@ -75,11 +75,20 @@ async function setup() {
 }
 
 describe('RequirementsPage', () => {
-  it('colours both section links with the link token, not the browser default', async () => {
+  it('links the three authoring sections in the link token and marks Requirements current', async () => {
     const { page } = await setup();
     const links = await page.sectionLinks();
 
-    expect(links).toHaveLength(2);
+    expect(await Promise.all(links.map((link) => link.getAttribute('href')))).toEqual([
+      '/orgs/o1/projects/p1/authoring',
+      '/orgs/o1/projects/p1/authoring/requirements',
+      '/orgs/o1/projects/p1/authoring/reports',
+    ]);
+    expect(await Promise.all(links.map((link) => link.getAttribute('aria-current')))).toEqual([
+      null,
+      'page',
+      null,
+    ]);
     for (const link of links) expect(await link.hasClass('text-primary')).toBe(true);
   });
 

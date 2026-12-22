@@ -209,6 +209,18 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
         path: ['requirements', ':requirementId'],
         label: $localize`:@@shell.screen.requirement-detail:Requirement`,
       },
+      {
+        path: ['reports'],
+        label: $localize`:@@shell.screen.test-reports:Test reports`,
+      },
+      {
+        path: ['reports', 'new'],
+        label: $localize`:@@shell.screen.test-report-new:New report`,
+      },
+      {
+        path: ['reports', ':reportId'],
+        label: $localize`:@@shell.screen.test-report-detail:Report`,
+      },
     ],
     group: 'authoring',
     phase: 'G1',
