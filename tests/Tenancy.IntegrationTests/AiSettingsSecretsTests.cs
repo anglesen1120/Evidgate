@@ -28,10 +28,7 @@ public sealed class AiSettingsSecretsTests : IClassFixture<TenancyHostPool>
     }
 
     /// <summary>The credential shapes AC11 names, each in a field a client would paste it into.</summary>
-    /// <remarks>
-    /// A token is recognised by its prefix (<c>StartsWith</c>), so the fixture is the bare token: text in front of it
-    /// would hide the shape from the shared matcher and prove nothing.
-    /// </remarks>
+    /// <remarks>The last rows put the credential inside a sentence: the settings text is judged word by word.</remarks>
     public static TheoryData<string, string> Credentials => new()
     {
         { "description", AiSettingsCalls.Secrets.GitHubToken() },
@@ -40,6 +37,9 @@ public sealed class AiSettingsSecretsTests : IClassFixture<TenancyHostPool>
         { "exclusion_rules", AiSettingsCalls.Secrets.PemPrivateKey() },
         { "step_detail", AiSettingsCalls.Secrets.PasswordAssignment() },
         { "priority_criteria.critical", AiSettingsCalls.Secrets.AwsAccessKey() },
+        { "description", "Log in with " + AiSettingsCalls.Secrets.GitHubToken() + " before the run." },
+        { "writing_style", "Sign in first, **password**" + "=hunter2 works on the preview." },
+        { "priority_criteria.high", "Checkout through https://user:" + "hunter2@preview.example.test/cart first." },
     };
 
     /// <summary>AC11: each credential shape is refused on its field's pointer and nothing is written or audited.</summary>
@@ -122,6 +122,7 @@ public sealed class AiSettingsSecretsTests : IClassFixture<TenancyHostPool>
         document["writing_style"] = "Viết bước nào cũng rõ ràng; tránh 2 lần bấm liên tiếp.";
         document["coverage_strategy"] = "Cover the checkout flow at 375px and at 1440px; ask qa@example.test for the matrix.";
         document["step_detail"] = "1. Mở giỏ hàng (2 mục)";
+        document["exclusion_rules"] = "Include basic positive/negative cases; fixed in commit 0123456789abcdef0123456789abcdef01234567.";
 
         var accepted = await AiSettingsCalls.SaveAsync(
             world.Client, world.As, world, AiSettingsCalls.Body(document), "\"0\"");
@@ -132,6 +133,22 @@ public sealed class AiSettingsSecretsTests : IClassFixture<TenancyHostPool>
 
         stored.Document["writing_style"]!.GetValue<string>().ShouldBe(document["writing_style"]!.GetValue<string>().Normalize());
         stored.Document["coverage_strategy"]!.GetValue<string>().ShouldContain("qa@example.test");
+    }
+
+    /// <summary>A token inside a reason sentence is refused like a bare one, with nothing written.</summary>
+    [Fact]
+    public async Task Reason_TokenInsideASentence_Is422Secret()
+    {
+        await using var world = await AiSettingsCalls.StartAsync(_fixture, hosts: _hosts);
+        var token = AiSettingsCalls.Secrets.GitHubToken();
+        var body = AiSettingsCalls.Body(AiSettingsCalls.Document(), reason: $"Rotated, the old one was {token} until today.");
+
+        var refused = await AiSettingsCalls.SaveAsync(world.Client, world.As, world, body, "\"0\"");
+
+        AiSettingsCalls.ShouldRefuse(refused, "/reason", "secret_value_detected");
+        refused.Body.GetRawText().ShouldNotContain(token);
+        (await AiSettingsCalls.SettingsCountAsync(_fixture, world)).ShouldBe(0);
+        (await AiSettingsCalls.AuditCountAsync(_fixture, world)).ShouldBe(0);
     }
 
     /// <summary>AC11: a reason that carries a credential assignment is a 422 refusal, never a 500 from the audit write.</summary>
