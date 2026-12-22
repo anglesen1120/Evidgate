@@ -20,17 +20,16 @@ public sealed partial class AuthoringChecklistGenerationTests
     private static string Stage(ApiAnswer detail) =>
         detail.Body.GetProperty("progress").GetProperty("stage").GetString()!;
 
-    /// <summary>Runs the handler the registry resolves for the task the create enqueued, with that row's own payload.</summary>
+    /// <summary>Runs the one handler registered for the task the create enqueued, with that row's own payload.</summary>
     private async Task RunHandlerAsync(World world, Guid generationId)
     {
         const string runTask = "authoring_generation_run";
         var payload = await fixture.ScalarAsync<string>(
             world.Database,
             $"select payload::text from public.outbox where org_id = '{world.Org:D}' and task_type = '{runTask}' and aggregate_id = '{generationId:D}'");
-        var registry = world.Api.Services.GetRequiredService<ITaskHandlerRegistry>();
+        var invoker = world.Api.Services.GetServices<ITaskHandlerInvoker>().Single(handler => handler.TaskType == runTask);
 
-        registry.TryGet(runTask, out var invoker).ShouldBeTrue();
-        invoker!.OpensOwnTransactions.ShouldBeTrue();
+        invoker.OpensOwnTransactions.ShouldBeTrue();
         await invoker.InvokeWithoutScopeAsync(payload, world.Org, Token);
     }
 
