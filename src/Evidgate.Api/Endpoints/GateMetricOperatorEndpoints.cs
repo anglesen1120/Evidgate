@@ -26,14 +26,14 @@ internal static class GateMetricOperatorEndpoints
     {
         ArgumentNullException.ThrowIfNull(app);
 
-        var group = app.MapGroup("/internal/operator/gate-metrics")
+        var group = app.MapGroup("/internal/operator")
             .ExcludeFromDescription()
             // Aggregates over every tenant act on no single one, so they are not the tenant-scoped class.
             .RequireOperatorAccess(OperatorAccess.PlatformCommand)
             .AddEndpointFilter<ResultEndpointFilter>();
 
-        group.MapGet(string.Empty, ListAsync);
-        group.MapGet("/{gate}/latest", LatestAsync);
+        group.MapGet("/gate-metrics", ListAsync);
+        group.MapGet("/gate-metrics/{gate}/latest", LatestAsync);
     }
 
     private static async Task<Result<GateMetricSnapshotPage>> ListAsync(
