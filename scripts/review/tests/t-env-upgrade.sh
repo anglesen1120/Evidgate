@@ -38,6 +38,7 @@ grep -Eq '^[0-9a-f]{48}$' <<<"$(env_val "$key_c")" || fx_fail "the role password
 fx_assert_eq "$(grep -c "^$key_c=" "$env_file")" "1" "the role password is declared once"
 fx_assert_contains "$content" "$others_before" "every existing value is unchanged"
 fx_assert_not_contains "$(cat "$SANDBOX/deploy.out")" "$added" "the generated value never reaches the output"
+fx_assert_not_contains "$(cat "$SANDBOX/deploy.out")" "$(env_val "$key_c")" "the role password never reaches the output"
 fx_assert_eq "$(fx_mode "$env_file")" "600" "the file stays mode 600"
 
 # A later deploy keeps both keys exactly as they are.

@@ -21,8 +21,9 @@
 --
 -- Session limits live here and nowhere else: 30 minutes idle, 8 hours absolute, both judged on the
 -- database clock. Every provisioning change, sign-in, refused sign-in, sign-out and session end
--- (disable or rotation, one row per ended session) writes `public.platform_operator_audit` in the
--- same transaction. Two things are not audited: the idle slide of a live session, and the removal of
+-- writes `public.platform_operator_audit` in the same transaction: rotation one row per ended
+-- session, a disable one row covering all of that operator's sessions. Two things are not audited:
+-- the idle slide of a live session, and the removal of
 -- sessions that expired more than 30 days ago.
 --
 -- LOCKS. `alter table public.platform_operator_audit` takes ACCESS EXCLUSIVE for catalogue changes

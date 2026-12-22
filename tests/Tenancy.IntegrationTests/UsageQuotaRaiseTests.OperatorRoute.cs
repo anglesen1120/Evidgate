@@ -19,7 +19,7 @@ public sealed partial class UsageQuotaRaiseTests
     [Fact]
     public async Task RaiseQuotaLimit_OperatorRoute_DeclaredOverCapBody_413()
     {
-        await using var world = await UsageQuotaWorld.StartAsync(_fixture, OperatorGateMode.Permitted, operatorRoutes: true);
+        await using var world = await UsageQuotaWorld.StartAsync(_fixture, OperatorGateMode.Permitted);
 
         // The route accepts 4 KiB; a declared body past it is answered from the header, before any parse or statement.
         var oversized = "{\"reason\":\"" + new string('a', 5_000) + "\"}";
@@ -35,7 +35,7 @@ public sealed partial class UsageQuotaRaiseTests
     [Fact]
     public async Task RaiseQuotaLimit_OperatorRoute_ChunkedOverCapBody_413()
     {
-        await using var world = await UsageQuotaWorld.StartAsync(_fixture, OperatorGateMode.Permitted, operatorRoutes: true);
+        await using var world = await UsageQuotaWorld.StartAsync(_fixture, OperatorGateMode.Permitted);
 
         // No Content-Length reveals this one: the cap is counted while the body is read, so a chunked body past it is
         // refused too rather than buffered and parsed.
@@ -52,7 +52,7 @@ public sealed partial class UsageQuotaRaiseTests
     [Fact]
     public async Task RaiseQuotaLimit_OperatorRoute_AdmittedButMalformedBody_400InvalidJson()
     {
-        await using var world = await UsageQuotaWorld.StartAsync(_fixture, OperatorGateMode.Permitted, operatorRoutes: true);
+        await using var world = await UsageQuotaWorld.StartAsync(_fixture, OperatorGateMode.Permitted);
 
         var answer = await PostRawAsync(world, "{ \"project_id\": ");
 

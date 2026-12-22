@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -24,7 +25,13 @@ public sealed class OperatorHttpCredentialTests(DatabaseFixture fixture)
     {
         var (org, project) = await fixture.SeedProjectAsync(cancellationToken: Token);
         var subject = NewSubject();
-        using var host = new OperatorHttpTestHost(fixture, tenantSurface: true);
+        // The token resolver compares expiry with the database's real clock, so this host runs on real time.
+        var now = DateTimeOffset.UtcNow;
+        using var host = new OperatorHttpTestHost(
+            fixture,
+            tenantSurface: true,
+            clockStart: now,
+            assuranceCheckedOn: DateOnly.FromDateTime(now.UtcDateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         await host.SeedOperatorAsync(subject);
         using var operatorClient = host.CreateOperatorClient();
         var staff = await host.SignInAsync(operatorClient, subject);

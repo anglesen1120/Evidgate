@@ -46,7 +46,7 @@ public sealed class OperatorHttpPkceTests(DatabaseFixture fixture)
         await host.SeedOperatorAsync(subject);
         using var client = host.CreateOperatorClient();
         var pending = await host.StartAsync(client);
-        var token = host.MintToken(pending.Nonce);
+        var token = host.MintToken(pending.Nonce, subject);
 
         var form = new Dictionary<string, string>(StringComparer.Ordinal);
         host.TokenResponder = async request =>

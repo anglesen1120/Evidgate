@@ -215,6 +215,7 @@ public sealed class UsageStatementAuditTests(PostgresTenancyFixture fixture)
                 new ThrowingTenantDb(provider.GetRequiredService<TenantDb>(), "insert into public.audit_log"));
         }));
         using var client = failing.CreateClient();
+        client.BaseAddress = new Uri(UsageReadsWorld.OperatorOrigin);
 
         var answer = await PostStatementAsync(client, world.StatementUrl(), CurrentPeriod, 5m, "USD");
 

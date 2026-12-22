@@ -71,14 +71,12 @@ internal sealed partial class UsageQuotaWorld : IAsyncDisposable
     /// <param name="gate">Which operator gate the host composes.</param>
     /// <param name="configuration">Extra configuration, e.g. the quota switch a test turns off.</param>
     /// <param name="database">A private database for a test that reads table-wide state; the shared one when null.</param>
-    /// <param name="operatorRoutes">True when the case calls an <c>/internal/operator</c> route.</param>
     internal static async Task<UsageQuotaWorld> StartAsync(
         PostgresTenancyFixture fixture,
         OperatorGateMode gate = OperatorGateMode.Denied,
         IReadOnlyDictionary<string, string?>? configuration = null,
         string? database = null,
-        TenancyHostPool? hosts = null,
-        bool operatorRoutes = false)
+        TenancyHostPool? hosts = null)
     {
         database ??= await fixture.SharedDatabaseAsync();
         var connectionString = fixture.AppConnectionString(database);
@@ -92,23 +90,15 @@ internal sealed partial class UsageQuotaWorld : IAsyncDisposable
             _ => null,
         };
 
-        IReadOnlyDictionary<string, string?>? effectiveConfiguration = configuration;
-        if (operatorRoutes)
+        // Operator routes answer only on the configured operator origin.
+        var hosted = new Dictionary<string, string?>(configuration ?? new Dictionary<string, string?>(), StringComparer.Ordinal)
         {
-            var merged = configuration is null
-                ? new Dictionary<string, string?>(StringComparer.Ordinal)
-                : new Dictionary<string, string?>(configuration, StringComparer.Ordinal);
-            merged["EVIDGATE:Operator:Origin"] = OperatorOrigin;
-            effectiveConfiguration = merged;
-        }
-
-        var api = hosts?.RealResolver(database, effectiveConfiguration, services)
-            ?? TenancyApiFactory.RealResolver(connectionString, effectiveConfiguration, services);
+            ["EVIDGATE:Operator:Origin"] = OperatorOrigin,
+        };
+        var api = hosts?.RealResolver(database, hosted, services)
+            ?? TenancyApiFactory.RealResolver(connectionString, hosted, services);
         var client = api.CreateClient();
-        if (operatorRoutes)
-        {
-            client.BaseAddress = new Uri(OperatorOrigin);
-        }
+        client.BaseAddress = new Uri(OperatorOrigin);
         var user = Guid.CreateVersion7();
         var org = await CreateOrgAsync(client, user, Unique.Slug("quota"));
         var project = await CreateProjectAsync(client, user, org, Unique.Slug("meter"));
