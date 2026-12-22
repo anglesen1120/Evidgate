@@ -95,4 +95,32 @@ public sealed class EvidenceSweeperStaleUploadTests(
         (await world.RowAsync(ready.ArtifactId)).ShouldBe((ArtifactState.Ready, (string?)null));
         world.Spy.KeysOf("delete").ShouldNotContain(ready.ObjectKey);
     }
+
+    [Theory]
+    [InlineData(23, 59, 59, false)]
+    [InlineData(24, 0, 1, true)]
+    public async Task Sweep_UploadAgeBoundary_IsTwentyFourHours(
+        int hours, int minutes, int seconds, bool expired)
+    {
+        await using var world = await EvidenceSweeperWorld.StartAsync(fixture, store, hosts);
+        var upload = await world.SeedAsync(
+            ArtifactState.PendingUpload,
+            createdAt: world.Clock.GetUtcNow() - new TimeSpan(hours, minutes, seconds),
+            storeObject: false);
+
+        await world.RunAsync();
+
+        if (expired)
+        {
+            (await world.RowAsync(upload.ArtifactId)).ShouldBe(
+                (ArtifactState.Rejected, ArtifactFailureCode.UploadExpired));
+            (await world.AuditsAsync()).ShouldBe(
+                [$"artifact.sweep_rejected|artifact|{upload.ArtifactId:D}|system/system|upload_expired"]);
+        }
+        else
+        {
+            (await world.RowAsync(upload.ArtifactId)).ShouldBe((ArtifactState.PendingUpload, (string?)null));
+            (await world.AuditsAsync()).ShouldBeEmpty();
+        }
+    }
 }

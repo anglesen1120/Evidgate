@@ -81,4 +81,33 @@ public sealed class EvidenceSweeperPendingDeleteTests(
             [$"artifact.object_deleted|artifact|{stuck.ArtifactId:D}|system/system|"],
             "the retry converges and audits the deletion once");
     }
+
+    [Theory]
+    [InlineData(59, 59, false)]
+    [InlineData(60, 1, true)]
+    public async Task Sweep_StuckDeletionBoundary_IsOneHour(int minutes, int seconds, bool finished)
+    {
+        await using var world = await EvidenceSweeperWorld.StartAsync(fixture, store, hosts);
+        await world.SeedAsync(ArtifactState.Ready, createdAt: world.Clock.GetUtcNow() + TimeSpan.FromHours(1));
+        var row = await world.SeedAsync(
+            ArtifactState.PendingDelete,
+            createdAt: world.Clock.GetUtcNow() - TimeSpan.FromHours(4),
+            updatedAt: world.Clock.GetUtcNow() - TimeSpan.FromMinutes(minutes) - TimeSpan.FromSeconds(seconds));
+
+        await world.RunAsync();
+
+        if (finished)
+        {
+            (await world.RowAsync(row.ArtifactId)).ShouldBe((ArtifactState.Deleted, (string?)null));
+            (await world.ObjectExistsAsync(row.ObjectKey)).ShouldBeFalse();
+            (await world.AuditsAsync()).ShouldBe(
+                [$"artifact.object_deleted|artifact|{row.ArtifactId:D}|system/system|"]);
+        }
+        else
+        {
+            (await world.RowAsync(row.ArtifactId)).ShouldBe((ArtifactState.PendingDelete, (string?)null));
+            (await world.ObjectExistsAsync(row.ObjectKey)).ShouldBeTrue();
+            (await world.AuditsAsync()).ShouldBeEmpty();
+        }
+    }
 }

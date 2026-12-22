@@ -37,24 +37,34 @@ internal sealed partial class OrphanSweepPage(
     TimeProvider clock,
     ILogger<OrphanSweepPage> logger)
 {
+    private const int AuditAttempts = 3;
+
     /// <summary>
-    /// Whether the store may be believed for this tenant: it holds one of the tenant's newest ready objects, or the
-    /// tenant has none. A wrong or emptied bucket looks exactly like lost evidence, and a failed call is not an
-    /// answer, so both say no and the sweep then changes nothing.
+    /// Whether the store may be believed for this tenant: it holds one of the tenant's newest ready objects and one of
+    /// its oldest, or the tenant has none. A wrong, emptied or half-copied bucket looks exactly like lost evidence,
+    /// and a failed call is not an answer, so all say no and the sweep then changes nothing.
     /// </summary>
     public async Task<bool> PassesCanaryAsync(Guid orgId, CancellationToken cancellationToken)
     {
-        IReadOnlyList<string> keys;
+        IReadOnlyList<string> newest;
+        IReadOnlyList<string> oldest;
         await using (await scopes
             .BeginAsync(orgId, projectId: null, readOnlyTransaction: true, cancellationToken)
             .ConfigureAwait(false))
         {
-            keys = await db.QueryAsync<string>(
-                ArtifactSweepSql.ReadCanaryKeys,
-                new { org_id = orgId, limit = ArtifactSweeps.CanaryRows },
-                cancellationToken).ConfigureAwait(false);
+            var parameters = new { org_id = orgId, limit = ArtifactSweeps.CanaryRows };
+            newest = await db.QueryAsync<string>(ArtifactSweepSql.ReadNewestKeys, parameters, cancellationToken)
+                .ConfigureAwait(false);
+            oldest = await db.QueryAsync<string>(ArtifactSweepSql.ReadOldestKeys, parameters, cancellationToken)
+                .ConfigureAwait(false);
         }
 
+        return await HoldsOneOfAsync(newest, cancellationToken).ConfigureAwait(false)
+            && await HoldsOneOfAsync(oldest, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<bool> HoldsOneOfAsync(IReadOnlyList<string> keys, CancellationToken cancellationToken)
+    {
         foreach (var key in keys)
         {
             var present = await ProbeAsync(key, cancellationToken).ConfigureAwait(false);
@@ -76,7 +86,60 @@ internal sealed partial class OrphanSweepPage(
         SweepTally tally,
         CancellationToken cancellationToken)
     {
-        var minted = new List<(ListedObject Listed, Guid Id)>(page.Objects.Count);
+        var minted = Minted(orgId, page, tally);
+        if (minted.Count == 0)
+        {
+            return;
+        }
+
+        var rows = await RowsAsync(orgId, minted.Select(item => item.Id).Distinct().ToList(), cancellationToken)
+            .ConfigureAwait(false);
+        var cutoff = clock.GetUtcNow() - ArtifactSweeps.OrphanGrace;
+        var removed = new List<Guid>();
+        try
+        {
+            foreach (var (listed, id) in minted)
+            {
+                if (IsAccountedFor(rows.GetValueOrDefault(id), listed.Key) || listed.LastModified > cutoff)
+                {
+                    continue;
+                }
+
+                if (clock.GetUtcNow() >= deadline)
+                {
+                    break;
+                }
+
+                // The page may predate a deletion made since it was listed; only an object still there is a repair.
+                if (!dryRun && await ProbeAsync(listed.Key, cancellationToken).ConfigureAwait(false) != true)
+                {
+                    continue;
+                }
+
+                tally.Orphans++;
+                if (!dryRun && await deletion.RemoveObjectAsync(listed.Key, cancellationToken).ConfigureAwait(false))
+                {
+                    removed.Add(id);
+                }
+
+                if (removed.Count >= ArtifactSweeps.OrphanAuditBatch)
+                {
+                    await AuditOrphansAsync(orgId, removed, cancellationToken).ConfigureAwait(false);
+                    removed.Clear();
+                }
+            }
+        }
+        finally
+        {
+            // A deleted object is never listed again, so its record is written even when the pass is cancelled or fails.
+            using var grace = new CancellationTokenSource(ArtifactSweeps.AuditGrace);
+            await AuditOrphansAsync(orgId, removed, grace.Token).ConfigureAwait(false);
+        }
+    }
+
+    private static List<(ListedObject Listed, Guid Id)> Minted(Guid orgId, ObjectListPage page, SweepTally tally)
+    {
+        var minted = new List<(ListedObject, Guid)>(page.Objects.Count);
         foreach (var listed in page.Objects)
         {
             if (ArtifactKeyMinter.TryParse(listed.Key, orgId, out var id))
@@ -89,35 +152,7 @@ internal sealed partial class OrphanSweepPage(
             }
         }
 
-        if (minted.Count == 0)
-        {
-            return;
-        }
-
-        var rows = await RowsAsync(orgId, minted.Select(item => item.Id).Distinct().ToList(), cancellationToken)
-            .ConfigureAwait(false);
-        var cutoff = clock.GetUtcNow() - ArtifactSweeps.OrphanGrace;
-        var removed = new List<Guid>();
-        foreach (var (listed, id) in minted)
-        {
-            if (IsAccountedFor(rows.GetValueOrDefault(id), listed.Key) || listed.LastModified > cutoff)
-            {
-                continue;
-            }
-
-            if (clock.GetUtcNow() >= deadline)
-            {
-                break;
-            }
-
-            tally.Orphans++;
-            if (!dryRun && await deletion.RemoveObjectAsync(listed.Key, cancellationToken).ConfigureAwait(false))
-            {
-                removed.Add(id);
-            }
-        }
-
-        await AuditOrphansAsync(orgId, removed, cancellationToken).ConfigureAwait(false);
+        return minted;
     }
 
     /// <summary>
@@ -248,6 +283,7 @@ internal sealed partial class OrphanSweepPage(
         await scope.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>A busy audit chain is retried: nothing else will ever record these deletions.</summary>
     private async Task AuditOrphansAsync(Guid orgId, List<Guid> removed, CancellationToken cancellationToken)
     {
         if (removed.Count == 0)
@@ -255,6 +291,23 @@ internal sealed partial class OrphanSweepPage(
             return;
         }
 
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                await WriteOrphanAuditsAsync(orgId, removed, cancellationToken).ConfigureAwait(false);
+                EvidgateTelemetry.RecordSweepRepair("orphan_object", removed.Count);
+                return;
+            }
+            catch (AuditBusyException) when (attempt < AuditAttempts)
+            {
+                LogAuditBusy(attempt);
+            }
+        }
+    }
+
+    private async Task WriteOrphanAuditsAsync(Guid orgId, List<Guid> removed, CancellationToken cancellationToken)
+    {
         await using var scope = await scopes
             .BeginAsync(orgId, projectId: null, readOnlyTransaction: false, cancellationToken)
             .ConfigureAwait(false);
@@ -267,9 +320,11 @@ internal sealed partial class OrphanSweepPage(
 
         await audit.FlushAsync(orgId, db, cancellationToken).ConfigureAwait(false);
         await scope.CommitAsync(cancellationToken).ConfigureAwait(false);
-        EvidgateTelemetry.RecordSweepRepair("orphan_object", removed.Count);
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Sweep could not check an object: {Failure}")]
     private partial void LogProbeFailed(string failure);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The audit chain was busy (attempt {Attempt}); retrying the sweep's deletion records")]
+    private partial void LogAuditBusy(int attempt);
 }

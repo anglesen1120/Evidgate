@@ -58,6 +58,24 @@ public sealed class EvidenceSweeperPagingTests(
             [$"artifact.swept_orphan|artifact|{orphan.ArtifactId:D}|system/system|"]);
     }
 
+    [Fact]
+    public async Task Sweep_ListsWithTheOneThousandKeyPageSize()
+    {
+        await using var world = await EvidenceSweeperWorld.StartAsync(fixture, store, hosts);
+        await world.SeedAsync(ArtifactState.Ready, createdAt: world.Clock.GetUtcNow() + TimeSpan.FromHours(1));
+        var sizes = new List<int>();
+        world.Spy.ListOverride = (prefix, startAfter, maxKeys) =>
+        {
+            sizes.Add(maxKeys);
+            return new ObjectListPage([], false);
+        };
+
+        await world.RunAsync();
+
+        sizes.ShouldNotBeEmpty("the sweep listed both prefixes");
+        sizes.ShouldAllBe(size => size == 1000);
+    }
+
     private static ObjectListPage Page(
         EvidenceSweeperWorld world,
         List<string> keys,

@@ -194,6 +194,13 @@ internal sealed partial class OrphanSweepTaskHandler(
             return;
         }
 
+        if (tally.Missing.Count > ArtifactSweeps.MissingRejectionCeiling)
+        {
+            EvidgateTelemetry.RecordRetentionFailure("canary");
+            LogTooManyMissing(orgId, tally.Missing.Count);
+            return;
+        }
+
         var firstSeenBefore = clock.GetUtcNow() - ArtifactSweeps.AbsenceConfirmAfter;
         foreach (var ids in tally.Missing.Chunk(ArtifactSweeps.RowBatch))
         {
@@ -241,6 +248,9 @@ internal sealed partial class OrphanSweepTaskHandler(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Sweep for org {Org} changed nothing: the store did not show its newest evidence. Check the bucket configuration")]
     private partial void LogCanaryFailed(Guid org);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Sweep for org {Org} found {Missing} ready rows without an object and rejected none. Check the bucket configuration")]
+    private partial void LogTooManyMissing(Guid org, int missing);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Staging object delete failed: {Failure}")]
     private partial void LogStagingDeleteFailed(string failure);

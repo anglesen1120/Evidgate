@@ -2,6 +2,7 @@
 // sets the marker the first time; only a sweep at least 45 minutes after the first one rejects the row as
 // object_missing. A present answer clears the marker, and a HEAD error is never an absence. The canary runs first,
 // so every case keeps a witness ready object that the store really holds.
+using Evidgate.Modules.Evidence.Application.Deletion;
 using Evidgate.Modules.Evidence.Domain;
 using Shouldly;
 using Xunit;
@@ -46,6 +47,53 @@ public sealed class EvidenceSweeperMissingObjectTests(
         (await world.RowAsync(lost.ArtifactId)).ShouldBe((ArtifactState.Rejected, ArtifactFailureCode.ObjectMissing));
         (await world.AuditsAsync()).ShouldBe(
             [$"artifact.sweep_rejected|artifact|{lost.ArtifactId:D}|system/system|object_missing"]);
+    }
+
+    [Fact]
+    public async Task Sweep_OldRowsMissingWhileNewUploadsArrive_ChangesNothing()
+    {
+        await using var world = await EvidenceSweeperWorld.StartAsync(fixture, store, hosts);
+        await WitnessAsync(world);
+        var lost = new List<Seeded>();
+        for (var index = 0; index <= ArtifactSweeps.CanaryRows; index++)
+        {
+            lost.Add(await world.SeedAsync(
+                ArtifactState.Ready,
+                createdAt: world.Clock.GetUtcNow() - TimeSpan.FromDays(10),
+                storeObject: false));
+        }
+
+        await world.RunAsync();
+
+        foreach (var row in lost)
+        {
+            (await world.AbsentAtAsync(row.ArtifactId)).ShouldBeNull("the oldest evidence is not in this store");
+        }
+
+        (await world.AuditsAsync()).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Sweep_MoreMissingRowsThanTheCeiling_RejectsNone()
+    {
+        await using var world = await EvidenceSweeperWorld.StartAsync(fixture, store, hosts);
+        await WitnessAsync(world);
+        await world.SeedAsync(ArtifactState.Ready, createdAt: world.Clock.GetUtcNow() - TimeSpan.FromDays(400));
+        var lost = new List<Seeded>();
+        for (var index = 0; index <= ArtifactSweeps.MissingRejectionCeiling; index++)
+        {
+            var row = await world.SeedAsync(
+                ArtifactState.Ready,
+                createdAt: world.Clock.GetUtcNow() - TimeSpan.FromDays(10),
+                storeObject: false);
+            await world.SeedMarkedAsync(row.ArtifactId, world.Clock.GetUtcNow() - TimeSpan.FromHours(1));
+            lost.Add(row);
+        }
+
+        await world.RunAsync();
+
+        (await world.AuditsAsync()).ShouldBeEmpty("every one of these would be rejected below the ceiling");
+        (await world.RowAsync(lost[0].ArtifactId)).ShouldBe((ArtifactState.Ready, (string?)null));
     }
 
     [Fact]
@@ -102,5 +150,57 @@ public sealed class EvidenceSweeperMissingObjectTests(
             (ArtifactState.Ready, (string?)null), "an org whose every ready object is absent is never trusted to reject");
         (await world.AuditsAsync()).ShouldBeEmpty();
         world.Spy.Count("delete").ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task Sweep_MissingObjectBoundary_SecondSightingNeedsFortyFiveMinutes()
+    {
+        await using var world = await EvidenceSweeperWorld.StartAsync(fixture, store, hosts);
+        await WitnessAsync(world);
+        var lost = await world.SeedAsync(ArtifactState.Ready, storeObject: false);
+
+        await world.RunAsync();
+        world.Advance(TimeSpan.FromMinutes(44) + TimeSpan.FromSeconds(59));
+        await world.RunAsync();
+
+        (await world.RowAsync(lost.ArtifactId)).ShouldBe(
+            (ArtifactState.Ready, (string?)null), "44 m 59 s after the first sighting is one second short of 45 minutes");
+
+        world.Advance(TimeSpan.FromSeconds(2));
+        await world.RunAsync();
+
+        (await world.RowAsync(lost.ArtifactId)).ShouldBe((ArtifactState.Rejected, ArtifactFailureCode.ObjectMissing));
+        (await world.AuditsAsync()).ShouldBe(
+            [$"artifact.sweep_rejected|artifact|{lost.ArtifactId:D}|system/system|object_missing"]);
+    }
+
+    [Fact]
+    public async Task Sweep_FiveNewestReadyObjectsAllMissing_FailsTheCanaryEvenWhenOlderOneIsPresent()
+    {
+        await using var world = await EvidenceSweeperWorld.StartAsync(fixture, store, hosts);
+        var older = await world.SeedAsync(
+            ArtifactState.Ready, createdAt: world.Clock.GetUtcNow() - TimeSpan.FromHours(2));
+        var newer = new List<Seeded>();
+        for (var index = 0; index < 5; index++)
+        {
+            var row = await world.SeedAsync(
+                ArtifactState.Ready,
+                createdAt: world.Clock.GetUtcNow() + TimeSpan.FromMinutes(index + 1),
+                storeObject: false);
+            await world.SeedMarkedAsync(row.ArtifactId, world.Clock.GetUtcNow() - TimeSpan.FromHours(2));
+            newer.Add(row);
+        }
+
+        await world.RunAsync();
+
+        (await world.RowAsync(older.ArtifactId)).ShouldBe((ArtifactState.Ready, (string?)null));
+        (await world.ObjectExistsAsync(older.ObjectKey)).ShouldBeTrue();
+        foreach (var row in newer)
+        {
+            (await world.RowAsync(row.ArtifactId)).ShouldBe(
+                (ArtifactState.Ready, (string?)null), "the five newest ready objects are all absent, so the canary fails");
+        }
+
+        (await world.AuditsAsync()).ShouldBeEmpty();
     }
 }

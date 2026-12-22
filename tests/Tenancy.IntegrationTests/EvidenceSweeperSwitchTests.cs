@@ -1,6 +1,7 @@
 // The sweeper's switches and its secrets: DryRun changes no row, no object and no audit; Enabled=false makes no
 // storage call at all; no storage call ever runs inside a tenant transaction; and neither the captured logs nor
 // the audit rows carry an object key or a URL.
+using Evidgate.BuildingBlocks.ObjectStorage;
 using Evidgate.Modules.Evidence.Domain;
 using Shouldly;
 using Xunit;
