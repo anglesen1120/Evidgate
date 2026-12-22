@@ -126,7 +126,7 @@ All PRs above merged into wave branches that are ancestors of `0e6d8b86c`; "land
 | 13.4.1-T3 | T3.3 Apply for merge/split selections blocked | #915, #917 |
 | 13.4.1-T5 | T5.2 AC10 restore asks for a reason | #910, #915 |
 | 13.4.1-T7 | T7.2 org AI-credit balance and usage region | #908 |
-| 13.2.2-T1 | Done-when test `RolePromptResearchReviewTests.MemoAndLicenceLedgerComplete` is not built (S655 close-out) | #199 |
+| 13.2.2-T1 | Done-when test `RolePromptResearchReviewTests.MemoAndLicenceLedgerComplete` built by #1529; credit re-applied at the next recount | #199, #1529 |
 | 08.5.5-T2 | AC3 opt-in gate before the reserve landed with 08.5.3-T3; credit waits for the next recount | #1517, #1520 |
 
 The 45 table rows above (13.2.2-T1 and 08.5.5-T2 are the ones added after the S655 merge) represent 46 partial parents (the 10.7.1-T1/T2 row covers two); with 09.5.2-T3 (T3.2 open; T3.1 landed in #684), 10.7.1-T3 (drill open, #698), 10.7.1-T5 (T5.2 open; T5.1 landed in #696) and 10.7.1-T6 (T6.2 open; T6.1 landed in #696) they make 49 (S655: 03.1.4-T2, 02.4.3-T2 and 07.5.1-T2 left the table, 04.8.1-T2 joined). Rows 10.3.1-T2, 10.3.2-T1 and 11.2.1-T2 were withheld by S369; 03.4.1-T1 was counted partial at S372 and stays so (S599). They are excluded from done counts and dependency satisfaction; landed subrows and remainders are in the delivery table and §5.
@@ -317,6 +317,7 @@ The 45 table rows above (13.2.2-T1 and 08.5.5-T2 are the ones added after the S6
 | 08.5.5 | 08.5.5-T3 (T3.1, T3.2) | #1526 | Provider key read per call, global daily and tenant monthly caps in the reserve trigger (migration `0147`), 80 % alert, pre-send transfer intent, connection-level address check; no real provider call; open items are carried rows (S725) |
 | 08.5.5 | 08.5.5-T5 PARTIAL (T5.2 landed; T5.1 open; no parent credit) | #1526 | `GET /v1/orgs/{o}/ai-credit` (`usage:read`), unmetered cost is `null` with a reason; carried rows (S725) |
 | 13.3.1 | 13.3.1-T2 PARTIAL (T2.1–T2.4 landed; T2.5 routes and T2.6 accept open; no parent credit) | #1527 | Migration `0148` (`authoring_generation`, transition guard, composite tenant keys, FORCE RLS), model routing and cache key, start and run path through the one LLM gateway, closed checklist schema, draft writer and audit. No route or UI; spy/mock providers only; open items are carried rows (S724) |
+| 13.2.2 | 13.2.2-T2 (T2.1, T2.2) and the rest of 13.2.2-T1; recount at the wave gate | #1529 | Migration `0151` installs eight platform seeds (`ba`, `qa`; checklist and test case; vi, en); the research memo test exists; the shared prose secret rule is hardened and AI settings use it. |
 
 ## 3-4. Delivered waves
 
