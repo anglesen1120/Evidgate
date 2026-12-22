@@ -10,7 +10,12 @@ import {
 import { CREATED, mount, deferred, project } from './api-tokens.test-support';
 
 describe('API token creation dialog', () => {
+  // The expiries these tests type are absolute, so every test runs on the same pinned clock.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-06T12:00:00Z') });
+  });
   afterEach(() => {
+    vi.useRealTimers();
     TestBed.resetTestingModule();
     vi.restoreAllMocks();
   });
