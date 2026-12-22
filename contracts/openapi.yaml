@@ -19903,6 +19903,39 @@ components:
             is bounded by the org's projects and is never truncated.
           items:
             $ref: '#/components/schemas/AiCreditProjectUsageView'
+        usage_by_action:
+          type: [array, 'null']
+          description: >-
+            One entry per generation action for this UTC month, zero entries included, or null without an account.
+          maxItems: 4
+          items:
+            $ref: '#/components/schemas/AiCreditActionUsageView'
+    AiCreditActionUsageView:
+      type: object
+      description: >-
+        One generation action's provider-calling runs in the current UTC month and the credit they settled.
+        `credits_micro` is null with `unavailable_reason` `unmetered_calls` when any counted run has no settled
+        credit.
+      additionalProperties: false
+      required: [action, calls, credits_micro, unavailable_reason]
+      properties:
+        action:
+          type: string
+          enum: [checklist, test_case, rebuild, translate]
+        calls:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Runs of this month that placed a provider call.
+        credits_micro:
+          type: [integer, 'null']
+          format: int64
+          minimum: 0
+          description: Settled credit of those runs in micro-credits, or null when unknown.
+        unavailable_reason:
+          type: [string, 'null']
+          enum: [unmetered_calls, null]
+          description: Why `credits_micro` is null, else null.
     AiCreditProjectUsageView:
       type: object
       description: >-

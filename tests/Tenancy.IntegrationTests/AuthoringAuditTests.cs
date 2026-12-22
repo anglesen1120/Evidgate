@@ -18,7 +18,7 @@ namespace Tenancy.IntegrationTests;
 /// chain is the record and the API's own export is another story's.
 /// </remarks>
 [Trait("Category", "Docker")]
-public sealed class AuthoringAuditTests
+public sealed partial class AuthoringAuditTests
 {
     private readonly PostgresTenancyFixture _fixture;
 

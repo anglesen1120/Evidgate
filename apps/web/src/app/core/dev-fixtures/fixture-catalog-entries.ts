@@ -14,6 +14,7 @@ import { FIXTURE_CATALOG_AUTHORING_EDITOR_ROWS } from './fixture-catalog-authori
 import { FIXTURE_CATALOG_REQUIREMENT_ROWS } from './fixture-catalog-requirement-rows';
 import { FIXTURE_CATALOG_REPORT_ROWS } from './fixture-catalog-report-rows';
 import { FIXTURE_CATALOG_TRACKER_ROWS } from './fixture-catalog-tracker-rows';
+import { FIXTURE_CATALOG_USAGE_ROWS } from './fixture-catalog-usage-rows';
 import type { FixtureCatalogRow } from './fixture-document';
 
 export const FIXTURE_CATALOG: readonly FixtureCatalogRow[] = [
@@ -31,6 +32,7 @@ export const FIXTURE_CATALOG: readonly FixtureCatalogRow[] = [
   ...FIXTURE_CATALOG_REPORT_ROWS,
   ...FIXTURE_CATALOG_INCIDENT_ROWS,
   ...FIXTURE_CATALOG_TRACKER_ROWS,
+  ...FIXTURE_CATALOG_USAGE_ROWS,
   {
     name: 'api-token-revoke-ok',
     derived: true,

@@ -32,6 +32,7 @@ import { SettingsNoTabsPage } from './features/settings/settings-no-tabs.page';
 import { SettingsShellPage } from './features/settings/settings-shell.page';
 import { SettingsTabPlaceholderPage } from './features/settings/settings-tab-placeholder.page';
 import { QuotaPanelComponent } from './features/settings/quota-retention/quota-panel.component';
+import { UsageCreditsPage } from './features/usage/usage-credits.page';
 import { ShellComponent } from './shell/layout/shell.component';
 import type { NavEntry } from './shell/nav/nav.models';
 import { NAV_ENTRIES } from './shell/nav/nav-registry';
@@ -133,6 +134,15 @@ class QuotaPanelStub {
   readonly marker = 'quota-panel';
 }
 
+@Component({
+  selector: 'app-spec-usage-credits',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: '<p class="marker">{{ marker }}</p>',
+})
+class UsageCreditsStub {
+  readonly marker = 'usage-credits';
+}
+
 /** The Settings no-tabs state. */
 @Component({
   selector: 'app-spec-settings-no-tabs',
@@ -161,6 +171,7 @@ const COMPONENT_STUBS = new Map<unknown, Type<unknown>>([
   [SettingsTabPlaceholderPage, SettingsTabStub],
   [SettingsNoTabsPage, SettingsNoTabsStub],
   [QuotaPanelComponent, QuotaPanelStub],
+  [UsageCreditsPage, UsageCreditsStub],
 ]);
 
 /**

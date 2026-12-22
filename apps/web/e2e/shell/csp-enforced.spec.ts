@@ -87,6 +87,7 @@ const READY: Readonly<Record<string, string>> = {
   SettingsNoTabsPage: 'app-settings-no-tabs',
   PolicyPage: 'app-policy-page[data-policy-phase="ready"]',
   QuotaPanelComponent: 'app-quota-panel[data-quota-state="ready"]',
+  UsageCreditsPage: 'app-usage-credits-page[data-usage-phase="ready"]',
   RunListPage: 'app-run-list-page[data-run-list-status="ready"]',
   RunDetailPage: 'app-run-detail-page[data-run-detail-status="ready"]',
   SuiteCompositionComponent: 'app-suite-composition[data-suite-composition-status="ready"]',

@@ -78,7 +78,7 @@ describe('Settings shell entry override (09.7.1-T1.1)', () => {
     expect(TestBed.inject(Router).url).toBe('/forbidden');
   });
 
-  it('opens the quota panel from the AI credits shortcut with usage read alone', async () => {
+  it('opens the usage page from the AI credits shortcut with usage read alone', async () => {
     const quota = entryOf('quota');
     const { harness } = await setUp(new FakeIdentityData(), new Set(['usage:read']));
 
@@ -86,6 +86,14 @@ describe('Settings shell entry override (09.7.1-T1.1)', () => {
 
     // Usage readers do not need the separate grant that opens the Settings shell.
     expect(TestBed.inject(Router).url).toBe(`/orgs/${ORG.id}/usage`);
-    expect(renderedMarker()).toBe('quota-panel');
+    expect(renderedMarker()).toBe('usage-credits');
+  });
+
+  it('refuses a typed usage address without usage read', async () => {
+    const { harness } = await setUp(new FakeIdentityData(), new Set(['project:read']));
+
+    await harness.navigateByUrl(urlOf(entryOf('quota')));
+
+    expect(TestBed.inject(Router).url).toBe('/forbidden');
   });
 });

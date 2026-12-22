@@ -25,6 +25,7 @@
 @source '../app/features/releases';
 @source '../app/features/quality';
 @source '../app/features/integrations';
+@source '../app/features/usage';
 @source not '../app/**/*.spec.ts';
 @source not '../app/**/*.fixture.ts';
 @source not '../app/**/*.testing.ts';

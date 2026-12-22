@@ -133,7 +133,11 @@ public sealed class PostgresMigratorFixture : IAsyncLifetime
         await ExecuteAsync(connection, $"alter role evidgate_worker_sched login password '{_workerPassword}'").ConfigureAwait(false);
         await ExecuteAsync(connection, $"alter role evidgate_worker login password '{_taskWorkerPassword}'").ConfigureAwait(false);
         await ExecuteAsync(connection, $"alter role evidgate_platform_operator login password '{_platformOperatorPassword}'").ConfigureAwait(false);
-        await ExecuteAsync(connection, $"alter role evidgate_operator_auth login password '{_operatorAuthPassword}'").ConfigureAwait(false);
+        // A partial migration head stops before the file that creates this cluster-wide role.
+        if (await ScalarAsync<bool>(connection, "select exists (select 1 from pg_roles where rolname = 'evidgate_operator_auth')").ConfigureAwait(false))
+        {
+            await ExecuteAsync(connection, $"alter role evidgate_operator_auth login password '{_operatorAuthPassword}'").ConfigureAwait(false);
+        }
     }
 
     /// <summary>Runs a scalar query as the superuser.</summary>
