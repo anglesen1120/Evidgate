@@ -3171,6 +3171,17 @@ export type UpdateManualCaseRequest = {
     precondition?: string | null;
     steps?: Array<ManualCaseStepDto> | null;
     priority?: 'critical' | 'high' | 'medium' | 'low' | null;
+    /**
+     * Stored on the version this save writes (never in audit or logs); a save that changes nothing writes no version and keeps no reason. Secret-shaped text is 422 `secret_value_detected`.
+     */
+    reason?: string | null;
+};
+
+/**
+ * Optional body of the four restore routes. `reason` is stored on the `restore` version (never in audit or logs); blank, over 500 code points or secret-shaped text is 422 `request_invalid` with `details[].path = /reason`, and nothing is written.
+ */
+export type AuthoringRestoreRequest = {
+    reason?: string | null;
 };
 
 /**
@@ -3283,6 +3294,10 @@ export type DiscardedAuthoringChangeResponse = {
  */
 export type ApplyAuthoringChangesRequest = {
     change_ids: Array<string>;
+    /**
+     * The batch reason, stored on the versions the apply writes (never in audit or logs). A version that already has a reason (a queued delete, a merge or split) keeps it and gets this one appended; the joined text is cut to 500 code points and marked with an ellipsis. Blank, over-long or secret-shaped text is 422 `request_invalid` with `details[].path = /reason`, and nothing is written.
+     */
+    reason?: string | null;
 };
 
 /**
@@ -5330,6 +5345,16 @@ export type AuthoringPriorityFilter = 'critical' | 'high' | 'medium' | 'low';
  * Authoring coverage filter of route 12: `false` keeps the manual cases no live `manual_case_link` reaches (`linked_live_count = 0`), `true` their complement. "Live" means the linked catalog case is not `archived`. This is not 03.1.4's execution coverage. Anything but `true`/`false` is 422 `request_invalid` with `details[].path = /covered` and reason `value_invalid`.
  */
 export type AuthoringCoveredFilter = boolean;
+
+/**
+ * Where the case came from (route 12): `manual`, `ai` or `import`. Any other value is 422 `request_invalid` with `details[].path = /source` and `reason = not_allowed_value`.
+ */
+export type AuthoringCaseSourceFilter = 'manual' | 'ai' | 'import';
+
+/**
+ * The member who created the case, that is the author of its first version (route 12): a membership id, or `me` for the caller's own membership. A case first written by a service principal matches no member, and a membership of another org gives an empty page. Any other value, and `me` from a caller with no membership, is 422 `request_invalid` with `details[].path = /owner` and `reason = not_allowed_value`.
+ */
+export type AuthoringCaseOwnerFilter = string;
 
 /**
  * Catalog test case id of the link (13.1.1 §5 route 21).
@@ -14678,7 +14703,7 @@ export type ReorderAuthoringNodesResponses = {
 export type ReorderAuthoringNodesResponse = ReorderAuthoringNodesResponses[keyof ReorderAuthoringNodesResponses];
 
 export type RestoreAuthoringNodeData = {
-    body?: never;
+    body?: AuthoringRestoreRequest;
     headers: {
         /**
          * ETag for optimistic concurrency; stale → 412 (00 §9.1).
@@ -14729,6 +14754,10 @@ export type RestoreAuthoringNodeErrors = {
      * 412 precondition failed — stale ETag; current revision id in `error.details` (00 §9.1/§9.2)
      */
     412: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
     /**
      * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
      */
@@ -15051,7 +15080,7 @@ export type UpdateChecklistItemResponses = {
 export type UpdateChecklistItemResponse = UpdateChecklistItemResponses[keyof UpdateChecklistItemResponses];
 
 export type RestoreChecklistItemData = {
-    body?: never;
+    body?: AuthoringRestoreRequest;
     headers: {
         /**
          * ETag for optimistic concurrency; stale → 412 (00 §9.1).
@@ -15102,6 +15131,10 @@ export type RestoreChecklistItemErrors = {
      * 412 precondition failed — stale ETag; current revision id in `error.details` (00 §9.1/§9.2)
      */
     412: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
     /**
      * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
      */
@@ -16303,6 +16336,14 @@ export type ListManualCasesData = {
          */
         covered?: boolean;
         /**
+         * Where the case came from (route 12): `manual`, `ai` or `import`. Any other value is 422 `request_invalid` with `details[].path = /source` and `reason = not_allowed_value`.
+         */
+        source?: 'manual' | 'ai' | 'import';
+        /**
+         * The member who created the case, that is the author of its first version (route 12): a membership id, or `me` for the caller's own membership. A case first written by a service principal matches no member, and a membership of another org gives an empty page. Any other value, and `me` from a caller with no membership, is 422 `request_invalid` with `details[].path = /owner` and `reason = not_allowed_value`.
+         */
+        owner?: string;
+        /**
          * Case-insensitive title substring, at most 200 code points; `%`, `_` and `\` are escaped so the term is matched literally (13.1.1 §5 route 12, 13.1.1-T2).
          */
         q?: string;
@@ -16794,7 +16835,7 @@ export type MoveManualCaseResponses = {
 export type MoveManualCaseResponse2 = MoveManualCaseResponses[keyof MoveManualCaseResponses];
 
 export type RestoreManualCaseData = {
-    body?: never;
+    body?: AuthoringRestoreRequest;
     headers: {
         /**
          * ETag for optimistic concurrency; stale → 412 (00 §9.1).
@@ -16845,6 +16886,10 @@ export type RestoreManualCaseErrors = {
      * 412 precondition failed — stale ETag; current revision id in `error.details` (00 §9.1/§9.2)
      */
     412: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
     /**
      * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
      */
@@ -17635,7 +17680,7 @@ export type GetAuthoringVersionResponses = {
 export type GetAuthoringVersionResponse = GetAuthoringVersionResponses[keyof GetAuthoringVersionResponses];
 
 export type RestoreAuthoringVersionData = {
-    body?: never;
+    body?: AuthoringRestoreRequest;
     headers: {
         /**
          * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
@@ -17678,6 +17723,10 @@ export type RestoreAuthoringVersionErrors = {
      * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
      */
     409: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
     /**
      * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
      */

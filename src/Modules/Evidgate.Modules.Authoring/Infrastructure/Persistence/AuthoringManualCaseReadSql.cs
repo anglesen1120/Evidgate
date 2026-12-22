@@ -137,6 +137,56 @@ internal static class AuthoringManualCaseReadSql
              or (not @covered and coverage.linked_live_count = 0))
         """;
 
+    /// <summary>The select and joins every page of the case list shares.</summary>
+    private const string CasePageSelect = $"""
+        select {CaseListColumns}, coverage.linked_live_count, coverage.linked_case_ids
+          from public.manual_test_case m
+          join public.checklist_item i
+            on i.org_id = m.org_id
+           and i.project_id = m.project_id
+           and i.id = m.checklist_item_id
+          {CaseCoverage}
+        """;
+
+    /// <summary>The filters every page of the case list applies, the optional <c>covered</c> one included.</summary>
+    private const string CasePageWhere = $"""
+         where m.org_id = @org_id
+           and m.project_id = @project_id
+           and m.deleted_at is null
+           and (@item_id::uuid is null or m.checklist_item_id = @item_id)
+           and (@node_id::uuid is null or i.feature_node_id = @node_id)
+           and (@state::text is null or m.state = @state)
+           and (@priority::text is null or m.priority = @priority)
+           and (@q::text is null or position(lower(@q) in lower(m.title)) > 0)
+           {CaseCoveredFilter}
+        """;
+
+    /// <summary>The page order and bound of every case-list statement.</summary>
+    private const string CasePageTail = """
+         order by m.code, m.id
+         limit @take
+        """;
+
+    /// <summary>
+    /// The <c>owner</c> filter: the cases whose first version was written by <c>@owner</c>. A separate statement rather
+    /// than an <c>or @owner is null</c> so the planner can drive the page from
+    /// <c>authoring_version_case_creator_idx</c> instead of scanning every case; <c>@source</c> stays optional here so
+    /// <c>owner</c> and <c>source</c> combine on the same page.
+    /// </summary>
+    private const string CaseOwnerFilter = """
+           and exists (
+                 select 1
+                   from public.authoring_version v
+                  where v.org_id = m.org_id
+                    and v.project_id = m.project_id
+                    and v.entity_kind = 'manual_test_case'
+                    and v.version_no = 1
+                    and v.entity_id = m.id
+                    and v.author_membership_id = @owner
+               )
+           and (@source::text is null or m.source = @source)
+        """;
+
     /// <summary>
     /// First page of a project's live manual test cases, ordered <c>(code, id)</c>.
     /// </summary>
@@ -148,24 +198,9 @@ internal static class AuthoringManualCaseReadSql
     /// total and stable; a client that wants numeric order sorts the page it holds (it is bounded by <c>limit</c>).
     /// </remarks>
     internal const string CasesFirstPage = $"""
-        select {CaseListColumns}, coverage.linked_live_count, coverage.linked_case_ids
-          from public.manual_test_case m
-          join public.checklist_item i
-            on i.org_id = m.org_id
-           and i.project_id = m.project_id
-           and i.id = m.checklist_item_id
-          {CaseCoverage}
-         where m.org_id = @org_id
-           and m.project_id = @project_id
-           and m.deleted_at is null
-           and (@item_id::uuid is null or m.checklist_item_id = @item_id)
-           and (@node_id::uuid is null or i.feature_node_id = @node_id)
-           and (@state::text is null or m.state = @state)
-           and (@priority::text is null or m.priority = @priority)
-           and (@q::text is null or position(lower(@q) in lower(m.title)) > 0)
-           {CaseCoveredFilter}
-         order by m.code, m.id
-         limit @take
+        {CasePageSelect}
+        {CasePageWhere}
+        {CasePageTail}
         """;
 
     /// <summary>
@@ -173,25 +208,44 @@ internal static class AuthoringManualCaseReadSql
     /// both members, so the seek is a single index range scan on <c>(org_id, project_id, code)</c>.
     /// </summary>
     internal const string CasesNextPage = $"""
-        select {CaseListColumns}, coverage.linked_live_count, coverage.linked_case_ids
-          from public.manual_test_case m
-          join public.checklist_item i
-            on i.org_id = m.org_id
-           and i.project_id = m.project_id
-           and i.id = m.checklist_item_id
-          {CaseCoverage}
-         where m.org_id = @org_id
-           and m.project_id = @project_id
-           and m.deleted_at is null
+        {CasePageSelect}
+        {CasePageWhere}
            and (m.code, m.id) > (@cursor_code, @cursor_id)
-           and (@item_id::uuid is null or m.checklist_item_id = @item_id)
-           and (@node_id::uuid is null or i.feature_node_id = @node_id)
-           and (@state::text is null or m.state = @state)
-           and (@priority::text is null or m.priority = @priority)
-           and (@q::text is null or position(lower(@q) in lower(m.title)) > 0)
-           {CaseCoveredFilter}
-         order by m.code, m.id
-         limit @take
+        {CasePageTail}
+        """;
+
+    /// <summary>The first page narrowed to one <c>source</c>, served by <c>manual_test_case_source_idx</c>.</summary>
+    internal const string CasesBySourceFirstPage = $"""
+        {CasePageSelect}
+        {CasePageWhere}
+           and m.source = @source
+        {CasePageTail}
+        """;
+
+    /// <summary>The next page narrowed to one <c>source</c>.</summary>
+    internal const string CasesBySourceNextPage = $"""
+        {CasePageSelect}
+        {CasePageWhere}
+           and (m.code, m.id) > (@cursor_code, @cursor_id)
+           and m.source = @source
+        {CasePageTail}
+        """;
+
+    /// <summary>The first page narrowed to one <c>owner</c> (optionally with <c>source</c>), driven from the creator index.</summary>
+    internal const string CasesByOwnerFirstPage = $"""
+        {CasePageSelect}
+        {CasePageWhere}
+        {CaseOwnerFilter}
+        {CasePageTail}
+        """;
+
+    /// <summary>The next page narrowed to one <c>owner</c> (optionally with <c>source</c>).</summary>
+    internal const string CasesByOwnerNextPage = $"""
+        {CasePageSelect}
+        {CasePageWhere}
+           and (m.code, m.id) > (@cursor_code, @cursor_id)
+        {CaseOwnerFilter}
+        {CasePageTail}
         """;
 
     /// <summary>One live case of the project with everything route 14 answers and route 15 needs to rebuild the snapshot.</summary>

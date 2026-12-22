@@ -29,7 +29,7 @@ internal static class ManualCaseBody
     /// handler answers them with their own 422 paths (AC22/AC4) rather than as an unknown field.
     /// </summary>
     internal static readonly string[] UpdateMembers =
-        ["title", "description", "precondition", "steps", "priority", "code", "checklist_item_id"];
+        ["title", "description", "precondition", "steps", "priority", "reason", "code", "checklist_item_id"];
 
     /// <summary>The members <c>POST …/manual-cases/{m}/state</c> accepts.</summary>
     internal static readonly string[] StateMembers = ["state", "reason"];

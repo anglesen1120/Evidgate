@@ -148,7 +148,7 @@ internal sealed class DismissRequirementCommandHandler(
         }
 
         // Body fields first: a bad reason writes nothing and reads nothing.
-        if (RequirementReviewReason.Check(command.Reason, out var reason) is { } reasonError)
+        if (AuthoringReasonText.Check(command.Reason, out var reason) is { } reasonError)
         {
             return Result.Failure<RequirementLinkReviewResponse>(reasonError);
         }
