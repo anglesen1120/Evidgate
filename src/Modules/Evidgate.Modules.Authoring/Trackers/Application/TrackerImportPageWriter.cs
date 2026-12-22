@@ -28,6 +28,9 @@ internal sealed class ImportTally
 
     /// <summary>Issues a source returned without a usable identity.</summary>
     public int Skipped { get; set; }
+
+    /// <summary>Issues the source sent for committed pages, dropped ones included.</summary>
+    public int Read { get; set; }
 }
 
 /// <summary>

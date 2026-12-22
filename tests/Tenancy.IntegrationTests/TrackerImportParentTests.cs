@@ -52,7 +52,7 @@ public sealed class TrackerImportParentTests
         moved.Count("parents_unresolved").ShouldBe(1);
         (await world.CountAsync("requirement", "external_ref = 'KEY-S1' and parent_requirement_id is null")).ShouldBe(1);
         (await world.CountAsync("requirement", "external_ref = 'KEY-S1' and head_version_no = 1")).ShouldBe(1);
-        (await world.CountAsync("requirement_version")).ShouldBe(3);
+        (await world.CountAsync("requirement_version")).ShouldBe(2);
 
         world.Source.Pages[Start] = PageOf(null, Issue("E2", TrackerItemKind.Epic), Issue("S1", TrackerItemKind.Story, "E2"));
         var linked = await world.ImportAsync();
@@ -60,7 +60,7 @@ public sealed class TrackerImportParentTests
         linked.Status.ShouldBe(HttpStatusCode.OK);
         linked.Count("parents_unresolved").ShouldBe(0);
         (await world.CountAsync("requirement", $"external_ref = 'KEY-S1' and parent_requirement_id = {world.RequirementOf("KEY-E2")}")).ShouldBe(1);
-        (await world.CountAsync("requirement_version")).ShouldBe(4);
+        (await world.CountAsync("requirement_version")).ShouldBe(3);
     }
 
     [Fact]
@@ -78,7 +78,7 @@ public sealed class TrackerImportParentTests
         again.Count("requirements_updated").ShouldBe(1);
         (await world.CountAsync("requirement", "external_ref = 'KEY-S1' and parent_requirement_id is null")).ShouldBe(1);
         (await world.CountAsync("requirement", "external_ref = 'KEY-S1' and head_version_no = 1")).ShouldBe(1);
-        (await world.CountAsync("requirement_version")).ShouldBe(3);
+        (await world.CountAsync("requirement_version")).ShouldBe(2);
     }
 
     [Fact]

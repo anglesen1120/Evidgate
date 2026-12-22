@@ -86,6 +86,51 @@ public sealed class TrackerImportCriteriaTests
     }
 
     [Fact]
+    public async Task Reimport_EditAfterAnInsert_VersionsTheEditedRowOnly()
+    {
+        await using var world = await TrackerImportWorld.StartAsync(_fixture);
+        world.Source.Pages[Start] = PageOf(null, Issue("S1", TrackerItemKind.Story, null, null, "Criterion A.", "Criterion B."));
+        (await world.ImportAsync()).Status.ShouldBe(HttpStatusCode.OK);
+        world.Source.Pages[Start] = PageOf(
+            null, Issue("S1", TrackerItemKind.Story, null, null, "Criterion C.", "Criterion A.", "Criterion B."));
+        (await world.ImportAsync()).Status.ShouldBe(HttpStatusCode.OK);
+        var before = await CriterionIdsAsync(world);
+
+        world.Source.Pages[Start] = PageOf(
+            null, Issue("S1", TrackerItemKind.Story, null, null, "Criterion C.", "Criterion A2.", "Criterion B."));
+        var again = await world.ImportAsync();
+
+        again.Status.ShouldBe(HttpStatusCode.OK);
+        again.Count("requirements_created").ShouldBe(0);
+        again.Count("requirements_updated").ShouldBe(1);
+        (await CriterionIdsAsync(world)).ShouldBe(before);
+        (await BodyOfAsync(world, "KEY-S1#AC1")).ShouldBe("Criterion A2.");
+        (await BodyOfAsync(world, "KEY-S1#AC2")).ShouldBe("Criterion B.");
+        (await BodyOfAsync(world, "KEY-S1#AC3")).ShouldBe("Criterion C.");
+    }
+
+    [Fact]
+    public async Task Reimport_EditAfterARemoval_AddsARowAndOverwritesNone()
+    {
+        await using var world = await TrackerImportWorld.StartAsync(_fixture);
+        world.Source.Pages[Start] = PageOf(
+            null, Issue("S1", TrackerItemKind.Story, null, null, "Criterion A.", "Criterion B.", "Criterion C."));
+        (await world.ImportAsync()).Status.ShouldBe(HttpStatusCode.OK);
+        world.Source.Pages[Start] = PageOf(null, Issue("S1", TrackerItemKind.Story, null, null, "Criterion B.", "Criterion C."));
+        (await world.ImportAsync()).Status.ShouldBe(HttpStatusCode.OK);
+
+        world.Source.Pages[Start] = PageOf(null, Issue("S1", TrackerItemKind.Story, null, null, "Criterion B2.", "Criterion C."));
+        var again = await world.ImportAsync();
+
+        again.Status.ShouldBe(HttpStatusCode.OK);
+        again.Count("requirements_created").ShouldBe(1);
+        again.Count("requirements_updated").ShouldBe(0);
+        (await BodyOfAsync(world, "KEY-S1#AC1")).ShouldBe("Criterion A.");
+        (await BodyOfAsync(world, "KEY-S1#AC2")).ShouldBe("Criterion B.");
+        (await BodyOfAsync(world, "KEY-S1#AC4")).ShouldBe("Criterion B2.");
+    }
+
+    [Fact]
     public async Task Reimport_CriterionKindAndLabelChangedByAPerson_IsNotDuplicated()
     {
         await using var world = await TrackerImportWorld.StartAsync(_fixture);
