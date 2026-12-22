@@ -195,6 +195,10 @@ artifact kinds also extend the artifact-kind enum (`CaptureOptionsView.kinds` no
   response bodies, and a secret must never be stored in the clear (00 §5.7 S3), so
   these responses are never replayed and no key is honoured; a retried create makes
   a second secret the admin can revoke (02.4.2, 02.4.4).
+- `POST /v1/projects/{p}/authoring/reports/{r}/shares` — the `201` carries the link's one-time token, so it is never
+  replayed and no key is honoured; a retry issues a second link that can be revoked.
+  `DELETE /v1/projects/{p}/authoring/reports/{r}/shares/{s}` — revocation is a row state: a repeat answers the same
+  `204` and writes no second audit row (13.10.3).
 - `POST /v1/dev/session` — Development-only route: it only sets the
   session cookies of one fixed development user, so a repeat replaces the caller's own session.
 - `POST /v1/runs/{r}/events` — per-event `event_id` dedupe is the arbiter; a
