@@ -161,7 +161,11 @@ internal static class RedactionRules
     /// <summary>True when a key header shows in <paramref name="joined"/> that neither part shows, so the cut between them parts it.</summary>
     internal static bool PartsKeyHeader(string joined, string left, string right) =>
         CountHeaders(joined) > CountHeaders(left) + CountHeaders(right)
-        || CountKeyHeaders(joined) > (long)CountKeyHeaders(left) + CountKeyHeaders(right);
+        || KeyHeadersParted(CountKeyHeaders(joined), CountKeyHeaders(left), CountKeyHeaders(right));
+
+    // A part whose count timed out is unknown, not large: comparing sums would read it as holding every header.
+    internal static bool KeyHeadersParted(int joined, int left, int right) =>
+        left == TimedOutCount || right == TimedOutCount || joined > (long)left + right;
 
     /// <summary>Masks <paramref name="text"/> with every rule and counts the replacements per rule id.</summary>
     /// <param name="text">One window of the payload.</param>
@@ -205,6 +209,8 @@ internal static class RedactionRules
     }
 
     // A count that times out reads as more headers than any result can account for.
+    private const int TimedOutCount = int.MaxValue;
+
     private static int CountKeyHeaders(string text)
     {
         if (!text.Contains("PRIVATE", StringComparison.OrdinalIgnoreCase))
@@ -218,7 +224,7 @@ internal static class RedactionRules
         }
         catch (RegexMatchTimeoutException)
         {
-            return int.MaxValue;
+            return TimedOutCount;
         }
     }
 

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "healing-optin-approve.v1.json",
+  "title": "Healing opt-in approve v1",
+  "description": "The body of POST /v1/orgs/{o}/healing/optin-requests/{id}/approve: a second member acknowledges that only test data may be sent before a request becomes active. `test_data_only_acknowledged` must be true; missing or false is 422 optin_invalid. The schema is closed: a member not listed here is refused with its JSON pointer in error.details[].path.",
+  "x-max-bytes": 1024,
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "test_data_only_acknowledged": {
+      "type": "boolean",
+      "description": "Must be true; a missing or false acknowledgement is 422 optin_invalid"
+    }
+  }
+}

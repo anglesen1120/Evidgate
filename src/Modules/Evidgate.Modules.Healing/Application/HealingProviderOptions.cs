@@ -55,6 +55,17 @@ internal sealed class HealingProviderOptions
     /// field, not a bound property, so no deployment can state it and no configuration key exists for it.
     /// </summary>
     internal HealingProviderKind Kind;
+
+    /// <summary>
+    /// The destination a tenant consents to: <c>mock</c>, or the configured host of the HTTP provider, so pointing the
+    /// deployment at another host leaves every earlier consent behind. Null when no provider is configured.
+    /// </summary>
+    internal string? ProviderName => Kind switch
+    {
+        HealingProviderKind.Mock => HealingProviderSelection.Mock,
+        HealingProviderKind.Http => new Uri(BaseAddress!.Trim(), UriKind.Absolute).IdnHost.TrimEnd('.').ToLowerInvariant(),
+        _ => null,
+    };
 }
 
 /// <summary>The provider words a deployment may state, and the kind each one runs.</summary>

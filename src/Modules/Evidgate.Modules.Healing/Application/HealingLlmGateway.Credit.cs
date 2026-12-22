@@ -103,6 +103,17 @@ internal sealed partial class HealingLlmGateway
                 request.ProjectId,
                 async ct =>
                 {
+                    // The first gate, before any budget or credit hold: without an active consent nothing is reserved,
+                    // masked or sent, and the refused row plus its audit entry commit here with no report.
+                    var optin = await optins.FindActiveAsync(ProviderName, request.ProjectId, ct).ConfigureAwait(false);
+                    if (optin is null)
+                    {
+                        await recorder
+                            .RecordAsync(request, null, 1, HealingLlmStatuses.BlockedNoOptin, 0, 0m, null, ProviderName, null, ct)
+                            .ConfigureAwait(false);
+                        return ((HealingLlmReservation?)null, HealingLlmRefusals.ProviderNotApproved);
+                    }
+
                     var (verdict, reservation) = await ledger
                         .ReserveAsync(request.ProjectId, EstimatedTokens(request), llmOptions.Value.ReservedCostPerCall, ct)
                         .ConfigureAwait(false);
@@ -163,6 +174,7 @@ internal sealed partial class HealingLlmGateway
         RedactionReport report,
         CallCredit credit,
         Guid? rowId,
+        HealingLlmSendProof? proof,
         CancellationToken cancellationToken)
     {
         await transactions
@@ -171,7 +183,9 @@ internal sealed partial class HealingLlmGateway
                 request.ProjectId,
                 async ct =>
                 {
-                    if (credit.ConsumedMicro > 0 && rowId is null)
+                    // A sent attempt that threw after the adapter was reached must still be provable even when
+                    // no budget row (and therefore no reservation) backs the call.
+                    if (rowId is null && (credit.ConsumedMicro > 0 || proof is not null))
                     {
                         await recorder
                             .RecordAsync(
@@ -182,6 +196,8 @@ internal sealed partial class HealingLlmGateway
                                 0,
                                 0m,
                                 report,
+                                ProviderName,
+                                proof,
                                 ct)
                             .ConfigureAwait(false);
                     }

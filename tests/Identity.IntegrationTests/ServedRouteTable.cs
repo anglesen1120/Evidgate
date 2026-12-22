@@ -910,6 +910,20 @@ internal static class RouteRequests
         Add("GET", "/v1/healing/switch", _ => new(HttpMethod.Get, "/v1/healing/switch"));
         Add("PUT", "/v1/healing/switch", _ => new(HttpMethod.Put, "/v1/healing/switch",
             new JsonObject { ["scope"] = "tenant", ["mode"] = "shadow" }, IdempotencyKey: Key()));
+        Add("GET", "/v1/orgs/{o}/healing/optin-requests", ctx => new(HttpMethod.Get,
+            $"/v1/orgs/{ctx.OrgId}/healing/optin-requests?limit=1"));
+        Add("POST", "/v1/orgs/{o}/healing/optin-requests", ctx => new(HttpMethod.Post,
+            $"/v1/orgs/{ctx.OrgId}/healing/optin-requests",
+            new JsonObject { ["provider"] = "mock", ["scope"] = new JsonObject { ["all"] = true } }, IdempotencyKey: Key()));
+        Add("POST", "/v1/orgs/{o}/healing/optin-requests/{id}/approve", ctx => new(HttpMethod.Post,
+            $"/v1/orgs/{ctx.OrgId}/healing/optin-requests/{Guid.CreateVersion7()}/approve",
+            new JsonObject { ["test_data_only_acknowledged"] = true }, IdempotencyKey: Key()));
+        Add("POST", "/v1/orgs/{o}/healing/optin-requests/{id}/reject", ctx => new(HttpMethod.Post,
+            $"/v1/orgs/{ctx.OrgId}/healing/optin-requests/{Guid.CreateVersion7()}/reject",
+            new JsonObject { ["reason"] = "probe" }, IdempotencyKey: Key()));
+        Add("POST", "/v1/orgs/{o}/healing/optin-requests/{id}/revoke", ctx => new(HttpMethod.Post,
+            $"/v1/orgs/{ctx.OrgId}/healing/optin-requests/{Guid.CreateVersion7()}/revoke",
+            new JsonObject { ["reason"] = "probe" }, IdempotencyKey: Key()));
 
         // ---- Evidence ----------------------------------------------------------------------------------------
         Add("POST", "/v1/artifacts/upload-url", _ => new(HttpMethod.Post, "/v1/artifacts/upload-url",

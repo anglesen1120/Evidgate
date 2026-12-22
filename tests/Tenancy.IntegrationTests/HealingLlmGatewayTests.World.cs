@@ -7,6 +7,7 @@ using Evidgate.Modules.Healing.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using Npgsql;
 using Shouldly;
 using Xunit;
@@ -70,6 +71,13 @@ public sealed partial class HealingLlmGatewayTests
         configure?.Invoke(services);
 
         var provider = services.BuildServiceProvider();
+        var configured = provider.GetRequiredService<IOptions<HealingProviderOptions>>().Value.ProviderName;
+        if (configured is not null)
+        {
+            await HealingLlmOptInTestSupport.SeedActiveOptInAsync(
+                _fixture.OwnerConnectionString(database), org, configured);
+        }
+
         if (creditMicro is { } amount)
         {
             await HealingLlmCreditTestSupport.GrantAsync(provider, org, project, amount);

@@ -49,6 +49,7 @@ internal static class HealingModule
         services.TryAddScoped<RecordIncidentsForEvidenceRevisionHandler>();
         services.TryAddScoped<HealingSwitchStore>();
         services.TryAddScoped<IncidentReadStore>();
+        services.TryAddScoped<HealingOptInStore>();
 
         // The one writer of an AI credit balance: entry, account and usage ledger row in the caller's transaction.
         services.TryAddScoped<AiCreditWriter>();

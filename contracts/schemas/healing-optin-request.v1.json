@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "healing-optin-request.v1.json",
+  "title": "Healing opt-in request v1",
+  "description": "The body of POST /v1/orgs/{o}/healing/optin-requests: one member asks the tenant to consent to sending healing context to the deployment's configured AI provider. `provider` must equal the configured provider and `scope` must be either {\"all\": true} or {\"projects\": [1..100 project uuids]} of live projects of the org; anything else is 422 optin_invalid. The schema is closed: a member not listed here is refused with its JSON pointer in error.details[].path.",
+  "x-max-bytes": 8192,
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["provider", "scope"],
+  "properties": {
+    "provider": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 253,
+      "description": "The destination the tenant consents to: must equal the deployment's configured provider, else 422 optin_invalid"
+    },
+    "scope": {
+      "type": "object",
+      "description": "Exactly {\"all\": true} or {\"projects\": [1..100 project uuids]} of live projects of the org; the handler checks the exact shape and stores the canonical form (lowercase, distinct, sorted), else 422 optin_invalid"
+    }
+  }
+}

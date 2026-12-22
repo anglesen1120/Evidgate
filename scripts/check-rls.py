@@ -87,6 +87,10 @@ DEFINER_AUDIT_EXEMPT = {
     ),
     "evidgate.expire_pending_invites": "T80 sweep: bounded expiry of past-due pending invites, observed via the task row",
     "evidgate.audit_org_ids": "T80 sweep: lists org ids for the chain-verification task, which records its own findings",
+    "evidgate.stale_ai_credit_reserves": (
+        "created 0141_ai_credit_consumption.sql (timestamptz, integer): read-only reaper scan of unsettled AI credit "
+        "reserves across orgs; it writes nothing, and the refund it leads to appends its own credit ledger entry"
+    ),
     "evidgate.reconcile_overdue_runs": (
         "re-created 0058_reconcile_overdue_running.sql:65 (uuid, uuid, integer; first created "
         "0056_reconcile_missing_result.sql:132): read-only sweep scan — the "

@@ -50,6 +50,23 @@ public static class ContractSchemaKeys
     public const string HealingSwitchSet = "healing-switch-set.v1";
 
     /// <summary>
+    /// <c>contracts/schemas/healing-optin-request.v1.json</c> — the <c>POST /v1/orgs/{o}/healing/optin-requests</c>
+    /// request body.
+    /// </summary>
+    public const string HealingOptInRequest = "healing-optin-request.v1";
+
+    /// <summary>
+    /// <c>contracts/schemas/healing-optin-approve.v1.json</c> — the approve body of an org's AI opt-in request.
+    /// </summary>
+    public const string HealingOptInApprove = "healing-optin-approve.v1";
+
+    /// <summary>
+    /// <c>contracts/schemas/healing-optin-close.v1.json</c> — the reject and revoke bodies of an org's AI opt-in
+    /// request.
+    /// </summary>
+    public const string HealingOptInClose = "healing-optin-close.v1";
+
+    /// <summary>
     /// <c>contracts/schemas/authoring-steps.v1.json</c> — the <c>manual_test_case.steps</c> document
     /// of the manual test case create/patch routes (13.1.1-T1.2). Not a request body: it is the
     /// jsonb value carried inside one, so it declares no <c>x-max-bytes</c>.
