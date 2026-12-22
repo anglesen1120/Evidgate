@@ -27,6 +27,7 @@ internal sealed partial class ParseRawReportHandler
     /// <param name="producerId">The synthetic producer id of this report.</param>
     /// <param name="events">The serialized, hashed event set built before this scope opened.</param>
     /// <param name="report">The report's own row, built before this scope opened.</param>
+    /// <param name="unmapped">The identities to record beside it.</param>
     /// <param name="cancellationToken">Cancels the writes.</param>
     /// <returns>The named outcome of the write.</returns>
     private async Task<ParseRawReportOutcome> WriteTransactionAsync(
@@ -35,6 +36,7 @@ internal sealed partial class ParseRawReportHandler
         string producerId,
         SerializedEventSet events,
         RawReportDraft report,
+        UnmappedIdentities unmapped,
         CancellationToken cancellationToken)
     {
         await using var scope = await scopes
@@ -63,6 +65,7 @@ internal sealed partial class ParseRawReportHandler
 
         if (events.Events.Length == 0)
         {
+            report = await RecordUnmappedAsync(projectId, payload, unmapped, report, cancellationToken).ConfigureAwait(false);
             return await WriteNothingMappedAsync(scope, orgId, payload, report, cancellationToken).ConfigureAwait(false);
         }
 
@@ -73,6 +76,8 @@ internal sealed partial class ParseRawReportHandler
         {
             return refused!;
         }
+
+        report = await RecordUnmappedAsync(projectId, payload, unmapped, report, cancellationToken).ConfigureAwait(false);
 
         // The row is the transaction's last insert and its last verdict: nothing before it commits without it, so a row
         // that already holds a refusal for this report and parser release rolls every write above back.

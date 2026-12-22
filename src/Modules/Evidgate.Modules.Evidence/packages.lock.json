@@ -120,6 +120,9 @@
       "evidgate.buildingblocks.sharedkernel": {
         "type": "Project"
       },
+      "evidgate.modules.catalog.contracts": {
+        "type": "Project"
+      },
       "evidgate.modules.evidence.contracts": {
         "type": "Project",
         "dependencies": {

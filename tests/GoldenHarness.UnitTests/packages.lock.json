@@ -596,6 +596,9 @@
           "Evidgate.Modules.Evidence": "[1.0.0, )"
         }
       },
+      "evidgate.modules.catalog.contracts": {
+        "type": "Project"
+      },
       "evidgate.modules.evidence": {
         "type": "Project",
         "dependencies": {
@@ -605,6 +608,7 @@
           "Evidgate.BuildingBlocks.Persistence": "[1.0.0, )",
           "Evidgate.BuildingBlocks.Pipeline": "[1.0.0, )",
           "Evidgate.BuildingBlocks.SharedKernel": "[1.0.0, )",
+          "Evidgate.Modules.Catalog.Contracts": "[1.0.0, )",
           "Evidgate.Modules.Evidence.Contracts": "[1.0.0, )",
           "Evidgate.Modules.Ingestion.Contracts": "[1.0.0, )",
           "Evidgate.Modules.Orchestrator.Contracts": "[1.0.0, )",
