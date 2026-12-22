@@ -396,7 +396,7 @@ public sealed class RoleProfilePayloadTests : IClassFixture<TenancyHostPool>
     [Theory]
     [InlineData("\"0\"", "invalid")]
     [InlineData("\"abc\"", "invalid")]
-    [InlineData("\"\"", "invalid")]
+    [InlineData("\"\"", "required")]
     [InlineData("\"-1\"", "invalid")]
     [InlineData("\"1.5\"", "invalid")]
     public async Task IfMatch_Invalid_Is422(string header, string reason)
