@@ -411,3 +411,9 @@ Both functions are owner-owned, pin `search_path = ''` and revoke `PUBLIC` execu
 | Function | Non-owner EXECUTE | Scope and return shape | Audit boundary |
 |---|---|---|---|
 | `evidgate.replay_webhook_delivery(uuid, uuid)` | `evidgate_app` | Owner-run, `search_path = ''`, `PUBLIC` revoked. Rejects an unset tenant with `42501`. Re-queues only `dead_letter` deliveries of the given event whose endpoint is still `active`, in the current org, and returns their delivery IDs. The state guard refuses that move to `evidgate_app`, so this function is the only path out of `dead_letter`. | Appends one `webhook_delivery.replay` per re-queued row in the same transaction, with the caller-supplied actor. |
+
+## 10. AI credit reaper read (migration `0141`)
+
+| Function | Final definition | `search_path = ''` | Returns | EXECUTE (revoke / grant) | Audit per call | Verdict |
+|---|---|---|---|---|---|---|
+| `evidgate.stale_ai_credit_reserves(timestamptz, integer)` | `0141` | yes; `public.ai_credit_entry` qualified; `stable` | `(org_id, project_id, call_id, amount_micro)` of unsettled reserves older than the cutoff, at most 1000 | PUBLIC revoked / `evidgate_worker_sched` | exempt, inline `-- lint: audit-deferred`: read only across orgs; the refund it leads to writes the ledger entry | OK |
