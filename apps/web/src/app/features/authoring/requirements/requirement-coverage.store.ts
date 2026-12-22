@@ -34,6 +34,11 @@ interface CoverageOutcome {
   readonly linkBusy: boolean;
   /** Refusal of adding a link: shown in the Add link dialog. */
   readonly linkFailure: ApiError | null;
+  /**
+   * A refused link means the head moved under the visitor. It stays until the new version has been
+   * read, so cancelling and reopening Add link cannot pin a version nobody has seen.
+   */
+  readonly reviewRequired: boolean;
   /** Refusal of removing a link: shown with the link row, never in the Add link dialog. */
   readonly unlinkFailure: ApiError | null;
   readonly linkChanged: boolean | null;
@@ -44,6 +49,7 @@ const EMPTY_OUTCOME: CoverageOutcome = {
   staleOnly: false,
   linkBusy: false,
   linkFailure: null,
+  reviewRequired: false,
   unlinkFailure: null,
   linkChanged: null,
 };
@@ -76,6 +82,7 @@ export const RequirementCoverageStore = signalStore(
     const staleOnly = computed(() => outcome.state().staleOnly);
     const linkBusy = computed(() => outcome.state().linkBusy);
     const linkFailure = computed(() => outcome.state().linkFailure);
+    const reviewRequired = computed(() => outcome.state().reviewRequired);
     const unlinkFailure = computed(() => outcome.state().unlinkFailure);
     const linkChanged = computed(() => outcome.state().linkChanged);
     const target = computed(() => {
@@ -124,6 +131,7 @@ export const RequirementCoverageStore = signalStore(
       staleOnly,
       linkBusy,
       linkFailure,
+      reviewRequired,
       unlinkFailure,
       linkChanged,
       coverage,
@@ -203,7 +211,12 @@ export const RequirementCoverageStore = signalStore(
         if (store.targetKey() !== key) return false;
         store.outcome.patch(
           key,
-          action === 'link' ? { linkFailure: error.error } : { unlinkFailure: error.error },
+          action === 'link'
+            ? {
+                linkFailure: error.error,
+                ...(error.error.kind === 'precondition_failed' ? { reviewRequired: true } : {}),
+              }
+            : { unlinkFailure: error.error },
         );
         // A stale expected version means the head and coverage moved: re-read both.
         if (error.error.kind === 'precondition_failed' || error.error.kind === 'conflict') {
@@ -242,6 +255,10 @@ export const RequirementCoverageStore = signalStore(
       /** Clears only the Add link dialog's refusal; an unlink refusal stays with its row. */
       dismissLinkFailure(): void {
         store.outcome.patch(store.targetKey(), { linkFailure: null });
+      },
+      /** The visitor has read the current version, so a link may pin it again. */
+      markReviewed(): void {
+        store.outcome.patch(store.targetKey(), { reviewRequired: false });
       },
       dismissUnlinkFailure(): void {
         store.outcome.patch(store.targetKey(), { unlinkFailure: null });

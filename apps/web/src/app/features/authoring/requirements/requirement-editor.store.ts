@@ -26,6 +26,7 @@ import {
   type RequirementSaveResult,
   type RequirementScope,
 } from './requirements.model';
+import { RequirementLeaveState } from './requirement-editor-leave';
 import { RequirementsStore } from './requirements.store';
 import { targetOutcome } from './requirements-outcome';
 import {
@@ -408,9 +409,18 @@ export const RequirementEditorStore = signalStore(
       },
     };
   }),
-  withHooks((store) => ({
-    onDestroy() {
-      store.retryWait.clear();
-    },
-  })),
+  withHooks((store) => {
+    const leave = inject(RequirementLeaveState);
+    return {
+      // The draft lives as long as this store, so the leave prompt is held by the same object
+      // that is handed to onDestroy, not by the component showing it.
+      onInit() {
+        leave.attach(store);
+      },
+      onDestroy() {
+        store.retryWait.clear();
+        leave.detach(store);
+      },
+    };
+  }),
 );

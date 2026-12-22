@@ -13,6 +13,7 @@ import { RequirementEditorStore } from './requirement-editor.store';
 import { RequirementLinkDialogComponent } from './requirement-link-dialog.component';
 import { REQUIREMENT_LINK_DIALOG_COPY as copy } from './requirement-link-dialog.copy';
 import { RequirementsRoute } from './requirements-route';
+import { RequirementsStore } from './requirements.store';
 import { failure, fakeRoute, headOf } from './requirements.testing';
 
 provideLayoutTestStubs();
@@ -45,13 +46,16 @@ function setup() {
   const desktop = signal(true);
   const coverageView = signal(view(2));
   const linkFailure = signal<ApiError | null>(null);
+  const reviewRequired = signal(false);
   const coverage = {
     view: coverageView,
     linkBusy: signal(false),
     linkFailure,
+    reviewRequired,
     linkChanged: signal(true),
     canLink: () => route.canWrite() && desktop(),
     dismissLinkFailure: vi.fn(() => linkFailure.set(null)),
+    markReviewed: vi.fn(() => reviewRequired.set(false)),
     link: vi.fn().mockResolvedValue(true),
   };
   const authoring = { listChecklistItems: vi.fn().mockResolvedValue(page(['a'])) };
@@ -76,6 +80,56 @@ function setup() {
     ],
   });
   return { route, desktop, coverage, coverageView, linkFailure, authoring, data };
+}
+
+function realSetup() {
+  const route = fakeRoute();
+  const desktop = signal(true);
+  const authoring = {
+    listChecklistItems: vi.fn().mockResolvedValue(page(['a'])),
+    listManualCases: vi.fn().mockResolvedValue(page(['m'])),
+  };
+  const data = {
+    getRequirement: vi
+      .fn()
+      .mockResolvedValueOnce(headOf(undefined, '"5"'))
+      .mockResolvedValue(
+        headOf(
+          { head_version_id: 'v3', head_version_no: 3, body: 'Newer body', version: 6 },
+          '"6"',
+        ),
+      ),
+    getRequirementCoverage: vi.fn().mockResolvedValue(view(3)),
+    createRequirementLink: vi.fn().mockResolvedValue({ link_id: 'l1', changed: true }),
+    createRequirement: vi.fn(),
+    updateRequirement: vi.fn(),
+    deleteRequirement: vi.fn(),
+  };
+  TestBed.configureTestingModule({
+    imports: [Host],
+    providers: [
+      provideZonelessChangeDetection(),
+      RequirementEditorStore,
+      RequirementCoverageStore,
+      { provide: RequirementsRoute, useValue: route },
+      { provide: RequirementsStore, useValue: { rows: signal([]), noteChanged: vi.fn() } },
+      { provide: RequirementsDataService, useValue: data },
+      { provide: AuthoringDataService, useValue: authoring },
+      {
+        provide: NarrowMutationPolicy,
+        useValue: { canMutate: desktop, narrow: () => !desktop(), allowsMutation: () => desktop() },
+      },
+    ],
+  });
+  return { route, data, authoring };
+}
+
+async function reopen(): Promise<void> {
+  const invoker = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+    '[data-invoker]',
+  )!;
+  invoker.click();
+  await settle();
 }
 
 let fixture: ComponentFixture<Host>;
@@ -188,6 +242,45 @@ describe('RequirementLinkDialogComponent', () => {
 
     await click('[data-link-review]');
     expect(confirm().disabled).toBe(false);
+  });
+
+  it('still requires the version review after cancelling and reopening once a link was refused with 412', async () => {
+    const { data } = realSetup();
+    await open();
+    await click('[data-link-candidate]');
+    expect(confirm().disabled).toBe(false);
+
+    data.createRequirementLink.mockRejectedValueOnce(failure('precondition_failed'));
+    await click('[data-link-confirm]');
+    await settle();
+    expect(confirm().disabled).toBe(true);
+    expect(find('[data-link-pin]')?.textContent?.trim()).toBe('2');
+
+    await click('footer button');
+    await reopen();
+    await click('[data-link-candidate]');
+    expect(find('[data-link-review]')).not.toBeNull();
+    expect(confirm().disabled).toBe(true);
+
+    await click('[data-link-review]');
+    expect(confirm().disabled).toBe(false);
+    await click('[data-link-confirm]');
+    expect(data.createRequirementLink.mock.calls[1]?.[2]).toEqual({
+      expected_version_id: 'v3',
+      checklist_item_id: 'a',
+    });
+  });
+
+  it('clears the already linked message when the target type changes', async () => {
+    const { coverage } = setup();
+    coverage.linkChanged.set(false);
+    await open();
+    await click('[data-link-candidate]');
+    await click('[data-link-confirm]');
+    expect(find('[data-already-linked]')).not.toBeNull();
+
+    await click('[data-link-kind="case"]');
+    expect(find('[data-already-linked]')).toBeNull();
   });
 
   it('keeps loaded targets while loading more and after a failed page, then retries', async () => {

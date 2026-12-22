@@ -466,5 +466,17 @@ describe('RequirementEditorComponent', () => {
       expect(note).not.toBeNull();
       expect(await note?.text()).toContain(copy.readOnly);
     });
+
+    it('keeps the leave prompt after the editor component is destroyed with its store alive', async () => {
+      editMode();
+      const { fixture, harness } = await mount('r1');
+      await fill(await harness.titleInput(), 'Unsaved title');
+
+      fixture.destroy();
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+
+      expect(event.defaultPrevented).toBe(true);
+    });
   });
 });

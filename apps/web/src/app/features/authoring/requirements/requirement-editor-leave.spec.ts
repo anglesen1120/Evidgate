@@ -1,15 +1,26 @@
-import { Component, provideZonelessChangeDetection } from '@angular/core';
+import { Component, inject, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, type Route, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { RequirementsDataService } from '../../../core/data/requirements-data.service';
+import { NarrowMutationPolicy } from '../../../shared/ui/narrow';
 import { RequirementLeaveState } from './requirement-editor-leave';
+import { RequirementEditorStore } from './requirement-editor.store';
+import { RequirementsRoute } from './requirements-route';
+import { RequirementsStore } from './requirements.store';
 import { requirementsRoutes } from './requirements.routes';
+import { fakeRoute, NARROW_ALLOWED } from './requirements.testing';
 
-@Component({ template: '' })
+@Component({ selector: 'app-test-store-host', template: '', providers: [RequirementEditorStore] })
+class StoreHost {
+  readonly store = inject(RequirementEditorStore);
+}
+
+@Component({ selector: 'app-test-screen', template: '' })
 class Screen {}
 
-async function setup(start = '/requirements/r1') {
+async function setup(start = '/requirements/r1', blockElsewhere = false) {
   const editor = { dirty: vi.fn(() => true), conflict: vi.fn(() => null), discardDraft: vi.fn() };
   // The real route entry, with the page swapped out: guard wiring is what is under test.
   const entry: Route = { ...requirementsRoutes[0], component: Screen };
@@ -17,7 +28,14 @@ async function setup(start = '/requirements/r1') {
   TestBed.configureTestingModule({
     providers: [
       provideZonelessChangeDetection(),
-      provideRouter([entry, { path: 'elsewhere', component: Screen }]),
+      provideRouter([
+        entry,
+        {
+          path: 'elsewhere',
+          component: Screen,
+          ...(blockElsewhere ? { canActivate: [() => false] } : {}),
+        },
+      ]),
     ],
   });
   const harness = await RouterTestingHarness.create(start);
@@ -84,6 +102,47 @@ describe('requirementsUnsavedGuard', () => {
 
     expect(await leave.release(() => router.navigateByUrl('/requirements/r9'))).toBe(true);
     expect(editor.discardDraft).not.toHaveBeenCalled();
+  });
+
+  it('asks again when a later guard refuses a navigation this guard allowed', async () => {
+    const { router, editor } = await setup('/requirements/r1', true);
+
+    const blocked = router.navigateByUrl('/elsewhere');
+    await answer('discard');
+    expect(await blocked).toBe(false);
+    expect(router.url).toBe('/requirements/r1');
+
+    const retried = router.navigateByUrl('/elsewhere');
+    await answer('cancel');
+    expect(await retried).toBe(false);
+    expect(editor.discardDraft).toHaveBeenCalledOnce();
+  });
+
+  it('drops the leave prompt only when the editor store is destroyed', () => {
+    const route = fakeRoute();
+    route.mode.set('new');
+    route.requirementId.set(null);
+    TestBed.configureTestingModule({
+      providers: [
+        provideZonelessChangeDetection(),
+        { provide: RequirementsRoute, useValue: route },
+        { provide: RequirementsDataService, useValue: {} },
+        { provide: RequirementsStore, useValue: { noteChanged: vi.fn() } },
+        { provide: NarrowMutationPolicy, useValue: NARROW_ALLOWED },
+      ],
+    });
+    const fixture = TestBed.createComponent(StoreHost);
+    fixture.detectChanges();
+    fixture.componentInstance.store.edit({ title: 'Unsaved' });
+    const unload = () => {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+
+    expect(unload()).toBe(true);
+    fixture.destroy();
+    expect(unload()).toBe(false);
   });
 
   it('warns on closing the tab only while there is a draft to lose', async () => {

@@ -173,7 +173,6 @@ export class RequirementEditorComponent {
   protected readonly featuresFailed = computed(() => this.featureNodes.status() === 'error');
 
   constructor() {
-    this.leave.attach(this.editor);
     addContractLimits(this.form);
     // One instance serves every requirement, so what was said about the last one is dropped.
     effect(() => {

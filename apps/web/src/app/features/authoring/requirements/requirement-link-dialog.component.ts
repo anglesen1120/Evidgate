@@ -92,7 +92,8 @@ export class RequirementLinkDialogComponent {
 
   /**
    * The head whose content the editor loaded, not the coverage one: coverage refreshes itself after
-   * a refusal, so a reopened dialog would otherwise pin a version nobody has read.
+   * a refusal, so a reopened dialog would otherwise pin a version nobody has read. The refusal
+   * itself is remembered by the coverage store, because the editor reloads to the new head.
    */
   private readonly pinned = linkedSignal<RequirementDetailDto | undefined, PinnedHead | null>({
     source: () => this.editor.base()?.view,
@@ -103,7 +104,8 @@ export class RequirementLinkDialogComponent {
   protected readonly busy = computed(() => this.coverage.linkBusy());
   private readonly failure = computed<ApiError | null>(() => this.coverage.linkFailure());
   protected readonly needsReview = computed(() => {
-    if (this.failure()?.kind === 'precondition_failed') return true;
+    if (this.coverage.reviewRequired() || this.failure()?.kind === 'precondition_failed')
+      return true;
     const seen = this.pinnedNo();
     return seen !== null && (this.coverage.view()?.head_version_no ?? seen) > seen;
   });
@@ -145,6 +147,7 @@ export class RequirementLinkDialogComponent {
     if (this.kind() === kind) return;
     this.kind.set(kind);
     this.selected.set(null);
+    this.alreadyLinked.set(false);
     void this.reload();
   }
 
@@ -212,6 +215,7 @@ export class RequirementLinkDialogComponent {
       this.reviewedHead.set(view);
       this.pinned.set({ id: view.head_version_id, no: view.head_version_no });
       this.coverage.dismissLinkFailure();
+      this.coverage.markReviewed();
       this.reviewStatus.set('idle');
       this.focusAfterRender('[data-link-review-heading]');
     } catch {

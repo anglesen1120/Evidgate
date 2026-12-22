@@ -1,6 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, Injectable } from '@angular/core';
-import type { ActivatedRouteSnapshot, CanDeactivateFn } from '@angular/router';
+import type { CanDeactivateFn } from '@angular/router';
 import { BrnDialogRef } from '@spartan-ng/brain/dialog';
 import { HlmButton } from '@evidgate/ui/button';
 import { HlmDialogImports, HlmDialogService } from '@evidgate/ui/dialog';
@@ -78,8 +78,9 @@ export class RequirementLeaveState {
     this.editor = editor;
   }
 
-  detach(): void {
-    this.editor = null;
+  /** Only the editor that is still attached is dropped, so a newer one keeps its guard. */
+  detach(editor: UnsavedRequirement): void {
+    if (this.editor === editor) this.editor = null;
   }
 
   /** Runs the editor's own navigation, which carries the draft along instead of losing it. */
@@ -123,17 +124,14 @@ function draftTarget(url: string): string {
     : parsed.pathname;
 }
 
-export const requirementsUnsavedGuard: CanDeactivateFn<unknown> = async (
+/** The editor detaches itself when its page is destroyed: a later guard can still refuse the move. */
+export const requirementsUnsavedGuard: CanDeactivateFn<unknown> = (
   _component,
-  route,
+  _route,
   current,
   next,
 ) => {
   const leave = inject(RequirementLeaveState);
   if (draftTarget(current.url) === draftTarget(next.url)) return true;
-  const allowed = await leave.confirmLeave();
-  const stays = (snapshot: ActivatedRouteSnapshot): boolean =>
-    snapshot.routeConfig === route.routeConfig || snapshot.children.some(stays);
-  if (allowed && !stays(next.root)) leave.detach();
-  return allowed;
+  return leave.confirmLeave();
 };

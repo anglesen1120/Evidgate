@@ -347,6 +347,35 @@ describe('RequirementCoverageStore', () => {
     expect(getRequirementCoverage).toHaveBeenCalledTimes(2);
   });
 
+  it('requires a review after a link 412 until the current version is marked reviewed', async () => {
+    const { store } = await mount();
+    createRequirementLink.mockRejectedValueOnce(failure('precondition_failed'));
+    expect(await store.link({ manualTestCaseId: 'case-1' }, 'v1')).toBe(false);
+    expect(store.reviewRequired()).toBe(true);
+    store.dismissLinkFailure();
+    expect(store.reviewRequired()).toBe(true);
+    store.markReviewed();
+    expect(store.reviewRequired()).toBe(false);
+  });
+
+  it('resets the review requirement when another requirement opens', async () => {
+    const { fixture, store } = await mount();
+    createRequirementLink.mockRejectedValueOnce(failure('precondition_failed'));
+    await store.link({ manualTestCaseId: 'case-1' }, 'v1');
+    expect(store.reviewRequired()).toBe(true);
+    route.requirementId.set('r2');
+    await fixture.whenStable();
+    expect(store.reviewRequired()).toBe(false);
+  });
+
+  it('does not require a review for a link refusal other than 412', async () => {
+    const { store } = await mount();
+    createRequirementLink.mockRejectedValueOnce(failure('conflict'));
+    await store.link({ manualTestCaseId: 'case-1' }, 'v2');
+    expect(store.linkFailure()?.kind).toBe('conflict');
+    expect(store.reviewRequired()).toBe(false);
+  });
+
   it('does not reload the head on a link 412 while the draft has unsaved edits', async () => {
     editor.dirty.set(true);
     const { store } = await mount();
