@@ -5,7 +5,7 @@ using Xunit;
 namespace Tenancy.IntegrationTests;
 
 /// <summary>
-/// Check (2): a failure at any step after a row is marked leaves it <c>pending_delete</c>, a retry converges, and the
+/// A failure at any step after a row is marked leaves it <c>pending_delete</c>, a retry converges, and the
 /// object is never written off while a HEAD still finds it. The cases inject their failure through the storage seam or
 /// a temporary trigger on <c>audit_log</c>, then let a healthy run finish the same row.
 /// </summary>

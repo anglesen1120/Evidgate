@@ -5,7 +5,7 @@ using Xunit;
 namespace Tenancy.IntegrationTests;
 
 /// <summary>
-/// Check (6): one organization's retention run touches only that organization's rows, objects and audit chain, and its
+/// One organization's retention run touches only that organization's rows, objects and audit chain, and its
 /// policy window never decides another tenant's artifacts.
 /// </summary>
 [Trait("Category", "Docker")]

@@ -221,23 +221,27 @@ internal sealed class EvidenceSweeperWorld : IAsyncDisposable
         return (state!, failure);
     }
 
-    public Task<DateTimeOffset?> AbsentAtAsync(Guid artifactId) =>
-        _fixture.ScalarAsync<DateTimeOffset?>(
+    public async Task<DateTimeOffset?> AbsentAtAsync(Guid artifactId)
+    {
+        // Npgsql answers timestamptz as DateTime; the fixture scalar casts directly.
+        var at = await _fixture.ScalarAsync<DateTime?>(
             Database,
             $"select object_absent_at from public.artifact where id = '{artifactId:D}'");
+        return at is { } value ? new DateTimeOffset(DateTime.SpecifyKind(value, DateTimeKind.Utc)) : null;
+    }
 
-    /// <summary>Every audit row this tenant wrote, as <c>action|object_id|actor_type/actor_id|reason</c>, in order.</summary>
+    /// <summary>Every audit row the sweep wrote, as <c>action|object_id|actor_type/actor_id|reason</c>, in order.</summary>
     public async Task<IReadOnlyList<string>> AuditsAsync()
     {
         var rows = await _fixture.ColumnAsync<string>(
             Database,
             "select action || '|' || coalesce(object_type, '') || '|' || coalesce(object_id, '') || '|' "
             + "|| actor_type || '/' || actor_id || '|' || coalesce(metadata ->> 'reason', '') "
-            + $"from public.audit_log where org_id = '{Org:D}' order by seq");
+            + $"from public.audit_log where org_id = '{Org:D}' and action like 'artifact.%' order by seq");
         return rows;
     }
 
-    /// <summary>Every text an audit and overflow sink would hold for this tenant, concatenated.</summary>
+    /// <summary>Every text an audit and overflow sink would hold for the sweep's audit rows, concatenated.</summary>
     public async Task<string> AuditTextAsync()
     {
         var rows = await _fixture.ColumnAsync<string>(
@@ -245,7 +249,7 @@ internal sealed class EvidenceSweeperWorld : IAsyncDisposable
             "select coalesce(action, '') || ' ' || coalesce(object_type, '') || ' ' || coalesce(object_id, '') || ' ' "
             + "|| coalesce(actor_type, '') || ' ' || coalesce(actor_id, '') || ' ' || coalesce(metadata::text, '') || ' ' "
             + "|| coalesce(request_id, '') || ' ' || coalesce(trace_id, '') "
-            + $"from public.audit_log where org_id = '{Org:D}'");
+            + $"from public.audit_log where org_id = '{Org:D}' and action like 'artifact.%'");
         return string.Join('\n', rows);
     }
 

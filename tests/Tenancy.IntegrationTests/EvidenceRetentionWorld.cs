@@ -158,13 +158,19 @@ internal sealed partial class EvidenceRetentionWorld : IAsyncDisposable
         return new RetentionTenant(org, project, runId);
     }
 
-    /// <summary>The run state the row currently holds.</summary>
+    /// <summary>Walks a seeded run through the transition allow-list to <c>complete</c>.</summary>
     internal async Task SetRunStateAsync(Guid orgId, Guid runId, string state)
     {
-        var updated = await _fixture.ScalarAsync<int>(
-            Database,
-            $"with changed as (update public.run set state = '{state}' where org_id = '{orgId:D}' and id = '{runId:D}' returning 1) select count(*)::integer from changed");
-        updated.ShouldBe(1, $"run {runId:D} moves to {state}");
+        string[] path = state == "complete"
+            ? ["queued", "running", "collecting", "complete"]
+            : [state];
+        foreach (var next in path)
+        {
+            var updated = await _fixture.ScalarAsync<int>(
+                Database,
+                $"with changed as (update public.run set state = '{next}' where org_id = '{orgId:D}' and id = '{runId:D}' returning 1) select count(*)::integer from changed");
+            updated.ShouldBe(1, $"run {runId:D} moves to {next}");
+        }
     }
 
     /// <summary>

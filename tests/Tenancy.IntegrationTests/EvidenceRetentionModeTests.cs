@@ -5,7 +5,7 @@ using Xunit;
 namespace Tenancy.IntegrationTests;
 
 /// <summary>
-/// Check (8): DryRun reports and changes no row, no object and no tenant audit row; Enabled=false returns before any
+/// DryRun reports and changes no row, no object and no tenant audit row; Enabled=false returns before any
 /// storage call or write.
 /// </summary>
 [Trait("Category", "Docker")]
@@ -61,6 +61,9 @@ public sealed class EvidenceRetentionModeTests(PostgresTenancyFixture fixture, S
         (await world.StateAsync(tenant, pending.Id)).ShouldBe("pending_delete");
         (await world.ObjectExistsAsync(pending.ObjectKey)).ShouldBeTrue();
         (await world.AuditCountAsync(tenant, ArtifactSweeps.ObjectDeletedAction)).ShouldBe(0);
+        (await world.CatalogLinesAsync(
+            $"select count(*)::text from public.audit_log where org_id = '{tenant.Org:D}'"))
+            .ShouldBe(["0"], "a dry run appends no tenant audit row");
         (await world.RowExistsAsync(tenant, oldDeleted.Id)).ShouldBeTrue();
         (await world.MaskingEventCountAsync(oldDeleted.Id)).ShouldBe(1);
         (await _fixture.ScalarAsync<long>(

@@ -5,7 +5,7 @@ using Xunit;
 namespace Tenancy.IntegrationTests;
 
 /// <summary>
-/// Check (1): what the retention job deletes, what it must leave, and which policy window decides. Every case runs the
+/// What the retention job deletes, what it must leave, and which policy window decides. Every case runs the
 /// production handler over a dedicated real database and the class's real bucket, so the object state and the audit
 /// row are observed where the job wrote them.
 /// </summary>
@@ -174,7 +174,7 @@ public sealed class EvidenceRetentionDeleteTests(PostgresTenancyFixture fixture,
     [Fact]
     public async Task SecretRejectedPendingDelete_FinishesKeepingItsFailureCode()
     {
-        // Check (4): a row the scan already moved to pending_delete is finished too, and its code is not rewritten.
+        // A row the scan already moved to pending_delete is finished too, and its code is not rewritten.
         await using var world = await EvidenceRetentionWorld.StartAsync(_fixture, _store);
         var tenant = await world.SeedTenantAsync();
         var seeded = await world.SeedArtifactAsync(

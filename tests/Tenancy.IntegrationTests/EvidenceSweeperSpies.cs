@@ -86,16 +86,13 @@ internal sealed class EvidenceSweeperStorageSpy(
         CancellationToken cancellationToken)
     {
         Enter("list", prefix);
-        if (ListOverride is { } scripted)
-        {
-            return scripted(prefix, startAfter, maxKeys);
-        }
-
-        var page = await listing.ListAsync(prefix, startAfter, maxKeys, cancellationToken);
+        var page = ListOverride is { } scripted
+            ? scripted(prefix, startAfter, maxKeys)
+            : await listing.ListAsync(prefix, startAfter, maxKeys, cancellationToken);
         var objects = page.Objects
             .Select(listed => LastModified is { } age ? listed with { LastModified = age(listed) } : listed)
             .ToList();
-        if (startAfter is null && prefix.StartsWith("org/", StringComparison.Ordinal))
+        if (ListOverride is null && startAfter is null && prefix.StartsWith("org/", StringComparison.Ordinal))
         {
             objects.AddRange(Injected);
         }

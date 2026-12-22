@@ -208,9 +208,10 @@ internal sealed partial class EvidenceRetentionWorld
     internal async Task RunRetentionAsync(
         RetentionTenant tenant,
         DateTimeOffset now,
-        RetentionRun? settings = null)
+        RetentionRun? settings = null,
+        CancellationToken? cancellationToken = null)
     {
-        var cancellationToken = TestContext.Current.CancellationToken;
+        var token = cancellationToken ?? TestContext.Current.CancellationToken;
         settings ??= new RetentionRun();
         var scopes = _provider.GetRequiredService<ITenantScopeFactory>();
         var db = _provider.GetRequiredService<ITenantDb>();
@@ -234,7 +235,7 @@ internal sealed partial class EvidenceRetentionWorld
         await handler.HandleAsync(
             new ArtifactRetentionPayload(Cycle, settings.Part, settings.After),
             tenant.Org,
-            cancellationToken);
+            token);
     }
 
     /// <summary>Runs the retention handler for every tenant in the world, at one instant.</summary>
@@ -297,19 +298,13 @@ internal sealed partial class EvidenceRetentionWorld
             Database,
             $"select count(*) from public.masking_event where artifact_id = '{artifactId:D}'");
 
-    /// <summary>The artifact row's current <c>updated_at</c>.</summary>
-    internal Task<DateTimeOffset> UpdatedAtAsync(RetentionTenant tenant, Guid artifactId) =>
-        _fixture.ScalarAsync<DateTimeOffset>(
-            Database,
-            $"select updated_at from public.artifact where org_id = '{tenant.Org:D}' and id = '{artifactId:D}'");
-
     /// <summary>One tenant's evidence rows that a retention run must never change, as a sorted snapshot.</summary>
     internal async Task<IReadOnlyList<string>> EvidenceSnapshotAsync(RetentionTenant tenant)
     {
         var lines = new List<string>();
         foreach (var table in new[]
                  {
-                     "run", "run_state_event", "evidence_revision", "release_decision", "case_attempt",
+                     "run", "run_state_event", "evidence_revision", "evaluation", "release_decision", "case_attempt",
                  })
         {
             var exists = await _fixture.ScalarAsync<bool>(

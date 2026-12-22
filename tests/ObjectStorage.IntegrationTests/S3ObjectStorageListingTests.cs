@@ -111,11 +111,13 @@ public sealed class S3ObjectStorageListingTests(SeaweedFsFixture fixture) : IDis
         SecretKey = _fixture.Target.SecretKey,
     }));
 
+    /// <summary>Seeds one object at <paramref name="key"/>: a signed PUT to a fresh staging key, then the promotion copy.</summary>
     private async Task PutAsync(string key, byte[] body)
     {
         using var adapter = Adapter();
+        var staging = $"pending/{Guid.NewGuid():D}/{Guid.NewGuid():D}";
         var presigned = adapter.PresignPut(new PresignPutRequest(
-            key, body.LongLength, Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(body))));
+            staging, body.LongLength, Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(body))));
         using var message = new HttpRequestMessage(HttpMethod.Put, presigned.Url)
         {
             Content = new ByteArrayContent(body),
@@ -131,6 +133,7 @@ public sealed class S3ObjectStorageListingTests(SeaweedFsFixture fixture) : IDis
         }
 
         using var response = await _http.SendAsync(message);
-        response.IsSuccessStatusCode.ShouldBeTrue($"the signed PUT of {key} must be accepted");
+        response.IsSuccessStatusCode.ShouldBeTrue($"the signed PUT of {staging} must be accepted");
+        await adapter.CopyAsync(staging, key, CancellationToken.None);
     }
 }

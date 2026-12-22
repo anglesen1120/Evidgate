@@ -6,7 +6,7 @@ using Xunit;
 namespace Tenancy.IntegrationTests;
 
 /// <summary>
-/// Check (10): the two owner functions pin <c>search_path</c>, are security definer, grant EXECUTE to the sweep role
+/// The two owner functions pin <c>search_path</c>, are security definer, grant EXECUTE to the sweep role
 /// alone, and append one <c>platform_sweep_audit</c> row per call.
 /// </summary>
 [Trait("Category", "Docker")]

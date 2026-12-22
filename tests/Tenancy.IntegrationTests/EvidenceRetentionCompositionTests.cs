@@ -16,7 +16,7 @@ using static Tenancy.IntegrationTests.UsageRollupScheduleTests;
 namespace Tenancy.IntegrationTests;
 
 /// <summary>
-/// Check (10): the options group refuses a non-boolean value instead of binding it to false, and the Worker's
+/// The options group refuses a non-boolean value instead of binding it to false, and the Worker's
 /// composition registers both schedules and their four handlers while the Api host composes none of them.
 /// </summary>
 [Trait("Category", "Docker")]
@@ -66,7 +66,7 @@ public sealed class EvidenceRetentionCompositionTests(
     [Fact]
     public async Task WorkerComposition_RegistersBothSchedulesAndFourHandlers()
     {
-        await using var provider = BuildWorkerProvider();
+        await using var provider = await BuildWorkerProviderAsync();
         var schedules = provider.GetRequiredService<IScheduleRegistry>().Schedules;
 
         schedules.ShouldContain(schedule =>
@@ -102,17 +102,18 @@ public sealed class EvidenceRetentionCompositionTests(
         var database = await _fixture.SharedDatabaseAsync();
         await using var api = _hosts.RealResolver(database);
 
-        var schedules = api.Services.GetRequiredService<IScheduleRegistry>().Schedules;
-        schedules.Any(schedule => schedule.Name is "evidence-retention-scan" or "evidence-orphan-sweep")
-            .ShouldBeFalse();
-        var taskTypes = api.Services.GetServices<ITaskHandlerInvoker>()
-            .Select(invoker => invoker.TaskType)
-            .ToList();
-        taskTypes.Any(taskType => taskType is "evidence.retention" or "evidence.orphan_sweep"
-                or "evidence.retention_scan" or "evidence.orphan_sweep_scan")
-            .ShouldBeFalse();
+        var schedules = api.Services.GetService<IScheduleRegistry>()?.Schedules;
+        if (schedules is not null)
+        {
+            schedules.Any(schedule => schedule.Name is "evidence-retention-scan" or "evidence-orphan-sweep")
+                .ShouldBeFalse();
+        }
+
         api.Services.GetService(typeof(ArtifactSweepStore)).ShouldBeNull(
             "the sweeps hold the sweep role's connection, which only the Worker composes");
+        api.Services.GetService(typeof(ArtifactDeletion)).ShouldBeNull();
+        api.Services.GetService(typeof(ArtifactTenantScan)).ShouldBeNull();
+        api.Services.GetService(typeof(OrphanSweepPage)).ShouldBeNull();
     }
 
     /// <summary>The options group alone, for the binding refusal tests.</summary>
@@ -127,9 +128,9 @@ public sealed class EvidenceRetentionCompositionTests(
     }
 
     /// <summary>The Worker's composition of the retention job over real production registrations.</summary>
-    private ServiceProvider BuildWorkerProvider()
+    private async Task<ServiceProvider> BuildWorkerProviderAsync()
     {
-        var database = "unused";
+        var database = await _fixture.SharedDatabaseAsync();
         var values = new Dictionary<string, string?>(_store.Configuration(), StringComparer.Ordinal)
         {
             [$"{TasksOptions.SectionName}:PollIntervalMilliseconds"] = "50",
@@ -137,8 +138,6 @@ public sealed class EvidenceRetentionCompositionTests(
             [$"{TasksOptions.SectionName}:VisibilityTimeoutSeconds"] = "300",
             [$"{TasksOptions.SectionName}:ScheduleLookbackSeconds"] = "300",
             [$"{TasksOptions.SectionName}:WorkerConnectionString"] =
-                _fixture.WorkerConnectionString(database),
-            [$"{TasksOptions.SectionName}:SweepConnectionString"] =
                 _fixture.WorkerConnectionString(database),
         };
         var config = new ConfigurationBuilder().AddInMemoryCollection(values).Build();

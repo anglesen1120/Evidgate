@@ -4,7 +4,7 @@ using Xunit;
 namespace Tenancy.IntegrationTests;
 
 /// <summary>
-/// Check (5): the metadata purge boundary. A row exactly at the window goes with its masking-event children; a row one
+/// The metadata purge boundary. A row exactly at the window goes with its masking-event children; a row one
 /// second inside the window stays; a row named by a raw report or frozen with an <c>attempt_id</c> stays and is
 /// counted as referenced. A dry run reports the same counts without removing anything.
 /// </summary>

@@ -9,7 +9,7 @@ using Xunit;
 namespace Tenancy.IntegrationTests;
 
 /// <summary>
-/// Check (3): the same scheduled scan fired twice enqueues one tenant task per cycle and org, and two workers on the
+/// The same scheduled scan fired twice enqueues one tenant task per cycle and org, and two workers on the
 /// same tenant at once delete each artifact once and write one audit row.
 /// </summary>
 [Trait("Category", "Docker")]
@@ -34,10 +34,11 @@ public sealed class EvidenceRetentionConcurrencyTests(PostgresTenancyFixture fix
         var handler = new ArtifactRetentionScanTaskHandler(
             scan, Options.Create(new RetentionJobOptions { Enabled = true, DryRun = false }));
         var payload = new ArtifactRetentionScanPayload("2026-12-23");
+        var token = TestContext.Current.CancellationToken;
 
         await Task.WhenAll(
-            handler.HandleAsync(payload, null, TestContext.Current.CancellationToken).AsTask(),
-            handler.HandleAsync(payload, null, TestContext.Current.CancellationToken).AsTask());
+            Task.Run(() => handler.HandleAsync(payload, null, token).AsTask(), token),
+            Task.Run(() => handler.HandleAsync(payload, null, token).AsTask(), token));
 
         var count = await _fixture.ScalarAsync<long>(
             world.Database,
@@ -58,9 +59,10 @@ public sealed class EvidenceRetentionConcurrencyTests(PostgresTenancyFixture fix
                 tenant, new ArtifactSeed { CreatedAt = Now.AddDays(-15) }, Now));
         }
 
+        var token = TestContext.Current.CancellationToken;
         await Task.WhenAll(
-            world.RunRetentionAsync(tenant, Now),
-            world.RunRetentionAsync(tenant, Now));
+            Task.Run(() => world.RunRetentionAsync(tenant, Now, cancellationToken: token), token),
+            Task.Run(() => world.RunRetentionAsync(tenant, Now, cancellationToken: token), token));
 
         foreach (var artifact in seeded)
         {

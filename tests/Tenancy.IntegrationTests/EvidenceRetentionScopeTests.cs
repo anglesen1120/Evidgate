@@ -6,7 +6,7 @@ using Xunit;
 namespace Tenancy.IntegrationTests;
 
 /// <summary>
-/// Check (9): every storage call of the retention job happens with no tenant scope and no database transaction open,
+/// Every storage call of the retention job happens with no tenant scope and no database transaction open,
 /// and the due and pending reads can be served by the partial indexes migration 0153 added.
 /// </summary>
 [Trait("Category", "Docker")]
