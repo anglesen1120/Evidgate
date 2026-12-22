@@ -72,7 +72,14 @@ describe('ChecklistReviewTabComponent', () => {
             allowsMutation: () => desktop(),
           },
         },
-        { provide: AuthoringPendingDataService, useValue: { queue, listPending } },
+        {
+          provide: AuthoringPendingDataService,
+          useValue: {
+            queue,
+            listPending,
+            itemCases: vi.fn().mockResolvedValue({ items: [], next_cursor: null }),
+          },
+        },
       ],
     });
   });
@@ -317,6 +324,20 @@ describe('ChecklistReviewTabComponent', () => {
       expect.any(String),
       expect.any(AbortSignal),
     );
+  });
+  it('keeps focus in the split dialog when a new item is removed', async () => {
+    const { ui, fixture } = await setup();
+    await ui.click('[data-review-split]');
+    await fixture.whenStable();
+    const priority = document.querySelector('[id="split-priority-0"]');
+    expect(priority?.textContent?.trim()).toBe('Not set');
+    await ui.overlayClick('[data-split-add]');
+    const remove = [...document.querySelectorAll<HTMLButtonElement>('[data-split-remove]')].at(-1);
+    remove?.focus();
+    remove?.click();
+    await fixture.whenStable();
+    expect(document.querySelectorAll('[data-split-item]')).toHaveLength(2);
+    expect(document.activeElement?.id).toBe('split-title-1');
   });
   it('hides queue controls below the desktop breakpoint', async () => {
     desktop.set(false);

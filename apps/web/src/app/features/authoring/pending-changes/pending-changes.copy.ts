@@ -11,7 +11,7 @@ export const PENDING_COPY = {
   clearSelection: $localize`:@@authoring.pending-changes.clear-selection:Clear the selection`,
   selectionSummary: $localize`:@@authoring.pending-changes.selection-summary:Selected changes`,
   reasonLabel: $localize`:@@authoring.pending-changes.reason-label:Batch reason`,
-  reasonHint: $localize`:@@authoring.pending-changes.reason-hint:Kept in this page only. The apply request carries the selected ids, so this note is not stored.`,
+  reasonHint: $localize`:@@authoring.pending-changes.reason-sent-hint:Optional, up to 500 characters. Sent with the apply request and stored on every version the batch writes.`,
   reasonUnset: $localize`:@@authoring.pending-changes.reason-unset:Not set`,
   applyAction: $localize`:@@authoring.pending-changes.apply-action:Apply all changes as one atomic batch`,
   applyConfirmTitle: $localize`:@@authoring.pending-changes.apply-confirm-title:Apply the selected changes?`,
@@ -35,7 +35,6 @@ export const PENDING_COPY = {
   conflictReload: $localize`:@@authoring.pending-changes.conflict-reload:Reload the queue`,
   conflictClose: $localize`:@@authoring.pending-changes.conflict-close:Close`,
   readOnly: $localize`:@@authoring.pending-changes.read-only:You can read this queue but not change it. Applying and discarding need the authoring write permission.`,
-  blockedStructural: $localize`:@@authoring.pending-changes.blocked-structural:This selection contains a merge or split. Structural changes cannot be applied yet.`,
   blockedStale: $localize`:@@authoring.pending-changes.blocked-stale:An affected item changed after this change was queued. Reload the queue before applying.`,
   blockedEmpty: $localize`:@@authoring.pending-changes.blocked-empty:Select at least one pending change.`,
   blockedTooMany: $localize`:@@authoring.pending-changes.blocked-too-many:One apply takes at most 200 exact changes.`,
@@ -54,6 +53,11 @@ export const PENDING_COPY = {
   commentAction: $localize`:@@authoring.pending-changes.comment-action:Queue a comment`,
   deleteAction: $localize`:@@authoring.pending-changes.delete-action:Queue a delete`,
   deleteConsequence: $localize`:@@authoring.pending-changes.delete-consequence:Applying this delete removes the named target item.`,
+  mergeConsequence: $localize`:@@authoring.pending-changes.merge-consequence:Applying this merge moves the cases to the surviving item and removes the other merged items.`,
+  splitConsequence: $localize`:@@authoring.pending-changes.split-consequence:Applying this split creates the new items, moves the cases to them and removes the original item.`,
+  caseMoveLabel: $localize`:@@authoring.pending-changes.case-move-label:Case moves`,
+  mergeAction: $localize`:@@authoring.pending-changes.merge-action:Queue a merge`,
+  splitAction: $localize`:@@authoring.pending-changes.split-action:Queue a split`,
   quotaExceeded: $localize`:@@authoring.pending-changes.quota-reached:The pending-change limit has been reached. Review or discard existing changes before queueing another.`,
   // Resolved per render: a module value would freeze the locale loaded at import.
   get commentLabel(): string {
@@ -80,19 +84,12 @@ export const PENDING_COPY = {
 
 const MAX_SELECTION = 200;
 
-/** Raised rows a merge or split needs before apply can write them (structural apply is unavailable). */
-export function isStructural(row: AuthoringChangeListItem): boolean {
-  return row.change_type === 'merge' || row.change_type === 'split';
-}
-
 export function isStale(row: AuthoringChangeListItem): boolean {
   return row.stale === true;
 }
 
 export function rowBlockedReason(row: AuthoringChangeListItem): string | null {
-  if (isStructural(row)) return PENDING_COPY.blockedStructural;
-  if (isStale(row)) return PENDING_COPY.blockedStale;
-  return null;
+  return isStale(row) ? PENDING_COPY.blockedStale : null;
 }
 
 function text(value: unknown): string | null {
@@ -105,70 +102,91 @@ function uuidList(value: unknown): readonly string[] {
     : [];
 }
 
+function records(value: unknown): readonly Record<string, unknown>[] {
+  return Array.isArray(value)
+    ? value.filter(
+        (entry): entry is Record<string, unknown> => entry !== null && typeof entry === 'object',
+      )
+    : [];
+}
+
 export interface PendingPreview {
   readonly kindLabel: string;
   readonly targetId: string;
   readonly lines: readonly string[];
   readonly lineage: readonly string[];
-  readonly unavailable: string | null;
+}
+
+type PreviewBody = Pick<PendingPreview, 'lines' | 'lineage'>;
+
+function mergePreview(row: AuthoringChangeListItem, name: (id: string) => string): PreviewBody {
+  const survivor = text(row.payload['survivor_item_id']);
+  const sources = uuidList(row.payload['source_item_ids']);
+  const listed = sources.length ? sources.map(name).join(', ') : PENDING_COPY.impactUnavailable;
+  return {
+    lines: [
+      `${PENDING_COPY.sourceLabel}: ${listed}`,
+      `${PENDING_COPY.survivorLabel}: ${survivor ? name(survivor) : PENDING_COPY.impactUnavailable}`,
+    ],
+    lineage:
+      survivor === null
+        ? []
+        : sources.filter((id) => id !== survivor).map((id) => `${name(id)} → ${name(survivor)}`),
+  };
+}
+
+function splitPreview(row: AuthoringChangeListItem, name: (id: string) => string): PreviewBody {
+  const titles = records(row.payload['new_items']).map(
+    (item, index) => text(item['title']) ?? `${PENDING_COPY.newItemLabel} ${index + 1}`,
+  );
+  const moves = records(row.payload['case_assignments']).map(
+    (move) =>
+      `${PENDING_COPY.caseMoveLabel}: ${String(move['case_id'])} → ${titles[Number(move['item_index'])] ?? ''}`,
+  );
+  return {
+    lines: titles.length
+      ? [
+          ...titles.map((title, index) => `${PENDING_COPY.newItemLabel} ${index + 1}: ${title}`),
+          ...moves,
+        ]
+      : [PENDING_COPY.impactUnavailable],
+    lineage: titles.map((title) => `${name(row.target_id)} → ${title}`),
+  };
+}
+
+export function operationLabel(kind: AuthoringChangeListItem['change_type']): string {
+  switch (kind) {
+    case 'comment':
+      return PENDING_COPY.commentLabel;
+    case 'delete':
+      return PENDING_COPY.deleteLabel;
+    case 'merge':
+      return PENDING_COPY.mergeLabel;
+    default:
+      return PENDING_COPY.splitLabel;
+  }
 }
 
 /** One queued change as plain text. Unknown payload members are never rendered as if known. */
 export function pendingPreview(
   row: AuthoringChangeListItem,
-  targetTitle: string | null,
+  titles: Readonly<Record<string, string>>,
 ): PendingPreview {
-  const target = targetTitle ?? row.target_id;
-  const lineage: string[] = [];
-  let lines: string[] = [];
-  if (row.change_type === 'comment') {
-    const body = text(row.payload['body']);
-    lines = [body ?? PENDING_COPY.impactUnavailable];
-  } else if (row.change_type === 'delete') {
-    lines = [`${PENDING_COPY.targetLabel}: ${target}`];
-  } else if (row.change_type === 'merge') {
-    const survivor = text(row.payload['survivor_item_id']);
-    const sources = uuidList(row.payload['source_item_ids']);
-    lines = [
-      `${PENDING_COPY.sourceLabel}: ${sources.length ? sources.join(', ') : PENDING_COPY.impactUnavailable}`,
-      `${PENDING_COPY.survivorLabel}: ${survivor ?? PENDING_COPY.impactUnavailable}`,
-    ];
-    if (survivor !== null)
-      lineage.push(`${PENDING_COPY.lineageLabel}: ${sources.join(' → ')} → ${survivor}`);
-  } else {
-    const items = Array.isArray(row.payload['new_items']) ? row.payload['new_items'] : [];
-    const titles = items
-      .map((item) =>
-        item !== null && typeof item === 'object'
-          ? text((item as Record<string, unknown>)['title'])
-          : null,
-      )
-      .filter((title): title is string => title !== null);
-    lines = [
-      titles.length
-        ? titles
-            .map((title, index) => `${PENDING_COPY.newItemLabel} ${index + 1}: ${title}`)
-            .join('\n')
-        : PENDING_COPY.impactUnavailable,
-    ];
-  }
-  const kind =
-    row.change_type === 'comment'
-      ? PENDING_COPY.commentLabel
-      : row.change_type === 'delete'
-        ? PENDING_COPY.deleteLabel
-        : row.change_type === 'merge'
-          ? PENDING_COPY.mergeLabel
-          : PENDING_COPY.splitLabel;
-  return {
-    kindLabel: kind,
-    targetId: row.target_id,
-    lines,
-    lineage,
-    unavailable: isStructural(row)
-      ? PENDING_COPY.blockedStructural
-      : PENDING_COPY.impactUnavailable,
-  };
+  const name = (id: string): string => titles[id] ?? id;
+  const body: PreviewBody =
+    row.change_type === 'merge'
+      ? mergePreview(row, name)
+      : row.change_type === 'split'
+        ? splitPreview(row, name)
+        : {
+            lines: [
+              row.change_type === 'delete'
+                ? `${PENDING_COPY.targetLabel}: ${name(row.target_id)}`
+                : (text(row.payload['body']) ?? PENDING_COPY.impactUnavailable),
+            ],
+            lineage: [],
+          };
+  return { kindLabel: operationLabel(row.change_type), targetId: row.target_id, ...body };
 }
 
 /** Why the current selection cannot be applied, or null when it can. */
@@ -179,13 +197,9 @@ export function selectionBlockedReason(
   if (selectedIds.length === 0) return PENDING_COPY.blockedEmpty;
   if (selectedIds.length > MAX_SELECTION) return PENDING_COPY.blockedTooMany;
   const selected = new Set(selectedIds);
-  const rowsById = new Map(rows.map((row) => [row.change_id, row]));
-  if (selectedIds.some((id) => !rowsById.has(id))) return PENDING_COPY.blockedEmpty;
-  if ([...selected].some((id) => isStructural(rowsById.get(id) as AuthoringChangeListItem)))
-    return PENDING_COPY.blockedStructural;
-  if ([...selected].some((id) => isStale(rowsById.get(id) as AuthoringChangeListItem)))
-    return PENDING_COPY.blockedStale;
-  return null;
+  const chosen = rows.filter((row) => selected.has(row.change_id));
+  if (chosen.length < selected.size) return PENDING_COPY.blockedEmpty;
+  return chosen.some(isStale) ? PENDING_COPY.blockedStale : null;
 }
 
 /** The server text for a failed mutation, or a static sentence when the server sent none. */

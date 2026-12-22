@@ -247,13 +247,13 @@ describe('AuthoringEditorDataService', () => {
     expect(loaded.etag).toBe('"sha256:aa"');
   });
 
-  it('restores with only the intent key the contract declares', async () => {
-    const pending = data.restoreVersion('p1', 'v1', 'intent-five');
+  it('restores with the intent key and the reason', async () => {
+    const pending = data.restoreVersion('p1', 'v1', 'intent-five', 'Lost steps');
     const request = await takeRequest(http, at(restoreUrl));
     expect(request.request.method).toBe('POST');
     expect(request.request.headers.get('Idempotency-Key')).toBe('intent-five');
     expect(request.request.headers.has('If-Match')).toBe(false);
-    expect(request.request.body).toBeNull();
+    expect(JSON.parse(String(request.request.body))).toEqual({ reason: 'Lost steps' });
     request.flush(JSON.stringify({ version: 3 }), { headers: JSON_HEADERS });
     expect((await pending).version).toBe(3);
   });

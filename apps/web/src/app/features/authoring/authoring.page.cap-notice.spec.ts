@@ -9,6 +9,7 @@ import { BehaviorSubject } from 'rxjs';
 import { vi } from 'vitest';
 import { RETAINED_ROWS_CAP } from '../../shared/keyset-retention';
 import { provideLayoutTestStubs } from '../../shared/testing/layout.testing';
+import { SessionStore } from '../../core/session/session.store';
 import { AuthoringDataService } from './authoring-data.service';
 import { AuthoringPage } from './authoring.page';
 import { AuthoringStore, type AuthoringNodePage } from './authoring.store';
@@ -52,6 +53,7 @@ describe('authoring page localized cap announcement', () => {
         provideRouter([]),
         { provide: LOCALE_ID, useValue: locale },
         ...(cap === null ? [] : [{ provide: RETAINED_ROWS_CAP, useValue: cap }]),
+        { provide: SessionStore, useValue: { has: () => false } },
         {
           provide: AuthoringDataService,
           useValue: {

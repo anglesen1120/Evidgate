@@ -237,6 +237,10 @@ internal static class SchemaConventionScan
             "public.requirement_link_review",
             SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
             "Append-only link reviews (migration 0146): the app role holds SELECT + INSERT, UPDATE/DELETE/TRUNCATE are revoked and `requirement_link_review_immutable` refuses UPDATE for every role and DELETE for every role but `evidgate_owner`, so a row keeps reviewed_at only — no created_at/updated_at/version and no version trigger. Its tenant key, composite FKs (project, requirement, both versions, membership) and RLS are NOT exempt."),
+        new SchemaExemption(
+            "public.checklist_item_lineage",
+            SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
+            "Append-only merge/split lineage (migration 0150): the app role holds SELECT + INSERT, UPDATE/DELETE/TRUNCATE are revoked and `authoring_lineage_immutable` refuses UPDATE for every role and DELETE for every role but `evidgate_owner`, so a row keeps created_at only — no updated_at/version and no version trigger. Its tenant key, composite FKs (project, both items, change) and RLS are NOT exempt."),
     ];
 
     /// <summary>

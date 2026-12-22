@@ -6,6 +6,9 @@ export interface AuthoringCaseFilters {
   readonly state: NonNullable<ManualCaseQuery['state']> | '';
   readonly priority: NonNullable<ManualCaseQuery['priority']> | '';
   readonly covered: 'true' | 'false' | '';
+  readonly source: NonNullable<ManualCaseQuery['source']> | '';
+  /** `me` or a membership id: who created the case, never an assignment. */
+  readonly owner: string;
   readonly q: string;
   readonly limit: number;
 }
@@ -15,6 +18,8 @@ export const CASE_QUERY_KEYS = [
   'state',
   'priority',
   'covered',
+  'source',
+  'owner',
   'q',
   'cursor',
   'limit',
@@ -25,6 +30,8 @@ export const EMPTY_CASE_FILTERS: AuthoringCaseFilters = {
   state: '',
   priority: '',
   covered: '',
+  source: '',
+  owner: '',
   q: '',
   limit: 20,
 };
@@ -36,6 +43,10 @@ const CASE_SEARCH_LIMIT = 200;
 
 export function isCaseUuid(value: string): boolean {
   return CASE_UUID_SHAPE.test(value);
+}
+
+export function isCaseOwner(value: string): boolean {
+  return value === 'me' || isCaseUuid(value);
 }
 
 /** Counts composed search points in a loop: `Array.from` would materialise a huge input. */
@@ -53,6 +64,7 @@ export function caseFiltersFromQuery(raw: CaseQueryParams): AuthoringCaseFilters
   const state = raw['state'];
   const priority = raw['priority'];
   const covered = raw['covered'];
+  const source = raw['source'];
   const limit = Number(raw['limit']);
   return {
     itemId: raw['item_id'] ?? '',
@@ -62,6 +74,8 @@ export function caseFiltersFromQuery(raw: CaseQueryParams): AuthoringCaseFilters
         ? priority
         : '',
     covered: covered === 'true' || covered === 'false' ? covered : '',
+    source: source === 'manual' || source === 'ai' || source === 'import' ? source : '',
+    owner: raw['owner'] ?? '',
     q: raw['q'] ?? '',
     limit: CASE_PAGE_SIZES.includes(limit) ? limit : 20,
   };
@@ -73,6 +87,8 @@ export function caseFiltersToQuery(filters: AuthoringCaseFilters): Record<string
     ['state', filters.state],
     ['priority', filters.priority],
     ['covered', filters.covered],
+    ['source', filters.source],
+    ['owner', filters.owner],
     ['q', filters.q],
     ['limit', String(filters.limit)],
   ];
@@ -92,6 +108,8 @@ export function manualCaseQuery(
     ...(filters.state ? { state: filters.state } : {}),
     ...(filters.priority ? { priority: filters.priority } : {}),
     ...(filters.covered ? { covered: filters.covered === 'true' } : {}),
+    ...(filters.source ? { source: filters.source } : {}),
+    ...(isCaseOwner(filters.owner) ? { owner: filters.owner } : {}),
     ...(filters.q ? { q: filters.q } : {}),
     ...(raw['cursor'] ? { cursor: raw['cursor'] } : {}),
     limit: filters.limit,

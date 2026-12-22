@@ -112,6 +112,35 @@ describe('AuthoringPendingDataService', () => {
     await expect(pending).resolves.toMatchObject({ applied_change_ids: [CHANGE_ID] });
   });
 
+  it('sends the batch reason in the apply body', async () => {
+    const pending = service.apply(
+      'project-1',
+      '"batch-etag-1"',
+      [CHANGE_ID],
+      'key-2',
+      undefined,
+      'Agreed in review',
+    );
+    const request = await takeRequest(http, (candidate) =>
+      candidate.url.includes('/authoring/changes:apply'),
+    );
+    expect(JSON.parse(String(request.request.body))).toEqual({
+      change_ids: [CHANGE_ID],
+      reason: 'Agreed in review',
+    });
+    request.flush(JSON.stringify({ applied_change_ids: [] }), { headers: JSON_HEADERS });
+    await pending;
+  });
+
+  it('reads one full page of the cases under a checklist item', async () => {
+    const cases = service.itemCases('project-1', 'item-1');
+    const request = await takeRequest(http, `${BASE}/manual-cases`);
+    expect(request.request.urlWithParams).toContain('item_id=item-1');
+    expect(request.request.urlWithParams).toContain('limit=200');
+    request.flush(JSON.stringify(PAGE), { headers: JSON_HEADERS });
+    await expect(cases).resolves.toEqual(PAGE);
+  });
+
   it('discards one change with its own key and no If-Match', async () => {
     const pending = service.discard('project-1', CHANGE_ID, 'discard-key');
     const request = await takeRequest(http, `${BASE}/changes/${CHANGE_ID}/discard`);

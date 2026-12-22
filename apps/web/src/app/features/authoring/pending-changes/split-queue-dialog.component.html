@@ -1,0 +1,208 @@
+<app-queue-dialog
+  [title]="copy.splitAction"
+  [action]="copy.splitAction"
+  [feedback]="feedback()"
+  [reason]="reason()"
+  [busy]="busy()"
+  [failure]="failure()"
+  [done]="done()"
+  (reasonChange)="reasonChange.emit($event)"
+  (submitted)="send()"
+  (dismissed)="dismissed.emit()"
+>
+  @for (item of items(); track item.key; let index = $index) {
+    <fieldset
+      class="m-0 grid min-w-0 gap-(--eg-space-3) rounded-(--eg-radius-md) border border-border p-(--eg-space-3)"
+      data-split-item
+    >
+      <legend class="px-(--eg-space-1) text-base font-semibold">
+        {{ copy.newItemLabel }} {{ index + 1 }}
+      </legend>
+      @if (field('split-title-' + item.key); as entry) {
+        <div class="grid min-w-0 gap-(--eg-space-1)">
+          <label hlmLabel [for]="entry.id" i18n="@@authoring.pending-changes.split-title-label"
+            >Title</label
+          >
+          <input
+            hlmInput
+            [id]="entry.id"
+            [attr.data-queue-first]="$first ? '' : null"
+            #title
+            [value]="item.title"
+            (input)="edit(item.key, { title: title.value })"
+            (blur)="entry.blur()"
+            [readOnly]="busy()"
+            aria-required="true"
+            [forceInvalid]="entry.invalid()"
+            [attr.aria-invalid]="entry.ariaInvalid()"
+            [aria-describedby]="entry.describedBy()"
+          />
+          <app-field-feedback [field]="entry" />
+        </div>
+      }
+      @if (field('split-description-' + item.key); as entry) {
+        <div class="grid min-w-0 gap-(--eg-space-1)">
+          <label
+            hlmLabel
+            [for]="entry.id"
+            i18n="@@authoring.pending-changes.split-description-label"
+            >Description (optional)</label
+          >
+          <textarea
+            hlmInput
+            rows="2"
+            class="h-auto resize-y"
+            [id]="entry.id"
+            #description
+            [value]="item.description"
+            (input)="edit(item.key, { description: description.value })"
+            (blur)="entry.blur()"
+            [readOnly]="busy()"
+            [forceInvalid]="entry.invalid()"
+            [attr.aria-invalid]="entry.ariaInvalid()"
+            [aria-describedby]="entry.describedBy()"
+          ></textarea>
+          <app-field-feedback [field]="entry" />
+        </div>
+      }
+      <div class="grid min-w-0 gap-(--eg-space-1)">
+        <label
+          hlmLabel
+          [for]="'split-priority-' + item.key"
+          i18n="@@authoring.pending-changes.split-priority-label"
+          >Priority (optional)</label
+        >
+        <hlm-select
+          [value]="item.priority"
+          (valueChange)="edit(item.key, { priority: $event ?? '' })"
+          [itemToString]="priorityLabel"
+          [disabled]="busy()"
+        >
+          <hlm-select-trigger
+            class="h-(--eg-control-touch) w-full"
+            [buttonId]="'split-priority-' + item.key"
+            ><hlm-select-value [placeholder]="priorityLabel('')"
+          /></hlm-select-trigger>
+          <hlm-select-content
+            *hlmSelectPortal
+            aria-label="Priority"
+            i18n-aria-label="@@authoring.editor.priority"
+          >
+            @for (priority of priorities; track priority.value) {
+              <hlm-select-item [value]="priority.value">{{ priority.label }}</hlm-select-item>
+            }
+          </hlm-select-content>
+        </hlm-select>
+      </div>
+      @if (items().length > minItems) {
+        <button
+          hlmBtn
+          [variant]="'ghost'"
+          type="button"
+          class="min-h-(--eg-control-touch) w-fit"
+          data-split-remove
+          [disabled]="busy()"
+          (click)="remove(item.key)"
+          i18n="@@authoring.pending-changes.split-remove"
+        >
+          Remove new item {{ index + 1 }}
+        </button>
+      }
+    </fieldset>
+  }
+  <button
+    hlmBtn
+    [variant]="'outline'"
+    type="button"
+    class="min-h-(--eg-control-touch) w-fit"
+    data-split-add
+    [disabled]="busy() || items().length >= maxItems"
+    (click)="add()"
+    i18n="@@authoring.pending-changes.split-add"
+  >
+    Add another item
+  </button>
+  <fieldset class="m-0 grid min-w-0 gap-(--eg-space-3) border-0 p-0" data-split-cases>
+    <legend
+      class="mb-(--eg-space-2) text-base font-semibold"
+      i18n="@@authoring.pending-changes.split-cases"
+    >
+      Move cases
+    </legend>
+    @switch (casesState()) {
+      @case ('loading') {
+        <p
+          class="m-0 text-sm text-muted-foreground"
+          role="status"
+          i18n="@@authoring.pending-changes.split-cases-loading"
+        >
+          Loading the cases of this item…
+        </p>
+      }
+      @case ('failed') {
+        <p class="m-0 text-sm" role="status" i18n="@@authoring.pending-changes.split-cases-failed">
+          The cases could not be loaded. Every case goes to new item 1.
+        </p>
+        <button
+          hlmBtn
+          [variant]="'outline'"
+          type="button"
+          class="min-h-(--eg-control-touch) w-fit"
+          (click)="loadCases()"
+          i18n="@@authoring.pending-changes.split-cases-retry"
+        >
+          Load cases again
+        </button>
+      }
+      @default {
+        <p
+          class="m-0 text-sm text-muted-foreground"
+          i18n="@@authoring.pending-changes.split-cases-help"
+        >
+          A case you do not move goes to new item 1.
+        </p>
+        @if (casesState() === 'partial') {
+          <p
+            class="m-0 text-sm text-muted-foreground"
+            i18n="@@authoring.pending-changes.split-cases-partial"
+          >
+            Only the first 200 cases are listed; the rest go to new item 1.
+          </p>
+        }
+        @for (entry of cases(); track entry.case_id) {
+          <div class="grid min-w-0 gap-(--eg-space-1)">
+            <label hlmLabel [for]="'split-case-' + entry.case_id" class="wrap-anywhere">
+              <span class="min-w-0"
+                >{{ entry.code }} · <bdi>{{ entry.title }}</bdi></span
+              >
+            </label>
+            <hlm-select
+              [value]="targetOf(entry.case_id)"
+              (valueChange)="move(entry.case_id, $event ?? 0)"
+              [itemToString]="targetLabel"
+              [disabled]="busy()"
+            >
+              <hlm-select-trigger
+                class="h-auto min-h-(--eg-control-touch) w-full"
+                [buttonId]="'split-case-' + entry.case_id"
+                ><hlm-select-value
+              /></hlm-select-trigger>
+              <hlm-select-content *hlmSelectPortal [aria-label]="entry.code">
+                @for (target of targets(); track target.index) {
+                  <hlm-select-item [value]="target.index">{{ target.label }}</hlm-select-item>
+                }
+              </hlm-select-content>
+            </hlm-select>
+          </div>
+        } @empty {
+          <p
+            class="m-0 text-sm text-muted-foreground"
+            i18n="@@authoring.pending-changes.split-cases-empty"
+          >
+            This item has no cases to move.
+          </p>
+        }
+      }
+    }
+  </fieldset>
+</app-queue-dialog>

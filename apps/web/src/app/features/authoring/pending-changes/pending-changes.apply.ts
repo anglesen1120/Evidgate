@@ -1,14 +1,16 @@
 import { patchState } from '@ngrx/signals';
 import type { ApiError } from '../../../core/http/api-error';
-import { PENDING_COPY, isStale, selectionBlockedReason } from './pending-changes.copy';
+import { optionalReason } from '../authoring-reason';
+import { PENDING_COPY, isStale } from './pending-changes.copy';
+import { applyBlockedReason } from './pending-changes.guards';
 import {
   canReplayApply,
   isCancellation,
   pendingRequestFailure as fail,
-  sameSelection,
   signatureOf,
   unexpectedFailure,
 } from './pending-changes.intent';
+import { NO_REFUSALS, changeRefusals } from './pending-changes.refusals';
 import type { PendingStoreHost } from './pending-changes.state';
 
 export function createPendingApply(
@@ -43,11 +45,14 @@ export function createPendingApply(
     if (project === null || store.applying() || store.queueLoading() || store.queueStale())
       return false;
     let request = store.applyRequest();
-    if (request !== null && !sameSelection(request.ids, ids))
-      return blockApply(PENDING_COPY.replaySelectionChanged);
-    const blocked = request === null ? selectionBlockedReason(store.rows(), ids) : null;
-    if (blocked !== null || !store.canWrite()) return blockApply(blocked ?? PENDING_COPY.readOnly);
-    patchState(store, { applying: true, applyError: null, conflict: null });
+    const blocked = applyBlockedReason(store);
+    if (blocked !== null) return blockApply(blocked);
+    patchState(store, {
+      applying: true,
+      applyError: null,
+      conflict: null,
+      applyRefused: NO_REFUSALS,
+    });
     const signal = store._run.call();
     try {
       if (request === null) {
@@ -59,11 +64,13 @@ export function createPendingApply(
           });
           return false;
         }
+        const { reason } = optionalReason(store.localReason());
         request = {
           ids: [...ids],
           rows: store.selectedRows(),
           etag,
-          key: store._keys.apply(signatureOf('apply', '', etag, ids)),
+          key: store._keys.apply(signatureOf('apply', reason ?? '', etag, ids)),
+          reason,
         };
         patchState(store, { applyRequest: request });
       }
@@ -73,6 +80,7 @@ export function createPendingApply(
         request.ids,
         request.key,
         signal,
+        request.reason,
       );
       const applied = new Set(result.applied_change_ids);
       store._keys.dropApply();
@@ -105,7 +113,10 @@ export function createPendingApply(
           applyRequest: null,
         });
       } else {
-        patchState(store, { applyError: failure });
+        patchState(store, {
+          applyError: failure,
+          applyRefused: changeRefusals(failure, request?.ids ?? ids, store.rows()),
+        });
         if (!canReplayApply(failure)) {
           store._keys.dropApply();
           patchState(store, { applyRequest: null });

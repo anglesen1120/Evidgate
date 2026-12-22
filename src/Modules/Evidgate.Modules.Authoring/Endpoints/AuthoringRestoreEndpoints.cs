@@ -1,6 +1,8 @@
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
+using Evidgate.Modules.Authoring.Application;
 using Evidgate.Modules.Authoring.Application.Commands;
+using Evidgate.Modules.Authoring.Contracts;
 using Mediator;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -35,6 +37,7 @@ internal static class AuthoringRestoreEndpoints
         ArgumentNullException.ThrowIfNull(authoring);
 
         authoring.MapPost("/nodes/{n}/restore", RestoreNodeAsync)
+            .Accepts<AuthoringRestoreRequest>("application/json")
             .Produces<AuthoringRestoreResponse>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status404NotFound)
             .Produces(StatusCodes.Status409Conflict)
@@ -44,6 +47,7 @@ internal static class AuthoringRestoreEndpoints
             .WithSummary("Restore a soft-deleted feature node under If-Match (13.1.1 §5 route 6, AC8)");
 
         authoring.MapPost("/checklist-items/{i}/restore", RestoreChecklistItemAsync)
+            .Accepts<AuthoringRestoreRequest>("application/json")
             .Produces<AuthoringRestoreResponse>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status404NotFound)
             .Produces(StatusCodes.Status409Conflict)
@@ -53,6 +57,7 @@ internal static class AuthoringRestoreEndpoints
             .WithSummary("Restore a soft-deleted checklist item under If-Match (route 11, AC8)");
 
         authoring.MapPost("/manual-cases/{m}/restore", RestoreManualCaseAsync)
+            .Accepts<AuthoringRestoreRequest>("application/json")
             .Produces<AuthoringRestoreResponse>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status404NotFound)
             .Produces(StatusCodes.Status409Conflict)
@@ -62,6 +67,7 @@ internal static class AuthoringRestoreEndpoints
             .WithSummary("Restore a soft-deleted manual test case under If-Match (route 18, AC8)");
 
         authoring.MapPost("/versions/{v}/restore", RestoreVersionAsync)
+            .Accepts<AuthoringRestoreRequest>("application/json")
             .Produces<AuthoringRestoreResponse>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status404NotFound)
             .Produces(StatusCodes.Status409Conflict)
@@ -86,8 +92,14 @@ internal static class AuthoringRestoreEndpoints
             return AuthoringEndpointSupport.Failure<AuthoringRestoreResponse>(ifMatchError);
         }
 
+        var (reason, reasonError) = await ReadReasonAsync(context, cancellationToken).ConfigureAwait(false);
+        if (reasonError is not null)
+        {
+            return AuthoringEndpointSupport.Failure<AuthoringRestoreResponse>(reasonError);
+        }
+
         return await mediator.Send(
-            new RestoreNodeCommand(p, n, expectedVersion, AuthoringEndpointSupport.IdempotencyKey(context)),
+            new RestoreNodeCommand(p, n, expectedVersion, AuthoringEndpointSupport.IdempotencyKey(context), reason),
             cancellationToken).ConfigureAwait(false);
     }
 
@@ -107,8 +119,14 @@ internal static class AuthoringRestoreEndpoints
             return AuthoringEndpointSupport.Failure<AuthoringRestoreResponse>(ifMatchError);
         }
 
+        var (reason, reasonError) = await ReadReasonAsync(context, cancellationToken).ConfigureAwait(false);
+        if (reasonError is not null)
+        {
+            return AuthoringEndpointSupport.Failure<AuthoringRestoreResponse>(reasonError);
+        }
+
         return await mediator.Send(
-            new RestoreChecklistItemCommand(p, i, expectedVersion, AuthoringEndpointSupport.IdempotencyKey(context)),
+            new RestoreChecklistItemCommand(p, i, expectedVersion, AuthoringEndpointSupport.IdempotencyKey(context), reason),
             cancellationToken).ConfigureAwait(false);
     }
 
@@ -128,8 +146,14 @@ internal static class AuthoringRestoreEndpoints
             return AuthoringEndpointSupport.Failure<AuthoringRestoreResponse>(ifMatchError);
         }
 
+        var (reason, reasonError) = await ReadReasonAsync(context, cancellationToken).ConfigureAwait(false);
+        if (reasonError is not null)
+        {
+            return AuthoringEndpointSupport.Failure<AuthoringRestoreResponse>(reasonError);
+        }
+
         return await mediator.Send(
-            new RestoreManualCaseCommand(p, m, expectedVersion, AuthoringEndpointSupport.IdempotencyKey(context)),
+            new RestoreManualCaseCommand(p, m, expectedVersion, AuthoringEndpointSupport.IdempotencyKey(context), reason),
             cancellationToken).ConfigureAwait(false);
     }
 
@@ -146,8 +170,46 @@ internal static class AuthoringRestoreEndpoints
         // Refuse an unresolved caller before anything else reads the request.
         RawBodyGuard.RequireAuthenticatedTenant(context.RequestServices);
 
+        var (reason, reasonError) = await ReadReasonAsync(context, cancellationToken).ConfigureAwait(false);
+        if (reasonError is not null)
+        {
+            return AuthoringEndpointSupport.Failure<AuthoringRestoreResponse>(reasonError);
+        }
+
         return await mediator.Send(
-            new RestoreVersionCommand(p, v, AuthoringEndpointSupport.IdempotencyKey(context)),
+            new RestoreVersionCommand(p, v, AuthoringEndpointSupport.IdempotencyKey(context), reason),
             cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// The optional <c>{reason?}</c> body of a restore route, read like the delete routes: no body keeps today's
+    /// behaviour, an unknown member is 422, a body over the route cap is 413 and an illegal reason is 422 <c>/reason</c>.
+    /// </summary>
+    private static async Task<(string? Reason, Error? Error)> ReadReasonAsync(
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        var (body, bodyError) = await AuthoringEndpointSupport.ReadOptionalBodyAsync(context, cancellationToken).ConfigureAwait(false);
+        if (bodyError is not null)
+        {
+            return (null, bodyError);
+        }
+
+        if (body.ValueKind == System.Text.Json.JsonValueKind.Undefined)
+        {
+            return (null, null);
+        }
+
+        if (AuthoringEndpointSupport.UnknownMembers(body, ["reason"], "restore") is { } unknown)
+        {
+            return (null, unknown);
+        }
+
+        if (AuthoringReasonText.ReadOptional(body, out var reason) is { } reasonError)
+        {
+            return (null, reasonError);
+        }
+
+        return (reason, null);
     }
 }

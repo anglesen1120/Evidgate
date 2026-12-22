@@ -182,6 +182,13 @@ internal sealed partial class TenantRowFactory
             }
         }
 
+        // checklist_item_lineage's two item keys resolve to the org's one cached item and its not-self CHECK (0150)
+        // would refuse the row before any composite foreign key under test: the second key takes a sibling item.
+        if (string.Equals(table, "public.checklist_item_lineage", StringComparison.Ordinal))
+        {
+            await DistinguishLineageItemsAsync(org, values, cancellationToken);
+        }
+
         // role_profile_use's exclusive CHECK binds the visible profile id to its backing key (0145), so the
         // corrupted key keeps the binding and the refusal is the foreign key rather than the CHECK.
         if (string.Equals(table, "public.role_profile_use", StringComparison.Ordinal)

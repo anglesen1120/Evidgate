@@ -1491,6 +1491,15 @@ target)` and `session_revoke_audit_append(org, actor, object_type, object_id, me
 - Purge order (owner erasure): delete `tracker_item_link` rows before `tracker_item`, `manual_test_case`, `test_case` or `membership` rows they name (`23503` otherwise).
 - Locks: one new table and two nullable columns on `tracker_item`; `lock_timeout` is 5 s. Numbering: the migrator refuses a gap, so apply only on a tree that holds `0148` (0146-0148 land first). Rollback: drop `public.tracker_item_link` and `evidgate.tracker_item_link_guard()`, then drop the two columns and their check.
 
+## Notes on checklist item lineage and case filters (`0150`)
+
+- `0150` adds `public.checklist_item_lineage`: one append-only row per (source item, result item, relation, change) that an applied merge (`merged_into`, source to survivor) or split (`split_from`, original to new item) writes, with the change and batch that wrote it. Composite `(org_id, project_id, …)` keys to `project`, both `checklist_item` rows and `authoring_change`.
+- Guards (SQLSTATE `23514`): the relation and not-self checks; `evidgate.authoring_lineage_immutable` refuses UPDATE for every role and DELETE for every role but `evidgate_owner`.
+- Grants: `evidgate_app` holds SELECT and INSERT only; `evidgate_operator` holds SELECT and no policy; `evidgate_worker_sched` holds nothing.
+- Purge order (owner erasure): delete lineage rows before the `checklist_item`, `authoring_change` and `project` rows they name (`23503` otherwise).
+- Also adds `manual_test_case_source_idx` (live cases by source in `(code, id)` order) and `authoring_version_case_creator_idx` (the first versions of cases by author), for the manual-case `source` and `owner` filters.
+- Locks: one new table plus two non-concurrent index builds, which block writes to `manual_test_case` and `authoring_version` while they build. Rollback: drop the two indexes, the trigger and `evidgate.authoring_lineage_immutable()`, then the table.
+
 ## Notes on the role prompt seed library (`0151`)
 
 - `0151` inserts version 1 of the platform seed catalogue into `public.role_prompt_template` (`0145`): eight rows, `ba` and `qa`, `checklist` and `test_case`, `vi` and `en`. It adds no table, column, grant or policy.
