@@ -217,6 +217,8 @@ public sealed class RoleProfileTextTests : IClassFixture<TenancyHostPool>
     [InlineData("style_instructions", "markdown")]
     [InlineData("reason", "mid_sentence")]
     [InlineData("description", "url_credentials")]
+    [InlineData("style_instructions", "bold_in_word")]
+    [InlineData("description", "labelled")]
     public async Task ProseSecret_InCreateMember_IsRefusedNotStoredNotEchoed(string member, string form)
     {
         await using var world = await RoleProfileCalls.StartAsync(_fixture, hosts: _hosts);
@@ -226,6 +228,8 @@ public sealed class RoleProfileTextTests : IClassFixture<TenancyHostPool>
             "second_line" => $"line one\n{secret}\nline three",
             "markdown" => $"Run it: `{secret}` now.",
             "url_credentials" => $"Run curl {secret} now.",
+            "bold_in_word" => $"see**{secret}**now",
+            "labelled" => $"key:{secret}",
             _ => $"Log in with {secret} first.",
         };
         var before = await RoleProfileCalls.CountsAsync(_fixture, world);
@@ -243,6 +247,8 @@ public sealed class RoleProfileTextTests : IClassFixture<TenancyHostPool>
     [InlineData("description", "token is expired")]
     [InlineData("style_instructions", "Verify the CSRF token is rejected after logout.")]
     [InlineData("reason", "Verify the CSRF token is rejected after logout.")]
+    [InlineData("style_instructions", "Include basic positive/negative cases for bearer authentication-oriented screens.")]
+    [InlineData("description", "Bao gồm các trường hợp basic tích cực/tiêu cực, chạy kiểm-thử/thanh-toán/bước-2.")]
     public async Task PlainProse_InCreateMember_IsAccepted(string member, string value)
     {
         await using var world = await RoleProfileCalls.StartAsync(_fixture, hosts: _hosts);

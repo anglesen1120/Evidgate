@@ -1,18 +1,20 @@
 using System.Net;
+using System.Text.Json;
 using System.Text.Json.Nodes;
+using Npgsql;
 using Shouldly;
 using Xunit;
 
 namespace Tenancy.IntegrationTests;
 
 /// <summary>
-/// The platform role-prompt template catalogue through its two routes: the list starts empty on a migrated database,
-/// locale and output-kind filters narrow the seeded rows without ever returning the reviewed body, and a clone copies
+/// The platform role-prompt template catalogue through its two routes: a migrated database lists the eight library
+/// seeds, locale and output-kind filters narrow the seeded rows without ever returning the reviewed body, and a clone copies
 /// the template's profile defaults into version 1 and records the seed identity on the profile.
 /// </summary>
 /// <remarks>
-/// Each test runs on a dedicated migrated database and inserts its own catalogue rows as the database owner, because
-/// the catalogue is platform-wide (not tenant data) and the application role only reads it.
+/// Each test runs on a dedicated migrated database and inserts its own extra catalogue rows as the database owner,
+/// because the catalogue is platform-wide (not tenant data) and the application role only reads it.
 /// </remarks>
 [Trait("Category", "Docker")]
 public sealed class RolePromptTemplateTests : IClassFixture<TenancyHostPool>
@@ -27,18 +29,18 @@ public sealed class RolePromptTemplateTests : IClassFixture<TenancyHostPool>
         _hosts = hosts;
     }
 
-    /// <summary>A migrated database's catalogue is empty; after an owner insert the template lists without its body.</summary>
+    /// <summary>A migrated database lists the eight library seeds; an added template lists without its body.</summary>
     [Fact]
-    public async Task List_IsEmptyByDefault_ThenShowsSeedWithoutBody()
+    public async Task List_ShowsTheLibrarySeeds_ThenAnAddedSeedWithoutBody()
     {
         await using var database = await _fixture.CreateDedicatedDatabaseAsync();
         await using var world = await RoleProfileCalls.StartAsync(_fixture, hosts: _hosts, database: database.Name);
 
-        var empty = await RoleProfileCalls.GetAsync(world, TemplatesUrl);
+        var shipped = await RoleProfileCalls.GetAsync(world, TemplatesUrl);
 
-        empty.Status.ShouldBe(HttpStatusCode.OK, empty.ErrorMessage);
-        RoleProfileCalls.Items(empty).ShouldBeEmpty("the catalogue ships no placeholder rows");
-        RoleProfileCalls.NextCursor(empty).ShouldBeNull();
+        shipped.Status.ShouldBe(HttpStatusCode.OK, shipped.ErrorMessage);
+        RoleProfileCalls.Items(shipped).Count.ShouldBe(RolePromptSeedSource.Load().Count);
+        RoleProfileCalls.NextCursor(shipped).ShouldBeNull();
 
         var defaults = RoleProfileCalls.Document(name: "Seeded defaults", language: "vi");
         var seed = await RoleProfileCalls.SeedTemplateAsync(
@@ -48,9 +50,8 @@ public sealed class RolePromptTemplateTests : IClassFixture<TenancyHostPool>
 
         listed.Status.ShouldBe(HttpStatusCode.OK, listed.ErrorMessage);
         var items = RoleProfileCalls.Items(listed);
-        items.Count.ShouldBe(1);
-        var item = items[0];
-        item.GetProperty("id").GetGuid().ShouldBe(seed);
+        items.Count.ShouldBe(RolePromptSeedSource.Load().Count + 1);
+        var item = items.Single(candidate => candidate.GetProperty("id").GetGuid() == seed);
         item.GetProperty("seed_code").GetString().ShouldBe("zeta-checklist");
         item.GetProperty("seed_version").GetInt32().ShouldBe(1);
         item.GetProperty("output_kind").GetString().ShouldBe("checklist");
@@ -77,22 +78,21 @@ public sealed class RolePromptTemplateTests : IClassFixture<TenancyHostPool>
 
         var all = await RoleProfileCalls.GetAsync(world, TemplatesUrl);
         all.Status.ShouldBe(HttpStatusCode.OK, all.ErrorMessage);
-        RoleProfileCalls.Items(all).Count.ShouldBe(4);
+        RoleProfileCalls.Items(all).Count.ShouldBe(RolePromptSeedSource.Load().Count + 4);
 
         var vi = await RoleProfileCalls.GetAsync(world, TemplatesUrl + "?locale=vi");
         vi.Status.ShouldBe(HttpStatusCode.OK, vi.ErrorMessage);
-        Codes(vi).ShouldBe(["zeta-vi-case", "zeta-vi-checklist"], ignoreOrder: true);
+        Codes(vi).ShouldBe(["ba", "ba", "qa", "qa", "zeta-vi-case", "zeta-vi-checklist"], ignoreOrder: true);
 
         var cases = await RoleProfileCalls.GetAsync(world, TemplatesUrl + "?output_kind=test_case");
         cases.Status.ShouldBe(HttpStatusCode.OK, cases.ErrorMessage);
-        Codes(cases).ShouldBe(["zeta-en-case", "zeta-vi-case"], ignoreOrder: true);
+        Codes(cases).ShouldBe(["ba", "ba", "qa", "qa", "zeta-en-case", "zeta-vi-case"], ignoreOrder: true);
 
         var both = await RoleProfileCalls.GetAsync(world, TemplatesUrl + "?locale=vi&output_kind=test_case");
         both.Status.ShouldBe(HttpStatusCode.OK, both.ErrorMessage);
         var bothItems = RoleProfileCalls.Items(both);
-        bothItems.Count.ShouldBe(1);
-        bothItems[0].GetProperty("seed_code").GetString().ShouldBe("zeta-vi-case");
-        bothItems[0].TryGetProperty("body", out _).ShouldBeFalse();
+        Codes(both).ShouldBe(["ba", "qa", "zeta-vi-case"], ignoreOrder: true);
+        bothItems.Any(item => item.TryGetProperty("body", out _)).ShouldBeFalse();
         both.Body.GetRawText().ShouldNotContain("Seed body text of");
 
         var badLocale = await RoleProfileCalls.GetAsync(world, TemplatesUrl + "?locale=fr");
@@ -179,6 +179,69 @@ public sealed class RolePromptTemplateTests : IClassFixture<TenancyHostPool>
         accepted.Status.ShouldBe(HttpStatusCode.Created, accepted.ErrorMessage);
         (await RoleProfileCalls.IdentityCountAsync(_fixture, world)).ShouldBe(1);
     }
+
+    /// <summary>
+    /// The shipped seeds are BA and QA, both output kinds, both locales; each clones into version 1 of a custom
+    /// profile as a copy, and the application role can read the catalogue but not write it.
+    /// </summary>
+    [Fact]
+    public async Task ReadOnlyBilingualSeeds_CloneIsCopy()
+    {
+        await using var database = await _fixture.CreateDedicatedDatabaseAsync();
+        await using var world = await RoleProfileCalls.StartAsync(_fixture, hosts: _hosts, database: database.Name);
+        var library = RolePromptSeedSource.Load().ToDictionary(seed => (seed.Code, seed.OutputKind, seed.Locale));
+        var listed = await RoleProfileCalls.GetAsync(world, TemplatesUrl);
+        listed.Status.ShouldBe(HttpStatusCode.OK, listed.ErrorMessage);
+        var items = RoleProfileCalls.Items(listed);
+        items.Select(item => (Text(item, "seed_code"), Text(item, "output_kind"), Text(item, "locale")))
+            .ShouldBe(library.Keys, ignoreOrder: true);
+
+        foreach (var item in items)
+        {
+            var seed = library[(Text(item, "seed_code"), Text(item, "output_kind"), Text(item, "locale"))];
+
+            var created = await RoleProfileCalls.CreateAsync(
+                world, RoleProfileCalls.CloneBody(item.GetProperty("id").GetGuid(), 1));
+
+            created.Status.ShouldBe(HttpStatusCode.Created, created.ErrorMessage);
+            created.ETag.ShouldBe("\"1\"");
+            created.Text("content_hash").ShouldBe(seed.ContentHash);
+            var read = await RoleProfileCalls.GetAsync(world, world.ProfileUrl(created.Id()));
+            read.Text("source").ShouldBe("custom");
+            JsonNode.DeepEquals(JsonNode.Parse(read.Body.GetProperty("content").GetRawText()), seed.Defaults())
+                .ShouldBeTrue("the clone is the seed's defaults");
+            var origin = read.Body.GetProperty("seed");
+            (Text(origin, "code"), origin.GetProperty("version").GetInt32(), Text(origin, "output_kind"), Text(origin, "locale"))
+                .ShouldBe((seed.Code, 1, seed.OutputKind, seed.Locale));
+        }
+
+        await ShouldBeReadOnlyForTheApplicationAsync(database.Name, library.Count);
+    }
+
+    private async Task ShouldBeReadOnlyForTheApplicationAsync(string database, int seeds)
+    {
+        await using var connection = new NpgsqlConnection(_fixture.AppConnectionString(database));
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await using (var count = new NpgsqlCommand("select count(*) from public.role_prompt_template", connection))
+        {
+            (await count.ExecuteScalarAsync(TestContext.Current.CancellationToken)).ShouldBe((long)seeds);
+        }
+
+        foreach (var write in new[]
+        {
+            "insert into public.role_prompt_template select * from public.role_prompt_template limit 1",
+            "update public.role_prompt_template set body = 'changed'",
+            "delete from public.role_prompt_template",
+        })
+        {
+            await using var command = new NpgsqlCommand(write, connection);
+            var refused = await Should.ThrowAsync<PostgresException>(
+                () => command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken));
+            refused.SqlState.ShouldBe(PostgresErrorCodes.InsufficientPrivilege, write);
+        }
+    }
+
+    private static string Text(JsonElement element, string name) => element.GetProperty(name).GetString()!;
 
     private static IReadOnlyList<string?> Codes(ApiAnswer answer) =>
         [.. RoleProfileCalls.Items(answer).Select(item => item.GetProperty("seed_code").GetString())];
