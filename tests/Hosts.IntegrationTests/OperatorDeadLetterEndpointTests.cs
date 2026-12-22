@@ -21,13 +21,17 @@ namespace Hosts.IntegrationTests;
 /// The gate is a test double: the real <c>platform_operator</c> check lands with
 /// the 02.x authentication story, so the route behaviour is proven with
 /// <see cref="PermitAllOperatorGate"/> and the denial contract with the
-/// registered <c>DenyAllOperatorGate</c>.
+/// registered <c>StaffSessionOperatorGate</c>.
 /// </remarks>
 [Trait("Category", "Docker")]
 public sealed class OperatorDeadLetterEndpointTests
 {
     private const string DeadConnectionString =
         "Host=127.0.0.1;Port=1;Username=evidgate_app;Password=y;Database=evidgate;Timeout=2";
+
+    private const string OperatorOrigin = "https://operator.evidgate.test";
+
+    private const string OperatorHost = "operator.evidgate.test";
 
     private readonly PostgresFixture _postgres;
 
@@ -61,8 +65,23 @@ public sealed class OperatorDeadLetterEndpointTests
 
     /// <summary>Api factory whose operator gate permits (the 02.x gate stub replaced for the test).</summary>
     private static EvidgateApiFactory Permitted(string connectionString) =>
-        new(connectionString, configureServices: services =>
-            services.AddSingleton<IOperatorGate>(new PermitAllOperatorGate()));
+        new(
+            connectionString,
+            configureServices: services =>
+                services.AddSingleton<IOperatorGate>(new PermitAllOperatorGate()),
+            extraConfiguration: OperatorConfiguration);
+
+    private static Dictionary<string, string?> OperatorConfiguration => new(StringComparer.Ordinal)
+    {
+        ["EVIDGATE:Operator:Origin"] = OperatorOrigin,
+    };
+
+    private static HttpClient Client(EvidgateApiFactory factory)
+    {
+        var client = factory.CreateClient();
+        client.BaseAddress = new Uri(OperatorOrigin);
+        return client;
+    }
 
     /// <summary>Seeds one organization, the tenant the operator routes name.</summary>
     private static async Task<Guid> SeedOrgAsync(string connectionString)
@@ -136,7 +155,7 @@ public sealed class OperatorDeadLetterEndpointTests
         }
 
         await using var factory = Permitted(connectionString);
-        using var client = factory.CreateClient();
+        using var client = Client(factory);
 
         var collected = new List<Guid>();
         string? cursor = null;
@@ -191,7 +210,7 @@ public sealed class OperatorDeadLetterEndpointTests
         await SeedTaskAsync(admin, org, "ops", "dead_letter", DateTime.UtcNow.AddMinutes(-1), "dead:one");
 
         await using var factory = Permitted(connectionString);
-        using var client = factory.CreateClient();
+        using var client = Client(factory);
 
         using var badLimit = await client.GetAsync(
             $"/internal/operator/tasks/dead-letter?org_id={org:D}&limit=abc", Token);
@@ -229,7 +248,7 @@ public sealed class OperatorDeadLetterEndpointTests
             admin, org, "ops", "dead_letter", DateTime.UtcNow.AddMinutes(-10), "dead:replay");
 
         await using var factory = Permitted(connectionString);
-        using var client = factory.CreateClient();
+        using var client = Client(factory);
 
         using var response = await client.PostAsync(
             $"/internal/operator/tasks/dead-letter/{taskId}/replay?org_id={org:D}", content: null, Token);
@@ -275,7 +294,7 @@ public sealed class OperatorDeadLetterEndpointTests
             admin, org, "ops", "queued", DateTime.UtcNow.AddMinutes(-5), "live:queued");
 
         await using var factory = Permitted(connectionString);
-        using var client = factory.CreateClient();
+        using var client = Client(factory);
 
         using var response = await client.PostAsync(
             $"/internal/operator/tasks/dead-letter/{taskId}/replay?org_id={org:D}", content: null, Token);
@@ -299,7 +318,7 @@ public sealed class OperatorDeadLetterEndpointTests
         await using var connectionString = await _postgres.CreateMigratedDatabaseAsync();
 
         await using var factory = Permitted(connectionString);
-        using var client = factory.CreateClient();
+        using var client = Client(factory);
 
         using var response = await client.PostAsync(
             $"/internal/operator/tasks/dead-letter/{Guid.CreateVersion7()}/replay?org_id={Guid.CreateVersion7():D}", content: null, Token);
@@ -317,8 +336,8 @@ public sealed class OperatorDeadLetterEndpointTests
     [Fact]
     public async Task Gate_Denies_Unauthenticated_401()
     {
-        await using var factory = new EvidgateApiFactory(DeadConnectionString);
-        using var client = factory.CreateClient();
+        await using var factory = new EvidgateApiFactory(DeadConnectionString, extraConfiguration: OperatorConfiguration);
+        using var client = Client(factory);
 
         var org = Guid.CreateVersion7();
         using var list = await client.GetAsync($"/internal/operator/tasks/dead-letter?org_id={org:D}", Token);
@@ -358,6 +377,7 @@ public sealed class OperatorDeadLetterEndpointTests
         var context = await factory.Server.SendAsync(http =>
         {
             http.Request.Method = "POST";
+            http.Request.Host = new HostString(OperatorHost);
             http.Request.Path = $"/internal/operator/tasks/dead-letter/{Guid.CreateVersion7()}/replay";
             http.Request.QueryString = new QueryString($"?org_id={Guid.CreateVersion7():D}");
             http.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", "tenant-caller")], "test"));
@@ -377,11 +397,12 @@ public sealed class OperatorDeadLetterEndpointTests
     [Fact]
     public async Task Gate_Denies_AuthenticatedNonOperator_403()
     {
-        await using var factory = new EvidgateApiFactory(DeadConnectionString);
+        await using var factory = new EvidgateApiFactory(DeadConnectionString, extraConfiguration: OperatorConfiguration);
 
         var context = await factory.Server.SendAsync(http =>
         {
             http.Request.Method = "GET";
+            http.Request.Host = new HostString(OperatorHost);
             http.Request.Path = "/internal/operator/tasks/dead-letter";
             http.Request.QueryString = new QueryString($"?org_id={Guid.CreateVersion7():D}");
             http.User = new ClaimsPrincipal(
@@ -402,7 +423,7 @@ public sealed class OperatorDeadLetterEndpointTests
     public async Task DeadLetter_NotServedOnV1_OrInOpenApi()
     {
         await using var factory = Permitted(DeadConnectionString);
-        using var client = factory.CreateClient();
+        using var client = Client(factory);
 
         using var v1Route = await client.GetAsync("/v1/tasks/dead-letter", Token);
         Assert.Equal(HttpStatusCode.NotFound, v1Route.StatusCode);

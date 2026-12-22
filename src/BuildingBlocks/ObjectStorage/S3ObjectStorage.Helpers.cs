@@ -78,6 +78,14 @@ internal sealed partial class S3ObjectStorage
         || string.Equals(exception.ErrorCode, "NotFound", StringComparison.Ordinal);
 
     /// <summary>
+    /// A refused or dropped connection, or the SDK's own timeout: the pinned SDK lets these through unwrapped, and
+    /// their messages can name the endpoint and the key.
+    /// </summary>
+    private static bool IsTransportFailure(Exception exception, CancellationToken cancellationToken) =>
+        exception is HttpRequestException or IOException
+        || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested);
+
+    /// <summary>
     /// True when the store refused the requested byte range as unsatisfiable: a ranged <c>GET</c> of a
     /// zero-byte object answers 416 <c>InvalidRange</c>, which is an outcome (an empty prefix), not a
     /// failure (06.3.1-T1 F-C10).

@@ -102,7 +102,8 @@ internal sealed class SessionAntiforgeryDataProvider : IAntiforgeryAdditionalDat
     /// </remarks>
     /// <param name="context">The request whose response carries both cookies.</param>
     /// <param name="antiforgery">The antiforgery service.</param>
-    internal static void Issue(HttpContext context, IAntiforgery antiforgery)
+    /// <param name="maxAge">Lifetime of <c>XSRF-TOKEN</c> when the session is not a customer one.</param>
+    internal static void Issue(HttpContext context, IAntiforgery antiforgery, TimeSpan? maxAge = null)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(antiforgery);
@@ -129,7 +130,7 @@ internal sealed class SessionAntiforgeryDataProvider : IAntiforgeryAdditionalDat
                 SameSite = SameSiteMode.Lax,
                 Path = SessionCookieNames.HostCookiePath,
                 IsEssential = true,
-                MaxAge = context.RequestServices
+                MaxAge = maxAge ?? context.RequestServices
                     .GetRequiredService<IOptions<SessionOptions>>()
                     .Value
                     .AbsoluteLifetime,

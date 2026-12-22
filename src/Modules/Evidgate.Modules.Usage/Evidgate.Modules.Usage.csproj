@@ -17,6 +17,8 @@
     <!-- The AI-token half of a tenant's cost is Healing's ledger: the query asks its Contracts seam for the month
          rather than reading `healing_llm_call` across the module boundary. -->
     <ProjectReference Include="..\Evidgate.Modules.Healing.Contracts\Evidgate.Modules.Healing.Contracts.csproj" />
+    <!-- The gate metric job reads authoring activity through Authoring's Contracts seam, never its tables. -->
+    <ProjectReference Include="..\Evidgate.Modules.Authoring.Contracts\Evidgate.Modules.Authoring.Contracts.csproj" />
     <ProjectReference Include="..\..\BuildingBlocks\SharedKernel\Evidgate.BuildingBlocks.SharedKernel.csproj" />
     <!-- The issued statement's content hash is taken over the shared RFC 8785 canonical form, not a local one. -->
     <ProjectReference Include="..\..\BuildingBlocks\Canonicalization\Evidgate.BuildingBlocks.Canonicalization.csproj" />

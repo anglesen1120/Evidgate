@@ -24,6 +24,7 @@ import { filter } from 'rxjs';
 import { projectSwitchTree } from './scope-route';
 import { SessionStore } from '../../core/session/session.store';
 import { NavViewService } from '../nav/nav-view';
+import { isPhaseActive } from '../nav/product-phase';
 import { NavComponent } from './nav.component';
 import { ScopeSwitcherComponent } from './scope-switcher.component';
 import { QuotaBadgeComponent } from './quota-badge.component';
@@ -73,6 +74,8 @@ export class ShellComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly scrollLock = createBlockScrollStrategy(this.injector);
+  /** Quota counters belong to run execution, so an earlier phase neither shows nor reads them. */
+  protected readonly quotaBadgeActive = isPhaseActive('G2');
   readonly canSwitchLocale =
     localeBundlePath(this.document.baseURI, this.locale, this.router.url) !== null;
   private readonly topbar = viewChild<ElementRef<HTMLElement>>('topbar');

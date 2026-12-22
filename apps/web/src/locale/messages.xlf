@@ -6,7 +6,7 @@
         <source>Shared test report · Evidgate</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">176</context>
+          <context context-type="linenumber">173</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.download.too-large" datatype="html">
@@ -148,7 +148,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/layout/shell.component.ts</context>
-          <context context-type="linenumber">96</context>
+          <context context-type="linenumber">99</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.login.organization-sign-in" datatype="html">
@@ -35757,6 +35757,251 @@
           <context context-type="linenumber">20</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="usage.credits.title" datatype="html">
+        <source>Usage and AI credits</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">7</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.description" datatype="html">
+        <source>The organization’s AI credit balance and this month’s use. The balance belongs to the organization, not to a project.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">8</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.refresh" datatype="html">
+        <source>Refresh usage</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">9</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.retry" datatype="html">
+        <source>Retry</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">10</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.loading" datatype="html">
+        <source>Loading usage</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">11</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.stale" datatype="html">
+        <source>Refresh failed. These are the values read before.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">12</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.balance-title" datatype="html">
+        <source>AI credit balance</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">13</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.balance-scope" datatype="html">
+        <source>Organization-wide, shared by every project. Credits, not money.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">14</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.balance" datatype="html">
+        <source>Available balance</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.reserved" datatype="html">
+        <source>Held by calls in progress</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.spent" datatype="html">
+        <source>Held or spent this month</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">17</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.ceiling" datatype="html">
+        <source>Monthly ceiling</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">18</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.no-ceiling" datatype="html">
+        <source>No ceiling set</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">19</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.period" datatype="html">
+        <source>Usage period (UTC)</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">20</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.period-value" datatype="html">
+        <source>Calendar month starting <x id="date" equiv-text="date"/> (UTC)</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">22</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.value-unavailable" datatype="html">
+        <source>Unavailable</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">23</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.no-account-title" datatype="html">
+        <source>Balance unavailable</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">24</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.no-account-text" datatype="html">
+        <source>This organization has no AI credit account, so no balance or usage is measured. Manual authoring is still available.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">25</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.exhausted" datatype="html">
+        <source>Credits exhausted; manual authoring is still available.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">26</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.by-action-title" datatype="html">
+        <source>Usage by action</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">27</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.by-action-note" datatype="html">
+        <source>Calls count the runs that reached the AI provider this month.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">28</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.by-project-title" datatype="html">
+        <source>Usage by project</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">29</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.by-project-note" datatype="html">
+        <source>Metered use of each project. Projects share the organization balance.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">30</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.column-action" datatype="html">
+        <source>Action</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">31</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.column-project" datatype="html">
+        <source>Project</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">32</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.column-credits" datatype="html">
+        <source>Credits consumed</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">33</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.column-calls" datatype="html">
+        <source>Calls</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">34</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.empty" datatype="html">
+        <source>No usage in this period</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">35</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.usage-unavailable" datatype="html">
+        <source>Usage is unavailable</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">36</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.action-unmetered" datatype="html">
+        <source>Unavailable: some calls have no settled credit</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">37</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.project-unmetered" datatype="html">
+        <source>Unavailable: some calls have no metered cost</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">38</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.action-checklist" datatype="html">
+        <source>Checklist</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">44</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.action-test-case" datatype="html">
+        <source>Test case</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">45</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.action-rebuild" datatype="html">
+        <source>Rebuild</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">46</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.action-translate" datatype="html">
+        <source>Translate</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">47</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="shared.audit.action.auth-login" datatype="html">
         <source>Signed in</source>
         <context-group purpose="location">
@@ -39932,49 +40177,49 @@
         <source>Evidgate workspace</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/layout/shell.component.ts</context>
-          <context context-type="linenumber">89</context>
+          <context context-type="linenumber">92</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.layout.brand-link" datatype="html">
         <source>Evidgate Quality workspace</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/layout/shell.component.ts</context>
-          <context context-type="linenumber">90</context>
+          <context context-type="linenumber">93</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.layout.close-navigation" datatype="html">
         <source>Close navigation</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/layout/shell.component.ts</context>
-          <context context-type="linenumber">91</context>
+          <context context-type="linenumber">94</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.layout.open-navigation" datatype="html">
         <source>Open navigation</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/layout/shell.component.ts</context>
-          <context context-type="linenumber">92</context>
+          <context context-type="linenumber">95</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.layout.collapse-navigation" datatype="html">
         <source>Collapse navigation</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/layout/shell.component.ts</context>
-          <context context-type="linenumber">93</context>
+          <context context-type="linenumber">96</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.layout.expand-navigation" datatype="html">
         <source>Expand navigation</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/layout/shell.component.ts</context>
-          <context context-type="linenumber">94</context>
+          <context context-type="linenumber">97</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.layout.navigation-drawer" datatype="html">
         <source>Navigation drawer</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/layout/shell.component.ts</context>
-          <context context-type="linenumber">102</context>
+          <context context-type="linenumber">105</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.nav.group.workspace" datatype="html">
@@ -40233,70 +40478,70 @@
         <source>Usage and AI credits</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">369</context>
+          <context context-type="linenumber">370</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.nav.quota-short" datatype="html">
         <source>AI credits</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">370</context>
+          <context context-type="linenumber">371</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.nav.audit" datatype="html">
         <source>Audit log</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">386</context>
+          <context context-type="linenumber">387</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.nav.security" datatype="html">
         <source>Security events</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">402</context>
+          <context context-type="linenumber">403</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.agents" datatype="html">
         <source>Agent pools</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">418</context>
+          <context context-type="linenumber">419</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.integrations" datatype="html">
         <source>Webhook integrations</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">434</context>
+          <context context-type="linenumber">435</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.nav.support" datatype="html">
         <source>Support access</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">449</context>
+          <context context-type="linenumber">450</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.nav.tokens" datatype="html">
         <source>API tokens</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">465</context>
+          <context context-type="linenumber">466</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.deploy" datatype="html">
         <source>Deploy targets</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">480</context>
+          <context context-type="linenumber">481</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.ai-settings" datatype="html">
         <source>Project AI settings</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">495</context>
+          <context context-type="linenumber">496</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.test-reports" datatype="html">

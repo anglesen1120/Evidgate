@@ -76,17 +76,8 @@ internal static class GoogleLoginServiceCollectionExtensions
         // client and the module's provider entry, so the federated composition's IEnumerable<ILoginProvider>
         // resolves it without a second descriptor (which TryAddEnumerable would reject for a factory).
         services
-            .AddHttpClient<ILoginProvider, GoogleLoginProvider>(GoogleLoginHttpClients.TokenClient, (provider, client) =>
-            {
-                client.Timeout = TimeSpan.FromSeconds(provider.GetRequiredService<IOptions<GoogleLoginOptions>>().Value.HttpTimeoutSeconds);
-            })
-            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
-            {
-                // A redirect would leave the allowlisted host (S4); the client lives long, so it must still follow DNS.
-                AllowAutoRedirect = false,
-                PooledConnectionLifetime = TimeSpan.FromMinutes(5),
-            })
-            .AddHttpMessageHandler<GoogleOutboundAllowlistHandler>();
+            .AddHttpClient<ILoginProvider, GoogleLoginProvider>(GoogleLoginHttpClients.TokenClient)
+            .ConfigureGoogleTokenExchange();
 
         // The JWKS client: the same guards plus one bounded retry. Its time budget lives in the pipeline,
         // so the client timeout is infinite: a shorter client timeout would abort the whole pipeline
@@ -132,5 +123,24 @@ internal static class GoogleLoginServiceCollectionExtensions
         services.TryAddSingleton<GoogleIdTokenValidator>();
 
         return services;
+    }
+
+    /// <summary>The guards of every client that posts an authorization code to Google, customer or staff.</summary>
+    internal static IHttpClientBuilder ConfigureGoogleTokenExchange(this IHttpClientBuilder builder)
+    {
+        builder.Services.TryAddTransient<GoogleOutboundAllowlistHandler>();
+
+        return builder
+            .ConfigureHttpClient((provider, client) =>
+            {
+                client.Timeout = TimeSpan.FromSeconds(provider.GetRequiredService<IOptions<GoogleLoginOptions>>().Value.HttpTimeoutSeconds);
+            })
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            {
+                // A redirect would leave the allowlisted host (S4); the client lives long, so it must still follow DNS.
+                AllowAutoRedirect = false,
+                PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+            })
+            .AddHttpMessageHandler<GoogleOutboundAllowlistHandler>();
     }
 }

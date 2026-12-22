@@ -417,3 +417,48 @@ entries:
     description: Incidents the worker created from a frozen evidence revision, counted once per new incident after its transaction commits. A repeat of the same revision creates nothing and counts nothing.
     labels: []
     source: src/BuildingBlocks/Observability/EvidgateTelemetry.Incident.cs
+
+  - id: retention_objects_deleted_total
+    instrument: evidgate_retention_objects_deleted_total
+    meter: evidgate
+    kind: counter
+    unit: '{artifact}'
+    description: Artifacts whose object is verified gone and whose row moved to deleted, counted after that transaction commits.
+    labels: []
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.Retention.cs
+
+  - id: retention_failures_total
+    instrument: evidgate_retention_failures_total
+    meter: evidgate
+    kind: counter
+    unit: '{failure}'
+    description: Storage steps a retention or sweep pass left for a later pass, by step (delete; canary means a tenant's sweep changed nothing because the store did not show its newest evidence).
+    labels: [step]
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.Retention.cs
+
+  - id: sweep_orphans_repaired_total
+    instrument: evidgate_sweep_orphans_repaired_total
+    meter: evidgate
+    kind: counter
+    unit: '{repair}'
+    description: Inconsistencies the orphan sweeper repaired, by kind (orphan_object, object_missing, upload_expired). A dry run repairs nothing and counts nothing.
+    labels: [kind]
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.Retention.cs
+
+  - id: gate_metric_snapshot_written_total
+    instrument: gate_metric_snapshot_written_total
+    meter: evidgate
+    kind: counter
+    unit: '{snapshot}'
+    description: Gate metric snapshot rows written or failed by the daily job, by closed gate, metric and state vocabularies; never a tenant, project, case or person identifier.
+    labels: [gate, metric, state]
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.GateMetrics.cs
+
+  - id: gate_metric_read_total
+    instrument: gate_metric_read_total
+    meter: evidgate
+    kind: counter
+    unit: '{read}'
+    description: Operator reads of gate metric snapshots, by closed gate vocabulary (g1, g2, g3 or all for an unfiltered page); never a tenant, project, case or person identifier.
+    labels: [gate]
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.GateMetrics.cs

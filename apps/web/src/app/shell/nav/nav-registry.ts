@@ -356,6 +356,7 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
     id: 'quota',
     screenId: '31',
     settingsTabId: 'quota-retention',
+    listsOwnPage: true,
     parentId: 'settings',
     group: 'administration',
     settingsGroup: 'billing',

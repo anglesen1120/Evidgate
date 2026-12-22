@@ -3,6 +3,7 @@ using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Modules;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
+using Evidgate.Modules.Healing.Contracts;
 using Evidgate.Modules.Healing.Infrastructure.Persistence;
 using Mediator;
 
@@ -29,6 +30,13 @@ internal static class AiCreditReasons
 /// <param name="UnavailableReason"><c>unmetered_calls</c> when <paramref name="CostMicro"/> is null, else null.</param>
 internal sealed record AiCreditProjectUsageView(Guid ProjectId, long Calls, long? CostMicro, string? UnavailableReason);
 
+/// <summary>One generation action's provider-calling runs in the current UTC month and the credit they settled.</summary>
+/// <param name="Action">The generation action.</param>
+/// <param name="Calls">Runs of the month that placed a provider call.</param>
+/// <param name="CreditsMicro">Settled credit, or null when any counted run has none.</param>
+/// <param name="UnavailableReason"><c>unmetered_calls</c> when <paramref name="CreditsMicro"/> is null, else null.</param>
+internal sealed record AiCreditActionUsageView(string Action, long Calls, long? CreditsMicro, string? UnavailableReason);
+
 /// <summary>The wire shape of the credit read; every number is micro-credits.</summary>
 /// <param name="BalanceMicro">Available balance, or null without an account.</param>
 /// <param name="ReservedMicro">Held by calls in flight, or null without an account.</param>
@@ -37,6 +45,7 @@ internal sealed record AiCreditProjectUsageView(Guid ProjectId, long Calls, long
 /// <param name="PeriodStart">First day of the current UTC month, or null without an account.</param>
 /// <param name="UnavailableReason"><c>no_ai_credit_account</c> without an account, else null.</param>
 /// <param name="Usage">This month's usage per project, or null without an account.</param>
+/// <param name="UsageByAction">This month's credit use per generation action, or null without an account.</param>
 internal sealed record AiCreditView(
     long? BalanceMicro,
     long? ReservedMicro,
@@ -44,7 +53,8 @@ internal sealed record AiCreditView(
     long? PeriodSpentMicro,
     DateOnly? PeriodStart,
     string? UnavailableReason,
-    IReadOnlyList<AiCreditProjectUsageView>? Usage);
+    IReadOnlyList<AiCreditProjectUsageView>? Usage,
+    IReadOnlyList<AiCreditActionUsageView>? UsageByAction);
 
 /// <summary>
 /// Handler of <see cref="GetAiCreditQuery"/>: <c>usage:read</c> reads the account and the month's call groups in the
@@ -54,7 +64,8 @@ internal sealed record AiCreditView(
 internal sealed class GetAiCreditQueryHandler(
     ITenantDb db,
     ITenantScopeAccessor scopes,
-    TimeProvider clock)
+    TimeProvider clock,
+    IAiActionUsageReader actionUsage)
     : IQueryHandler<GetAiCreditQuery, Result<AiCreditView>>
 {
     /// <inheritdoc />
@@ -74,11 +85,15 @@ internal sealed class GetAiCreditQueryHandler(
             .ConfigureAwait(false);
         if (account is null)
         {
-            return Result.Success(new AiCreditView(null, null, null, null, null, AiCreditReasons.NoAccount, null));
+            return Result.Success(new AiCreditView(null, null, null, null, null, AiCreditReasons.NoAccount, null, null));
         }
 
+        var monthEnd = monthStart.AddMonths(1);
         var groups = await AiCreditReadStore
-            .MonthUsageAsync(db, query.OrgId, monthStart, monthStart.AddMonths(1), cancellationToken)
+            .MonthUsageAsync(db, query.OrgId, monthStart, monthEnd, cancellationToken)
+            .ConfigureAwait(false);
+        var actions = await actionUsage
+            .ReadAsync(query.OrgId, monthStart, monthEnd, cancellationToken)
             .ConfigureAwait(false);
 
         return Result.Success(new AiCreditView(
@@ -92,6 +107,11 @@ internal sealed class GetAiCreditQueryHandler(
                 group.ProjectId,
                 group.Calls,
                 group.CostMicro,
-                group.CostMicro is null ? AiCreditReasons.UnmeteredCalls : null))]));
+                group.CostMicro is null ? AiCreditReasons.UnmeteredCalls : null))],
+            [.. actions.Select(action => new AiCreditActionUsageView(
+                action.Action,
+                action.Calls,
+                action.CreditsMicro,
+                action.CreditsMicro is null ? AiCreditReasons.UnmeteredCalls : null))]));
     }
 }

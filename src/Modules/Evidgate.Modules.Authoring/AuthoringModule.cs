@@ -13,6 +13,7 @@ using Evidgate.Modules.Authoring.Infrastructure.Generation;
 using Evidgate.Modules.Authoring.Infrastructure.Persistence;
 using Evidgate.Modules.Authoring.Trackers.Infrastructure;
 using Evidgate.Modules.Evidence.Contracts;
+using Evidgate.Modules.Healing.Contracts;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -109,6 +110,11 @@ internal static class AuthoringModule
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddScoped<GenerationCache>();
         services.TryAddScoped<GenerationPlanner>();
+
+        // The gate metrics' authoring reads and the AI credit's per-action usage: scoped reads over the callers' open
+        // tenant scope, answered on demand by the operator snapshot job and the credit read.
+        services.TryAddScoped<IAuthoringGateFactsReader, AuthoringGateFactsReader>();
+        services.TryAddScoped<IAiActionUsageReader, AiActionUsageReader>();
 
         return services;
     }

@@ -3945,6 +3945,29 @@ export type AiCreditView = {
      * One entry per project that called the provider this UTC month, or null without an account. The array is bounded by the org's projects and is never truncated.
      */
     usage: Array<AiCreditProjectUsageView> | null;
+    /**
+     * One entry per generation action for this UTC month, zero entries included, or null without an account.
+     */
+    usage_by_action?: Array<AiCreditActionUsageView> | null;
+};
+
+/**
+ * One generation action's provider-calling runs in the current UTC month and the credit they settled. `credits_micro` is null with `unavailable_reason` `unmetered_calls` when any counted run has no settled credit.
+ */
+export type AiCreditActionUsageView = {
+    action: 'checklist' | 'test_case' | 'rebuild' | 'translate';
+    /**
+     * Runs of this month that placed a provider call.
+     */
+    calls: number;
+    /**
+     * Settled credit of those runs in micro-credits, or null when unknown.
+     */
+    credits_micro: number | null;
+    /**
+     * Why `credits_micro` is null, else null.
+     */
+    unavailable_reason: 'unmetered_calls' | null;
 };
 
 /**
