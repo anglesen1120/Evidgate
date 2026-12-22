@@ -3,11 +3,13 @@ import {
   Component,
   computed,
   DestroyRef,
+  ElementRef,
   inject,
   input,
   linkedSignal,
   output,
   signal,
+  viewChildren,
   type OnInit,
 } from '@angular/core';
 import type { ManualCaseListItemDto } from '@evidgate/sdk';
@@ -79,6 +81,7 @@ export class SplitQueueDialogComponent implements OnInit {
   ];
   protected readonly priorityLabel = (value: string): string =>
     this.priorities.find((priority) => priority.value === value)?.label ?? value;
+  private readonly titles = viewChildren<ElementRef<HTMLInputElement>>('title');
   private nextKey = MIN_ITEMS;
   protected readonly items = signal<readonly NewItem[]>([blank(0), blank(1)]);
   protected readonly cases = signal<readonly ManualCaseListItemDto[]>([]);
@@ -170,8 +173,12 @@ export class SplitQueueDialogComponent implements OnInit {
   }
 
   protected remove(key: number): void {
-    if (this.items().length > MIN_ITEMS)
-      this.items.update((items) => items.filter((item) => item.key !== key));
+    const items = this.items();
+    if (items.length <= MIN_ITEMS) return;
+    // The pressed button leaves with its item, so focus moves to a title that stays.
+    const at = items.findIndex((item) => item.key === key);
+    this.titles()[at === 0 ? 1 : at - 1]?.nativeElement.focus();
+    this.items.set(items.filter((item) => item.key !== key));
   }
 
   protected targetOf(caseId: string): number {

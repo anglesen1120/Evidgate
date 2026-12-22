@@ -81,7 +81,7 @@
           <hlm-select-trigger
             class="h-(--eg-control-touch) w-full"
             [buttonId]="'split-priority-' + item.key"
-            ><hlm-select-value
+            ><hlm-select-value [placeholder]="priorityLabel('')"
           /></hlm-select-trigger>
           <hlm-select-content
             *hlmSelectPortal
@@ -172,7 +172,9 @@
         @for (entry of cases(); track entry.case_id) {
           <div class="grid min-w-0 gap-(--eg-space-1)">
             <label hlmLabel [for]="'split-case-' + entry.case_id" class="wrap-anywhere">
-              {{ entry.code }} · <bdi>{{ entry.title }}</bdi>
+              <span class="min-w-0"
+                >{{ entry.code }} · <bdi>{{ entry.title }}</bdi></span
+              >
             </label>
             <hlm-select
               [value]="targetOf(entry.case_id)"
@@ -181,7 +183,7 @@
               [disabled]="busy()"
             >
               <hlm-select-trigger
-                class="h-(--eg-control-touch) w-full"
+                class="h-auto min-h-(--eg-control-touch) w-full"
                 [buttonId]="'split-case-' + entry.case_id"
                 ><hlm-select-value
               /></hlm-select-trigger>

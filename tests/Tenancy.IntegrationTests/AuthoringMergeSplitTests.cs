@@ -15,7 +15,6 @@ namespace Tenancy.IntegrationTests;
 public sealed partial class AuthoringMergeSplitTests
 {
     private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
-    private static int _caseCode;
 
     private readonly PostgresTenancyFixture _fixture;
 
@@ -33,8 +32,8 @@ public sealed partial class AuthoringMergeSplitTests
             await CreateItemAsync(world, "Source B"),
             await CreateItemAsync(world, "Source C"),
         };
-        var survivorCase = await InsertCaseAsync(world, survivor);
-        var movedCases = new[] { await InsertCaseAsync(world, sources[0]), await InsertCaseAsync(world, sources[1]), await InsertCaseAsync(world, sources[2]) };
+        var survivorCase = await CreateCaseAsync(world, survivor);
+        var movedCases = new[] { await CreateCaseAsync(world, sources[0]), await CreateCaseAsync(world, sources[1]), await CreateCaseAsync(world, sources[2]) };
         var change = await QueueMergeAsync(world, survivor, sources);
 
         var applied = await ApplyAsync(world, await SelectionEtagAsync(world, change), reason: null, change);
@@ -48,7 +47,7 @@ public sealed partial class AuthoringMergeSplitTests
         (await IntAsync(world, "select version from public.checklist_item where id = @id", ("id", survivor))).ShouldBe(1);
         (await IntAsync(world, "select version from public.manual_test_case where id = @id", ("id", survivorCase))).ShouldBe(1);
         (await VersionsAsync(world, survivor)).Count.ShouldBe(1);
-        (await RowsAsync(world, "select version_no, change_kind, reason, batch_id from public.authoring_version where entity_id = @id", r => new VersionRow(r.GetInt32(0), r.GetString(1), r.IsDBNull(2) ? null : r.GetString(2), r.GetGuid(3)), ("id", survivorCase))).Count.ShouldBe(0);
+        (await VersionsAsync(world, survivorCase)).Count.ShouldBe(1);
 
         // Each source is soft-deleted at version 2 with its reason and this batch, and its case moved to the survivor.
         for (var index = 0; index < sources.Length; index++)
@@ -65,7 +64,8 @@ public sealed partial class AuthoringMergeSplitTests
             (await IntAsync(world, "select version from public.manual_test_case where id = @id", ("id", moved))).ShouldBe(2);
             (await IntAsync(world, "select count(*)::int from public.manual_test_case where id = @id and state = 'draft' and deleted_at is null", ("id", moved))).ShouldBe(1);
             var caseVersions = await VersionsAsync(world, moved);
-            caseVersions.ShouldBe([new VersionRow(2, "update", $"merged from {source:D}", batch)]);
+            caseVersions.Count.ShouldBe(2);
+            caseVersions[1].ShouldBe(new VersionRow(2, "update", $"merged from {source:D}", batch));
         }
 
         // One merged_into row per source, written under this change and batch, and returned in the answer.
@@ -90,8 +90,8 @@ public sealed partial class AuthoringMergeSplitTests
     {
         await using var world = await StartAsync();
         var original = await CreateItemAsync(world, "Original");
-        var defaultCase = await InsertCaseAsync(world, original);
-        var assignedCase = await InsertCaseAsync(world, original);
+        var defaultCase = await CreateCaseAsync(world, original);
+        var assignedCase = await CreateCaseAsync(world, original);
         var split = await QueueSplitAsync(world, original,
             new object[] { new { title = "Split A" }, new { title = "Split B" }, new { title = "Split C", priority = "low" } },
             new[] { new { case_id = assignedCase, item_index = 1 } });
@@ -139,7 +139,9 @@ public sealed partial class AuthoringMergeSplitTests
         foreach (var moved in new[] { defaultCase, assignedCase })
         {
             (await IntAsync(world, "select version from public.manual_test_case where id = @id", ("id", moved))).ShouldBe(2);
-            (await VersionsAsync(world, moved)).ShouldBe([new VersionRow(2, "update", null, batch)]);
+            var caseVersions = await VersionsAsync(world, moved);
+            caseVersions.Count.ShouldBe(2);
+            caseVersions[1].ShouldBe(new VersionRow(2, "update", null, batch));
         }
 
         // Response carries the three creates, two moves and one delete; lineage rows are on the DB too.
@@ -157,7 +159,7 @@ public sealed partial class AuthoringMergeSplitTests
         await using var world = await StartAsync();
         var deleted = await CreateItemAsync(world, "To delete");
         var original = await CreateItemAsync(world, "To split");
-        var moved = await InsertCaseAsync(world, original);
+        var moved = await CreateCaseAsync(world, original);
         const string Queued = "queued why";
         const string Batch = "batch why";
         var delete = await QueueAsync(world, deleted, "delete", new { }, Queued);
@@ -173,7 +175,7 @@ public sealed partial class AuthoringMergeSplitTests
         (await VersionsAsync(world, deleted)).Single(row => row.ChangeKind == "delete").Reason.ShouldBe($"{Queued} — {Batch}");
         var originalDelete = (await VersionsAsync(world, original)).Single(row => row.ChangeKind == "delete");
         originalDelete.Reason.ShouldBe($"split into {first:D} (+2 more) — {Batch}");
-        (await VersionsAsync(world, moved)).Single().Reason.ShouldBe(Batch);
+        (await VersionsAsync(world, moved)).Single(row => row.VersionNo == 2).Reason.ShouldBe(Batch);
         foreach (var to in ResponseLineage(applied).Select(row => row.To))
         {
             (await VersionsAsync(world, to)).Single().Reason.ShouldBe(Batch);
@@ -211,19 +213,23 @@ public sealed partial class AuthoringMergeSplitTests
         return created.Id("item_id");
     }
 
-    private static async Task<Guid> InsertCaseAsync(World world, Guid item)
+    /// <summary>Through the route, so the case holds the version row a later move must follow.</summary>
+    private static async Task<Guid> CreateCaseAsync(World world, Guid item)
     {
-        var id = Guid.CreateVersion7();
-        await ExecuteAsync(world,
-            """
-            insert into public.manual_test_case (id, org_id, project_id, checklist_item_id, code, title, steps, priority, state, source)
-            values (@id, @org, @project, @item, @code, 'Seeded case',
-                    jsonb_build_object('steps', jsonb_build_array(jsonb_build_object('no', 1, 'action', 'Open', 'expected', 'Shown'))),
-                    'high', 'draft', 'manual')
-            """,
-            ("id", id), ("org", world.Org), ("project", world.Project), ("item", item),
-            ("code", string.Create(System.Globalization.CultureInfo.InvariantCulture, $"APY-{Interlocked.Increment(ref _caseCode):D3}")));
-        return id;
+        var created = await world.Client.SendAsync(
+            HttpMethod.Post,
+            $"/v1/projects/{world.Project:D}/authoring/manual-cases",
+            world.Admin,
+            new
+            {
+                checklist_item_id = item,
+                title = "Seeded case",
+                steps = new[] { new { no = 1, action = "Open", expected = "Shown" } },
+                priority = "high",
+            },
+            NewKey());
+        created.Status.ShouldBe(HttpStatusCode.Created, created.ErrorMessage);
+        return created.Id("case_id");
     }
 
     private static Task<ApiAnswer> QueueAsync(World world, Guid targetId, string type, object payload, string? reason = null)

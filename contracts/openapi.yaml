@@ -8973,14 +8973,14 @@ paths:
         `(target_id, id)` order and then in one `order by id` statement, the batch etag is
         recomputed over the union of their current versions and compared with `If-Match`, every
         entry of each change's `affected_versions` is compared with the locked item's version, and
-        the non-empty guard of a `delete`/`merge`/`split` target is re-run before any write — so a
+        the non-empty guard of a `delete` target is re-run before any write — so a
         case created after queueing is caught even though it did not bump the item's version
         (AC13). A missing `If-Match` is 422 `request_invalid` with `details[].path = /If-Match` and
         `reason = required` (never 428); a stale selection is 412 `precondition_failed` with
         `details[].reason` `batch_stale`, `target_changed` or `target_deleted` and `details[].path`
         naming the affected item whose version moved, and nothing is written. A selected change that
         is no longer pending is 409 `invalid_transition` (`change_not_pending`), a
-        `delete`/`merge`/`split` target that holds live cases 409 `authoring_not_empty`
+        `delete` target that holds live cases 409 `authoring_not_empty`
         (`item_has_cases`), a `change_ids` entry that is not the tenant's 404 `not_found`, more than
         200 ids 422 `request_invalid` (`too_many_changes`). 200 with the batch id, the applied change
         ids, one `versions` entry per written entity and the `lineage` rows. A `merge` moves every
@@ -8988,7 +8988,8 @@ paths:
         `split` creates the new items, moves the original's cases to the first of them unless
         `case_assignments` names another, and soft-deletes the original. An assigned case that is
         no longer under the original is 422 `request_invalid` (`payload_invalid`), and a retired
-        case or surviving item that would take a move is 409 `invalid_transition`; nothing is
+        case or surviving item that would take a move is 409 `invalid_transition`
+        (`target_retired`, `details[].path` naming the change); nothing is
         written. `versions` is empty for
         a comment-only batch. Missing `Idempotency-Key` 400 `request_invalid`, and a replay of the
         same key returns the stored 200 without a second version. A body over 64 KiB is 413

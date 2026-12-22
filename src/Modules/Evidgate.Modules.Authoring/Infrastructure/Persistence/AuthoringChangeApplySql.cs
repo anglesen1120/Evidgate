@@ -38,7 +38,7 @@ internal static class AuthoringChangeApplySql
     /// locked in ascending id order after the change rows, so the batch ETag and the lock set cover the same rows.
     /// </summary>
     internal const string LockItems = """
-        select id, version, deleted_at
+        select id, version, deleted_at, state
           from public.checklist_item
          where org_id = @org_id and project_id = @project_id and id = any(@ids)
          order by id
@@ -115,6 +115,9 @@ internal sealed class AuthoringAffectedItemRow
 
     /// <summary>When the item was soft-deleted, or null while it is live.</summary>
     public DateTimeOffset? DeletedAt { get; init; }
+
+    /// <summary>The item's state now.</summary>
+    public string State { get; init; } = string.Empty;
 }
 
 /// <summary>The reader shared by the apply's preconditions: it only reads, and its two locks are ordered.</summary>

@@ -189,7 +189,17 @@ export class AuthoringCaseTableComponent {
     const named = this.draft().owner;
     return options.some((option) => option.value === named)
       ? options
-      : [...options, { value: named, label: named }];
+      : [...options, { value: named, label: this.copy.unknownMember }];
+  });
+  protected readonly invalidLinkText = computed(() => {
+    switch (this.store.invalidLinkField()) {
+      case 'node':
+        return { title: this.copy.invalidNode, help: this.copy.invalidNodeHelp };
+      case 'owner':
+        return { title: this.copy.invalidOwner, help: this.copy.invalidOwnerHelp };
+      default:
+        return { title: this.copy.invalidLink, help: this.copy.invalidLinkHelp };
+    }
   });
   private readonly staticFields = [
     {

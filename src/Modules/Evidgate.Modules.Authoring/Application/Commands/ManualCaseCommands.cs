@@ -68,6 +68,39 @@ internal static class ManualCaseCommands
     }
 
     /// <summary>
+    /// The lock of a save that writes a case version: the parent item <c>for share</c> first, then the case, the order an
+    /// apply takes them in. A case moved between the two statements fails the caller's version check.
+    /// </summary>
+    /// <param name="db">The tenant-scoped Dapper seam.</param>
+    /// <param name="orgId">The tenant of the open scope.</param>
+    /// <param name="projectId">The project from the route.</param>
+    /// <param name="caseId">The case from the route.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    internal static async Task<(ManualCaseRow? Row, Error? Error)> LockWithParentAsync(
+        ITenantDb db,
+        Guid orgId,
+        Guid projectId,
+        Guid caseId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await AuthoringLockGuard.SetLockTimeoutAsync(db, cancellationToken).ConfigureAwait(false);
+
+            await db.ScalarAsync<Guid?>(
+                AuthoringManualCaseReadSql.LockParentItemShared,
+                new { org_id = orgId, project_id = projectId, case_id = caseId },
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch (PostgresException exception) when (AuthoringLockGuard.IsContention(exception))
+        {
+            return (null, AuthoringErrors.Unavailable());
+        }
+
+        return await LockAsync(db, orgId, projectId, caseId, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
     /// The case row locked <c>for update</c> with everything a command needs: the row on success, or the 404 to return.
     /// </summary>
     /// <remarks>

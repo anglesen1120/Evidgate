@@ -30,7 +30,7 @@ internal static class AuthoringLineageSql
 
     /// <summary>Every live case of the items a merge or split empties, in one statement sorted by id.</summary>
     internal const string LockLiveCases = """
-        select id, checklist_item_id as item_id
+        select id, checklist_item_id as item_id, state
           from public.manual_test_case
          where org_id = @org_id and project_id = @project_id
            and checklist_item_id = any(@ids) and deleted_at is null
@@ -66,4 +66,7 @@ internal sealed class AuthoringLockedCaseRow
 
     /// <summary>The item the case is a live child of.</summary>
     public Guid ItemId { get; init; }
+
+    /// <summary>The case's state now.</summary>
+    public string State { get; init; } = string.Empty;
 }

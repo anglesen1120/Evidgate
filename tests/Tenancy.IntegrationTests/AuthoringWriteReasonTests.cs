@@ -73,10 +73,13 @@ public sealed class AuthoringWriteReasonTests : IClassFixture<TenancyHostPool>
         var node = await CreateNodeAsync(world);
         var item = await CreateItemAsync(world, node);
         var caseId = await CreateCaseAsync(world, item);
+        // A node or item with live children cannot be deleted, so those two scenarios get empty ones.
+        var emptyNode = await CreateNodeAsync(world);
+        var emptyItem = await CreateItemAsync(world, node);
         var target = scenario switch
         {
-            "node" => (Url: world.Node(node), Kind: "feature_node", Id: node),
-            "item" => (Url: world.Item(item), Kind: "checklist_item", Id: item),
+            "node" => (Url: world.Node(emptyNode), Kind: "feature_node", Id: emptyNode),
+            "item" => (Url: world.Item(emptyItem), Kind: "checklist_item", Id: emptyItem),
             _ => (Url: world.Case(caseId), Kind: "manual_test_case", Id: caseId),
         };
         var reason = $"restored by {scenario} {Guid.NewGuid().ToString("N")[..8]}";
@@ -134,8 +137,9 @@ public sealed class AuthoringWriteReasonTests : IClassFixture<TenancyHostPool>
 
         // The same refusals on the four restore routes write nothing either: the tombstone stays at version 2.
         var node = await CreateNodeAsync(world);
-        var item = await CreateItemAsync(world, node);
-        var caseId2 = await CreateCaseAsync(world, item);
+        var holder = await CreateNodeAsync(world);
+        var item = await CreateItemAsync(world, holder);
+        var caseId2 = await CreateCaseAsync(world, await CreateItemAsync(world, holder));
         var targets = new (string Label, string Url, string? IfMatch, string Kind, Guid Id)[]
         {
             ("node", world.Restore(world.Node(node)), "\"2\"", "feature_node", node),
@@ -280,12 +284,19 @@ public sealed class AuthoringWriteReasonTests : IClassFixture<TenancyHostPool>
         return new World(api, client, database, user, org, project);
     }
 
+    /// <summary>A new empty category under its own module and feature; items sit only in categories.</summary>
     private static async Task<Guid> CreateNodeAsync(World world)
     {
-        var created = await world.Client.SendAsync(
-            HttpMethod.Post, world.Authoring + "/nodes", world.As, new { parent_id = (Guid?)null, kind = "module", title = "Checkout" }, NewKey());
-        created.Status.ShouldBe(HttpStatusCode.Created, created.ErrorMessage);
-        return created.Id("node_id");
+        Guid? parent = null;
+        foreach (var kind in new[] { "module", "feature", "category" })
+        {
+            var created = await world.Client.SendAsync(
+                HttpMethod.Post, world.Authoring + "/nodes", world.As, new { parent_id = parent, kind, title = Unique.Slug(kind) }, NewKey());
+            created.Status.ShouldBe(HttpStatusCode.Created, created.ErrorMessage);
+            parent = created.Id("node_id");
+        }
+
+        return parent!.Value;
     }
 
     private static async Task<Guid> CreateItemAsync(World world, Guid node)

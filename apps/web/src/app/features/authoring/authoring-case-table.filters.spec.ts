@@ -104,6 +104,14 @@ describe('AuthoringCaseTableComponent source and creator filters', () => {
     expect(await (await harness.owner()).text()).toContain('ada@example.test');
   });
 
+  it('names a creator this reader cannot list without showing the raw member ID', async () => {
+    readsMembers.set(false);
+    query.next(convertToParamMap({ owner: ADA }));
+    const harness = await mount();
+    expect(await (await harness.owner()).text()).toBe('Unknown member');
+    expect(list.mock.lastCall?.[1]).toMatchObject({ owner: ADA });
+  });
+
   it('offers All, Me and the members who have an account', async () => {
     const harness = await mount();
     await (await harness.owner()).click();
@@ -150,7 +158,9 @@ describe('AuthoringCaseTableComponent source and creator filters', () => {
   it('refuses a malformed creator link instead of listing every case', async () => {
     query.next(convertToParamMap({ owner: 'somebody' }));
     const harness = await mount();
-    expect(await harness.invalidLink()).not.toBeNull();
+    const notice = await harness.invalidLink();
+    expect(await notice?.text()).toContain('Invalid creator link');
+    expect(await notice?.text()).not.toContain('checklist');
     expect(list).not.toHaveBeenCalled();
     await (await harness.invalidClear()).click();
     expect(navigate).toHaveBeenCalledWith(

@@ -1,5 +1,6 @@
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Authoring.Application.Commands;
+using Evidgate.Modules.Authoring.Domain;
 using Evidgate.Modules.Authoring.Domain.Changes;
 using Evidgate.Modules.Authoring.Infrastructure.Persistence;
 using Npgsql;
@@ -35,17 +36,24 @@ internal sealed partial class ApplyAuthoringChangesCommandHandler
             var originalNodes = await LockSplitNodesAsync(command.ProjectId, admitted.OrgId, plan, cancellationToken)
                 .ConfigureAwait(false);
 
-            if (await LockItemsAsync(command.ProjectId, admitted, plan, cancellationToken).ConfigureAwait(false)
-                is { } staleRefusal)
+            var (retiredItems, staleRefusal) = await LockItemsAsync(command.ProjectId, admitted, plan, cancellationToken)
+                .ConfigureAwait(false);
+            if (staleRefusal is not null)
             {
                 return (null, staleRefusal);
             }
 
-            var caseItems = await LockMovingCasesAsync(command.ProjectId, admitted.OrgId, plan, cancellationToken)
+            var cases = await LockMovingCasesAsync(command.ProjectId, admitted.OrgId, plan, cancellationToken)
                 .ConfigureAwait(false);
-            if (CaseRefusal(plan, caseItems) is { } caseRefusal)
+            var caseItems = cases.ToDictionary(row => row.Id, row => row.ItemId);
+            if (CaseRefusal(command.ChangeIds, plan, caseItems) is { } caseRefusal)
             {
                 return (null, caseRefusal);
+            }
+
+            if (RetiredRefusal(command.ChangeIds, plan, cases, retiredItems) is { } retiredRefusal)
+            {
+                return (null, retiredRefusal);
             }
 
             if (plan.DeleteTargets.Count > 0
@@ -123,7 +131,8 @@ internal sealed partial class ApplyAuthoringChangesCommandHandler
     /// Locks the affected items and refuses a stale selection. The item stamps come first: a moved item must answer
     /// `target_changed` naming it, which the tag can never do.
     /// </summary>
-    private async ValueTask<Error?> LockItemsAsync(
+    /// <returns>The locked items that are retired, or the refusal.</returns>
+    private async ValueTask<(IReadOnlySet<Guid> Retired, Error? Error)> LockItemsAsync(
         Guid projectId,
         AdmittedApply admitted,
         AuthoringChangePlan plan,
@@ -133,19 +142,24 @@ internal sealed partial class ApplyAuthoringChangesCommandHandler
             .LockItemsAsync(db, admitted.OrgId, projectId, plan.AffectedItemIds, cancellationToken)
             .ConfigureAwait(false);
 
+        var retired = items
+            .Where(item => string.Equals(item.State, ChecklistItemStateMachine.Retired, StringComparison.Ordinal))
+            .Select(item => item.Id)
+            .ToHashSet();
+
         if (AffectedRefusal(plan, items) is { } affectedRefusal)
         {
-            return affectedRefusal;
+            return (retired, affectedRefusal);
         }
 
         return string.Equals(admitted.Tag, AuthoringChangeApplyRules.BatchEtag(items), StringComparison.Ordinal)
-            ? null
-            : AuthoringChangeApplyRules.BatchStale();
+            ? (retired, null)
+            : (retired, AuthoringChangeApplyRules.BatchStale());
     }
 
     /// <summary>Locks, in one statement sorted by id, every live case a merge source or split original will move.</summary>
-    /// <returns>Each locked case mapped to its item.</returns>
-    private async ValueTask<IReadOnlyDictionary<Guid, Guid>> LockMovingCasesAsync(
+    /// <returns>The locked cases.</returns>
+    private async ValueTask<IReadOnlyList<AuthoringLockedCaseRow>> LockMovingCasesAsync(
         Guid projectId,
         Guid orgId,
         AuthoringChangePlan plan,
@@ -159,16 +173,18 @@ internal sealed partial class ApplyAuthoringChangesCommandHandler
             .ToArray();
         if (sources.Length == 0)
         {
-            return new Dictionary<Guid, Guid>();
+            return [];
         }
 
-        var locked = await AuthoringLineageReader.LockLiveCasesAsync(db, orgId, projectId, sources, cancellationToken)
+        return await AuthoringLineageReader.LockLiveCasesAsync(db, orgId, projectId, sources, cancellationToken)
             .ConfigureAwait(false);
-        return locked.ToDictionary(row => row.Id, row => row.ItemId);
     }
 
     /// <summary>A split assignment naming a case that is no longer a live child of the original refuses the batch.</summary>
-    private static Error? CaseRefusal(AuthoringChangePlan plan, IReadOnlyDictionary<Guid, Guid> caseItems)
+    private static Error? CaseRefusal(
+        IReadOnlyList<Guid> changeIds,
+        AuthoringChangePlan plan,
+        Dictionary<Guid, Guid> caseItems)
     {
         foreach (var split in plan.Splits)
         {
@@ -176,12 +192,59 @@ internal sealed partial class ApplyAuthoringChangesCommandHandler
             {
                 if (!caseItems.TryGetValue(assignment.CaseId, out var itemId) || itemId != split.OriginalId)
                 {
-                    return AuthoringChangeApplyRules.AssignedCaseGone(split.Index);
+                    return AuthoringChangeApplyRules.AssignedCaseGone(Position(changeIds, split.ChangeId));
                 }
             }
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// A move the writer would refuse, named by its change before any write: a retired case under an emptied item, or a
+    /// retired survivor that would take one.
+    /// </summary>
+    private static Error? RetiredRefusal(
+        IReadOnlyList<Guid> changeIds,
+        AuthoringChangePlan plan,
+        IReadOnlyList<AuthoringLockedCaseRow> cases,
+        IReadOnlySet<Guid> retiredItems)
+    {
+        var byItem = cases.ToLookup(row => row.ItemId);
+
+        bool Retired(Guid itemId) => byItem[itemId]
+            .Any(row => string.Equals(row.State, ManualTestCaseStateMachine.Retired, StringComparison.Ordinal));
+
+        foreach (var merge in plan.Merges)
+        {
+            if (merge.Sources.Any(Retired)
+                || (retiredItems.Contains(merge.SurvivorId) && merge.Sources.Any(byItem.Contains)))
+            {
+                return AuthoringChangeApplyRules.TargetRetired(Position(changeIds, merge.ChangeId));
+            }
+        }
+
+        foreach (var split in plan.Splits)
+        {
+            if (Retired(split.OriginalId))
+            {
+                return AuthoringChangeApplyRules.TargetRetired(Position(changeIds, split.ChangeId));
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>The change's position in the caller's selection, which the refusal path names.</summary>
+    private static int Position(IReadOnlyList<Guid> changeIds, Guid changeId)
+    {
+        var position = 0;
+        while (position < changeIds.Count && changeIds[position] != changeId)
+        {
+            position++;
+        }
+
+        return position;
     }
 
     /// <summary>

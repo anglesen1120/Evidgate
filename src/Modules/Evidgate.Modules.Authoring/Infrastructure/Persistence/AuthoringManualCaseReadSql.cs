@@ -319,6 +319,18 @@ internal static class AuthoringManualCaseReadSql
            and i.deleted_at is null
            for update
         """;
+
+    /// <summary>The item a case sits under, share-locked before the case itself.</summary>
+    internal const string LockParentItemShared = """
+        select i.id
+          from public.checklist_item i
+         where i.org_id = @org_id
+           and i.project_id = @project_id
+           and i.id = (select m.checklist_item_id
+                         from public.manual_test_case m
+                        where m.org_id = @org_id and m.project_id = @project_id and m.id = @case_id)
+           for share
+        """;
 }
 
 /// <summary>One row of a <c>GET …/manual-cases</c> page (route 12).</summary>

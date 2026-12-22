@@ -43,9 +43,9 @@ internal sealed record ApplyAuthoringChangesCommand(
 /// <remarks>
 /// The two lock statements sort before they lock, and the item statement covers the union of every change's affected set
 /// — targets <b>and</b> payload items — so two appliers take the same rows in the same order and a stale selection is
-/// found by the item versions, not only by the header. Every refusal happens before the first write: the pipeline rolls
-/// the transaction back on a failed <see cref="Result"/>, and the handler additionally proves the "nothing written"
-/// answer by checking first.
+/// found by the item versions, not only by the header. The handler checks every documented refusal before the first
+/// write; a writer refusal after that still writes nothing, because the pipeline rolls back a failed
+/// <see cref="Result"/>.
 /// </remarks>
 [AuditedAction("authoring.change.apply")]
 [Permission(Permissions.Authoring.Write)]

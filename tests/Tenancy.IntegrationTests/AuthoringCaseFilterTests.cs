@@ -265,11 +265,16 @@ public sealed class AuthoringCaseFilterTests : IClassFixture<TenancyHostPool>
 
     private static async Task<(Guid Node, Guid Item)> SeedTreeAsync(World world)
     {
-        var created = await world.Client.SendAsync(
-            HttpMethod.Post, world.Authoring + "/nodes", world.As, new { parent_id = (Guid?)null, kind = "module", title = "Checkout" }, NewKey());
-        created.Status.ShouldBe(HttpStatusCode.Created, created.ErrorMessage);
-        var node = created.Id("node_id");
+        Guid? parent = null;
+        foreach (var kind in new[] { "module", "feature", "category" })
+        {
+            var created = await world.Client.SendAsync(
+                HttpMethod.Post, world.Authoring + "/nodes", world.As, new { parent_id = parent, kind, title = Unique.Slug(kind) }, NewKey());
+            created.Status.ShouldBe(HttpStatusCode.Created, created.ErrorMessage);
+            parent = created.Id("node_id");
+        }
 
+        var node = parent!.Value;
         var item = await world.Client.SendAsync(
             HttpMethod.Post, world.Authoring + "/checklist-items", world.As, new { node_id = node, title = "Pay online", priority = "high" }, NewKey());
         item.Status.ShouldBe(HttpStatusCode.Created, item.ErrorMessage);

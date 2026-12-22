@@ -2,12 +2,14 @@ import { rowsDuringFetch } from '../../../shared/ui/data-table/rows-during-fetch
 import { FieldHintComponent } from '../../../shared/ui/forms/field-hint.component';
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import {
+  afterNextRender,
   afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
   computed,
   ElementRef,
   inject,
+  Injector,
   linkedSignal,
   resource,
   signal,
@@ -100,6 +102,7 @@ export class PendingChangesPage {
   private readonly route = inject(ActivatedRoute);
   private readonly document = inject(DOCUMENT);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
   protected readonly copy = PENDING_COPY;
   protected readonly ui = PENDING_UI;
   private readonly routeData = toSignal(this.route.data);
@@ -189,6 +192,7 @@ export class PendingChangesPage {
     return error?.kind === 'rate_limited' || error?.kind === 'unavailable' ? error : null;
   });
   private readonly inspection = viewChild<ElementRef<HTMLElement>>('inspection');
+  private readonly reasonField = viewChild<ElementRef<HTMLTextAreaElement>>('reasonField');
   private focused: HTMLElement | null = null;
   /** A mutation removed or disabled the control that opened its confirmation. */
   private restoreFocus = false;
@@ -281,6 +285,10 @@ export class PendingChangesPage {
       const ids = this.store.applyRequest()?.ids ?? this.store.selectedIds();
       if (this.blocked() || consent.ids.join(',') !== ids.join(',')) return;
       if (await this.store.apply()) this.restoreFocus = true;
+      else if (reasonRefusal(this.store.applyError()))
+        afterNextRender(() => this.reasonField()?.nativeElement.focus(), {
+          injector: this.injector,
+        });
     } else if (
       consent.ids[0] &&
       !this.store.discardBlocked() &&

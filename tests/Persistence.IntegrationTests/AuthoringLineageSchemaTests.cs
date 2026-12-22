@@ -152,7 +152,8 @@ public sealed class AuthoringLineageSchemaTests
             connection,
             """
             insert into public.feature_node (id, org_id, project_id, parent_id, kind, title, position)
-            values (@id, @org_id, @project_id, null, 'module', @title, 0)
+            values (@id, @org_id, @project_id, null, 'module', @title,
+                    (select count(*)::int from public.feature_node where org_id = @org_id and project_id = @project_id))
             """,
             ("id", node), ("org_id", org), ("project_id", project), ("title", title));
         await ExecuteAsync(

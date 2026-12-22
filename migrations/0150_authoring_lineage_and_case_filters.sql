@@ -13,7 +13,7 @@ create table if not exists public.checklist_item_lineage (
   created_at timestamptz not null default now(),
   constraint checklist_item_lineage_pkey primary key (id),
   constraint checklist_item_lineage_org_id_key unique (org_id, id),
-  constraint checklist_item_lineage_relation_key unique (org_id, project_id, from_item_id, to_item_id, relation),
+  constraint checklist_item_lineage_relation_key unique (org_id, project_id, from_item_id, to_item_id, relation, change_id),
   constraint checklist_item_lineage_project_fk foreign key (org_id, project_id)
     references public.project (org_id, id),
   constraint checklist_item_lineage_from_fk foreign key (org_id, project_id, from_item_id)

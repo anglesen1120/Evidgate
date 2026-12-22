@@ -142,6 +142,13 @@ internal static class AuthoringChangeApplyRules
         "payload_invalid",
         "a case assigned by this split is no longer a live case of the item being split");
 
+    /// <summary>409 for a merge or split that would move a retired case, or move a case onto a retired survivor.</summary>
+    /// <param name="index">The change's position in the caller's <c>change_ids</c>.</param>
+    internal static Error TargetRetired(int index) => Error.Conflict(
+        ApiErrorCode.InvalidTransition,
+        "a selected change writes a retired item or case",
+        [new ErrorDetail(string.Create(CultureInfo.InvariantCulture, $"/change_ids/{index}"), "target_retired")]);
+
     /// <summary>409 when a soft-delete target acquired a live manual case after its change was queued.</summary>
     /// <param name="itemId">The item that still holds cases.</param>
     internal static Error ItemHasCases(Guid itemId) => AuthoringErrors.NotEmpty("item_has_cases", ItemPath(itemId));
@@ -176,20 +183,17 @@ internal sealed record AuthoringChangePlan(
     IReadOnlyList<PlannedSplit> Splits);
 
 /// <summary>One selected merge: the survivor every case moves to and the sources that disappear.</summary>
-/// <param name="Index">The change's position in the caller's <c>change_ids</c>.</param>
 /// <param name="ChangeId">The change row.</param>
 /// <param name="SurvivorId">The surviving item, equal to <c>target_id</c>.</param>
 /// <param name="Sources">Every source except the survivor, ascending.</param>
-internal sealed record PlannedMerge(int Index, Guid ChangeId, Guid SurvivorId, IReadOnlyList<Guid> Sources);
+internal sealed record PlannedMerge(Guid ChangeId, Guid SurvivorId, IReadOnlyList<Guid> Sources);
 
 /// <summary>One selected split: the original that disappears and the items that replace it.</summary>
-/// <param name="Index">The change's position in the caller's <c>change_ids</c>.</param>
 /// <param name="ChangeId">The change row.</param>
 /// <param name="OriginalId">The item being split.</param>
 /// <param name="NewItems">The replacement items in display order.</param>
 /// <param name="Assignments">The payload's case assignments; empty when every case goes to the first new item.</param>
 internal sealed record PlannedSplit(
-    int Index,
     Guid ChangeId,
     Guid OriginalId,
     IReadOnlyList<AuthoringNewItem> NewItems,
@@ -221,9 +225,8 @@ internal static class AuthoringChangePlanning
         var merges = new List<PlannedMerge>();
         var splits = new List<PlannedSplit>();
 
-        for (var index = 0; index < rows.Count; index++)
+        foreach (var row in rows)
         {
-            var row = rows[index];
             var affected = ReadAffected(row);
             changes.Add(new PlannedAuthoringChange(row, affected));
 
@@ -247,11 +250,11 @@ internal static class AuthoringChangePlanning
                     break;
 
                 case AuthoringChangeTypes.Merge:
-                    merges.Add(PlanMerge(index, row));
+                    merges.Add(PlanMerge(row));
                     break;
 
                 case AuthoringChangeTypes.Split:
-                    splits.Add(PlanSplit(index, row));
+                    splits.Add(PlanSplit(row));
                     break;
 
                 default:
@@ -263,23 +266,21 @@ internal static class AuthoringChangePlanning
     }
 
     /// <summary>The merge plan: the survivor is the target, every other affected item is a source.</summary>
-    /// <param name="index">The change's position in the caller's <c>change_ids</c>.</param>
     /// <param name="row">The locked change row.</param>
-    private static PlannedMerge PlanMerge(int index, AuthoringChangeRow row)
+    private static PlannedMerge PlanMerge(AuthoringChangeRow row)
     {
         var payload = AuthoringStoredPayload.Read(row);
         var survivor = row.TargetId;
         var sources = payload.AffectedItemIds.Where(id => id != survivor).Distinct().OrderBy(id => id).ToArray();
-        return new PlannedMerge(index, row.Id, survivor, sources);
+        return new PlannedMerge(row.Id, survivor, sources);
     }
 
     /// <summary>The split plan: the locked row's stored new items and case assignments.</summary>
-    /// <param name="index">The change's position in the caller's <c>change_ids</c>.</param>
     /// <param name="row">The locked change row.</param>
-    private static PlannedSplit PlanSplit(int index, AuthoringChangeRow row)
+    private static PlannedSplit PlanSplit(AuthoringChangeRow row)
     {
         var payload = AuthoringStoredPayload.Read(row);
-        return new PlannedSplit(index, row.Id, row.TargetId, payload.NewItems, payload.CaseAssignments);
+        return new PlannedSplit(row.Id, row.TargetId, payload.NewItems, payload.CaseAssignments);
     }
 
     /// <summary>

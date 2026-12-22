@@ -52,7 +52,8 @@ public sealed partial class AuthoringMergeSplitTests
         }
 
         // 500 code points is the accepted upper bound: the split lands and stores it on both new items.
-        var boundary = new string('b', 500);
+        // Not a hex digit: a long hex run reads as a credential.
+        var boundary = new string('z', 500);
         var accepted = await world.Client.SendAsync(
             HttpMethod.Post,
             $"{world.Changes}:apply",
@@ -75,7 +76,7 @@ public sealed partial class AuthoringMergeSplitTests
         await using var world = await StartAsync();
         var survivor = await CreateItemAsync(world, "Survivor");
         var source = await CreateItemAsync(world, "Source");
-        var caseId = await InsertCaseAsync(world, source);
+        var caseId = await CreateCaseAsync(world, source);
         var change = await QueueMergeAsync(world, survivor, [source]);
         var etag = await SelectionEtagAsync(world, change);
 
@@ -110,7 +111,7 @@ public sealed partial class AuthoringMergeSplitTests
         await using var world = await StartAsync();
         var survivor = await CreateItemAsync(world, "Survivor");
         var source = await CreateItemAsync(world, "Source");
-        var caseId = await InsertCaseAsync(world, source);
+        var caseId = await CreateCaseAsync(world, source);
         var change = await QueueMergeAsync(world, survivor, [source]);
         var etag = await SelectionEtagAsync(world, change);
 
@@ -125,7 +126,7 @@ public sealed partial class AuthoringMergeSplitTests
         (await CountAsync(world, "select count(*) from public.checklist_item where id = @id and deleted_at is not null", ("id", source))).ShouldBe(1);
         (await CountAsync(world, "select count(*) from public.manual_test_case where id = @id and checklist_item_id = @item and version = 1", ("id", caseId), ("item", source))).ShouldBe(1);
         (await CountAsync(world, "select count(*) from public.checklist_item where id = @id and version = 1 and deleted_at is null", ("id", survivor))).ShouldBe(1);
-        (await CountAsync(world, "select count(*) from public.authoring_version where org_id = @org", ("org", world.Org))).ShouldBe(2);
+        (await CountAsync(world, "select count(*) from public.authoring_version where org_id = @org", ("org", world.Org))).ShouldBe(3);
         (await CountAsync(world, "select count(*) from public.checklist_item_lineage where org_id = @org", ("org", world.Org))).ShouldBe(0);
         (await ApplyAuditCountAsync(world)).ShouldBe(0);
     }
@@ -137,7 +138,7 @@ public sealed partial class AuthoringMergeSplitTests
         await using var world = await StartAsync();
         var original = await CreateItemAsync(world, "Original");
         var other = await CreateItemAsync(world, "Other");
-        var caseId = await InsertCaseAsync(world, original);
+        var caseId = await CreateCaseAsync(world, original);
         var split = await QueueSplitAsync(world, original,
             new[] { new { title = "Part A" }, new { title = "Part B" } },
             new[] { new { case_id = caseId, item_index = 1 } });
@@ -154,7 +155,7 @@ public sealed partial class AuthoringMergeSplitTests
         (await CountAsync(world, "select count(*) from public.checklist_item where org_id = @org and project_id = @project", ("org", world.Org), ("project", world.Project))).ShouldBe(2);
         (await CountAsync(world, "select count(*) from public.checklist_item where id = @id and version = 1 and deleted_at is null", ("id", original))).ShouldBe(1);
         (await CountAsync(world, "select count(*) from public.manual_test_case where id = @id and checklist_item_id = @item and version = 2", ("id", caseId), ("item", other))).ShouldBe(1);
-        (await CountAsync(world, "select count(*) from public.authoring_version where org_id = @org", ("org", world.Org))).ShouldBe(2);
+        (await CountAsync(world, "select count(*) from public.authoring_version where org_id = @org", ("org", world.Org))).ShouldBe(3);
         (await CountAsync(world, "select count(*) from public.checklist_item_lineage where org_id = @org", ("org", world.Org))).ShouldBe(0);
         (await ApplyAuditCountAsync(world)).ShouldBe(0);
     }
@@ -168,7 +169,7 @@ public sealed partial class AuthoringMergeSplitTests
         {
             var survivor = await CreateItemAsync(world, "Survivor");
             var source = await CreateItemAsync(world, "Source");
-            var caseId = await InsertCaseAsync(world, source);
+            var caseId = await CreateCaseAsync(world, source);
             var change = await QueueMergeAsync(world, survivor, [source]);
             var etag = await SelectionEtagAsync(world, change);
             await ExecuteAsync(world, "update public.manual_test_case set state = 'retired' where id = @id", ("id", caseId));
@@ -177,35 +178,88 @@ public sealed partial class AuthoringMergeSplitTests
 
             refused.Status.ShouldBe(HttpStatusCode.Conflict);
             refused.ErrorCode.ShouldBe("invalid_transition");
+            Reasons(refused).ShouldBe(["target_retired"]);
+            Paths(refused).ShouldBe(["/change_ids/0"]);
             (await TextAsync(world, "select state from public.authoring_change where id = @id", ("id", change))).ShouldBe("pending");
             (await CountAsync(world, "select count(*) from public.checklist_item where id = @survivor and version = 1 and deleted_at is null", ("survivor", survivor))).ShouldBe(1);
             (await CountAsync(world, "select count(*) from public.checklist_item where id = @source and version = 1 and deleted_at is null", ("source", source))).ShouldBe(1);
-            (await CountAsync(world, "select count(*) from public.manual_test_case where id = @id and checklist_item_id = @item and version = 1 and state = 'retired'", ("id", caseId), ("item", source))).ShouldBe(1);
+            (await CountAsync(world, "select count(*) from public.manual_test_case where id = @id and checklist_item_id = @item and version = 2 and state = 'retired'", ("id", caseId), ("item", source))).ShouldBe(1);
             (await CountAsync(world, "select count(*) from public.checklist_item_lineage where org_id = @org", ("org", world.Org))).ShouldBe(0);
             (await ApplyAuditCountAsync(world)).ShouldBe(0);
         }
 
-        // The survivor itself retired after queueing: the case move targets a retired item, which the writer refuses 409.
+        // A survivor already retired when the merge is queued cannot receive cases.
         await using (var world = await StartAsync())
         {
             var survivor = await CreateItemAsync(world, "Survivor");
             var source = await CreateItemAsync(world, "Source");
-            var caseId = await InsertCaseAsync(world, source);
+            var caseId = await CreateCaseAsync(world, source);
+            await ExecuteAsync(world, "update public.checklist_item set state = 'retired' where id = @id", ("id", survivor));
             var change = await QueueMergeAsync(world, survivor, [source]);
             var etag = await SelectionEtagAsync(world, change);
-            await ExecuteAsync(world, "update public.checklist_item set state = 'retired' where id = @id", ("id", survivor));
 
             var refused = await ApplyAsync(world, etag, null, change);
 
             refused.Status.ShouldBe(HttpStatusCode.Conflict);
             refused.ErrorCode.ShouldBe("invalid_transition");
+            Reasons(refused).ShouldBe(["target_retired"]);
+            Paths(refused).ShouldBe(["/change_ids/0"]);
             (await TextAsync(world, "select state from public.authoring_change where id = @id", ("id", change))).ShouldBe("pending");
-            (await CountAsync(world, "select count(*) from public.checklist_item where id = @id and version = 1 and deleted_at is null and state = 'retired'", ("id", survivor))).ShouldBe(1);
+            (await CountAsync(world, "select count(*) from public.checklist_item where id = @id and version = 2 and deleted_at is null and state = 'retired'", ("id", survivor))).ShouldBe(1);
             (await CountAsync(world, "select count(*) from public.checklist_item where id = @id and version = 1 and deleted_at is null and state = 'active'", ("id", source))).ShouldBe(1);
             (await CountAsync(world, "select count(*) from public.manual_test_case where id = @id and checklist_item_id = @item and version = 1", ("id", caseId), ("item", source))).ShouldBe(1);
             (await CountAsync(world, "select count(*) from public.checklist_item_lineage where org_id = @org", ("org", world.Org))).ShouldBe(0);
             (await ApplyAuditCountAsync(world)).ShouldBe(0);
         }
+    }
+
+    /// <summary>A source restored after a merge can be merged into the same survivor again, with its own lineage.</summary>
+    [Fact]
+    public async Task Merge_RestoredSource_MergesIntoTheSameSurvivorAgain()
+    {
+        await using var world = await StartAsync();
+        var survivor = await CreateItemAsync(world, "Survivor");
+        var source = await CreateItemAsync(world, "Source");
+        var first = await QueueMergeAsync(world, survivor, [source]);
+        var applied = await ApplyAsync(world, await SelectionEtagAsync(world, first), null, first);
+        applied.Status.ShouldBe(HttpStatusCode.OK, applied.ErrorMessage);
+
+        var restored = await world.Client.SendAsync(
+            HttpMethod.Post, $"{world.Items}/{source:D}/restore", world.Admin, new { }, NewKey(), "\"2\"");
+        restored.Status.ShouldBe(HttpStatusCode.OK, restored.ErrorMessage);
+        var second = await QueueMergeAsync(world, survivor, [source]);
+        var again = await ApplyAsync(world, await SelectionEtagAsync(world, second), null, second);
+
+        again.Status.ShouldBe(HttpStatusCode.OK, again.ErrorMessage);
+        var lineage = await LineageAsync(world);
+        lineage.Select(row => (row.FromItemId, row.ToItemId)).ShouldBe([(source, survivor), (source, survivor)]);
+        lineage.Select(row => row.ChangeId).ShouldBe([first, second], ignoreOrder: true);
+    }
+
+    /// <summary>A split refusal names the change where the caller put it, not where the lock order put its row.</summary>
+    [Fact]
+    public async Task Split_AssignedCaseGone_NamesTheChangeInTheCallersOrder()
+    {
+        await using var world = await StartAsync();
+        var commented = await CreateItemAsync(world, "Commented");
+        var original = await CreateItemAsync(world, "Original");
+        var caseId = await CreateCaseAsync(world, original);
+        var queued = await QueueAsync(world, original, "split", new
+        {
+            new_items = new[] { new { title = "Part A" }, new { title = "Part B" } },
+            case_assignments = new[] { new { case_id = caseId, item_index = 1 } },
+        });
+        queued.Status.ShouldBe(HttpStatusCode.Created, queued.ErrorMessage);
+        var split = queued.Id("change_id");
+        var comment = await QueueCommentAsync(world, commented, "note");
+        var etag = await SelectionEtagAsync(world, split, comment);
+        await ExecuteAsync(world, "update public.manual_test_case set deleted_at = now() where id = @id", ("id", caseId));
+
+        var refused = await ApplyAsync(world, etag, null, split, comment);
+
+        refused.Status.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        Paths(refused).ShouldBe(["/change_ids/0"]);
+        Reasons(refused).ShouldBe(["payload_invalid"]);
     }
 
     /// <summary>A viewer is 403 on apply, and a change of another project/org is 404; neither writes.</summary>

@@ -3943,6 +3943,10 @@
         <source>Me</source>
         <target state="translated">Tôi</target>
       </trans-unit>
+      <trans-unit id="authoring.case-table.created-by-unknown" datatype="html">
+        <source>Unknown member</source>
+        <target state="translated">Thành viên không xác định</target>
+      </trans-unit>
       <trans-unit id="authoring.case-table.members-failed" datatype="html">
         <source>Member names did not load. All and Me still work.</source>
         <target state="translated">Chưa tải được tên thành viên. Vẫn dùng được Tất cả và Tôi.</target>
@@ -4030,6 +4034,8 @@
       <trans-unit id="authoring.case-table.invalid-link-help" datatype="html"><source>This link&apos;s checklist ID is not a UUID, so the case list was not requested. Clear filters to browse this scope, or open the checklist from the feature tree.</source><target>ID danh sách kiểm tra trong liên kết này không phải UUID nên danh sách ca kiểm thử chưa được yêu cầu. Hãy xoá bộ lọc để duyệt phạm vi này hoặc mở danh sách kiểm tra từ cây chức năng.</target></trans-unit>
       <trans-unit id="authoring.case-table.invalid-node" datatype="html"><source>Invalid category link</source><target>Liên kết danh mục không hợp lệ</target></trans-unit>
       <trans-unit id="authoring.case-table.invalid-node-help" datatype="html"><source>This link&apos;s category ID is not a UUID, so the case list was not requested. Clear filters to browse the project, or choose a category in the feature tree.</source><target>ID danh mục trong liên kết này không phải UUID nên danh sách ca kiểm thử chưa được yêu cầu. Hãy xoá bộ lọc để duyệt dự án hoặc chọn một danh mục trong cây chức năng.</target></trans-unit>
+      <trans-unit id="authoring.case-table.invalid-owner" datatype="html"><source>Invalid creator link</source><target>Liên kết người tạo không hợp lệ</target></trans-unit>
+      <trans-unit id="authoring.case-table.invalid-owner-help" datatype="html"><source>This link&apos;s creator filter is not a member ID, so the case list was not requested. Clear filters to browse this scope.</source><target>Bộ lọc người tạo trong liên kết này không phải ID thành viên nên danh sách ca kiểm thử chưa được yêu cầu. Hãy xoá bộ lọc để duyệt phạm vi này.</target></trans-unit>
       <trans-unit id="authoring.case-table.browse-capped" datatype="html"><source>Case list is at its load limit</source><target>Danh sách ca kiểm thử đã đạt giới hạn tải</target></trans-unit>
       <trans-unit id="authoring.case-table.browse-capped-help" datatype="html"><source>Narrow the filters or choose another scope in the hierarchy to reach cases beyond the <x id="cap" equiv-text="formatNumber(cap, locale)"/> loaded here.</source><target>Hãy thu hẹp bộ lọc hoặc chọn phạm vi khác trong phân cấp để xem các ca kiểm thử nằm ngoài <x id="cap" equiv-text="formatNumber(cap, locale)"/> ca đã tải tại đây.</target></trans-unit>
       <trans-unit id="authoring.editor.action" datatype="html">
