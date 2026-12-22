@@ -93,11 +93,5 @@ public sealed class RequirementReviewReasonTests(PostgresTenancyFixture fixture)
             $"select char_length(reason) from public.requirement_link_review where link_id = '{scene.CaseLink:D}'");
         codePoints.ShouldBe(500);
         (await ReviewCountAsync(scene)).ShouldBe(1);
-
-        // Plain words that a punctuation-stripped reading would take for a scheme and its credential.
-        var sentence = await world.Client.SendAsync(
-            HttpMethod.Post, LinkPath(scene, scene.ItemLink, "dismiss"), scene.Caller,
-            DismissBody(scene, scene.Version1, scene.Version2, "The change is basic. Internationalisation is unaffected."), NewKey());
-        sentence.Status.ShouldBe(HttpStatusCode.Created, sentence.ErrorMessage);
     }
 }

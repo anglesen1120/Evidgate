@@ -1,6 +1,7 @@
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.Modules.Tenancy.Application.Commands;
 using Evidgate.Modules.Tenancy.Contracts;
+using Evidgate.Modules.Tenancy.Infrastructure;
 using Evidgate.Modules.Tenancy.Infrastructure.Persistence;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
@@ -36,6 +37,12 @@ internal static class TenancyModule
 
         // 02.1.1-T3.1: the limit surface plan 12 reads; stateless over the ambient scope.
         services.TryAddSingleton<ITenantLimits, TenantLimits>();
+
+        // The tenant ceiling of custom role profiles; bound in both hosts and validated at boot.
+        services.AddOptions<RoleProfileLimitsOptions>()
+            .BindConfiguration(RoleProfileLimitsOptions.SectionName)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
 
         return services;
     }

@@ -3,7 +3,6 @@ using System.Text;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.BuildingBlocks.SharedKernel.Security;
-using Evidgate.Modules.Authoring.Application.Intake;
 using Evidgate.Modules.Authoring.Domain;
 
 namespace Evidgate.Modules.Authoring.Application;
@@ -54,7 +53,7 @@ internal static class RequirementReviewReason
             return Refuse("too_long", $"the reason must be at most {RequirementRules.MaximumReasonCodePoints} characters");
         }
 
-        if (IntakeText.LooksSecret(trimmed) || HoldsWrappedToken(trimmed))
+        if (SecretShape.ProseLooksSecret(trimmed) || HoldsWrappedToken(trimmed))
         {
             return Refuse("secret_value_detected", "the reason looks like a credential; remove it and send the dismissal again");
         }

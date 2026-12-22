@@ -240,6 +240,16 @@ internal sealed partial class TenantRowFactory
             // differs from the valid one in its org and parent, never only in the version.
             ("public.project_ai_settings", "content_hash") => "sha256:" + new string('d', 64),
             ("public.project_ai_settings", "languages") => new[] { "en" },
+            // Role profiles (0145): the version's content is a JSON object (the generic '{}' satisfies the
+            // type and size CHECK) and its hash is the content address; `role_profile_use` closes `source`
+            // to the two backing tokens and its exclusive CHECK binds the visible profile id to the version
+            // key the resolver fills in. The catalogue's closed tokens matter only if a row is ever generated.
+            ("public.role_prompt_template", "output_kind") => "checklist",
+            ("public.role_prompt_template", "locale") => "en",
+            ("public.role_prompt_template", "content_hash") => "sha256:" + new string('a', 64),
+            ("public.role_profile_version", "content_hash") => "sha256:" + new string('e', 64),
+            ("public.role_profile_use", "source") => "custom",
+            ("public.role_profile_use", "run_note_hash") => "sha256:" + new string('f', 64),
             // masking_event (0066) closes `pattern_class` to the scanner's three classes and `action` to the scan's
             // two decisions, so the generic text candidate satisfies neither CHECK; `hit_count`'s generic 1 already
             // satisfies `hit_count > 0`. The composite FK fills `artifact_id` from the parent's tenant.

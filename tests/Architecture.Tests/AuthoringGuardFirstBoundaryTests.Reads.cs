@@ -47,6 +47,10 @@ public sealed partial class AuthoringGuardFirstBoundaryTests
         "AuthoringTrackerEndpoints.ResourcesAsync",
         "AuthoringTrackerEndpoints.SyncStatusAsync",
         "AuthoringVersionEndpoints.ListAsync",
+        "RoleProfileEndpoints.GetAsync",
+        "RoleProfileEndpoints.ListAsync",
+        "RoleProfileEndpoints.ListTemplatesAsync",
+        "RoleProfileEndpoints.ListVersionsAsync",
     ];
 
     // The OAuth callback derives its tenant from the signed state and runs its consent steps outside one mediator

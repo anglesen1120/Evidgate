@@ -114,6 +114,8 @@ export const KNOWN_API_SEGMENTS: ReadonlySet<string> = new Set<string>([
   'revisions',
   'revoke',
   'revoke-all',
+  'role-prompt-templates',
+  'role-profiles',
   'roles',
   'rotate',
   'runs',

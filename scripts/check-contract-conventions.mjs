@@ -268,6 +268,13 @@ const EXPECTED = [
   ['/projects/{p}/ai-settings/versions', 'get', 'authoring:read', 'v1'],
   ['/projects/{p}/ai-settings/versions/{version_no}', 'get', 'authoring:read', 'v1'],
   ['/projects/{p}/ai-settings/templates', 'get', 'authoring:read', 'v1'],
+  // Role profiles: four reads under `authoring:read`, create and save under `project:write`.
+  ['/projects/{p}/role-profiles', 'get', 'authoring:read', 'v1'],
+  ['/projects/{p}/role-profiles', 'post', 'project:write', 'v1'],
+  ['/projects/{p}/role-profiles/{id}', 'get', 'authoring:read', 'v1'],
+  ['/projects/{p}/role-profiles/{id}', 'put', 'project:write', 'v1'],
+  ['/projects/{p}/role-profiles/{id}/versions', 'get', 'authoring:read', 'v1'],
+  ['/role-prompt-templates', 'get', 'authoring:read', 'v1'],
   // 13.1.1-T4 (S208): routes 20 and 21, the manual-case link pair. Both are `authoring:write`; route 12 gained the
   // `covered` filter and the two coverage members without changing shape, so it keeps its T2 row above.
   ['/projects/{p}/authoring/manual-cases/{m}/links', 'post', 'authoring:write', 'v1'],

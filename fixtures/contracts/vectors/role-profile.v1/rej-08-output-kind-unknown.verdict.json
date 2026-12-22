@@ -1,0 +1,6 @@
+{
+  "schema": "role-profile.v1",
+  "valid": false,
+  "errors": [{ "index": null, "path": "/allowed_output_kinds/0", "reason": "enum" }],
+  "comment": "output kinds are closed to checklist and test_case"
+}
