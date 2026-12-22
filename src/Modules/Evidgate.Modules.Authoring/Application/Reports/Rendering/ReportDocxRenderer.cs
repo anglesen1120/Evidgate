@@ -55,12 +55,12 @@ internal static class ReportDocxRenderer
         }
 
         using var archive = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true);
-        WritePart(archive, XlsxFormat.ContentTypesPart, WriteContentTypes);
-        WritePart(archive, XlsxFormat.PackageRelsPart, WritePackageRelationships);
-        WritePart(archive, DocumentRelsPart, WriteDocumentRelationships);
-        WritePart(archive, StylesPart, writer => WriteStyles(writer, locale));
+        OoxmlPackage.WritePart(archive, XlsxFormat.ContentTypesPart, WriteContentTypes);
+        OoxmlPackage.WritePart(archive, XlsxFormat.PackageRelsPart, WritePackageRelationships);
+        OoxmlPackage.WritePart(archive, DocumentRelsPart, WriteDocumentRelationships);
+        OoxmlPackage.WritePart(archive, StylesPart, writer => WriteStyles(writer, locale));
         cancellationToken.ThrowIfCancellationRequested();
-        WritePart(archive, DocumentPart, writer => WriteBody(writer, document, cancellationToken));
+        OoxmlPackage.WritePart(archive, DocumentPart, writer => WriteBody(writer, document, cancellationToken));
     }
 
     private static string Locale(string language) => language switch
@@ -72,13 +72,6 @@ internal static class ReportDocxRenderer
 
     private static long CountRows(ReportDocument document) =>
         document.Sections.SelectMany(section => section.Blocks).OfType<ReportTable>().Sum(table => (long)table.Rows.Count);
-
-    private static void WritePart(ZipArchive archive, string name, Action<XmlWriter> body)
-    {
-        var entry = OoxmlPackage.CreateEntry(archive, name);
-        using var stream = entry.Open();
-        OoxmlPackage.WriteDocument(stream, body);
-    }
 
     private static void WriteContentTypes(XmlWriter writer)
     {
@@ -200,6 +193,15 @@ internal static class ReportDocxRenderer
             WriteRow(writer, row, header: false);
         }
 
+        writer.WriteEndElement();
+
+        // Word merges two tables with nothing between them into one; an empty paragraph keeps each table its own.
+        WriteEmptyParagraph(writer);
+    }
+
+    private static void WriteEmptyParagraph(XmlWriter writer)
+    {
+        writer.WriteStartElement("w", "p", WordNamespace);
         writer.WriteEndElement();
     }
 

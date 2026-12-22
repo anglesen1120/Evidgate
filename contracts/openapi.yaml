@@ -9638,7 +9638,12 @@ paths:
         A report of another project or tenant, or an unknown id, is 404 `not_found` with the same
         body. A stored payload this build cannot render (an unsupported schema version, an unknown
         section or a malformed payload) is 422 `report_unrenderable`, whose body never echoes the
-        snapshot; a rendered file over the renderer's limit is 413 `payload_too_large`.
+        snapshot. An XLSX or DOCX file over the renderer's limit is 413 `payload_too_large`; a PDF
+        over one of its limits (rows, characters, wrapped lines or pages) is 422
+        `report_pdf_limit_exceeded`, with `error.details[0].reason` naming the limit (`pdf_rows`,
+        `pdf_characters`, `pdf_lines` or `pdf_pages`) and a message pointing to XLSX or DOCX. PDF
+        rendering is one per API process: while one render runs, another PDF download is 429
+        `rate_limited` with `Retry-After`, never queued.
       x-permission: authoring:read
       x-version: v1
       parameters:
@@ -9659,6 +9664,8 @@ paths:
                 type: string
             Cache-Control:
               $ref: '#/components/headers/NoStore'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/XContentTypeOptions'
           content:
             application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
               schema:
@@ -11628,6 +11635,11 @@ components:
       schema:
         type: string
         enum: [no-store]
+    XContentTypeOptions:
+      description: '`X-Content-Type-Options: nosniff` — browsers must not sniff the downloaded file type.'
+      schema:
+        type: string
+        enum: [nosniff]
   responses:
     BadRequest:
       description: >-

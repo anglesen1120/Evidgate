@@ -366,6 +366,9 @@ public static class ApiErrorCode
     /// <summary>422: a stored report snapshot cannot be rendered (unsupported schema, unknown section or malformed payload); the body never echoes the snapshot.</summary>
     public const string ReportUnrenderable = "report_unrenderable";
 
+    /// <summary>422: a stored report exceeds one of the PDF limits; the message points at XLSX or DOCX and the detail names the limit.</summary>
+    public const string ReportPdfLimitExceeded = "report_pdf_limit_exceeded";
+
     /// <summary>409: another project of the same organization already uses the requested case-code prefix (13.1.1 AC4, OI-13-101); retryable false, message key <c>error.case_prefix_taken</c>.</summary>
     public const string CasePrefixTaken = "case_prefix_taken";
 

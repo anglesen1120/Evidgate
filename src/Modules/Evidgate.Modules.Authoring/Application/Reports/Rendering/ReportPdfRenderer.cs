@@ -3,27 +3,35 @@ using MigraDoc.Rendering;
 namespace Evidgate.Modules.Authoring.Application.Reports.Rendering;
 
 /// <summary>
-/// Renders a report document to PDF through MigraDoc. Output is rejected, never truncated, once it passes the page cap.
+/// Renders a report document to PDF through MigraDoc. Limits are checked before layout starts and the result is
+/// refused, never truncated: a PDF limit raises <see cref="ReportPdfLimitException"/>.
 /// </summary>
 internal static class ReportPdfRenderer
 {
     internal const int DefaultMaxPages = 2000;
 
-    /// <summary>Headings, paragraphs and table rows one PDF may carry; layout cost grows with them, so it is bounded before layout.</summary>
-    internal const int DefaultMaxRows = 20_000;
+    /// <summary>Headings, paragraphs, table rows and table header rows one PDF may carry; refused before layout.</summary>
+    internal const int DefaultMaxRows = 6_500;
 
-    /// <summary>Characters of text one PDF may carry, over all blocks.</summary>
+    /// <summary>Characters of text one PDF may carry, over all blocks; refused before layout.</summary>
     internal const int DefaultMaxCharacters = 2_000_000;
+
+    /// <summary>Physical lines after wrapping one PDF may carry; refused before layout.</summary>
+    internal const int DefaultMaxLines = 30_000;
 
     internal static void Render(ReportDocument document, Stream output, CancellationToken cancellationToken) =>
         Render(document, output, DefaultMaxPages, cancellationToken);
 
-    internal static void Render(ReportDocument document, Stream output, int maxPages, CancellationToken cancellationToken)
+    internal static void Render(ReportDocument document, Stream output, int maxPages, CancellationToken cancellationToken) =>
+        RenderCore(document, output, maxPages, cancellationToken);
+
+    private static void RenderCore(ReportDocument document, Stream output, int maxPages, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        RefuseOversize(document);
         ReportPdfFonts.EnsureRegistered();
-        var model = ReportPdfLayout.Build(document, cancellationToken);
+        var markerNotice = ReportPdfLayout.Measure(document, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        var model = ReportPdfLayout.Build(document, markerNotice, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
 
         var renderer = new PdfDocumentRenderer { Document = model };
@@ -32,45 +40,25 @@ internal static class ReportPdfRenderer
 
         if (renderer.PageCount > maxPages)
         {
-            throw new ReportRenderException(
-                "render_too_large",
-                $"The report needs more than {maxPages} pages and is rejected rather than truncated.");
+            throw new ReportPdfLimitException(
+                "pdf_pages",
+                maxPages,
+                renderer.PageCount,
+                $"the report needs more than {maxPages} pages, over the PDF limit; download it as XLSX or DOCX instead");
         }
         renderer.Save(output, false);
     }
+}
 
-    // The page cap is only known after layout, which is the expensive part; this refuses on counts that are free to take.
-    private static void RefuseOversize(ReportDocument document)
-    {
-        long rows = 0;
-        long characters = 0;
-        foreach (var section in document.Sections)
-        {
-            characters += section.Title.Length;
-            foreach (var block in section.Blocks)
-            {
-                switch (block)
-                {
-                    case ReportHeading heading:
-                        rows++;
-                        characters += heading.Text.Length;
-                        break;
-                    case ReportParagraph paragraph:
-                        rows++;
-                        characters += paragraph.Text.Length;
-                        break;
-                    case ReportTable table:
-                        rows += table.Rows.Count;
-                        characters += table.Columns.Sum(cell => (long)cell.Length)
-                            + table.Rows.Sum(row => row.Sum(cell => (long)cell.Length));
-                        break;
-                }
-            }
-        }
+/// <summary>A PDF render limit was exceeded before or after layout; the download answers 422 with this reason.</summary>
+internal sealed class ReportPdfLimitException(string reason, long limit, long actual, string message) : Exception(message)
+{
+    /// <summary>The limit's name: <c>pdf_rows</c>, <c>pdf_characters</c>, <c>pdf_lines</c> or <c>pdf_pages</c>.</summary>
+    public string Reason { get; } = reason;
 
-        if (rows > DefaultMaxRows || characters > DefaultMaxCharacters)
-        {
-            throw new ReportRenderException("render_too_large", "The report is too large for a PDF and is rejected rather than truncated.");
-        }
-    }
+    /// <summary>The configured limit.</summary>
+    public long Limit { get; } = limit;
+
+    /// <summary>The measured value that crossed it.</summary>
+    public long Actual { get; } = actual;
 }

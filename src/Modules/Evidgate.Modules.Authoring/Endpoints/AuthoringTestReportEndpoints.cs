@@ -56,6 +56,7 @@ internal static class AuthoringTestReportEndpoints
             .Produces(StatusCodes.Status404NotFound)
             .Produces(StatusCodes.Status413PayloadTooLarge)
             .Produces(StatusCodes.Status422UnprocessableEntity)
+            .Produces(StatusCodes.Status429TooManyRequests)
             .WithSummary("One stored report snapshot rendered as an XLSX, DOCX or PDF file");
     }
 

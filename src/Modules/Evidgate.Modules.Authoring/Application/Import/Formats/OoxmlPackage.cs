@@ -13,7 +13,7 @@ internal static class OoxmlPackage
 {
     /// <summary>
     /// The stamp every entry carries: the earliest a zip can express. A fixed stamp is what makes two exports of
-    /// one tree byte-identical — a clock reading would leak the export time into the file (AC14).
+    /// one tree byte-identical — a clock reading would leak the export time into the file.
     /// </summary>
     internal static readonly DateTimeOffset FixedTimestamp = new(1980, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
@@ -39,6 +39,17 @@ internal static class OoxmlPackage
         entry.LastWriteTime = FixedTimestamp;
 
         return entry;
+    }
+
+    /// <summary>Writes one part as a stamped archive entry.</summary>
+    /// <param name="archive">The archive being written.</param>
+    /// <param name="name">The part name.</param>
+    /// <param name="body">Writes the part's elements into the given writer.</param>
+    internal static void WritePart(ZipArchive archive, string name, Action<XmlWriter> body)
+    {
+        var entry = CreateEntry(archive, name);
+        using var stream = entry.Open();
+        WriteDocument(stream, body);
     }
 
     /// <summary>Writes one part's XML into an entry stream; synchronous on purpose (an entry stream's synchronous
@@ -107,7 +118,7 @@ internal static class OoxmlPackage
     /// <returns>The composed, neutralised text; its length is what a spreadsheet's cell limit counts.</returns>
     internal static string CarriedValue(string value)
     {
-        // Normalise first: the export writes NFC (AC14). A value this process cannot compose is impossible from the
+        // Normalise first: the export writes NFC. A value this process cannot compose is impossible from the
         // write path, which refuses it; writing it unchanged keeps the export honest instead of repairing it.
         var normalised = ImportText.Normalise(value, out var invalid);
 

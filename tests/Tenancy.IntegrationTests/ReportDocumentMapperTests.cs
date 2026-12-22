@@ -29,8 +29,107 @@ public sealed class ReportDocumentMapperTests
         foreach (var section in document.Sections)
         {
             section.Title.ShouldNotBeNullOrWhiteSpace();
-            section.Blocks[0].ShouldBeOfType<ReportHeading>();
+            section.Blocks.ShouldNotBeEmpty();
         }
+    }
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("vi")]
+    public void Map_SectionTitle_IsNotRepeatedAsBlockHeading(string language)
+    {
+        var document = ReportRenderFixtures.Document(language);
+
+        foreach (var section in document.Sections)
+        {
+            section.Blocks.OfType<ReportHeading>().Select(heading => heading.Text).ShouldNotContain(section.Title);
+        }
+    }
+
+    [Fact]
+    public void Map_RequirementCells_ShowRefAndTitleWithVersion()
+    {
+        var document = ReportRenderFixtures.Document("en");
+        var cases = document.Sections.Single(section => section.Id == ReportSectionIds.TestCases);
+        var requirementRows = cases.Blocks.OfType<ReportTable>()
+            .Where(table => table.Columns.Count == 2)
+            .SelectMany(table => table.Rows)
+            .ToList();
+        var traceability = document.Sections.Single(section => section.Id == ReportSectionIds.Traceability);
+        var traceabilityRows = traceability.Blocks.OfType<ReportTable>()
+            .Where(table => table.Columns.Count > 2 && table.Columns[0] == "Requirements" && table.Columns.Contains("Status"))
+            .SelectMany(table => table.Rows)
+            .ToList();
+
+        requirementRows.Single(row => row[0] == "REQ-1 Authenticate")[1].ShouldBe("2");
+        traceabilityRows.Single(row => row[0] == "REQ-1 Authenticate")[1].ShouldBe("2");
+        traceabilityRows.Single(row => row[0] == "Recover")[0].ShouldBe("Recover");
+    }
+
+    [Theory]
+    [InlineData("en", "High", "Approved", "User story", "Covered", "Linked", "Unlinked", "Stale only", "Yes")]
+    [InlineData("vi", "Cao", "Đã duyệt", "Câu chuyện người dùng", "Đã có kiểm thử", "Đã liên kết", "Chưa liên kết", "Chỉ có liên kết lỗi thời", "Có")]
+    public void Map_ClosedValues_AreLocalized(
+        string language,
+        string priority,
+        string state,
+        string kind,
+        string covered,
+        string linked,
+        string unlinked,
+        string staleOnly,
+        string staleFlag)
+    {
+        var cells = AllCells(ReportRenderFixtures.Document(language));
+
+        cells.ShouldContain(priority);
+        cells.ShouldContain(state);
+        cells.ShouldContain(kind);
+        cells.ShouldContain(covered);
+        cells.ShouldContain(linked);
+        cells.ShouldContain(unlinked);
+        cells.ShouldContain(staleOnly);
+        cells.ShouldContain(staleFlag);
+        foreach (var raw in new[] { "high", "approved", "user_story", "covered", "linked", "unlinked", "stale_only" })
+        {
+            cells.ShouldNotContain(raw);
+        }
+    }
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("vi")]
+    public void Map_UnknownClosedValues_PassThroughUnchanged(string language)
+    {
+        var source = ReportSectionFixture.Source(language);
+        source = source with
+        {
+            Requirements = [source.Requirements[0] with { Kind = "future_kind" }],
+            Cases = [source.Cases[0] with { Priority = "future_priority", State = "future_state" }],
+        };
+        var cells = AllCells(ReportDocumentMapper.Map(ReportRenderFixtures.Payload(source)));
+
+        cells.ShouldContain("future_kind");
+        cells.ShouldContain("future_priority");
+        cells.ShouldContain("future_state");
+    }
+
+    [Fact]
+    public void Map_UnknownTraceabilityStatus_PassesThroughUnchanged()
+    {
+        var payload = Edit(root => SectionData(root, ReportSectionIds.Traceability)["requirement_rows"]![0]!["status"] = "future_status");
+
+        AllCells(ReportDocumentMapper.Map(payload)).ShouldContain("future_status");
+    }
+
+    [Fact]
+    public void Map_EmptySections_ThrowsMalformedPayload()
+    {
+        var payload = Edit(root => root["sections"] = new JsonArray());
+
+        var error = Should.Throw<ReportRenderException>(() => ReportDocumentMapper.Map(payload));
+
+        error.Code.ShouldBe("malformed_payload");
     }
 
     [Fact]
@@ -71,9 +170,9 @@ public sealed class ReportDocumentMapperTests
     }
 
     [Theory]
-    [InlineData("en", "Checklist items")]
-    [InlineData("vi", "Mục checklist")]
-    public void Map_ItemOnlyRequirementLink_KeepsPinnedTargetTitle(string language, string itemHeader)
+    [InlineData("en", "Checklist items", "Covered")]
+    [InlineData("vi", "Mục checklist", "Đã có kiểm thử")]
+    public void Map_ItemOnlyRequirementLink_KeepsPinnedTargetTitle(string language, string itemHeader, string covered)
     {
         var source = ReportSectionFixture.Source(language);
         var itemId = ReportSectionFixture.Id(30);
@@ -85,9 +184,10 @@ public sealed class ReportDocumentMapperTests
         var section = ReportDocumentMapper.Map(ReportRenderFixtures.Payload(source)).Sections
             .Single(section => section.Id == ReportSectionIds.Traceability);
         var table = section.Blocks.OfType<ReportTable>().Single(table => table.Columns.Contains(itemHeader));
-        var row = table.Rows.Single(row => row[0] == "REQ-1");
+        var row = table.Rows.Single(row => row[0] == "REQ-1 Authenticate");
 
-        row[1].ShouldBe("covered");
+        row[1].ShouldBe("2");
+        row[2].ShouldBe(covered);
         row[table.Columns.ToList().IndexOf(itemHeader)].ShouldBe("Pinned item without cases");
     }
 
@@ -206,6 +306,10 @@ public sealed class ReportDocumentMapperTests
 
     private static List<string> Headers(ReportDocument document) =>
         document.Sections.SelectMany(section => section.Blocks).OfType<ReportTable>().SelectMany(table => table.Columns).ToList();
+
+    private static List<string> AllCells(ReportDocument document) =>
+        document.Sections.SelectMany(section => section.Blocks).OfType<ReportTable>()
+            .SelectMany(table => table.Rows).SelectMany(row => row).ToList();
 
     private static JsonObject SectionData(JsonObject root, string id) =>
         root["sections"]!.AsArray()

@@ -16,7 +16,8 @@ namespace Evidgate.Modules.Authoring.Application.Reports;
 
 /// <summary>
 /// Renders one stored report snapshot as an XLSX, DOCX or PDF file. The renderer reads only the immutable snapshot,
-/// so a download is the same file whenever it is taken. <paramref name="RequestError"/> carries a format the
+/// so a download carries the same content whenever it is taken; XLSX and DOCX are byte-identical, while PDF
+/// carries random trailer ids and is not byte-stable. <paramref name="RequestError"/> carries a format the
 /// endpoint refused; it is answered after the refusal gate so an unknown format never reveals whether a report exists.
 /// </summary>
 internal sealed record DownloadTestReportQuery(Guid ProjectId, Guid ReportId, string Format, Error? RequestError = null)
@@ -59,11 +60,36 @@ internal sealed class DownloadTestReportQueryHandler(
 
     private static Result<IResult> Render(string payload, Guid reportId, string format, CancellationToken cancellationToken)
     {
+        ReportDocument report;
         try
         {
-            using var document = JsonDocument.Parse(payload);
-            var report = ReportDocumentMapper.Map(document.RootElement);
+            report = MapPayload(payload);
+        }
+        catch (JsonException)
+        {
+            return Result.Failure<IResult>(Unrenderable());
+        }
+        catch (ReportRenderException error)
+        {
+            return Result.Failure<IResult>(FromRenderError(error));
+        }
 
+        return format == ReportFormats.Pdf
+            ? ReportPdfRenderGate.Run(() => RenderFile(format, report, reportId, cancellationToken), PdfBusy)
+            : RenderFile(format, report, reportId, cancellationToken);
+    }
+
+    // The JsonDocument is disposed before rendering so the parsed element tree is not retained while PDFsharp lays out.
+    private static ReportDocument MapPayload(string payload)
+    {
+        using var document = JsonDocument.Parse(payload);
+        return ReportDocumentMapper.Map(document.RootElement);
+    }
+
+    private static Result<IResult> RenderFile(string format, ReportDocument report, Guid reportId, CancellationToken cancellationToken)
+    {
+        try
+        {
             // The response stream is disposed by the framework once the file is written.
             var output = new MemoryStream();
             RenderTo(format, report, output, cancellationToken);
@@ -73,15 +99,18 @@ internal sealed class DownloadTestReportQueryHandler(
                 ReportFormats.ContentType(format),
                 ReportFormats.FileName(format, reportId)));
         }
-        catch (JsonException)
+        catch (ReportPdfLimitException error)
         {
-            return Result.Failure<IResult>(Unrenderable());
+            return Result.Failure<IResult>(PdfLimit(error));
         }
         catch (ReportRenderException error)
         {
-            return Result.Failure<IResult>(error.Code == "render_too_large" ? TooLarge() : Unrenderable());
+            return Result.Failure<IResult>(FromRenderError(error));
         }
     }
+
+    private static Error FromRenderError(ReportRenderException error) =>
+        error.Code == "render_too_large" ? TooLarge() : Unrenderable();
 
     private static void RenderTo(string format, ReportDocument report, Stream output, CancellationToken cancellationToken)
     {
@@ -107,8 +136,22 @@ internal sealed class DownloadTestReportQueryHandler(
         "the report snapshot cannot be rendered",
         422);
 
+    // XLSX and DOCX keep their 413; only the PDF limits name the limit and point at the other formats.
     private static Error TooLarge() => new(
         ApiErrorCode.PayloadTooLarge,
         "the report is too large to render in this format",
         413);
+
+    private static Error PdfLimit(ReportPdfLimitException error) => new(
+        ApiErrorCode.ReportPdfLimitExceeded,
+        error.Message,
+        422,
+        Retryable: false,
+        Details: [new ErrorDetail("/format", error.Reason, Limit: error.Limit, Actual: error.Actual)]);
+
+    private static Error PdfBusy() => new(
+        ApiErrorCode.RateLimited,
+        "another PDF report is rendering in this process; retry shortly",
+        429,
+        Retryable: true);
 }

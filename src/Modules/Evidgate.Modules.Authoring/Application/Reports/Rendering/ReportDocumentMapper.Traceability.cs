@@ -10,7 +10,7 @@ internal static partial class ReportDocumentMapper
     {
         var labels = Child(data, "labels");
         var counts = Child(data, "counts");
-        var blocks = new List<ReportBlock> { new ReportHeading(Text(data, "title")) };
+        var blocks = new List<ReportBlock>();
         blocks.Add(KeyValues(
             (Text(labels, "requirements"), Cell(counts, "requirements")),
             (Text(labels, "covered"), Cell(counts, "covered_requirements")),
@@ -29,10 +29,11 @@ internal static partial class ReportDocumentMapper
     private static void AddRequirementRows(List<ReportBlock> blocks, JsonElement data, JsonElement labels, string language)
     {
         blocks.Add(new ReportHeading(Text(labels, "requirements")));
-        var rows = Objects(data, "requirement_rows").Select(row => new List<string>
+        var rows = Objects(data, "requirement_rows").Select(row => (IReadOnlyList<string>)new List<string>
         {
             RequirementText(Child(row, "requirement")),
-            Cell(row, "status"),
+            RequirementVersion(Child(row, "requirement")),
+            Value(language, StatusSet, Cell(row, "status")),
             Joined(row, "cases", CodeText),
             Joined(row, "items", item => Cell(item, "title")),
             Joined(row, "stale_cases", CodeText),
@@ -40,6 +41,7 @@ internal static partial class ReportDocumentMapper
         blocks.Add(Table(
             [
                 Text(labels, "requirements"),
+                Header(language, "version_no"),
                 Header(language, "status"),
                 Text(labels, "cases"),
                 Header(language, "checklist_items"),
@@ -54,7 +56,7 @@ internal static partial class ReportDocumentMapper
         var rows = Objects(data, "case_rows").Select(row => new List<string>
         {
             CaseText(Child(row, "case")),
-            Cell(row, "status"),
+            Value(language, StatusSet, Cell(row, "status")),
             Joined(row, "requirements", RequirementText),
             Joined(row, "stale_requirements", RequirementText),
         });
@@ -66,12 +68,15 @@ internal static partial class ReportDocumentMapper
     private static void AddUncoveredRequirements(List<ReportBlock> blocks, JsonElement data, JsonElement labels, string language)
     {
         blocks.Add(new ReportHeading(Text(labels, "uncovered_requirements")));
-        var rows = Objects(data, "uncovered_requirements").Select(row => new List<string>
+        var rows = Objects(data, "uncovered_requirements").Select(row => (IReadOnlyList<string>)new List<string>
         {
             RequirementText(Child(row, "requirement")),
-            Cell(row, "has_stale_link"),
+            RequirementVersion(Child(row, "requirement")),
+            Value(language, StaleFlagSet, Cell(row, "has_stale_link")),
         });
-        blocks.Add(Table([Text(labels, "requirements"), Header(language, "has_stale_link")], rows));
+        blocks.Add(Table(
+            [Text(labels, "requirements"), Header(language, "version_no"), Header(language, "has_stale_link")],
+            rows));
     }
 
     private static void AddUnlinkedCases(List<ReportBlock> blocks, JsonElement data, JsonElement labels)
@@ -106,7 +111,7 @@ internal static partial class ReportDocumentMapper
 
     private static List<ReportBlock> MapExecution(JsonElement data, string language)
     {
-        var blocks = new List<ReportBlock> { new ReportHeading(Text(data, "title")) };
+        var blocks = new List<ReportBlock>();
         AddReleaseDecision(blocks, Child(data, "release_decision"));
         AddManualResults(blocks, Child(data, "manual"), language);
         return blocks;

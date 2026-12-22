@@ -1,5 +1,8 @@
 using System.Text;
+using Evidgate.BuildingBlocks.SharedKernel.Api;
+using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Authoring.Application.Reports.Rendering;
+using Microsoft.AspNetCore.Http;
 using Shouldly;
 using UglyToad.PdfPig;
 using Xunit;
@@ -75,12 +78,14 @@ public sealed class ReportPdfRendererTests
     }
 
     [Fact]
-    public void Render_PageCountAboveCap_ThrowsRenderTooLarge()
+    public void Render_PageCountAboveCap_ThrowsPdfPageLimit()
     {
         var document = LongTable(LongTableRows);
         var pages = PageCount(Render(document));
-        var error = Should.Throw<ReportRenderException>(() => Render(document, pages - 1));
-        error.Code.ShouldBe("render_too_large");
+        var error = Should.Throw<ReportPdfLimitException>(() => Render(document, pages - 1));
+        error.Reason.ShouldBe("pdf_pages");
+        error.Limit.ShouldBe(pages - 1);
+        error.Actual.ShouldBe(pages);
     }
 
     [Fact]
@@ -109,18 +114,135 @@ public sealed class ReportPdfRendererTests
     }
 
     [Fact]
-    public void Render_RowsAboveCap_ThrowsRenderTooLarge()
+    public void Render_RowsAboveCap_ThrowsPdfRowLimitBeforeLayout()
     {
-        var error = Should.Throw<ReportRenderException>(() => Render(LongTable(ReportPdfRenderer.DefaultMaxRows + 1)));
-        error.Code.ShouldBe("render_too_large");
+        using var stream = new MemoryStream();
+        var error = Should.Throw<ReportPdfLimitException>(() =>
+            ReportPdfRenderer.Render(LongTable(ReportPdfRenderer.DefaultMaxRows + 1), stream, CancellationToken.None));
+        error.Reason.ShouldBe("pdf_rows");
+        error.Limit.ShouldBe(ReportPdfRenderer.DefaultMaxRows);
+        error.Actual.ShouldBe(ReportPdfRenderer.DefaultMaxRows + 2);
+        stream.Length.ShouldBe(0);
     }
 
     [Fact]
-    public void Render_CharactersAboveCap_ThrowsRenderTooLarge()
+    public void Render_CharactersAboveCap_ThrowsPdfCharacterLimitBeforeLayout()
     {
         var text = new string('a', ReportPdfRenderer.DefaultMaxCharacters + 1);
-        var error = Should.Throw<ReportRenderException>(() => Render(OneSection(new ReportParagraph(text))));
-        error.Code.ShouldBe("render_too_large");
+        using var stream = new MemoryStream();
+        var error = Should.Throw<ReportPdfLimitException>(() =>
+            ReportPdfRenderer.Render(OneSection(new ReportParagraph(text)), stream, CancellationToken.None));
+        error.Reason.ShouldBe("pdf_characters");
+        error.Limit.ShouldBe(ReportPdfRenderer.DefaultMaxCharacters);
+        error.Actual.ShouldBe(ReportPdfRenderer.DefaultMaxCharacters + 1);
+        stream.Length.ShouldBe(0);
+    }
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("vi")]
+    public void Render_CharactersOutsideTheFont_ShowsMarkersAndOneNoticeInTheReportLanguage(string language)
+    {
+        var document = new ReportDocument(language,
+        [
+            new ReportDocumentSection("test_plan", "→", [
+                new ReportHeading("✓"),
+                new ReportParagraph("Ж"),
+                new ReportTable(["中"], [["😀"]]),
+            ]),
+        ]);
+
+        var text = Squash(Extract(Render(document)));
+        foreach (var marker in new[] { "[U+2192]", "[U+2713]", "[U+0416]", "[U+4E2D]", "[U+1F600]" })
+        {
+            text.ShouldContain(marker);
+        }
+
+        var notice = Squash(ReportPdfText.MarkerNotice(language));
+        text.Split(notice).Length.ShouldBe(2);
+    }
+
+    [Fact]
+    public void Render_ComposedAndDecomposedVietnamese_ProduceNoMarkerAndNoNotice()
+    {
+        const string composed = "Kế hoạch kiểm thử tiếng Việt";
+        var decomposed = composed.Normalize(NormalizationForm.FormD);
+        decomposed.ShouldNotBe(composed);
+
+        var text = Extract(Render(OneSection(new ReportParagraph(composed), new ReportParagraph(decomposed))));
+        text.ShouldContain(composed);
+        text.ShouldNotContain("[U+");
+        text.ShouldNotContain("Characters outside the PDF font");
+    }
+
+    [Fact]
+    public void Render_ManyNewlineOnlyCells_OverLineBudgetRefusedBeforeLayout()
+    {
+        var rows = Enumerable.Range(0, 11).Select<int, IReadOnlyList<string>>(_ => [new string('\n', 4000)]).ToList();
+        var document = OneSection(new ReportTable(["Data"], rows));
+        using var stream = new MemoryStream();
+
+        var error = Should.Throw<ReportPdfLimitException>(() =>
+            ReportPdfRenderer.Render(document, stream, CancellationToken.None));
+        error.Reason.ShouldBe("pdf_lines");
+        error.Limit.ShouldBe(ReportPdfRenderer.DefaultMaxLines);
+        error.Actual.ShouldBeGreaterThan(ReportPdfRenderer.DefaultMaxLines);
+        stream.Length.ShouldBe(0);
+    }
+
+    [Fact]
+    public void Render_AllWRun_AllLetterPositionsStayInsidePages()
+    {
+        const int count = 600;
+        var bytes = Render(OneSection(new ReportParagraph(new string('W', count))));
+        using var pdf = PdfDocument.Open(bytes);
+        var letters = pdf.GetPages().SelectMany(page => page.Letters.Select(letter => (Page: page, Letter: letter))).ToList();
+        letters.Count(item => item.Letter.Value == "W").ShouldBeGreaterThanOrEqualTo(count);
+        foreach (var (page, letter) in letters)
+        {
+            letter.BoundingBox.Left.ShouldBeGreaterThanOrEqualTo(0);
+            letter.BoundingBox.Right.ShouldBeLessThanOrEqualTo(page.Width);
+            letter.BoundingBox.Bottom.ShouldBeGreaterThanOrEqualTo(0);
+        }
+    }
+
+    [Fact]
+    public void Gate_WhileHeld_ReturnsBusyFailureWithoutRunning()
+    {
+        using var held = ReportPdfRenderGate.TryEnter().ShouldNotBeNull();
+        var ran = false;
+
+        var result = ReportPdfRenderGate.Run(
+            () =>
+            {
+                ran = true;
+                return Result.Success<IResult>(Results.Ok());
+            },
+            () => new Error(ApiErrorCode.RateLimited, "another PDF report is rendering", 429, Retryable: true));
+
+        ran.ShouldBeFalse();
+        result.Error!.Code.ShouldBe(ApiErrorCode.RateLimited);
+        result.Error.Status.ShouldBe(429);
+        result.Error.Retryable.ShouldBeTrue();
+    }
+
+    [Fact]
+    public void Gate_ReleasedAfterFailureAndCancellation()
+    {
+        var failed = ReportPdfRenderGate.Run(
+            () => Result.Failure<IResult>(new Error(ApiErrorCode.ReportPdfLimitExceeded, "limit", 422)),
+            () => new Error(ApiErrorCode.RateLimited, "busy", 429, Retryable: true));
+        failed.Error!.Code.ShouldBe(ApiErrorCode.ReportPdfLimitExceeded);
+        using (ReportPdfRenderGate.TryEnter().ShouldNotBeNull())
+        {
+        }
+
+        Should.Throw<OperationCanceledException>(() => ReportPdfRenderGate.Run(
+            new Func<Result<IResult>>(() => throw new OperationCanceledException()),
+            () => new Error(ApiErrorCode.RateLimited, "busy", 429, Retryable: true)));
+        using (ReportPdfRenderGate.TryEnter().ShouldNotBeNull())
+        {
+        }
     }
 
     [Fact]

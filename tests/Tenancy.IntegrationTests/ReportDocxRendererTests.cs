@@ -169,6 +169,28 @@ public sealed class ReportDocxRendererTests
     }
 
     [Fact]
+    public void Render_EveryTable_IsFollowedByAnEmptyParagraph()
+    {
+        var model = ReportRenderFixtures.Document("en");
+        using var package = Open(Render(model));
+        var body = Nodes(Part(package, "word/document.xml"), "/w:document/w:body").Single();
+        var children = body.ChildNodes.OfType<XmlElement>().ToArray();
+        var tables = children.Where(child => child.LocalName == "tbl").ToArray();
+        tables.Length.ShouldBeGreaterThan(1);
+        for (var index = 0; index < children.Length; index++)
+        {
+            if (children[index].LocalName != "tbl")
+            {
+                continue;
+            }
+
+            (index + 1 < children.Length).ShouldBeTrue("a table must not end the body");
+            children[index + 1].LocalName.ShouldBe("p");
+            Nodes(children[index + 1], ".//w:t | .//w:br").ShouldBeEmpty();
+        }
+    }
+
+    [Fact]
     public void Render_HeaderlessTable_DoesNotInventHeaderRow()
     {
         var model = OneSection(new ReportTable([], [["one", "two"], ["three", "four"]]));

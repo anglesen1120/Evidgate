@@ -184,6 +184,183 @@ public sealed class ReportDownloadTests(PostgresTenancyFixture fixture)
         error.GetRawText().ShouldNotContain("private snapshot text");
     }
 
+    [Fact]
+    public async Task Download_EmptySectionsSnapshot_IsUnrenderableInEveryFormat()
+    {
+        await using var world = await RequirementTestWorld.StartAsync(fixture);
+        var head = await world.CreatedAsync(world.Create(title: "private empty snapshot"));
+        var report = await PublishAsync(world, head.RequirementId);
+        using var positive = await DownloadAsync(world, world.Project, report, "xlsx");
+        positive.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var empty = await InsertVariantAsync(fixture, world, report, "jsonb_set(payload, '{sections}', '[]'::jsonb)");
+
+        foreach (var format in new[] { "xlsx", "docx", "pdf" })
+        {
+            using var response = await DownloadAsync(world, world.Project, empty, format);
+            response.StatusCode.ShouldBe(
+                HttpStatusCode.UnprocessableEntity,
+                $"{format}: {(int)response.StatusCode} {await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)}");
+            var error = await ErrorAsync(response);
+            error.GetProperty("code").GetString().ShouldBe("report_unrenderable");
+            error.GetRawText().ShouldNotContain("private empty snapshot");
+        }
+    }
+
+    [Fact]
+    public async Task Download_StoredUnsupportedLanguage_IsUnrenderableWithoutPayload()
+    {
+        await using var world = await RequirementTestWorld.StartAsync(fixture);
+        var head = await world.CreatedAsync(world.Create(title: "private language snapshot"));
+        var report = await PublishAsync(world, head.RequirementId);
+        using var positive = await DownloadAsync(world, world.Project, report, "pdf");
+        positive.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var unsupported = await InsertVariantAsync(
+            fixture, world, report, "jsonb_set(payload, '{language}', '\"fr\"'::jsonb)");
+
+        using var response = await DownloadAsync(world, world.Project, unsupported, "pdf");
+        response.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        var error = await ErrorAsync(response);
+        error.GetProperty("code").GetString().ShouldBe("report_unrenderable");
+        error.GetRawText().ShouldNotContain("private language snapshot");
+    }
+
+    [Fact]
+    public async Task Download_LangQuery_KeepsPinnedLanguageAndSnapshotBytes()
+    {
+        await using var world = await RequirementTestWorld.StartAsync(fixture);
+        var head = await world.CreatedAsync(world.Create(title: "Pinned English requirement"));
+        var report = await PublishAsync(world, head.RequirementId, language: "en");
+        using var plain = await DownloadAsync(world, world.Project, report, "xlsx");
+        plain.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var original = await plain.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken);
+
+        foreach (var lang in new[] { "vi", "zz", "", "en" })
+        {
+            using var response = await DownloadQueryAsync(world, world.Project, report, $"?format=xlsx&lang={lang}");
+            response.StatusCode.ShouldBe(HttpStatusCode.OK, lang);
+            (await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken)).ShouldBe(original);
+        }
+    }
+
+    [Fact]
+    public async Task Download_UnknownOrDuplicateFormat_RefusesBeforeRevealingExistence()
+    {
+        await using var world = await RequirementTestWorld.StartAsync(fixture);
+        var head = await world.CreatedAsync(world.Create());
+        var report = await PublishAsync(world, head.RequirementId);
+        using var positive = await DownloadAsync(world, world.Project, report, "xlsx");
+        positive.StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        using var missing = await DownloadQueryAsync(world, world.Project, Guid.CreateVersion7(), "?format=exe");
+        using var existing = await DownloadQueryAsync(world, world.Project, report, "?format=exe");
+        missing.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        existing.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        (await existing.Content.ReadAsStringAsync(TestContext.Current.CancellationToken))
+            .ShouldBe(await missing.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+
+        foreach (var query in new[] { "?format=xlsx&format=pdf", "?format=" })
+        {
+            using var response = await DownloadQueryAsync(world, world.Project, report, query);
+            response.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity, query);
+            var detail = (await ErrorAsync(response)).GetProperty("details")[0];
+            detail.GetProperty("path").GetString().ShouldBe("/format");
+            detail.GetProperty("reason").GetString().ShouldBe("unsupported_format");
+        }
+    }
+
+    [Theory]
+    [InlineData("xlsx")]
+    [InlineData("docx")]
+    [InlineData("pdf")]
+    public async Task Download_SiblingProjectReport_IsNotFoundLikeMissingInEveryFormat(string format)
+    {
+        await using var world = await RequirementTestWorld.StartAsync(fixture);
+        var own = await world.CreatedAsync(world.Create());
+        var ownReport = await PublishAsync(world, own.RequirementId);
+        var sibling = await world.CreatedAsync(world.Create(project: world.OtherProject));
+        var siblingReport = await PublishAsync(world, sibling.RequirementId, world.OtherProject);
+        using var positive = await DownloadAsync(world, world.Project, ownReport, format);
+        positive.StatusCode.ShouldBe(HttpStatusCode.OK);
+        using var missing = await DownloadAsync(world, world.Project, Guid.CreateVersion7(), format);
+        missing.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        var expected = await missing.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+
+        using var response = await DownloadAsync(world, world.Project, siblingReport, format);
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldBe(expected);
+    }
+
+    [Fact]
+    public async Task Download_StoredCellAtAndOverWorkbookLimit_MapsToOkAndPayloadTooLarge()
+    {
+        await using var world = await RequirementTestWorld.StartAsync(fixture);
+        var head = await world.CreatedAsync(world.Create());
+        var report = await PublishAsync(world, head.RequirementId);
+        using var positive = await DownloadAsync(world, world.Project, report, "xlsx");
+        positive.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var atLimit = await InsertVariantAsync(
+            fixture, world, report, "jsonb_set(payload, '{sections,0,data,strategy,text}', to_jsonb(repeat('a', 32767)))");
+        var overLimit = await InsertVariantAsync(
+            fixture, world, report, "jsonb_set(payload, '{sections,0,data,strategy,text}', to_jsonb(repeat('a', 32768)))");
+
+        using var accepted = await DownloadAsync(world, world.Project, atLimit, "xlsx");
+        accepted.StatusCode.ShouldBe(HttpStatusCode.OK, await accepted.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        using var refused = await DownloadAsync(world, world.Project, overLimit, "xlsx");
+        refused.StatusCode.ShouldBe(HttpStatusCode.RequestEntityTooLarge);
+        (await ErrorAsync(refused)).GetProperty("code").GetString().ShouldBe("payload_too_large");
+    }
+
+    [Fact]
+    public async Task Download_StoredTextOverPdfCharacterLimit_IsTypedPdfLimitRefusal()
+    {
+        await using var world = await RequirementTestWorld.StartAsync(fixture);
+        var head = await world.CreatedAsync(world.Create());
+        var report = await PublishAsync(world, head.RequirementId);
+        using var positive = await DownloadAsync(world, world.Project, report, "pdf");
+        positive.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var overLimit = await InsertVariantAsync(
+            fixture, world, report, "jsonb_set(payload, '{sections,0,data,strategy,text}', to_jsonb(repeat('a', 2000001)))");
+
+        using var refused = await DownloadAsync(world, world.Project, overLimit, "pdf");
+        refused.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        var error = await ErrorAsync(refused);
+        error.GetProperty("code").GetString().ShouldBe("report_pdf_limit_exceeded");
+        error.GetProperty("message").GetString()!.ShouldContain("XLSX or DOCX");
+        var detail = error.GetProperty("details")[0];
+        detail.GetProperty("reason").GetString().ShouldBe("pdf_characters");
+        detail.GetProperty("limit").GetInt64().ShouldBe(2_000_000);
+        detail.GetProperty("actual").GetInt64().ShouldBeGreaterThan(2_000_000);
+
+        using var afterRefusal = await DownloadAsync(world, world.Project, report, "pdf");
+        afterRefusal.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task Download_WhilePdfRenderGateHeld_Is429WithRetryAfterAndNeverQueues()
+    {
+        await using var world = await RequirementTestWorld.StartAsync(fixture);
+        var head = await world.CreatedAsync(world.Create());
+        var report = await PublishAsync(world, head.RequirementId);
+        using var positive = await DownloadAsync(world, world.Project, report, "pdf");
+        positive.StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        var held = ReportPdfRenderGate.TryEnter().ShouldNotBeNull();
+        try
+        {
+            using var busy = await DownloadAsync(world, world.Project, report, "pdf");
+            busy.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
+            busy.Headers.RetryAfter.ShouldNotBeNull();
+            (await ErrorAsync(busy)).GetProperty("code").GetString().ShouldBe("rate_limited");
+        }
+        finally
+        {
+            held.Dispose();
+        }
+
+        using var after = await DownloadAsync(world, world.Project, report, "pdf");
+        after.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
     private static Action<HttpRequestHeaders> Service(RequirementTestWorld world, Guid project, string[] permissions) =>
         TenancyApiFactory.Resolved(serviceOrg: world.Org, serviceProject: project, servicePermissions: permissions);
 
@@ -191,10 +368,32 @@ public sealed class ReportDownloadTests(PostgresTenancyFixture fixture)
         RequirementTestWorld world, Guid project, Guid report, string? format, Action<HttpRequestHeaders>? caller = null)
     {
         var query = format is null ? string.Empty : $"?format={format}";
+        return await DownloadQueryAsync(world, project, report, query, caller);
+    }
+
+    private static async Task<HttpResponseMessage> DownloadQueryAsync(
+        RequirementTestWorld world, Guid project, Guid report, string query, Action<HttpRequestHeaders>? caller = null)
+    {
         using var request = new HttpRequestMessage(HttpMethod.Get, ReportPath(project, $"/{report:D}/download") + query);
         (caller ?? Caller(world))(request.Headers);
         request.Headers.Add("X-Request-Id", "11111111-1111-4111-8111-111111111111");
         return await world.Client.SendAsync(request, TestContext.Current.CancellationToken);
+    }
+
+    private static async Task<Guid> InsertVariantAsync(
+        PostgresTenancyFixture fixture, RequirementTestWorld world, Guid source, string payloadExpression)
+    {
+        var copy = Guid.CreateVersion7();
+        await fixture.ExecuteAsync(world.Database, $$"""
+            insert into public.test_report
+                (id, org_id, project_id, job_id, scope_kind, selected_ids, sections, language,
+                 schema_version, pinned_versions, payload, content_hash)
+            select '{{copy:D}}', org_id, project_id, '{{Guid.CreateVersion7():D}}', scope_kind,
+                   selected_ids, sections, language, schema_version, pinned_versions,
+                   {{payloadExpression}}, content_hash
+              from public.test_report where id = '{{source:D}}';
+            """);
+        return copy;
     }
 
     private static async Task<Guid> PublishAsync(RequirementTestWorld world, Guid requirement, Guid? project = null, string language = "en")

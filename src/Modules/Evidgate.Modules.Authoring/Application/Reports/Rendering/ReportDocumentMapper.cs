@@ -23,6 +23,12 @@ internal static partial class ReportDocumentMapper
         }
 
         var sections = Objects(root, "sections").Select(section => MapSection(section, language)).ToList();
+        if (sections.Count == 0)
+        {
+            // A stored snapshot with no sections has nothing to render; all three formats refuse it the same way.
+            throw Malformed("sections");
+        }
+
         return new ReportDocument(language, sections);
     }
 
@@ -62,13 +68,24 @@ internal static partial class ReportDocumentMapper
         blocks.Add(new ReportHeading(Text(requirements, "label")));
         blocks.Add(Table(
             [Header(language, "kind"), Header(language, "ref"), Header(language, "title"), Header(language, "version_no")],
-            Objects(requirements, "items").Select(r => Cells(r, "kind", "ref", "title", "version_no"))));
+            Objects(requirements, "items").Select(r => new List<string>
+            {
+                Value(language, KindSet, Cell(r, "kind")),
+                Cell(r, "ref"),
+                Cell(r, "title"),
+                Cell(r, "version_no"),
+            })));
 
         var priorities = Child(data, "priorities");
         blocks.Add(new ReportHeading(Text(priorities, "label")));
         blocks.Add(Table(
             [Header(language, "priority"), Header(language, "checklist_items"), Header(language, "cases")],
-            Objects(priorities, "items").Select(p => Cells(p, "priority", "checklist_items", "cases"))));
+            Objects(priorities, "items").Select(p => new List<string>
+            {
+                Value(language, PrioritySet, Cell(p, "priority")),
+                Cell(p, "checklist_items"),
+                Cell(p, "cases"),
+            })));
 
         AddNote(blocks, Child(data, "strategy"));
         AddNote(blocks, Child(data, "environment"));
@@ -85,7 +102,7 @@ internal static partial class ReportDocumentMapper
     private static List<ReportBlock> MapTestCases(JsonElement data, string language)
     {
         var labels = Child(data, "labels");
-        var blocks = new List<ReportBlock> { new ReportHeading(Text(data, "title")) };
+        var blocks = new List<ReportBlock>();
         foreach (var group in Objects(data, "groups"))
         {
             blocks.Add(new ReportHeading(Text(group, "feature_title")));
@@ -112,23 +129,33 @@ internal static partial class ReportDocumentMapper
         [
             new ReportHeading($"{Cell(testCase, "code")} {Cell(testCase, "title")}"),
             KeyValues(
-                (Header(language, "priority"), Cell(testCase, "priority")),
-                (Header(language, "state"), Cell(testCase, "state")),
+                (Header(language, "priority"), Value(language, PrioritySet, Cell(testCase, "priority"))),
+                (Header(language, "state"), Value(language, StateSet, Cell(testCase, "state"))),
                 (Header(language, "version_no"), Cell(testCase, "version_no")),
                 (Header(language, "description"), Cell(testCase, "description")),
                 (Text(labels, "precondition"), Cell(testCase, "precondition"))),
             Table(stepColumns, steps),
-            RequirementTable(Text(labels, "linked_requirements"), Objects(testCase, "requirements")),
-            RequirementTable(Text(labels, "stale_requirements"), Objects(testCase, "stale_requirements")),
+            RequirementTable(language, Text(labels, "linked_requirements"), Objects(testCase, "requirements")),
+            RequirementTable(language, Text(labels, "stale_requirements"), Objects(testCase, "stale_requirements")),
         ];
     }
 
-    private static ReportTable RequirementTable(string header, IEnumerable<JsonElement> requirements) =>
-        Table([header], requirements.Select(r => new List<string> { RequirementText(r) }));
+    private static ReportTable RequirementTable(string language, string header, IEnumerable<JsonElement> requirements) =>
+        Table(
+            [header, Header(language, "version_no")],
+            requirements.Select(r => new List<string> { RequirementText(r), RequirementVersion(r) }));
 
-    // The ref is optional; the title stands in for it so a requirement stays identifiable.
+    // The ref identifies the requirement and the title names it; without a ref the title stands alone.
     private static string RequirementText(JsonElement requirement) =>
-        NullableText(requirement, "ref") ?? Cell(requirement, "title");
+        NullableText(requirement, "ref") is { } reference
+            ? $"{reference} {Cell(requirement, "title")}"
+            : Cell(requirement, "title");
+
+    // A snapshot that carries no version for a requirement leaves the version cell empty rather than failing.
+    private static string RequirementVersion(JsonElement requirement) =>
+        requirement.TryGetProperty("version_no", out var version) && version.ValueKind == JsonValueKind.Number
+            ? version.GetRawText()
+            : string.Empty;
 
     private static string CaseText(JsonElement testCase) =>
         $"{Cell(testCase, "code")} {Cell(testCase, "title")}";

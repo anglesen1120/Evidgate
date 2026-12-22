@@ -27,10 +27,10 @@ internal static class SpreadsheetPackage
     {
         ArgumentOutOfRangeException.ThrowIfZero(sheetNames.Count);
 
-        WritePart(archive, XlsxFormat.ContentTypesPart, writer => WriteContentTypes(writer, sheetNames.Count));
-        WritePart(archive, XlsxFormat.PackageRelsPart, WritePackageRelationships);
-        WritePart(archive, XlsxFormat.WorkbookPart, writer => WriteWorkbook(writer, sheetNames));
-        WritePart(archive, XlsxFormat.WorkbookRelsPart, writer => WriteWorkbookRelationships(writer, sheetNames.Count));
+        OoxmlPackage.WritePart(archive, XlsxFormat.ContentTypesPart, writer => WriteContentTypes(writer, sheetNames.Count));
+        OoxmlPackage.WritePart(archive, XlsxFormat.PackageRelsPart, WritePackageRelationships);
+        OoxmlPackage.WritePart(archive, XlsxFormat.WorkbookPart, writer => WriteWorkbook(writer, sheetNames));
+        OoxmlPackage.WritePart(archive, XlsxFormat.WorkbookRelsPart, writer => WriteWorkbookRelationships(writer, sheetNames.Count));
     }
 
     /// <summary>The part name of one worksheet; sheets are numbered from one in workbook order.</summary>
@@ -43,13 +43,6 @@ internal static class SpreadsheetPackage
     private static string SheetRelationshipId(int number) => "rId" + Number(number);
 
     private static string WorksheetTarget(int number) => WorksheetTargetPrefix + Number(number) + ".xml";
-
-    private static void WritePart(ZipArchive archive, string name, Action<XmlWriter> body)
-    {
-        var entry = OoxmlPackage.CreateEntry(archive, name);
-        using var stream = entry.Open();
-        OoxmlPackage.WriteDocument(stream, body);
-    }
 
     private static void WriteContentTypes(XmlWriter writer, int sheetCount)
     {
