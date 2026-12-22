@@ -12,11 +12,9 @@ import {
 } from './support';
 
 const PANEL = 'app-quota-panel';
-const BADGE = '[data-quota-badge]';
 
-function path(locale: ShellLocale, variant: string, tab = true): string {
-  const route = `/orgs/${ORG_ACME}${tab ? '/settings/quota-retention' : '/usage'}`;
-  return withVariants(localePath(locale, route), [
+function path(locale: ShellLocale, variant: string): string {
+  return withVariants(localePath(locale, `/orgs/${ORG_ACME}/settings/quota-retention`), [
     SETTINGS_ADMIN_GRANTS,
     `?fixture.variant.getUsageSummary=${variant}`,
   ]);
@@ -57,43 +55,16 @@ for (const locale of LOCALES) {
       });
     }
 
-    for (const severity of ['warn', 'blocked'] as const) {
-      test(`${severity} badge is keyboard-focusable and links to the quota tab`, async ({
-        page,
-      }) => {
-        await page.goto(path(locale, severity, false));
-        await ready(page);
-        await expect(page.locator(`${PANEL} h1`)).toBeVisible();
-        await expect(page.locator(`${PANEL} [data-quota-metric="results"]`)).toBeVisible();
-        const badge = page.locator(BADGE);
-        await expect(badge).toHaveAttribute('data-quota-severity', severity);
-        await expect(badge).toContainText(locale === 'vi' ? 'Kết quả' : 'Results');
-        await expect(badge).toHaveAttribute(
-          'href',
-          new RegExp(`/orgs/${ORG_ACME}/settings/quota-retention$`),
-        );
-        await badge.focus();
-        await expect(badge).toBeFocused();
-        await page.keyboard.press('Enter');
-        await expect(page).toHaveURL(new RegExp('/settings/quota-retention$'));
-        await ready(page);
-      });
-    }
-
-    test('does not render a badge on an unavailable summary and exposes retry', async ({
-      page,
-    }) => {
+    test('exposes retry on an unavailable summary', async ({ page }) => {
       await page.goto(path(locale, 'error'));
       await expect(page.locator(PANEL)).toHaveAttribute('data-quota-state', 'unavailable');
-      await expect(page.locator(BADGE)).toHaveCount(0);
       await expect(page.locator('[data-quota-unavailable] button')).toBeEnabled();
     });
 
-    test('shows a distinct empty state without a badge', async ({ page }) => {
+    test('shows a distinct empty state', async ({ page }) => {
       await page.goto(path(locale, 'empty'));
       await ready(page);
       await expect(page.locator('[data-quota-empty]')).toBeVisible();
-      await expect(page.locator(BADGE)).toHaveCount(0);
     });
 
     for (const theme of THEMES) {
@@ -102,10 +73,6 @@ for (const locale of LOCALES) {
         await page.setViewportSize({ width: 320, height: 800 });
         await page.goto(path(locale, 'blocked'));
         await ready(page);
-        const badge = page.locator(BADGE);
-        const bounds = await badge.boundingBox();
-        expect(bounds?.height).toBeGreaterThanOrEqual(44);
-        expect(bounds?.width).toBeGreaterThanOrEqual(44);
         expect(
           await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
         ).toBe(true);

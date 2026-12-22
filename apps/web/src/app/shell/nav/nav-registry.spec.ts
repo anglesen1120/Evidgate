@@ -231,7 +231,7 @@ describe('settings strip sections (09.1.1-T4.1)', () => {
         link: [tab.segment],
       })),
       ...NAV_ENTRIES.flatMap((entry) =>
-        entry.settingsGroup && entry.settingsTabId === undefined
+        entry.settingsGroup && (entry.settingsTabId === undefined || entry.listsOwnPage)
           ? [
               {
                 id: entry.id,
@@ -246,8 +246,11 @@ describe('settings strip sections (09.1.1-T4.1)', () => {
     const actual = groupSettingsStrip(strip).flatMap(({ id, items }) =>
       items.map((item) => `${id}/${item.id}`),
     );
-    const expected = NAV_ENTRIES.filter((entry) => entry.settingsGroup !== undefined).map(
-      (entry) => `${entry.settingsGroup}/${entry.settingsTabId ?? entry.id}`,
+    const expected = NAV_ENTRIES.filter((entry) => entry.settingsGroup !== undefined).flatMap(
+      (entry) => [
+        `${entry.settingsGroup}/${entry.settingsTabId ?? entry.id}`,
+        ...(entry.listsOwnPage ? [`${entry.settingsGroup}/${entry.id}`] : []),
+      ],
     );
     expect(new Set(actual).size).toBe(actual.length);
     expect(actual.sort()).toEqual(expected.sort());

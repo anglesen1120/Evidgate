@@ -85,10 +85,7 @@ const ENTRY_PAGES: Readonly<Record<string, () => Promise<Type<unknown>>>> = {
   'org-overview': () =>
     import('./features/org-overview/org-overview.page').then((m) => m.OrgOverviewPage),
   overview: () => import('./features/project/overview.page').then((m) => m.ProjectOverviewPage),
-  quota: () =>
-    import('./features/settings/quota-retention/quota-panel.component').then(
-      (m) => m.QuotaPanelComponent,
-    ),
+  quota: () => import('./features/usage/usage-credits.page').then((m) => m.UsageCreditsPage),
 };
 
 /** Entry-specific tables let the Settings shell and other delivered flows mount their own children. */

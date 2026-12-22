@@ -215,9 +215,11 @@ public sealed class AuthoringApiTests
             denied.ErrorCode.ShouldBe("forbidden", route.Label);
         }
 
+        // The viewer's successful export is the one read that appends an audit row (authoring.export); every refused
+        // write and every other read leaves the entity, version and audit counts unchanged.
         (await RowCountsAsync(world)).ShouldBe(
-            before,
-            "no refused request may write a feature_node, checklist_item, manual_test_case, authoring_version or audit_log row");
+            [before[0], before[1], before[2], before[3], before[4] + 1],
+            "no refused request may write an entity or version row; only the viewer's export appends its audit row");
 
         // The control: the founder holds authoring:write, so no route refuses the same requests on the permission.
         foreach (var route in routes)

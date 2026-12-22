@@ -31,4 +31,16 @@ public sealed partial class ResolverTests
               + "which is backwards: an ordinary resolver is the pre-tenant path's way in, and only the inner link "
               + "writer stays behind its audited definer"
             : null;
+
+    /// <summary>
+    /// The tables the resolvers read and the policy predicate that keeps direct reads inside one org.
+    /// </summary>
+    private static readonly (string Table, string OrgPredicate)[] ResolvedTables =
+    [
+        ("public.membership", RlsTableCatalog.TenantPredicate),
+        ("public.organization", RlsTableCatalog.OrganizationPredicate),
+        ("public.ingest_token", RlsTableCatalog.TenantPredicate),
+        ("public.api_token", RlsTableCatalog.TenantPredicate),
+        ("public.test_report_share", RlsTableCatalog.TenantPredicate),
+    ];
 }

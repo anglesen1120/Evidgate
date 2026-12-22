@@ -46,6 +46,8 @@ export const ENUM_MEMBERS = new Map([
     'status',
     new Set(['pending_verification', 'active', 'disabled', 'rotated', 'expired', 'revoked']),
   ],
+  // `unavailable_reason` enum of the AI credit answer; the usage page compares and renders it.
+  ['unavailable_reason', new Set(['no_ai_credit_account', 'unmetered_calls'])],
   // The report builder sends and the history and view screens match the test report's
   // `scope_kind`, so production code carries the values.
   ['scope_kind', new Set(['feature_nodes', 'requirements'])],

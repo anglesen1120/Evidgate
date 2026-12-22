@@ -367,6 +367,7 @@ export const FIXTURE_ROUTES: readonly FixtureRoute[] = [
   // The incident reads; both answer by variant, so the id in the path never picks the document.
   { operationId: 'listIncidents', method: 'GET', path: '/projects/{p}/incidents' },
   { operationId: 'getIncident', method: 'GET', path: '/incidents/{i}' },
+  { operationId: 'getAiCredit', method: 'GET', path: '/orgs/{o}/ai-credit' },
   // The tracker-connection scenario (Jira Cloud / Linear); rows live in their own module.
   ...TRACKER_ROUTES,
 ];

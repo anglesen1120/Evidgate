@@ -125,7 +125,7 @@ All PRs above merged into wave branches that are ancestors of `0e6d8b86c`; "land
 | 13.4.1-T2 | AC3 source and owner filters (not served server-side) | #911, #914 |
 | 13.4.1-T3 | T3.3 Apply for merge/split selections blocked | #915, #917 |
 | 13.4.1-T5 | T5.2 AC10 restore asks for a reason | #910, #915 |
-| 13.4.1-T7 | T7.2 org AI-credit balance and usage region | #908 |
+| 13.4.1-T7 | nothing open: T7.2 landed with #1534, not #908 (navigation only); credit waits for the next recount | #908, #1534 |
 | 13.2.2-T1 | Done-when test `RolePromptResearchReviewTests.MemoAndLicenceLedgerComplete` built by #1529; credit re-applied at the next recount | #199, #1529 |
 | 08.5.5-T2 | AC3 opt-in gate before the reserve landed with 08.5.3-T3; credit waits for the next recount | #1517, #1520 |
 
@@ -324,6 +324,7 @@ The 45 table rows above (13.2.2-T1 and 08.5.5-T2 are the ones added after the S6
 | 06.4.2 | 06.4.2-T1 | #1535 | Retention deletion job (migration `0153`): mark, delete outside any transaction, confirm absent, then `deleted`; metadata purge through an owner function. Ships in dry run; open items are carried rows (S730) |
 | 06.4.3 | 06.4.3-T1 | #1535 | Orphan sweeper: stale uploads, unfinished deletions, orphan objects and `ready` rows whose object is missing twice; canary and listing probe. Ships in dry run; open items are carried rows (S730) |
 | 13.12.1 | 13.12.1-T2 (T2.1–T2.4) | #1533 | Migration `0154` (role `evidgate_operator_auth`, operator and staff-session tables, audited functions); separate Google Workspace sign-in with an explicit operator list and a dated 2-step attestation; host-only staff session with antiforgery, idle and absolute limits, disable ends all sessions; the deny-all operator gate admits session routes only, every existing operator route stays refused. Not proven against real Google Workspace (carried row) |
+| 13.9.1 | 13.9.1-T1 (T1.1, T1.2); 13.4.1-T7 (T7.2); recount at the wave gate | #1534 | Migration `0155` (platform `gate_metric_snapshot`, three definers), daily job, two operator read routes, six G1 metrics, one `authoring.export` audit row per export, AI credit region and usage by action on the org usage page, G2 quota badge hidden at G1; open items are carried rows (S732) |
 
 ## 3-4. Delivered waves
 

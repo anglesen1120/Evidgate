@@ -444,3 +444,21 @@ entries:
     description: Inconsistencies the orphan sweeper repaired, by kind (orphan_object, object_missing, upload_expired). A dry run repairs nothing and counts nothing.
     labels: [kind]
     source: src/BuildingBlocks/Observability/EvidgateTelemetry.Retention.cs
+
+  - id: gate_metric_snapshot_written_total
+    instrument: gate_metric_snapshot_written_total
+    meter: evidgate
+    kind: counter
+    unit: '{snapshot}'
+    description: Gate metric snapshot rows written or failed by the daily job, by closed gate, metric and state vocabularies; never a tenant, project, case or person identifier.
+    labels: [gate, metric, state]
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.GateMetrics.cs
+
+  - id: gate_metric_read_total
+    instrument: gate_metric_read_total
+    meter: evidgate
+    kind: counter
+    unit: '{read}'
+    description: Operator reads of gate metric snapshots, by closed gate vocabulary (g1, g2, g3 or all for an unfiltered page); never a tenant, project, case or person identifier.
+    labels: [gate]
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.GateMetrics.cs

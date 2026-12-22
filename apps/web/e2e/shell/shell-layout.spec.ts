@@ -108,7 +108,7 @@ for (const locale of LOCALES) {
       await expect
         .poll(() => new URL(page.url()).pathname)
         .toBe(localePath(locale, `/orgs/${ORG_ACME}/usage`));
-      await expect(page.locator('app-quota-panel')).toBeVisible();
+      await expect(page.locator('app-usage-credits-page')).toBeVisible();
       await expectSettingsRailLabel(page, locale, true);
     });
   }

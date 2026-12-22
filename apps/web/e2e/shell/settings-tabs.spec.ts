@@ -45,8 +45,11 @@ const TAB_IDS: readonly string[] = [
   'agents',
 ];
 
-/** The tabs whose CR-D-2 phase this build reached (G1): the only ones a grant set can reveal. */
-const G1_TABS: readonly string[] = ['members', 'quota-retention', 'audit'];
+/**
+ * The strip items whose CR-D-2 phase this build reached (G1): the only ones a grant set can reveal.
+ * `quota` is the usage page, listed beside the `quota-retention` tab.
+ */
+const G1_TABS: readonly string[] = ['members', 'quota-retention', 'audit', 'quota'];
 
 /**
  * The `data-settings-tab` ids focus visits, in the order the keyboard hands them out. Stops on

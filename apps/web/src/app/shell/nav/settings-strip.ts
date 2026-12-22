@@ -1,13 +1,13 @@
 // The Settings strip: one grouped list of the Settings destinations a caller may open. The Settings
 // page renders it, and the sidebar's Settings entry covers every link in it. A destination is either
-// a Settings tab (its own page under /orgs/:orgId/settings) or a standalone administration page filed
-// under a Settings section. Sections follow SETTINGS_GROUPS; a section with no item is dropped.
+// a Settings tab (its own page under /orgs/:orgId/settings) or an administration page of its own
+// filed under a Settings section. Sections follow SETTINGS_GROUPS; a section with no item is dropped.
 
 import type { SettingsGroupId } from './nav.models';
 import { SETTINGS_GROUPS } from './nav-registry';
 
 export interface SettingsStripItem {
-  /** The Settings tab id, or the registry id of a standalone administration page. */
+  /** The Settings tab id, or the registry id of an administration page of its own. */
   readonly id: string;
   readonly group: SettingsGroupId;
   readonly label: string;
