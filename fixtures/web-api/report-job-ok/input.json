@@ -1,0 +1,15 @@
+{
+  "operation_id": "getTestReportJob",
+  "variant": "ok",
+  "status": 200,
+  "headers": {
+    "X-Request-Id": "b7160000-0000-4000-8000-000000000903"
+  },
+  "latency_ms": 0,
+  "body": {
+    "job_id": "b7150000-0000-4000-9000-000000000010",
+    "state": "pending",
+    "report_id": null,
+    "failure_reason": null
+  }
+}
