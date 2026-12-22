@@ -3,15 +3,15 @@ using Evidgate.Modules.Usage.Contracts;
 namespace Evidgate.Modules.Usage.Domain;
 
 /// <summary>
-/// Which of the seven ledger metrics has a producer that writes rows today, and the reason the rest cannot be
+/// Which of the eight ledger metrics has a producer that writes rows today, and the reason the rest cannot be
 /// reported as usage. This is the one place the answer lives: the summary, the plan and the quota screen all read
 /// it, so a metric becomes available here when its emitter lands and nowhere else.
 /// </summary>
 /// <remarks>
-/// Only <see cref="UsageMetric.Results"/> has an emitter in this build (the ingestion batch's meter task). The other
-/// six have no code that writes <c>usage_ledger_entry</c> or <c>quota_counter</c> yet, so reporting them as
-/// <c>0</c> would claim a measurement nobody made. Their producers are named in the reason so the next emitter
-/// knows what to remove.
+/// Only <see cref="UsageMetric.Results"/> has an emitter in this build (the ingestion batch's meter task). The six
+/// other quota metrics have no code that writes <c>usage_ledger_entry</c> or <c>quota_counter</c> yet, and
+/// <c>ai_credit</c> is read through its own balance, so reporting any of them as <c>0</c> would claim a measurement
+/// nobody made. Their producers are named in the reason so the next emitter knows what to remove.
 /// </remarks>
 internal static class UsageMetricAvailability
 {

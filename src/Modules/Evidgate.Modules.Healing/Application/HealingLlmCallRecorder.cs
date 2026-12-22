@@ -20,6 +20,7 @@ internal sealed class HealingLlmCallRecorder(ITenantDb db, ITenantScopeAccessor 
 {
     /// <summary>Records one attempt and returns the row id (the value a generation stores as its <c>ai_run_id</c>).</summary>
     /// <param name="request">The call the attempt belongs to; its attribution columns are copied verbatim.</param>
+    /// <param name="id">The row id, or null to mint a fresh one.</param>
     /// <param name="attempt">The 1-based attempt number of this row.</param>
     /// <param name="status">One of <see cref="HealingLlmStatuses"/>.</param>
     /// <param name="tokens">Tokens this attempt spent.</param>
@@ -28,6 +29,7 @@ internal sealed class HealingLlmCallRecorder(ITenantDb db, ITenantScopeAccessor 
     /// <param name="cancellationToken">Cancellation.</param>
     internal async Task<Guid> RecordAsync(
         HealingLlmRequest request,
+        Guid? id,
         int attempt,
         string status,
         int tokens,
@@ -36,7 +38,7 @@ internal sealed class HealingLlmCallRecorder(ITenantDb db, ITenantScopeAccessor 
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(redaction);
-        var id = Guid.CreateVersion7();
+        var rowId = id ?? Guid.CreateVersion7();
         var orgId = scopes.Require().OrgId;
         var reportJson = redaction.ToJson();
 
@@ -44,7 +46,7 @@ internal sealed class HealingLlmCallRecorder(ITenantDb db, ITenantScopeAccessor 
                 attempt == 1 ? HealingLlmCallSql.InsertWithReport : HealingLlmCallSql.Insert,
                 new
                 {
-                    id,
+                    id = rowId,
                     org_id = orgId,
                     project_id = request.ProjectId,
                     incident_id = request.IncidentId,
@@ -69,11 +71,11 @@ internal sealed class HealingLlmCallRecorder(ITenantDb db, ITenantScopeAccessor 
         if (status == HealingLlmStatuses.BlockedLeak)
         {
             await HealingLeakAudit
-                .WriteAsync(audit, db, orgId, request.ProjectId, id, redaction, cancellationToken)
+                .WriteAsync(audit, db, orgId, request.ProjectId, rowId, redaction, cancellationToken)
                 .ConfigureAwait(false);
         }
 
-        return id;
+        return rowId;
     }
 }
 

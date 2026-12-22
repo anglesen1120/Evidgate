@@ -1,0 +1,195 @@
+using Evidgate.Modules.Healing.Contracts;
+using Evidgate.Modules.Healing.Domain;
+
+namespace Evidgate.Modules.Healing.Application;
+
+internal sealed partial class HealingLlmGateway
+{
+    /// <summary>One attempt as <see cref="RunAttemptAsync"/> reports it to the invocation loop.</summary>
+    private sealed record AttemptOutcome(
+        string Status,
+        string? Content,
+        int Tokens,
+        decimal Cost,
+        Guid CallId,
+        bool RetryPlanned,
+        HealingLlmReservation? RetryReservation,
+        string? RetryRefusal);
+
+    /// <summary>What <see cref="SettleAttemptAsync"/> committed and whether a retry may follow.</summary>
+    private sealed record SettledAttempt(
+        Guid CallId,
+        bool RetryPlanned,
+        HealingLlmReservation? RetryReservation,
+        string? RetryRefusal);
+
+    /// <summary>
+    /// One invocation's AI credit lifecycle: the reserve is taken once per call (size covers the bounded attempts) and
+    /// is settled once, to the sum the attempts cost, by the transaction that writes the row carrying the call id.
+    /// The state travels only in the gateway call; it never touches the database directly.
+    /// </summary>
+    private sealed class CallCredit
+    {
+        private long _consumed;
+
+        internal CallCredit(Guid orgId, Guid projectId)
+        {
+            OrgId = orgId;
+            ProjectId = projectId;
+            CallId = Guid.CreateVersion7();
+        }
+
+        internal Guid OrgId { get; }
+
+        internal Guid ProjectId { get; }
+
+        /// <summary>The credit call id; the row reporting the outcome takes it as its <c>healing_llm_call.id</c>.</summary>
+        internal Guid CallId { get; }
+
+        /// <summary>The whole reserve taken in the first transaction. Every settlement is capped at it.</summary>
+        internal long ReservedMicro { get; set; }
+
+        /// <summary>Billable micro-credit accumulated over the attempts so far, saturated at <see cref="ReservedMicro"/>.</summary>
+        internal long ConsumedMicro => Math.Min(_consumed, ReservedMicro);
+
+        /// <summary>What one attempt may cost: a reported cost, or the per-attempt estimate when none was reported.</summary>
+        internal static long AmountMicro(HealingLlmResult result, bool notSent, long estimateMicro)
+        {
+            if (notSent || result.Status is not (HealingLlmStatuses.Ok or HealingLlmStatuses.SchemaViolation))
+            {
+                return 0;
+            }
+
+            return result.Cost > 0m ? CreditMath.ToMicro(result.Cost) : estimateMicro;
+        }
+
+        internal void Add(long amountMicro)
+        {
+            if (amountMicro <= 0)
+            {
+                return;
+            }
+
+            _consumed = _consumed > long.MaxValue - amountMicro ? long.MaxValue : _consumed + amountMicro;
+        }
+    }
+
+    /// <summary>The per-attempt estimate the budget and the credit hold, in micro-credit.</summary>
+    private long EstimateMicro(HealingLlmReservation? reservation) =>
+        Math.Max(1, CreditMath.ToMicro(reservation?.Cost ?? llmOptions.Value.ReservedCostPerCall));
+
+    /// <summary>The reserve of one call: the attempt allowance, clamped to what a 64-bit amount can hold.</summary>
+    private long ReserveMicro()
+    {
+        var estimate = EstimateMicro(null);
+        var attempts = HealingLlmRequestRules.MaxAttempts;
+        return estimate > long.MaxValue / attempts ? long.MaxValue : estimate * attempts;
+    }
+
+    /// <summary>
+    /// Reserves the budget hold and the call's credit together, in the first attempt's short transaction. A refused
+    /// budget takes no credit; a refused credit gives the budget hold back in the same transaction, so a refusal
+    /// spends nothing. A credit that somehow returned no outcome is refused the same way.
+    /// </summary>
+    private async Task<(HealingLlmReservation? Reservation, string? Refusal)> ReserveAsync(
+        Guid orgId,
+        HealingLlmRequest request,
+        CallCredit credit,
+        CancellationToken cancellationToken)
+    {
+        return await transactions
+            .RunAsync(
+                orgId,
+                request.ProjectId,
+                async ct =>
+                {
+                    var (verdict, reservation) = await ledger
+                        .ReserveAsync(request.ProjectId, EstimatedTokens(request), llmOptions.Value.ReservedCostPerCall, ct)
+                        .ConfigureAwait(false);
+                    if (BudgetRefusal(verdict) is { } budgetReason)
+                    {
+                        return ((HealingLlmReservation?)null, budgetReason);
+                    }
+
+                    var amount = ReserveMicro();
+                    var appended = await meter
+                        .ReserveAsync(orgId, request.ProjectId, credit.CallId, amount, ct)
+                        .ConfigureAwait(false);
+                    if (!appended.IsSuccess)
+                    {
+                        if (reservation is not null)
+                        {
+                            await ledger.SettleAsync(request.ProjectId, reservation, 0, 0m, ct).ConfigureAwait(false);
+                        }
+
+                        return ((HealingLlmReservation?)null, HealingLlmRefusals.AiCreditExhausted);
+                    }
+
+                    credit.ReservedMicro = amount;
+                    return (reservation, (string?)null);
+                },
+                cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Settles the call's credit to the accumulated total in the same transaction as the reporting row, or refunds
+    /// it whole when nothing is consumed. A settlement whose reserve was already settled another way (the reaper)
+    /// is logged and leaves the call as recorded; a database fault is the caller's to see and leaves the reserve.
+    /// </summary>
+    private async Task SettleCreditAsync(CallCredit credit, Guid? rowId, CancellationToken cancellationToken)
+    {
+        if (credit.ReservedMicro <= 0)
+        {
+            return;
+        }
+
+        var settled = await meter
+            .SettleAsync(credit.OrgId, credit.CallId, credit.ReservedMicro, credit.ConsumedMicro, cancellationToken)
+            .ConfigureAwait(false);
+        if (!settled)
+        {
+            LogCreditAlreadySettled(credit.ProjectId, rowId ?? credit.CallId);
+        }
+    }
+
+    /// <summary>
+    /// Writes the reporting row (under <paramref name="rowId"/>, or the credit call id when this attempt reports the
+    /// outcome) and settles the credit, for an exit that never reaches a final settlement transaction.
+    /// </summary>
+    private async Task FinishCreditAsync(
+        HealingLlmRequest request,
+        int attempt,
+        RedactionReport report,
+        CallCredit credit,
+        Guid? rowId,
+        CancellationToken cancellationToken)
+    {
+        await transactions
+            .RunAsync(
+                credit.OrgId,
+                request.ProjectId,
+                async ct =>
+                {
+                    if (credit.ConsumedMicro > 0 && rowId is null)
+                    {
+                        await recorder
+                            .RecordAsync(
+                                request,
+                                credit.CallId,
+                                attempt,
+                                HealingLlmStatuses.Error,
+                                0,
+                                0m,
+                                report,
+                                ct)
+                            .ConfigureAwait(false);
+                    }
+
+                    await SettleCreditAsync(credit, rowId ?? credit.CallId, ct).ConfigureAwait(false);
+                    return true;
+                },
+                cancellationToken)
+            .ConfigureAwait(false);
+    }
+}

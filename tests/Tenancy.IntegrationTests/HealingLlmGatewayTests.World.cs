@@ -30,7 +30,9 @@ public sealed partial class HealingLlmGatewayTests
         }
     }
 
-    private async Task<World> StartAsync(Action<IServiceCollection>? configure = null)
+    private async Task<World> StartAsync(
+        Action<IServiceCollection>? configure = null,
+        long? creditMicro = HealingLlmCreditTestSupport.DefaultGrantMicro)
     {
         var database = await _fixture.SharedDatabaseAsync();
         var org = Guid.CreateVersion7();
@@ -58,6 +60,7 @@ public sealed partial class HealingLlmGatewayTests
         var services = new ServiceCollection();
         services.AddSingleton(dataSource);
         services.AddEvidgateTenancy();
+        services.AddHealingCreditSupport();
 
         // The module's own composition: the Development adapter, the gateway and the typed HTTP client with its pipeline.
         services.AddHealingModule(
@@ -66,7 +69,13 @@ public sealed partial class HealingLlmGatewayTests
 
         configure?.Invoke(services);
 
-        return new World(org, project, dataSource, services.BuildServiceProvider());
+        var provider = services.BuildServiceProvider();
+        if (creditMicro is { } amount)
+        {
+            await HealingLlmCreditTestSupport.GrantAsync(provider, org, project, amount);
+        }
+
+        return new World(org, project, dataSource, provider);
     }
 
     /// <summary>

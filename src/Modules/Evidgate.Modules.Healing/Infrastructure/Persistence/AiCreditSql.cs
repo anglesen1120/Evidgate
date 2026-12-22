@@ -15,7 +15,7 @@ internal static class AiCreditSql
 
     /// <summary>
     /// The account row under its row lock. Every writer of one account serializes here, so the balance the math reads
-    /// is the balance the update changes and a replay check after this statement sees any committed first write.
+    /// is the balance the entry trigger changes and a replay check after this statement sees any committed first write.
     /// </summary>
     internal const string LockAccount = """
         select id, balance_micro as BalanceMicro, reserved_micro as ReservedMicro
@@ -31,32 +31,33 @@ internal static class AiCreditSql
          where org_id = @org_id and billing_key = @billing_key
         """;
 
-    /// <summary>The project of the call an entry names; no row means the call is not this tenant's.</summary>
-    internal const string CallProject = """
-        select project_id
+    /// <summary>The reserve of a call: the identity, project and hold size every settlement draws on.</summary>
+    internal const string ReserveEntry = """
+        select project_id as ProjectId, amount_micro as AmountMicro
+          from public.ai_credit_entry
+         where org_id = @org_id and call_id = @call_id and kind = 'reserve'
+        """;
+
+    /// <summary>The settlement already on file for a call, of either kind.</summary>
+    internal const string SettlementOfCall = """
+        select kind
+          from public.ai_credit_entry
+         where org_id = @org_id and call_id = @call_id and kind in ('consume', 'refund')
+         limit 1
+        """;
+
+    /// <summary>The call row of a consume; no row means the call is not this tenant's (or was never written).</summary>
+    internal const string CallExists = """
+        select id
           from public.healing_llm_call
          where org_id = @org_id and id = @id
         """;
 
-    /// <summary>The reserve and the settlements already written for one call.</summary>
-    internal const string CallEntries = """
-        select kind, amount_micro as AmountMicro
-          from public.ai_credit_entry
-         where org_id = @org_id and call_id = @call_id and kind in ('reserve', 'consume', 'refund')
-        """;
-
-    /// <summary>Stores the balance the math produced, on the row this transaction already holds locked.</summary>
-    internal const string UpdateAccount = """
-        update public.ai_credit_account
-           set balance_micro = @balance_micro, reserved_micro = @reserved_micro
-         where org_id = @org_id and id = @id
-        """;
-
-    /// <summary>The append-only entry.</summary>
+    /// <summary>The append-only entry; the account trigger folds it into the balance.</summary>
     internal const string InsertEntry = """
         insert into public.ai_credit_entry
-          (id, org_id, account_id, kind, amount_micro, call_id, billing_key, payload_hash, reason, actor)
+          (id, org_id, account_id, project_id, kind, amount_micro, released_micro, call_id, billing_key, payload_hash, reason, actor)
         values
-          (@id, @org_id, @account_id, @kind, @amount_micro, @call_id, @billing_key, @payload_hash, @reason, @actor)
+          (@id, @org_id, @account_id, @project_id, @kind, @amount_micro, @released_micro, @call_id, @billing_key, @payload_hash, @reason, @actor)
         """;
 }

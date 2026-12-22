@@ -52,6 +52,7 @@ internal static class HealingModule
 
         // The one writer of an AI credit balance: entry, account and usage ledger row in the caller's transaction.
         services.TryAddScoped<AiCreditWriter>();
+        services.TryAddScoped<IAiCreditMeter, AiCreditMeter>();
 
         // The Contracts seam other modules resolve to ask "may healing act for this project?".
         services.TryAddScoped<IHealingAvailabilityResolver, HealingAvailabilityResolver>();
@@ -94,6 +95,11 @@ internal static class HealingModule
         services.TryAddSingleton(TimeProvider.System);
         services.AddTaskHandler<HealingLlmBudgetResetPayload, HealingLlmBudgetResetTaskHandler>();
         services.AddTaskSchedule(HealingLlmBudgetResetSweeps.Reset);
+
+        // The reaper refunds holds whose call outlived its whole gateway budget, as the sweep role through the owner
+        // function; the per-row refund runs in its own short tenant transaction on the module's meter.
+        services.AddTaskHandler<AiCreditReserveReaperPayload, AiCreditReserveReaperTaskHandler>();
+        services.AddTaskSchedule(AiCreditReserveReaperSweeps.Reaper);
 
         // The selected kind is settled before validation runs, so a host that states a provider it may not run refuses to
         // start naming the key. The group is validated on start as well as by the host's own materialisation.

@@ -1,10 +1,8 @@
-using System.Data.Common;
 using Evidgate.BuildingBlocks.Observability;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Healing.Contracts;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using Npgsql;
 
 namespace Evidgate.Modules.Healing.Application;
 
@@ -126,6 +124,7 @@ internal sealed partial class HealingLlmGateway(
     HealingLlmCallRecorder recorder,
     IHealingAvailabilityResolver availability,
     HealingLlmBudgetLedger ledger,
+    IAiCreditMeter meter,
     HealingLlmTransactions transactions,
     IOptions<HealingProviderOptions> options,
     IOptions<HealingLlmOptions> llmOptions,
@@ -161,37 +160,38 @@ internal sealed partial class HealingLlmGateway(
         // Compiled before the first attempt: a declaration that does not compile is a caller bug, and refusing it here
         // keeps the provider, the budget and the table out of a failure that has nothing to do with them.
         var schema = HealingLlmResponseSchema.Compile(request.ResponseSchema);
+        return await InvokeAttemptsAsync(orgId, request, schema, cancellationToken).ConfigureAwait(false);
+    }
 
+    /// <summary>Runs the bounded attempts of a validated call under its credit reserve and collects their spend.</summary>
+    private async Task<Result<HealingLlmInvocation>> InvokeAttemptsAsync(
+        Guid orgId,
+        HealingLlmRequest request,
+        Corvus.Json.Validator.JsonSchema? schema,
+        CancellationToken cancellationToken)
+    {
         // The caller sees what the whole call spent, not only the attempt that happened to answer last (AC7).
         var totalTokens = 0L;
         var totalCost = 0m;
         HealingLlmInvocation? last = null;
         var redacted = new RedactedPayload();
+        var credit = new CallCredit(orgId, request.ProjectId);
+        HealingLlmReservation? reservation = null;
 
         for (var attempt = 1; ; attempt++)
         {
-            var (verdict, reservation) = await transactions
-                .RunAsync(
-                    orgId,
-                    request.ProjectId,
-                    ct => ledger.ReserveAsync(request.ProjectId, EstimatedTokens(request), llmOptions.Value.ReservedCostPerCall, ct),
-                    cancellationToken)
-                .ConfigureAwait(false);
-
-            if (BudgetRefusal(verdict) is { } budgetReason)
+            if (attempt == 1)
             {
-                // A refused retry leaves the first attempt's recorded failure as the outcome: it is final, and nothing
-                // more may be spent.
-                if (last is not null)
+                var (reserved, refusal) = await ReserveAsync(orgId, request, credit, cancellationToken).ConfigureAwait(false);
+                if (refusal is not null)
                 {
-                    EvidgateTelemetry.RecordHealingLlmRefused(budgetReason);
-                    return Result.Success(last);
+                    return Refuse(refusal);
                 }
 
-                return Refuse(budgetReason);
+                reservation = reserved;
             }
 
-            var attemptResult = await RunAttemptAsync(orgId, request, attempt, schema, reservation, redacted, cancellationToken)
+            var attemptResult = await RunAttemptAsync(orgId, request, attempt, schema, reservation, credit, redacted, cancellationToken)
                 .ConfigureAwait(false);
 
             // A token total that two attempts could push past int is clamped instead of wrapping negative.
@@ -206,9 +206,16 @@ internal sealed partial class HealingLlmGateway(
                     totalCost),
                 attemptResult.CallId);
 
-            // AC1: one fresh call answers a schema violation; a second refusal is final and the caller sees no content.
-            if (attemptResult.Status == HealingLlmStatuses.SchemaViolation && attempt < HealingLlmRequestRules.MaxAttempts)
+            // A refused retry leaves the first attempt's recorded failure as the outcome: it is final, and no more is spent.
+            if (attemptResult.RetryRefusal is { } retryReason)
             {
+                EvidgateTelemetry.RecordHealingLlmRefused(retryReason);
+                return Result.Success(last);
+            }
+
+            if (attemptResult.RetryPlanned)
+            {
+                reservation = attemptResult.RetryReservation;
                 continue;
             }
 
@@ -220,17 +227,19 @@ internal sealed partial class HealingLlmGateway(
     /// One two-phase attempt: the reservation is already committed, the provider runs outside any transaction, and the
     /// settlement commits usage and the row together. A failure before the request is sent releases the reservation; once it may have been sent, the estimate stays charged.
     /// </summary>
-    private async Task<(string Status, string? Content, int Tokens, decimal Cost, Guid CallId)> RunAttemptAsync(
+    private async Task<AttemptOutcome> RunAttemptAsync(
         Guid orgId,
         HealingLlmRequest request,
         int attempt,
         Corvus.Json.Validator.JsonSchema? schema,
         HealingLlmReservation? reservation,
+        CallCredit credit,
         RedactedPayload redacted,
         CancellationToken cancellationToken)
     {
-        var (result, outcome, notSent) = await SendAsync(orgId, request, attempt, reservation, redacted, cancellationToken)
+        var (result, outcome, notSent) = await SendAsync(orgId, request, attempt, reservation, credit, redacted, cancellationToken)
             .ConfigureAwait(false);
+        credit.Add(CallCredit.AmountMicro(result, notSent, EstimateMicro(reservation)));
 
         if (reservation is not null && !notSent && !ReportsUsage(result))
         {
@@ -249,167 +258,12 @@ internal sealed partial class HealingLlmGateway(
             content = null;
         }
 
-        var callId = await SettleAttemptAsync(orgId, request, attempt, status, result, reservation, outcome.Report)
+        // AC1: one fresh call answers a schema violation; a second refusal is final and the caller sees no content.
+        var willRetry = status == HealingLlmStatuses.SchemaViolation && attempt < HealingLlmRequestRules.MaxAttempts;
+        var settled = await SettleAttemptAsync(orgId, request, attempt, status, result, reservation, willRetry, credit, outcome.Report)
             .ConfigureAwait(false);
-        return (status, content, result.Tokens, result.Cost, callId);
-    }
-
-    /// <summary>Mask, then send the masked text, or send nothing when the mask could not be trusted (NotSent: it never left).</summary>
-    private async Task<(HealingLlmResult Result, RedactionOutcome Outcome, bool NotSent)> SendAsync(
-        Guid orgId,
-        HealingLlmRequest request,
-        int attempt,
-        HealingLlmReservation? reservation,
-        RedactedPayload redacted,
-        CancellationToken cancellationToken)
-    {
-        // Nothing has left the process yet, so nothing can have been billed: a cancel here gives the hold back whole.
-        await ReleaseIfCancelledAsync(orgId, request.ProjectId, reservation, cancellationToken).ConfigureAwait(false);
-
-        // After every admission guard and the budget hold, before the first byte can leave: the one place the payload
-        // is masked (once per call; a retry sends the same masked text), outside any transaction.
-        RedactionOutcome outcome;
-        try
-        {
-            outcome = redacted.Outcome ??= redaction.Redact(request.Payload);
-        }
-        catch
-        {
-            // A pipeline fault sends nothing, so the hold goes back whole and the fault is the caller's to see.
-            await ReleaseAsync(orgId, request.ProjectId, reservation).ConfigureAwait(false);
-            throw;
-        }
-
-        if (outcome.Blocked)
-        {
-            // A secret-shaped value survived masking: no provider is reached, nothing is billed, the row says why.
-            LogLeakBlocked(request.ProjectId, outcome.Report.Findings.Count);
-            return (new HealingLlmResult(HealingLlmStatuses.BlockedLeak, null, 0, 0m), outcome, true);
-        }
-
-        // The mask runs synchronously and can outlive the caller's patience: a cancel seen now still sends nothing.
-        await ReleaseIfCancelledAsync(orgId, request.ProjectId, reservation, cancellationToken).ConfigureAwait(false);
-
-        try
-        {
-            // Bring the provider's numbers inside the row's bounds before recording, so an unknown status or impossible cost cannot fail the INSERT.
-            var answer = HealingLlmResultRules.Recordable(
-                await provider.InvokeAsync(request with { Payload = outcome.Text }, cancellationToken).ConfigureAwait(false));
-            return (answer, outcome, false);
-        }
-        catch (HealingLlmNotSentException)
-        {
-            // A handler refused before the send, so nothing can have been billed: settling zero usage records the
-            // error row and returns the whole hold, unlike the unknown-outcome failures below that keep it charged.
-            return (new HealingLlmResult(HealingLlmStatuses.Error, null, 0, 0m), outcome, true);
-        }
-        catch
-        {
-            // The request may have left the process, so the provider may bill it whatever the outcome was: the hold
-            // stays as the charge (an over-count at worst) and an error row records it. Refunding here would let
-            // repeated failing calls drain the budget past its cap.
-            await ChargeEstimateAsync(orgId, request, attempt, reservation, outcome.Report).ConfigureAwait(false);
-            throw;
-        }
-    }
-
-    /// <summary>
-    /// Commits the attempt row and the usage together. A settlement that fails keeps the hold (see the catches), except
-    /// for a refused call: nothing was sent, so a settlement that rolls back gives the hold back.
-    /// </summary>
-    private async Task<Guid> SettleAttemptAsync(
-        Guid orgId,
-        HealingLlmRequest request,
-        int attempt,
-        string status,
-        HealingLlmResult result,
-        HealingLlmReservation? reservation,
-        RedactionReport report)
-    {
-        var rolledBack = false;
-        try
-        {
-            // The provider was paid whether or not the caller is still listening, so the settlement ignores cancellation.
-            var callId = await transactions
-                .RunAsync(
-                    orgId,
-                    request.ProjectId,
-                    async ct =>
-                    {
-                        try
-                        {
-                            var id = await recorder
-                                .RecordAsync(request, attempt, status, result.Tokens, result.Cost, report, ct)
-                                .ConfigureAwait(false);
-
-                            if (reservation is not null)
-                            {
-                                await ledger.SettleAsync(request.ProjectId, reservation, result.Tokens, result.Cost, ct)
-                                    .ConfigureAwait(false);
-                            }
-
-                            return id;
-                        }
-                        catch
-                        {
-                            rolledBack = true;
-                            throw;
-                        }
-                    },
-                    CancellationToken.None)
-                .ConfigureAwait(false);
-
-            return callId;
-        }
-        catch when (rolledBack && status == HealingLlmStatuses.BlockedLeak)
-        {
-            // The hold was committed before the mask ran and the rollback took the row, its report and the audit entry
-            // with it. Nothing left the process, so the hold goes back in a fresh scope and the failure still surfaces.
-            await ReleaseAsync(orgId, request.ProjectId, reservation).ConfigureAwait(false);
-            throw;
-        }
-        catch (Exception exception) when (exception is DbException or IOException)
-        {
-            // The provider answered, so its usage is owed whether or not the ledger took it. The hold stays as the charge:
-            // releasing after a refused or lost settlement would refund billed spend (or subtract it twice), so the
-            // counters can only over-count until the period resets.
-            LogSettlementUnknown(exception, request.ProjectId);
-            throw;
-        }
-    }
-
-    /// <summary>
-    /// Records a call whose outcome is unknown as an error row at the held estimate and settles the hold to exactly that,
-    /// so the counters keep the charge. Faults here are logged: the hold stays either way and must not mask the failure.
-    /// </summary>
-    private async Task ChargeEstimateAsync(
-        Guid orgId,
-        HealingLlmRequest request,
-        int attempt,
-        HealingLlmReservation? reservation,
-        RedactionReport report)
-    {
-        if (reservation is null)
-        {
-            return;
-        }
-
-        try
-        {
-            _ = await SettleAttemptAsync(
-                    orgId,
-                    request,
-                    attempt,
-                    HealingLlmStatuses.Error,
-                    new HealingLlmResult(HealingLlmStatuses.Error, null, reservation.Tokens, reservation.Cost),
-                    reservation,
-                    report)
-                .ConfigureAwait(false);
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            LogSettlementUnknown(exception, request.ProjectId);
-        }
+        return new AttemptOutcome(
+            status, content, result.Tokens, result.Cost, settled.CallId, settled.RetryPlanned, settled.RetryReservation, settled.RetryRefusal);
     }
 
     /// <summary>
