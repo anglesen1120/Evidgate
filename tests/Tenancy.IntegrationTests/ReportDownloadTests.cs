@@ -19,8 +19,8 @@ namespace Tenancy.IntegrationTests;
 [Collection(ReportPdfRenderGateTests.Name)]
 public sealed class ReportDownloadTests(PostgresTenancyFixture fixture)
 {
-    private static readonly string[] ReadPermission = ["authoring:read"];
-    private static readonly string[] OtherPermission = ["case:read"];
+    // A service token may claim only service-role permissions, so no token can read a report.
+    private static readonly string[] OtherPermission = ["run:create"];
     private static readonly string[] PlanSection = ["test_plan"];
 
     [Theory]
@@ -109,7 +109,7 @@ public sealed class ReportDownloadTests(PostgresTenancyFixture fixture)
         await using var world = await RequirementTestWorld.StartAsync(fixture);
         var head = await world.CreatedAsync(world.Create());
         var report = await PublishAsync(world, head.RequirementId);
-        using var positive = await DownloadAsync(world, world.Project, report, "xlsx", Service(world, world.Project, ReadPermission));
+        using var positive = await DownloadAsync(world, world.Project, report, "xlsx");
         positive.StatusCode.ShouldBe(HttpStatusCode.OK);
 
         using var denied = await DownloadAsync(world, world.Project, report, format, Service(world, world.Project, OtherPermission));
@@ -123,10 +123,10 @@ public sealed class ReportDownloadTests(PostgresTenancyFixture fixture)
         await using var world = await RequirementTestWorld.StartAsync(fixture);
         var head = await world.CreatedAsync(world.Create());
         var report = await PublishAsync(world, head.RequirementId);
-        using var positive = await DownloadAsync(world, world.Project, report, "xlsx", Service(world, world.Project, ReadPermission));
+        using var positive = await DownloadAsync(world, world.Project, report, "xlsx");
         positive.StatusCode.ShouldBe(HttpStatusCode.OK);
 
-        using var denied = await DownloadAsync(world, world.Project, report, "xlsx", Service(world, world.OtherProject, ReadPermission));
+        using var denied = await DownloadAsync(world, world.Project, report, "xlsx", Service(world, world.OtherProject, OtherPermission));
         denied.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         (await ErrorAsync(denied)).GetProperty("code").GetString().ShouldBe("project_scope_mismatch");
     }
