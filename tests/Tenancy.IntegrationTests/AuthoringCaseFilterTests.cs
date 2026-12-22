@@ -283,23 +283,9 @@ public sealed class AuthoringCaseFilterTests : IClassFixture<TenancyHostPool>
 
     private async Task<Member> AddMemberAsync(World world, string roleCode)
     {
-        var user = Guid.CreateVersion7();
-        var membership = Guid.CreateVersion7();
-        await _fixture.ExecuteAsync(
-            world.Database,
-            $"""
-            insert into public."user" (id, email) values ('{user:D}', 'member-{user:N}@example.test');
-            insert into public.membership (id, org_id, user_id, invited_email, status)
-            values ('{membership:D}', '{world.Org:D}', '{user:D}', 'member-{user:N}@example.test', 'active');
-            """);
-
-        var role = await _fixture.ScalarAsync<Guid>(
-            world.Database, $"select id from public.role where code = '{roleCode}' and org_id is null");
-        var granted = await world.Client.SendAsync(
-            HttpMethod.Post, $"/v1/orgs/{world.Org:D}/memberships/{membership:D}/roles", world.As, new { role_id = role }, NewKey());
-
-        granted.Status.ShouldBe(HttpStatusCode.OK, granted.ErrorMessage);
-        return new Member(user, membership);
+        // Seeded directly: the founder cannot grant a role that writes cases through the API.
+        var user = await RegistryApi.AddMemberAsync(_fixture, world.Database, world.Org, roleCode);
+        return new Member(user, await MembershipIdAsync(world, user));
     }
 
     private async Task<Guid> MembershipIdAsync(World world, Guid user) =>
