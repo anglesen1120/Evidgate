@@ -6,8 +6,8 @@ namespace Evidgate.Modules.Authoring.Application.Intake;
 
 /// <summary>
 /// Reads the text of a PDF with PdfPig, text only: no images, no OCR, no form fields, no annotations. The order
-/// is the safety order: forbidden names in the raw bytes, then encryption, then the page cap, then the
-/// reachable-object walk, and only then the first page is decoded.
+/// is the safety order: forbidden names in the raw bytes, then encryption, then the page cap, then the reachable-object
+/// walk, and only then the first page is decoded; every stream decode at every filter position charges one budget.
 /// </summary>
 internal static class PdfTextReader
 {
@@ -17,17 +17,20 @@ internal static class PdfTextReader
     /// <param name="deadline">The wall-clock budget, checked before each page.</param>
     /// <returns>The raw text; the caller normalises it.</returns>
     /// <exception cref="ExtractionRefusedException">The PDF breaks a cap or a safety rule.</exception>
-    public static string Read(byte[] document, IntakeCaps caps, ExtractionDeadline deadline)
+    public static string Read(ReadOnlyMemory<byte> document, IntakeCaps caps, ExtractionDeadline deadline)
     {
         deadline.ThrowIfExpired();
         PdfActionScan.ProbeRaw(document, deadline);
 
-        using var pdf = Open(document);
+        var budget = new PdfDecodeBudget(deadline);
+        using var pdf = Open(document, budget);
 
         if (pdf.IsEncrypted)
         {
             throw new ExtractionRefusedException(IntakeFailureCode.EncryptionUnsupported);
         }
+
+        budget.ThrowIfExceeded();
 
         if (pdf.NumberOfPages > caps.MaxPdfPages)
         {
@@ -35,23 +38,39 @@ internal static class PdfTextReader
         }
 
         PdfActionScan.WalkReachable(pdf, deadline);
+        budget.ThrowIfExceeded();
 
-        return ReadPages(pdf, caps, deadline);
+        var text = ReadPages(pdf, caps, deadline, budget);
+        budget.ThrowIfExceeded();
+
+        return text;
     }
 
-    private static PdfDocument Open(byte[] document)
+    private static PdfDocument Open(ReadOnlyMemory<byte> document, PdfDecodeBudget budget)
     {
         try
         {
-            return PdfDocument.Open(document, new ParsingOptions { SkipMissingFonts = true });
+            return PdfDocument.Open(document, new ParsingOptions
+            {
+                SkipMissingFonts = true,
+                FilterProvider = new PdfFilterProvider(budget),
+            });
         }
         catch (PdfDocumentEncryptedException)
         {
             throw new ExtractionRefusedException(IntakeFailureCode.EncryptionUnsupported);
         }
+        catch (ExtractionRefusedException)
+        {
+            throw;
+        }
+        catch (Exception) when (budget.Exceeded)
+        {
+            throw new ExtractionRefusedException(IntakeFailureCode.ArchiveLimitExceeded);
+        }
     }
 
-    private static string ReadPages(PdfDocument pdf, IntakeCaps caps, ExtractionDeadline deadline)
+    private static string ReadPages(PdfDocument pdf, IntakeCaps caps, ExtractionDeadline deadline, PdfDecodeBudget budget)
     {
         var text = new TextAccumulator(caps.MaxExtractedChars);
 
@@ -60,6 +79,7 @@ internal static class PdfTextReader
             deadline.ThrowIfExpired();
 
             var page = pdf.GetPage(number);
+            budget.ThrowIfExceeded();
 
             // A word holds at least one letter, so a page with more than twice the remaining budget in letters
             // cannot fit: refuse before the word extractor spends time on it.
@@ -70,6 +90,7 @@ internal static class PdfTextReader
 
             text.BreakLine();
             AppendWords(page, text);
+            budget.ThrowIfExceeded();
         }
 
         return text.ToString();

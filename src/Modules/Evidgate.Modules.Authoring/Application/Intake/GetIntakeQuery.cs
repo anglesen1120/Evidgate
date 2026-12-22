@@ -90,8 +90,17 @@ internal sealed class GetIntakeQueryHandler(
             return "long";
         }
 
-        var waves = (int)(ShortWait / stored.ExtractionTimeout);
-        var bound = waves * stored.MaxConcurrentExtractionsPerTenant;
+        var waves = (long)(ShortWait / stored.ExtractionTimeout);
+        long bound;
+        try
+        {
+            bound = checked(waves * stored.MaxConcurrentExtractionsPerTenant);
+        }
+        catch (OverflowException)
+        {
+            return "long";
+        }
+
         if (bound < 1)
         {
             return "long";

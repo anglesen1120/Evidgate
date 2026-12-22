@@ -158,8 +158,7 @@ internal sealed class ExtractIntakeJob(
                 {
                     try
                     {
-                        using var stream = new MemoryStream(content, writable: false);
-                        return extractor.TryExtract(stream, claim.Kind, claim.MediaType, caps, token);
+                        return extractor.TryExtract(content, claim.Kind, claim.MediaType, caps, token);
                     }
                     finally
                     {
