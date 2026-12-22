@@ -19,6 +19,7 @@ class ListHarness extends ComponentHarness {
   readonly reload = this.locatorForOptional('[data-reload]');
   readonly pager = this.locatorForOptional('app-data-table-pager');
   readonly search = this.locatorFor('#requirements-search');
+  readonly titleLink = this.locatorFor('app-data-table a');
   async text(): Promise<string> {
     return (await this.host()).text();
   }
@@ -97,6 +98,11 @@ describe('RequirementsListComponent', () => {
     route.canWrite.set(false);
     expect(await list.text()).toContain('This project has no requirements to show.');
     expect(await list.text()).not.toMatch(/create|import/i);
+  });
+
+  it('colours a title link with the link token, not the browser default', async () => {
+    const { list } = await setup();
+    expect(await (await list.titleLink()).hasClass('text-primary')).toBe(true);
   });
 
   it('reloads a stale list on request', async () => {

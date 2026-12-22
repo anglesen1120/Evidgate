@@ -166,7 +166,7 @@
         #refusalRegion
         id="import-file-refusal"
         tabindex="-1"
-        class="min-w-0 focus-visible:outline-2 focus-visible:outline-ring"
+        class="min-w-0 scroll-mt-[calc(var(--eg-topbar-height)+var(--eg-space-2))] focus-visible:outline-2 focus-visible:outline-ring"
       >
         @if (markdownMismatch()) {
           <app-inline-feedback [title]="error.message" [tone]="'destructive'" />
@@ -235,7 +235,7 @@
       <section
         #previewRegion
         tabindex="-1"
-        class="focus-visible:outline-2 focus-visible:outline-ring"
+        class="scroll-mt-[calc(var(--eg-topbar-height)+var(--eg-space-2))] focus-visible:outline-2 focus-visible:outline-ring"
         hlmCard
         aria-labelledby="import-preview-title"
         [attr.aria-busy]="store.work().pending"
@@ -295,7 +295,7 @@
         #successRegion
         tabindex="-1"
         [attr.aria-label]="result.batch_id === null ? copy.noOp : copy.success"
-        class="grid min-w-0 gap-(--eg-space-4) focus-visible:outline-2 focus-visible:outline-ring"
+        class="grid min-w-0 scroll-mt-[calc(var(--eg-topbar-height)+var(--eg-space-2))] gap-(--eg-space-4) focus-visible:outline-2 focus-visible:outline-ring"
         data-import-success
       >
         <app-inline-feedback

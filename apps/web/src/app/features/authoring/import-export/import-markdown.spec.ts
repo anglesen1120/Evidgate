@@ -198,10 +198,13 @@ describe('Markdown requirement import on the import page', () => {
     await harness.click('[data-import-preview]');
     await settle();
     expect(document.activeElement?.hasAttribute('data-import-preview-region')).toBe(true);
+    // A programmatic focus target keeps its own clearance below the sticky top bar.
+    expect(document.activeElement?.className).toContain('scroll-mt-[calc(var(--eg-topbar-height)');
     upload.mockResolvedValueOnce({ ...report, batch_id: 'batch-1' });
     await harness.click('[data-import-confirm]');
     await settle();
     expect(document.activeElement?.hasAttribute('data-import-success')).toBe(true);
+    expect(document.activeElement?.className).toContain('scroll-mt-[calc(var(--eg-topbar-height)');
   });
 
   it('moves focus to a refusal that lists no problems', async () => {
@@ -210,6 +213,7 @@ describe('Markdown requirement import on the import page', () => {
     await harness.click('[data-import-preview]');
     await settle();
     expect(document.activeElement?.id).toBe('import-file-refusal');
+    expect(document.activeElement?.className).toContain('scroll-mt-[calc(var(--eg-topbar-height)');
   });
 
   it('adds Markdown to the import formats only; export keeps its three', async () => {

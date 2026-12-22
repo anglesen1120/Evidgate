@@ -1,6 +1,6 @@
 # Requirements workspace: rendered state matrix
 
-Build: `22e1e60d3c` fixtures build. Variants per state ("all 12"): 1440/1024/768 × light/dark × en/vi. "pass" = state reached and measured (no page or tree horizontal scroll, no unnamed dialog or select, no raw wire value) and no finding recorded for it; images were inspected by sample, not all 2076. Sample images: `requirements-*.jpg`.
+Build: `22e1e60d3c` fixtures build; the rows for N6, N9, N10, N11 and F26 were re-observed on `0c17f3396a`, and N12 and N13 (Chromium and WebKit) on `0c17f3396a` with their uncommitted fixes. Variants per state ("all 12"): 1440/1024/768 × light/dark × en/vi. "pass" = state reached and measured (no page or tree horizontal scroll, no unnamed dialog or select, no raw wire value) and no finding recorded for it; images were inspected by sample, not all 2076. Sample images: `requirements-*.jpg`.
 
 | state | how reached | variants captured | result |
 |---|---|---|---|
@@ -155,7 +155,7 @@ Build: `22e1e60d3c` fixtures build. Variants per state ("all 12"): 1440/1024/768
 | link-dialog / old-pin-409 | detail ?panel=links · createRequirementLink=old-pin-409 · pick, Link | all 12 | pass |
 | link-dialog / head-moved-412 | detail ?panel=links · createRequirementLink=head-moved-412 · pick, Link | all 12 | pass |
 | link-dialog / target-invalid | detail ?panel=links · createRequirementLink=target-invalid · pick, Link | all 12 | pass |
-| link-dialog / success | detail ?panel=links · createRequirementLink=created · pick, Link | all 12 | N6: no success message |
+| link-dialog / success | detail ?panel=links · pick an unlinked item, Link | all 12 | pass: role=status "Link added." written after the dialog closed; focus on Add link |
 | coverage / default-mixed | detail ?panel=coverage | all 12 | pass |
 | coverage / loading | detail ?panel=coverage · getRequirementCoverage=loading | all 12 | pass |
 | coverage / unlinked | detail ?panel=coverage · getRequirementCoverage=unlinked | all 12 | pass |
@@ -172,15 +172,16 @@ Build: `22e1e60d3c` fixtures build. Variants per state ("all 12"): 1440/1024/768
 | import / idle | list · list, press Import | all 12 | pass |
 | import / help-open | list · press requirements help | all 12 | pass |
 | import / format-open | list · open Format select | all 12 | pass |
-| import / md-chosen | list · choose .md file | all 12 | N9: empty "No rows" local table |
-| import / mismatch-csv-as-markdown | list · choose CSV, pick Markdown, Preview | all 12 | N10: generic title, raw code, second reason |
-| import / preview | list · choose .md, Preview | all 12 | N11: focus falls to body (panel buttons unchanged here) |
-| import / success | list · preview, Confirm | all 12 | N11: focus falls to body (panel buttons unchanged here) |
+| import / md-chosen | list · choose .md file | all 12 | pass: Markdown notice, no local table |
+| import / mismatch-csv-as-markdown | list · choose CSV, pick Markdown, Preview | all 12 | pass: one alert, focused |
+| import / preview | list · choose .md, Preview | all 12 | pass: focus on the preview region, clear of the sticky bar (N12 fixed) |
+| import / success | list · preview, Confirm | all 12 | pass: focus on the success region, clear of the sticky bar (N12 fixed); confirm hint names requirements |
 | import / returned | list · press View requirements | all 12 | pass |
 | editor / retention-cap | no fixture variant | 0/12 | harness gap |
 | tree / load-more-error | no fixture variant | 0/12 | harness gap |
 | history / empty, refresh-stale | no fixture variant | 0/12 | harness gap |
 | editor / permission lost while the form is open | session cannot change mid-run | 0/12 | harness gap |
 
-Open on every route (not repeated per row): F23 (no "Browse requirements" disclosure at 1024/768; at 768 the tree is stacked above the content), F26 (the two section links use browser default blue), F19 residual (some shared icon/copy/retry controls are 24-32px at 768).
+Open on every route (not repeated per row): F23 (no "Browse requirements" disclosure at 1024/768; at 768 the tree is stacked above the content), F19 residual (some shared icon/copy/retry controls are 24-32px at 768).
+Fixed: F26 (section links) and N13 (list title links) use the link token.
 Dialog and menu states are viewport captures; other states are full-page captures (the sticky header can appear mid-image).

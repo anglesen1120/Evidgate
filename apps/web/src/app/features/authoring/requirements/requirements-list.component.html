@@ -141,7 +141,7 @@
 
 <ng-template #titleCell let-row let-value="value">
   <a
-    class="font-medium underline-offset-4 hover:underline focus-visible:outline-ring max-xl:inline-flex max-xl:items-center pointer-coarse:inline-flex pointer-coarse:items-center max-xl:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+    class="font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-ring max-xl:inline-flex max-xl:items-center pointer-coarse:inline-flex pointer-coarse:items-center max-xl:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
     [routerLink]="route.commands('requirements', row.requirement_id)"
     [attr.aria-current]="isSelected(row) ? 'page' : null"
     >{{ value || sharedCopy.untitled }}</a
