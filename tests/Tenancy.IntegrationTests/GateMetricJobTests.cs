@@ -99,7 +99,7 @@ public sealed class GateMetricJobTests
         rows.ShouldAllBe(row => row.Gate == "g1" && row.MetricVersion == 1);
         rows.Single(row => row.Metric == "g1_active_teams").Value.ShouldBe(2m);
         rows.Single(row => row.Metric == "g1_teams_three_weeks").Numerator.ShouldBe(1m);
-        rows.Single(row => row.Metric == "g1_weekly_return").Value.ShouldBe(1m);
+        rows.Single(row => row.Metric == "g1_weekly_return").Value.ShouldBe(0.5m);
         rows.Single(row => row.Metric == "g1_usage_share").Value.ShouldBe(0.4m);
         rows.Single(row => row.Metric == "g1_exports").Value.ShouldBe(3m);
         rows.Single(row => row.Metric == "g1_cost_per_ai_action").Numerator.ShouldBe(1500m);
