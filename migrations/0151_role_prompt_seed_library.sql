@@ -14,16 +14,16 @@
 
 set local lock_timeout = '5s';
 
-insert into public.role_prompt_template
-  (id, seed_code, seed_version, output_kind, locale, body, profile_defaults, content_hash, provenance)
+-- The reviewed rows are staged once, so the insert and the closing comparison read the same bytes.
+create temporary table role_prompt_seed_0151 on commit drop as
 select
-  seed.id, seed.seed_code, 1, seed.output_kind, seed.locale, seed.body,
+  seed.id, seed.seed_code, seed.output_kind, seed.locale, seed.body,
   jsonb_build_object(
     'name', seed.name,
     'description', seed.description,
     'language', seed.locale,
     'style_instructions', seed.body,
-    'allowed_output_kinds', jsonb_build_array(seed.output_kind)),
+    'allowed_output_kinds', jsonb_build_array(seed.output_kind)) as profile_defaults,
   seed.content_hash, seed.provenance
 from (values
   ('01928f00-0151-7000-8000-000000000001'::uuid, 'ba', 'checklist', 'en',
@@ -132,7 +132,12 @@ $seed$Viết ca kiểm thử thủ công mà người kiểm thử khác có th�
 6. Với một trường hợp bị từ chối, kiểm thông báo và kiểm cả việc không có gì được lưu hay thay đổi.
 7. Không khẳng định kết quả nào, vì ca chưa được chạy. Hành vi chưa được định nghĩa thì ghi thành câu hỏi mở.
 8. Lấy mức ưu tiên theo tiêu chí ưu tiên của dự án, và giữ mọi kết quả mong đợi chặt đúng như yêu cầu.$seed$)
-) as seed (id, seed_code, output_kind, locale, name, description, provenance, content_hash, body)
+) as seed (id, seed_code, output_kind, locale, name, description, provenance, content_hash, body);
+
+insert into public.role_prompt_template
+  (id, seed_code, seed_version, output_kind, locale, body, profile_defaults, content_hash, provenance)
+select id, seed_code, 1, output_kind, locale, body, profile_defaults, content_hash, provenance
+from role_prompt_seed_0151
 on conflict (seed_code, seed_version, output_kind, locale) do nothing;
 
 do $$
@@ -140,21 +145,15 @@ begin
   if (
     select count(*)
     from public.role_prompt_template as installed
-    join (values
-      ('ba', 'checklist', 'en', 'sha256:4f730bdcc3efd18aa2acfcbde8645525de017d5a6b6abd6e7b17b007e9dc71c1'),
-      ('ba', 'checklist', 'vi', 'sha256:2ea8c11dfe6db33f2dc2fbe2260b1cdb38573a5a6963cd2388239dc226c93b21'),
-      ('ba', 'test_case', 'en', 'sha256:e893a13eba3cfc7d92c67b4b433a01f46e4e64723bc85a161808ec3c06ca706b'),
-      ('ba', 'test_case', 'vi', 'sha256:a297b3a016c3860e3c2ebb526b84c677ada5186e3c41c56b0641f20ee1dc2b2a'),
-      ('qa', 'checklist', 'en', 'sha256:9a4b9c59546423e8b5bb4391b15269c66b800c955684bf659c04c64151392a00'),
-      ('qa', 'checklist', 'vi', 'sha256:d1299de5bebf0d365b8b946378743339dbd0c1ad250b825a2f3e1d27ec97f38a'),
-      ('qa', 'test_case', 'en', 'sha256:b936ded3cda3bc2957707738446c9bdfc5e3bc618bfbb2669080129825b87c7a'),
-      ('qa', 'test_case', 'vi', 'sha256:34d88a7507baa7537bc121f59049c7b16d5fa61b2047f3043324779ca0ee19a9')
-    ) as expected (seed_code, output_kind, locale, content_hash)
+    join role_prompt_seed_0151 as expected
       on installed.seed_code = expected.seed_code
       and installed.seed_version = 1
       and installed.output_kind = expected.output_kind
       and installed.locale = expected.locale
+    where installed.body = expected.body
+      and installed.profile_defaults = expected.profile_defaults
       and installed.content_hash = expected.content_hash
+      and installed.provenance = expected.provenance
   ) <> 8 then
     raise exception 'role prompt seed library v1 is not installed as reviewed';
   end if;

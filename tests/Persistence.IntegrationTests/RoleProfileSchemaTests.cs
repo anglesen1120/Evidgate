@@ -100,7 +100,7 @@ public sealed class RoleProfileSchemaTests
             """)).ShouldBe(3, "the catalogue carries one denial per app write command");
     }
 
-    /// <summary>The catalogue is SELECT-only for the app role and ships empty; the app role inserts identities and versions but not use rows.</summary>
+    /// <summary>The catalogue is SELECT-only for the app role and ships the seed library; the app role inserts identities and versions but not use rows.</summary>
     [Fact]
     public async Task AppGrants_KeepCatalogueReadOnly_AndUseTableSelectOnly()
     {

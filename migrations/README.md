@@ -1477,5 +1477,5 @@ target)` and `session_revoke_audit_append(org, actor, object_type, object_id, me
 
 - `0151` inserts version 1 of the platform seed catalogue into `public.role_prompt_template` (`0145`): eight rows, `ba` and `qa`, `checklist` and `test_case`, `vi` and `en`. It adds no table, column, grant or policy.
 - The reviewed text is `docs/research/role-prompts-seed-library-v1.md`; `RolePromptLibraryTests` compares the installed rows with it. A changed text is a new seed version in a new migration, never an edit of these rows.
-- Idempotent: the insert conflicts on `(seed_code, seed_version, output_kind, locale)`, and a closing check aborts the run when a row with that key holds different content.
+- Idempotent: the insert conflicts on `(seed_code, seed_version, output_kind, locale)`, and a closing check aborts the run when a row with that key differs in body, profile document, content hash or provenance.
 - Rollback: an owner deletes the eight rows while no `role_profile` or `role_profile_use` row names them; a referenced seed stays (the foreign keys refuse the delete).
