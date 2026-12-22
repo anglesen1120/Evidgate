@@ -1,5 +1,7 @@
 using System.Net;
 using System.Text.Json;
+using Evidgate.BuildingBlocks.Persistence.Tasks;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
 using static Tenancy.IntegrationTests.RegistryApi;
@@ -17,6 +19,41 @@ public sealed partial class AuthoringChecklistGenerationTests
 
     private static string Stage(ApiAnswer detail) =>
         detail.Body.GetProperty("progress").GetProperty("stage").GetString()!;
+
+    /// <summary>Runs the one handler registered for the task the create enqueued, with that row's own payload.</summary>
+    private async Task RunHandlerAsync(World world, Guid generationId)
+    {
+        const string runTask = "authoring_generation_run";
+        var payload = await fixture.ScalarAsync<string>(
+            world.Database,
+            $"select payload::text from public.outbox where org_id = '{world.Org:D}' and task_type = '{runTask}' and aggregate_id = '{generationId:D}'");
+        var invoker = world.Api.Services.GetServices<ITaskHandlerInvoker>().Single(handler => handler.TaskType == runTask);
+
+        invoker.OpensOwnTransactions.ShouldBeTrue();
+        await invoker.InvokeWithoutScopeAsync(payload, world.Org, Token);
+    }
+
+    [Fact]
+    public async Task Create_OutboxTask_RunsThroughTheRegisteredHandlerToSucceeded()
+    {
+        await using var world = await SeedWorldAsync();
+        try
+        {
+            using var client = world.Api.CreateClient();
+            var id = await CreateAsync(world, client);
+
+            await RunHandlerAsync(world, id);
+
+            var done = await DetailAsync(world, client, id);
+            done.Text("state").ShouldBe("succeeded");
+            done.Body.GetProperty("output_refs").GetArrayLength().ShouldBe(2);
+            world.Spy.InvokeCalls.ShouldBe(1);
+        }
+        finally
+        {
+            await world.Api.DisposeAsync();
+        }
+    }
 
     [Fact]
     public async Task Scope_RefusesSiblingCallersAndHidesSiblingGenerations()

@@ -102,6 +102,8 @@ public sealed partial class AuthoringChecklistGenerationTests
             queued.ETag.ShouldBe("\"1\"");
             queued.Text("state").ShouldBe("queued");
             queued.Body.GetProperty("progress").GetProperty("stage").GetString().ShouldBe("queued");
+            queued.Body.GetProperty("progress").EnumerateObject().Select(property => property.Name).Order()
+                .ShouldBe(["eta_class", "stage"]);
             queued.Body.GetProperty("started_at").ValueKind.ShouldBe(JsonValueKind.Null);
             queued.Body.GetProperty("finished_at").ValueKind.ShouldBe(JsonValueKind.Null);
             queued.Body.GetProperty("output_refs").GetArrayLength().ShouldBe(0);
@@ -179,6 +181,8 @@ public sealed partial class AuthoringChecklistGenerationTests
             canceled.Status.ShouldBe(HttpStatusCode.OK);
             canceled.Text("state").ShouldBe("canceled");
             canceled.Body.GetProperty("changed").GetBoolean().ShouldBeTrue();
+            // The task is still in the queue: delivering it after the cancel must send nothing.
+            await RunHandlerAsync(world, queuedId);
             world.Spy.InvokeCalls.ShouldBe(0);
             (await CountAsync(
                 world,
