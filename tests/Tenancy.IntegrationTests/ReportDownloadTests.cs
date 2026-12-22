@@ -123,10 +123,13 @@ public sealed class ReportDownloadTests(PostgresTenancyFixture fixture)
         await using var world = await RequirementTestWorld.StartAsync(fixture);
         var head = await world.CreatedAsync(world.Create());
         var report = await PublishAsync(world, head.RequirementId);
-        using var positive = await DownloadAsync(world, world.Project, report, "xlsx");
+        using var positive = await DownloadAsync(world, world.Project, report, "xlsx",
+            TenancyApiFactory.Caller(org: world.Org, user: world.User, project: world.Project));
         positive.StatusCode.ShouldBe(HttpStatusCode.OK);
 
-        using var denied = await DownloadAsync(world, world.Project, report, "xlsx", Service(world, world.OtherProject, OtherPermission));
+        // A token can never claim authoring:read, so the handler's own scope check is reached with a narrowed member.
+        using var denied = await DownloadAsync(world, world.Project, report, "xlsx",
+            TenancyApiFactory.Caller(org: world.Org, user: world.User, project: world.OtherProject));
         denied.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         (await ErrorAsync(denied)).GetProperty("code").GetString().ShouldBe("project_scope_mismatch");
     }
