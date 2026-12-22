@@ -1,0 +1,88 @@
+{
+  "isLast": true,
+  "issues": [
+    {
+      "id": "201",
+      "key": "DEMO-21",
+      "fields": {
+        "summary": "Field wins",
+        "issuetype": { "name": "Story" },
+        "description": {
+          "type": "doc",
+          "version": 1,
+          "content": [
+            { "type": "paragraph", "content": [{ "type": "text", "text": "Body text" }] },
+            {
+              "type": "heading",
+              "attrs": { "level": 3 },
+              "content": [{ "type": "text", "text": "Acceptance criteria" }]
+            },
+            {
+              "type": "bulletList",
+              "content": [
+                {
+                  "type": "listItem",
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [{ "type": "text", "text": "From the description" }]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "customfield_10042": {
+          "type": "doc",
+          "version": 1,
+          "content": [
+            {
+              "type": "orderedList",
+              "content": [
+                {
+                  "type": "listItem",
+                  "content": [
+                    { "type": "paragraph", "content": [{ "type": "text", "text": "Field one" }] }
+                  ]
+                },
+                {
+                  "type": "listItem",
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        { "type": "text", "text": "Field two" },
+                        { "type": "inlineCard", "attrs": { "url": "https://foreign.example/card" } }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "202",
+      "key": "DEMO-22",
+      "fields": {
+        "summary": "String field",
+        "issuetype": { "name": "Story" },
+        "description": "Plain body",
+        "customfield_10042": "- Plain one\n- Plain two\n"
+      }
+    },
+    {
+      "id": "203",
+      "key": "DEMO-23",
+      "fields": {
+        "summary": "Empty field falls back",
+        "issuetype": { "name": "Story" },
+        "description": "Body\n\nh2. Acceptance criteria\n* Fallback one\nh2. Notes\nAfter",
+        "customfield_10042": null
+      }
+    }
+  ]
+}

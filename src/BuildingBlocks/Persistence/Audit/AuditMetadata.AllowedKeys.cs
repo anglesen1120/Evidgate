@@ -57,5 +57,11 @@ public static partial class AuditMetadata
         "rule_id",
         "segment_ordinal",
         "report_hash",
+        // A tracker import page records which upstream site or team it read and how many issues and requirement writes
+        // it made: an opaque id and counts, never issue text.
+        "resource_id",
+        "issues",
+        "requirements_created",
+        "requirements_updated",
     };
 }

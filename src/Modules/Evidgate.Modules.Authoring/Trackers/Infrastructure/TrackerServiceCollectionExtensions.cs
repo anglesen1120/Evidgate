@@ -39,9 +39,19 @@ internal static class TrackerServiceCollectionExtensions
                 UseCookies = false,
                 PooledConnectionLifetime = TimeSpan.FromMinutes(5),
             })
-            .AddHttpMessageHandler<TrackerOutboundAllowlistHandler>();
+            .AddHttpMessageHandler<TrackerOutboundAllowlistHandler>()
+            // Tokens and provider URLs pass through this client; the default logger would record them.
+            .RemoveAllLoggers();
 
         services.TryAddScoped<TrackerCallbackService>();
+
+        // The read-side sources share the guarded handler chain (no redirects, fixed hosts) of the connection client.
+        services.AddJiraImportClient();
+        services.AddLinearImportClient();
+        services.AddTransient<ITrackerImportSource>(provider => provider.GetRequiredService<JiraImportSource>());
+        services.AddTransient<ITrackerImportSource>(provider => provider.GetRequiredService<LinearImportSource>());
+        services.TryAddScoped<TrackerImportPageWriter>();
+        services.TryAddScoped<TrackerImportService>();
 
         return services.AddTrackerPersistence();
     }

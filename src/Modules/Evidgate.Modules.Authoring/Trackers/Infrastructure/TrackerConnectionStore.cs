@@ -148,6 +148,51 @@ internal sealed class TrackerConnectionStore(
     }
 
     /// <inheritdoc />
+    public async Task<TrackerConnectionView?> FindAsync(Guid projectId, Guid connectionId, CancellationToken ct)
+    {
+        var row = await db.QuerySingleOrDefaultAsync<TrackerConnectionRow>(
+            TrackerConnectionSql.FindById,
+            new { org_id = scopes.Require().OrgId, project_id = projectId, id = connectionId },
+            ct).ConfigureAwait(false);
+        return row is null ? null : TrackerWire.ToView(row);
+    }
+
+    /// <inheritdoc />
+    public async Task<TrackerAccessGrant?> ReadAccessAsync(Guid projectId, Guid connectionId, CancellationToken ct)
+    {
+        var row = await db.QuerySingleOrDefaultAsync<TrackerAccessRow>(
+            TrackerConnectionSql.ReadAccess,
+            new { org_id = scopes.Require().OrgId, project_id = projectId, id = connectionId },
+            ct).ConfigureAwait(false);
+        if (row is null)
+        {
+            return null;
+        }
+
+        var provider = TrackerWire.ParseProvider(row.Provider);
+        var state = TrackerWire.ParseState(row.State);
+        return new TrackerAccessGrant(provider, state, Unprotect(provider, state, row.AccessTokenCipher), row.TokenExpiresAt);
+    }
+
+    // A tampered or foreign cipher reads as "no usable token": the caller asks for reauthorisation and nothing is echoed.
+    private string? Unprotect(TrackerProvider provider, TrackerConnectionState state, string? cipher)
+    {
+        if (state != TrackerConnectionState.Active || string.IsNullOrEmpty(cipher))
+        {
+            return null;
+        }
+
+        try
+        {
+            return protector.UnprotectToken(provider, cipher);
+        }
+        catch (System.Security.Cryptography.CryptographicException)
+        {
+            return null;
+        }
+    }
+
+    /// <inheritdoc />
     public async Task<bool> DisconnectAsync(Guid projectId, Guid connectionId, CancellationToken ct)
     {
         var orgId = scopes.Require().OrgId;

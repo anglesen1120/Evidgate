@@ -4481,6 +4481,165 @@ paths:
           $ref: '#/components/responses/Conflict'
         '429':
           $ref: '#/components/responses/RateLimited'
+  /projects/{p}/tracker-connections/{c}/resources:
+    get:
+      operationId: listTrackerImportResources
+      tags: [authoring]
+      summary: The Jira sites or Linear teams the connection's token may read (13.10.4)
+      description: >-
+        `project:write`. Reads the provider with the stored read-only token and answers the sites or teams an import may
+        name; no token, cipher or provider payload is returned. An unknown id, another project's, another tenant's or a
+        disconnected connection is 404 `not_found`, answered before the provider or the token is touched. A connection
+        in `needs_reauth` or with an expired token is 409 `tracker_reauth_required`. A provider outage is 503
+        `unavailable`.
+      x-permission: project:write
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/TrackerConnectionId'
+      responses:
+        '200':
+          description: The offered resources
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            Cache-Control:
+              description: Always `no-store`.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrackerResourceResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /projects/{p}/tracker-connections/{c}/import-preview:
+    post:
+      operationId: previewTrackerImport
+      tags: [authoring]
+      summary: Read one page of issues and report what an import would do; nothing is stored (13.10.4)
+      description: >-
+        `project:write`. Reads one provider page with the stored read-only token and answers, per issue, the mapped
+        kind, normalized title, a body excerpt of at most 300 code points and the number of acceptance criteria. Nothing
+        is written and the tracker is never written to. The same refusals as the resource list apply; a `resource_id`
+        the provider did not offer is 422 `request_invalid` with `details[].reason` `not_offered`. An unknown member or a
+        string over 200 characters is 422 `request_invalid`; a body over 4 KiB is 413 `payload_too_large`.
+        Idempotency-Key exempt: the call stores nothing.
+      x-permission: project:write
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/TrackerConnectionId'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrackerImportRequest'
+      responses:
+        '200':
+          description: One page of mapped issues and the cursor of the next
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            Cache-Control:
+              description: Always `no-store`.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrackerImportPreviewResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /projects/{p}/tracker-connections/{c}/import:
+    post:
+      operationId: importTrackerIssues
+      tags: [authoring]
+      summary: Import issues as requirements and tracker items; never writes to the tracker (13.10.4)
+      description: >-
+        `project:write`. Reads provider pages with the stored read-only token and writes each page in one short
+        transaction: stories and epics become `user_story` and `epic` requirements of the connection's project (source
+        `tracker`), acceptance criteria become `acceptance_criterion` children, and bugs and other issue types only a
+        tracker item. An unchanged issue adds no requirement version. The scan stops at 5 000 issues, after three
+        throttle waits or at a deadline and then answers `partial: true` with the `next_cursor` to resume from and a
+        `stop_reason` (`item_cap`, `throttled`, `deadline`, `unavailable`, `unauthorized`, `parent_overflow`); a partial
+        scan never marks anything removed. `parent_overflow` has no `next_cursor`: too many children still wait for
+        their parent to fit one, so narrow the filter or import the epics first. The same refusals as the preview apply;
+        the connection is taken from the route and never from the body.
+        A changed issue follows the tracker's parent: an imported parent it no longer names is cleared, a parent a
+        person chose outside the import is kept, and an unchanged issue keeps its parent. A Jira connection is bound to
+        the first site it imports; another `resource_id` is then 422 `not_offered`. A database lock conflict after a
+        committed page answers partial with `unavailable`; a `Retry-After` that does not fit the deadline stops at once
+        with `throttled`.
+        Idempotency-Key exempt: a replay upserts the same rows and adds no version.
+      x-permission: project:write
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/TrackerConnectionId'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrackerImportRequest'
+      responses:
+        '200':
+          description: What the scan read and wrote
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            Cache-Control:
+              description: Always `no-store`.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrackerImportResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /projects/{p}/ingest-tokens:
     post:
       operationId: createIngestToken
@@ -17512,6 +17671,160 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/TrackerConnectionDto'
+    TrackerResourceDto:
+      type: object
+      description: A Jira site or Linear team the connection's token may read.
+      additionalProperties: false
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          description: The provider's id; pass it back as `resource_id`.
+        name:
+          type: string
+    TrackerResourceResponse:
+      type: object
+      description: The resources the stored credential may read.
+      additionalProperties: false
+      required: [resources]
+      properties:
+        resources:
+          type: array
+          items:
+            $ref: '#/components/schemas/TrackerResourceDto'
+    TrackerImportRequest:
+      type: object
+      description: >-
+        Which issues to read. Every member is sent to the provider as data (a Jira query parameter or a GraphQL
+        variable) and never concatenated into a query text.
+      additionalProperties: false
+      required: [resource_id]
+      properties:
+        resource_id:
+          type: string
+          maxLength: 200
+          description: A site or team id the resource list offered.
+        query:
+          type: [string, 'null']
+          maxLength: 200
+          description: Jira JQL. Linear answers 422 request_invalid at /query.
+        project_ref:
+          type: [string, 'null']
+          maxLength: 200
+          description: Provider project key or id.
+        epic_ref:
+          type: [string, 'null']
+          maxLength: 200
+          description: Jira epic key.
+        cycle_ref:
+          type: [string, 'null']
+          maxLength: 200
+          description: Linear cycle id.
+        bug_label:
+          type: [string, 'null']
+          maxLength: 200
+          description: Linear label that marks a bug instead of `bug`; blank means `bug`, matched case-insensitively.
+        acceptance_field:
+          type: [string, 'null']
+          maxLength: 200
+          description: Jira custom field id that holds the acceptance criteria.
+        cursor:
+          type: [string, 'null']
+          maxLength: 2048
+          description: The `next_cursor` of an earlier answer; opaque.
+    TrackerImportPreviewItem:
+      type: object
+      description: One mapped issue, bounded; the provider's body is never returned in full.
+      additionalProperties: false
+      required: [key, kind, title, body_excerpt, acceptance_criteria_count, becomes]
+      properties:
+        key:
+          type: string
+        kind:
+          type: string
+          enum: [story, epic, bug, other]
+        title:
+          type: string
+        body_excerpt:
+          type: string
+          description: At most 300 code points of the normalized body.
+        acceptance_criteria_count:
+          type: integer
+          minimum: 0
+        becomes:
+          type: string
+          description: '`requirement` for a story or epic, `tracker_item` for the rest.'
+    TrackerImportPreviewResponse:
+      type: object
+      description: One page of mapped issues; nothing is stored.
+      additionalProperties: false
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TrackerImportPreviewItem'
+        next_cursor:
+          type: [string, 'null']
+    TrackerImportResponse:
+      type: object
+      description: What a scan read and wrote. A partial scan never infers that an upstream issue was removed.
+      additionalProperties: false
+      required:
+        [
+          issues_read,
+          requirements_created,
+          requirements_updated,
+          issues_unchanged,
+          tracker_items,
+          skipped,
+          parents_unresolved,
+          partial,
+          next_cursor,
+          stop_reason,
+        ]
+      properties:
+        issues_read:
+          type: integer
+          minimum: 0
+        requirements_created:
+          type: integer
+          minimum: 0
+          description: New requirements, acceptance criteria included.
+        requirements_updated:
+          type: integer
+          minimum: 0
+        issues_unchanged:
+          type: integer
+          minimum: 0
+        tracker_items:
+          type: integer
+          minimum: 0
+          description: Issues stored only as tracker items (bugs and other issue types).
+        skipped:
+          type: integer
+          minimum: 0
+          description: Issues the scan could not use (no usable identity, or text the source had to drop).
+        parents_unresolved:
+          type: integer
+          minimum: 0
+          description: >-
+            Children whose parent was not in the scan. A parent that exists only as a tracker item (a bug or other
+            type) or whose requirement is hidden is not waited for.
+        partial:
+          type: boolean
+        next_cursor:
+          type: [string, 'null']
+          description: >-
+            Where to resume a partial scan; the re-read is idempotent. The value is opaque. A null value with a
+            stop_reason restarts from the first page. A completed scan returns null, even when some children stayed
+            unresolved.
+        stop_reason:
+          type: [string, 'null']
+          enum: [item_cap, throttled, deadline, unavailable, unauthorized, parent_overflow, null]
+          description: >-
+            `parent_overflow` replaces the reason that stopped the scan when the waiting children do not fit a cursor;
+            narrow the filter or import the epics first.
 
 security:
   - sessionCookie: []

@@ -61,6 +61,8 @@ public sealed partial class AuthoringGuardFirstBoundaryTests
         "AuthoringTestReportEndpoints.CreateAsync",
         "AuthoringTrackerEndpoints.AuthorizeAsync",
         "AuthoringTrackerEndpoints.DisconnectAsync",
+        "AuthoringTrackerEndpoints.PreviewImportAsync",
+        "AuthoringTrackerEndpoints.ImportAsync",
     ];
 
     [Fact]

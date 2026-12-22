@@ -107,6 +107,29 @@ internal static class TrackerConnectionSql
            and state <> 'disconnected'
         """;
 
+    /// <summary>One non-disconnected connection of a project by id; no credential column, so the ownership check never touches a token.</summary>
+    internal const string FindById = $"""
+        select {ViewColumns}
+          from public.tracker_connection
+         where org_id = @org_id
+           and project_id = @project_id
+           and id = @id
+           and state <> 'disconnected'
+        """;
+
+    /// <summary>
+    /// The access credential of one live connection, read only after <see cref="FindById"/> proved the connection belongs
+    /// to the caller's project. The one statement that selects the access cipher for a reader of the provider.
+    /// </summary>
+    internal const string ReadAccess = """
+        select provider, state, access_token_cipher, token_expires_at
+          from public.tracker_connection
+         where org_id = @org_id
+           and project_id = @project_id
+           and id = @id
+           and state <> 'disconnected'
+        """;
+
     /// <summary>The provider of a live connection, read unlocked so the consents can be cancelled before the connection row is locked.</summary>
     internal const string LiveProvider = """
         select provider
@@ -114,6 +137,28 @@ internal static class TrackerConnectionSql
          where org_id = @org_id
            and project_id = @project_id
            and id = @id
+           and state <> 'disconnected'
+        """;
+
+    /// <summary>
+    /// Binds a connection to the first upstream site an import read while the column is null, answering the bound site
+    /// or nothing when it was already bound; the caller then reads <see cref="UpstreamResource"/> on a fresh snapshot.
+    /// A set-once trigger keeps a later call from changing it.
+    /// </summary>
+    internal const string BindUpstreamResource = """
+        update public.tracker_connection
+           set upstream_resource_id = @resource_id
+         where org_id = @org_id and project_id = @project_id and id = @id
+           and upstream_resource_id is null
+           and state <> 'disconnected'
+        returning upstream_resource_id
+        """;
+
+    /// <summary>The site a live connection is bound to, or nothing; read after <see cref="BindUpstreamResource"/> answered nothing.</summary>
+    internal const string UpstreamResource = """
+        select upstream_resource_id
+          from public.tracker_connection
+         where org_id = @org_id and project_id = @project_id and id = @id
            and state <> 'disconnected'
         """;
 
