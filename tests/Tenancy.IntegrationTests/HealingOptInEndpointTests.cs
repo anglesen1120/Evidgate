@@ -16,7 +16,7 @@ namespace Tenancy.IntegrationTests;
 /// provider freeing on terminal states, member-only actors and tenant isolation.
 /// </summary>
 [Trait("Category", "Docker")]
-public sealed class HealingOptInEndpointTests
+public sealed partial class HealingOptInEndpointTests
 {
     private readonly PostgresTenancyFixture _fixture;
 

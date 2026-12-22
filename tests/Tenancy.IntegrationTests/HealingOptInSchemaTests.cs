@@ -9,7 +9,7 @@ namespace Tenancy.IntegrationTests;
 /// app-role column grants, the append-only evidence table and the tenant boundary.
 /// </summary>
 [Trait("Category", "Docker")]
-public sealed class HealingOptInSchemaTests : IAsyncLifetime
+public sealed partial class HealingOptInSchemaTests : IAsyncLifetime
 {
     private readonly PostgresTenancyFixture _fixture;
     private DedicatedDatabase? _dedicated;
