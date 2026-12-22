@@ -305,6 +305,10 @@ const EXPECTED = [
   // repository-wide rule); reading its state exposes no selection and no token, so it is project:read.
   ['/projects/{p}/tracker-connections/{c}/sync', 'post', 'project:write', 'v1'],
   ['/projects/{p}/tracker-connections/{c}/sync', 'get', 'project:read', 'v1'],
+  ['/projects/{p}/tracker-bugs', 'get', 'authoring:read', 'v1'],
+  ['/projects/{p}/tracker-item-links', 'get', 'authoring:read', 'v1'],
+  ['/projects/{p}/tracker-item-links', 'post', 'authoring:write', 'v1'],
+  ['/projects/{p}/tracker-item-links/{l}', 'delete', 'authoring:write', 'v1'],
 ];
 
 const byKey = new Map(ops.map((o) => [`${o.method} ${o.path}`, o]));

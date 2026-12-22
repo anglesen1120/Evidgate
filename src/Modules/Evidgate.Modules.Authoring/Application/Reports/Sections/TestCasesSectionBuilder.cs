@@ -87,12 +87,12 @@ internal sealed class TestCasesSectionBuilder : IReportSectionBuilder
         TraceabilityMatrix matrix,
         ReportLabels labels,
         Dictionary<Guid, List<JsonObject>> bugs) => new()
-    {
-        ["feature_id"] = feature == Guid.Empty ? null : feature.ToString("D"),
-        ["feature_title"] = feature == Guid.Empty ? labels.NoFeature : features.Title(feature),
-        ["feature_path"] = feature == Guid.Empty ? null : features.Path(feature),
-        ["cases"] = ReportJson.Array(cases.Select(testCase => (JsonNode?)Case(testCase, matrix, bugs))),
-    };
+        {
+            ["feature_id"] = feature == Guid.Empty ? null : feature.ToString("D"),
+            ["feature_title"] = feature == Guid.Empty ? labels.NoFeature : features.Title(feature),
+            ["feature_path"] = feature == Guid.Empty ? null : features.Path(feature),
+            ["cases"] = ReportJson.Array(cases.Select(testCase => (JsonNode?)Case(testCase, matrix, bugs))),
+        };
 
     private static JsonObject Case(ReportCase testCase, TraceabilityMatrix matrix, Dictionary<Guid, List<JsonObject>> bugs)
     {
