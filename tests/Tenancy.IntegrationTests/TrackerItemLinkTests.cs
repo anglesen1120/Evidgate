@@ -252,4 +252,39 @@ public sealed class TrackerItemLinkTests
             $"select content_hash || '|' || is_open from public.tracker_item where org_id = '{world.World.Org:D}' and provider_id = 'b1'");
         after.ShouldBe(before[..before.IndexOf('|')] + "|false");
     }
+
+    [Fact]
+    public async Task Import_UnchangedItem_FillsAMissingTitleAndStatus()
+    {
+        await using var world = await TrackerImportWorld.StartAsync(_fixture);
+        var issue = FakeImportSource.Issue("b1", TrackerItemKind.Bug) with { IsOpen = true };
+        world.Source.Pages[FakeImportSource.Start] = FakeImportSource.PageOf(null, issue);
+        (await world.ImportAsync()).Status.ShouldBe(HttpStatusCode.OK);
+        var row = $"from public.tracker_item where org_id = '{world.World.Org:D}' and provider_id = 'b1'";
+        var stored = await world.World.Fixture.ScalarAsync<string>(world.World.Database, $"select content_hash || '|' || title {row}");
+
+        // The shape a row has before these columns existed.
+        await world.World.Fixture.ExecuteAsync(
+            world.World.Database,
+            $"update public.tracker_item set title = null, is_open = null where org_id = '{world.World.Org:D}'");
+        (await world.ImportAsync()).Status.ShouldBe(HttpStatusCode.OK);
+
+        (await world.World.Fixture.ScalarAsync<string>(world.World.Database, $"select content_hash || '|' || title {row}")).ShouldBe(stored);
+        (await world.World.Fixture.ScalarAsync<bool>(world.World.Database, $"select is_open {row}")).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Import_SecretShapedTitle_KeepsTheItemAndStoresNoTitle()
+    {
+        await using var world = await TrackerImportWorld.StartAsync(_fixture);
+        var issue = FakeImportSource.Issue("b1", TrackerItemKind.Bug) with { Title = "Login fails with AKIAIOSFODNN7EXAMPLE" };
+        world.Source.Pages[FakeImportSource.Start] = FakeImportSource.PageOf(null, issue);
+
+        (await world.ImportAsync()).Status.ShouldBe(HttpStatusCode.OK);
+
+        (await world.World.Fixture.ScalarAsync<long>(
+            world.World.Database,
+            $"select count(*) from public.tracker_item where org_id = '{world.World.Org:D}' and provider_id = 'b1' and title is null"))
+            .ShouldBe(1);
+    }
 }
