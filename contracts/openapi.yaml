@@ -17795,14 +17795,28 @@ components:
       type: object
       description: One row of the generation history; identity, state and cost only, never text.
       additionalProperties: false
-      required: [generation_id, action, state, outcome_code, model_tier, cost_micro, cache_hit, created_at]
+      required:
+        [generation_id, action, state, outcome_code, model_tier, cost_micro, cache_hit, created_at]
       properties:
         generation_id: { type: string, format: uuid }
         action: { type: string, enum: [checklist, test_case, rebuild, translate] }
         state: { type: string, enum: [queued, running, succeeded, failed, blocked, canceled] }
         outcome_code:
           type: [string, 'null']
-          enum: [ok, timeout, llm_schema_violation, budget_exceeded, error, blocked_leak, blocked_no_optin, cache_hit, blocked_kill_switch, canceled, null]
+          enum:
+            [
+              ok,
+              timeout,
+              llm_schema_violation,
+              budget_exceeded,
+              error,
+              blocked_leak,
+              blocked_no_optin,
+              cache_hit,
+              blocked_kill_switch,
+              canceled,
+              null,
+            ]
         model_tier: { type: string, enum: [small, large] }
         cost_micro: { type: [integer, 'null'], format: int64, minimum: 0 }
         cache_hit: { type: boolean }
@@ -17870,7 +17884,20 @@ components:
         state: { type: string, enum: [queued, running, succeeded, failed, blocked, canceled] }
         outcome_code:
           type: [string, 'null']
-          enum: [ok, timeout, llm_schema_violation, budget_exceeded, error, blocked_leak, blocked_no_optin, cache_hit, blocked_kill_switch, canceled, null]
+          enum:
+            [
+              ok,
+              timeout,
+              llm_schema_violation,
+              budget_exceeded,
+              error,
+              blocked_leak,
+              blocked_no_optin,
+              cache_hit,
+              blocked_kill_switch,
+              canceled,
+              null,
+            ]
         progress:
           $ref: '#/components/schemas/GenerationProgressDto'
         cache_hit: { type: boolean }
