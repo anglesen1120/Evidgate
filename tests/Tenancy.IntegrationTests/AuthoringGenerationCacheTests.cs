@@ -182,7 +182,9 @@ public sealed class AuthoringGenerationCacheTests(PostgresTenancyFixture databas
                            prompt_version, model, input_hash, ai_settings_content_hash, role_profile_content_hash, run_note_hash,
                            output, output_hash, '{producer:D}'
                       from public.authoring_generation_cache where org_id = '{world.Org:D}';
+                    set role evidgate_owner;
                     delete from public.authoring_generation_cache where project_id = '{world.Project:D}';
+                    reset role;
                     """));
 
             var second = await StartAsync(world, key: "key-2");
@@ -263,9 +265,10 @@ public sealed class AuthoringGenerationCacheTests(PostgresTenancyFixture databas
                 RunAsync(world, second.Value!.GenerationId));
 
             world.Spy.InvokeCalls.ShouldBe(2);
+            (await RunStateAsync(world, first.Value!.GenerationId)).ShouldBe("succeeded ok 500 false false");
+            (await RunStateAsync(world, second.Value!.GenerationId)).ShouldBe("succeeded ok 500 false false");
             (await CacheRowsAsync(world)).ShouldBe(1);
             (await ItemsAsync(world)).ShouldBe(4);
-            (await CountAsync(world, $"select count(*)::int from public.authoring_generation where org_id = '{world.Org:D}' and state = 'succeeded' and outcome_code = 'ok'")).ShouldBe(2);
         }
         finally
         {
