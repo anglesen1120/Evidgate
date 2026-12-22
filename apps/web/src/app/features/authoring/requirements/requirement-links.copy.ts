@@ -62,6 +62,7 @@ export const REQUIREMENT_LINKS_COPY = {
   retry: $localize`:@@authoring.requirements.links.retry:Retry`,
   unlinkFailed: $localize`:@@authoring.requirements.links.unlink-failed:The link could not be removed. Review the current state and try again.`,
   unlinkDone: $localize`:@@authoring.requirements.links.unlink-done:Link removed.`,
+  linkDone: $localize`:@@authoring.requirements.links.link-done:Link added.`,
   previousPage: $localize`:@@authoring.requirements.links.previous-page:Previous page`,
   nextPage: $localize`:@@authoring.requirements.links.next-page:Next page`,
 };

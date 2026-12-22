@@ -5,6 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import type { RequirementCoverageResponse } from '@evidgate/sdk';
 import { RequirementsDataService } from '../../../core/data/requirements-data.service';
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow';
+import { AuthoringDataService } from '../authoring-data.service';
 import { RequirementCoverageStore } from './requirement-coverage.store';
 import { RequirementEditorStore } from './requirement-editor.store';
 import { RequirementLinksComponent } from './requirement-links.component';
@@ -29,7 +30,7 @@ class LinksHarness extends ComponentHarness {
   readonly removedNotice = this.locatorForOptional('[data-removed]');
   readonly staleRows = this.locatorForAll('[data-stale-row]');
   readonly unlinkFailed = this.locatorForOptional('[data-unlink-failed]');
-  readonly unlinkStatus = this.locatorFor('[data-unlink-status]');
+  readonly linkStatus = this.locatorFor('[data-link-status]');
   readonly viewActions = this.locatorForAll('[data-target-view]');
   readonly unlinkActions = this.locatorForAll('[data-target-unlink]');
   readonly caseActions = this.locatorForAll('[data-case-view]');
@@ -56,6 +57,12 @@ class UnlinkDialogHarness extends ComponentHarness {
   static hostSelector = 'hlm-dialog-content';
   readonly cancel = this.locatorFor('[data-unlink-cancel]');
   readonly confirm = this.locatorFor('[data-unlink-confirm]');
+}
+
+class AddLinkDialogHarness extends ComponentHarness {
+  static hostSelector = 'app-requirement-link-dialog';
+  readonly candidate = this.locatorFor('[data-link-candidate]');
+  readonly confirm = this.locatorFor('[data-link-confirm]');
 }
 
 class TargetDialogHarness extends ComponentHarness {
@@ -140,6 +147,14 @@ function coverageStore(view: RequirementCoverageResponse | undefined, route = fa
     previousCases: () => undefined,
     reload: () => undefined,
     unlink: vi.fn().mockResolvedValue(true),
+    linkBusy: signal(false),
+    linkFailure: signal(null),
+    reviewRequired: signal(false),
+    refusedVersionNo: signal(null),
+    linkChanged: signal(true),
+    dismissLinkFailure: () => undefined,
+    markReviewed: () => undefined,
+    link: vi.fn().mockResolvedValue(true),
   };
 }
 
@@ -165,6 +180,14 @@ async function mount(
         useValue: { base: signal(headOf()), removed: signal(removed) },
       },
       { provide: RequirementsDataService, useValue: data },
+      {
+        provide: AuthoringDataService,
+        useValue: {
+          listChecklistItems: vi
+            .fn()
+            .mockResolvedValue({ items: [{ item_id: 'a', title: 'Item a' }], next_cursor: null }),
+        },
+      },
       { provide: NarrowMutationPolicy, useValue: NARROW_ALLOWED },
     ],
   });
@@ -274,8 +297,24 @@ describe('RequirementLinksComponent', () => {
     await (await (await rootLoader.getHarness(UnlinkDialogHarness)).confirm()).click();
 
     expect(store.unlink).toHaveBeenCalledWith('l1');
-    expect(await (await harness.unlinkStatus()).text()).toBe(copy.unlinkDone);
+    expect(await (await harness.linkStatus()).text()).toBe(copy.unlinkDone);
     await vi.waitFor(() => expect(document.activeElement?.id).toBe('requirement-links-title'));
+  });
+
+  it('announces an added link', async () => {
+    const store = coverageStore(response);
+    const harness = await mount(store);
+    const status = await harness.linkStatus();
+    expect(await status.text()).toBe('');
+
+    await (await harness.addLink())!.click();
+    const dialog = await rootLoader.getHarness(AddLinkDialogHarness);
+    await (await dialog.candidate()).click();
+    await (await dialog.confirm()).click();
+
+    expect(store.link).toHaveBeenCalledTimes(1);
+    expect(await status.getAttribute('role')).toBe('status');
+    await vi.waitFor(async () => expect(await status.text()).toBe(copy.linkDone));
   });
 
   it('shows a refused unlink in the panel without announcing success', async () => {
@@ -292,7 +331,7 @@ describe('RequirementLinksComponent', () => {
     const alert = await harness.unlinkFailed();
     expect(await alert?.text()).toBe(copy.unlinkFailed);
     expect(await alert?.getAttribute('role')).toBe('alert');
-    expect(await (await harness.unlinkStatus()).text()).toBe('');
+    expect(await (await harness.linkStatus()).text()).toBe('');
   });
 
   it('refuses an unknown result shape instead of reporting no links', async () => {

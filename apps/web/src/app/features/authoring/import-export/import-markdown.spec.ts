@@ -150,6 +150,68 @@ describe('Markdown requirement import on the import page', () => {
     expect(await harness.textAt('app-import-preview thead')).toContain(IMPEX_COPY.row);
   });
 
+  it('shows no local table before the server has read a Markdown file', async () => {
+    const { harness, settle } = await setup(new File(['# Story'], 'outline.md'));
+    expect(await harness.has('app-import-preview')).toBe(false);
+    await harness.click('[data-import-preview]');
+    await settle();
+    expect(await harness.has('app-import-preview')).toBe(true);
+  });
+
+  it('refuses a Markdown format on another file with exactly one message', async () => {
+    const { store, harness, settle } = await setup(new File(['{}'], 'rows.json'));
+    store.setFormat('markdown');
+    upload.mockRejectedValueOnce(
+      new ApiRequestError({
+        ...refusal([{ path: '/format', reason: 'unsupported_format' }]).error,
+        code: 'markdown_mismatch',
+      }),
+    );
+    await harness.click('[data-import-preview]');
+    await settle();
+    expect(await harness.textAt('#import-file-refusal')).toBe(IMPEX_COPY.markdownMismatch);
+    expect(await harness.text()).not.toContain('markdown_mismatch');
+    expect(await harness.has('#authoring-import-errors a')).toBe(false);
+    expect(await harness.has('[data-import-problems]')).toBe(false);
+    expect(await harness.has('[data-import-preview-region]')).toBe(false);
+    expect(await harness.has('[data-import-confirm-region]')).toBe(false);
+  });
+
+  it.each([
+    ['outline.md', report, IMPEX_COPY.requirementConfirmHint],
+    ['rows.json', report, IMPEX_COPY.requirementConfirmHint],
+    [
+      'rows.json',
+      { ...report, rows: [{ ...report.rows[0]!, kind: 'case' }] },
+      IMPEX_COPY.confirmHint,
+    ],
+  ])('states what confirming %s will change', async (name, response, hint) => {
+    const { harness, settle } = await setup(new File(['{}'], name));
+    upload.mockResolvedValueOnce(response as ImportResponse);
+    await harness.click('[data-import-preview]');
+    await settle();
+    expect(await harness.textAt('[data-import-confirm-region]')).toContain(hint);
+  });
+
+  it('moves focus to the preview and then to the result instead of dropping it', async () => {
+    const { harness, settle } = await setup(new File(['# Story'], 'outline.md'));
+    await harness.click('[data-import-preview]');
+    await settle();
+    expect(document.activeElement?.hasAttribute('data-import-preview-region')).toBe(true);
+    upload.mockResolvedValueOnce({ ...report, batch_id: 'batch-1' });
+    await harness.click('[data-import-confirm]');
+    await settle();
+    expect(document.activeElement?.hasAttribute('data-import-success')).toBe(true);
+  });
+
+  it('moves focus to a refusal that lists no problems', async () => {
+    const { harness, settle } = await setup(new File(['# Story'], 'outline.md'));
+    upload.mockRejectedValueOnce(refusal([]));
+    await harness.click('[data-import-preview]');
+    await settle();
+    expect(document.activeElement?.id).toBe('import-file-refusal');
+  });
+
   it('adds Markdown to the import formats only; export keeps its three', async () => {
     const { harness, settle, options } = await setup(new File(['{}'], 'rows.json'));
     await harness.click('#authoring-import-format');

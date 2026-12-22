@@ -159,6 +159,8 @@ export class RequirementEditorComponent {
   });
   protected readonly latestOpen = signal(false);
   protected readonly confirmOpen = signal(false);
+  /** Save sent nothing, so there is no new version to announce; say why. */
+  protected readonly unchanged = signal(false);
 
   protected readonly parents = computed(() =>
     parentChoices(this.list.rows(), this.requirementId()),
@@ -181,6 +183,7 @@ export class RequirementEditorComponent {
         this.feedback.reset();
         this.latestOpen.set(false);
         this.confirmOpen.set(false);
+        this.unchanged.set(false);
       });
     });
     // The store owns the draft; the form holds a copy for the field rules.
@@ -218,7 +221,9 @@ export class RequirementEditorComponent {
     if (!this.canSave() || !this.viewport.allowsMutation()) return;
     this.feedback.submit();
     if (this.form.invalid) return;
+    this.unchanged.set(false);
     const result = await this.editor.save();
+    this.unchanged.set(result.kind === 'unchanged');
     if (result.kind === 'created' || result.kind === 'saved') {
       void this.announcer.announce(copy.saved(result.versionNo));
     }
@@ -235,6 +240,7 @@ export class RequirementEditorComponent {
   }
 
   protected cancel(): void {
+    this.unchanged.set(false);
     this.editor.discardDraft();
     this.feedback.reset();
   }
@@ -260,6 +266,7 @@ export class RequirementEditorComponent {
   }
 
   private publish(name: RequirementField): void {
+    this.unchanged.set(false);
     this.fields[name].refresh();
     this.editor.edit({ [name]: draftFromForm(this.form)[name] });
   }

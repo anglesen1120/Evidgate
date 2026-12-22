@@ -47,11 +47,13 @@ function setup() {
   const coverageView = signal(view(2));
   const linkFailure = signal<ApiError | null>(null);
   const reviewRequired = signal(false);
+  const refusedVersionNo = signal<number | null>(null);
   const coverage = {
     view: coverageView,
     linkBusy: signal(false),
     linkFailure,
     reviewRequired,
+    refusedVersionNo,
     linkChanged: signal(true),
     canLink: () => route.canWrite() && desktop(),
     dismissLinkFailure: vi.fn(() => linkFailure.set(null)),
@@ -207,8 +209,8 @@ describe('RequirementLinkDialogComponent', () => {
 
     await click('[data-link-confirm]');
     expect(coverage.link.mock.calls).toEqual([
-      [{ checklistItemId: 'a' }, 'v2'],
-      [{ checklistItemId: 'a' }, 'v3'],
+      [{ checklistItemId: 'a' }, 'v2', 2],
+      [{ checklistItemId: 'a' }, 'v3', 3],
     ]);
   });
 
@@ -261,6 +263,10 @@ describe('RequirementLinkDialogComponent', () => {
     await click('[data-link-candidate]');
     expect(find('[data-link-review]')).not.toBeNull();
     expect(confirm().disabled).toBe(true);
+    // The reopened dialog pins the new head, but the refused version is still the one reported.
+    expect(find('[data-link-conflict] [role="alert"]')?.textContent).toContain(
+      `${copy.seenVersion} 2`,
+    );
 
     await click('[data-link-review]');
     expect(confirm().disabled).toBe(false);
@@ -269,6 +275,16 @@ describe('RequirementLinkDialogComponent', () => {
       expected_version_id: 'v3',
       checklist_item_id: 'a',
     });
+  });
+
+  it('leaves the seen version line out when the refused number is unknown', async () => {
+    const { coverage } = setup();
+    coverage.reviewRequired.set(true);
+    await open();
+
+    const alert = find('[data-link-conflict] [role="alert"]')?.textContent;
+    expect(alert).toContain(copy.headMoved);
+    expect(alert).not.toContain(copy.seenVersion);
   });
 
   it('clears the already linked message when the target type changes', async () => {

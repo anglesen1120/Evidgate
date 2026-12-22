@@ -17,6 +17,7 @@ import { HlmCard, HlmCardContent, HlmCardHeader } from '@evidgate/ui/card';
 import { HlmInput } from '@evidgate/ui/input';
 import { HlmLabel } from '@evidgate/ui/label';
 import { HlmSelectImports } from '@evidgate/ui/select';
+import { focusRefusalHeading } from '../../../shared/a11y/step-focus';
 import { FormErrorSummaryComponent } from '../../../shared/forms/form-error-summary.component';
 import { createFormFeedback } from '../../../shared/forms/form-feedback';
 import { DesktopMutationDirective } from '../../../shared/ui/narrow/desktop-mutation.directive';
@@ -127,8 +128,37 @@ export class ImportPanelComponent {
   protected readonly report = computed(
     () => this.store.work().committed ?? this.store.work().report,
   );
+  /** A refused Markdown/extension pairing never left the browser: one message says so. */
+  protected readonly markdownMismatch = computed(
+    () => this.store.work().error?.code === 'markdown_mismatch',
+  );
+  /** Markdown has no local rows, so its table waits for the server report or refused lines. */
+  protected readonly hasPreviewTable = computed(
+    () =>
+      this.store.work().format !== 'markdown' ||
+      this.report() !== null ||
+      (this.store.work().error?.details ?? []).some((detail) => (detail.index ?? 0) > 0),
+  );
+  protected readonly requirementsImport = computed(() => {
+    if (this.store.work().format === 'markdown') return true;
+    const rows = this.report()?.rows ?? [];
+    return rows.length > 0 && rows.every((row) => row.kind === 'requirement');
+  });
+  private readonly previewRegion = viewChild<ElementRef<HTMLElement>>('previewRegion');
+  private readonly successRegion = viewChild<ElementRef<HTMLElement>>('successRegion');
+  private readonly refusalRegion = viewChild<ElementRef<HTMLElement>>('refusalRegion');
+  private readonly focusOutcome = signal(false);
 
   constructor() {
+    focusRefusalHeading({
+      request: this.focusOutcome,
+      heading: computed(() =>
+        this.store.work().error
+          ? this.refusalRegion()
+          : (this.successRegion() ?? this.previewRegion()),
+      ),
+      afterRender: true,
+    });
     afterRenderEffect(() => {
       if (!this.policy.narrow()) return;
       const target = this.focused;
@@ -172,7 +202,7 @@ export class ImportPanelComponent {
     const error = this.store.work().error;
     const groups = new Map<string, { label: string; messages: string[] }>();
     const sourceLines = this.store.work().format === 'markdown';
-    for (const detail of error?.details ?? []) {
+    for (const detail of this.markdownMismatch() ? [] : (error?.details ?? [])) {
       // Index 0 refuses the whole file (nothing to import in it): there is no row or line to open.
       const index = typeof detail.index === 'number' && detail.index > 0 ? detail.index : null;
       const id = index ? importProblemTarget(index, detail.path) : 'import-file-refusal';
@@ -189,6 +219,19 @@ export class ImportPanelComponent {
     const feedback = createFormFeedback(entries);
     this.feedback.set(feedback);
     feedback.submit();
+    // The pressed control is disabled or removed by the outcome; a refusal list takes focus itself.
+    if (entries.length === 0 && this.pressedControlHeld()) this.focusOutcome.set(true);
+  }
+
+  /** Not every browser focuses a clicked button, so the last preview may still hold focus. */
+  private pressedControlHeld(): boolean {
+    const active = this.document.activeElement;
+    return (
+      !active ||
+      active === this.document.body ||
+      active === this.previewRegion()?.nativeElement ||
+      !!active.closest('[data-import-mutation]')
+    );
   }
 
   protected revealProblem(event: MouseEvent): void {

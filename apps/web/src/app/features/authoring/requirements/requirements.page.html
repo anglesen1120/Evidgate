@@ -48,7 +48,7 @@
     @if (route.commands(); as authoringLink) {
       <a
         [routerLink]="authoringLink"
-        class="inline-flex items-center underline-offset-4 hover:underline max-xl:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+        class="inline-flex items-center text-primary underline-offset-4 hover:underline max-xl:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
         >{{ copy.authoring }}</a
       >
     }
@@ -56,7 +56,7 @@
       <a
         [routerLink]="listLink"
         [attr.aria-current]="'page'"
-        class="inline-flex items-center font-medium underline-offset-4 hover:underline max-xl:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+        class="inline-flex items-center font-medium text-primary underline-offset-4 hover:underline max-xl:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
         >{{ copy.title }}</a
       >
     }

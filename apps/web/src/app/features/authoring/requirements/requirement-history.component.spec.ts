@@ -3,7 +3,10 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ApiRequestError } from '../../../core/http/api-error';
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow';
 import { RequirementEditorStore } from './requirement-editor.store';
-import { REQUIREMENT_HISTORY_COPY as copy } from './requirement-history.copy';
+import {
+  REQUIREMENT_HISTORY_COPY as copy,
+  requirementSourceLabel,
+} from './requirement-history.copy';
 import { RequirementHistoryComponent } from './requirement-history.component';
 import { RequirementHistoryStore } from './requirement-history.store';
 import { RequirementsDataService } from '../../../core/data/requirements-data.service';
@@ -65,6 +68,7 @@ describe('RequirementHistoryComponent', () => {
       body: 'Second body',
       content_hash: 'hash-two',
       reason: 'Clarified scope',
+      author_membership_id: 'author-7',
     }),
     versionRow(1, { version_id: 'v1', body: 'First body' }),
   ];
@@ -134,6 +138,9 @@ describe('RequirementHistoryComponent', () => {
     expect(bodyText()).toContain('Second body');
     expect(bodyText()).toContain('hash-two');
     expect(bodyText()).toContain('Clarified scope');
+    const dialog = document.querySelector('hlm-dialog-content')!.textContent;
+    expect(dialog).toContain(requirementSourceLabel(versions[0]!.source));
+    expect(dialog).toContain('author-7');
   });
 
   it('refuses a blank reason and sends no restore until a reason is entered', async () => {

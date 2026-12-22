@@ -70,11 +70,12 @@ export class RequirementLinksComponent {
   protected readonly unlinkTarget = signal<RequirementCoverageTargetDto | null>(null);
   protected readonly viewCase = signal<RequirementCoverageCaseDto | null>(null);
   // Announced until another requirement opens; a late success for a previous one is ignored.
-  protected readonly unlinkDone = linkedSignal({
+  protected readonly linkStatus = linkedSignal<string | null, 'added' | 'removed' | null>({
     source: this.requirementId,
-    computation: () => false,
+    computation: () => null,
   });
   private confirmedUnlink = false;
+  private linkingFor: string | null = null;
 
   protected readonly canUnlink = computed(
     () => this.store.route.canWrite() && this.store.viewport.canMutate() && !this.editor.removed(),
@@ -198,6 +199,17 @@ export class RequirementLinksComponent {
     return `${pinned} · ${current} · ${COPY.requirementChanged}`;
   }
 
+  protected openLink(): void {
+    this.linkingFor = this.requirementId();
+    this.linkStatus.set(null);
+    this.linkOpen.set(true);
+  }
+
+  protected onLinked(): void {
+    this.linkOpen.set(false);
+    if (this.linkingFor === this.requirementId()) this.linkStatus.set('added');
+  }
+
   protected onUnlinkState(state: string): void {
     if (state === 'closed') this.unlinkTarget.set(null);
   }
@@ -214,10 +226,10 @@ export class RequirementLinksComponent {
     if (!target) return;
     this.confirmedUnlink = true;
     this.unlinkTarget.set(null);
-    this.unlinkDone.set(false);
+    this.linkStatus.set(null);
     const requirementId = this.requirementId();
     const removed = await this.store.unlink(target.link_id);
-    if (requirementId === this.requirementId()) this.unlinkDone.set(removed);
+    if (removed && requirementId === this.requirementId()) this.linkStatus.set('removed');
   }
 }
 

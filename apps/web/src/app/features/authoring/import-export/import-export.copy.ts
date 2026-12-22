@@ -29,6 +29,7 @@ export const IMPEX_COPY = {
   markdownFormatLocked: $localize`:@@authoring.requirements.import.format-locked:Files ending in .md must use Markdown. Choose a CSV, JSON or XLSX file to change the format.`,
   requirementHelpTopic: $localize`:@@authoring.requirements.import.help-topic:Importing requirements`,
   requirementHelp: $localize`:@@authoring.requirements.import.help:Markdown imports requirements only. A heading becomes a user story and a list item becomes an acceptance criterion. Consecutive Given, When and Then lines become one criterion, with line breaks kept. In CSV and XLSX, a requirement row uses kind=requirement, node_kind (user_story, acceptance_criterion, epic, spec_section or other), title, description, parent_key (the key of an earlier row) and an optional code as the external reference. A title is not a unique key.`,
+  requirementConfirmHint: $localize`:@@authoring.requirements.import.confirm-hint:Rows that match an existing requirement update it; other rows create new requirements. No partial import is possible.`,
   sourceLine: $localize`:@@authoring.requirements.import.source-line:Source line`,
   viewRequirements: $localize`:@@authoring.requirements.import.view-requirements:View requirements`,
   localUnreadable: $localize`:@@authoring.import-export.local-unreadable:Local preview could not read this file. The original file can still be sent for server validation.`,

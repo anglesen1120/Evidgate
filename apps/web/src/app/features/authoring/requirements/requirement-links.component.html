@@ -38,7 +38,7 @@
             class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
             [disabled]="!store.canLink()"
             [hlmDialogTriggerFor]="linkDialog"
-            (click)="linkOpen.set(true)"
+            (click)="openLink()"
           >
             {{ copy.add }}
           </button>
@@ -61,9 +61,14 @@
         <p class="links-failure" role="alert" data-unlink-failed>{{ copy.unlinkFailed }}</p>
       }
       <!-- The live region stays mounted so the text that lands in it is announced. -->
-      <p class="links-notice" role="status" data-unlink-status>
-        @if (unlinkDone()) {
-          {{ copy.unlinkDone }}
+      <p class="links-notice" role="status" data-link-status>
+        @switch (linkStatus()) {
+          @case ('added') {
+            {{ copy.linkDone }}
+          }
+          @case ('removed') {
+            {{ copy.unlinkDone }}
+          }
         }
       </p>
 
@@ -282,7 +287,7 @@
 >
   <hlm-dialog-content *hlmDialogPortal [size]="'lg'">
     @if (linkOpen()) {
-      <app-requirement-link-dialog (done)="linkOpen.set(false)" />
+      <app-requirement-link-dialog (done)="onLinked()" />
     }
   </hlm-dialog-content>
 </hlm-dialog>

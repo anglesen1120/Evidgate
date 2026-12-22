@@ -25,6 +25,7 @@ export const REQUIREMENTS_EDITOR_COPY = {
   saved: (versionNo: number) =>
     $localize`:@@authoring.requirements.editor.saved:Saved as version ${versionNo}:versionNo:`,
   saveFailed: $localize`:@@authoring.requirements.editor.save-failed:The requirement could not be saved.`,
+  noChanges: $localize`:@@authoring.requirements.editor.no-changes:No changes to save.`,
   parentChoiceLabel: $localize`:@@authoring.requirements.editor.parent-choice:Parent requirement`,
   featureChoiceLabel: $localize`:@@authoring.requirements.editor.feature-choice:Feature node`,
   choiceNone: $localize`:@@authoring.requirements.editor.choice-none:None`,

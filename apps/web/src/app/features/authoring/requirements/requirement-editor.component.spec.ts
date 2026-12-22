@@ -256,6 +256,22 @@ describe('RequirementEditorComponent', () => {
       expect(await parent.getAttribute('aria-invalid')).toBeNull();
     });
 
+    it('announces that there is nothing to save instead of staying silent', async () => {
+      editMode();
+      const { fixture, harness } = await mount('r1');
+      const status = (fixture.nativeElement as HTMLElement).querySelector('[data-save-unchanged]')!;
+      expect(status.getAttribute('role')).toBe('status');
+      expect(status.textContent?.trim()).toBe('');
+
+      await clickSave(harness);
+
+      expect(status.textContent?.trim()).toBe(copy.noChanges);
+      expect(data.updateRequirement).not.toHaveBeenCalled();
+
+      await fill(await harness.titleInput(), 'Another title');
+      expect(status.textContent?.trim()).toBe('');
+    });
+
     it('announces the saved version once the requirement is created', async () => {
       newMode();
       const { harness } = await mount(null);

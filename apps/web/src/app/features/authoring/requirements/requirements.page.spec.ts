@@ -25,6 +25,7 @@ class PageHarness extends ComponentHarness {
   readonly notes = this.locatorForAll('app-inline-feedback');
   readonly desktopNotices = this.locatorForAll('app-desktop-required-notice [role="note"]');
   readonly titles = this.locatorForAll('app-section-header[data-selected-title] h2');
+  readonly sectionLinks = this.locatorForAll('nav a');
 }
 
 async function setup() {
@@ -74,6 +75,14 @@ async function setup() {
 }
 
 describe('RequirementsPage', () => {
+  it('colours both section links with the link token, not the browser default', async () => {
+    const { page } = await setup();
+    const links = await page.sectionLinks();
+
+    expect(links).toHaveLength(2);
+    for (const link of links) expect(await link.hasClass('text-primary')).toBe(true);
+  });
+
   it('offers import with a way back and a child of the selected requirement to a writer', async () => {
     const { page } = await setup();
     expect(await (await page.importLink())!.getAttribute('href')).toContain(

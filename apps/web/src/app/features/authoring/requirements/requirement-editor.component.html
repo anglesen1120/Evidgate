@@ -213,6 +213,16 @@
         </div>
 
         <div class="requirement-editor__actions">
+          <!-- Stays mounted so the text that lands in it is announced. -->
+          <p
+            class="requirement-editor__help requirement-editor__unchanged"
+            role="status"
+            data-save-unchanged
+          >
+            @if (unchanged()) {
+              {{ copy.noChanges }}
+            }
+          </p>
           <button
             hlmBtn
             type="button"

@@ -101,6 +101,10 @@ export class RequirementLinkDialogComponent {
       previous?.value ?? (view ? { id: view.head_version_id, no: view.head_version_no } : null),
   });
   protected readonly pinnedNo = computed(() => this.pinned()?.no ?? null);
+  // A reopened dialog pins the reloaded head, so the refused number comes from the refusal.
+  protected readonly seenNo = computed(() =>
+    this.coverage.reviewRequired() ? this.coverage.refusedVersionNo() : this.pinnedNo(),
+  );
   protected readonly busy = computed(() => this.coverage.linkBusy());
   private readonly failure = computed<ApiError | null>(() => this.coverage.linkFailure());
   protected readonly needsReview = computed(() => {
@@ -229,7 +233,7 @@ export class RequirementLinkDialogComponent {
     if (!chosen || !head || !this.canConfirm() || !this.policy.allowsMutation()) return;
     const target =
       this.kind() === 'item' ? { checklistItemId: chosen.id } : { manualTestCaseId: chosen.id };
-    const linked = await this.coverage.link(target, head.id);
+    const linked = await this.coverage.link(target, head.id, head.no);
     if (!linked) return;
     if (this.coverage.linkChanged() === false) {
       this.alreadyLinked.set(true);

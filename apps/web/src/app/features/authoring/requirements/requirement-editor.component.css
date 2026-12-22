@@ -78,6 +78,11 @@
   gap: var(--eg-space-3);
 }
 
+.requirement-editor__unchanged {
+  align-self: center;
+  margin-inline-end: auto;
+}
+
 .requirement-editor__latest h4,
 .requirement-editor__latest p {
   margin: 0;

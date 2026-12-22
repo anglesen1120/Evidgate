@@ -39,6 +39,8 @@ interface CoverageOutcome {
    * read, so cancelling and reopening Add link cannot pin a version nobody has seen.
    */
   readonly reviewRequired: boolean;
+  /** The version number that refused link pinned; null when the caller did not know it. */
+  readonly refusedVersionNo: number | null;
   /** Refusal of removing a link: shown with the link row, never in the Add link dialog. */
   readonly unlinkFailure: ApiError | null;
   readonly linkChanged: boolean | null;
@@ -50,6 +52,7 @@ const EMPTY_OUTCOME: CoverageOutcome = {
   linkBusy: false,
   linkFailure: null,
   reviewRequired: false,
+  refusedVersionNo: null,
   unlinkFailure: null,
   linkChanged: null,
 };
@@ -83,6 +86,7 @@ export const RequirementCoverageStore = signalStore(
     const linkBusy = computed(() => outcome.state().linkBusy);
     const linkFailure = computed(() => outcome.state().linkFailure);
     const reviewRequired = computed(() => outcome.state().reviewRequired);
+    const refusedVersionNo = computed(() => outcome.state().refusedVersionNo);
     const unlinkFailure = computed(() => outcome.state().unlinkFailure);
     const linkChanged = computed(() => outcome.state().linkChanged);
     const target = computed(() => {
@@ -132,6 +136,7 @@ export const RequirementCoverageStore = signalStore(
       linkBusy,
       linkFailure,
       reviewRequired,
+      refusedVersionNo,
       unlinkFailure,
       linkChanged,
       coverage,
@@ -186,6 +191,7 @@ export const RequirementCoverageStore = signalStore(
       key: string | undefined,
       action: LinkAction,
       request: (projectId: string, id: string) => Promise<boolean | null>,
+      pinnedNo: number | null = null,
     ): Promise<boolean> {
       const scope = store.route.scope();
       const id = store.route.requirementId();
@@ -214,7 +220,9 @@ export const RequirementCoverageStore = signalStore(
           action === 'link'
             ? {
                 linkFailure: error.error,
-                ...(error.error.kind === 'precondition_failed' ? { reviewRequired: true } : {}),
+                ...(error.error.kind === 'precondition_failed'
+                  ? { reviewRequired: true, refusedVersionNo: pinnedNo }
+                  : {}),
               }
             : { unlinkFailure: error.error },
         );
@@ -258,13 +266,17 @@ export const RequirementCoverageStore = signalStore(
       },
       /** The visitor has read the current version, so a link may pin it again. */
       markReviewed(): void {
-        store.outcome.patch(store.targetKey(), { reviewRequired: false });
+        store.outcome.patch(store.targetKey(), { reviewRequired: false, refusedVersionNo: null });
       },
       dismissUnlinkFailure(): void {
         store.outcome.patch(store.targetKey(), { unlinkFailure: null });
       },
       /** Pins the requirement version the visitor saw to exactly one checklist item or manual case. */
-      link(target: LinkTarget, expectedVersionId: string): Promise<boolean> {
+      link(
+        target: LinkTarget,
+        expectedVersionId: string,
+        expectedVersionNo: number | null = null,
+      ): Promise<boolean> {
         const key = store.targetKey();
         const hasItem = !!target.checklistItemId;
         const hasCase = !!target.manualTestCaseId;
@@ -274,7 +286,7 @@ export const RequirementCoverageStore = signalStore(
           ...(target.checklistItemId ? { checklist_item_id: target.checklistItemId } : {}),
           ...(target.manualTestCaseId ? { manual_test_case_id: target.manualTestCaseId } : {}),
         };
-        return attempt(key, 'link', async (projectId, id) => {
+        const send = async (projectId: string, id: string) => {
           const response = await store.data.createRequirementLink(
             projectId,
             id,
@@ -282,7 +294,8 @@ export const RequirementCoverageStore = signalStore(
             store.intent.keyFor({ id, body }),
           );
           return response.changed;
-        });
+        };
+        return attempt(key, 'link', send, expectedVersionNo);
       },
       unlink(linkId: string): Promise<boolean> {
         const key = store.targetKey();

@@ -1,5 +1,7 @@
 @let showScope =
-  store.work().file && (store.work().report || store.work().committed || store.work().error);
+  store.work().file &&
+  !markdownMismatch() &&
+  (store.work().report || store.work().committed || store.work().error);
 @let showHistory = store.work().file && store.canReadHistory();
 <app-desktop-required-notice #desktopNotice [attr.tabindex]="-1" class="empty:hidden" />
 <div
@@ -161,17 +163,22 @@
     </section>
     @if (store.work().error; as error) {
       <div
+        #refusalRegion
         id="import-file-refusal"
         tabindex="-1"
         class="min-w-0 focus-visible:outline-2 focus-visible:outline-ring"
       >
-        <app-request-state
-          [status]="'error'"
-          [error]="error"
-          [retryEligible]="error.retryable && store.retryReady() && store.canWrite()"
-          [retryBusy]="store.work().pending"
-          (retry)="submit(undefined, false, true)"
-        />
+        @if (markdownMismatch()) {
+          <app-inline-feedback [title]="error.message" [tone]="'destructive'" />
+        } @else {
+          <app-request-state
+            [status]="'error'"
+            [error]="error"
+            [retryEligible]="error.retryable && store.retryReady() && store.canWrite()"
+            [retryBusy]="store.work().pending"
+            (retry)="submit(undefined, false, true)"
+          />
+        }
         @for (detail of capDetails(); track detail) {
           <dl class="grid min-w-0 gap-(--eg-space-3) md:grid-cols-2" data-import-cap>
             @if (detail.limit !== undefined) {
@@ -219,13 +226,16 @@
       [feedback]="feedback()"
       (click)="revealProblem($event)"
     />
-    @if (store.work().error?.details?.length; as count) {
+    @if (!markdownMismatch() && store.work().error?.details?.length; as count) {
       <p class="m-0" data-import-problems>
         {{ copy.errors }}: <app-number-value [value]="count" />
       </p>
     }
-    @if (store.work().file) {
+    @if (store.work().file && !markdownMismatch()) {
       <section
+        #previewRegion
+        tabindex="-1"
+        class="focus-visible:outline-2 focus-visible:outline-ring"
         hlmCard
         aria-labelledby="import-preview-title"
         [attr.aria-busy]="store.work().pending"
@@ -268,18 +278,26 @@
             <p class="m-0 text-sm" data-import-unverified>{{ copy.invalid }}</p>
           }
         </div>
-        <app-import-preview
-          [fetching]="store.work().pending"
-          [local]="local()"
-          [report]="report()"
-          [applied]="store.work().committed !== null"
-          [sourceLines]="store.work().format === 'markdown'"
-          [details]="store.work().error?.details ?? []"
-        />
+        @if (hasPreviewTable()) {
+          <app-import-preview
+            [fetching]="store.work().pending"
+            [local]="local()"
+            [report]="report()"
+            [applied]="store.work().committed !== null"
+            [sourceLines]="store.work().format === 'markdown'"
+            [details]="store.work().error?.details ?? []"
+          />
+        }
       </section>
     }
     @if (store.work().committed; as result) {
-      <section class="grid min-w-0 gap-(--eg-space-4)" data-import-success>
+      <section
+        #successRegion
+        tabindex="-1"
+        [attr.aria-label]="result.batch_id === null ? copy.noOp : copy.success"
+        class="grid min-w-0 gap-(--eg-space-4) focus-visible:outline-2 focus-visible:outline-ring"
+        data-import-success
+      >
         <app-inline-feedback
           [title]="result.batch_id === null ? copy.noOp : copy.success"
           [tone]="'success'"
@@ -299,7 +317,7 @@
           [titleId]="'import-scope-title'"
           [size]="'subsection'"
           [title]="store.work().error ? copy.errors : copy.confirmTitle"
-          [description]="copy.confirmHint"
+          [description]="requirementsImport() ? copy.requirementConfirmHint : copy.confirmHint"
         />
         <div hlmCardContent class="grid min-w-0 gap-(--eg-space-4)">
           <dl
