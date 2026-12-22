@@ -225,6 +225,18 @@ The owner delegated the pending decisions to the coordinator in chat on 2026-11-
 | D-REALIGN | **Decided 2026-11-26.** (1) Hosted runs (C) in G2 right after customer-side automation (B): Epic 13.11, A5 exception D-HOSTED-RUN, one disposable microVM per job as the accepted starting point pending spike evidence (05.9.2-T1); metered hosted minutes are included in a monthly plan quota, with no overage billing (OI-13-806). (2) A closed manual run bound to a release counts in that release's decision (07.5.5, 13.10.2); an open run or a result after close never counts. (3) Jira Cloud / Linear import user stories, AC, epics/features and bugs; a bug can be created from a failed test only by an explicit user action (13.10.4-T9), scopes Jira `write:jira-work` + `offline_access`, Linear `issues:create`, requested only when the connection enables create-bug. (4) Priority P0–P5 (coordinator PROJECT.md). | 13.10, 13.11, 07.5.5, 05.7, 11.2.1 |
 | D-NO-GITHUB | **Decided 2026-11-27.** Evidgate connects to no customer repository and no GitHub service. Removed: GitHub App (02.4.3, 03.4.1, 03.4.2, 07.6.1-T1, 05.5.2-T3, PR paths of 03.6.1, 08.6, 13.5.1), GitHub Actions OIDC exchange (02.4.1-T1/T2/T4) and GitHub OAuth login (02.3.1-T1 GitHub half). Landed code is deleted with a drop migration (Epic 02.11). The removal is GitHub-specific: customer CI from any provider can use a project ingest token to upload reports and run `evidgate gate`. Producer-declared ref metadata and outbound webhooks remain. Scripts live in the Evidgate script store (A2). Consequence: a run's branch/commit is declared by the token holder, not verified against a CI identity; reports label it "declared". | 02.11, 03.4.3, 13.5.1, 08.6 |
 
+### 8.5 CI during the MVP phase [DECISION] (owner, 2026-12-22)
+
+| # | Decision | Receiver / follow-up |
+|---|---|---|
+| D-MVP-NO-CI | **Decided 2026-12-22.** GitHub Actions is off for the MVP phase: the `ci` and `docker-tests` workflows are disabled in the repository settings and no workflow file is changed (`docker-tests.yml` is already gone from the tree; only its registration remains). A PR opens when the local tests pass, is reviewed and is merged without CI checks; reports say "CI off (MVP, owner 2026-12-22)". Local tests, the reviewers, the secret sweep and the full local gate with smoke on a frozen wave stay; that gate is the only full check. | owner and coordinator at MVP exit, before external pilot traffic; carried row "GitHub Actions disabled for the MVP phase" in `docs/status-carried.md` |
+
+### 8.6 MVP scope [DECISION] (owner, 2026-12-22)
+
+| # | Decision | Receiver / follow-up |
+|---|---|---|
+| D-POST-MVP | **Decided 2026-12-22.** MVP = phases G1 + G2. Every open G3 and G4 task is postponed, not removed: task ids, plans and feature plans stay, and the work is resumed at MVP exit. Two tasks move from G4 to G2 because the MVP needs them: 09.3.1-T10 (release view: the MVP makes release decisions and has no screen for them) and 11.7.1-T1 (cross-tenant red-team suite: must pass before the first external team). Landed G3 and G4 code stays and is only maintained; no lane finishes a partial G3 or G4 parent unless a G1 or G2 task is broken without it. | owner and coordinator at MVP exit; resume steps and story lists in `plans/13-product-phases.md` §4.5; carried row "Post-MVP backlog: G3 and G4 (D-POST-MVP)" in `docs/status-carried.md` |
+
 ## 9. Delta from the source design (review findings)
 
 | # | Source says | This plan set says | Why |

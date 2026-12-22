@@ -327,6 +327,7 @@ export class FixtureHttpBackend implements HttpBackend {
   /** The computed `listPermissions` sessions no corpus directory holds; `undefined` means the corpus answers. */
   private supplementalPermissions(variant: string): FixtureEntry | undefined {
     return (
+      dashboardFixture('GET', '/permissions', () => variant) ??
       aiSettingsPermissions(variant) ??
       authoringEditorPermissions(variant) ??
       findSettingsRetentionWriteFixture(variant) ??

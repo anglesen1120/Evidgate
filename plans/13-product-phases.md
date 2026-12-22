@@ -91,7 +91,9 @@ The Milestone column of every task row in plans 01–12 holds its phase. Target 
 | G3 | 03.9; 04.9; 08.2, 08.3, 08.4, 08.6, 08.7, 08.8; 09.4, 09.5, 09.8; 12.5 |
 | G4 | Everything else, including 02.3.3, 02.5, 03.5, 03.6.1 (T2, T3), 03.8, 04.4.1 (T2, T3), 04.4.2, 04.5, 05.7.2 (T2), 05.7.3–05.7.6, 05.8, 05.9, 07.1.1 (T2…T4), 07.2.2 (T2…T4), 07.3, 07.4.2, 07.5.2, 07.5.4, 07.6–07.8, 08.9, 09.6, 09.9, 10.4.1-T2, 10.6.1 (T2, T4), 10.10, 11.7, 12.1 |
 
-Task-level exceptions to the story targets: 09.2.1-T2…T8 → G2; 09.7.1-T3, T5, T9, T10, T11 → G2 and T4, T7, T8 → G4; 09.7.2 → G4; 09.3.1-T5, T9, T10, T11 (decision, waiver and release views) → G4 and 09.3.1-T8 (healed labels) → G3; 05.6.1-T2 (release binding by decision) → G4; 04.5.1-T1 and 06.3.5-T1 (mobile) → G4; 06.4.4-T2 (deleting healing knowledge) → G3; 11.5 → G2; 11.2.1-T6 → G3; 11.3.1-T3 → G2; 12.3.1-T2…T6 → G2; 08.5.1-T3, 08.5.2-T2, 08.5.5-T4 → G3; 03.7.1-T1, T2 → G4 (superseded by 13.3.1, §3). Dependency changes: 08.5.1-T1 now depends on 12.3.1-T1 only (was 08.4.3-T3 and 12.3.1-T2), so the gateway can ship in G1 for authoring; 03.7.1-T3 now depends on 03.1.3-T1 only (was also 03.6.1-T2, the G4 dry-run sandbox), because customer-side generation does not use that sandbox. The dependency pull-in still places a few listed tasks earlier than their exception, and the cell wins: 09.3.1-T5 is G3, 11.5.1-T1 and 11.5.2-T1 are G1, 12.3.1-T2 is G1.
+Task-level exceptions to the story targets: 09.2.1-T2…T8 → G2; 09.7.1-T3, T5, T9, T10, T11 → G2 and T4, T7, T8 → G4; 09.7.2 → G4; 09.3.1-T5, T9, T11 (decision and waiver views) → G4 and 09.3.1-T8 (healed labels) → G3; 05.6.1-T2 (release binding by decision) → G4; 04.5.1-T1 and 06.3.5-T1 (mobile) → G4; 06.4.4-T2 (deleting healing knowledge) → G3; 11.5 → G2; 11.2.1-T6 → G3; 11.3.1-T3 → G2; 12.3.1-T2…T6 → G2; 08.5.1-T3, 08.5.2-T2, 08.5.5-T4 → G3; 03.7.1-T1, T2 → G4 (superseded by 13.3.1, §3). Dependency changes: 08.5.1-T1 now depends on 12.3.1-T1 only (was 08.4.3-T3 and 12.3.1-T2), so the gateway can ship in G1 for authoring; 03.7.1-T3 now depends on 03.1.3-T1 only (was also 03.6.1-T2, the G4 dry-run sandbox), because customer-side generation does not use that sandbox. The dependency pull-in still places a few listed tasks earlier than their exception, and the cell wins: 09.3.1-T5 is G3, 11.5.1-T1 and 11.5.2-T1 are G1, 12.3.1-T2 is G1.
+
+Pulled to G2 for the MVP (owner 2026-12-22, D-POST-MVP, §4.5): 09.3.1-T10 (release view) and 11.7.1-T1 (cross-tenant red-team suite), both were G4; the other open G3 and G4 tasks wait until after the MVP.
 
 Pulled to G2 for 13.11 (owner 2026-11-26): 05.7.3-T2, 05.7.4-T1, 05.7.4-T3, 05.9.2-T1, 11.2.1-T4, 11.2.1-T5, 07.5.3-T1, 07.5.3-T2, plus any dependency `plan_graph.py` reports.
 
@@ -100,6 +102,28 @@ Pulled to G1 for 13.12 (owner 2026-11-27): 02.8.1-T1 and 02.8.1-T2, because the 
 Checked against the Milestone cells on 2026-10-26 (`scripts/plan_graph.py --json`): every row above stays a declared target, and each cell that sits in an earlier phase than its row is the dependency pull-in the intro describes, so the cell is authoritative for the current phase. G4-group stories with tasks pulled earlier: 07.1.1-T1, 04.4.1-T1 and 10.4.1-T1 → G1; 07.2.1 (T1, T2), 07.2.2-T1, 07.4.1 (T1, T2), 07.5.1 (T1, T2), 04.4.1-T4…T6, 03.6.1-T1, 05.7.1-T1, 05.7.2-T1 and 10.6.1-T1, T3 → G2; 04.4.2-T1 → G3, because 03.9.2-T1 (G3) depends on it; 07.5.2-T1 → G3, because 09.3.1-T5 (itself pulled to G3 for 09.5.2-T4) depends on it. Four G4-group stories are wholly earlier: 07.2.1, 07.4.1, 07.5.1 and 05.7.1 have only G2 tasks. Ten G2 targets were pulled into G1 completely (05.3.3, 06.1.1, 06.1.2, 06.2.2, 06.2.3, 06.4.1, 06.4.2, 06.4.3, 06.4.5, 06.5.2 — all their tasks are G1), 06.3.5 is wholly G4 per the exceptions line, and the G3 targets 08.2.1 and 08.3.1 are wholly G2. No target was rewritten to match a cell and no task was moved: the table records the target phase, each task row records the current one.
 
 Historical result after the 2026-10-26 pull-in, all plans 01–13 (raw person-days, including work already merged and already including the 13.2.2 rows of S92: 8.5 in G1, 1.0 in G2): G1 283.75 · G2 196 · G3 106.75 · G4 119.25, summing to 705.75. Stories with tasks in two phases keep both. The Milestone cell of each feature-plan header in `plans/features/` still shows the old M value; `scripts/sync_feature_headers.py` refreshes it when that feature plan is next edited, because any edit brings the plan into `check-dor-security` scope (README §6). The phase in the area plan's task row is authoritative. A story's index phase is the earliest phase of its tasks, so `13.9.1` (one gate-metrics task per phase) shows as G1 in the README index while its T2 and T3 are G2 and G3.
+
+### 4.5 Post-MVP backlog (D-POST-MVP)
+
+Owner decision 2026-12-22 (`DECISIONS.md` §8.6, D-POST-MVP): the MVP is phases G1 + G2. Every open G3 and G4 task is postponed, not removed: task ids, plans and feature plans stay, and the work is resumed at MVP exit. Two tasks moved from G4 to G2 because the MVP needs them: 09.3.1-T10 (release view) and 11.7.1-T1 (cross-tenant red-team suite). The Milestone cell of each task row stays the authority; the story lists below are a reading aid dated 2026-12-22 (`scripts/plan_graph.py` on wave 8e806cf4e, after the two moves).
+
+Resume steps at MVP exit:
+
+1. MVP exit means every open G1 and G2 task has landed, one full gate with smoke is green on `develop`, and CI is switched on again (D-MVP-NO-CI).
+2. Read the G1 and G2 gate metrics (13.9.1-T1 and T2, §4.3) and let the owner choose the order; the default is G3 first, then G4 by paying demand.
+3. Recheck every partial G3 and G4 parent and its carried rows against the code before writing a lane prompt (D-REGISTER-CHECK).
+4. Before real customer data or a paid launch, whichever comes first: 11.7.1-T2 to T5 (SAST/DAST, pen test, remediation, ASVS), 10.6.1-T2 and T4 (load, soak), 10.4.1-T2 (error budget) and O3 (cloud provider).
+5. Healing apply stays off until its kill switches (08.6.3) are in.
+
+Landed G3 and G4 code stays and is only maintained; no lane finishes a partial G3 or G4 parent unless a G1 or G2 task is broken without it.
+
+Story lists (tasks planned in the phase, landed ones included):
+
+- G3 (94 tasks) part 1 of 2: 03.9.1 T1, T2, T3; 03.9.2 T1, T2, T3; 04.4.2 T1; 04.9.1 T1, T2, T3, T4; 04.9.2 T1, T2, T3, T4; 06.4.4 T2; 07.5.2 T1; 08.2.2 T1, T2, T3, T4; 08.2.3 T1, T2; 08.3.2 T1, T2, T3; 08.3.3 T1, T2, T3; 08.4.1 T3; 08.4.2 T1, T2; 08.4.3 T1, T2, T3; 08.5.1 T3; 08.5.2 T2; 08.5.5 T4; 08.6.1 T1, T2, T3; 08.6.2 T1, T2; 08.6.3 T2, T3; 08.7.1 T1, T2, T3; 08.7.2 T1, T2; 08.8.1 T1, T2, T3; 08.8.2 T1, T2; 08.8.3 T1, T2; 09.3.1 T5, T8; 09.4.1 T1, T2, T3, T4, T5, T6, T7; 09.5.1 T1, T2, T3; 09.5.2 T1, T2, T3, T4; 09.8.1 T1, T2, T3, T4, T5; 09.10.1 T6, T7; 11.2.1 T6;
+- G3 (94 tasks) part 2 of 2: 12.5.1 T1, T2, T3, T4; 13.7.2 T1, T2; 13.8.1 T1, T2, T3, T4; 13.8.2 T1, T2; 13.9.1 T3
+
+- G4 (101 tasks) part 1 of 2: 02.3.3 T1; 02.10.2 T1, T2; 03.5.1 T1, T2, T3, T4, T5; 03.6.1 T2, T3; 03.7.1 T1, T2; 03.8.1 T1, T2; 04.4.1 T2, T3; 04.5.1 T1, T2, T3, T4; 05.6.1 T2; 05.7.2 T2; 05.7.3 T3, T4; 05.7.5 T1, T2; 05.7.6 T1; 05.8.1 T1, T2; 05.9.1 T1; 06.3.5 T1; 07.1.1 T2, T3, T4; 07.2.2 T2, T3, T4; 07.3.1 T1, T2; 07.3.2 T1, T2; 07.4.2 T1, T2; 07.5.4 T1; 07.6.1 T2; 07.6.2 T1, T2, T3; 07.6.3 T1, T2, T3, T4; 07.7.1 T1, T2; 07.7.2 T1, T2; 07.8.1 T1, T2, T3, T4, T5; 08.5.4 T1, T2; 08.9.1 T1, T2; 08.9.2 T1, T2; 09.3.1 T9, T11; 09.6.1 T1, T2, T3, T4, T5, T6; 09.7.1 T4, T7, T8;
+- G4 (101 tasks) part 2 of 2: 09.7.2 T1, T2; 09.9.1 T1, T2, T3; 09.10.1 T5, T8, T12, T13; 10.4.1 T2; 10.6.1 T2, T4; 10.10.1 T1, T2; 11.7.1 T2, T3, T4, T5; 12.1.1 T1, T2, T3, T4, T5
 
 ## 5. Failure modes and edge cases
 

@@ -6,6 +6,7 @@ import { expect, test } from '@playwright/test';
 
 import {
   ANONYMOUS_SESSION,
+  expectIndistinguishableNotFound,
   LIMITED_GRANTS,
   localePath,
   mainText,
@@ -130,15 +131,19 @@ test.describe('grants that cannot be read', () => {
 });
 
 test.describe('a limited role reads only its own grants', () => {
-  test('a settings tab its grants do not cover is refused and offers no tab strip', async ({
+  test('a settings tab its grants do not cover is not found and offers no tab strip', async ({
     page,
   }) => {
-    await page.goto(withVariant(settingsTabPath('en', 'quota-retention'), LIMITED_GRANTS));
+    // Settings itself opens for this role (Members, Audit), so the uncovered tab answers exactly
+    // as a segment that exists nowhere does, never with a refusal that would confirm it (AC1).
+    const [, denied] = await expectIndistinguishableNotFound(page, [
+      withVariant(settingsTabPath('en', 'no-such-tab'), LIMITED_GRANTS),
+      withVariant(settingsTabPath('en', 'quota-retention'), LIMITED_GRANTS),
+    ]);
 
-    await expect(page.locator('#main-content h1, #main-content h2').first()).toHaveText(
-      'Not authorized',
-    );
+    expect(denied?.heading).toBe('Not found');
     await expect(page.locator('app-settings-shell [data-settings-tab]')).toHaveCount(0);
+    await expect(page.locator('app-quota-panel')).toHaveCount(0);
   });
 
   test('a role that holds the grant sees the tab', async ({ page }) => {

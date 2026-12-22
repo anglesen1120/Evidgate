@@ -26,6 +26,29 @@ async function expectGeometry(page: Page, width: number): Promise<void> {
   }
 }
 
+/** A confirm with no `size` stays a compact centred card at every width, never the mobile sheet. */
+async function expectCompactGeometry(page: Page, width: number): Promise<void> {
+  const content = page.locator('hlm-dialog-content[data-state="open"]');
+  await expect(content).toBeVisible();
+  await expect
+    .poll(() => content.evaluate((el) => Math.round(el.getBoundingClientRect().width)))
+    .toBe(width);
+  await expect
+    .poll(() =>
+      content.evaluate((el) => {
+        const rect = el.getBoundingClientRect();
+        return (
+          Math.abs(rect.left - (window.innerWidth - rect.right)) <= 1 &&
+          rect.left >= 15 &&
+          rect.top >= 15 &&
+          rect.bottom <= window.innerHeight - 15 &&
+          el.scrollWidth <= el.clientWidth + 1
+        );
+      }),
+    )
+    .toBe(true);
+}
+
 for (const surface of ['member', 'token', 'secret'] as const) {
   test(`${surface} View and mutation dialogs use the desktop and mobile size contracts`, async ({
     page,
@@ -71,8 +94,15 @@ for (const surface of ['member', 'token', 'secret'] as const) {
     } else {
       await rotateButton(page).click();
     }
-    await expectGeometry(page, 760);
-    await page.setViewportSize({ width: 360, height: 900 });
-    await expectGeometry(page, 360);
+    // Token revoke is a confirm, not a record form: 27.5rem, and 16px gutters on a phone.
+    if (surface === 'token') {
+      await expectCompactGeometry(page, 440);
+      await page.setViewportSize({ width: 360, height: 900 });
+      await expectCompactGeometry(page, 328);
+    } else {
+      await expectGeometry(page, 760);
+      await page.setViewportSize({ width: 360, height: 900 });
+      await expectGeometry(page, 360);
+    }
   });
 }

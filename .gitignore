@@ -3,6 +3,9 @@ bin/
 obj/
 TestResults/
 
+# Python bytecode
+__pycache__/
+
 # Secrets
 .env
 .env.*

@@ -19,11 +19,11 @@ Updated 2026-11-22. Source of truth for tasks: `plans/01`–`13` and `plans/feat
 - UI wave, S663: re-skin of settings and availability screens (mockups 27-33, 37, 16; 09.10.1-T11 and the existing-screen parts of T12 and T7) landed on the wave in #1334 (`86a08601`); no task credit claimed and no recount; screen 16 has no browser capture yet (carried row 'Availability browser capture (S663)').
 - UI wave, S657: 09.10.1-T2 (app shell from the typed navigation registry and sign-in, L) landed on the wave in #1321 (`81717ad5`); counted as landed-on-wave only, no recount credit until the wave reaches develop; 09.10.1 stays a partial parent. The account menu sign-out is labelled "Sign out of this tab" because it is client-only; that is covered by the existing carried row "Logout server half landed in 02.3.2-T2; the web `SessionEnder` swap stays open (09.1.1-T5, S98, #213, D-S98-Q1)". Two new carried rows are in `docs/status-carried.md`.
 - UI wave, S664: re-skin of the existing onboarding, project overview, catalog, feature tree, case editor, pending changes, AI settings and import/export screens (mockups 23-25, 40-42, 44, 45; 09.10.1-T9 existing parts and T10; mockup 43 has no production screen) landed on the wave in #1337 (`ad6df101`); no task credit claimed and no recount; 09.10.1 stays a partial parent.
-- Plan totals: 738 tasks / 812.75 raw / 975.3 buffered person-days (`plan_graph.py` on the S698 head: errors 0, 218 stories; by phase G1 333.75 · G2 261.5 · G3 110.75 · G4 106.75; S698 adds Epics 02.11, 13.11 and 13.12, Stories 02.3.4, 03.4.3 and 07.5.5, 02.3.1-T4, 03.4.3-T2 and new 13.10 rows, moves 02.8.1-T1/T2 to G1 and removes 14 task ids; before S698: 698 / 761.75 on `47c9d2999`; earlier 660 / 706.75 on `41edd414`). `check_features.py`: 1 error, the pre-existing `Notes` section in 03.5.1.
+- Plan totals: 738 tasks / 812.75 raw / 975.3 buffered person-days (`plan_graph.py` on the S698 head: errors 0, 218 stories; by phase G1 333.75 · G2 261.5 · G3 110.75 · G4 106.75, and after D-POST-MVP (S715, 09.3.1-T10 and 11.7.1-T1 G4 → G2) G2 264.5 · G4 103.75; S698 adds Epics 02.11, 13.11 and 13.12, Stories 02.3.4, 03.4.3 and 07.5.5, 02.3.1-T4, 03.4.3-T2 and new 13.10 rows, moves 02.8.1-T1/T2 to G1 and removes 14 task ids; before S698: 698 / 761.75 on `47c9d2999`; earlier 660 / 706.75 on `41edd414`). `check_features.py`: errors 0.
 - CI: `ci.yml` runs `verify.sh` stages; recent delivery records report CI refused for billing (owner treats as pass), not CI green.
 - Owner decisions: O1 (engine), O4, O8 and O10 decided; O3 deferred. O2 decided 2026-10-02 (one-person team; reviews by people or AI sessions against a standard plan and spec, DECISIONS §8). Open: O5, O6, O7, O9; O11 and O12 are moot under D-NO-GITHUB (2026-11-27). B2 flow approval and product questions stay in §6.
 - Next picks: the lane order is in `.omp/coordinator/prompts/held/README.md`; the web-only lane is on G2 (§5). The owner priority override of 2026-10-29 is closed for P0: CR-01…CR-06 are `fixed` in `plans/features/REVIEW-2026-10-29.md` (#312, #313, #314, #322); P1 rows (CR-07…CR-11) precede the task named in their *Must precede* cell, by State cell.
-- Pilot-0 (SOLO-PATH §2): criteria a-d met live in #392 (run A PASS gate 0, run B FAIL gate 1); (e) sign-in is met by #395 (Development-only `POST /v1/dev/session`, merge `5a4e7b81`), the shell blocker 09.1.1-T4.2 shipped in #399 (`f0b2b47a`, `X-Evidgate-Org` on tenant-scoped calls), and the web runs list with run A PASS and run B FAIL was exercised by headless Chromium against `deploy.sh --local` (carried row 'Merge debt (#405)'; a local run, not the deployed review host); the review deployment is delivered by #401 (`a488a865`) and #403 (`755fdd71`, dev sign-in form in the review web build).
+- Pilot-0 (SOLO-PATH §2): criteria a-d met live in #392 (run A PASS gate 0, run B FAIL gate 1); (e) sign-in is met by #395 (Development-only `POST /v1/dev/session`, merge `5a4e7b81`), the shell blocker 09.1.1-T4.2 shipped in #399 (`f0b2b47a`, `X-Evidgate-Org` on tenant-scoped calls), and the web runs list with run A PASS and run B FAIL was exercised by headless Chromium against `deploy.sh --local` (row 'Merge debt (#405)' in `docs/status-archive.md`; a local run, not the deployed review host); the review deployment is delivered by #401 (`a488a865`) and #403 (`755fdd71`, dev sign-in form in the review web build).
 - Next step: §5 and §6. The §5 dependency-ready headline counts (91 / 102.5 d, stricter 47 / 51.0 d) were last recomputed on `787f592` and are NOT recomputed in S189 (recorded gap); §6 non-graph blockers stay in `docs/status-carried.md`.
 - STATUS split (S126, 2026-10-28; merged #264, a9159257): §3-§4 delivered waves moved verbatim to `docs/status-archive.md` together with the closed §6 rows; the live §6 table is `docs/status-carried.md` (add new carried rows there, at the end).
 
@@ -31,15 +31,9 @@ Updated 2026-11-22. Source of truth for tasks: `plans/01`–`13` and `plans/feat
 
 Counted by expanding task ranges in merged PR bodies, close-out rows and plan Notes against plan_graph task ids (S655 recount through #1315, `4750af76`, method unchanged from S189; the S599 recount covered #1206, S369 #751, S337 #689, the S317 recount #648 and the S299 recount #612); a parent task counts only when every defined sub-row has landed on develop; sizes XS .25 S .5 M 1 L 2 XL 3. detail: carried rows 'STATUS §2 count log S112-S128' (S144 F61), 'STATUS §2 count log S299', 'STATUS §2 count log S317' and 'STATUS §2 count log S369'.
 
-| Delivery scope | Tasks | Raw person-days |
-|---|---|---|
-| Fully landed on the wave branch (S655) | 248 | 246.5 |
-| Via merged PRs | 221 | 221.5 |
-| Direct commits on develop, no PR | 27 | 25.0 |
-| Remaining | 412 | 460.25 |
-| Plan total | 660 | 706.75 |
+Landed and progress counts (landed, remaining, by phase, by area, count arithmetic) live only in section 1 (D-LEAN-RECORDS, owner 2026-12-22); the earlier count tables and logs of this section moved verbatim to `docs/status-archive.md` ("Moved from STATUS.md section 2 by S715"). This section keeps the task rosters.
 
-The S655 recount (base 244 / 243.5 at `7d196b99`, through #1315) adds the five tasks in the table below for 249 / 247.5; G1 +1 / +0.5, G2 +3 / +2.5, G4 +1 / +1.0; areas 02 +1, 03 +3, 07 +1. Its partial-parent list was rebuilt from the plan sub-rows, the carried rows and the 2026-11-22 plan Notes, not carried forward by delta: 03.1.4-T2, 02.4.3-T2 and 07.5.1-T2 leave it, 04.8.1-T2 joins, 48 remain. The other PRs after #1206 (#1207–#1315 other than those below: file splits, test hardening, gate and docs) add no task credit. A carried row that only records wording, a hand-over or test hygiene does not withhold credit; a row naming an acceptance criterion or Done-when does.
+The S655 recount's partial-parent list was rebuilt from the plan sub-rows, the carried rows and the 2026-11-22 plan Notes, not carried forward by delta. A carried row that only records wording, a hand-over or test hygiene does not withhold credit; a row naming an acceptance criterion or Done-when does. The five tasks it adds are in the table below.
 
 | Task | Size | Days | Phase | PR (merge sha) | Whole / partial and evidence |
 |---|---|---|---|---|---|
@@ -49,13 +43,7 @@ The S655 recount (base 244 / 243.5 at `7d196b99`, through #1315) adds the five t
 | 02.4.3-T2 | M | 1.0 | G2 | #835 (T2.1–T2.3), #1222 (`ac278c2c`, AC4 log scan) | Whole: AC4 log-sink scan `LogScan_EvidgateCategories_NeverCarryATokenAKeyOrAFlowSecret` and `LogScan_FrameworkCategories_...` (plan 02.4.3:96, :130); the S410 refusal-audit and deleted-row items are hand-overs |
 | 07.5.1-T2 | S | 0.5 | G2 | #1211 (`d3d1dfbe`, T2.1); T2.2 earlier | Whole: `ReconcileRunTests.ReleaseConsumedDecision_ByteIdentical_AfterN1`, TRUNCATE denied and route scan; the row 'Consumed decision test: re-point at the real release-decision pointer (S601)' is test hygiene for 07.5.3 |
 
-Arithmetic: base 244 + 5 = 249 tasks; 243.5 + (0.5 + 1.0 + 1.0 + 1.0 + 0.5 = 4.0) = 247.5 d. Phases: G1 154 + 1 = 155 and 161.25 + 0.5 = 161.75; G2 73 + 3 = 76 and 66.0 + 2.5 = 68.5; G3 5 and 4.5; G4 12 + 1 = 13 and 11.75 + 1.0 = 12.75; 155 + 76 + 5 + 13 = 249 and 161.75 + 68.5 + 4.5 + 12.75 = 247.5. Areas (tasks / d): 01 49 / 55.0, 02 34 / 31.5, 03 13 / 11.5, 04 30 / 29.0, 05 27 / 29.5, 06 16 / 13.0, 07 14 / 10.75, 08 1 / 1.0, 09 33 / 34.0, 10 7 / 7.0, 11 13 / 10.25, 12 5 / 6.5, 13 7 / 8.5 sum to 249 / 247.5. Via PRs 217 + 5 = 222 and 218.5 + 4.0 = 222.5; 222 + 27 = 249; 222.5 + 25.0 = 247.5; remaining 660 − 249 = 411 and 706.75 − 247.5 = 459.25.
-
-S655 close-out correction (owner-delegated strict reading): 13.2.2-T1 (M, G1, area 13, 1.0 d, via PR #199) loses its credit, so the landed figures are 248 / 660 tasks (≈37.6 %) and 246.5 / 706.75 d (≈34.9 %); remaining 412 / 460.25 d; via PRs 221 / 221.5; G1 154 / 160.75 (G2, G3, G4 unchanged); area 13 6 / 7.5; size mix XS 4, S 75, M 131, L 37, XL 1 (248); 154 + 76 + 5 + 13 = 248 and 160.75 + 68.5 + 4.5 + 12.75 = 246.5.
-
-The S599 recount (base 240 / 240.0 at `41edd414`, through #1206) adds 05.2.2-T3 (G2, M, #528, #837, #854), 05.3.2-T3 (G2, M, #330, #344, #348, #1002), 09.7.1-T9 (G2, S, #896, #906) and 10.1.2-T1 (G1, M, #516, #820, #821) for 244 / 243.5; G1 +1 / +1.0, G2 +3 / +2.5; areas 05 +2, 09 +1, 10 +1.
-
-(archive: S372 item 3) The S369 recount adds 04.1.2-T2 (G2, S, #736), 06.1.3-T1 (G2, S, #729), 09.3.1-T6 (G2, M, #568, #642, #703, #715) and 10.3.1-T3 (G1, M, #732) for 240 / 240.0. 10.3.1-T2 (#722), 10.3.2-T1 (#465, #713) and 11.2.1-T2 (#726) are not credited: their plan Done-whens record an open part (see §1 Resume). The per-phase and per-area splits below add the four tasks to the S317 tables (G1 +1 / +1.0, G2 +3 / +2.0; areas 04, 06, 09, 10 +1 each). (archive: S372 item 4) Parents credited by the S299 recount:
+10.3.1-T2 (#722), 10.3.2-T1 (#465, #713) and 11.2.1-T2 (#726) are not credited: their plan Done-whens record an open part (see §1 Resume).
 
 | Area | New tasks credited by the S299 recount (last landing PRs) |
 |---|---|
@@ -119,35 +107,6 @@ The S599 recount (base 240 / 240.0 at `41edd414`, through #1206) adds 05.2.2-T3 
 The 44 table rows above (13.2.2-T1 is the one added after the S655 merge) represent 45 partial parents (the 10.7.1-T1/T2 row covers two); with 09.5.2-T3 (T3.2 open; T3.1 landed in #684), 10.7.1-T3 (drill open, #698), 10.7.1-T5 (T5.2 open; T5.1 landed in #696) and 10.7.1-T6 (T6.2 open; T6.1 landed in #696) they make 49 (S655: 03.1.4-T2, 02.4.3-T2 and 07.5.1-T2 left the table, 04.8.1-T2 joined). Rows 10.3.1-T2, 10.3.2-T1 and 11.2.1-T2 were withheld by S369; 03.4.1-T1 was counted partial at S372 and stays so (S599). They are excluded from done counts and dependency satisfaction; landed subrows and remainders are in the delivery table and §5.
 
 13.2.2-T1 (M, G1, #199) was credited from S189 to S655; its Done-when test `RolePromptResearchReviewTests.MemoAndLicenceLedgerComplete` does not exist (rg and graph find it only in plans), so the post-merge strict reading withdraws the credit (carried row 'Role-prompt memo check'); the roster is the table rows, not an audit of every credited task.
-
-### Done by area
-
-| Group | Tasks | XS | S | M | L | XL | Person-days |
-|---|---|---|---|---|---|---|---|
-| 01 | 49 | 2 | 11 | 24 | 11 | 1 | 55.0 |
-| 02 | 34 | 0 | 11 | 20 | 3 | 0 | 31.5 |
-| 03 | 13 | 0 | 5 | 7 | 1 | 0 | 11.5 |
-| 04 | 30 | 0 | 10 | 16 | 4 | 0 | 29.0 |
-| 05 | 27 | 0 | 7 | 14 | 6 | 0 | 29.5 |
-| 06 | 16 | 0 | 6 | 10 | 0 | 0 | 13.0 |
-| 07 | 14 | 1 | 5 | 8 | 0 | 0 | 10.75 |
-| 08 | 1 | 0 | 0 | 1 | 0 | 0 | 1 |
-| 09 | 33 | 0 | 10 | 17 | 6 | 0 | 34.0 |
-| 10 | 7 | 0 | 2 | 4 | 1 | 0 | 7.0 |
-| 11 | 13 | 1 | 6 | 5 | 1 | 0 | 10.25 |
-| 12 | 5 | 0 | 1 | 2 | 2 | 0 | 6.5 |
-| 13 | 6 | 0 | 1 | 3 | 2 | 0 | 7.5 |
-| TOTAL | 248 | 4 | 75 | 131 | 37 | 1 | 246.5 |
-
-### Done by phase
-
-| Group | Tasks | XS | S | M | L | XL | Person-days |
-|---|---|---|---|---|---|---|---|
-| G1 | 154 | 3 | 42 | 80 | 28 | 1 | 160.75 |
-| G2 | 76 | 0 | 27 | 43 | 6 | 0 | 68.5 |
-| G3 | 5 | 0 | 3 | 1 | 1 | 0 | 4.5 |
-| G4 | 13 | 1 | 3 | 7 | 2 | 0 | 12.75 |
-| TOTAL | 248 | 4 | 75 | 131 | 37 | 1 | 246.5 |
 
 ### Landed task groups
 
@@ -358,7 +317,7 @@ Stricter variant that also requires every dependency task's whole story to be me
 | 11.6.1-T3 | S | Attach SBOM and provenance to each release | yes | no | no | n/a | yes (needs a fixture release tag) |
 | 13.1.1-T4 | S | `manual_case_link` to `test_case`; uncovered-case view; LANDED by S208 (#436, 303d6a8f; its Landed task groups row and the §5 totals are updated at a later close-out because an insert or delete shifts STATUS.md:N cites): migration 0063, routes 20/21, route 12 `covered` filter with live counts; remainders in the carried rows tagged (S208) | yes | no | no | n/a | no — landed |
 | 13.1.2-T1 | M | `authoring_change` model; apply-as-one-version with `If-Match` and idempotency key; LANDED by S216 (#451, 71edf4f0, migration 0067; comment and delete apply, merge/split apply refused fail-closed and left to 13.1.2-T2; its Landed task groups row and the §5 totals are updated at a later close-out) | yes | yes (0049+) | S97: `contracts/openapi.yaml`, generated SDK, permissions, isolation route cases | n/a | yes |
-| 13.2.1-T1 | M | `project_ai_settings` + `ai_settings_template` (vi + en seeds), API, limits; LANDED by S209 (#435, c41bb8d9; its Landed task groups row and the §5 totals are updated at a later close-out because an insert or delete shifts STATUS.md:N cites): migration 0064, routes `GET\|PUT /v1/projects/{p}/ai-settings`, `versions`, `versions/{version_no}`, `templates`, shared `UrlSafety`; OI-13-221 and OI-13-222 defaults applied; remainders in the carried row 'Merge debt (#435)' | yes | no | no | n/a | no — landed |
+| 13.2.1-T1 | M | `project_ai_settings` + `ai_settings_template` (vi + en seeds), API, limits; LANDED by S209 (#435, c41bb8d9; its Landed task groups row and the §5 totals are updated at a later close-out because an insert or delete shifts STATUS.md:N cites): migration 0064, routes `GET\|PUT /v1/projects/{p}/ai-settings`, `versions`, `versions/{version_no}`, `templates`, shared `UrlSafety`; OI-13-221 and OI-13-222 defaults applied; remainders in the row 'Merge debt (#435)' in `docs/status-archive.md` and the carried row 'AI settings: nothing proves `environment_url` is never fetched' | yes | no | no | n/a | no — landed |
 | 01.1.1-T4 | XS | .NET 12 LTS / TypeScript 7 upgrade trigger | yes | no | no | n/a | no — V3 gate: .NET 12 not GA and `@angular/build` / `typescript-eslint` peer ranges still exclude TS 7 |
 | 01.7.1-T3 | S (rem T3.1) | Partial: T3.2 shipped (`f34d01b` created CODEOWNERS, PR template and CONTRIBUTING together; `6a679d8` and `4cd9789` only revised the template/CONTRIBUTING later); T3.1 branch-protection apply is owner-blocked (403 on the free private plan). | no | no | no | n/a | no — owner-blocked: branch-protection writes return 403 on the free private repo (STATUS §6 row "Branch-protection API") |
 | 10.1.1-T4 | M | Isolated artifact-viewer origin | yes | no | no | n/a | no — needs a distinct registrable domain + DNS record + TLS certificate (registrar/DNS action) |
