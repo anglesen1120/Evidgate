@@ -23,7 +23,8 @@ namespace Evidgate.Testing;
 /// <para>
 /// Migration-seeded reference data survives the reset (<see cref="SeedOnlyTables"/> are never truncated;
 /// <see cref="SeedAndTenantTables"/> are truncated with their tenant rows and the built-in rows, those with a
-/// NULL <c>org_id</c>, are put back in the same statement), so a reset database is the freshly migrated one minus
+/// NULL <c>org_id</c>, are put back in the same statement; <see cref="PlatformSeedTables"/> are truncated too and put
+/// back whole, because a test may add catalogue rows of its own), so a reset database is the freshly migrated one minus
 /// every tenant row and a test that names a built-in role or permission never meets an empty catalogue.
 /// </para>
 /// <para>
@@ -38,12 +39,17 @@ public sealed class RespawnCheckpoint
     /// <summary>Tables a migration seeds and no tenant writes: left alone by the reset.</summary>
     public static IReadOnlyList<string> SeedOnlyTables { get; } = ["public.permission", "public.ai_settings_template"];
 
+    /// <summary>Platform catalogues without <c>org_id</c> that a migration seeds and a test may add rows to.</summary>
+    public static IReadOnlyList<string> PlatformSeedTables { get; } = ["public.role_prompt_template"];
+
     /// <summary>
     /// Tables that hold migration-seeded built-in rows (NULL <c>org_id</c>) next to tenant rows. Parents first: the
     /// restore inserts in this order.
     /// </summary>
     public static IReadOnlyList<string> SeedAndTenantTables { get; } =
         ["public.role", "public.role_permission", "public.report_parser", "public.template"];
+
+    private static IReadOnlyList<string> RestoredTables { get; } = [.. PlatformSeedTables, .. SeedAndTenantTables];
 
     private readonly string _truncate;
     private readonly string _restore;
@@ -105,7 +111,7 @@ public sealed class RespawnCheckpoint
 
         var snapshots = await SnapshotBuiltInRowsAsync(connection, cancellationToken).ConfigureAwait(false);
 
-        var restore = string.Concat(SeedAndTenantTables.Select((table, i) =>
+        var restore = string.Concat(RestoredTables.Select((table, i) =>
             $"; insert into {table} select * from jsonb_populate_recordset(null::{table}, @s{i}::jsonb)"));
 
         return new RespawnCheckpoint(
@@ -134,25 +140,26 @@ public sealed class RespawnCheckpoint
     }
 
     /// <summary>
-    /// The built-in rows (NULL <c>org_id</c>) of <see cref="SeedAndTenantTables"/> as one JSON array per table, read
-    /// while the database is freshly migrated. An empty table fails the start: the migrations seed every one.
+    /// Every row of <see cref="PlatformSeedTables"/> and the built-in rows (NULL <c>org_id</c>) of
+    /// <see cref="SeedAndTenantTables"/>, one JSON array per table, read while the database is freshly migrated. An empty table fails the start: the migrations seed every one.
     /// </summary>
     private static async Task<string[]> SnapshotBuiltInRowsAsync(
         NpgsqlConnection connection,
         CancellationToken cancellationToken)
     {
-        var snapshots = new string[SeedAndTenantTables.Count];
+        var snapshots = new string[RestoredTables.Count];
         for (var i = 0; i < snapshots.Length; i++)
         {
             await using var command = connection.CreateCommand();
+            var builtInOnly = i < PlatformSeedTables.Count ? string.Empty : " where t.org_id is null";
             command.CommandText =
-                $"select coalesce(jsonb_agg(to_jsonb(t)), '[]'::jsonb)::text from {SeedAndTenantTables[i]} t where t.org_id is null";
+                $"select coalesce(jsonb_agg(to_jsonb(t)), '[]'::jsonb)::text from {RestoredTables[i]} t{builtInOnly}";
             snapshots[i] = (string)(await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false))!;
 
             if (snapshots[i] == "[]")
             {
                 throw new InvalidOperationException(
-                    $"the built-in rows of {SeedAndTenantTables[i]} are missing at harness start: the migrations seed them");
+                    $"the built-in rows of {RestoredTables[i]} are missing at harness start: the migrations seed them");
             }
         }
 

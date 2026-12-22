@@ -77,7 +77,7 @@ internal sealed class SetManualCaseStateCommandHandler(
             return Result.Failure<SetManualCaseStateResponse>(reasonError);
         }
 
-        var locked = await ManualCaseCommands.LockAsync(db, orgId, command.ProjectId, command.CaseId, cancellationToken)
+        var locked = await ManualCaseCommands.LockWithParentAsync(db, orgId, command.ProjectId, command.CaseId, cancellationToken)
             .ConfigureAwait(false);
 
         if (locked.Row is not { } row)

@@ -7,7 +7,7 @@ namespace Evidgate.Modules.Authoring.Application.Changes;
 /// <param name="BatchId">The batch every version row of the call shares.</param>
 /// <param name="AppliedChangeIds">The changes this call moved to <c>applied</c>, in the order they were selected.</param>
 /// <param name="Versions">One entry per changed entity; empty for a comment-only batch.</param>
-/// <param name="Lineage">The merge and split relations the batch wrote; always empty until the merge/split apply lands.</param>
+/// <param name="Lineage">The merge and split relations the batch wrote, in execution order; empty for a batch without one.</param>
 /// <param name="CommittedAt">The batch's stamp, from the injected clock.</param>
 internal sealed record ApplyAuthoringChangesResponse(
     Guid BatchId,

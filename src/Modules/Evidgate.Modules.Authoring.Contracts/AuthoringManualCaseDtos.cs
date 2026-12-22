@@ -120,12 +120,14 @@ public sealed record CreateManualCaseResponse(Guid CaseId, string Code, int Vers
 /// <param name="Precondition">A new precondition, null to clear it, or absent to keep it.</param>
 /// <param name="Steps">A replacement step list, when sent.</param>
 /// <param name="Priority">A new priority, when sent.</param>
+/// <param name="Reason">An optional reason stored on the version this save writes; none is kept when nothing changed.</param>
 public sealed record UpdateManualCaseRequest(
     string? Title = null,
     string? Description = null,
     string? Precondition = null,
     IReadOnlyList<ManualCaseStepDto>? Steps = null,
-    string? Priority = null);
+    string? Priority = null,
+    string? Reason = null);
 
 /// <summary>The body of <c>POST …/manual-cases/{m}/state</c> (route 17, 13.1.1 §5).</summary>
 /// <param name="State">The target state; <c>retired</c> requires <paramref name="Reason"/>.</param>

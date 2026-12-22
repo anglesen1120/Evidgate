@@ -249,7 +249,7 @@ export class AuthoringEditorFixtureScenario {
       updated_at: this.instant(),
     };
     state.head = committed;
-    state.versions.unshift(this.versionRow(committed, 'update'));
+    state.versions.unshift(this.versionRow(committed, 'update', this.reasonOf(request)));
     return this.answer(
       'updateManualCase',
       { version: committed.version, changed: true },
@@ -318,7 +318,9 @@ export class AuthoringEditorFixtureScenario {
         updated_at: this.instant(),
       };
       state.head = restoredHead;
-      state.versions.unshift(this.versionRow(restoredHead, 'restore', version.content));
+      state.versions.unshift(
+        this.versionRow(restoredHead, 'restore', this.reasonOf(request), version.content),
+      );
       return this.answer('restoreAuthoringVersion', { version: restoredHead.version }, 200);
     }
     return findFixtureEntry('restoreAuthoringVersion', 'not-found');
@@ -328,6 +330,7 @@ export class AuthoringEditorFixtureScenario {
   private versionRow(
     view: ManualCaseDetailDto,
     changeKind: 'update' | 'restore',
+    reason: string | null,
     content = snapshot(view),
   ): AuthoringVersionDetailDto {
     this.appended += 1;
@@ -341,7 +344,7 @@ export class AuthoringEditorFixtureScenario {
       source: 'manual',
       content_hash: digest(view.version),
       author: null,
-      reason: null,
+      reason,
       ai_run_id: null,
       created_at: this.instant(),
       content,
@@ -391,6 +394,11 @@ export class AuthoringEditorFixtureScenario {
     stored: AuthoringVersionDetailDto,
   ): AuthoringVersionDetailDto {
     return { ...item, content: stored.content };
+  }
+
+  private reasonOf(request: HttpRequest<unknown>): string | null {
+    const body = this.bodyOf(request) as { reason?: string } | null;
+    return body?.reason ?? null;
   }
 
   private bodyOf(request: HttpRequest<unknown>): unknown {

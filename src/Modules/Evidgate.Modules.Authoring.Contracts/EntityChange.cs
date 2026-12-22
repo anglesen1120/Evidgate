@@ -36,8 +36,9 @@ public sealed record EntityChange(
     /// <param name="entityKind">The entity kind.</param>
     /// <param name="entityId">The entity.</param>
     /// <param name="content">The full new snapshot; a snapshot equal to the last one is the AC5 no-op.</param>
-    public static EntityChange Update(AuthoringEntityKind entityKind, Guid entityId, JsonElement content) =>
-        new(entityKind, AuthoringChangeKind.Update, entityId, content);
+    /// <param name="reason">An optional 1..500 character reason recorded on the version row.</param>
+    public static EntityChange Update(AuthoringEntityKind entityKind, Guid entityId, JsonElement content, string? reason = null) =>
+        new(entityKind, AuthoringChangeKind.Update, entityId, content, reason);
 
     /// <summary>A soft delete (13.1.1 AC7); the writer refuses one whose entity still holds live content.</summary>
     /// <param name="entityKind">The entity kind.</param>

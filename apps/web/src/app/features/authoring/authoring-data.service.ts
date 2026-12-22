@@ -3,6 +3,7 @@ import type {
   AuthoringTreeResponse,
   ChecklistItemListResponse,
   ManualCaseListResponse,
+  MembershipView,
 } from '@evidgate/sdk';
 
 import { ApiRequestError, type ApiError } from '../../core/http/api-error';
@@ -11,6 +12,7 @@ import {
   type ChecklistItemQuery,
   type ManualCaseQuery,
 } from '../../core/data/authoring-reads.service';
+import { MembersDataService } from '../../core/data/members-data.service';
 
 /** One tree read: the roots, one parent's children, or one addressed node with its path. */
 export interface AuthoringTreeRead {
@@ -62,6 +64,7 @@ const CURSOR_REPEATED: ApiError = {
 @Injectable({ providedIn: 'root' })
 export class AuthoringDataService {
   private readonly reads = inject(AuthoringReadsService);
+  private readonly members = inject(MembersDataService);
 
   listTree(
     projectId: string,
@@ -100,6 +103,11 @@ export class AuthoringDataService {
     return this.page(projectId, query.cursor, (id) =>
       this.reads.listManualCases(id, query, signal),
     );
+  }
+
+  /** Members a "Created by" filter can name; the caller gates this on `membership:read`. */
+  listMembers(orgId: string, signal: AbortSignal): Promise<readonly MembershipView[]> {
+    return this.members.listAllMemberships(orgId, signal);
   }
 
   /**

@@ -44,9 +44,23 @@ describe('authoring case filters', () => {
   it('distinguishes true, false and unfiltered coverage and ignores unsupported parameters', () => {
     expect(manualCaseQuery({ covered: 'true' })).toEqual({ covered: true, limit: 20 });
     expect(manualCaseQuery({ covered: 'false' })).toEqual({ covered: false, limit: 20 });
-    expect(manualCaseQuery({ source: 'ai', owner: 'someone', covered: 'invalid' })).toEqual({
-      limit: 20,
-    });
+    expect(manualCaseQuery({ origin: 'ai', covered: 'invalid' })).toEqual({ limit: 20 });
+  });
+
+  it.each(['manual', 'ai', 'import'])('sends the source %s to the server', (source) => {
+    expect(manualCaseQuery({ source })).toEqual({ source, limit: 20 });
+    expect(caseFiltersToQuery(caseFiltersFromQuery({ source }))).toEqual({ source, limit: '20' });
+  });
+
+  it.each(['me', ITEM])('sends the owner %s to the server', (owner) => {
+    expect(manualCaseQuery({ owner })).toEqual({ owner, limit: 20 });
+    expect(caseFiltersToQuery(caseFiltersFromQuery({ owner }))).toEqual({ owner, limit: '20' });
+  });
+
+  it('keeps an invalid owner visible to the page and never sends it or an unknown source', () => {
+    expect(manualCaseQuery({ owner: 'someone', source: 'robot' })).toEqual({ limit: 20 });
+    expect(caseFiltersFromQuery({ owner: 'someone' }).owner).toBe('someone');
+    expect(caseFiltersFromQuery({ source: 'robot' }).source).toBe('');
   });
 
   it('counts Unicode code points rather than UTF-16 units at the search boundary', () => {

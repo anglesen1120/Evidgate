@@ -9,6 +9,7 @@ import type { ManualCaseListItemDto } from '@evidgate/sdk';
 import { BehaviorSubject } from 'rxjs';
 import { RETAINED_ROWS_CAP } from '../../shared/keyset-retention';
 import { provideLayoutTestStubs } from '../../shared/testing/layout.testing';
+import { SessionStore } from '../../core/session/session.store';
 import { AuthoringDataService } from './authoring-data.service';
 import { AuthoringCaseTableComponent } from './authoring-case-table.component';
 
@@ -55,6 +56,7 @@ describe('authoring case table localized cap notice', () => {
           provideRouter([]),
           { provide: LOCALE_ID, useValue: locale },
           ...(cap === null ? [] : [{ provide: RETAINED_ROWS_CAP, useValue: cap }]),
+          { provide: SessionStore, useValue: { has: () => false } },
           {
             provide: AuthoringDataService,
             useValue: {

@@ -102,15 +102,17 @@ describe('PendingChangesStore queue reads', () => {
     store().setPreview(COMMENT_ID);
     expect(store().preview()?.lines).toEqual(['Please confirm the wording']);
     store().setPreview(MERGE_ID);
-    expect(store().preview()?.lines.join(' ')).toContain(TARGET_ID);
-    expect(store().preview()?.unavailable).toBe(PENDING_COPY.blockedStructural);
+    expect(store().preview()?.lineage).toEqual([`${OTHER_TARGET} → ${TARGET_ID}`]);
     store().setPreview(SPLIT_ID);
-    expect(store().preview()?.lines.join(' ')).toContain('Split one');
+    expect(store().preview()?.lineage).toEqual([
+      `${TARGET_ID} → Split one`,
+      `${TARGET_ID} → Split two`,
+    ]);
     expect(
       store()
         .rowsWithBlocks()
-        .find((entry) => entry.row.change_id === SPLIT_ID)?.blockedReason,
-    ).toBe(PENDING_COPY.blockedStructural);
+        .map((entry) => entry.blockedReason),
+    ).toEqual([null, null, null]);
   });
 
   it('remembers a checklist title for the preview target', async () => {
