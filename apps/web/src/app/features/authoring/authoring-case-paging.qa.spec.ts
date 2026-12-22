@@ -15,6 +15,7 @@ import { ApiRequestError } from '../../core/http/api-error';
 import { apiError } from '../../shared/testing/http-data.testing';
 import { provideLayoutTestStubs } from '../../shared/testing/layout.testing';
 import { NarrowMutationPolicy } from '../../shared/ui/narrow';
+import { SessionStore } from '../../core/session/session.store';
 import { AuthoringDataService } from './authoring-data.service';
 import { AuthoringCaseTableComponent } from './authoring-case-table.component';
 
@@ -59,6 +60,7 @@ describe('Case pager retry URL ownership', () => {
       providers: [
         provideRouter([]),
         { provide: Router, useValue: { navigate } },
+        { provide: SessionStore, useValue: { has: () => false } },
         { provide: AuthoringDataService, useValue: { listManualCases: list } },
         {
           provide: NarrowMutationPolicy,

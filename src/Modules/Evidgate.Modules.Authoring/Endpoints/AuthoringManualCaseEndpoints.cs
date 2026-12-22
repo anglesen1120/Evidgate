@@ -164,6 +164,8 @@ internal static class AuthoringManualCaseEndpoints
                 AuthoringEndpointText.Blank(context.Request.Query["priority"]),
                 covered,
                 AuthoringEndpointText.Blank(context.Request.Query["q"]),
+                AuthoringEndpointText.Blank(context.Request.Query["source"]),
+                AuthoringEndpointText.Blank(context.Request.Query["owner"]),
                 AuthoringEndpointText.Blank(context.Request.Query["cursor"]),
                 limit,
                 requestError),

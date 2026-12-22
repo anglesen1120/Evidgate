@@ -230,6 +230,7 @@ internal static class AuthoringChangeEndpoints
             new ApplyAuthoringChangesCommand(
                 p,
                 changeIds ?? [],
+                body,
                 ifMatch,
                 AuthoringEndpointSupport.IdempotencyKey(context)),
             cancellationToken).ConfigureAwait(false);

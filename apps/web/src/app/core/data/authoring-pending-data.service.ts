@@ -5,6 +5,7 @@ import {
   getAuthoringChange,
   listAuthoringChanges,
   listChecklistItems,
+  listManualCases,
   queueAuthoringChange,
 } from '@evidgate/sdk';
 import type {
@@ -101,13 +102,32 @@ export class AuthoringPendingDataService {
     );
   }
 
-  apply(project: string, etag: string, ids: readonly string[], key: string, signal?: AbortSignal) {
+  apply(
+    project: string,
+    etag: string,
+    ids: readonly string[],
+    key: string,
+    signal?: AbortSignal,
+    reason?: string,
+  ) {
     return this.gateway.call((client) =>
       applyAuthoringChanges({
         client,
         path: { p: project },
-        body: { change_ids: [...ids] },
+        body: { change_ids: [...ids], ...(reason === undefined ? {} : { reason }) },
         headers: { 'If-Match': etag, 'Idempotency-Key': key },
+        ...(signal ? { signal } : {}),
+      }),
+    );
+  }
+
+  /** The live manual cases of one checklist item, for a split's case assignment. */
+  itemCases(project: string, itemId: string, signal?: AbortSignal) {
+    return this.gateway.call((client) =>
+      listManualCases({
+        client,
+        path: { p: project },
+        query: { item_id: itemId, limit: 200 },
         ...(signal ? { signal } : {}),
       }),
     );

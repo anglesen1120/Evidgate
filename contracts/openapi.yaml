@@ -8612,7 +8612,15 @@ paths:
         - $ref: '#/components/parameters/IfMatch'
         - $ref: '#/components/parameters/IdempotencyKey'
         - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthoringRestoreRequest'
       responses:
+        '413':
+          $ref: '#/components/responses/TooLarge'
         '200':
           description: The node's version after the restore
           headers:
@@ -8887,7 +8895,15 @@ paths:
         - $ref: '#/components/parameters/IfMatch'
         - $ref: '#/components/parameters/IdempotencyKey'
         - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthoringRestoreRequest'
       responses:
+        '413':
+          $ref: '#/components/responses/TooLarge'
         '200':
           description: The item's version after the restore
           headers:
@@ -9120,17 +9136,24 @@ paths:
         `(target_id, id)` order and then in one `order by id` statement, the batch etag is
         recomputed over the union of their current versions and compared with `If-Match`, every
         entry of each change's `affected_versions` is compared with the locked item's version, and
-        the non-empty guard of a `delete`/`merge`/`split` target is re-run before any write — so a
+        the non-empty guard of a `delete` target is re-run before any write — so a
         case created after queueing is caught even though it did not bump the item's version
         (AC13). A missing `If-Match` is 422 `request_invalid` with `details[].path = /If-Match` and
         `reason = required` (never 428); a stale selection is 412 `precondition_failed` with
         `details[].reason` `batch_stale`, `target_changed` or `target_deleted` and `details[].path`
         naming the affected item whose version moved, and nothing is written. A selected change that
         is no longer pending is 409 `invalid_transition` (`change_not_pending`), a
-        `delete`/`merge`/`split` target that holds live cases 409 `authoring_not_empty`
+        `delete` target that holds live cases 409 `authoring_not_empty`
         (`item_has_cases`), a `change_ids` entry that is not the tenant's 404 `not_found`, more than
         200 ids 422 `request_invalid` (`too_many_changes`). 200 with the batch id, the applied change
-        ids, one `versions` entry per written entity and the `lineage` rows; `versions` is empty for
+        ids, one `versions` entry per written entity and the `lineage` rows. A `merge` moves every
+        manual case of the merged sources to the surviving item and soft-deletes those sources; a
+        `split` creates the new items, moves the original's cases to the first of them unless
+        `case_assignments` names another, and soft-deletes the original. An assigned case that is
+        no longer under the original is 422 `request_invalid` (`payload_invalid`), and a retired
+        case or surviving item that would take a move is 409 `invalid_transition`
+        (`target_retired`, `details[].path` naming the change); nothing is
+        written. `versions` is empty for
         a comment-only batch. Missing `Idempotency-Key` 400 `request_invalid`, and a replay of the
         same key returns the stored 200 without a second version. A body over 64 KiB is 413
         `payload_too_large`, a lock timeout 503 `unavailable` with `Retry-After`.
@@ -9808,6 +9831,8 @@ paths:
         - $ref: '#/components/parameters/AuthoringCaseStateFilter'
         - $ref: '#/components/parameters/AuthoringPriorityFilter'
         - $ref: '#/components/parameters/AuthoringCoveredFilter'
+        - $ref: '#/components/parameters/AuthoringCaseSourceFilter'
+        - $ref: '#/components/parameters/AuthoringCaseOwnerFilter'
         - $ref: '#/components/parameters/AuthoringQuery'
         - $ref: '#/components/parameters/AuthoringCursor'
         - $ref: '#/components/parameters/Limit'
@@ -10203,7 +10228,15 @@ paths:
         - $ref: '#/components/parameters/IfMatch'
         - $ref: '#/components/parameters/IdempotencyKey'
         - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthoringRestoreRequest'
       responses:
+        '413':
+          $ref: '#/components/responses/TooLarge'
         '200':
           description: The case's version after the restore
           headers:
@@ -10869,7 +10902,15 @@ paths:
         - $ref: '#/components/parameters/AuthoringVersionId'
         - $ref: '#/components/parameters/IdempotencyKey'
         - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthoringRestoreRequest'
       responses:
+        '413':
+          $ref: '#/components/responses/TooLarge'
         '200':
           description: The entity's version after the restore
           headers:
@@ -12796,6 +12837,28 @@ components:
         `value_invalid`.
       schema:
         type: boolean
+    AuthoringCaseSourceFilter:
+      name: source
+      in: query
+      required: false
+      description: >-
+        Where the case came from (route 12): `manual`, `ai` or `import`. Any other value is 422
+        `request_invalid` with `details[].path = /source` and `reason = not_allowed_value`.
+      schema:
+        type: string
+        enum: [manual, ai, import]
+    AuthoringCaseOwnerFilter:
+      name: owner
+      in: query
+      required: false
+      description: >-
+        The member who created the case, that is the author of its first version (route 12): a
+        membership id, or `me` for the caller's own membership. A case first written by a service
+        principal matches no member, and a membership of another org gives an empty page. Any
+        other value, and `me` from a caller with no membership, is 422 `request_invalid` with
+        `details[].path = /owner` and `reason = not_allowed_value`.
+      schema:
+        type: string
     AuthoringCatalogCaseId:
       name: c
       in: path
@@ -18160,6 +18223,23 @@ components:
               { type: 'null' },
             ]
         priority: { type: [string, 'null'], enum: [critical, high, medium, low, null] }
+        reason:
+          type: [string, 'null']
+          minLength: 1
+          maxLength: 500
+          description: >-
+            Stored on the version this save writes (never in audit or logs); a save that changes
+            nothing writes no version and keeps no reason. Secret-shaped text is 422
+            `secret_value_detected`.
+    AuthoringRestoreRequest:
+      type: object
+      description: >-
+        Optional body of the four restore routes. `reason` is stored on the `restore` version
+        (never in audit or logs); blank, over 500 code points or secret-shaped text is 422
+        `request_invalid` with `details[].path = /reason`, and nothing is written.
+      additionalProperties: false
+      properties:
+        reason: { type: [string, 'null'], minLength: 1, maxLength: 500 }
     SetManualCaseStateRequest:
       type: object
       description: Body of route 17 (13.1.1-T2); `reason` is required when the target state is `retired`.
@@ -18305,6 +18385,16 @@ components:
           minItems: 1
           maxItems: 200
           items: { type: string, format: uuid }
+        reason:
+          type: [string, 'null']
+          minLength: 1
+          maxLength: 500
+          description: >-
+            The batch reason, stored on the versions the apply writes (never in audit or logs).
+            A version that already has a reason (a queued delete, a merge or split) keeps it and
+            gets this one appended; the joined text is cut to 500 code points and marked with an
+            ellipsis. Blank, over-long or secret-shaped text is 422 `request_invalid` with
+            `details[].path = /reason`, and nothing is written.
     AppliedAuthoringVersionDto:
       type: object
       description: One `authoring_version` row the batch wrote (13.1.2-T1).

@@ -17,6 +17,7 @@ import { ApiRequestError, isApiRequestError, type ApiError } from '../../../core
 import { newUuid } from '../../../core/http/random-id';
 import { createRetryAfterWait } from '../../../core/http/retry';
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow';
+import { reasonRefusal } from '../authoring-reason';
 import { EditorStore, type EditorScope } from './editor.store';
 
 interface TimelinePage extends AuthoringVersionListResponse {
@@ -80,6 +81,12 @@ export const TimelineStore = signalStore(
       scope();
       return '';
     });
+    // Why the selected version is restored; kept through a refusal and a closed confirmation.
+    const reason = linkedSignal(() => {
+      scope();
+      selected();
+      return '';
+    });
     const history = resource({
       params: () => {
         const current = scope();
@@ -133,6 +140,7 @@ export const TimelineStore = signalStore(
       cursorPath: computed(() => historyPage()?.cursors ?? []),
       selected,
       compared,
+      reason,
       history,
       rows: computed(() => historyPage()?.items ?? []),
       detail,
@@ -187,6 +195,10 @@ export const TimelineStore = signalStore(
     refresh(): void {
       store.target.set({ page: 1, cursor: undefined, cursors: [] });
     },
+    editReason(value: string): void {
+      store.reason.set(value);
+      if (reasonRefusal(store.restoreFailure())) patchState(store, { restoreFailure: null });
+    },
     async restore(id: string): Promise<boolean> {
       const scope = store.scope();
       const detail = store.versionDetail();
@@ -201,7 +213,8 @@ export const TimelineStore = signalStore(
         !store.editor.beginRestore()
       )
         return false;
-      const intent = JSON.stringify({ scope, id });
+      const reason = store.reason();
+      const intent = JSON.stringify({ scope, id, reason });
       if (store.intent.target !== intent) {
         store.intent.target = intent;
         store.intent.key = newUuid();
@@ -213,10 +226,11 @@ export const TimelineStore = signalStore(
         mutationScope: scope,
       });
       try {
-        const result = await store.data.restoreVersion(scope.project, id, store.intent.key);
+        const result = await store.data.restoreVersion(scope.project, id, store.intent.key, reason);
         if (store.scope() !== scope) return false;
         patchState(store, { restored: result.version });
         store.intent.target = '';
+        store.reason.set('');
         store.target.set({ page: 1, cursor: undefined, cursors: [] });
         store.editor.endRestore();
         store.editor.refreshAfterRestore();

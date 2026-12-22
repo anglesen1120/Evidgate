@@ -317,10 +317,8 @@ for (const locale of LOCALES) {
     await page.locator('button[aria-controls="authoring-export-help"]').click();
     await expect(page.locator('#authoring-export-help')).toBeVisible();
     await page.locator('[data-case-filter-help] summary').click();
-    await expect(page.locator('#authoring-case-source')).toBeDisabled();
-    await expect(page.locator('#authoring-case-owner')).toBeDisabled();
-    await expect(page.locator('#authoring-source-help')).toBeVisible();
-    await expect(page.locator('#authoring-owner-help')).toBeVisible();
+    await expect(page.locator('#authoring-case-source')).toBeEnabled();
+    await expect(page.locator('#authoring-case-owner')).toBeEnabled();
     await page.locator('#authoring-case-search').fill('Áp dụng');
     await page.locator('[data-case-apply]').click();
     await expect(rowBoxes).toHaveCount(1);
@@ -328,6 +326,46 @@ for (const locale of LOCALES) {
     expect(await lastCaseQuery(page)).not.toHaveProperty('source');
     expect(await lastCaseQuery(page)).not.toHaveProperty('owner');
     await expectNoA11yViolations(page, PAGE);
+  });
+
+  test(`case source and creator filters survive reload and browser back (${locale})`, async ({
+    page,
+  }) => {
+    await page.goto(base);
+    const source = page.locator('#authoring-case-source');
+    const creator = page.locator('#authoring-case-owner');
+    const rows = page.locator(`${CASE_ROWS} [data-row-id]`);
+    await expect(rows).toHaveCount(2);
+    await page.locator('[data-case-filter-help] summary').click();
+    const pick = async (trigger: Locator, index: number) => {
+      await trigger.click();
+      const option = page.getByRole('option').nth(index);
+      const label = await option.innerText();
+      await option.click();
+      await expect(trigger).toHaveText(label);
+      return label;
+    };
+    const chosen = [await pick(source, 3), await pick(creator, 1)];
+    await page.locator('[data-case-apply]').click();
+    const expectRestored = async () => {
+      await expect(rows).toHaveCount(1);
+      await expect(page.locator(CASE_ROWS)).toContainText('SHOP-603');
+      await expect(source).toHaveText(chosen[0]!);
+      await expect(creator).toHaveText(chosen[1]!);
+      const url = new URL(page.url()).searchParams;
+      expect([url.get('source'), url.get('owner')]).toEqual(['import', 'me']);
+      expect(await lastCaseQuery(page)).toMatchObject({ source: 'import', owner: 'me' });
+    };
+    await expectRestored();
+    await page.reload();
+    await expectRestored();
+    await pick(source, 0);
+    await pick(creator, 0);
+    await page.locator('[data-case-apply]').click();
+    await expect(rows).toHaveCount(2);
+    expect(new URL(page.url()).search).not.toMatch(/[?&](source|owner)=/);
+    await page.goBack();
+    await expectRestored();
   });
 
   test(`case table pages opaquely and resets cursor and selection on filtering (${locale})`, async ({
@@ -390,7 +428,7 @@ for (const locale of LOCALES) {
         const widths = await fieldGrid
           .locator('input, button[role="combobox"]')
           .evaluateAll((fields) => fields.map((field) => field.getBoundingClientRect().width));
-        expect(widths).toHaveLength(5);
+        expect(widths).toHaveLength(7);
         expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
         const identifiers = page.locator(`${CASE_ROWS} [data-case-identifiers]`).first();
         await identifiers.click();

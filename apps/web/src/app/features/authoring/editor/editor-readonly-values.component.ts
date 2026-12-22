@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { CASE_FIELDS, REASON_UNAVAILABLE, STEP_FIELDS, type CaseDraft } from './editor.model';
+import { CASE_FIELDS, STEP_FIELDS, type CaseDraft } from './editor.model';
 
 @Component({
   selector: 'app-editor-readonly-values',
@@ -26,6 +26,12 @@ import { CASE_FIELDS, REASON_UNAVAILABLE, STEP_FIELDS, type CaseDraft } from './
         <dt class="font-semibold" i18n="@@authoring.editor.priority">Priority</dt>
         <dd class="m-0">{{ priorityLabel() }}</dd>
       </div>
+      <div>
+        <dt class="font-semibold" i18n="@@authoring.editor.version-reason">
+          Reason for this version
+        </dt>
+        <dd class="m-0 whitespace-pre-wrap">{{ reason() || notSet }}</dd>
+      </div>
     </dl>
     <ol
       class="m-0 grid min-w-0 list-decimal gap-(--eg-space-4) ps-(--eg-space-6) marker:font-semibold"
@@ -45,15 +51,14 @@ import { CASE_FIELDS, REASON_UNAVAILABLE, STEP_FIELDS, type CaseDraft } from './
         </li>
       }
     </ol>
-    <p class="m-0 text-sm text-muted-foreground">{{ reasonUnavailable }}</p>
   `,
 })
 export class EditorReadonlyValuesComponent {
   readonly draft = input.required<CaseDraft>();
+  readonly reason = input.required<string>();
   readonly dirty = input.required<boolean>();
   readonly priorityLabel = input.required<string>();
   protected readonly fields = CASE_FIELDS;
   protected readonly stepFields = STEP_FIELDS;
-  protected readonly reasonUnavailable = REASON_UNAVAILABLE;
   protected readonly notSet = $localize`:@@authoring.editor.not-set:Not set`;
 }

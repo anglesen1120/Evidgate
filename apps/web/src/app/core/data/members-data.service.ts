@@ -76,6 +76,14 @@ export class MembersDataService {
     );
   }
 
+  /** Every membership of the org, for a picker that names members by address. */
+  listAllMemberships(orgId: string, signal?: AbortSignal): Promise<readonly MembershipView[]> {
+    return this.readAllPages<MembershipView>('the member list', async (cursor) => {
+      const page = await this.listMemberships(orgId, cursor, undefined, signal);
+      return [page.items, page.next_cursor];
+    });
+  }
+
   /**
    * Every role the caller can see — the 00 §2 built-ins plus the org's own rows
    * (`GET /v1/roles`, 02.2.1) — following `next_cursor` to the last page. The matrix needs the

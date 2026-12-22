@@ -23,9 +23,9 @@
 </ng-template>
 <ng-template #state let-row>
   <app-status-pill
-    [tone]="rowBlockedReason(row) ? 'warning' : 'neutral'"
+    [tone]="blockedReason(row) ? 'warning' : 'neutral'"
     [label]="stateLabel(row)"
-    [fullValue]="rowBlockedReason(row)"
+    [fullValue]="blockedReason(row)"
   />
 </ng-template>
 <ng-template #actions let-row>
@@ -204,7 +204,7 @@
             </dd>
           </div>
         </dl>
-        @if (rowBlockedReason(row); as blocked) {
+        @if (blockedReason(row); as blocked) {
           <section class="grid gap-(--eg-space-2)">
             <h3 class="m-0 text-base font-semibold" i18n="@@authoring.pending-changes.apply-checks">
               Apply checks
@@ -228,13 +228,18 @@
                 {{ line }}
               </p>
             }
-            @for (line of preview.lineage; track line) {
-              <p class="m-0">{{ line }}</p>
-            }
-            @if (row.change_type === 'split') {
-              <p class="m-0">
-                {{ copy.lineageLabel }}: <bdi>{{ row.target_id }}</bdi>
-              </p>
+            @if (preview.lineage.length) {
+              <p class="m-0 text-sm font-semibold">{{ copy.lineageLabel }}</p>
+              <ul
+                class="m-0 grid gap-(--eg-space-1) ps-(--eg-space-5)"
+                data-pending-preview-lineage
+              >
+                @for (line of preview.lineage; track $index) {
+                  <li class="wrap-anywhere">
+                    <bdi>{{ line }}</bdi>
+                  </li>
+                }
+              </ul>
             }
             <p class="m-0 text-muted-foreground">{{ copy.impactUnavailable }}</p>
           </section>
