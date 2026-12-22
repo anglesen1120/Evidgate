@@ -36,6 +36,8 @@ public sealed class ReportOpenBugsTests(PostgresTenancyFixture fixture)
         await LinkAutomatedAsync(world, bugs.OpenJira, tree.AutomatedCase);
         await LinkDirectAsync(world, bugs.ClosedJira, tree.ManualCase);
         await LinkDirectAsync(world, bugs.Story, tree.ManualCase);
+        // A later sync may reclassify a linked bug; the link stays and the report no longer shows it.
+        await fixture.ExecuteAsync(world.Database, $"update public.tracker_item set kind = 'story' where id = '{bugs.Story:D}'");
 
         var earlyAfterLinks = await StoredAsync(world, early.Id);
         earlyAfterLinks.Payload.ShouldBe(early.Payload);
@@ -138,7 +140,7 @@ public sealed class ReportOpenBugsTests(PostgresTenancyFixture fixture)
                  'https://acme.atlassian.net/browse/BUG-1', true, '{Hash}'),
                 ('{closedJira:D}', '{world.Org:D}', '{world.Project:D}', '{jira:D}', 'jira-2', 'AAA-1', 'bug', 'Closed bug',
                  null, false, '{Hash}'),
-                ('{story:D}', '{world.Org:D}', '{world.Project:D}', '{linear:D}', 'lin-2', 'ENG-3', 'story', 'Story',
+                ('{story:D}', '{world.Org:D}', '{world.Project:D}', '{linear:D}', 'lin-2', 'ENG-3', 'bug', 'Story',
                  null, true, '{Hash}');
             """);
         return new Bugs(openLinear, openJira, closedJira, story);

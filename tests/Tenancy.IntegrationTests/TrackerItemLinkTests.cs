@@ -138,10 +138,12 @@ public sealed class TrackerItemLinkTests
             HttpMethod.Get, $"/v1/projects/{world.Project}/tracker-bugs?limit=50", Caller(world));
         all.Status.ShouldBe(HttpStatusCode.OK);
         var items = all.Body.GetProperty("items").EnumerateArray().ToList();
-        items.Select(row => row.GetProperty("key").GetString()).ShouldBe(["BUG-1", "ENG-2", "BAD-1"]);
-        items[0].GetProperty("url").GetString().ShouldBe("https://acme.atlassian.net/browse/BUG-1");
-        items[1].GetProperty("url").GetString().ShouldBe("https://linear.app/acme/issue/ENG-2");
-        items[2].GetProperty("url").ValueKind.ShouldBe(System.Text.Json.JsonValueKind.Null);
+        // One statement seeds the rows, so their order within it is not fixed.
+        var urls = items.ToDictionary(row => row.GetProperty("key").GetString()!, row => row.GetProperty("url"));
+        urls.Keys.ShouldBe(["BUG-1", "ENG-2", "BAD-1"], ignoreOrder: true);
+        urls["BUG-1"].GetString().ShouldBe("https://acme.atlassian.net/browse/BUG-1");
+        urls["ENG-2"].GetString().ShouldBe("https://linear.app/acme/issue/ENG-2");
+        urls["BAD-1"].ValueKind.ShouldBe(System.Text.Json.JsonValueKind.Null);
 
         var filtered = await world.Client.SendAsync(
             HttpMethod.Get, $"/v1/projects/{world.Project}/tracker-bugs?q=checkout", Caller(world));
