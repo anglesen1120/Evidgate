@@ -13337,1092 +13337,1099 @@
         <source>Integrations</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
-          <context context-type="linenumber">12</context>
+          <context context-type="linenumber">7</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.page.description" datatype="html">
         <source>Optional. Connect Jira Cloud or Linear to import work as requirements. Evidgate works fully without them.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
-          <context context-type="linenumber">13</context>
+          <context context-type="linenumber">8</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.page.loading" datatype="html">
         <source>Loading integrations</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
-          <context context-type="linenumber">14</context>
+          <context context-type="linenumber">9</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.page.read-only" datatype="html">
         <source>You can see tracker status. Connecting and importing need permission to change this project.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
-          <context context-type="linenumber">15</context>
+          <context context-type="linenumber">10</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.card.status.none" datatype="html">
         <source>Not connected</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
-          <context context-type="linenumber">16</context>
+          <context context-type="linenumber">11</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.card.status.active" datatype="html">
         <source>Connected</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
-          <context context-type="linenumber">17</context>
+          <context context-type="linenumber">12</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.card.status.reauth" datatype="html">
         <source>Reconnect needed</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
-          <context context-type="linenumber">18</context>
+          <context context-type="linenumber">13</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.card.status.disconnected" datatype="html">
         <source>Disconnected</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
-          <context context-type="linenumber">19</context>
+          <context context-type="linenumber">14</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.card.disconnected" datatype="html">
         <source>Disconnected. Imported requirements stay in this project.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
-          <context context-type="linenumber">20</context>
+          <context context-type="linenumber">15</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.card.disconnect" datatype="html">
         <source>Disconnect</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
-          <context context-type="linenumber">21</context>
+          <context context-type="linenumber">16</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.card.not-connected" datatype="html">
         <source>Optional. Import epics, stories and acceptance criteria from <x id="provider" equiv-text="provider"/>. Read access only.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
-          <context context-type="linenumber">23</context>
+          <context context-type="linenumber">18</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.card.connected-since" datatype="html">
         <source>Connected on <x id="date" equiv-text="date"/>. Read only: Evidgate never writes to <x id="provider" equiv-text="provider"/>.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
-          <context context-type="linenumber">25</context>
+          <context context-type="linenumber">20</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.card.needs-reauth" datatype="html">
         <source><x id="provider" equiv-text="provider"/> no longer accepts this connection. Reconnect to import and sync again. Imported requirements stay.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
-          <context context-type="linenumber">27</context>
+          <context context-type="linenumber">22</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.card.connect" datatype="html">
         <source>Connect <x id="provider" equiv-text="provider"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
-          <context context-type="linenumber">28</context>
+          <context context-type="linenumber">23</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.card.reconnect" datatype="html">
         <source>Reconnect <x id="provider" equiv-text="provider"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
-          <context context-type="linenumber">30</context>
+          <context context-type="linenumber">25</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.card.connect-again" datatype="html">
         <source>Connect <x id="provider" equiv-text="provider"/> again</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
-          <context context-type="linenumber">32</context>
+          <context context-type="linenumber">27</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.card.opening" datatype="html">
         <source>Opening <x id="provider" equiv-text="provider"/>…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
-          <context context-type="linenumber">33</context>
+          <context context-type="linenumber">28</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.connect.not-set-up" datatype="html">
         <source><x id="provider" equiv-text="provider"/> is not set up on this Evidgate installation. Ask your administrator.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
-          <context context-type="linenumber">35</context>
+          <context context-type="linenumber">30</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.connect.already-connected" datatype="html">
         <source><x id="provider" equiv-text="provider"/> is already connected.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
-          <context context-type="linenumber">37</context>
+          <context context-type="linenumber">32</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.connect.failed" datatype="html">
         <source>Could not open <x id="provider" equiv-text="provider"/>. Try again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
-          <context context-type="linenumber">39</context>
+          <context context-type="linenumber">34</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.disconnect.cancel" datatype="html">
         <source>Cancel</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
-          <context context-type="linenumber">43</context>
+          <context context-type="linenumber">40</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.disconnect.confirm" datatype="html">
         <source>Disconnect</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
-          <context context-type="linenumber">44</context>
+          <context context-type="linenumber">41</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.disconnect.busy" datatype="html">
         <source>Disconnecting…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
-          <context context-type="linenumber">45</context>
+          <context context-type="linenumber">42</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.disconnect.title" datatype="html">
         <source>Disconnect <x id="provider" equiv-text="provider"/>?</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
-          <context context-type="linenumber">47</context>
+          <context context-type="linenumber">44</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.disconnect.body" datatype="html">
         <source>Evidgate deletes its stored access and stops sync. Imported requirements stay. To revoke the app itself, remove it in your <x id="provider" equiv-text="provider"/> account settings.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
-          <context context-type="linenumber">49</context>
+          <context context-type="linenumber">46</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.disconnect.failed" datatype="html">
         <source>Could not disconnect <x id="provider" equiv-text="provider"/>. Try again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
-          <context context-type="linenumber">51</context>
+          <context context-type="linenumber">48</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.disconnect.done" datatype="html">
         <source><x id="provider" equiv-text="provider"/> disconnected</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
-          <context context-type="linenumber">53</context>
+          <context context-type="linenumber">50</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.consent.connected.title" datatype="html">
         <source><x id="provider" equiv-text="provider"/> is connected.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
-          <context context-type="linenumber">59</context>
+          <context context-type="linenumber">56</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.consent.connected.description" datatype="html">
         <source>Open Import on the <x id="provider" equiv-text="provider"/> card to choose what to bring in.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
-          <context context-type="linenumber">61</context>
+          <context context-type="linenumber">58</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.consent.unconfirmed.title" datatype="html">
         <source>We could not confirm the <x id="provider" equiv-text="provider"/> connection.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
-          <context context-type="linenumber">65</context>
+          <context context-type="linenumber">62</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.consent.unconfirmed.description" datatype="html">
         <source>Check the card below and try again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
-          <context context-type="linenumber">67</context>
+          <context context-type="linenumber">64</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.consent.cancelled.title" datatype="html">
         <source><x id="provider" equiv-text="provider"/> connection cancelled.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
-          <context context-type="linenumber">71</context>
+          <context context-type="linenumber">68</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.consent.cancelled.description" datatype="html">
         <source>Nothing was changed.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
-          <context context-type="linenumber">72</context>
+          <context context-type="linenumber">69</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.consent.failed.title" datatype="html">
         <source>The <x id="provider" equiv-text="provider"/> connection was not completed.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
-          <context context-type="linenumber">76</context>
+          <context context-type="linenumber">73</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.consent.failed.description" datatype="html">
         <source>Nothing was stored. Try connecting again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
-          <context context-type="linenumber">78</context>
+          <context context-type="linenumber">75</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.incomplete.heading" datatype="html">
         <source>The connection was not completed</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
-          <context context-type="linenumber">83</context>
+          <context context-type="linenumber">80</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.incomplete.text" datatype="html">
         <source>Nothing was connected. The request may have expired or been used already. Sign in if asked, open your project&apos;s Integrations page and try again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
-          <context context-type="linenumber">84</context>
+          <context context-type="linenumber">81</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.incomplete.link" datatype="html">
         <source>Go to Evidgate</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
-          <context context-type="linenumber">85</context>
+          <context context-type="linenumber">82</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.incomplete.page-title" datatype="html">
+        <source>Connection not completed · Evidgate</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-public.routes.ts</context>
+          <context context-type="linenumber">7</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.sync.title" datatype="html">
         <source>Sync status</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">17</context>
+          <context context-type="linenumber">18</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.sync.loading" datatype="html">
         <source>Loading sync status</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">18</context>
+          <context context-type="linenumber">19</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.sync.load-failed" datatype="html">
         <source>Could not load sync status.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">19</context>
+          <context context-type="linenumber">20</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.retry" datatype="html">
         <source>Retry</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">20</context>
+          <context context-type="linenumber">21</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.sync.now" datatype="html">
         <source>Sync now</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">21</context>
+          <context context-type="linenumber">22</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.sync.in-progress" datatype="html">
         <source>Sync in progress</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">22</context>
+          <context context-type="linenumber">23</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.sync.last-full" datatype="html">
         <source>Last full sync</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">23</context>
+          <context context-type="linenumber">24</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.sync.next-sync" datatype="html">
         <source>Next sync</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">24</context>
+          <context context-type="linenumber">25</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.sync.next-try" datatype="html">
         <source>Next try</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">25</context>
+          <context context-type="linenumber">26</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.sync.counts" datatype="html">
         <source>Last finished run</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">26</context>
+          <context context-type="linenumber">27</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.sync.selection-required" datatype="html">
         <source>Import once first.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">27</context>
+          <context context-type="linenumber">28</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.sync.request-failed" datatype="html">
         <source>Could not start sync. Try again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">28</context>
+          <context context-type="linenumber">29</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.sync.still-waiting" datatype="html">
         <source>Still waiting for <x id="provider" equiv-text="provider"/>; nothing new was queued.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">29</context>
+          <context context-type="linenumber">30</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.sync.partial-suffix" datatype="html">
         <source>What was not read was left unchanged.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">30</context>
+          <context context-type="linenumber">31</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.sync.queued" datatype="html">
         <source>Queued</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">33</context>
+          <context context-type="linenumber">34</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.sync.queued-sentence" datatype="html">
         <source>Sync is waiting to start.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">34</context>
+          <context context-type="linenumber">35</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.sync.running" datatype="html">
         <source>Syncing</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">37</context>
+          <context context-type="linenumber">38</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.sync.running-sentence" datatype="html">
         <source>Reading from <x id="provider" equiv-text="provider"/>.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">38</context>
+          <context context-type="linenumber">39</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.sync.never" datatype="html">
         <source>Not synced yet</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">41</context>
+          <context context-type="linenumber">42</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.sync.never-sentence" datatype="html">
         <source>Import once to choose what sync keeps up to date.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">42</context>
+          <context context-type="linenumber">43</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.sync.never-reconnect-sentence" datatype="html">
         <source>Reconnect <x id="provider" equiv-text="provider"/> first. Then import once to choose what sync keeps up to date.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">43</context>
+          <context context-type="linenumber">44</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.sync.waiting" datatype="html">
         <source>Waiting</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">46</context>
+          <context context-type="linenumber">47</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.sync.waiting-sentence" datatype="html">
         <source><x id="provider" equiv-text="provider"/> asked us to wait.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">47</context>
+          <context context-type="linenumber">48</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.sync.up-to-date" datatype="html">
         <source>Up to date</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">50</context>
+          <context context-type="linenumber">51</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.sync.up-to-date-sentence" datatype="html">
         <source>The last sync finished.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">51</context>
+          <context context-type="linenumber">52</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.sync.skips" datatype="html">
         <source>Completed with skips</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">54</context>
+          <context context-type="linenumber">55</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.sync.skips-sentence" datatype="html">
         <source>Some issues were skipped.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">55</context>
+          <context context-type="linenumber">56</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.sync.partial" datatype="html">
         <source>Partly synced</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">57</context>
+          <context context-type="linenumber">58</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.sync.failed" datatype="html">
         <source>Sync failed</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">58</context>
+          <context context-type="linenumber">59</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.reason.reconnect" datatype="html">
         <source><x id="provider" equiv-text="name"/> needs to be reconnected.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">67</context>
+          <context context-type="linenumber">68</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.reason.throttled" datatype="html">
         <source><x id="provider" equiv-text="name"/> asked us to slow down.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">69</context>
+          <context context-type="linenumber">70</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.reason.deadline" datatype="html">
         <source>The run ran out of time.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">70</context>
+          <context context-type="linenumber">71</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.reason.item-cap" datatype="html">
         <source>The run reached its item limit.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">71</context>
+          <context context-type="linenumber">72</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.reason.unavailable" datatype="html">
         <source><x id="provider" equiv-text="name"/> could not be reached.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">72</context>
+          <context context-type="linenumber">73</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.reason.forbidden" datatype="html">
         <source><x id="provider" equiv-text="name"/> did not allow reading these items.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">75</context>
+          <context context-type="linenumber">76</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.reason.disconnected" datatype="html">
         <source>The connection was removed during the run.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">76</context>
+          <context context-type="linenumber">77</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.reason.selection-changed" datatype="html">
         <source>The import choice changed during the run.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">77</context>
+          <context context-type="linenumber">78</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.reason.superseded" datatype="html">
         <source>A newer run replaced this one.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">78</context>
+          <context context-type="linenumber">79</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.reason.conflict" datatype="html">
         <source>Changes happened at the same time.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">79</context>
+          <context context-type="linenumber">80</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.reason.site-not-offered" datatype="html">
         <source>The chosen site is no longer available.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">82</context>
+          <context context-type="linenumber">83</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.reason.team-not-offered" datatype="html">
         <source>The chosen team is no longer available.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">83</context>
+          <context context-type="linenumber">84</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.reason.invalid-filter" datatype="html">
         <source><x id="provider" equiv-text="name"/> no longer accepts the saved filter. Import again with a new one.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">84</context>
+          <context context-type="linenumber">85</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.reason.invalid-cursor" datatype="html">
         <source>The run could not resume where it stopped.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">85</context>
+          <context context-type="linenumber">86</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.reason.invalid-response" datatype="html">
         <source><x id="provider" equiv-text="name"/> sent an answer we could not read.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">86</context>
+          <context context-type="linenumber">87</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.reason.parent-overflow" datatype="html">
         <source>Too many items are waiting for their parent. Narrow the filter.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">87</context>
+          <context context-type="linenumber">88</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.reason.failed" datatype="html">
         <source>The sync could not finish.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">88</context>
+          <context context-type="linenumber">89</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.import.loading-sites" datatype="html">
         <source>Loading sites</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">96</context>
+          <context context-type="linenumber">97</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.import.loading-teams" datatype="html">
         <source>Loading teams</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">97</context>
+          <context context-type="linenumber">98</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.import.no-sites" datatype="html">
         <source>No site is available to this connection.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">99</context>
+          <context context-type="linenumber">100</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.import.no-teams" datatype="html">
         <source>No team is available to this connection.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">100</context>
+          <context context-type="linenumber">101</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.import.site" datatype="html">
         <source>Site</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">102</context>
+          <context context-type="linenumber">103</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.import.team" datatype="html">
         <source>Team</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">103</context>
+          <context context-type="linenumber">104</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.import.choose-site" datatype="html">
         <source>Choose a site.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">105</context>
+          <context context-type="linenumber">106</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.import.choose-team" datatype="html">
         <source>Choose a team.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">106</context>
+          <context context-type="linenumber">107</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.import.select-site" datatype="html">
         <source>Select a site</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">108</context>
+          <context context-type="linenumber">109</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.import.select-team" datatype="html">
         <source>Select a team</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">109</context>
+          <context context-type="linenumber">110</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.import.site-not-offered" datatype="html">
         <source>That site cannot be used here. A Jira connection stays on the first site it imported.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">111</context>
+          <context context-type="linenumber">112</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.import.team-not-offered" datatype="html">
         <source>That team cannot be used here.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">112</context>
+          <context context-type="linenumber">113</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.import.optional" datatype="html">
         <source>(optional)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">113</context>
+          <context context-type="linenumber">114</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.import.project-key" datatype="html">
         <source>Project key</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">115</context>
+          <context context-type="linenumber">116</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.import.project-id" datatype="html">
         <source>Project id</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">116</context>
+          <context context-type="linenumber">117</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.import.epic-key" datatype="html">
         <source>Epic key</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">117</context>
+          <context context-type="linenumber">118</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.import.jql" datatype="html">
         <source>JQL</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">118</context>
+          <context context-type="linenumber">119</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.import.acceptance-field" datatype="html">
         <source>Acceptance criteria field id</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">119</context>
+          <context context-type="linenumber">120</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.import.acceptance-hint" datatype="html">
         <source>Empty: read the Acceptance criteria section of the description.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">120</context>
+          <context context-type="linenumber">121</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.import.cycle-id" datatype="html">
         <source>Cycle id</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">121</context>
+          <context context-type="linenumber">122</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.import.bug-label" datatype="html">
         <source>Bug label</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">122</context>
+          <context context-type="linenumber">123</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.import.bug-label-hint" datatype="html">
         <source>Empty means “bug”.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">123</context>
+          <context context-type="linenumber">124</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.preview.action" datatype="html">
         <source>Preview</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">129</context>
+          <context context-type="linenumber">130</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.preview.busy" datatype="html">
         <source>Loading preview…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">130</context>
+          <context context-type="linenumber">131</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.preview.title" datatype="html">
         <source>Preview: nothing has been imported yet</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">131</context>
+          <context context-type="linenumber">132</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.preview.caption" datatype="html">
         <source>Issues that would be imported</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">132</context>
+          <context context-type="linenumber">133</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.preview.key" datatype="html">
         <source>Key</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">133</context>
+          <context context-type="linenumber">134</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.preview.kind" datatype="html">
         <source>Kind</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">134</context>
+          <context context-type="linenumber">135</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.preview.title-column" datatype="html">
         <source>Title</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">135</context>
+          <context context-type="linenumber">136</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.preview.criteria" datatype="html">
         <source>AC</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">136</context>
+          <context context-type="linenumber">137</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.preview.becomes" datatype="html">
         <source>Becomes</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">137</context>
+          <context context-type="linenumber">138</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.preview.kind-story" datatype="html">
         <source>Story</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">139</context>
+          <context context-type="linenumber">140</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.preview.kind-epic" datatype="html">
         <source>Epic</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">140</context>
+          <context context-type="linenumber">141</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.preview.kind-bug" datatype="html">
         <source>Bug</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">141</context>
+          <context context-type="linenumber">142</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.preview.kind-other" datatype="html">
         <source>Other</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">142</context>
+          <context context-type="linenumber">143</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.preview.requirement" datatype="html">
         <source>Requirement</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">144</context>
+          <context context-type="linenumber">145</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.preview.tracker-item" datatype="html">
         <source>Tracker item only</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">145</context>
+          <context context-type="linenumber">146</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.preview.show-more" datatype="html">
         <source>Show more</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">146</context>
+          <context context-type="linenumber">147</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.preview.loading-more" datatype="html">
         <source>Loading more…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">147</context>
+          <context context-type="linenumber">148</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.preview.more-note" datatype="html">
         <source>Import reads all matches, not only those shown.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">148</context>
+          <context context-type="linenumber">149</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.preview.empty" datatype="html">
         <source>No issues match. Nothing to import.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">149</context>
+          <context context-type="linenumber">150</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.preview.import" datatype="html">
         <source>Import matching issues</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">150</context>
+          <context context-type="linenumber">151</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.preview.importing" datatype="html">
         <source>Importing… keep this page open.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">151</context>
+          <context context-type="linenumber">152</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.result.title" datatype="html">
         <source>Import result</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">157</context>
+          <context context-type="linenumber">158</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.result.finished" datatype="html">
         <source>Import finished</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">158</context>
+          <context context-type="linenumber">159</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.result.finished-skips" datatype="html">
         <source>Import finished, but some issues were skipped</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">159</context>
+          <context context-type="linenumber">160</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.result.stopped" datatype="html">
         <source>Import stopped early. Not everything was imported.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">160</context>
+          <context context-type="linenumber">161</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.result.continue" datatype="html">
         <source>Continue import</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">161</context>
+          <context context-type="linenumber">162</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.result.start-again" datatype="html">
         <source>Start again</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">162</context>
+          <context context-type="linenumber">163</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.result.read" datatype="html">
         <source>Read</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">163</context>
+          <context context-type="linenumber">164</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.result.created" datatype="html">
         <source>Created (criteria included)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">164</context>
+          <context context-type="linenumber">165</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.result.updated" datatype="html">
         <source>Updated</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">165</context>
+          <context context-type="linenumber">166</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.result.unchanged" datatype="html">
         <source>Unchanged</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">166</context>
+          <context context-type="linenumber">167</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.result.skipped" datatype="html">
         <source>Skipped</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">167</context>
+          <context context-type="linenumber">168</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.result.tracker-items" datatype="html">
         <source>Tracker items only</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">168</context>
+          <context context-type="linenumber">169</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.result.removed" datatype="html">
         <source>Removed</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">169</context>
+          <context context-type="linenumber">170</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.result.parents" datatype="html">
         <source>Parent not found</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">170</context>
+          <context context-type="linenumber">171</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.stop.item-cap" datatype="html">
         <source>It reached the limit for one run.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">172</context>
+          <context context-type="linenumber">173</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.stop.throttled" datatype="html">
         <source><x id="provider" equiv-text="provider"/> asked us to slow down. Wait a little, then continue.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">173</context>
+          <context context-type="linenumber">174</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.stop.deadline" datatype="html">
         <source>It ran out of time.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">174</context>
+          <context context-type="linenumber">175</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.stop.unavailable" datatype="html">
         <source><x id="provider" equiv-text="provider"/> could not be reached.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">175</context>
+          <context context-type="linenumber">176</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.stop.unauthorized" datatype="html">
-        <source><x id="provider" equiv-text="provider"/> refused access. Reconnect, then continue.</source>
+        <source><x id="provider" equiv-text="provider"/> refused access. Reconnect, then import again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">176</context>
+          <context context-type="linenumber">177</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.stop.parent-overflow" datatype="html">
         <source>Too many items are waiting for their parent. Narrow the filter or import the epics first.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">177</context>
+          <context context-type="linenumber">178</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.stop.other" datatype="html">
         <source>It stopped before the end.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">179</context>
+          <context context-type="linenumber">180</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.error.unavailable" datatype="html">
         <source><x id="provider" equiv-text="provider"/> could not be reached. Try again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">185</context>
+          <context context-type="linenumber">186</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.error.filter" datatype="html">
         <source><x id="provider" equiv-text="provider"/> did not accept this filter. Check the values.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">186</context>
+          <context context-type="linenumber">187</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.error.not-set-up" datatype="html">
         <source><x id="provider" equiv-text="provider"/> is not set up on this Evidgate installation. Ask your administrator.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">187</context>
+          <context context-type="linenumber">188</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.error.forbidden" datatype="html">
         <source>You no longer have permission to change this project.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">188</context>
+          <context context-type="linenumber">189</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.error.throttled" datatype="html">
         <source>Too many requests. Wait, then try again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">189</context>
+          <context context-type="linenumber">190</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.error.other" datatype="html">
         <source>The request failed. Try again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">190</context>
+          <context context-type="linenumber">191</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.import.title" datatype="html">
         <source>Import</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">196</context>
+          <context context-type="linenumber">197</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tracker.work.import.from" datatype="html">
         <source>Import from <x id="provider" equiv-text="name"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
-          <context context-type="linenumber">207</context>
+          <context context-type="linenumber">208</context>
         </context-group>
       </trans-unit>
       <trans-unit id="knowledge.lineage.title" datatype="html">
