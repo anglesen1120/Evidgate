@@ -7,7 +7,7 @@ using static Tenancy.IntegrationTests.FakeImportSource;
 namespace Tenancy.IntegrationTests;
 
 /// <summary>
-/// Acceptance-criterion matching on a re-import: content first, then ordinal, so a reorder, a removal or an insertion
+/// Acceptance-criterion matching on a re-import: content first, then ordinal while nothing moved, so a reorder, a removal or an insertion
 /// never rewrites an unchanged criterion or versions a neighbour.
 /// </summary>
 [Trait("Category", "Docker")]
@@ -86,7 +86,7 @@ public sealed class TrackerImportCriteriaTests
     }
 
     [Fact]
-    public async Task Reimport_EditAfterAnInsert_VersionsTheEditedRowOnly()
+    public async Task Reimport_EditAfterAnInsert_AddsARowAndOverwritesNone()
     {
         await using var world = await TrackerImportWorld.StartAsync(_fixture);
         world.Source.Pages[Start] = PageOf(null, Issue("S1", TrackerItemKind.Story, null, null, "Criterion A.", "Criterion B."));
@@ -101,12 +101,16 @@ public sealed class TrackerImportCriteriaTests
         var again = await world.ImportAsync();
 
         again.Status.ShouldBe(HttpStatusCode.OK);
-        again.Count("requirements_created").ShouldBe(0);
-        again.Count("requirements_updated").ShouldBe(1);
-        (await CriterionIdsAsync(world)).ShouldBe(before);
-        (await BodyOfAsync(world, "KEY-S1#AC1")).ShouldBe("Criterion A2.");
-        (await BodyOfAsync(world, "KEY-S1#AC2")).ShouldBe("Criterion B.");
-        (await BodyOfAsync(world, "KEY-S1#AC3")).ShouldBe("Criterion C.");
+        again.Count("requirements_created").ShouldBe(1);
+        again.Count("requirements_updated").ShouldBe(0);
+        var after = await CriterionIdsAsync(world);
+        foreach (var pair in before)
+        {
+            after[pair.Key].ShouldBe(pair.Value);
+        }
+
+        (await BodyOfAsync(world, "KEY-S1#AC1")).ShouldBe("Criterion A.");
+        (await BodyOfAsync(world, "KEY-S1#AC4")).ShouldBe("Criterion A2.");
     }
 
     [Fact]
@@ -128,6 +132,27 @@ public sealed class TrackerImportCriteriaTests
         (await BodyOfAsync(world, "KEY-S1#AC1")).ShouldBe("Criterion A.");
         (await BodyOfAsync(world, "KEY-S1#AC2")).ShouldBe("Criterion B.");
         (await BodyOfAsync(world, "KEY-S1#AC4")).ShouldBe("Criterion B2.");
+    }
+
+    [Fact]
+    public async Task Reimport_CriterionAppendedAfterARemoval_DoesNotTakeTheRemovedRow()
+    {
+        await using var world = await TrackerImportWorld.StartAsync(_fixture);
+        world.Source.Pages[Start] = PageOf(
+            null, Issue("S1", TrackerItemKind.Story, null, null, "Criterion A.", "Criterion B.", "Criterion C."));
+        (await world.ImportAsync()).Status.ShouldBe(HttpStatusCode.OK);
+        world.Source.Pages[Start] = PageOf(null, Issue("S1", TrackerItemKind.Story, null, null, "Criterion B.", "Criterion C."));
+        (await world.ImportAsync()).Status.ShouldBe(HttpStatusCode.OK);
+
+        world.Source.Pages[Start] = PageOf(
+            null, Issue("S1", TrackerItemKind.Story, null, null, "Criterion B.", "Criterion C.", "Criterion D."));
+        var again = await world.ImportAsync();
+
+        again.Status.ShouldBe(HttpStatusCode.OK);
+        again.Count("requirements_created").ShouldBe(1);
+        again.Count("requirements_updated").ShouldBe(0);
+        (await BodyOfAsync(world, "KEY-S1#AC1")).ShouldBe("Criterion A.");
+        (await BodyOfAsync(world, "KEY-S1#AC4")).ShouldBe("Criterion D.");
     }
 
     [Fact]

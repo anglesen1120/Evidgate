@@ -23,7 +23,7 @@ internal sealed partial class TrackerImportPageWriter
             var hashes = criteria.Select(RequirementRules.ContentHash).ToArray();
             var used = new bool[children.Count];
             var found = MatchByContent(criteria, children, hashes, used);
-            PairLeftovers(found, children, used);
+            PairLeftoversByOrdinal(found, children, used);
 
             var taken = children
                 .Select(child => TrackerIssueShape.AcceptanceOrdinal(child.ExternalRef))
@@ -93,47 +93,28 @@ internal sealed partial class TrackerImportPageWriter
             return found;
         }
 
-        // Leftovers are edited texts. Their labels say where they were only while no matched row has moved; after a
-        // reorder, insert or removal they pair in order, and only when both sides leave the same number. Otherwise a
-        // new row is made: overwriting a neighbour would hand its history to another criterion.
-        private static void PairLeftovers(ImportedRequirementRow?[] found, IReadOnlyList<ImportedRequirementRow> children, bool[] used)
+        // A leftover may be an edited text. Its label says where it was only while no matched row has moved. After a
+        // reorder, insert or removal nothing tells an edit from a new criterion (removed rows stay), so a new row is
+        // made: overwriting a neighbour would hand its history to another criterion.
+        private static void PairLeftoversByOrdinal(ImportedRequirementRow?[] found, IReadOnlyList<ImportedRequirementRow> children, bool[] used)
         {
-            var aligned = found
-                .Select((child, index) => child is null || TrackerIssueShape.AcceptanceOrdinal(child.ExternalRef) == index + 1)
-                .All(same => same);
-            if (aligned)
-            {
-                for (var index = 0; index < found.Length; index++)
-                {
-                    for (var child = 0; found[index] is null && child < children.Count; child++)
-                    {
-                        if (!used[child] && TrackerIssueShape.AcceptanceOrdinal(children[child].ExternalRef) == index + 1)
-                        {
-                            used[child] = true;
-                            found[index] = children[child];
-                        }
-                    }
-                }
-
-                return;
-            }
-
-            var open = Enumerable.Range(0, children.Count)
-                .Where(child => !used[child] && !children[child].Deleted)
-                .OrderBy(child => TrackerIssueShape.AcceptanceOrdinal(children[child].ExternalRef) ?? int.MaxValue)
-                .ToList();
-            if (open.Count != found.Count(child => child is null))
-            {
-                return;
-            }
-
-            var next = 0;
             for (var index = 0; index < found.Length; index++)
             {
-                if (found[index] is null)
+                if (found[index] is { } matched && TrackerIssueShape.AcceptanceOrdinal(matched.ExternalRef) != index + 1)
                 {
-                    used[open[next]] = true;
-                    found[index] = children[open[next++]];
+                    return;
+                }
+            }
+
+            for (var index = 0; index < found.Length; index++)
+            {
+                for (var child = 0; found[index] is null && child < children.Count; child++)
+                {
+                    if (!used[child] && TrackerIssueShape.AcceptanceOrdinal(children[child].ExternalRef) == index + 1)
+                    {
+                        used[child] = true;
+                        found[index] = children[child];
+                    }
                 }
             }
         }

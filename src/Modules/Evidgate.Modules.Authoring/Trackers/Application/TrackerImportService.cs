@@ -157,7 +157,7 @@ internal sealed class TrackerImportService(
         TrackerImportCursor resume,
         CancellationToken cancellationToken)
     {
-        // One deadline for the whole run; it cancels provider reads and waits and starts no further flush unit after it.
+        // One deadline for the whole run; it cancels provider reads and waits; flush units stop once the rest fits a cursor.
         using var deadline = new CancellationTokenSource(bounds.Deadline, time);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token, cancellationToken);
         var deadlineAt = time.GetUtcNow() + bounds.Deadline;
@@ -179,7 +179,7 @@ internal sealed class TrackerImportService(
 
             var room = bounds.MaxItems - tally.Read;
             var truncated = page.Issues.Count > room;
-            var applied = await ApplyPageAsync(tally, session, request, [.. page.Issues.Take(room)], page.Skipped, pending, deadlineAt, cancellationToken).ConfigureAwait(false);
+            var applied = await ApplyPageAsync(tally, session, request, [.. page.Issues.Take(room)], page.Skipped, pending, rest => time.GetUtcNow() >= deadlineAt && TrackerImportCursor.TryWrite(cursor, rest, out _), cancellationToken).ConfigureAwait(false);
             pages += applied.Units;
             pending = applied.Pending;
             if (applied.Error is { } applyError)
@@ -234,7 +234,7 @@ internal sealed class TrackerImportService(
         IReadOnlyList<ImportedIssue> issues,
         int dropped,
         List<PendingParent> pending,
-        DateTimeOffset deadlineAt,
+        Func<List<PendingParent>, bool> stopFlushing,
         CancellationToken cancellationToken)
     {
         var units = 0;
@@ -259,7 +259,8 @@ internal sealed class TrackerImportService(
                 return new ApplyOutcome(pending, units, null);
             }
 
-            if (time.GetUtcNow() >= deadlineAt)
+            // Past the deadline only a backlog a cursor can carry is left for later; a larger one is finished here.
+            if (stopFlushing(pending))
             {
                 return new ApplyOutcome(pending, units, null, OutOfTime: true);
             }
