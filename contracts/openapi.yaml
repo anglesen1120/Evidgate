@@ -15623,9 +15623,25 @@ components:
         `state` is the stored state, except that a `requested` row past `requested_expires_at` is shown as
         `expired` by a read without writing the row. `scope` is the stored canonical document, either
         `{"all": true}` or `{"projects": [uuids]}`.
-      required: [id, provider, state, scope, requested_by, requested_at, requested_expires_at, approved_by,
-        approved_at, test_data_only_acknowledged, closed_by, closed_at, close_reason, revoked_by, revoked_at,
-        revoke_reason]
+      required:
+        [
+          id,
+          provider,
+          state,
+          scope,
+          requested_by,
+          requested_at,
+          requested_expires_at,
+          approved_by,
+          approved_at,
+          test_data_only_acknowledged,
+          closed_by,
+          closed_at,
+          close_reason,
+          revoked_by,
+          revoked_at,
+          revoke_reason,
+        ]
       properties:
         id:
           type: string
