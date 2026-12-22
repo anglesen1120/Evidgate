@@ -26,6 +26,9 @@ internal sealed class PromptContextBuilder : IPromptContextBuilder
     /// <summary>Most characters of the escaped body: escaping can expand text up to eight-fold, so the input caps alone do not bound it.</summary>
     internal const int MaxBodyChars = 1024 * 1024;
 
+    /// <summary>Most characters of a caller-supplied preamble.</summary>
+    internal const int MaxPreambleChars = 16 * 1024;
+
     private const int MaxSourceIdLength = 128;
 
     /// <summary>
@@ -41,7 +44,23 @@ internal sealed class PromptContextBuilder : IPromptContextBuilder
     private const string BlockEnd = "<<<EVG-END>>>";
 
     /// <inheritdoc />
-    public PromptContext Build(IReadOnlyList<PromptSegment> segments)
+    public PromptContext Build(IReadOnlyList<PromptSegment> segments) => Wrap(Preamble, segments);
+
+    /// <inheritdoc />
+    public PromptContext Build(string preamble, IReadOnlyList<PromptSegment> segments)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(preamble);
+        if (preamble.Length > MaxPreambleChars || preamble.Contains("<<<EVG-", StringComparison.Ordinal))
+        {
+            throw new ArgumentException(
+                $"The preamble is longer than {MaxPreambleChars} characters or carries a data delimiter.",
+                nameof(preamble));
+        }
+
+        return Wrap(preamble, segments);
+    }
+
+    private static PromptContext Wrap(string preamble, IReadOnlyList<PromptSegment> segments)
     {
         ArgumentNullException.ThrowIfNull(segments);
         if (segments.Count > MaxSegments)
@@ -82,7 +101,7 @@ internal sealed class PromptContextBuilder : IPromptContextBuilder
         }
 
         var text = body.ToString();
-        return new PromptContext(Preamble, text, Hash(ids, text), ids);
+        return new PromptContext(preamble, text, Hash(preamble, ids, text), ids);
     }
 
     private static void Append(StringBuilder body, PromptSegment segment)
@@ -124,11 +143,11 @@ internal sealed class PromptContextBuilder : IPromptContextBuilder
         return true;
     }
 
-    private static string Hash(List<string> ids, string body)
+    private static string Hash(string preamble, List<string> ids, string body)
     {
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         Feed(hash, FormatVersion);
-        Feed(hash, Preamble);
+        Feed(hash, preamble);
         foreach (var id in ids)
         {
             Feed(hash, id);

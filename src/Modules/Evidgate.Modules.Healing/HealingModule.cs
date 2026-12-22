@@ -72,6 +72,7 @@ internal static class HealingModule
         services.AddTaskHandler<EvidenceRevisionFrozenPayload, IncidentFreezeTaskHandler>();
         services.AddTaskHandler<RecordIncidentsPayload, RecordIncidentsTaskHandler>();
 
+        services.TryAddScoped<IAuthoringLlmGateway, AuthoringLlmGateway>();
         AddHealingLlmGateway(services, configuration, environment);
 
         return services;

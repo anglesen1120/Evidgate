@@ -65,4 +65,14 @@ internal interface IPromptContextBuilder
     /// <returns>The prompt context.</returns>
     /// <exception cref="ArgumentException">A source id is malformed, or the input exceeds the segment or size limit.</exception>
     PromptContext Build(IReadOnlyList<PromptSegment> segments);
+
+    /// <summary>
+    /// Wraps <paramref name="segments"/> as delimited data behind a server-authored <paramref name="preamble"/> that
+    /// replaces the fixed one. The preamble is never tenant content, and it is part of the context hash.
+    /// </summary>
+    /// <param name="preamble">The instructions; not blank, at most <see cref="PromptContextBuilder.MaxPreambleChars"/> characters, no data delimiter.</param>
+    /// <param name="segments">The untrusted content, in prompt order.</param>
+    /// <returns>The prompt context.</returns>
+    /// <exception cref="ArgumentException">The preamble is unusable, a source id is malformed, or the input exceeds a limit.</exception>
+    PromptContext Build(string preamble, IReadOnlyList<PromptSegment> segments);
 }
