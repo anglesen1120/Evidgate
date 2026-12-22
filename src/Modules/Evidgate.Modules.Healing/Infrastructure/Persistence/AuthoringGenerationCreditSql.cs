@@ -1,18 +1,11 @@
 namespace Evidgate.Modules.Healing.Infrastructure.Persistence;
 
 /// <summary>
-/// The credit reads the authoring seam makes inside a tenant scope: the organization's available balance and the state
-/// of one call id (pending, recorded, consumed). Every read is scoped by <c>@org_id</c> on top of row level security.
+/// The credit read the authoring seam makes about one call id inside a tenant scope: pending, recorded, consumed. It is
+/// scoped by <c>@org_id</c> on top of row level security.
 /// </summary>
 internal static class AuthoringGenerationCreditSql
 {
-    /// <summary>The available part of the organization's account, or null when no account exists yet.</summary>
-    internal const string AvailableBalance = """
-        select balance_micro
-          from public.ai_credit_account
-         where org_id = @org_id
-        """;
-
     /// <summary>
     /// Everything on file for one call id: the credit hold is still open or a send under it is unrecorded, the call
     /// row exists, and the credit the organization has paid.

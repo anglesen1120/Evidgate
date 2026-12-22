@@ -25,9 +25,10 @@
     <ProjectReference Include="..\..\BuildingBlocks\Pipeline\Evidgate.BuildingBlocks.Pipeline.csproj" />
     <ProjectReference Include="..\..\BuildingBlocks\Contracts.Validation\Evidgate.BuildingBlocks.Contracts.Validation.csproj" />
   </ItemGroup>
-  <!-- The checklist response schema the authoring seam declares to the gateway. -->
+  <!-- The response schemas the authoring seam declares to the gateway. -->
   <ItemGroup>
     <EmbeddedResource Include="..\..\..\contracts\schemas\authoring-generation-checklist.v1.json" LogicalName="Evidgate.Modules.Healing.contracts.schemas.authoring-generation-checklist.v1.json" />
+    <EmbeddedResource Include="..\..\..\contracts\schemas\authoring-generation-test-cases.v1.json" LogicalName="Evidgate.Modules.Healing.contracts.schemas.authoring-generation-test-cases.v1.json" />
   </ItemGroup>
   <!-- 01.1.2-T2.1: internal implementation, opened to the composition root and the tests. -->
   <ItemGroup>

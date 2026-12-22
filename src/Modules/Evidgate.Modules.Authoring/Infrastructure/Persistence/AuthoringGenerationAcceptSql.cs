@@ -58,6 +58,43 @@ internal static class AuthoringGenerationAcceptSql
            for update
         """;
 
+    /// <summary>Locks the items the named case drafts sit under, before any case, as a single case edit does.</summary>
+    internal const string LockCaseParents = """
+        select i.id
+          from public.checklist_item i
+         where i.org_id = @org_id
+           and i.project_id = @project_id
+           and i.id in (select m.checklist_item_id
+                          from public.manual_test_case m
+                         where m.org_id = @org_id
+                           and m.project_id = @project_id
+                           and m.id = any(@ids)
+                           and m.deleted_at is null)
+         order by i.id
+           for share
+        """;
+
+    /// <summary>Locks and reads the named live case drafts in id order; a deleted or foreign id answers no row.</summary>
+    internal const string LockCaseDrafts = """
+        select m.id as "CaseId",
+               m.code as "Code",
+               m.checklist_item_id as "ChecklistItemId",
+               m.title as "Title",
+               m.description as "Description",
+               m.precondition as "Precondition",
+               m.steps::text as "Steps",
+               m.priority as "Priority",
+               m.state as "State",
+               m.version as "Version"
+          from public.manual_test_case m
+         where m.org_id = @org_id
+           and m.project_id = @project_id
+           and m.id = any(@ids)
+           and m.deleted_at is null
+         order by m.id
+           for update
+        """;
+
     /// <summary>
     /// Records what an accept published. The first accept sets the time and the member; a later one keeps both and
     /// only replaces the refs with the larger set (the table guard refuses anything else).

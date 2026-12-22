@@ -9,7 +9,11 @@ internal static class AuthoringGenerationSql
 {
     /// <summary>The row a retried request names again: its hash decides replay or conflict.</summary>
     internal const string ByKey = """
-        select g.id, g.request_hash as RequestHash, g.state, g.model_tier as ModelTier, g.cache_hit as CacheHit
+        select g.id, g.request_hash as RequestHash, g.state, g.model_tier as ModelTier,
+               g.cache_hit or (g.state = 'queued' and exists (
+                   select 1
+                     from public.authoring_generation_cache c
+                    where c.org_id = g.org_id and c.project_id = g.project_id and c.cache_key = g.cache_key)) as CacheHit
           from public.authoring_generation g
          where g.org_id = @org_id
            and g.project_id = @project_id
@@ -103,6 +107,26 @@ internal static class AuthoringGenerationSql
            and state = 'queued'
         """;
 
+    /// <summary>Marks a running row as served from the cache, before its drafts are written.</summary>
+    internal const string MarkCacheHit = """
+        update public.authoring_generation
+           set cache_hit = true
+         where org_id = @org_id
+           and id = @id
+           and state = 'running'
+        """;
+
+    /// <summary>One row when the generation is running and marked as served from the cache.</summary>
+    internal const string RunningCacheHit = """
+        select 1
+          from public.authoring_generation
+         where org_id = @org_id
+           and project_id = @project_id
+           and id = @id
+           and state = 'running'
+           and cache_hit
+        """;
+
     /// <summary>
     /// Settles a running row. Only a running row moves; a row another actor already finished is left as it was.
     /// </summary>
@@ -133,15 +157,6 @@ internal static class AuthoringGenerationSql
            and state in ('failed', 'canceled')
            and started_at is not null
            and cost_micro is null
-        """;
-
-    /// <summary>The intake the run reads when it builds its envelope.</summary>
-    internal const string IntakeForRun = """
-        select i.kind, i.state, i.extracted_text as Text, i.extracted_text_hash as TextHash
-          from public.authoring_intake i
-         where i.org_id = @org_id
-           and i.project_id = @project_id
-           and i.id = @id
         """;
 
     /// <summary>The replay answer of an idempotent start.</summary>
@@ -186,22 +201,6 @@ internal static class AuthoringGenerationSql
         public Guid? FeatureNodeId { get; init; }
 
         /// <summary>The extracted text, or null while there is none.</summary>
-        public string? Text { get; init; }
-
-        /// <summary>The digest of the extracted text.</summary>
-        public string? TextHash { get; init; }
-    }
-
-    /// <summary>One intake as the run reads it.</summary>
-    internal sealed class RunIntakeRow
-    {
-        /// <summary>The intake kind.</summary>
-        public string Kind { get; init; } = string.Empty;
-
-        /// <summary>The intake state.</summary>
-        public string State { get; init; } = string.Empty;
-
-        /// <summary>The extracted text, or null.</summary>
         public string? Text { get; init; }
 
         /// <summary>The digest of the extracted text.</summary>

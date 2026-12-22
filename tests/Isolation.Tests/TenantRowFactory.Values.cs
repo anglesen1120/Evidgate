@@ -124,6 +124,14 @@ internal sealed partial class TenantRowFactory
             ("public.authoring_generation", "intake_ids") => "[]",
             ("public.authoring_generation", "input_hash" or "cache_key" or "request_hash") =>
                 "sha256:" + new string('a', 64),
+            // authoring_generation_cache (0156) closes action, holds content addresses in the sha256 grammar and keeps
+            // one answer per project and key, so the key is fresh for each row.
+            ("public.authoring_generation_cache", "action") => "checklist",
+            ("public.authoring_generation_cache", "cache_key") =>
+                "sha256:" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture)
+                    + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture),
+            ("public.authoring_generation_cache", "input_hash" or "output_hash" or "ai_settings_content_hash"
+                or "role_profile_content_hash" or "run_note_hash") => "sha256:" + new string('a', 64),
             // test_report closes scope_kind, language and the content address in CHECKs, and wants non-empty
             // selected_ids and sections arrays, so the generic text and '{}' candidates are rejected first.
             ("public.test_report", "scope_kind") => "requirements",

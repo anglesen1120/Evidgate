@@ -290,10 +290,11 @@ const EXPECTED = [
   ['/projects/{p}/authoring/changes/{c}', 'get', 'authoring:read', 'v1'],
   ['/projects/{p}/authoring/changes/{c}/discard', 'post', 'authoring:write', 'v1'],
   ['/projects/{p}/authoring/changes:apply', 'post', 'authoring:write', 'v1'],
-  // The generation routes (13.3.1 §5 routes 4-8): create and cancel are the generation gate, the reads need
+  // The generation routes (13.3.1 §5 routes 3-8): estimate, create and cancel are the generation gate, the reads need
   // authoring:read and accept publishes drafts under authoring:write.
   ['/projects/{p}/authoring/generations', 'post', 'authoring:generate', 'v1'],
   ['/projects/{p}/authoring/generations', 'get', 'authoring:read', 'v1'],
+  ['/projects/{p}/authoring/generations/estimate', 'post', 'authoring:generate', 'v1'],
   ['/projects/{p}/authoring/generations/{g}', 'get', 'authoring:read', 'v1'],
   ['/projects/{p}/authoring/generations/{g}/cancel', 'post', 'authoring:generate', 'v1'],
   ['/projects/{p}/authoring/generations/{g}/accept', 'post', 'authoring:write', 'v1'],
@@ -396,11 +397,13 @@ const INLINE_PARAM_ALLOWED = new Set(['traceparent']);
 // instead of applying twice; the retention upsert = a PUT that writes the same two windows for the same body,
 // so a replay cannot create a second row or a different answer; tracker consent start creates only a
 // pending consent, nothing connected, so a retry mints a fresh state; the tracker import preview writes nothing and
-// the import upserts on the provider id and appends a version only for a changed body hash, so a replay adds nothing.
+// the import upserts on the provider id and appends a version only for a changed body hash, so a replay adds nothing;
+// the generation estimate takes the create body and writes nothing.
 const IDEM_EXEMPT = new Set([
   'post /ci/token',
   'post /projects/{p}/ingest-tokens',
   'post /projects/{p}/api-tokens',
+  'post /projects/{p}/authoring/generations/estimate',
   'post /projects/{p}/authoring/reports/{r}/shares',
   'delete /projects/{p}/authoring/reports/{r}/shares/{s}',
   'post /ingest-tokens/{t}/rotate',

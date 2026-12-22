@@ -64,7 +64,10 @@ internal sealed class GenerationInputReader(ITenantDb db)
 
         if (row is not null)
         {
-            return FromCustomRow(row, outputKind);
+            // Retiring a profile appends a retired head, so an older version must not slip past it.
+            return versionNo is not null && await RetiredAsync(orgId, projectId, profileId, cancellationToken).ConfigureAwait(false)
+                ? (null, Retired())
+                : FromCustomRow(row, outputKind);
         }
 
         return await ResolveSeedAsync(orgId, profileId, versionNo, outputKind, cancellationToken).ConfigureAwait(false);
@@ -131,7 +134,9 @@ internal sealed class GenerationInputReader(ITenantDb db)
                 RoleProfileSql.VersionByNo,
                 new { org_id = orgId, project_id = projectId, profile_id = pin.Id, version_no = pin.VersionNo },
                 cancellationToken).ConfigureAwait(false);
-            if (row is null || !string.Equals(row.ContentHash, pin.ContentHash, StringComparison.Ordinal))
+            if (row is null
+                || !string.Equals(row.ContentHash, pin.ContentHash, StringComparison.Ordinal)
+                || await RetiredAsync(orgId, projectId, pin.Id, cancellationToken).ConfigureAwait(false))
             {
                 return null;
             }
@@ -158,6 +163,16 @@ internal sealed class GenerationInputReader(ITenantDb db)
         }
 
         return null;
+    }
+
+    // Whether the profile takes no more runs: its head version is retired, or it is gone.
+    private async Task<bool> RetiredAsync(Guid orgId, Guid projectId, Guid profileId, CancellationToken cancellationToken)
+    {
+        var head = await db.QuerySingleOrDefaultAsync<RoleProfileSql.ProfileRow>(
+            RoleProfileSql.Head,
+            new { org_id = orgId, project_id = projectId, profile_id = profileId },
+            cancellationToken).ConfigureAwait(false);
+        return head is null || head.Retired;
     }
 
     private async Task<(ResolvedProfile? Profile, Error? Refusal)> ResolveSeedAsync(

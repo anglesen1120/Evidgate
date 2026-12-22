@@ -37,6 +37,7 @@ public sealed partial class AuthoringGuardFirstBoundaryTests
         "AuthoringGenerationEndpoints.AcceptAsync",
         "AuthoringGenerationEndpoints.CancelAsync",
         "AuthoringGenerationEndpoints.CreateAsync",
+        "AuthoringGenerationEndpoints.EstimateAsync",
         "AuthoringManualCaseEndpoints.CreateAsync",
         "AuthoringManualCaseEndpoints.PatchAsync",
         "AuthoringManualCaseEndpoints.DeleteAsync",

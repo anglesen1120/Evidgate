@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net.Http.Headers;
 using System.Text.Json;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
@@ -16,23 +17,30 @@ using Xunit;
 
 namespace Tenancy.IntegrationTests;
 
-/// <summary>The recording gateway, the seeded world and the start/run drivers of the checklist generation tests.</summary>
-public sealed partial class AuthoringChecklistGenerationTests
+/// <summary>The recording gateway, the seeded world and the start/run drivers of the generation tests.</summary>
+public abstract partial class AuthoringGenerationTestBase(PostgresTenancyFixture fixture)
 {
-    private const string ValidContent =
+    /// <summary>The shared PostgreSQL the worlds live in.</summary>
+    private protected PostgresTenancyFixture Fixture { get; } = fixture;
+
+    private protected const string ValidContent =
         """{"items":[{"title":"Validate checkout total","description":"Total matches cart","priority_evidence":"critical","requirement_refs":["r1"]},{"title":"Show cart badge","description":"Badge count","priority_evidence":"high","requirement_refs":["r2"]}]}""";
 
-    private const string Sentinel = "SENTINEL-REQ-TEXT-7c1f";
+    private protected const string Sentinel = "SENTINEL-REQ-TEXT-7c1f";
 
-    private static readonly string ProfileJson =
+    private protected static readonly string ProfileJson =
         """{"name":"Checklist","description":"Review role","language":"en","style_instructions":"Be precise","allowed_output_kinds":["checklist"]}""";
 
-    private static CancellationToken Token => TestContext.Current.CancellationToken;
+    private protected static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    private protected static string NewHash() =>
+        "sha256:" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture)
+            + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture);
 
     // The catalogue is shared by every world of the database and keyed by seed code, so each world seeds its own code.
-    private static string NewSeedCode() => "t" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture)[..20];
+    private protected static string NewSeedCode() => "t" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture)[..20];
 
-    private sealed record World(
+    private protected sealed record World(
         string Database,
         Guid Org,
         Guid Project,
@@ -49,13 +57,20 @@ public sealed partial class AuthoringChecklistGenerationTests
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
-    private sealed class SpyGateway : IAuthoringLlmGateway
+    private protected sealed class SpyGateway : IAuthoringLlmGateway
     {
         private readonly HashSet<Guid> _placed = [];
+
+        // Two runs may reach the gateway at once.
+        private readonly Lock _gate = new();
 
         public AuthoringLlmRefusal? Access { get; set; }
 
         public bool Credit { get; set; } = true;
+
+        public long? AvailableMicro { get; set; } = 5_000;
+
+        public bool OptInRequested { get; set; }
 
         public AuthoringLlmRefusal? Refusal { get; set; }
 
@@ -89,6 +104,12 @@ public sealed partial class AuthoringChecklistGenerationTests
 
         public long CallReserveMicro() => ReserveMicro;
 
+        public ValueTask<long?> AvailableCreditMicroAsync(Guid orgId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(AvailableMicro);
+
+        public ValueTask<bool> HasPendingOptInAsync(Guid projectId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(OptInRequested);
+
         public Task<AuthoringLlmCallRecord> FindCallAsync(Guid orgId, Guid callId, CancellationToken cancellationToken)
         {
             if (FindResult is not null)
@@ -105,15 +126,20 @@ public sealed partial class AuthoringChecklistGenerationTests
         public async Task<AuthoringLlmReply> InvokeAsync(Guid orgId, AuthoringLlmCall request, CancellationToken cancellationToken)
         {
             ArgumentNullException.ThrowIfNull(request);
-            InvokeCalls++;
-            RequestedCallIds.Add(request.CallId);
-            if (Refusal is null && request.CallId is { } callId)
+            var placed = Refusal is null && request.CallId is not null;
+            lock (_gate)
             {
-                _placed.Add(callId);
-                if (PersistCall is not null)
+                InvokeCalls++;
+                RequestedCallIds.Add(request.CallId);
+                if (placed)
                 {
-                    await PersistCall(request);
+                    _placed.Add(request.CallId!.Value);
                 }
+            }
+
+            if (placed && PersistCall is not null)
+            {
+                await PersistCall(request);
             }
 
             if (OnInvoke is not null)
@@ -136,7 +162,7 @@ public sealed partial class AuthoringChecklistGenerationTests
     }
 
     /// <summary>Keeps every formatted message, structured value and exception text a logger was handed.</summary>
-    private sealed class CapturingLoggerProvider : ILoggerProvider
+    private protected sealed class CapturingLoggerProvider : ILoggerProvider
     {
         public List<string> Messages { get; } = [];
 
@@ -172,12 +198,12 @@ public sealed partial class AuthoringChecklistGenerationTests
         }
     }
 
-    private async Task<World> SeedWorldAsync(
+    private protected async Task<World> SeedWorldAsync(
         Action<SpyGateway>? configure = null,
         bool routed = true,
         string? requirement = null)
     {
-        var database = await fixture.SharedDatabaseAsync();
+        var database = await Fixture.SharedDatabaseAsync();
         var org = Guid.CreateVersion7();
         var project = Guid.CreateVersion7();
         var node = Guid.CreateVersion7();
@@ -193,7 +219,7 @@ public sealed partial class AuthoringChecklistGenerationTests
         await SeedRowsAsync(database, org, project, node, intake, template, user, membership, text, profileHash);
 
         var spy = new SpyGateway();
-        spy.PersistCall = call => fixture.ExecuteAsync(
+        spy.PersistCall = call => Fixture.ExecuteAsync(
             database,
             string.Create(
                 CultureInfo.InvariantCulture,
@@ -204,7 +230,7 @@ public sealed partial class AuthoringChecklistGenerationTests
         configure?.Invoke(spy);
         var logs = new CapturingLoggerProvider();
         var api = TenancyApiFactory.GrantAll(
-            fixture.AppConnectionString(database),
+            Fixture.AppConnectionString(database),
             services =>
             {
                 services.AddLogging(builder => builder.AddProvider(logs));
@@ -226,7 +252,7 @@ public sealed partial class AuthoringChecklistGenerationTests
         return new World(database, org, project, node, intake, template, user, membership, api, spy, logs);
     }
 
-    private static async Task<Result<GenerationCreateResponse>> StartAsync(
+    private protected static async Task<Result<GenerationCreateResponse>> StartAsync(
         World world,
         string action = "checklist",
         Guid? intake = null,
@@ -257,34 +283,57 @@ public sealed partial class AuthoringChecklistGenerationTests
             Token);
     }
 
-    private static async Task RunAsync(World world, Guid generationId)
+    private protected static async Task RunAsync(World world, Guid generationId)
     {
         await using var scope = world.Api.Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<GenerationRunJob>()
             .RunAsync(generationId, world.Org, Token);
     }
 
-    private async Task<int> CountAsync(World world, string sql) =>
-        await fixture.ScalarAsync<int>(world.Database, sql);
+    private protected static Action<HttpRequestHeaders> As(World world) =>
+        TenancyApiFactory.Caller(org: world.Org, user: world.User);
 
-    private async Task<int> GenerationsAsync(World world) =>
+    private protected static string ReasonOf(ApiAnswer answer) =>
+        answer.Body.GetProperty("error").GetProperty("details")[0].GetProperty("reason").GetString()!;
+
+    private protected static Dictionary<string, object?> GenerationBody(World world, string action = "checklist", string? note = null)
+    {
+        var body = new Dictionary<string, object?>
+        {
+            ["action"] = action,
+            ["intake_id"] = world.Intake,
+            ["feature_node_id"] = world.Node,
+            ["role_profile_ref"] = new { profile_id = world.Template, version_no = 1, source = "seed" },
+        };
+        if (note is not null)
+        {
+            body["run_note"] = note;
+        }
+
+        return body;
+    }
+
+    private protected async Task<int> CountAsync(World world, string sql) =>
+        await Fixture.ScalarAsync<int>(world.Database, sql);
+
+    private protected async Task<int> GenerationsAsync(World world) =>
         await CountAsync(world, $"select count(*)::int from public.authoring_generation where org_id = '{world.Org:D}'");
 
-    private async Task<int> ItemsAsync(World world) =>
+    private protected async Task<int> ItemsAsync(World world) =>
         await CountAsync(world, $"select count(*)::int from public.checklist_item where org_id = '{world.Org:D}'");
 
-    private async Task<int> AuditAsync(World world) =>
+    private protected async Task<int> AuditAsync(World world) =>
         await CountAsync(
             world,
             $"select count(*)::int from public.audit_log where org_id = '{world.Org:D}' and action = 'authoring.generation.create'");
 
-    private async Task<int> OutboxAsync(World world) =>
+    private protected async Task<int> OutboxAsync(World world) =>
         await CountAsync(world, $"select count(*)::int from public.outbox where org_id = '{world.Org:D}'");
 
-    private async Task<int> LedgerAsync(World world) =>
+    private protected async Task<int> LedgerAsync(World world) =>
         await CountAsync(world, $"select count(*)::int from public.ai_credit_entry where org_id = '{world.Org:D}'");
 
-    private async Task SeedRowsAsync(
+    private protected async Task SeedRowsAsync(
         string database,
         Guid org,
         Guid project,
@@ -296,7 +345,7 @@ public sealed partial class AuthoringChecklistGenerationTests
         string text,
         string profileHash)
     {
-        await fixture.ExecuteAsync(
+        await Fixture.ExecuteAsync(
             database,
             string.Create(
                 CultureInfo.InvariantCulture,
@@ -319,11 +368,10 @@ public sealed partial class AuthoringChecklistGenerationTests
     }
 
     /// <summary>One saved settings version as the owner writes it; the content digest only has to be well formed.</summary>
-    private async Task SeedSettingsAsync(World world, int versionNo, string critical, string high)
+    private protected async Task SeedSettingsAsync(World world, int versionNo, string critical, string high, string? contentHash = null)
     {
-        var hash = "sha256:" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture)
-            + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture);
-        await fixture.ExecuteAsync(
+        var hash = contentHash ?? NewHash();
+        await Fixture.ExecuteAsync(
             world.Database,
             string.Create(
                 CultureInfo.InvariantCulture,
@@ -337,13 +385,12 @@ public sealed partial class AuthoringChecklistGenerationTests
     }
 
     /// <summary>One custom role profile with a single version, as the owner writes it.</summary>
-    private async Task<Guid> SeedCustomProfileAsync(World world, string allowedKind, bool retired)
+    private protected async Task<Guid> SeedCustomProfileAsync(World world, string allowedKind, bool retired)
     {
         var profile = Guid.CreateVersion7();
         var content = ProfileJson.Replace("\"checklist\"]", $"\"{allowedKind}\"]", StringComparison.Ordinal);
-        var hash = "sha256:" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture)
-            + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture);
-        await fixture.ExecuteAsync(
+        var hash = NewHash();
+        await Fixture.ExecuteAsync(
             world.Database,
             string.Create(
                 CultureInfo.InvariantCulture,
@@ -358,11 +405,11 @@ public sealed partial class AuthoringChecklistGenerationTests
     }
 
     /// <summary>A seed template that produces another output kind than the checklist.</summary>
-    private async Task<Guid> SeedTestCaseTemplateAsync(World world)
+    private protected async Task<Guid> SeedTestCaseTemplateAsync(World world)
     {
         var template = Guid.CreateVersion7();
         var content = ProfileJson.Replace("\"checklist\"]", "\"test_case\"]", StringComparison.Ordinal);
-        await fixture.ExecuteAsync(
+        await Fixture.ExecuteAsync(
             world.Database,
             string.Create(
                 CultureInfo.InvariantCulture,

@@ -1214,6 +1214,19 @@ internal static class RouteRequests
                     },
                 },
                 IdempotencyKey: Key()));
+        Add("POST", "/v1/projects/{p}/authoring/generations/estimate", ctx =>
+            new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/authoring/generations/estimate",
+                new JsonObject
+                {
+                    ["action"] = "test_case",
+                    ["checklist_item_ids"] = new JsonArray { Guid.CreateVersion7().ToString("D") },
+                    ["role_profile_ref"] = new JsonObject
+                    {
+                        ["profile_id"] = Guid.NewGuid().ToString("D"),
+                        ["version_no"] = 1,
+                        ["source"] = "custom",
+                    },
+                }));
         Add("GET", "/v1/projects/{p}/authoring/generations", ctx =>
             new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/authoring/generations"));
         Add("GET", "/v1/projects/{p}/authoring/generations/{g}", ctx =>
