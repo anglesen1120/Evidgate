@@ -2265,3 +2265,11 @@ The batch-positions row closes because a split reads its new-item positions unde
 | Item | Detail | Receiver |
 |---|---|---|
 | Shell quota badge ignores product phase (S439, #908) | Found by the S439 design review (pre-existing): shell.component.html:165 and quota-badge.component.ts create and load the resource-quota badge without the phase predicate, so a G1 user with usage:read and a quota warning sees a G2 resource warning linking to Settings quota-retention; authoring-nav-phase.md:131 and authoring-usage-credits.md:54 require it hidden at G1. Fix: apply isPhaseActive before instantiating the badge, plus a spec; receiver 13.4.1-T7.2 or 09.7.1-T5. | web foundation |
+
+## Moved from `docs/status-carried.md` by S736 (06.4.5-T1)
+
+| Item | Detail | Receiver |
+|---|---|---|
+|Sweeper canary and retention store check limits (S730)|A tenant whose 5 newest or 5 oldest ready objects are all missing, or with more than 100 missing rows in one task, is reported (`retention_failures{step=canary}`) and nothing is rejected. Retention has no canary: a wrong but existing bucket could mark due rows `deleted`, leaving their objects to a later orphan sweep of the right bucket.|receiver: 06.4.5|
+|Sweeper can skip work or one audit record in edge cases (S730)|A page cut by the time budget still moves the cursor past it, and one page's ready-row range is capped at 2000 rows: the rest waits for a later cycle. A worker killed between an orphan delete and its audit write (batches of 100), or a `HEAD` that fails right after that delete, leaves the deletion without a record.|receiver: 06.4.5|
+|Retention deletion does not fail when the store only refuses deletes (S730)|A store that answers `HEAD` but refuses every `DELETE` leaves rows `pending_delete`, with warnings and `retention_failures{step=delete}`, and the task ends as done. The due read also scans every ready row of the tenant once per batch.|receiver: 06.4.5|
