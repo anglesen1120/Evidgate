@@ -97,6 +97,23 @@ public sealed class EvidenceSweeperMissingObjectTests(
     }
 
     [Fact]
+    public async Task Sweep_ObjectThatReturnsAfterRejection_IsNeverDeleted()
+    {
+        await using var world = await EvidenceSweeperWorld.StartAsync(fixture, store, hosts);
+        await WitnessAsync(world);
+        var lost = await world.SeedAsync(ArtifactState.Ready, storeObject: false);
+        await world.SeedMarkedAsync(lost.ArtifactId, world.Clock.GetUtcNow() - TimeSpan.FromHours(1));
+        await world.RunAsync();
+        (await world.RowAsync(lost.ArtifactId)).ShouldBe((ArtifactState.Rejected, ArtifactFailureCode.ObjectMissing));
+
+        await world.PutAsync(lost.ObjectKey, "back"u8.ToArray());
+        world.Age(lost.ObjectKey, world.Clock.GetUtcNow() - TimeSpan.FromHours(49));
+        await world.RunAsync();
+
+        (await world.ObjectExistsAsync(lost.ObjectKey)).ShouldBeTrue("the bytes of rejected evidence can still be recovered");
+    }
+
+    [Fact]
     public async Task Sweep_ObjectReturns_ClearsTheMarker()
     {
         await using var world = await EvidenceSweeperWorld.StartAsync(fixture, store, hosts);

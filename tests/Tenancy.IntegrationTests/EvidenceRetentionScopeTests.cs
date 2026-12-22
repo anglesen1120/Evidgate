@@ -74,6 +74,7 @@ public sealed class EvidenceRetentionScopeTests(PostgresTenancyFixture fixture, 
             || duePlan.Contains("artifact_expiry_idx", StringComparison.Ordinal);
         dueUsesPartialReadyIndex.ShouldBeTrue(
             $"the due read must use a partial ready index; plan was:{Environment.NewLine}{duePlan}");
+        duePlan.ShouldContain("task_open_org_idx");
 
         var pendingPlan = string.Join(
             Environment.NewLine,

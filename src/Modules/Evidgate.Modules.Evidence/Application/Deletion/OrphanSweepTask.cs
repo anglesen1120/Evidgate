@@ -246,7 +246,7 @@ internal sealed partial class OrphanSweepTaskHandler(
     [LoggerMessage(Level = LogLevel.Information, Message = "Sweep dry run for org {Org}: {Stale} stale uploads")]
     private partial void LogStaleUploads(Guid org, int stale);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Sweep for org {Org} changed nothing: the store did not show its newest evidence. Check the bucket configuration")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Sweep for org {Org} changed nothing: the store did not show its newest or oldest evidence. Check the bucket configuration")]
     private partial void LogCanaryFailed(Guid org);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Sweep for org {Org} found {Missing} ready rows without an object and rejected none. Check the bucket configuration")]

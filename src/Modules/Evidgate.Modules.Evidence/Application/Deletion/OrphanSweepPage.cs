@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Evidgate.Modules.Evidence.Application.Deletion;
 
-internal sealed record SweptRow(Guid Id, string State, string ObjectKey);
+internal sealed record SweptRow(Guid Id, string State, string ObjectKey, string? FailureCode);
 
 internal sealed record ReadyRow(Guid Id, Guid ProjectId, string ObjectKey, DateTimeOffset? ObjectAbsentAt);
 
@@ -206,12 +206,14 @@ internal sealed partial class OrphanSweepPage(
 
     /// <summary>
     /// A row accounts for an object while an upload may still produce it, or while the row is evidence or waiting for
-    /// deletion under exactly that key. A rejected or deleted row's object is a leftover.
+    /// deletion under exactly that key. So does a row rejected as missing: an object that turns up afterwards means
+    /// the store was wrong or incomplete, and it is kept. Any other rejected or deleted row's object is a leftover.
     /// </summary>
     private static bool IsAccountedFor(SweptRow? row, string key) =>
         row is not null
         && (row.State is ArtifactState.PendingUpload or ArtifactState.Uploaded
-            || (row.State is ArtifactState.Ready or ArtifactState.PendingDelete
+            || ((row.State is ArtifactState.Ready or ArtifactState.PendingDelete
+                    || string.Equals(row.FailureCode, ArtifactFailureCode.ObjectMissing, StringComparison.Ordinal))
                 && string.Equals(row.ObjectKey, key, StringComparison.Ordinal)));
 
     /// <summary>Null when the store could not answer, which is never read as absence.</summary>

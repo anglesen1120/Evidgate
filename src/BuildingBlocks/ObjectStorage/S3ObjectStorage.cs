@@ -360,11 +360,11 @@ internal sealed partial class S3ObjectStorage : IObjectStorage, IDisposable
                 cancellationToken).ConfigureAwait(false);
         }
         catch (AmazonS3Exception exception)
-            when (IsAbsent(exception) && !string.Equals(exception.ErrorCode, "NoSuchBucket", StringComparison.Ordinal))
+            when (string.Equals(exception.ErrorCode, "NoSuchKey", StringComparison.Ordinal))
         {
-            // S3 deletes of a missing key already succeed (204); a store that answers 404 is the
-            // same outcome, so the delete stays idempotent either way (IObjectStorage.DeleteAsync).
-            // A missing bucket is not that outcome: nothing was deleted anywhere.
+            // S3 deletes of a missing key already succeed (204); a store that names the key as absent is the
+            // same outcome (IObjectStorage.DeleteAsync). Any other 404, a missing bucket or a wrong
+            // endpoint, deleted nothing and must not read as success.
         }
         catch (AmazonServiceException exception)
         {

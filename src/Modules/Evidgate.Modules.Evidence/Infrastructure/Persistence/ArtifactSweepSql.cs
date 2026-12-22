@@ -119,7 +119,7 @@ internal static class ArtifactSweepSql
         """;
 
     internal const string ReadByIds = """
-        select id, state, object_key
+        select id, state, object_key, failure_code
           from public.artifact
          where org_id = @org_id
            and id = any(@ids)
