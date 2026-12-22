@@ -1,6 +1,7 @@
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.Modules.Authoring.Trackers.Application;
 using Evidgate.Modules.Authoring.Trackers.Infrastructure;
+using Microsoft.Extensions.Logging;
 using Npgsql;
 using Shouldly;
 using Xunit;
@@ -207,6 +208,57 @@ public sealed class TrackerSyncRunRecoveryTests
     }
 
     [Fact]
+    public async Task FinishContendedTwice_SucceedsOnTheLastAttempt_StoresTheReasonOnceAndCallsTheProviderOnce()
+    {
+        var source = new SyncFakeSource();
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var proceed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        source.Intercept = async (_, _) =>
+        {
+            entered.TrySetResult();
+            await proceed.Task.WaitAsync(Wait, CancellationToken.None);
+        };
+        source.Pages[Start] = new ImportPageResult.Throttled(TimeSpan.FromMinutes(20));
+        var signal = new ContentionSignal();
+        await using var world = await TrackerSyncWorld.StartAsync(_fixture, source, signalLogs: signal);
+        await world.SelectAsync(Filter());
+        var runId = await world.QueueAsync();
+        var ct = TestContext.Current.CancellationToken;
+
+        var deliver = world.DeliverAsync(runId, ct);
+        await entered.Task.WaitAsync(Wait, ct);
+        await using var holder = await _fixture.OpenSuperuserAsync(world.Database);
+        await using var transaction = await holder.BeginTransactionAsync(ct);
+        await using (var lockRow = holder.CreateCommand())
+        {
+            lockRow.Transaction = transaction;
+            lockRow.CommandText = $"""
+                select id from public.tracker_sync
+                 where org_id = @org and project_id = @project and connection_id = @connection
+                   for update
+                """;
+            lockRow.Parameters.AddWithValue("org", world.Org);
+            lockRow.Parameters.AddWithValue("project", world.Project);
+            lockRow.Parameters.AddWithValue("connection", world.Connection);
+            (await lockRow.ExecuteScalarAsync(ct)).ShouldNotBeNull();
+        }
+
+        proceed.TrySetResult();
+        var finished = await Task.WhenAny(deliver, signal.Twice.Task).WaitAsync(Wait, ct);
+        finished.ShouldBe(signal.Twice.Task);
+        await transaction.RollbackAsync(ct);
+        await deliver;
+
+        (await world.ColumnTextAsync("last_outcome")).ShouldBe("partial");
+        (await world.ColumnTextAsync("last_reason")).ShouldBe("throttled");
+        (await world.ColumnTextAsync("run_state")).ShouldBe("idle");
+        source.Calls.Count.ShouldBe(1);
+        world.Tokens.Calls.Count.ShouldBe(1);
+        var audit = await world.AuditTextAsync();
+        audit.ShouldHaveSingleItem().ShouldContain("tracker.sync.finish", Case.Sensitive);
+    }
+
+    [Fact]
     public async Task SelectionSavedAwayAndBackDuringTheRun_StopsWithSelectionChanged()
     {
         var source = new SyncFakeSource();
@@ -301,6 +353,49 @@ public sealed class TrackerSyncRunRecoveryTests
         (await world.ConnectionStateAsync()).ShouldBe("needs_reauth");
         (await HasStoredPairAsync(world)).ShouldBeFalse();
         (await world.AuditTextAsync()).ShouldContain(row => row.Contains("tracker.connection.needs_reauth", StringComparison.Ordinal));
+    }
+
+    /// <summary>Completes when the job logged its second contended finish attempt.</summary>
+    private sealed class ContentionSignal : ILoggerProvider
+    {
+        private int _count;
+
+        public TaskCompletionSource Twice { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public ILogger CreateLogger(string categoryName) => new SignalLogger(this);
+
+        public void Dispose()
+        {
+        }
+
+        internal void SawContention()
+        {
+            if (Interlocked.Increment(ref _count) == 2)
+            {
+                Twice.TrySetResult();
+            }
+        }
+
+        private sealed class SignalLogger(ContentionSignal owner) : ILogger
+        {
+            public IDisposable? BeginScope<TState>(TState state)
+                where TState : notnull => null;
+
+            public bool IsEnabled(LogLevel logLevel) => true;
+
+            public void Log<TState>(
+                LogLevel logLevel,
+                EventId eventId,
+                TState state,
+                Exception? exception,
+                Func<TState, Exception?, string> formatter)
+            {
+                if (formatter(state, exception).Contains("could not record its finish under contention", StringComparison.Ordinal))
+                {
+                    owner.SawContention();
+                }
+            }
+        }
     }
 
     private static async Task SaveSelectionAsync(TrackerSyncWorld world, TrackerImportFilter filter)

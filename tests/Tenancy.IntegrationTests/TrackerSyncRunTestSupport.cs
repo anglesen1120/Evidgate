@@ -145,7 +145,8 @@ internal sealed class TrackerSyncWorld : IAsyncDisposable
         ITrackerImportSource source,
         FakeTokenSource? tokens = null,
         TrackerImportLimits? limits = null,
-        TrackerProvider provider = TrackerProvider.Linear)
+        TrackerProvider provider = TrackerProvider.Linear,
+        ILoggerProvider? signalLogs = null)
     {
         var database = await fixture.SharedDatabaseAsync();
         var clock = Clock();
@@ -161,7 +162,14 @@ internal sealed class TrackerSyncWorld : IAsyncDisposable
                 services.AddSingleton<ITrackerImportSource>(source);
                 services.RemoveAll<ITrackerTokenSource>();
                 services.AddSingleton<ITrackerTokenSource>(tokens);
-                services.AddLogging(logging => logging.AddProvider(logs));
+                services.AddLogging(logging =>
+                {
+                    logging.AddProvider(logs);
+                    if (signalLogs is not null)
+                    {
+                        logging.AddProvider(signalLogs);
+                    }
+                });
                 services.TryAddScoped<TrackerSyncRunStore>();
                 services.AddSingleton(holder);
                 services.AddScoped(serviceProvider => ActivatorUtilities.CreateInstance<TrackerSyncJob>(serviceProvider, holder.Value));
