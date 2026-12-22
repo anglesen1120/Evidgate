@@ -3,7 +3,9 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
+using Evidgate.Modules.Authoring.Contracts;
 using Shouldly;
 using Xunit;
 using static Tenancy.IntegrationTests.RegistryApi;
@@ -97,7 +99,7 @@ public sealed class AiCreditReadTests
         await owner.CommitAsync();
     }
 
-    private Task SeedCallAsync(
+    private async Task<Guid> SeedCallAsync(
         World world,
         Guid org,
         Guid project,
@@ -105,21 +107,64 @@ public sealed class AiCreditReadTests
         bool previousMonth = false,
         string status = "ok")
     {
+        var id = Guid.CreateVersion7();
         var cost = costMicro is { } value ? value.ToString(CultureInfo.InvariantCulture) : "null";
         var createdAt = previousMonth
             ? "(date_trunc('month', now() at time zone 'utc') - interval '1 day') at time zone 'utc'"
             : "now()";
 
-        return _fixture.ExecuteAsync(world.Database, $"""
+        await _fixture.ExecuteAsync(world.Database, $"""
             insert into public.healing_llm_call
                 (id, org_id, project_id, purpose, model, prompt_version, status, cost_micro, created_at)
-            values ('{Guid.CreateVersion7()}', '{org}', '{project}', 'authoring_generation', 'test-model', 'v1', '{status}',
+            values ('{id}', '{org}', '{project}', 'authoring_generation', 'test-model', 'v1', '{status}',
                     {cost}, {createdAt})
+            """).ConfigureAwait(false);
+
+        return id;
+    }
+
+    /// <summary>
+    /// Seeds one finished generation through the guard: queued insert, then the running and terminal updates, so the
+    /// row is the shape the gate's generation reader and the call's deferred key accept.
+    /// </summary>
+    private Task SeedGenerationAsync(
+        World world,
+        Guid org,
+        Guid project,
+        string action,
+        Guid? runId,
+        long? costMicro,
+        bool cacheHit = false,
+        string createdAtSql = "now()")
+    {
+        var id = Guid.CreateVersion7();
+        var key = "generation-" + id.ToString("N");
+        var hash = "sha256:" + new string('b', 64);
+        var run = runId is { } value ? $"'{value:D}'" : "null";
+        var cost = costMicro is { } micro ? micro.ToString(CultureInfo.InvariantCulture) : "null";
+        var hit = cacheHit ? "true" : "false";
+        var outcome = cacheHit ? "'cache_hit'" : "'ok'";
+
+        return _fixture.ExecuteAsync(world.Database, $$"""
+            insert into public.authoring_generation
+                (id, org_id, project_id, action, intake_ids, input_refs, ai_settings_ref, role_profile_ref,
+                 output_kind, output_schema_version, prompt_version, model_tier, model, input_hash, cache_key,
+                 idempotency_key, request_hash, requested_by, created_at)
+            values ('{{id:D}}', '{{org:D}}', '{{project:D}}', '{{action}}', '[]'::jsonb, '{}'::jsonb, '{}'::jsonb, '{}'::jsonb,
+                    'checklist', 'v1', 'v1', 'small', 'test-model', '{{hash}}', '{{hash}}',
+                    '{{key}}', '{{hash}}', null, {{createdAtSql}});
+            update public.authoring_generation set state = 'running', started_at = now() where id = '{{id:D}}';
+            update public.authoring_generation
+               set state = 'succeeded', finished_at = now(), outcome_code = {{outcome}},
+                   ai_run_id = {{run}}, cost_micro = {{cost}}, cache_hit = {{hit}}
+             where id = '{{id:D}}';
             """);
     }
 
     private Task<string> CurrentPeriodStartAsync(World world) =>
         _fixture.ScalarAsync<string>(world.Database, "select to_char(now() at time zone 'utc', 'YYYY-MM-01')");
+
+    private static readonly string[] GenerationActions = ["checklist", "test_case", "rebuild", "translate"];
 
     private static void ShouldBeNull(JsonElement body, string name) =>
         body.GetProperty(name).ValueKind.ShouldBe(JsonValueKind.Null, $"{name} must be an explicit null");
@@ -133,7 +178,7 @@ public sealed class AiCreditReadTests
 
         answer.Status.ShouldBe(HttpStatusCode.OK, answer.ErrorMessage);
         var body = answer.Body;
-        foreach (var name in new[] { "balance_micro", "reserved_micro", "period_cap_micro", "period_spent_micro", "period_start", "usage" })
+        foreach (var name in new[] { "balance_micro", "reserved_micro", "period_cap_micro", "period_spent_micro", "period_start", "usage", "usage_by_action" })
         {
             ShouldBeNull(body, name);
         }
@@ -275,5 +320,108 @@ public sealed class AiCreditReadTests
         var otherUsage = other.Body.GetProperty("usage").EnumerateArray().ShouldHaveSingleItem();
         otherUsage.GetProperty("project_id").GetGuid().ShouldBe(world.OtherProject);
         otherUsage.GetProperty("cost_micro").GetInt64().ShouldBe(222);
+    }
+
+    [Fact]
+    public async Task Usage_By_Action_Groups_Month_Runs_By_Action_And_Nulls_Unmetered()
+    {
+        await using var world = await StartAsync();
+        await SeedAccountAsync(world, world.Org);
+        await SeedAccountAsync(world, world.OtherOrg);
+
+        var first = await SeedCallAsync(world, world.Org, world.Project, costMicro: 250);
+        var second = await SeedCallAsync(world, world.Org, world.Project, costMicro: 50);
+        var unmetered = await SeedCallAsync(world, world.Org, world.Project, costMicro: null);
+        var lastMonth = await SeedCallAsync(world, world.Org, world.Project, costMicro: 999, previousMonth: true);
+        var foreign = await SeedCallAsync(world, world.OtherOrg, world.OtherProject, costMicro: 777);
+
+        await SeedGenerationAsync(world, world.Org, world.Project, "checklist", first, 250);
+        await SeedGenerationAsync(world, world.Org, world.Project, "checklist", second, 50);
+        await SeedGenerationAsync(world, world.Org, world.Project, "checklist", null, null, cacheHit: true);
+        await SeedGenerationAsync(
+            world,
+            world.Org,
+            world.Project,
+            "checklist",
+            lastMonth,
+            999,
+            createdAtSql: "(date_trunc('month', now() at time zone 'utc') - interval '1 day') at time zone 'utc'");
+        await SeedGenerationAsync(world, world.Org, world.Project, "test_case", unmetered, null);
+        await SeedGenerationAsync(world, world.OtherOrg, world.OtherProject, "checklist", foreign, 777);
+
+        var answer = await GetAsync(world, world.Org);
+
+        answer.Status.ShouldBe(HttpStatusCode.OK, answer.ErrorMessage);
+        var actions = answer.Body.GetProperty("usage_by_action").EnumerateArray().ToList();
+        actions.Select(item => item.GetProperty("action").GetString())
+            .ShouldBe(GenerationActions);
+
+        actions[0].GetProperty("calls").GetInt64().ShouldBe(2, "the cache hit, the previous month and the foreign org are excluded");
+        actions[0].GetProperty("credits_micro").GetInt64().ShouldBe(300);
+        ShouldBeNull(actions[0], "unavailable_reason");
+
+        actions[1].GetProperty("calls").GetInt64().ShouldBe(1);
+        ShouldBeNull(actions[1], "credits_micro");
+        actions[1].GetProperty("unavailable_reason").GetString().ShouldBe("unmetered_calls");
+
+        actions[2].GetProperty("calls").GetInt64().ShouldBe(0);
+        actions[2].GetProperty("credits_micro").GetInt64().ShouldBe(0, "an action with no runs answers zero credits");
+        ShouldBeNull(actions[2], "unavailable_reason");
+
+        actions[3].GetProperty("calls").GetInt64().ShouldBe(0);
+        actions[3].GetProperty("credits_micro").GetInt64().ShouldBe(0);
+        ShouldBeNull(actions[3], "unavailable_reason");
+    }
+
+    /// <summary>The gate facts read counts the half-open window's UTC days, call ids and cache hits.</summary>
+    [Fact]
+    public async Task GateFacts_Window_ClassifiesDaysRunsAndBoundaries()
+    {
+        await using var world = await StartAsync();
+        var from = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var to = from.AddDays(2);
+        var firstRun = Guid.CreateVersion7();
+        var secondRun = Guid.CreateVersion7();
+        await _fixture.ExecuteAsync(world.Database, $"""
+            insert into public.healing_llm_call
+                (id, org_id, project_id, purpose, model, prompt_version, status)
+            values
+                ('{firstRun:D}', '{world.Org:D}', '{world.Project:D}', 'authoring_generation', 'test-model', 'v1', 'ok'),
+                ('{secondRun:D}', '{world.Org:D}', '{world.Project:D}', 'authoring_generation', 'test-model', 'v1', 'ok');
+            """);
+
+        await SeedGenerationAsync(
+            world, world.Org, world.Project, "checklist", firstRun, 250,
+            createdAtSql: "'2026-01-01T12:00:00Z'");
+        await SeedGenerationAsync(
+            world, world.Org, world.Project, "checklist", null, 100, cacheHit: true,
+            createdAtSql: "'2026-01-01T18:00:00Z'");
+        await SeedGenerationAsync(
+            world, world.Org, world.Project, "test_case", secondRun, 50,
+            createdAtSql: "'2026-01-02T03:00:00Z'");
+        await SeedGenerationAsync(
+            world, world.Org, world.Project, "test_case", null, null,
+            createdAtSql: "'2026-01-02T06:00:00Z'");
+        await SeedGenerationAsync(
+            world, world.Org, world.Project, "checklist", null, null,
+            createdAtSql: "'2025-12-31T23:59:59Z'");
+        await SeedGenerationAsync(
+            world, world.Org, world.Project, "checklist", null, null,
+            createdAtSql: "'2026-01-03T00:00:00Z'");
+
+        await using var services = world.Api.Services.CreateAsyncScope();
+        var provider = services.ServiceProvider;
+        await using var scope = await provider.GetRequiredService<ITenantScopeFactory>()
+            .BeginAsync(world.Org, world.Project, true, TestContext.Current.CancellationToken);
+        var facts = await provider.GetRequiredService<IAuthoringGateFactsReader>().ReadAsync(
+            world.Org, from, to, TestContext.Current.CancellationToken);
+
+        facts.ActiveDays.ShouldBe([new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 2)]);
+        facts.CallRunIds.ShouldBe([firstRun, secondRun], ignoreOrder: true);
+        facts.CacheHitRuns.ShouldBe(1);
+        facts.NoCallRuns.ShouldBe(1, "the start boundary, the end instant and the cache hit are excluded");
+        facts.LiveCases.ShouldBe(0);
+        facts.CoveredCases.ShouldBe(0);
+        facts.ManualCaseLinks.ShouldBe(0);
     }
 }
