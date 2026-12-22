@@ -267,6 +267,9 @@ internal sealed partial class TenantRowFactory
             ("public.tracker_connection" or "public.tracker_oauth_state", "provider") => "jira_cloud",
             ("public.tracker_item", "kind") => "story",
             ("public.tracker_item", "content_hash") => "sha256:" + new string('a', 64),
+            // tracker_sync (0143) closes the selection address in a CHECK the generic text candidate cannot satisfy;
+            // its selection jsonb keeps the generic '{}' object and next_sync_at stays in the future.
+            ("public.tracker_sync", "selection_hash") => "sha256:" + new string('a', 64),
             _ => (object?)null,
         };
 

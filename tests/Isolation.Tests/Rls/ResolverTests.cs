@@ -127,6 +127,8 @@ public sealed partial class ResolverTests : HarnessTest
         ["evidgate.operator_grant_read_projects"] = "0115_identity_support_grant.sql:272",
         ["evidgate.operator_grant_ok"] = "0115_identity_support_grant.sql:309",
         ["evidgate.resolve_active_grant"] = "0115_identity_support_grant.sql:348",
+        ["evidgate.tracker_sync_due"] = "0143_tracker_sync.sql",
+        ["evidgate.tracker_consent_sweep"] = "0143_tracker_sync.sql",
     };
 
     /// <summary>
