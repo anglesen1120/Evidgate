@@ -174,8 +174,10 @@ public sealed class AiSpendTenantCapTests(PostgresTenancyFixture fixture)
         row.Attempt.ShouldBe(1);
         row.Status.ShouldBe(HealingLlmStatuses.SchemaViolation);
         (await world.OpenReserveCountAsync()).ShouldBe(0);
-        (await world.AccountAsync(tenant.Org)).ShouldBe((AiSpendTestWorld.DefaultGrantMicro - 500, 0L));
+        (await world.AccountAsync(tenant.Org)).ShouldBe((AiSpendTestWorld.DefaultGrantMicro, 0L));
         (await world.BudgetUsageAsync(tenant.Project)).ShouldBe((0.0005m, 10));
         (await world.SpendMicroAsync(today)).ShouldBe(500);
+        (await world.CreditEntriesAsync(tenant.Org)).Select(entry => entry.Kind).OrderBy(kind => kind)
+            .ShouldBe(["grant", "refund", "reserve"]);
     }
 }

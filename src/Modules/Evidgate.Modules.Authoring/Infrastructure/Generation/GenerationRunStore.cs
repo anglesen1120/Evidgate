@@ -45,6 +45,19 @@ internal sealed record RunWork(
 /// <param name="Work">The claimed work when <see cref="Kind"/> is <see cref="RunClaimKind.Work"/>.</param>
 internal sealed record RunClaim(RunClaimKind Kind, RunWork? Work);
 
+/// <summary>How one settlement attempt ended: committed, contended for another attempt, or waiting on the ledger.</summary>
+internal enum SettleResult
+{
+    /// <summary>The row is terminal or nothing was left to do.</summary>
+    Done,
+
+    /// <summary>A draft write was contended before the last attempt: the caller retries.</summary>
+    Retry,
+
+    /// <summary>The call is not settled yet: the caller defers the task and a later claim finishes it.</summary>
+    Deferred,
+}
+
 /// <summary>
 /// The transaction steps of one generation run: the claim that locks the row, moves it to running and checks the
 /// in-job kill switch, and the settlement that maps the call's answer into a terminal row with one audit entry.
@@ -120,10 +133,15 @@ internal sealed partial class GenerationRunStore(
             ["model_tier"] = row.ModelTier,
             ["state"] = terminal.State,
             ["outcome"] = terminal.OutcomeCode,
-            ["cost_micro"] = terminal.CostMicro.ToString(CultureInfo.InvariantCulture),
             ["count"] = draftCount.ToString(CultureInfo.InvariantCulture),
             ["input_hash"] = row.InputHash,
         };
+
+        // A run whose call is not settled yet has no cost to report.
+        if (terminal.CostMicro is { } costMicro)
+        {
+            metadata["cost_micro"] = costMicro.ToString(CultureInfo.InvariantCulture);
+        }
 
         if (ReadDigest(settingsRef) is { } settingsHash)
         {
@@ -167,7 +185,7 @@ internal sealed partial class GenerationRunStore(
             : null;
     }
 
-    private async Task FinishWithAuditAsync(
+    private async Task<bool> FinishWithAuditAsync(
         ITenantScope scope,
         Guid orgId,
         AuthoringGenerationSql.RunRow row,
@@ -180,12 +198,13 @@ internal sealed partial class GenerationRunStore(
         using var profileRef = ParseOrNull(row.RoleProfileRef);
         if (!await FinishAsync(orgId, row, terminal, outputRefsJson, cancellationToken).ConfigureAwait(false))
         {
-            return;
+            return false;
         }
 
         RecordAudit(row, terminal, draftCount, settingsRef, profileRef);
         await audit.FlushAsync(orgId, db, cancellationToken).ConfigureAwait(false);
         await scope.CommitAsync(cancellationToken).ConfigureAwait(false);
+        return true;
     }
 
     private static JsonDocument? ParseOrNull(string json)

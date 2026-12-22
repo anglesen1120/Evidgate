@@ -26,10 +26,18 @@ internal sealed class AiTransferIntentResolver(AiTransferIntentStore intents, He
             pending.PromptVersion,
             string.Empty,
             null);
+        // The reporting row keeps the credit call id when the intent recorded one, so a caller that chose the id
+        // finds the row after a fault. A row already written under it (a late record) is kept as it is.
+        if (pending.CreditCallId is { } existing && await recorder.ExistsAsync(existing, cancellationToken).ConfigureAwait(false))
+        {
+            await intents.ResolveAsync(intentId, existing, cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+
         var callId = await recorder
             .RecordAsync(
                 request,
-                null,
+                pending.CreditCallId,
                 pending.Attempt,
                 HealingLlmStatuses.Error,
                 pending.Tokens,

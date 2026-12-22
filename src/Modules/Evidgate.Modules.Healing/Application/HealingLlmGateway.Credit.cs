@@ -36,18 +36,21 @@ internal sealed partial class HealingLlmGateway
         private long _consumed;
         private long _platform;
 
-        internal CallCredit(Guid orgId, Guid projectId)
+        internal CallCredit(Guid orgId, Guid projectId, Guid callId)
         {
             OrgId = orgId;
             ProjectId = projectId;
-            CallId = Guid.CreateVersion7();
+            CallId = callId;
         }
 
         internal Guid OrgId { get; }
 
         internal Guid ProjectId { get; }
 
-        /// <summary>The credit call id; the row reporting the outcome takes it as its <c>healing_llm_call.id</c>.</summary>
+        /// <summary>
+        /// The credit call id, chosen by the caller or minted per call; the row reporting the outcome takes it as its
+        /// <c>healing_llm_call.id</c>. Earlier retry attempts keep fresh ids of their own.
+        /// </summary>
         internal Guid CallId { get; }
 
         /// <summary>The unresolved transfer record of the attempt being made, resolved by the row that reports it.</summary>
@@ -69,14 +72,15 @@ internal sealed partial class HealingLlmGateway
         internal SpendThresholdAlert? Alert { get; set; }
 
         /// <summary>What one attempt may cost: a reported cost, or the per-attempt estimate when none was reported.</summary>
-        internal static long AmountMicro(HealingLlmResult result, bool notSent, long estimateMicro)
+        internal static long AmountMicro(string status, decimal cost, bool notSent, long estimateMicro)
         {
-            if (notSent || result.Status is not (HealingLlmStatuses.Ok or HealingLlmStatuses.SchemaViolation))
+            // Only the status the caller sees pays; a schema violation (on either attempt) and a cancelled call do not.
+            if (notSent || status != HealingLlmStatuses.Ok)
             {
                 return 0;
             }
 
-            return result.Cost > 0m ? CreditMath.ToMicro(result.Cost) : estimateMicro;
+            return cost > 0m ? CreditMath.ToMicro(cost) : estimateMicro;
         }
 
         internal void Add(long amountMicro) => _consumed = Sum(_consumed, amountMicro);
@@ -159,7 +163,7 @@ internal sealed partial class HealingLlmGateway
                     if (optin is null)
                     {
                         await recorder
-                            .RecordAsync(request, null, 1, HealingLlmStatuses.BlockedNoOptin, 0, 0m, null, ProviderName, null, ct)
+                            .RecordAsync(request, credit.CallId, 1, HealingLlmStatuses.BlockedNoOptin, 0, 0m, null, ProviderName, null, ct)
                             .ConfigureAwait(false);
                         return ((HealingLlmReservation?)null, HealingLlmRefusals.ProviderNotApproved);
                     }
@@ -185,6 +189,18 @@ internal sealed partial class HealingLlmGateway
                         }
 
                         return ((HealingLlmReservation?)null, HealingLlmRefusals.AiCreditExhausted);
+                    }
+
+                    if (appended.Value.Replayed)
+                    {
+                        // The id already held a reserve: sending again would bill a second call under one id, so the
+                        // budget hold is given back and no provider is reached.
+                        if (reservation is not null)
+                        {
+                            await ledger.SettleAsync(request.ProjectId, reservation, 0, 0m, ct).ConfigureAwait(false);
+                        }
+
+                        return ((HealingLlmReservation?)null, HealingLlmRefusals.CallIdReused);
                     }
 
                     credit.ReservedMicro = amount;
@@ -278,7 +294,7 @@ internal sealed partial class HealingLlmGateway
                 {
                     // A sent attempt that threw after the adapter was reached must still be provable even when
                     // no budget row (and therefore no reservation) backs the call.
-                    if (rowId is null && (credit.ConsumedMicro > 0 || proof is not null))
+                    if (rowId is null && proof is not null)
                     {
                         var recorded = await recorder
                             .RecordAsync(

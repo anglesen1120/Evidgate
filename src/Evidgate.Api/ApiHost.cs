@@ -385,5 +385,8 @@ public static partial class ApiHost
 
         // The pre-tenant attempt budgets: a limit, window or key capacity the store cannot honour must refuse the boot.
         app.Services.ValidateRateLimitOptions();
+
+        // Intake caps: an out-of-range limit must refuse the boot, never run loosened.
+        app.Services.ValidateAuthoringOptions();
     }
 }

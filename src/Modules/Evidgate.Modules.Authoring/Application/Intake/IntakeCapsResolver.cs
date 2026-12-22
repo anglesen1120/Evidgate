@@ -4,14 +4,15 @@ using Microsoft.Extensions.Options;
 namespace Evidgate.Modules.Authoring.Application.Intake;
 
 /// <summary>
-/// The <c>Authoring:Generation:Routing:Caps</c> configuration section. Every member defaults to the decided value of
+/// The <c>EVIDGATE:Authoring:Generation:Routing:Caps</c> configuration section (env
+/// <c>EVIDGATE__AUTHORING__GENERATION__ROUTING__CAPS__*</c>). Every member defaults to the decided value of
 /// <see cref="IntakeCaps.Default"/>, so a host that states nothing runs the decided caps; a member that is stated but
 /// out of range stops the host at start (<see cref="IntakeCapsOptionsValidator"/>) instead of loosening a limit.
 /// </summary>
 internal sealed class IntakeCapsOptions
 {
     /// <summary>The configuration path of the section.</summary>
-    internal const string SectionName = "Authoring:Generation:Routing:Caps";
+    internal const string SectionName = "EVIDGATE:Authoring:Generation:Routing:Caps";
 
     /// <summary>Bytes of one document artifact.</summary>
     public long MaxDocumentBytes { get; set; } = IntakeCaps.Default.MaxDocumentBytes;
@@ -67,6 +68,9 @@ internal static class IntakeCapsRules
     /// <summary>The largest text intake the row accepts: <c>authoring_intake_input_text_check</c> caps the stored text.</summary>
     internal const int TextCodePointsCeiling = 1_048_576;
 
+    /// <summary>The most extractions one tenant may run at once; the slot table's slot check has the same 63 ceiling.</summary>
+    internal const int MaxConcurrentExtractionsCeiling = 64;
+
     private static readonly TimeSpan TimeoutCeiling = TimeSpan.FromMinutes(5);
 
     /// <summary>Whether every member of <paramref name="caps"/> is inside its range.</summary>
@@ -93,7 +97,7 @@ internal static class IntakeCapsRules
             Check(nameof(caps.MaxPdfPages), caps.MaxPdfPages, 100_000),
             Check(nameof(caps.MaxExtractedChars), caps.MaxExtractedChars, ExtractedCharsCeiling),
             Check(nameof(caps.MaxTextCodePoints), caps.MaxTextCodePoints, Math.Min(caps.MaxExtractedChars, TextCodePointsCeiling)),
-            Check(nameof(caps.MaxConcurrentExtractionsPerTenant), caps.MaxConcurrentExtractionsPerTenant, 64),
+            Check(nameof(caps.MaxConcurrentExtractionsPerTenant), caps.MaxConcurrentExtractionsPerTenant, MaxConcurrentExtractionsCeiling),
             caps.ExtractionTimeout <= TimeSpan.Zero || caps.ExtractionTimeout > TimeoutCeiling
                 ? $"{nameof(caps.ExtractionTimeout)} must be above zero and at most 5 minutes."
                 : null,

@@ -20,17 +20,18 @@ internal sealed partial class GenerationRunStore
     /// <summary>
     /// Settles one running generation row after its call returned or failed: maps the outcome, re-checks access on an
     /// ok answer, parses the output before any write, appends the drafts in one batch and records the one audit entry.
-    /// A canceled row accepts only the call id and cost that were still in flight, once.
+    /// The cost and call row come from the ledger, never from the reply. A canceled row accepts only the call id and
+    /// cost that were still in flight, once. While the call is not settled, nothing is written and the task defers.
     /// </summary>
     /// <param name="orgId">The organization from the task envelope.</param>
     /// <param name="projectId">The project of the stored row.</param>
-    /// <param name="generationId">The generation row.</param>
+    /// <param name="generationId">The generation row, which is also its call id.</param>
     /// <param name="reply">The gateway reply, or null when the call threw.</param>
     /// <param name="failureToken">The short failure token when the call threw or the envelope was refused.</param>
     /// <param name="lastAttempt">True when a contended draft write must end the row instead of being retried.</param>
     /// <param name="cancellationToken">Cancellation.</param>
-    /// <returns>False when the draft write was contended and nothing was written.</returns>
-    internal async Task<bool> SettleAsync(
+    /// <returns>How the attempt ended; <see cref="SettleResult.Retry"/> means nothing was written.</returns>
+    internal async Task<SettleResult> SettleAsync(
         Guid orgId,
         Guid projectId,
         Guid generationId,
@@ -50,37 +51,36 @@ internal sealed partial class GenerationRunStore
                 var row = await LockRowAsync(orgId, generationId, cancellationToken).ConfigureAwait(false);
                 if (row is null)
                 {
-                    return true;
-                }
-
-                if (string.Equals(row.State, "canceled", StringComparison.Ordinal))
-                {
-                    await SettleCanceledAsync(scope, orgId, row, reply, cancellationToken).ConfigureAwait(false);
-                    return true;
+                    return SettleResult.Done;
                 }
 
                 if (!string.Equals(row.State, "running", StringComparison.Ordinal))
                 {
-                    return true;
+                    return string.Equals(row.State, "canceled", StringComparison.Ordinal)
+                        ? await SettleCanceledAsync(scope, orgId, row, cancellationToken).ConfigureAwait(false)
+                        : SettleResult.Done;
                 }
 
-                var plan = await DecideAsync(orgId, projectId, row, reply, failureToken, cancellationToken).ConfigureAwait(false);
+                var call = await gateway.FindCallAsync(orgId, generationId, cancellationToken).ConfigureAwait(false);
+                if (call.Pending)
+                {
+                    return await DeferPendingAsync(scope, orgId, row, reply, failureToken, call, generationId, cancellationToken).ConfigureAwait(false);
+                }
+
+                var plan = await DecideAsync(orgId, projectId, row, reply, failureToken, call, generationId, cancellationToken).ConfigureAwait(false);
                 if (plan.Rollback)
                 {
                     await scope.DisposeAsync().ConfigureAwait(false);
                     disposed = true;
-                    if (plan.Retryable && !lastAttempt)
-                    {
-                        return false;
-                    }
-
-                    await FinishRolledBackAsync(orgId, projectId, generationId, plan, reply, cancellationToken).ConfigureAwait(false);
-                    return true;
+                    return plan.Retryable && !lastAttempt
+                        ? SettleResult.Retry
+                        : await FinishRolledBackAsync(orgId, projectId, generationId, plan, cancellationToken).ConfigureAwait(false);
                 }
 
-                await FinishWithAuditAsync(scope, orgId, row, plan.Terminal, plan.OutputRefsJson, plan.DraftCount, cancellationToken)
+                var terminal = GenerationRunMapping.WithCall(plan.Terminal, call, generationId);
+                await FinishWithAuditAsync(scope, orgId, row, terminal, plan.OutputRefsJson, plan.DraftCount, cancellationToken)
                     .ConfigureAwait(false);
-                return true;
+                return SettleResult.Done;
             }
         }
         finally
@@ -92,34 +92,48 @@ internal sealed partial class GenerationRunStore
         }
     }
 
-    private async Task SettleCanceledAsync(
+    // A call whose ledger figures are still open cannot be settled finally. A failure ends the row at once with no
+    // cost so the late-record path can fill it; any other answer leaves the row running for a later claim.
+    private async Task<SettleResult> DeferPendingAsync(
         ITenantScope scope,
         Guid orgId,
         AuthoringGenerationSql.RunRow row,
         AuthoringLlmReply? reply,
+        string? failureToken,
+        AuthoringLlmCallRecord call,
+        Guid generationId,
         CancellationToken cancellationToken)
     {
-        if (reply?.CallId is not { } callId)
+        var early = EarlyTerminal(reply, failureToken);
+        if (early is null || !string.Equals(early.State, "failed", StringComparison.Ordinal))
         {
-            return;
+            return SettleResult.Deferred;
         }
 
-        var affected = await db.ExecuteAsync(
-            AuthoringGenerationSql.RecordLateCall,
-            new { org_id = orgId, id = row.Id, ai_run_id = callId, cost_micro = reply.CostMicro },
-            cancellationToken).ConfigureAwait(false);
-        if (affected != 1)
+        var terminal = GenerationRunMapping.WithCall(early, call, generationId);
+        await FinishWithAuditAsync(scope, orgId, row, terminal, "[]", 0, cancellationToken).ConfigureAwait(false);
+        return SettleResult.Deferred;
+    }
+
+    private async Task<SettleResult> SettleCanceledAsync(
+        ITenantScope scope,
+        Guid orgId,
+        AuthoringGenerationSql.RunRow row,
+        CancellationToken cancellationToken)
+    {
+        if (row.CostMicro is not null)
         {
-            return;
+            return SettleResult.Done;
         }
 
-        var terminal = new GenerationTerminal(
-            "canceled", "canceled", GenerationRunMapping.GenerateStage, null, false, reply.CostMicro, callId);
-        using var settingsRef = ParseOrNull(row.AiSettingsRef);
-        using var profileRef = ParseOrNull(row.RoleProfileRef);
-        RecordAudit(row, terminal, 0, settingsRef, profileRef);
-        await audit.FlushAsync(orgId, db, cancellationToken).ConfigureAwait(false);
-        await scope.CommitAsync(cancellationToken).ConfigureAwait(false);
+        var call = await gateway.FindCallAsync(orgId, row.Id, cancellationToken).ConfigureAwait(false);
+        if (call.Pending)
+        {
+            return SettleResult.Deferred;
+        }
+
+        await RecordLateAsync(scope, orgId, row, call, cancellationToken).ConfigureAwait(false);
+        return SettleResult.Done;
     }
 
     private async Task<SettlePlan> DecideAsync(
@@ -128,62 +142,46 @@ internal sealed partial class GenerationRunStore
         AuthoringGenerationSql.RunRow row,
         AuthoringLlmReply? reply,
         string? failureToken,
+        AuthoringLlmCallRecord call,
+        Guid generationId,
         CancellationToken cancellationToken)
     {
-        if (failureToken is not null)
+        if (EarlyTerminal(reply, failureToken) is { } early)
         {
-            return Plain(GenerationRunMapping.FromFailureToken(failureToken));
-        }
-
-        if (reply is null)
-        {
-            return Plain(new GenerationTerminal(
-                "failed", "error", GenerationRunMapping.GenerateStage, "llm_call_error", true, 0, null));
-        }
-
-        if (reply.Refusal is not null)
-        {
-            return Plain(GenerationRunMapping.FromRefusal(reply));
-        }
-
-        if (!string.Equals(reply.Status, HealingLlmStatuses.Ok, StringComparison.Ordinal))
-        {
-            return Plain(GenerationRunMapping.FromStatus(reply));
+            return Plain(early);
         }
 
         if (await gateway.CheckAccessAsync(projectId, cancellationToken).ConfigureAwait(false) is { } access)
         {
-            return Plain(GenerationRunMapping.FromPostCallAccess(access, reply));
+            return Plain(GenerationRunMapping.FromPostCallAccess(access));
         }
 
-        if (reply.CallId is not { } callId)
+        if (!call.Exists)
         {
             return Plain(GenerationRunMapping.FromValidationFailure(
-                "llm_call_missing", GenerationRunMapping.ValidateStage, reply));
+                "llm_call_missing", GenerationRunMapping.ValidateStage));
         }
 
         var criteria = await ReadCriteriaAsync(orgId, projectId, row.AiSettingsRef, cancellationToken).ConfigureAwait(false);
         if (criteria is null)
         {
             return Plain(GenerationRunMapping.FromValidationFailure(
-                "input_unavailable", GenerationRunMapping.ValidateStage, reply));
+                "input_unavailable", GenerationRunMapping.ValidateStage));
         }
 
-        var items = ChecklistGenerationOutput.Parse(schemas.Value, reply.Content, criteria);
+        var items = ChecklistGenerationOutput.Parse(schemas.Value, reply!.Content, criteria);
         if (items is null)
         {
             return Plain(new GenerationTerminal(
-                "failed", "llm_schema_violation", GenerationRunMapping.ValidateStage, "llm_schema_violation",
-                false, reply.CostMicro, callId));
+                "failed", "llm_schema_violation", GenerationRunMapping.ValidateStage, "llm_schema_violation", false, null, null));
         }
 
-        var written = await WriteDraftsAsync(orgId, projectId, row, items, callId, cancellationToken).ConfigureAwait(false);
+        var written = await WriteDraftsAsync(orgId, projectId, row, items, generationId, cancellationToken).ConfigureAwait(false);
         if (!written.Ok)
         {
             return new SettlePlan(
                 new GenerationTerminal(
-                    "failed", "error", GenerationRunMapping.ValidateStage, written.FailureCode, written.Retryable,
-                    reply.CostMicro, callId),
+                    "failed", "error", GenerationRunMapping.ValidateStage, written.FailureCode, written.Retryable, null, null),
                 "[]",
                 0,
                 Rollback: true,
@@ -192,12 +190,31 @@ internal sealed partial class GenerationRunStore
         }
 
         return new SettlePlan(
-            GenerationRunMapping.Succeeded(callId, reply.CostMicro),
-            written.OutputRefsJson,
-            items.Count,
-            Rollback: false,
-            string.Empty,
-            false);
+            GenerationRunMapping.Succeeded(), written.OutputRefsJson, items.Count, Rollback: false, string.Empty, false);
+    }
+
+    // Maps the outcomes that do not depend on validating the answer; null means the reply asks for a real answer.
+    private static GenerationTerminal? EarlyTerminal(AuthoringLlmReply? reply, string? failureToken)
+    {
+        if (failureToken is not null)
+        {
+            return GenerationRunMapping.FromFailureToken(failureToken);
+        }
+
+        if (reply is null)
+        {
+            return new GenerationTerminal(
+                "failed", "error", GenerationRunMapping.GenerateStage, "llm_call_error", true, null, null);
+        }
+
+        if (reply.Refusal is not null)
+        {
+            return GenerationRunMapping.FromRefusal(reply);
+        }
+
+        return string.Equals(reply.Status, HealingLlmStatuses.Ok, StringComparison.Ordinal)
+            ? null
+            : GenerationRunMapping.FromStatus(reply);
     }
 
     private static SettlePlan Plain(GenerationTerminal terminal) =>
@@ -218,12 +235,11 @@ internal sealed partial class GenerationRunStore
         return document?.PriorityCriteria;
     }
 
-    private async Task FinishRolledBackAsync(
+    private async Task<SettleResult> FinishRolledBackAsync(
         Guid orgId,
         Guid projectId,
         Guid generationId,
         SettlePlan plan,
-        AuthoringLlmReply? reply,
         CancellationToken cancellationToken)
     {
         await using var scope = await scopes
@@ -235,17 +251,91 @@ internal sealed partial class GenerationRunStore
             if (row is not null && string.Equals(row.State, "canceled", StringComparison.Ordinal))
             {
                 // A cancel committed after the draft rollback: the paid call is still recorded.
-                await SettleCanceledAsync(scope, orgId, row, reply, cancellationToken).ConfigureAwait(false);
-                return;
+                return await SettleCanceledAsync(scope, orgId, row, cancellationToken).ConfigureAwait(false);
             }
 
             if (row is null || !string.Equals(row.State, "running", StringComparison.Ordinal))
             {
-                return;
+                return SettleResult.Done;
             }
 
-            var terminal = plan.Terminal with { CostMicro = reply?.CostMicro ?? 0, AiRunId = reply?.CallId };
+            var call = await gateway.FindCallAsync(orgId, generationId, cancellationToken).ConfigureAwait(false);
+            var terminal = GenerationRunMapping.WithCall(plan.Terminal, call, generationId);
             await FinishWithAuditAsync(scope, orgId, row, terminal, "[]", 0, cancellationToken).ConfigureAwait(false);
+            return call.Pending ? SettleResult.Deferred : SettleResult.Done;
         }
+    }
+
+    /// <summary>
+    /// Ends a running row whose settlement itself faulted, once, from the ledger's figures. A row another actor already
+    /// finished is left as it is; a canceled row gets its late call recorded. Returns <see cref="SettleResult.Deferred"/>
+    /// when the call is still open.
+    /// </summary>
+    internal async Task<SettleResult> FailSettledAsync(
+        Guid orgId,
+        Guid projectId,
+        Guid generationId,
+        string failureToken,
+        CancellationToken cancellationToken)
+    {
+        await using var scope = await scopes
+            .BeginAsync(orgId, projectId, readOnlyTransaction: false, cancellationToken)
+            .ConfigureAwait(false);
+        using (audit.BeginUnit())
+        {
+            var row = await LockRowAsync(orgId, generationId, cancellationToken).ConfigureAwait(false);
+            if (row is null)
+            {
+                return SettleResult.Done;
+            }
+
+            if (string.Equals(row.State, "canceled", StringComparison.Ordinal))
+            {
+                return await SettleCanceledAsync(scope, orgId, row, cancellationToken).ConfigureAwait(false);
+            }
+
+            if (!string.Equals(row.State, "running", StringComparison.Ordinal))
+            {
+                return SettleResult.Done;
+            }
+
+            var call = await gateway.FindCallAsync(orgId, generationId, cancellationToken).ConfigureAwait(false);
+            var terminal = GenerationRunMapping.WithCall(
+                GenerationRunMapping.FromFailureToken(failureToken), call, generationId);
+            await FinishWithAuditAsync(scope, orgId, row, terminal, "[]", 0, cancellationToken).ConfigureAwait(false);
+            return call.Pending ? SettleResult.Deferred : SettleResult.Done;
+        }
+    }
+
+    // Writes the call id and consumed cost onto a finished row that ended with its cost unknown. A canceled row also
+    // gets the one audit entry its late call earns; a failed row already has its entry.
+    private async Task RecordLateAsync(
+        ITenantScope scope,
+        Guid orgId,
+        AuthoringGenerationSql.RunRow row,
+        AuthoringLlmCallRecord call,
+        CancellationToken cancellationToken)
+    {
+        var callId = row.AiRunId ?? (call.Exists ? row.Id : (Guid?)null);
+        var affected = await db.ExecuteAsync(
+            AuthoringGenerationSql.RecordLateCall,
+            new { org_id = orgId, id = row.Id, ai_run_id = callId, cost_micro = call.ConsumedMicro },
+            cancellationToken).ConfigureAwait(false);
+        if (affected != 1)
+        {
+            return;
+        }
+
+        var terminal = new GenerationTerminal(
+            "canceled", "canceled", GenerationRunMapping.GenerateStage, null, false, call.ConsumedMicro, callId);
+        if (string.Equals(row.State, "canceled", StringComparison.Ordinal))
+        {
+            using var settingsRef = ParseOrNull(row.AiSettingsRef);
+            using var profileRef = ParseOrNull(row.RoleProfileRef);
+            RecordAudit(row, terminal, 0, settingsRef, profileRef);
+            await audit.FlushAsync(orgId, db, cancellationToken).ConfigureAwait(false);
+        }
+
+        await scope.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 }

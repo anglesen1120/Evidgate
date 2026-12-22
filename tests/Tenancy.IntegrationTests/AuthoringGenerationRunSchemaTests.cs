@@ -89,7 +89,7 @@ public sealed partial class AuthoringGenerationRunSchemaTests(PostgresTenancyFix
             ("ai_run_id", false, true), ("cost_micro", false, true), ("cache_hit", false, true),
             ("outcome_code", false, true), ("error", false, true), ("output_refs", false, true),
             ("progress", false, true), ("started_at", false, true), ("finished_at", false, true),
-            ("accepted_at", false, false), ("accepted_by", false, false), ("accepted_refs", false, false),
+            ("accepted_at", false, true), ("accepted_by", false, true), ("accepted_refs", false, true),
             ("created_at", false, false),
         })
         {
@@ -173,14 +173,15 @@ public sealed partial class AuthoringGenerationRunSchemaTests(PostgresTenancyFix
             error.ConstraintName.ShouldBe("authoring_generation_ai_run_fk");
         }
 
-        // The app role cannot write the accept columns, so the owner reaches the accepting member's key.
+        // Accept columns move only on an already-finished row; the owner then reaches the accepting member's key.
         await using var owner = await TenantScope.BeginAsync(fixture.OwnerConnectionString(w.Database));
         var accepted = Guid.CreateVersion7();
         (await owner.ExecuteAsync(InsertApp, Row(w, accepted, "accept-fk"))).ShouldBe(1);
         (await owner.ExecuteAsync(Update("state = 'running', started_at = now()"), ("id", accepted))).ShouldBe(1);
+        (await owner.ExecuteAsync(Update("state = 'succeeded', outcome_code = 'ok', finished_at = now()"), ("id", accepted))).ShouldBe(1);
         var foreign = await RefusesAsync(
             owner,
-            Update("state = 'succeeded', outcome_code = 'ok', finished_at = now(), accepted_at = now(), accepted_refs = '[]', accepted_by = @member"),
+            Update("accepted_at = now(), accepted_refs = '[]', accepted_by = @member"),
             "23503",
             ("id", accepted),
             ("member", w.ForeignMember));
@@ -227,10 +228,18 @@ public sealed partial class AuthoringGenerationRunSchemaTests(PostgresTenancyFix
             error.MessageText.ShouldContain("authoring_generation_immutable", Case.Sensitive, set);
         }
 
+        // The app session below must see the row the owner inserted.
+        await owner.CommitAsync();
         await using var app = await AppAsync(w);
-        foreach (var set in new[] { "action = 'translate'", "idempotency_key = 'other'", "created_at = now()", "accepted_at = now()", "accepted_by = null" })
+        foreach (var set in new[] { "action = 'translate'", "idempotency_key = 'other'", "created_at = now()" })
         {
             await RefusesAsync(app, Update(set), "42501", ("id", id));
+        }
+
+        foreach (var set in new[] { "accepted_at = now()", "accepted_refs = '[]'::jsonb", "accepted_by = gen_random_uuid()" })
+        {
+            var error = await RefusesAsync(app, Update(set), "23514", ("id", id));
+            error.MessageText.ShouldContain("only a succeeded generation is accepted", Case.Sensitive, set);
         }
     }
 

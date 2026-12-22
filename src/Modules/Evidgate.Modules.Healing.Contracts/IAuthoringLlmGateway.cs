@@ -15,6 +15,15 @@ public interface IAuthoringLlmGateway
     /// <summary>True when the organization can cover what one call reserves. Run inside the caller's tenant scope.</summary>
     ValueTask<bool> HasCreditAsync(Guid orgId, CancellationToken cancellationToken);
 
+    /// <summary>The credit one call holds before it is sent: the most that call can cost the organization.</summary>
+    long CallReserveMicro();
+
+    /// <summary>
+    /// What is on file for one call id of the organization: the only source of a call's cost. Run inside the caller's
+    /// tenant scope.
+    /// </summary>
+    Task<AuthoringLlmCallRecord> FindCallAsync(Guid orgId, Guid callId, CancellationToken cancellationToken);
+
     /// <summary>Places one call. The caller holds no tenant scope or transaction open.</summary>
     Task<AuthoringLlmReply> InvokeAsync(Guid orgId, AuthoringLlmCall request, CancellationToken cancellationToken);
 }
@@ -33,6 +42,12 @@ public enum AuthoringLlmRefusal
     NotOptedIn,
     CreditExhausted,
     BudgetExceeded,
+
+    /// <summary>The platform's daily AI spend ceiling has no room.</summary>
+    SpendCapReached,
+
+    /// <summary>The provider key is missing or unreadable.</summary>
+    ProviderKeyUnavailable,
 
     /// <summary>A refusal this seam has no member for; <see cref="AuthoringLlmReply.RefusalReason"/> names it.</summary>
     Other,
@@ -62,6 +77,12 @@ public sealed record AuthoringLlmCall(
     IReadOnlyList<AuthoringLlmInput> Inputs,
     AuthoringOutputSchema Schema)
 {
+    /// <summary>
+    /// The id the call's credit is held under and its reporting row takes, chosen by a caller that must find the call
+    /// again after a fault. It names one invocation only; null lets the gateway choose.
+    /// </summary>
+    public Guid? CallId { get; init; }
+
     public override string ToString() =>
         $"AuthoringLlmCall {{ ProjectId = {ProjectId}, Model = {Model}, Inputs = {Inputs.Count} }}";
 }
@@ -73,17 +94,23 @@ public sealed record AuthoringLlmCall(
 /// <param name="Status">The terminal status of the last attempt, or null on a refusal.</param>
 /// <param name="Content">The schema-valid output of an <c>ok</c> call.</param>
 /// <param name="CallId">The call row of the last attempt, or null when none is known.</param>
-/// <param name="CostMicro">The credit the call consumed once settled; 0 when nothing was consumed.</param>
 /// <param name="Refusal">Why nothing was answered.</param>
 /// <param name="RefusalReason">The gateway's own reason code for the refusal.</param>
 public sealed record AuthoringLlmReply(
     string? Status,
     string? Content,
     Guid? CallId,
-    long CostMicro,
     AuthoringLlmRefusal? Refusal,
     string? RefusalReason)
 {
     public override string ToString() =>
-        $"AuthoringLlmReply {{ Status = {Status}, CallId = {CallId}, CostMicro = {CostMicro}, Refusal = {Refusal} }}";
+        $"AuthoringLlmReply {{ Status = {Status}, CallId = {CallId}, Refusal = {Refusal} }}";
 }
+
+/// <summary>One call id as the ledger and the call table hold it.</summary>
+/// <param name="Pending">
+/// True while the call's credit hold is open or a send under it is not yet recorded: the figures below are not final.
+/// </param>
+/// <param name="Exists">True when the call row under this id exists.</param>
+/// <param name="ConsumedMicro">The credit the organization paid for the call.</param>
+public sealed record AuthoringLlmCallRecord(bool Pending, bool Exists, long ConsumedMicro);

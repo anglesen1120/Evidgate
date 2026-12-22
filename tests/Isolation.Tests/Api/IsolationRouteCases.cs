@@ -335,6 +335,10 @@ public static partial class IsolationRouteCases
             // 13.1.1-T3: the version timeline is append-only and the seed cannot name its ids, so the expectation is the
             // database's own row set for the project (owner connection), exactly as the audit and run walks derive theirs.
             // Tombsones are rows too: a version is written for a delete, so the set covers every seeded entity change.
+            walks.Add(new(Get("/v1/projects/{p}/authoring/generations"), $"org B project {bp.Slug} generations", bAdmin,
+                $"/v1/projects/{bp.Id}/authoring/generations?limit=1", "generation_id",
+                runner => runner.OwnerIdsAsync("select id::text from public.authoring_generation where project_id = @org", bp.Id),
+                aAdmin, $"/v1/projects/{ap.Id}/authoring/generations?limit=1"));
             walks.Add(new(Get("/v1/projects/{p}/authoring/versions"), $"org B project {bp.Slug} authoring versions", bAdmin,
                 $"/v1/projects/{bp.Id}/authoring/versions?limit=1", "version_id",
                 runner => runner.OwnerIdsAsync("select id::text from public.authoring_version where project_id = @org", bp.Id),
@@ -570,6 +574,32 @@ public static partial class IsolationRouteCases
         ObjectCaseWith("POST", "/v1/projects/{p}/authoring/intakes/{i}/spec-section", p => [("recorded intake", p.AuthoringIntakeId)],
             (id, p) => new(HttpMethod.Post, $"/v1/projects/{p.Id}/authoring/intakes/{id}/spec-section",
                 new JsonObject { ["title"] = "intruder section" }), (_, _) => []),
+        // Checklist generation: create and cancel need the generation gate, the reads the authoring read and accept
+        // the authoring write. The probes name a queued generation of the victim project, so tenancy, not validation,
+        // is what answers 404 for another org's or project's id.
+        ProjectCase("POST", "/v1/projects/{p}/authoring/generations", p => new(HttpMethod.Post,
+            $"/v1/projects/{p}/authoring/generations", new JsonObject
+            {
+                ["action"] = "checklist",
+                ["intake_id"] = Guid.CreateVersion7().ToString("D"),
+                ["role_profile_ref"] = new JsonObject
+                {
+                    ["profile_id"] = Guid.CreateVersion7().ToString("D"),
+                    ["version_no"] = 1,
+                    ["source"] = "custom",
+                },
+            })),
+        ProjectCase("GET", "/v1/projects/{p}/authoring/generations", p => new(HttpMethod.Get,
+            $"/v1/projects/{p}/authoring/generations?limit=1"), list: true, ownControl: true),
+        ObjectCaseWith("GET", "/v1/projects/{p}/authoring/generations/{g}", p => [("recorded generation", p.AuthoringGenerationId)],
+            (id, p) => new(HttpMethod.Get, $"/v1/projects/{p.Id}/authoring/generations/{id}"), (_, _) => [],
+            own: p => new(HttpMethod.Get, $"/v1/projects/{p.Id}/authoring/generations/{p.AuthoringGenerationId}")),
+        ObjectCaseWith("POST", "/v1/projects/{p}/authoring/generations/{g}/cancel", p => [("recorded generation", p.AuthoringGenerationId)],
+            (id, p) => new(HttpMethod.Post, $"/v1/projects/{p.Id}/authoring/generations/{id}/cancel",
+                new JsonObject()), (_, _) => []),
+        ObjectCaseWith("POST", "/v1/projects/{p}/authoring/generations/{g}/accept", p => [("recorded generation", p.AuthoringGenerationId)],
+            (id, p) => new(HttpMethod.Post, $"/v1/projects/{p.Id}/authoring/generations/{id}/accept",
+                new JsonObject { ["refs"] = new JsonArray { new JsonObject { ["entity_kind"] = "checklist_item", ["entity_id"] = Guid.CreateVersion7().ToString("D"), ["version_no"] = 1 } } }, IfMatch: "\"1\""), (_, _) => []),
         // 13.10.4: the tracker connection routes. The authorize and disconnect probes name a project and a random
         // connection; a project of another org answers the same 404 as a random one. The callback names no project: a
         // forged state is refused identically whatever org the caller names.

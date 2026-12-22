@@ -35,6 +35,8 @@ namespace Evidgate.Modules.Authoring.Application.Generation;
 /// <param name="RoleProfileVersionNo">The requested profile version, or null for the current one.</param>
 /// <param name="RunNote">A caller note; refused in this lane.</param>
 /// <param name="IdempotencyKey">The client's idempotency key.</param>
+/// <param name="RoleProfileSource">The source the caller named for the profile (<c>custom</c> or <c>seed</c>); it must match what the id resolves to.</param>
+/// <param name="RequestError">A shape error the route found in the body, answered after the project checks and before the preflight.</param>
 internal sealed record StartGenerationCommand(
     Guid ProjectId,
     string? Action,
@@ -43,14 +45,22 @@ internal sealed record StartGenerationCommand(
     Guid? RoleProfileId,
     int? RoleProfileVersionNo,
     string? RunNote,
-    string? IdempotencyKey) : ICommand<Result<StartGenerationResponse>>;
+    string? IdempotencyKey,
+    string? RoleProfileSource = null,
+    Error? RequestError = null) : ICommand<Result<GenerationCreateResponse>>;
 
 /// <summary>The queued generation the start answers with.</summary>
 /// <param name="GenerationId">The generation id.</param>
 /// <param name="State">The row's current state.</param>
 /// <param name="ModelTier">The routed model tier.</param>
 /// <param name="CacheHit">Whether the cache reader reports a recorded answer.</param>
-internal sealed record StartGenerationResponse(Guid GenerationId, string State, string ModelTier, bool CacheHit);
+/// <param name="CreditCostMicro">What one call holds before it is sent, as the gateway reports it.</param>
+internal sealed record GenerationCreateResponse(
+    Guid GenerationId,
+    string State,
+    string ModelTier,
+    bool CacheHit,
+    long CreditCostMicro);
 
 /// <summary>Handler of <see cref="StartGenerationCommand"/>: read-only preflight, then one queued row and its task.</summary>
 /// <param name="db">The tenant-scoped Dapper seam.</param>
@@ -75,10 +85,10 @@ internal sealed class StartGenerationCommandHandler(
     GenerationRouting routing,
     IGenerationCacheReader cache,
     IOutboxWriter outbox,
-    IAuditTrail audit) : ICommandHandler<StartGenerationCommand, Result<StartGenerationResponse>>
+    IAuditTrail audit) : ICommandHandler<StartGenerationCommand, Result<GenerationCreateResponse>>
 {
     /// <inheritdoc />
-    public async ValueTask<Result<StartGenerationResponse>> Handle(
+    public async ValueTask<Result<GenerationCreateResponse>> Handle(
         StartGenerationCommand command,
         CancellationToken cancellationToken)
     {
@@ -88,18 +98,23 @@ internal sealed class StartGenerationCommandHandler(
 
         if (AuthoringRules.Project(command.ProjectId, principals, tenant) is { } scopeError)
         {
-            return Result.Failure<StartGenerationResponse>(scopeError);
+            return Result.Failure<GenerationCreateResponse>(scopeError);
         }
 
         var orgId = scopes.Require().OrgId;
         if (await AuthoringProjectProbe.MissingAsync(db, orgId, command.ProjectId, cancellationToken).ConfigureAwait(false) is { } missing)
         {
-            return Result.Failure<StartGenerationResponse>(missing);
+            return Result.Failure<GenerationCreateResponse>(missing);
+        }
+
+        if (command.RequestError is { } shape)
+        {
+            return Result.Failure<GenerationCreateResponse>(shape);
         }
 
         if (Validate(command) is { } validation)
         {
-            return Result.Failure<StartGenerationResponse>(validation);
+            return Result.Failure<GenerationCreateResponse>(validation);
         }
 
         var requestHash = RequestHash(command);
@@ -125,9 +140,9 @@ internal sealed class StartGenerationCommandHandler(
 
     private static Error? Validate(StartGenerationCommand command)
     {
-        if (!string.Equals(command.Action, GenerationRunTask.ChecklistAction, StringComparison.Ordinal))
+        if (GenerationErrors.ActionError(command.Action) is { } actionError)
         {
-            return GenerationErrors.Invalid("/action", "action_not_supported", "only the checklist action is accepted");
+            return actionError;
         }
 
         if (command.RunNote is not null)
@@ -150,9 +165,14 @@ internal sealed class StartGenerationCommandHandler(
             return GenerationErrors.Invalid("/intake_id", "required", "an intake id is required");
         }
 
-        if (command.RoleProfileId is null || command.RoleProfileId == Guid.Empty)
+        if (command.RoleProfileId is null || command.RoleProfileId == Guid.Empty || string.IsNullOrWhiteSpace(command.RoleProfileSource))
         {
             return GenerationErrors.Invalid("/role_profile_ref", "required", "a role profile reference is required");
+        }
+
+        if (command.RoleProfileSource is not (RoleProfilePin.CustomSource or RoleProfilePin.SeedSource))
+        {
+            return GenerationErrors.Invalid("/role_profile_ref", "invalid", "the profile source must be custom or seed");
         }
 
         return null;
@@ -165,15 +185,19 @@ internal sealed class StartGenerationCommandHandler(
             ["action"] = command.Action,
             ["intake_id"] = command.IntakeId?.ToString("D", CultureInfo.InvariantCulture),
             ["feature_node_id"] = command.FeatureNodeId?.ToString("D", CultureInfo.InvariantCulture),
-            ["role_profile_id"] = command.RoleProfileId?.ToString("D", CultureInfo.InvariantCulture),
-            ["role_profile_version_no"] = command.RoleProfileVersionNo,
+            ["role_profile_ref"] = new JsonObject
+            {
+                ["profile_id"] = command.RoleProfileId?.ToString("D", CultureInfo.InvariantCulture),
+                ["version_no"] = command.RoleProfileVersionNo,
+                ["source"] = command.RoleProfileSource,
+            },
             ["run_note"] = command.RunNote,
         };
 
         return CanonicalHash.Compute(canonical.ToJsonString());
     }
 
-    private async Task<Result<StartGenerationResponse>?> ReplayAsync(
+    private async Task<Result<GenerationCreateResponse>?> ReplayAsync(
         Guid orgId,
         StartGenerationCommand command,
         string requestHash,
@@ -190,16 +214,17 @@ internal sealed class StartGenerationCommandHandler(
 
         if (!string.Equals(existing.RequestHash, requestHash, StringComparison.Ordinal))
         {
-            return Result.Failure<StartGenerationResponse>(
+            return Result.Failure<GenerationCreateResponse>(
                 Error.Conflict(ApiErrorCode.IdempotencyConflict, "this idempotency key was used for a different request"));
         }
 
-        return Result.Success(
-            new StartGenerationResponse(existing.Id, existing.State, existing.ModelTier, existing.CacheHit),
-            StatusCodes.Status202Accepted);
+        return Result.Success(Receipt(existing), StatusCodes.Status202Accepted);
     }
 
-    private async Task<(StartGenerationPlan? Plan, Result<StartGenerationResponse>? Response)> PlanAsync(
+    private GenerationCreateResponse Receipt(AuthoringGenerationSql.ReplayRow row) =>
+        new(row.Id, row.State, row.ModelTier, row.CacheHit, gateway.CallReserveMicro());
+
+    private async Task<(StartGenerationPlan? Plan, Result<GenerationCreateResponse>? Response)> PlanAsync(
         Guid orgId,
         StartGenerationCommand command,
         CancellationToken cancellationToken)
@@ -207,13 +232,13 @@ internal sealed class StartGenerationCommandHandler(
         var intake = await ReadIntakeAsync(orgId, command, cancellationToken).ConfigureAwait(false);
         if (intake.Error is not null)
         {
-            return (null, Result.Failure<StartGenerationResponse>(intake.Error));
+            return (null, Result.Failure<GenerationCreateResponse>(intake.Error));
         }
 
         var settings = await inputs.EffectiveSettingsAsync(orgId, command.ProjectId, cancellationToken).ConfigureAwait(false);
         if (settings is null)
         {
-            return (null, Result.Failure<StartGenerationResponse>(AuthoringRules.ProjectNotFound));
+            return (null, Result.Failure<GenerationCreateResponse>(AuthoringRules.ProjectNotFound));
         }
 
         var profile = await inputs.ResolveProfileAsync(
@@ -225,7 +250,7 @@ internal sealed class StartGenerationCommandHandler(
         {
             if (intakeText.Length > AuthoringLlmLimits.MaxTotalChars)
             {
-                return (null, Result.Failure<StartGenerationResponse>(Oversized()));
+                return (null, Result.Failure<GenerationCreateResponse>(Oversized()));
             }
         }
         else
@@ -236,29 +261,29 @@ internal sealed class StartGenerationCommandHandler(
                 command.IntakeId!.Value, intakeText, settingsText, profileText, intake.NodeTitle);
             if (!GenerationEnvelopeBuilder.Fits(envelope))
             {
-                return (null, Result.Failure<StartGenerationResponse>(Oversized()));
+                return (null, Result.Failure<GenerationCreateResponse>(Oversized()));
             }
         }
 
         if (await gateway.CheckAccessAsync(command.ProjectId, cancellationToken).ConfigureAwait(false) is { } refusal)
         {
-            return (null, Result.Failure<StartGenerationResponse>(AccessError(refusal)));
+            return (null, Result.Failure<GenerationCreateResponse>(AccessError(refusal)));
         }
 
-        if (profile.Refusal is not null)
+        if ((profile.Refusal ?? GenerationErrors.ProfileSourceMismatch(command.RoleProfileSource, profile.Profile?.Pin)) is { } profileRefusal)
         {
-            return (null, Result.Failure<StartGenerationResponse>(profile.Refusal));
+            return (null, Result.Failure<GenerationCreateResponse>(profileRefusal));
         }
 
         if (!await gateway.HasCreditAsync(orgId, cancellationToken).ConfigureAwait(false))
         {
-            return (null, Result.Failure<StartGenerationResponse>(GenerationErrors.CreditExhausted()));
+            return (null, Result.Failure<GenerationCreateResponse>(GenerationErrors.CreditExhausted()));
         }
 
         var inputCodePoints = GenerationEnvelopeBuilder.CountCodePoints(intakeText);
         if (routing.Resolve(GenerationRunTask.ChecklistAction, inputCodePoints, 1) is not { } route)
         {
-            return (null, Result.Failure<StartGenerationResponse>(GenerationErrors.Unavailable("routing_unconfigured")));
+            return (null, Result.Failure<GenerationCreateResponse>(GenerationErrors.Unavailable("routing_unconfigured")));
         }
 
         var plan = BuildPlan(command, intake.Row, intake.NodeId, settings, profile.Profile!, route);
@@ -386,7 +411,7 @@ internal sealed class StartGenerationCommandHandler(
         view.Template?.Code,
         view.Template?.Version);
 
-    private async Task<Result<StartGenerationResponse>> WriteAsync(
+    private async Task<Result<GenerationCreateResponse>> WriteAsync(
         Guid orgId,
         StartGenerationCommand command,
         StartGenerationPlan plan,
@@ -431,16 +456,16 @@ internal sealed class StartGenerationCommandHandler(
         }
         catch (Npgsql.PostgresException exception) when (AuthoringLockGuard.IsContention(exception))
         {
-            return Result.Failure<StartGenerationResponse>(AuthoringErrors.Unavailable());
+            return Result.Failure<GenerationCreateResponse>(AuthoringErrors.Unavailable());
         }
 
         var cacheHit = await cache.ContainsAsync(command.ProjectId, plan.CacheKey, cancellationToken).ConfigureAwait(false);
         return Result.Success(
-            new StartGenerationResponse(plan.Id, "queued", plan.Route.Tier, cacheHit),
+            new GenerationCreateResponse(plan.Id, "queued", plan.Route.Tier, cacheHit, gateway.CallReserveMicro()),
             StatusCodes.Status202Accepted);
     }
 
-    private async Task<Result<StartGenerationResponse>> LostRaceAsync(
+    private async Task<Result<GenerationCreateResponse>> LostRaceAsync(
         Guid orgId,
         StartGenerationCommand command,
         string requestHash,
@@ -452,42 +477,15 @@ internal sealed class StartGenerationCommandHandler(
             cancellationToken).ConfigureAwait(false);
         if (existing is null)
         {
-            return Result.Failure<StartGenerationResponse>(AuthoringErrors.Unavailable());
+            return Result.Failure<GenerationCreateResponse>(AuthoringErrors.Unavailable());
         }
 
         if (!string.Equals(existing.RequestHash, requestHash, StringComparison.Ordinal))
         {
-            return Result.Failure<StartGenerationResponse>(
+            return Result.Failure<GenerationCreateResponse>(
                 Error.Conflict(ApiErrorCode.IdempotencyConflict, "this idempotency key was used for a different request"));
         }
 
-        return Result.Success(
-            new StartGenerationResponse(existing.Id, existing.State, existing.ModelTier, existing.CacheHit),
-            StatusCodes.Status202Accepted);
+        return Result.Success(Receipt(existing), StatusCodes.Status202Accepted);
     }
 }
-
-/// <summary>What the start writes into the queued row.</summary>
-/// <param name="Id">The new generation id.</param>
-/// <param name="IntakeIdsJson">The intake ids array as JSON.</param>
-/// <param name="InputRefsJson">The input references as JSON.</param>
-/// <param name="InputHash">The digest of the inputs.</param>
-/// <param name="CacheKey">The cache identity.</param>
-/// <param name="SettingsRefJson">The pinned settings snapshot as JSON.</param>
-/// <param name="ProfileRefJson">The pinned role profile snapshot as JSON.</param>
-/// <param name="Route">The routed tier and model.</param>
-/// <param name="NodeId">The target node.</param>
-/// <param name="IntakeId">The intake.</param>
-/// <param name="TextHash">The digest of the intake text.</param>
-internal sealed record StartGenerationPlan(
-    Guid Id,
-    string IntakeIdsJson,
-    string InputRefsJson,
-    string InputHash,
-    string CacheKey,
-    string SettingsRefJson,
-    string ProfileRefJson,
-    GenerationRoute Route,
-    Guid NodeId,
-    Guid IntakeId,
-    string TextHash);
