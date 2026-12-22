@@ -5902,11 +5902,12 @@ paths:
       description: >-
         `case:write`. Records the identity before any report names it and binds it to `case_id` in one
         step. 201 for a new identity, 200 when the identity was already known and now stands bound to
-        this case (a repeat of the same binding writes no second audit row). 409 `mapping_conflict` when
-        the identity is already bound to another case or dismissed, or the case already stands for
-        another identity. 422 `request_invalid` for a `producer_id` that is not a lowercase word of
-        1–64 characters, a blank, oversized (512 characters each) or control-character `name` or
-        `suite_key` (`details[].path` = `name`), or a `case_id` that is not a live catalog case of this
+        this case (a repeat of the same binding writes no second audit row). A dismissed identity is
+        bound by this call. 409 `mapping_conflict` when the identity is already bound to another case,
+        or the case already stands for another identity. 422 `request_invalid` for a `producer_id` that
+        is not a lowercase word of 1–64 characters, a `name` or `suite_key` that is oversized (512
+        characters each), holds a control or format character or an unpaired surrogate, a blank `name`
+        (`details[].path` = `name`), or a `case_id` that is not a live catalog case of this
         project (`details[].path` = `/case_id`, reason `case_not_found`). A body member other than the
         four named is refused. Nothing is written on a refusal.
       x-permission: case:write
@@ -5967,8 +5968,8 @@ paths:
         `case:write`. The body holds exactly one of `case_id` (bind) and `action: dismiss` (the identity
         stands for no case); both or neither is 422 `request_invalid`. A proposal never binds anything:
         only this call does. Repeating the decision already taken is 200 and writes no second audit
-        row; a different decision on a decided identity, or a case that already stands for another
-        identity, is 409 `mapping_conflict`. A `case_id` that is not a live catalog case of the
+        row. A dismissed identity can still be bound; any other change to a decided identity, or a
+        case that already stands for another identity, is 409 `mapping_conflict`. A `case_id` that is not a live catalog case of the
         identity's project is 422 (`details[].path` = `/case_id`, reason `case_not_found`). An unknown
         id, or another org's, is 404 `not_found`; the permission is evaluated against the mapping's own
         project.

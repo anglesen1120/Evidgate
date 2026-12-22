@@ -156,4 +156,40 @@ public sealed class CaseImportResolveTests(PostgresTenancyFixture fixture, Tenan
         CaseImportWorld.ShouldBeStatus(badName, HttpStatusCode.UnprocessableEntity);
         (await world.RowsAsync()).Count.ShouldBe(1);
     }
+
+    [Fact]
+    public async Task Resolve_ConflictedRow_MapsItAndWritesOneImportedSource()
+    {
+        await using var world = await StartAsync();
+        await world.RecordAsync(new ObservedCaseIdentity(string.Empty, "dup"));
+        var cases = await world.RegisterCasesAsync(("tests/a.py", "dup"), ("tests/b.py", "dup"));
+        var conflicted = (await world.RowsAsync()).Single();
+        conflicted.State.ShouldBe("conflicted");
+
+        var answer = await world.ResolveAsync(conflicted.Id, cases[1]);
+
+        CaseImportWorld.ShouldBeStatus(answer, HttpStatusCode.OK);
+        var mapped = (await world.RowsAsync()).Single();
+        mapped.State.ShouldBe("mapped");
+        mapped.CaseId.ShouldBe(cases[1]);
+        (await world.CountAsync("case_identity_source", "source = 'imported'")).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Resolve_ZeroCaseIdWithDismiss_IsRefusedAndDecidesNothing()
+    {
+        await using var world = await StartAsync();
+        await world.RecordAsync(new ObservedCaseIdentity("suite", "zero"));
+        var row = (await world.RowsAsync()).Single();
+
+        var answer = await world.Client.SendAsync(
+            HttpMethod.Post,
+            $"/v1/case-import-mappings/{row.Id}/resolve",
+            world.Admin,
+            new { case_id = Guid.Empty, action = "dismiss" },
+            NewKey());
+
+        CaseImportWorld.ShouldBeStatus(answer, HttpStatusCode.UnprocessableEntity);
+        (await world.RowsAsync()).Single().State.ShouldBe("unmapped");
+    }
 }

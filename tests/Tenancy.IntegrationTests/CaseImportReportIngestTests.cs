@@ -113,6 +113,21 @@ public sealed class CaseImportReportIngestTests(PostgresTenancyFixture fixture, 
     }
 
     [Fact]
+    public async Task Reprocess_SameArtifactAboveTheCap_RecordsNothingMoreAndKeepsTheStoredReport()
+    {
+        await using var world = await StartAsync();
+        var cases = Enumerable.Range(0, CaseImportLimits.MaxNewPerReport + 5).Select(index => ("suite", $"again-{index:D4}")).ToArray();
+        var (artifact, _) = await world.IngestAsync(CaseImportWorld.Junit(cases));
+        var discrepancies = await world.DiscrepanciesAsync(artifact);
+
+        var reprocessed = await world.ParseAsync(artifact);
+
+        reprocessed.Status.ShouldBe(ParseRawReportOutcome.Parsed);
+        (await world.CountAsync("case_import_identity")).ShouldBe(CaseImportLimits.MaxNewPerReport);
+        (await world.DiscrepanciesAsync(artifact)).ShouldBe(discrepancies);
+    }
+
+    [Fact]
     public async Task Report_PendingCapOverflow_InsertsUpToBoundAndCountsTheRestAsDropped()
     {
         await using var world = await StartAsync();

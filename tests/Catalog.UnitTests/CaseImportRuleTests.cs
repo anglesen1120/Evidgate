@@ -55,6 +55,8 @@ public sealed class CaseImportRuleTests
         CaseImportLimits.IsStorable("suite", "tab\tx").ShouldBeFalse();
         CaseImportLimits.IsStorable("suite", "   ").ShouldBeFalse();
         CaseImportLimits.IsStorable("suite", "bad\uD800").ShouldBeFalse();
+        CaseImportLimits.IsStorable("suite", "log\u200Bin").ShouldBeFalse();
+        CaseImportLimits.IsStorable("su\u202Eite", "ok").ShouldBeFalse();
         CaseImportLimits.IsStorable("suite", new string('n', 513)).ShouldBeFalse();
         CaseImportLimits.IsStorable(new string('s', 513), "ok").ShouldBeFalse();
     }

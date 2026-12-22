@@ -57,9 +57,13 @@ internal sealed class ResolveCaseImportMappingCommandValidator : AbstractValidat
             .WithErrorCode("invalid_value")
             .When(command => command.Body.Action is not null);
         RuleFor(command => command.Body)
-            .Must(body => (body.CaseId is { } caseId && caseId != Guid.Empty) != (body.Action is not null))
+            .Must(body => body.CaseId.HasValue != (body.Action is not null))
             .OverridePropertyName("case_id")
             .WithErrorCode("exactly_one_of_case_id_and_action");
+        RuleFor(command => command.Body.CaseId)
+            .Must(caseId => caseId != Guid.Empty)
+            .OverridePropertyName("case_id")
+            .WithErrorCode("invalid_value");
     }
 }
 

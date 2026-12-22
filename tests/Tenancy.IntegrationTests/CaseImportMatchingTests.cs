@@ -41,23 +41,35 @@ public sealed class CaseImportMatchingTests(PostgresTenancyFixture fixture, Tena
         await using var world = await CaseImportWorld.StartAsync(_fixture, hosts);
         await world.RecordAsync(new ObservedCaseIdentity(string.Empty, "dup"));
 
-        var seeded = await world.RegisterCasesAsync(("tests/a.py", "dup"), ("tests/b.py", "dup"));
-        var first = seeded[0];
-        var second = seeded[1];
+        await world.RegisterCasesAsync(("tests/a.py", "dup"), ("tests/b.py", "dup"));
 
         var conflicted = (await world.RowsAsync()).Single();
         conflicted.State.ShouldBe("conflicted");
         conflicted.ProposedCaseId.ShouldBeNull();
         conflicted.CaseId.ShouldBeNull();
 
-        var third = (await world.RegisterCasesAsync(("tests/a.py", "dup"), ("tests/b.py", "dup"), ("tests/c.py", "dup")))[2];
+        await world.RegisterCasesAsync(("tests/c.py", "dup"));
 
         var after = (await world.RowsAsync()).Single();
         after.Id.ShouldBe(conflicted.Id);
         after.State.ShouldBe("conflicted");
         after.ProposedCaseId.ShouldBeNull();
         after.CaseId.ShouldBeNull();
-        third.ShouldNotBe(Guid.Empty);
-        first.ShouldNotBe(second);
+    }
+
+    [Fact]
+    public async Task Proposal_ALaterSingleCandidateForADifferentCase_MakesConflicted()
+    {
+        await using var world = await CaseImportWorld.StartAsync(_fixture, hosts);
+        await world.RecordAsync(new ObservedCaseIdentity(string.Empty, "dup"));
+        var first = await world.RegisterCasesAsync(("tests/a.py", "dup"));
+        (await world.RowsAsync()).Single().ProposedCaseId.ShouldBe(first[0]);
+
+        await world.RegisterCasesAsync(("tests/b.py", "dup"));
+
+        var after = (await world.RowsAsync()).Single();
+        after.State.ShouldBe("conflicted");
+        after.ProposedCaseId.ShouldBeNull();
+        after.CaseId.ShouldBeNull();
     }
 }

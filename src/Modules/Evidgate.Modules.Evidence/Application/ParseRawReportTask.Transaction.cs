@@ -65,7 +65,7 @@ internal sealed partial class ParseRawReportHandler
 
         if (events.Events.Length == 0)
         {
-            report = await RecordUnmappedAsync(projectId, payload, unmapped, report, cancellationToken).ConfigureAwait(false);
+            report = await RecordUnmappedAsync(orgId, projectId, payload, unmapped, report, cancellationToken).ConfigureAwait(false);
             return await WriteNothingMappedAsync(scope, orgId, payload, report, cancellationToken).ConfigureAwait(false);
         }
 
@@ -77,7 +77,7 @@ internal sealed partial class ParseRawReportHandler
             return refused!;
         }
 
-        report = await RecordUnmappedAsync(projectId, payload, unmapped, report, cancellationToken).ConfigureAwait(false);
+        report = await RecordUnmappedAsync(orgId, projectId, payload, unmapped, report, cancellationToken).ConfigureAwait(false);
 
         // The row is the transaction's last insert and its last verdict: nothing before it commits without it, so a row
         // that already holds a refusal for this report and parser release rolls every write above back.

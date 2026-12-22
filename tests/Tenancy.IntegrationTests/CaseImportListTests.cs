@@ -61,6 +61,32 @@ public sealed class CaseImportListTests(PostgresTenancyFixture fixture, TenancyH
     }
 
     [Fact]
+    public async Task List_RowsSharingOneCreatedAt_PageById_AcrossASameInstantInsert()
+    {
+        await using var world = await CaseImportWorld.StartAsync(_fixture, hosts);
+        await SeedPendingAtAsync(world, 1000, 1000, 1000, 1000, 1000);
+        var seen = new List<Guid>();
+        string? cursor = null;
+
+        do
+        {
+            var page = await world.ListAsync(query: cursor is null ? "limit=2" : $"limit=2&cursor={Uri.EscapeDataString(cursor)}");
+            CaseImportWorld.ShouldBeStatus(page, HttpStatusCode.OK);
+            seen.AddRange(Ids(page));
+            if (cursor is null)
+            {
+                await SeedPendingAtAsync(world, 1000);
+            }
+
+            cursor = page.Body.GetProperty("next_cursor").GetString();
+        }
+        while (cursor is not null);
+
+        seen.ShouldBe((await world.RowsAsync()).Select(row => row.Id));
+        seen.Count.ShouldBe(6);
+    }
+
+    [Fact]
     public async Task List_RefusesBadStateAndBadCursor_AndFiltersByState()
     {
         await using var world = await CaseImportWorld.StartAsync(_fixture, hosts);
@@ -166,7 +192,7 @@ public sealed class CaseImportListTests(PostgresTenancyFixture fixture, TenancyH
             ",\n",
             milliseconds.Select((ms, index) =>
                 $"('{Guid.CreateVersion7():D}', '{world.Org:D}', '{world.Project:D}', 'pytest-junitxml', 'suite', "
-                + $"'sha256:{ms.ToString("x8", System.Globalization.CultureInfo.InvariantCulture).PadLeft(64, '0')}', "
+                + $"'sha256:{Guid.NewGuid():N}{Guid.NewGuid():N}', "
                 + $"'name-{ms}-{index}', timestamptz '2026-01-01T00:00:00Z' + interval '{ms} milliseconds')"));
         await _fixture.ExecuteAsync(
             world.Database,

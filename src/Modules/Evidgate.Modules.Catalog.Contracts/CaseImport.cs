@@ -1,3 +1,5 @@
+using Evidgate.BuildingBlocks.SharedKernel.Security;
+
 namespace Evidgate.Modules.Catalog.Contracts;
 
 /// <summary>
@@ -22,8 +24,8 @@ public static class CaseImportLimits
     public const int MaxPendingPerProject = 10_000;
 
     /// <summary>
-    /// True when the pair can be stored and shown: a name that is not blank, both parts within their bounds, no control
-    /// character and no unpaired surrogate. An empty suite is allowed.
+    /// True when the pair can be stored and shown: a name that is not blank, both parts within their bounds and clean by
+    /// <see cref="UnicodeCleanliness"/>. An empty suite is allowed.
     /// </summary>
     public static bool IsStorable(string suiteKey, string name)
     {
@@ -33,32 +35,8 @@ public static class CaseImportLimits
         return suiteKey.Length <= MaxSuiteKeyLength
             && name.Length <= MaxNameLength
             && !string.IsNullOrWhiteSpace(name)
-            && IsPlainText(suiteKey)
-            && IsPlainText(name);
-    }
-
-    private static bool IsPlainText(ReadOnlySpan<char> value)
-    {
-        for (var index = 0; index < value.Length; index++)
-        {
-            var character = value[index];
-            if (char.IsControl(character) || char.IsLowSurrogate(character))
-            {
-                return false;
-            }
-
-            if (char.IsHighSurrogate(character))
-            {
-                if (index + 1 >= value.Length || !char.IsLowSurrogate(value[index + 1]))
-                {
-                    return false;
-                }
-
-                index++;
-            }
-        }
-
-        return true;
+            && UnicodeCleanliness.IsClean(suiteKey)
+            && UnicodeCleanliness.IsClean(name);
     }
 }
 

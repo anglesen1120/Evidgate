@@ -49,17 +49,17 @@ public sealed class CaseImportEffectsTests(PostgresTenancyFixture fixture, Tenan
 
         var source = await world.Fixture.ScalarAsync<string>(
             world.Database,
-            $"select source || '|' || raw_key || '|' || commit_sha from public.case_identity_source where org_id = '{world.Org:D}' and case_id = '{caseId:D}'");
+            $"select source || '|' || raw_key || '|' || commit_sha from public.case_identity_source where org_id = '{world.Org:D}' and case_id = '{caseId:D}' and source = 'imported'");
         source.ShouldStartWith("imported|pytest-junitxml:sha256:");
         source.ShouldNotContain(SecretName);
         source.ShouldEndWith("|abcdef0123456");
-        (await world.CountAsync("case_identity_source")).ShouldBe(1);
+        (await world.CountAsync("case_identity_source", "source = 'imported'")).ShouldBe(1);
 
         var repeat = await world.ResolveAsync(row.Id, caseId);
 
         CaseImportWorld.ShouldBeStatus(repeat, HttpStatusCode.OK);
         (await AuditAsync(world)).Count.ShouldBe(1);
-        (await world.CountAsync("case_identity_source")).ShouldBe(1);
+        (await world.CountAsync("case_identity_source", "source = 'imported'")).ShouldBe(1);
     }
 
     [Fact]

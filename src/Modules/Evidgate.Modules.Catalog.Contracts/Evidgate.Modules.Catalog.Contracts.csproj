@@ -2,4 +2,8 @@
   <PropertyGroup>
     <RootNamespace>Evidgate.Modules.Catalog.Contracts</RootNamespace>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- The one text-hygiene rule for customer-supplied names lives in SharedKernel, a BuildingBlock. -->
+    <ProjectReference Include="..\..\BuildingBlocks\SharedKernel\Evidgate.BuildingBlocks.SharedKernel.csproj" />
+  </ItemGroup>
 </Project>
