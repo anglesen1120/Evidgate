@@ -7,7 +7,7 @@ import { queryParameter } from './fixture-routes';
 
 const ROOT = '018f0000-0000-7000-8000-000000000101';
 const ITEM = '018f0000-0000-7000-8000-000000000201';
-const CASES: readonly ManualCaseListItemDto[] = [
+export const AUTHORING_CASES: readonly ManualCaseListItemDto[] = [
   {
     case_id: '018f0000-0000-7000-8000-000000000601',
     code: 'SHOP-601',
@@ -58,7 +58,7 @@ export class AuthoringCasesFixtureScenario {
     const all =
       variant === 'bulk'
         ? Array.from({ length: 205 }, (_, index): ManualCaseListItemDto => {
-            const row = CASES[index % CASES.length];
+            const row = AUTHORING_CASES[index % AUTHORING_CASES.length];
             if (!row) throw new Error('The authoring case corpus must not be empty.');
             return {
               ...row,
@@ -66,7 +66,7 @@ export class AuthoringCasesFixtureScenario {
               code: `SHOP-${1000 + index}`,
             };
           })
-        : CASES;
+        : AUTHORING_CASES;
     const filtered =
       variant === 'empty'
         ? []

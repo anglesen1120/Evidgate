@@ -1,0 +1,26 @@
+export const REQUIREMENT_TARGET_DIALOG_COPY = {
+  title: $localize`:@@authoring.requirements.target-dialog.title:Link target`,
+  type: $localize`:@@authoring.requirements.target-dialog.type:Target type`,
+  checklistItem: $localize`:@@authoring.requirements.target-dialog.checklist-item:Checklist item`,
+  manualCase: $localize`:@@authoring.requirements.target-dialog.manual-case:Manual test case`,
+  exactId: $localize`:@@authoring.requirements.target-dialog.exact-id:Exact ID`,
+  pinned: $localize`:@@authoring.requirements.target-dialog.pinned:Pinned version`,
+  current: $localize`:@@authoring.requirements.target-dialog.current:Current head`,
+  status: $localize`:@@authoring.requirements.target-dialog.status:Status`,
+  statusStale: $localize`:@@authoring.requirements.target-dialog.status-stale:Stale`,
+  statusCurrent: $localize`:@@authoring.requirements.target-dialog.status-current:Current`,
+  readOnlyNote: $localize`:@@authoring.requirements.target-dialog.read-only-note:This link is read only here. Change it from the links table.`,
+  compareTitle: $localize`:@@authoring.requirements.target-dialog.compare-title:Requirement text: pinned and current`,
+  earlier: (version: number) =>
+    $localize`:@@authoring.requirements.target-dialog.compare-earlier:Earlier (pinned v${version}:version:)`,
+  later: (version: number) =>
+    $localize`:@@authoring.requirements.target-dialog.compare-current:Current (v${version}:version:)`,
+  laterPending: $localize`:@@authoring.requirements.target-dialog.compare-current-pending:Current`,
+  loading: $localize`:@@authoring.requirements.target-dialog.compare-loading:Loading requirement text…`,
+  failed: $localize`:@@authoring.requirements.target-dialog.compare-failed:The requirement text could not be loaded.`,
+  retry: $localize`:@@authoring.requirements.target-dialog.compare-retry:Retry`,
+  older: $localize`:@@authoring.requirements.target-dialog.compare-older:Load older versions`,
+  notLoaded: $localize`:@@authoring.requirements.target-dialog.compare-not-loaded:The pinned version is not among the versions loaded so far.`,
+  unavailable: $localize`:@@authoring.requirements.target-dialog.compare-unavailable:The pinned version is not in the version history, so it cannot be compared.`,
+  emptyBody: $localize`:@@authoring.requirements.target-dialog.compare-empty:No text.`,
+};

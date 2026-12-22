@@ -168,6 +168,54 @@ export const FIXTURE_ROUTES: readonly FixtureRoute[] = [
     method: 'POST',
     path: '/projects/{p}/authoring/versions/{v}/restore',
   },
+  // The requirement workspace. One path serves read, edit and remove (method separates them);
+  // the requirement scenarios answer the stateful reads, the corpus holds every refusal.
+  { operationId: 'listRequirements', method: 'GET', path: '/projects/{p}/authoring/requirements' },
+  {
+    operationId: 'createRequirement',
+    method: 'POST',
+    path: '/projects/{p}/authoring/requirements',
+  },
+  {
+    operationId: 'getRequirement',
+    method: 'GET',
+    path: '/projects/{p}/authoring/requirements/{r}',
+  },
+  {
+    operationId: 'updateRequirement',
+    method: 'PATCH',
+    path: '/projects/{p}/authoring/requirements/{r}',
+  },
+  {
+    operationId: 'deleteRequirement',
+    method: 'DELETE',
+    path: '/projects/{p}/authoring/requirements/{r}',
+  },
+  {
+    operationId: 'listRequirementVersions',
+    method: 'GET',
+    path: '/projects/{p}/authoring/requirements/{r}/versions',
+  },
+  {
+    operationId: 'restoreRequirement',
+    method: 'POST',
+    path: '/projects/{p}/authoring/requirements/{r}/restore',
+  },
+  {
+    operationId: 'getRequirementCoverage',
+    method: 'GET',
+    path: '/projects/{p}/authoring/requirements/{r}/coverage',
+  },
+  {
+    operationId: 'createRequirementLink',
+    method: 'POST',
+    path: '/projects/{p}/authoring/requirements/{r}/links',
+  },
+  {
+    operationId: 'deleteRequirementLink',
+    method: 'DELETE',
+    path: '/projects/{p}/authoring/requirements/{r}/links/{l}',
+  },
   { operationId: 'listPermissions', method: 'GET', path: '/permissions' },
   { operationId: 'listRoles', method: 'GET', path: '/roles' },
   { operationId: 'listMyOrganizations', method: 'GET', path: '/orgs' },

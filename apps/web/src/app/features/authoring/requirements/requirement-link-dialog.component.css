@@ -1,0 +1,136 @@
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--eg-space-4);
+}
+
+p,
+dl,
+dd,
+h3 {
+  margin: 0;
+}
+
+/* The dialog recipe only bleeds direct children; these sit inside this component. */
+header,
+footer {
+  margin-inline: calc(-1 * var(--eg-space-5));
+}
+
+.link-field {
+  display: grid;
+  gap: var(--eg-space-2);
+  justify-items: start;
+}
+
+.link-field input {
+  inline-size: 100%;
+}
+
+.link-label {
+  font-size: var(--eg-text-sm);
+  font-weight: var(--eg-weight-bold);
+  color: var(--eg-text);
+}
+
+.link-kinds,
+.link-problem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--eg-space-3);
+}
+
+.link-problem p {
+  flex-basis: 100%;
+}
+
+.link-toggle {
+  min-block-size: var(--eg-control-md);
+  gap: var(--eg-space-2);
+}
+
+.link-toggle[aria-pressed='true'] {
+  border-color: var(--eg-accent);
+  background: var(--eg-accent-soft);
+  box-shadow: inset 0 0 0 var(--eg-border-width) var(--eg-accent);
+  color: var(--eg-text);
+  font-weight: var(--eg-weight-bold);
+}
+
+.link-candidates {
+  display: grid;
+  gap: var(--eg-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.link-candidate {
+  inline-size: 100%;
+  block-size: auto;
+  justify-content: flex-start;
+  padding-block: var(--eg-space-2);
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.link-mark {
+  display: inline-flex;
+  flex: none;
+  inline-size: var(--eg-text-md);
+}
+
+.link-note {
+  color: var(--eg-text-muted);
+}
+
+.link-summary {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--eg-space-2) var(--eg-space-4);
+  overflow-wrap: anywhere;
+}
+
+.link-summary dt {
+  color: var(--eg-text-muted);
+}
+
+.link-review {
+  display: grid;
+  gap: var(--eg-space-2);
+  padding: var(--eg-space-4);
+  border: var(--eg-border-width) solid var(--eg-border);
+  border-radius: var(--eg-radius-md);
+}
+
+.link-review-body {
+  max-block-size: 12rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.link-messages {
+  display: grid;
+  gap: var(--eg-space-2);
+}
+
+/* Kept in the tree so the region can announce, out of the flow so it adds no gap. */
+.link-messages:empty {
+  position: absolute;
+}
+
+.link-error {
+  color: var(--eg-danger-fg);
+}
+
+/* Tablet widths and touch pointers take the full touch target. */
+@media (max-width: 768px), (pointer: coarse) {
+  button,
+  input,
+  .link-toggle {
+    min-block-size: var(--eg-control-touch);
+  }
+}

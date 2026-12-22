@@ -17,6 +17,7 @@ import { HlmCard, HlmCardContent, HlmCardHeader } from '@evidgate/ui/card';
 import { HlmInput } from '@evidgate/ui/input';
 import { HlmLabel } from '@evidgate/ui/label';
 import { HlmSelectImports } from '@evidgate/ui/select';
+import { focusRefusalHeading } from '../../../shared/a11y/step-focus';
 import { FormErrorSummaryComponent } from '../../../shared/forms/form-error-summary.component';
 import { createFormFeedback } from '../../../shared/forms/form-feedback';
 import { DesktopMutationDirective } from '../../../shared/ui/narrow/desktop-mutation.directive';
@@ -32,11 +33,11 @@ import { CopyableIdentifierComponent } from '../../../shared/ui/values/copyable-
 import { NumberValueComponent } from '../../../shared/ui/values/number-value.component';
 import {
   IMPEX_COPY,
-  importFieldLabel,
   importProblemTarget,
   importReason,
+  importRowLabel,
 } from './import-export.copy';
-import { IMPORT_COLUMNS } from './local-file-preview';
+import { IMPORT_COLUMNS, type ImportFormat } from './local-file-preview';
 import { ImportPreviewComponent } from './import-preview.component';
 import { ImportStore } from './import.store';
 
@@ -74,7 +75,7 @@ export class ImportPanelComponent {
   private readonly policy = inject(NarrowMutationPolicy);
   private readonly document = inject(DOCUMENT);
   protected readonly copy = IMPEX_COPY;
-  protected readonly formats = ['csv', 'json', 'xlsx'] as const;
+  protected readonly formats: readonly ImportFormat[] = ['csv', 'json', 'xlsx', 'markdown'];
   protected readonly feedback = signal(createFormFeedback([]));
   protected readonly local = computed(() =>
     this.store.local.hasValue() ? this.store.local.value() : null,
@@ -84,6 +85,8 @@ export class ImportPanelComponent {
     switch (this.local()?.issue) {
       case 'xlsx':
         return this.copy.xlsxPreview;
+      case 'markdown':
+        return this.copy.markdownPreview;
       case 'display-cap':
         return this.copy.displayCap;
       case 'header':
@@ -125,8 +128,37 @@ export class ImportPanelComponent {
   protected readonly report = computed(
     () => this.store.work().committed ?? this.store.work().report,
   );
+  /** A refused Markdown/extension pairing never left the browser: one message says so. */
+  protected readonly markdownMismatch = computed(
+    () => this.store.work().error?.code === 'markdown_mismatch',
+  );
+  /** Markdown has no local rows, so its table waits for the server report or refused lines. */
+  protected readonly hasPreviewTable = computed(
+    () =>
+      this.store.work().format !== 'markdown' ||
+      this.report() !== null ||
+      (this.store.work().error?.details ?? []).some((detail) => (detail.index ?? 0) > 0),
+  );
+  protected readonly requirementsImport = computed(() => {
+    if (this.store.work().format === 'markdown') return true;
+    const rows = this.report()?.rows ?? [];
+    return rows.length > 0 && rows.every((row) => row.kind === 'requirement');
+  });
+  private readonly previewRegion = viewChild<ElementRef<HTMLElement>>('previewRegion');
+  private readonly successRegion = viewChild<ElementRef<HTMLElement>>('successRegion');
+  private readonly refusalRegion = viewChild<ElementRef<HTMLElement>>('refusalRegion');
+  private readonly focusOutcome = signal(false);
 
   constructor() {
+    focusRefusalHeading({
+      request: this.focusOutcome,
+      heading: computed(() =>
+        this.store.work().error
+          ? this.refusalRegion()
+          : (this.successRegion() ?? this.previewRegion()),
+      ),
+      afterRender: true,
+    });
     afterRenderEffect(() => {
       if (!this.policy.narrow()) return;
       const target = this.focused;
@@ -151,7 +183,8 @@ export class ImportPanelComponent {
     }
   }
 
-  protected readonly formatLabel = (format: string): string => format.toUpperCase();
+  protected readonly formatLabel = (format: string): string =>
+    format === 'markdown' ? 'Markdown' : format.toUpperCase();
 
   protected pick(event: Event): void {
     const input = event.target;
@@ -168,15 +201,12 @@ export class ImportPanelComponent {
     else await this.store.preview();
     const error = this.store.work().error;
     const groups = new Map<string, { label: string; messages: string[] }>();
-    for (const detail of error?.details ?? []) {
-      const id =
-        typeof detail.index === 'number'
-          ? importProblemTarget(detail.index, detail.path)
-          : 'import-file-refusal';
-      const label =
-        typeof detail.index === 'number'
-          ? $localize`:@@authoring.import-export.row-field-label:Row ${detail.index}:INDEX: — ${importFieldLabel(detail.path)}:FIELD:`
-          : this.copy.file;
+    const sourceLines = this.store.work().format === 'markdown';
+    for (const detail of this.markdownMismatch() ? [] : (error?.details ?? [])) {
+      // Index 0 refuses the whole file (nothing to import in it): there is no row or line to open.
+      const index = typeof detail.index === 'number' && detail.index > 0 ? detail.index : null;
+      const id = index ? importProblemTarget(index, detail.path) : 'import-file-refusal';
+      const label = index ? importRowLabel(index, detail.path, sourceLines) : this.copy.file;
       const group = groups.get(id) ?? { label, messages: [] };
       group.messages.push(importReason(detail.reason));
       groups.set(id, group);
@@ -189,6 +219,19 @@ export class ImportPanelComponent {
     const feedback = createFormFeedback(entries);
     this.feedback.set(feedback);
     feedback.submit();
+    // The pressed control is disabled or removed by the outcome; a refusal list takes focus itself.
+    if (entries.length === 0 && this.pressedControlHeld()) this.focusOutcome.set(true);
+  }
+
+  /** Not every browser focuses a clicked button, so the last preview may still hold focus. */
+  private pressedControlHeld(): boolean {
+    const active = this.document.activeElement;
+    return (
+      !active ||
+      active === this.document.body ||
+      active === this.previewRegion()?.nativeElement ||
+      !!active.closest('[data-import-mutation]')
+    );
   }
 
   protected revealProblem(event: MouseEvent): void {

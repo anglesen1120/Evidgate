@@ -1,0 +1,23 @@
+{
+  "operation_id": "createRequirementLink",
+  "variant": "old-pin-409",
+  "status": 409,
+  "headers": {
+    "X-Request-Id": "a7130000-0000-4000-8000-000000000920"
+  },
+  "latency_ms": 0,
+  "body": {
+    "error": {
+      "code": "conflict",
+      "message": "The review fixture request was refused.",
+      "request_id": "a7130000-0000-4000-8000-000000000920",
+      "retryable": false,
+      "details": [
+        {
+          "path": "/checklist_item_id",
+          "reason": "linked_at_older_version"
+        }
+      ]
+    }
+  }
+}

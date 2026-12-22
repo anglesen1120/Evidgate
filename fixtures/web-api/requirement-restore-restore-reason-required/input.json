@@ -1,0 +1,23 @@
+{
+  "operation_id": "restoreRequirement",
+  "variant": "restore-reason-required",
+  "status": 422,
+  "headers": {
+    "X-Request-Id": "a7130000-0000-4000-8000-00000000091d"
+  },
+  "latency_ms": 0,
+  "body": {
+    "error": {
+      "code": "request_invalid",
+      "message": "The review fixture request was refused.",
+      "request_id": "a7130000-0000-4000-8000-00000000091d",
+      "retryable": false,
+      "details": [
+        {
+          "path": "/reason",
+          "reason": "required"
+        }
+      ]
+    }
+  }
+}

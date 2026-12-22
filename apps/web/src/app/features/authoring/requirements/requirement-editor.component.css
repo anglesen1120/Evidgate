@@ -1,0 +1,94 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.requirement-editor,
+.requirement-editor__form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--eg-space-4);
+}
+
+.requirement-editor__header,
+.requirement-editor__field,
+.requirement-editor__latest {
+  display: grid;
+  gap: var(--eg-space-2);
+  min-width: 0;
+}
+
+.requirement-editor__title {
+  margin: 0;
+  font-size: var(--eg-text-xl);
+  line-height: var(--eg-leading-xl);
+  color: var(--eg-text);
+  overflow-wrap: anywhere;
+}
+
+.requirement-editor__readonly,
+.requirement-editor__notice,
+.requirement-editor__saved,
+.requirement-editor__help,
+.requirement-editor__count {
+  margin: 0;
+  font-size: var(--eg-text-sm);
+  color: var(--eg-text-muted);
+}
+
+.requirement-editor__count {
+  text-align: end;
+}
+
+.requirement-editor__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--eg-space-3) var(--eg-space-6);
+  margin: 0;
+  font-size: var(--eg-text-sm);
+}
+
+.requirement-editor__facts dt {
+  color: var(--eg-text-muted);
+}
+
+.requirement-editor__facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.requirement-editor__body {
+  height: auto;
+  resize: vertical;
+}
+
+.requirement-editor__refusal:empty {
+  display: none;
+}
+
+.requirement-editor__alert {
+  margin: 0;
+  color: var(--eg-danger-fg);
+}
+
+.requirement-editor__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--eg-space-3);
+}
+
+.requirement-editor__unchanged {
+  align-self: center;
+  margin-inline-end: auto;
+}
+
+.requirement-editor__latest h4,
+.requirement-editor__latest p {
+  margin: 0;
+}
+
+.requirement-editor__latest-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
