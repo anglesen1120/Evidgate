@@ -14,6 +14,7 @@ using Evidgate.Modules.Identity.Invites;
 using Evidgate.Modules.Identity.Login;
 using Evidgate.Modules.Identity.Login.GitHub;
 using Evidgate.Modules.Identity.Login.Google;
+using Evidgate.Modules.Identity.Operators;
 using Evidgate.Modules.Identity.Options;
 using Evidgate.Modules.Identity.Sessions;
 using Evidgate.Modules.Identity.Sessions.Http;
@@ -154,6 +155,10 @@ internal static class IdentityModule
         services.AddHttpContextAccessor();
         services.TryAddSingleton<ISessionRequestAuthenticator, SessionRequestAuthenticator>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ICallerAuthenticator, SessionCallerAuthenticator>());
+
+        // Platform staff sign-in: its own client, cookie, session rows and database role. Not an
+        // ICallerAuthenticator, so a staff session never answers for a tenant route.
+        services.AddOperatorSignIn(configuration);
 
         // 02.3.2-T2.1 (§7): the daily session sweeper — the `expired_at` stamp for reporting and the 30-day hard
         // delete of rows past their last deadline, both inside the owner-owned definers of 0048 that the store

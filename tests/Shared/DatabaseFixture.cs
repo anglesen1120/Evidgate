@@ -64,6 +64,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
     private readonly string _ownerPassword = "owner-" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture);
     private readonly string _appPassword = "app-" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture);
     private readonly string _workerPassword = "worker-" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture);
+    private readonly string _operatorAuthPassword = "operator-auth-" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture);
     private readonly Stopwatch _suiteClock = new();
 
     private NpgsqlDataSource? _appDataSource;
@@ -111,6 +112,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
             _ownerPassword = parent._ownerPassword;
             _appPassword = parent._appPassword;
             _workerPassword = parent._workerPassword;
+            _operatorAuthPassword = parent._operatorAuthPassword;
 
             // The copy exists: there is nothing left to start.
             _start = Task.CompletedTask;
@@ -162,6 +164,16 @@ public sealed class DatabaseFixture : IAsyncLifetime
         {
             EnsureStarted();
             return Build("evidgate_worker", _workerPassword, _database);
+        }
+    }
+
+    /// <summary>The credential behind staff sign-in and staff sessions.</summary>
+    public string OperatorAuthConnectionString
+    {
+        get
+        {
+            EnsureStarted();
+            return Build("evidgate_operator_auth", _operatorAuthPassword, _database);
         }
     }
 
@@ -302,7 +314,8 @@ public sealed class DatabaseFixture : IAsyncLifetime
             await ExecuteAsync(
                 connection,
                 $"alter role {ApplicationRole} login password '{_appPassword}'; "
-                + $"alter role evidgate_worker login password '{_workerPassword}'",
+                + $"alter role evidgate_worker login password '{_workerPassword}'; "
+                + $"alter role evidgate_operator_auth login password '{_operatorAuthPassword}'",
                 cancellationToken);
         }
 

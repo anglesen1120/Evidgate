@@ -23,7 +23,7 @@ internal static class WebhookOperatorEndpoints
 
         var group = app.MapGroup("/internal/operator/webhook-deliveries")
             .ExcludeFromDescription()
-            .AddEndpointFilter<RequireOperatorFilter>()
+            .RequireOperatorAccess(OperatorAccess.TenantScoped)
             .AddEndpointFilter<ResultEndpointFilter>();
 
         group.MapPost("/{event_id:guid}/replay", ReplayAsync);

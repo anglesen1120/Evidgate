@@ -209,7 +209,7 @@ public sealed partial class UsageQuotaRaiseTests : IClassFixture<TenancyHostPool
     [Fact]
     public async Task RaiseQuotaLimit_ValidReason_KeptTrimmedInTheAuditRow()
     {
-        await using var world = await UsageQuotaWorld.StartAsync(_fixture, OperatorGateMode.Permitted, hosts: _hosts);
+        await using var world = await UsageQuotaWorld.StartAsync(_fixture, OperatorGateMode.Permitted, hosts: _hosts, operatorRoutes: true);
 
         var answer = await world.PostRaiseAsync(new
         {
@@ -270,7 +270,7 @@ public sealed partial class UsageQuotaRaiseTests : IClassFixture<TenancyHostPool
     [Fact]
     public async Task RaiseQuotaLimit_OperatorRoute_RaisesAndAuditsTheOperator()
     {
-        await using var world = await UsageQuotaWorld.StartAsync(_fixture, OperatorGateMode.Permitted, hosts: _hosts);
+        await using var world = await UsageQuotaWorld.StartAsync(_fixture, OperatorGateMode.Permitted, hosts: _hosts, operatorRoutes: true);
         var counterId = await SeedAsync(world, used: 10m, limit: 10m, blockedAt: DateTimeOffset.UnixEpoch);
 
         var answer = await world.PostRaiseAsync(new
@@ -302,7 +302,7 @@ public sealed partial class UsageQuotaRaiseTests : IClassFixture<TenancyHostPool
     [Fact]
     public async Task RaiseQuotaLimit_OperatorRoute_NonOperatorRefused()
     {
-        await using var world = await UsageQuotaWorld.StartAsync(_fixture, OperatorGateMode.Refused, hosts: _hosts);
+        await using var world = await UsageQuotaWorld.StartAsync(_fixture, OperatorGateMode.Refused, hosts: _hosts, operatorRoutes: true);
         await SeedAsync(world, used: 10m, limit: 10m);
 
         // The gate answers before the body is read, so even a body that is not JSON is a 403 for this caller: a
@@ -330,7 +330,7 @@ public sealed partial class UsageQuotaRaiseTests : IClassFixture<TenancyHostPool
     [Fact]
     public async Task RaiseQuotaLimit_OperatorRoute_AnonymousMalformedBody_401()
     {
-        await using var world = await UsageQuotaWorld.StartAsync(_fixture, hosts: _hosts);
+        await using var world = await UsageQuotaWorld.StartAsync(_fixture, hosts: _hosts, operatorRoutes: true);
         await SeedAsync(world, used: 10m, limit: 10m);
 
         var malformed = await world.Client.SendRawAsync(
@@ -346,7 +346,7 @@ public sealed partial class UsageQuotaRaiseTests : IClassFixture<TenancyHostPool
     [Fact]
     public async Task RaiseQuotaLimit_ForOrgX_CannotTouchOrgYCounter()
     {
-        await using var world = await UsageQuotaWorld.StartAsync(_fixture, OperatorGateMode.Permitted, hosts: _hosts);
+        await using var world = await UsageQuotaWorld.StartAsync(_fixture, OperatorGateMode.Permitted, hosts: _hosts, operatorRoutes: true);
         var (otherOrg, otherProject) = await world.AddOtherOrgAsync();
         await SeedAsync(world, used: 10m, limit: 10m);
         await world.SeedCounterAsync(new CounterSeed(
@@ -387,7 +387,7 @@ public sealed partial class UsageQuotaRaiseTests : IClassFixture<TenancyHostPool
     [Fact]
     public async Task RaiseQuotaLimit_UnknownOrForeignProject_404Indistinguishable()
     {
-        await using var world = await UsageQuotaWorld.StartAsync(_fixture, OperatorGateMode.Permitted, hosts: _hosts);
+        await using var world = await UsageQuotaWorld.StartAsync(_fixture, OperatorGateMode.Permitted, hosts: _hosts, operatorRoutes: true);
         var (_, otherProject) = await world.AddOtherOrgAsync();
         await SeedAsync(world, used: 10m, limit: 20m);
 
@@ -426,7 +426,7 @@ public sealed partial class UsageQuotaRaiseTests : IClassFixture<TenancyHostPool
     [Fact]
     public async Task RaiseQuotaLimit_RacingACheck_LeavesUsedWithinNewLimit()
     {
-        await using var world = await UsageQuotaWorld.StartAsync(_fixture, OperatorGateMode.Permitted, hosts: _hosts);
+        await using var world = await UsageQuotaWorld.StartAsync(_fixture, OperatorGateMode.Permitted, hosts: _hosts, operatorRoutes: true);
         await SeedAsync(world, used: 10m, limit: 10m, blockedAt: DateTimeOffset.UnixEpoch);
 
         var checks = Enumerable.Range(0, 20)

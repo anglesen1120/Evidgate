@@ -3,6 +3,7 @@ using Evidgate.Api.Forwarding;
 using Evidgate.Api.Json;
 using Evidgate.Api.Management;
 using Evidgate.Api.Middleware;
+using Evidgate.Api.OperatorIngress;
 using Evidgate.Api.Tenancy;
 using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Observability;
@@ -246,6 +247,9 @@ public static partial class ApiHost
                 ErrorEnvelopeWriter.MessageForStatus(status));
         });
 
+        // Before the tenant session path: an operator request is judged by its own origin, staff cookie and
+        // access class, never by a tenant session.
+        app.UseMiddleware<OperatorIngressMiddleware>();
         // 02.3.2-T1 (D6, AC5): host-wide, so EVERY cookie-authenticated mutation is covered without an
         // annotation — a new route included. It runs before the endpoint filters because the session it resolves
         // is what the tenant filter and the antiforgery pair both read (memoized: one statement per request).

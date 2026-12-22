@@ -290,7 +290,7 @@ an existing value and never prints one.
 
 |Name|Where it comes from|Rotate or recover|
 |---|---|---|
-|`EVIDGATE_DB_SUPERUSER_PASSWORD`, `EVIDGATE_APP_PASSWORD`, `EVIDGATE_OWNER_PASSWORD`, `EVIDGATE_OPERATOR_PASSWORD`, `EVIDGATE_PLATFORM_OPERATOR_PASSWORD`, `EVIDGATE_WORKER_PASSWORD`, `EVIDGATE_WORKER_SCHED_PASSWORD`|random hex generated into `.env.dev`; each role password is applied by the database bootstrap|delete `.env.dev` and run `scripts/dev/up.sh --reset` (new passwords are generated and the volume is recreated, so the old ones die with it)|
+|`EVIDGATE_DB_SUPERUSER_PASSWORD`, `EVIDGATE_APP_PASSWORD`, `EVIDGATE_OWNER_PASSWORD`, `EVIDGATE_OPERATOR_PASSWORD`, `EVIDGATE_PLATFORM_OPERATOR_PASSWORD`, `EVIDGATE_WORKER_PASSWORD`, `EVIDGATE_WORKER_SCHED_PASSWORD`, `EVIDGATE_OPERATOR_AUTH_PASSWORD`|random hex generated into `.env.dev`; each role password is applied by the database bootstrap|delete `.env.dev` and run `scripts/dev/up.sh --reset` (new passwords are generated and the volume is recreated, so the old ones die with it)|
 |`EVIDGATE_S3_ACCESS_KEY`, `EVIDGATE_S3_SECRET_KEY`|committed local-only values in `.env.dev.template`|edit the template and the identity file together, delete `.env.dev` so it is regenerated from the template, then `up.sh --reset`; `up.sh` refuses to start while `.env.dev` and the identity file disagree|
 |`EVIDGATE_SEAWEEDFS_S3_CONFIG`|exported by `up.sh` from the committed identity file|not a stored value; nothing to rotate|
 |`EVIDGATE_DEV_TOKEN`|minted and printed once by the dev seed command, never stored|a rerun mints nothing while a live dev token exists; run `scripts/dev/down.sh && scripts/dev/up.sh --reset --with-token` (destroys the dev data) to get a new one|
@@ -384,13 +384,17 @@ steps, run in this order because each one's evidence depends on the previous one
    the sole `EXECUTE` grantee of `evidgate.healing_switch_set_system`, the
    grant to `evidgate_app` is revoked, and each call leaves a row in
    `public.platform_operator_audit` (see the
-   [kill-switch runbook](kill-switch.md) §5.2). Each script runs in its own transaction under a
+   [kill-switch runbook](kill-switch.md) §5.2). Migration `0154` adds
+   `evidgate_operator_auth`, also without LOGIN and with no attribute: the
+   Api's platform-staff session role, with `EXECUTE` on the four operator-session
+   functions and no table privilege (see the
+   [operator sign-in runbook](operator-sign-in.md)). Each script runs in its own transaction under a
    5 s `lock_timeout` and a 900 s `statement_timeout`
    (`EVIDGATE_MIGRATOR__LOCKTIMEOUTSECONDS`, `EVIDGATE_MIGRATOR__STATEMENTTIMEOUTSECONDS`,
    `0` disables); a timeout is exit `5` or `6`, the script rolls back and nothing is journalled —
    see the [Migrator timeouts runbook](migrator-timeouts.md) before rerunning.
 3. `scripts/env/bootstrap-db.sh <env> credentials` — as superuser: LOGIN + a
-   password for those five roles. It refuses, naming the missing roles, until
+   password for those six roles. It refuses, naming the missing roles, until
    step 2 has run.
 4. `scripts/env/bootstrap-db.sh <env> verify` — read-only assertions as superuser:
    the role set, the least-privilege attributes (all six may log in; none carries
@@ -429,7 +433,8 @@ drift apart.
 
 `database` reads `EVIDGATE_OWNER_PASSWORD`; `credentials` reads
 `EVIDGATE_APP_PASSWORD`, `EVIDGATE_OPERATOR_PASSWORD`, `EVIDGATE_WORKER_PASSWORD`,
-`EVIDGATE_WORKER_SCHED_PASSWORD` and `EVIDGATE_PLATFORM_OPERATOR_PASSWORD`;
+`EVIDGATE_WORKER_SCHED_PASSWORD`, `EVIDGATE_PLATFORM_OPERATOR_PASSWORD` and
+`EVIDGATE_OPERATOR_AUTH_PASSWORD`;
 `verify` reads no role password at all. A
 missing variable fails naming the key, never a value, and no password reaches a
 command line or the output: the script exports each variable to the `psql` child,
@@ -439,6 +444,11 @@ which reads it with `\getenv`.
 [kill-switch runbook](kill-switch.md) §5.2: no process is configured with it, and
 there is no connection-string key for it, so it is delivered to the person
 performing a system flip rather than to a host.
+
+`EVIDGATE_OPERATOR_AUTH_PASSWORD` belongs to `evidgate_operator_auth`, the
+platform-staff session role of the [operator sign-in runbook](operator-sign-in.md):
+the Api receives its connection string as `EVIDGATE__OPERATOR__CONNECTIONSTRING`
+(from the provider secret store in staging and prod), never this variable.
 
 Staging and prod take the server and its superuser from the environment, with no
 `localhost`/`postgres` default, so a missing or mistyped value fails instead of
@@ -483,14 +493,14 @@ identity only (10.1.1-T3.4), and `Evidgate.Api`, `Evidgate.Worker` and the
 migrator keep their own least-privilege roles. The prod bootstrap additionally
 refuses to run unless `EVIDGATE_BOOTSTRAP_CONFIRM_ENV=prod`.
 
-**AC5 says three roles; the bootstrap verifies six.** AC5 names the owner, app
-and operator roles, while the bootstrap creates and verifies the six roles of
-01.4.1 plus the queue and operator splits: `evidgate_owner`, `evidgate_app`,
-`evidgate_operator`, `evidgate_worker`, `evidgate_worker_sched` and
-`evidgate_platform_operator`, because the sweep role of TL T80, the queue role
-that owns claim/ack/dispatch and the psql-only grantee of the system
-healing-switch definer belong to the same role
-split. `verify` also accepts PostgreSQL's own `pg_*` roles and the bootstrap
+**AC5 says three roles; the bootstrap verifies seven.** AC5 names the owner, app
+and operator roles, while the bootstrap creates and verifies the seven roles of
+01.4.1 plus the queue, operator and staff-session splits: `evidgate_owner`,
+`evidgate_app`, `evidgate_operator`, `evidgate_worker`, `evidgate_worker_sched`,
+`evidgate_platform_operator` and `evidgate_operator_auth`, because the sweep role
+of TL T80, the queue role that owns claim/ack/dispatch, the psql-only grantee of
+the system healing-switch definer and the platform-staff session role belong to
+the same role split. `verify` also accepts PostgreSQL's own `pg_*` roles and the bootstrap
 superuser it connected as; every other role is an offender, which is what makes a
 stray grant or a leftover verification role visible. A managed provider that
 ships maintenance roles of its own would therefore be named as offenders: the

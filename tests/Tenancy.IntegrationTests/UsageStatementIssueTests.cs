@@ -365,8 +365,13 @@ public sealed class UsageStatementIssueTests
         // A gate that admits a principal with no id: the statement would have no actor to be attributed to.
         await using var api = TenancyApiFactory.RealResolver(
             _fixture.AppConnectionString(world.Database),
+            configuration: new Dictionary<string, string?>(StringComparer.Ordinal)
+            {
+                ["EVIDGATE:Operator:Origin"] = UsageReadsWorld.OperatorOrigin,
+            },
             services: services => services.AddSingleton<IOperatorGate>(new SubjectlessGate()));
         using var client = api.CreateClient();
+        client.BaseAddress = new Uri(UsageReadsWorld.OperatorOrigin);
 
         var answer = await client.SendAsync(
             HttpMethod.Post,

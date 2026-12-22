@@ -99,6 +99,7 @@ public sealed class EnvBootstrapDatabaseTests
         run.Output.ShouldNotContain(_fixture.WorkerSchedPassword);
         run.Output.ShouldNotContain(_fixture.WorkerPassword);
         run.Output.ShouldNotContain(_fixture.PlatformOperatorPassword);
+        run.Output.ShouldNotContain(_fixture.OperatorAuthPassword);
     }
 
     [Fact]
@@ -249,6 +250,7 @@ public sealed class EnvBootstrapDatabaseTests
         environment["EVIDGATE_WORKER_SCHED_PASSWORD"] = tricky + "2";
         environment["EVIDGATE_WORKER_PASSWORD"] = tricky + "3";
         environment["EVIDGATE_PLATFORM_OPERATOR_PASSWORD"] = tricky + "4";
+        environment["EVIDGATE_OPERATOR_AUTH_PASSWORD"] = tricky + "5";
         try
         {
             AssertSucceeded(await RunBootstrapAsync("dev", "credentials", environment));
@@ -352,6 +354,7 @@ public sealed class EnvBootstrapDatabaseTests
         ["EVIDGATE_WORKER_SCHED_PASSWORD"] = _fixture.WorkerSchedPassword,
         ["EVIDGATE_WORKER_PASSWORD"] = _fixture.WorkerPassword,
         ["EVIDGATE_PLATFORM_OPERATOR_PASSWORD"] = _fixture.PlatformOperatorPassword,
+        ["EVIDGATE_OPERATOR_AUTH_PASSWORD"] = _fixture.OperatorAuthPassword,
     };
 
     /// <summary>Staging or prod values at a closed port: a run past the guards fails at the connection.</summary>

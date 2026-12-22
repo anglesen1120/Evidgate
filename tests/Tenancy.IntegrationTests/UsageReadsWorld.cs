@@ -26,6 +26,9 @@ internal sealed partial class UsageReadsWorld : IAsyncDisposable
     /// <summary>The platform operator every audit row of these reads must name.</summary>
     internal static readonly Guid OperatorId = Guid.CreateVersion7();
 
+    /// <summary>The operator origin the test host serves.</summary>
+    internal const string OperatorOrigin = "https://operator.evidgate.test";
+
     private readonly PostgresTenancyFixture _fixture;
 
     private UsageReadsWorld(
@@ -74,6 +77,10 @@ internal sealed partial class UsageReadsWorld : IAsyncDisposable
         {
             var api = TenancyApiFactory.RealResolver(
                 fixture.AppConnectionString(database),
+                configuration: new Dictionary<string, string?>(StringComparer.Ordinal)
+                {
+                    ["EVIDGATE:Operator:Origin"] = OperatorOrigin,
+                },
                 services: clock is null ? null : services => services.AddSingleton<TimeProvider>(clock));
 
             WebApplicationFactory<Program> host = gate switch
@@ -86,6 +93,7 @@ internal sealed partial class UsageReadsWorld : IAsyncDisposable
             };
 
             var client = host.CreateClient();
+            client.BaseAddress = new Uri(OperatorOrigin);
             var user = Guid.CreateVersion7();
             var org = await CreateOrgAsync(client, user, Unique.Slug("acme"));
             var project = await CreateProjectAsync(client, user, org, Unique.Slug("checkout"));
@@ -407,7 +415,7 @@ internal sealed partial class UsageReadsWorld : IAsyncDisposable
 /// <summary>Which operator gate a world's host composes.</summary>
 internal enum OperatorGateMode
 {
-    /// <summary>The host's fail-closed default (<c>DenyAllOperatorGate</c>).</summary>
+    /// <summary>The host's real gate (<c>StaffSessionOperatorGate</c>), which refuses without a staff session.</summary>
     Denied,
 
     /// <summary>A gate that permits and stamps the operator principal.</summary>

@@ -467,9 +467,24 @@ function discoverFromSource(root, graph) {
     }
   }
 
-  const addProperty = (key, property, consumers) => {
+  const addProperty = (key, property, consumers, visiting = new Set()) => {
     const element =
       property.type.match(/^List<(\w+)>\??$/) ?? property.type.match(/^(\w+)\[\]\??$/);
+    // A property typed as another options class (no list) is a group of keys: the binder reaches
+    // each member as KEY__MEMBER, so the group itself is never a key.
+    const groupName = property.type.replace(/\?$/, '');
+    const group = element ? undefined : classes.get(groupName);
+    if (group && group.properties.length > 0 && !visiting.has(groupName)) {
+      for (const member of group.properties) {
+        addProperty(
+          `${key}__${member.name.toUpperCase()}`,
+          member,
+          consumers,
+          new Set(visiting).add(groupName),
+        );
+      }
+      return;
+    }
     if (!element) {
       record(key, {
         type: csType(property.type),
@@ -1167,6 +1182,10 @@ function fixture(root) {
       `    [MinLength(2, ErrorMessage = "EVIDGATE__DEMO__INTERNALSECRET must be at least 2 characters")]\n` +
       `    public string InternalSecret { get; internal set; } = string.Empty;\n` +
       `    public List<RowOptions> Rows { get; init; } = [];\n` +
+      `    public GroupOptions Group { get; init; } = new();\n` +
+      `}\n` +
+      `public sealed class GroupOptions\n{\n` +
+      `    public string Owner { get; init; } = string.Empty;\n` +
       `}\n` +
       `public sealed class RowOptions\n{\n` +
       `    public string Name { get; init; } = string.Empty;\n` +
@@ -1243,6 +1262,8 @@ function fixture(root) {
             source: { dev: 'environment', staging: 'environment', prod: 'environment' },
           }),
           row({ key: 'EVIDGATE__DEMO__ROWS__<n>__NAME' }),
+          // An options class used as a property is a group: its members are KEY__MEMBER.
+          row({ key: 'EVIDGATE__DEMO__GROUP__OWNER' }),
           // A multi-segment section (EVIDGATE:Demo:Nested): its keys are the nested prefix, and LABEL is
           // [Required] with a literal default, so the row must be requiredAtBoot false — a regression in
           // either derivation fails the `clean` case.
@@ -1427,6 +1448,17 @@ function selfTest() {
     },
     1,
     'E discovery: EVIDGATE__DEMO__NEWKNOB is consumed by the code but missing',
+  );
+  expect(
+    'group-member-key-missing-from-matrix',
+    (root) => {
+      const path = join(root, 'infra/config-matrix.json');
+      const matrix = readJson(path);
+      matrix.keys = matrix.keys.filter((row) => row.key !== 'EVIDGATE__DEMO__GROUP__OWNER');
+      writeFileSync(path, JSON.stringify(matrix, null, 2));
+    },
+    1,
+    'E discovery: EVIDGATE__DEMO__GROUP__OWNER is consumed by the code but missing',
   );
   expect(
     'nested-section-key-missing-from-matrix',

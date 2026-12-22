@@ -10,4 +10,5 @@ namespace Evidgate.Api.Json;
 /// </summary>
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.SnakeCaseLower)]
 [JsonSerializable(typeof(HealthReportDto))]
+[JsonSerializable(typeof(OperatorSessionView))]
 public sealed partial class ApiJsonContext : JsonSerializerContext;

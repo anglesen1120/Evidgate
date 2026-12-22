@@ -19,7 +19,7 @@ public sealed partial class UsageQuotaRaiseTests
     [Fact]
     public async Task RaiseQuotaLimit_OperatorRoute_DeclaredOverCapBody_413()
     {
-        await using var world = await UsageQuotaWorld.StartAsync(_fixture, OperatorGateMode.Permitted);
+        await using var world = await UsageQuotaWorld.StartAsync(_fixture, OperatorGateMode.Permitted, operatorRoutes: true);
 
         // The route accepts 4 KiB; a declared body past it is answered from the header, before any parse or statement.
         var oversized = "{\"reason\":\"" + new string('a', 5_000) + "\"}";
@@ -35,7 +35,7 @@ public sealed partial class UsageQuotaRaiseTests
     [Fact]
     public async Task RaiseQuotaLimit_OperatorRoute_ChunkedOverCapBody_413()
     {
-        await using var world = await UsageQuotaWorld.StartAsync(_fixture, OperatorGateMode.Permitted);
+        await using var world = await UsageQuotaWorld.StartAsync(_fixture, OperatorGateMode.Permitted, operatorRoutes: true);
 
         // No Content-Length reveals this one: the cap is counted while the body is read, so a chunked body past it is
         // refused too rather than buffered and parsed.
@@ -52,7 +52,7 @@ public sealed partial class UsageQuotaRaiseTests
     [Fact]
     public async Task RaiseQuotaLimit_OperatorRoute_AdmittedButMalformedBody_400InvalidJson()
     {
-        await using var world = await UsageQuotaWorld.StartAsync(_fixture, OperatorGateMode.Permitted);
+        await using var world = await UsageQuotaWorld.StartAsync(_fixture, OperatorGateMode.Permitted, operatorRoutes: true);
 
         var answer = await PostRawAsync(world, "{ \"project_id\": ");
 
@@ -71,8 +71,13 @@ public sealed partial class UsageQuotaRaiseTests
         var database = await _fixture.SharedDatabaseAsync();
         await using var api = TenancyApiFactory.RealResolver(
             _fixture.AppConnectionString(database),
+            configuration: new Dictionary<string, string?>(StringComparer.Ordinal)
+            {
+                ["EVIDGATE:Operator:Origin"] = UsageQuotaWorld.OperatorOrigin,
+            },
             services: services => services.AddSingleton<IOperatorGate>(new SubjectlessGate()));
         using var client = api.CreateClient();
+        client.BaseAddress = new Uri(UsageQuotaWorld.OperatorOrigin);
         var user = Guid.CreateVersion7();
         var org = await CreateOrgAsync(client, user, Unique.Slug("quota-subjectless"));
         var project = await CreateProjectAsync(client, user, org, Unique.Slug("meter"));
