@@ -168,7 +168,18 @@ public sealed class AiSpendGlobalCapTests(PostgresTenancyFixture fixture)
         {
             await holder.ExecuteAsync("update public.ai_spend_global set spent_micro = spent_micro");
             call = world.InvokeAsync(world.Primary, cancellationToken: token);
-            await Task.Delay(TimeSpan.FromSeconds(3), token);
+            using var blockedBy = CancellationTokenSource.CreateLinkedTokenSource(token);
+            blockedBy.CancelAfter(TimeSpan.FromSeconds(20));
+            while (await world.ScalarAsync<long>(
+                "select count(*) from pg_stat_activity where datname = current_database() "
+                + "and wait_event_type = 'Lock' and pid <> pg_backend_pid()") == 0)
+            {
+                call.IsCompleted.ShouldBeFalse("the reserve must be waiting on the held row");
+                await Task.Delay(20, blockedBy.Token);
+            }
+
+            // The length of the wait is what is under test: outlast the audit append's two-second lock_timeout.
+            await Task.Delay(TimeSpan.FromMilliseconds(2500), token);
             await holder.CommitAsync();
         }
 

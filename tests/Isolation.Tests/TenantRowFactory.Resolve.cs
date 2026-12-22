@@ -310,22 +310,7 @@ internal sealed partial class TenantRowFactory
             values["reason"] = "generated adjustment";
         }
 
-        // A credit entry that names a call must be a call-bound kind (0135 CHECK); the corrupt row of the composite-FK
-        // suite fills call_id, so its kind travels with it or the CHECK (23514) would answer before the foreign key.
-        if (string.Equals(table, "public.ai_credit_entry", StringComparison.Ordinal)
-            && values.TryGetValue("call_id", out var creditCall)
-            && creditCall is not null)
-        {
-            values["kind"] = "reserve";
-        }
-
-        // A transfer record is resolved with its call or not at all; the corrupt row of the composite-FK suite fills
-        // call_id, so the resolution time travels with it or the CHECK (23514) would answer before the foreign key.
-        if (string.Equals(table, "public.ai_transfer_intent", StringComparison.Ordinal)
-            && values.ContainsKey("call_id"))
-        {
-            values["resolved_at"] = DateTimeOffset.UtcNow;
-        }
+        ApplyAiCreditRules(table, values);
 
         // A live connection holds an access token (0139 CHECK) and the column is nullable, so the generator, which fills
         // only NOT NULL members, leaves it for this rule.

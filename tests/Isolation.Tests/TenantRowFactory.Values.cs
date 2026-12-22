@@ -341,4 +341,28 @@ internal sealed partial class TenantRowFactory
             ? storeType
             : (storeType[..open] + storeType[(close + 1)..]).Trim();
     }
+
+    /// <summary>
+    /// A corrupt row of the composite-FK suite fills <c>call_id</c>; the column that travels with it is set here, or a
+    /// CHECK (23514) would answer before the foreign key (23503) under test.
+    /// </summary>
+    private static void ApplyAiCreditRules(string table, Dictionary<string, object> values)
+    {
+        if (!values.ContainsKey("call_id"))
+        {
+            return;
+        }
+
+        // A credit entry that names a call must be a call-bound kind (0135).
+        if (string.Equals(table, "public.ai_credit_entry", StringComparison.Ordinal))
+        {
+            values["kind"] = "reserve";
+        }
+
+        // A transfer record is resolved with its call or not at all.
+        if (string.Equals(table, "public.ai_transfer_intent", StringComparison.Ordinal))
+        {
+            values["resolved_at"] = DateTimeOffset.UtcNow;
+        }
+    }
 }
