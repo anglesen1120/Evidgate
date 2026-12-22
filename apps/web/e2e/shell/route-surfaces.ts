@@ -263,6 +263,10 @@ function spreadSurfaces(
     const authFile = resolve(APP, 'features/auth/auth.routes.ts');
     return routeSurfaces(declaration(authFile, name), authFile, prefix, inherited);
   }
+  if (name === 'requirementsRoutes') {
+    const routesFile = resolve(APP, 'features/authoring/requirements/requirements.routes.ts');
+    return routeSurfaces(declaration(routesFile, name), routesFile, prefix, inherited);
+  }
   if (name === 'ORG_SCOPE_ENTRY_ROUTES') return entrySurfaces('org', prefix, inherited);
   if (name === 'PROJECT_SCOPE_ENTRY_ROUTES') return entrySurfaces('project', prefix, inherited);
   if (name === 'TAB_ROUTES') return tabSurfaces(prefix, inherited);
@@ -297,15 +301,19 @@ function routeSurfaces(
   const name = segment.text === '**' ? 'csp-unmatched' : segment.text;
   const path = `${prefix}/${name}`.replace(/\/+$/, '');
   const permissions = [...inherited, ...requiredPermissions(node)];
+  const component = property(node, 'component');
+  const lazy = property(node, 'loadComponent');
   const children = property(node, 'children');
-  if (children !== undefined) return routeSurfaces(children, file, path, permissions);
+  if (children !== undefined) {
+    const nested = routeSurfaces(children, file, path, permissions);
+    // A page whose child routes only select its mode is itself the surface.
+    if (nested.length > 0 || (component === undefined && lazy === undefined)) return nested;
+  }
   const loader = property(node, 'loadChildren');
   if (loader !== undefined) {
     const childFile = importedModule(loader, file);
     return routeSurfaces(declaration(childFile, 'routes'), childFile, path, permissions);
   }
-  const component = property(node, 'component');
-  const lazy = property(node, 'loadComponent');
   if (component === undefined && lazy === undefined) return [];
   const mounted = lazy === undefined ? text(component) : lazyComponent(lazy);
   return [{ path, component: mounted, permissions }];

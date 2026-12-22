@@ -95,6 +95,7 @@ const READY: Readonly<Record<string, string>> = {
   CaseListPage: 'app-case-list-page [data-catalog-apply]',
   AuthoringPage: 'app-authoring-page [data-authoring-breadcrumb]',
   ImportExportPage: 'app-authoring-import-export-page [data-impex-import-tab]',
+  RequirementsPage: 'app-requirements-page app-requirements-list app-data-table',
   AiSettingsPage: 'app-ai-settings-page [data-ai-save]',
   EditorPage: 'app-authoring-editor #case-title',
   // Review-only screens fed by static view models: the host element is their ready contract.
