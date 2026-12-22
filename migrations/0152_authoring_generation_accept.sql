@@ -4,7 +4,7 @@
 -- What: ai_transfer_intent.credit_call_id; authoring_generation_guard gains two edges on a finished row
 --   (accept, late cost record) and refuses accept columns on a live row; app UPDATE grant on the accept columns.
 --   Rollback (forward-only in production): revoke the three column grants, restore the 0147 and 0148 function
---   bodies, drop the index and the column.
+--   bodies, drop both indexes and the column.
 set local lock_timeout = '5s';
 
 -- ---------------------------------------------------------------------------------------------------------------
