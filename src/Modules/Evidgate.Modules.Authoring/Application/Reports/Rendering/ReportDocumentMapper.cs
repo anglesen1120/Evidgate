@@ -146,7 +146,7 @@ internal static partial class ReportDocumentMapper
             [header, Header(language, versionKey)],
             requirements.Select(r => new List<string> { RequirementText(r), RequirementVersion(r) }));
 
-    // Joined into one cell, so the ref alone (title only when there is no ref) keeps the cell far below the spreadsheet cell limit.
+    // Joined into one cell: the ref alone (title only without a ref) makes the spreadsheet cell limit unlikely, not impossible.
     private static string RequirementRef(JsonElement requirement) =>
         NullableText(requirement, "ref") ?? Cell(requirement, "title");
 

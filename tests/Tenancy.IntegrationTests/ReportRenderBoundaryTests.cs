@@ -44,13 +44,21 @@ public sealed class ReportRenderBoundaryTests
     [Theory]
     [InlineData("\u0000\u0001\u001F")]
     [InlineData("\u000B\u000C")]
-    [InlineData("\uD800")]
-    [InlineData("\uDC00")]
-    [InlineData("\uD800\uD800")]
-    [InlineData("\uDC00\uD800")]
     [InlineData("\uFFFE\uFFFF")]
     [InlineData("<b>x</b><script>alert(1)</script>&amp;</t></is></c><f>1</f>")]
-    public void Render_ControlsLoneSurrogatesAndMarkup_StayWellFormedInXlsxAndDocx(string text)
+    public void Render_ControlsAndMarkup_StayWellFormedInXlsxAndDocx(string text) => AssertWellFormedInXlsxAndDocx(text);
+
+    // Attribute arguments are stored as UTF-8, which replaces a lone surrogate, so these inputs are built in code.
+    [Fact]
+    public void Render_LoneSurrogates_StayWellFormedInXlsxAndDocx()
+    {
+        foreach (var text in new[] { "\uD800", "\uDC00", "\uD800\uD800", "\uDC00\uD800" })
+        {
+            AssertWellFormedInXlsxAndDocx(text);
+        }
+    }
+
+    private static void AssertWellFormedInXlsxAndDocx(string text)
     {
         var document = SingleParagraph(text);
         using (var stream = RenderXlsx(document))

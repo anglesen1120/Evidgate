@@ -102,7 +102,6 @@ public sealed class ReportDocxRendererTests
 
     [Theory]
     [InlineData("\u0000\u0001\u000B\u001F", "_x0000__x0001__x000B__x001F_")]
-    [InlineData("\uD800x\uDC00", "_xD800_x_xDC00_")]
     [InlineData("\uFFFE\uFFFF", "_xFFFE__xFFFF_")]
     [InlineData("\tTiếng Việt 😀\u0085", "\tTiếng Việt 😀\u0085")]
     public void Render_XmlText_ReplacesOnlyForbiddenCharacters(string text, string expected)
@@ -111,6 +110,11 @@ public sealed class ReportDocxRendererTests
 
         Nodes(Part(package, "word/document.xml"), "//w:t").Select(node => node.InnerText).ShouldContain(expected);
     }
+
+    // Built in code: an attribute argument cannot carry a lone surrogate.
+    [Fact]
+    public void Render_LoneSurrogates_AreEscapedRatherThanWrittenRaw() =>
+        Render_XmlText_ReplacesOnlyForbiddenCharacters("\uD800x\uDC00", "_xD800_x_xDC00_");
 
     [Theory]
     [InlineData("en")]
