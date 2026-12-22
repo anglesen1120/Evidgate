@@ -17,6 +17,9 @@ public sealed class RequirementReviewReasonTests(PostgresTenancyFixture fixture)
     // Forty hex digits: only a rule anchored at both ends sees it, so trailing punctuation is what this row tests.
     private static readonly string FakeHexKey = string.Concat(Enumerable.Repeat("0123456789abcdef", 3))[..40];
 
+    // Sixteen bytes in base64 are 24 characters only with their padding.
+    private static readonly string FakeBase64Key = Convert.ToBase64String("0123456789abcdef"u8);
+
     [Fact]
     public async Task InvalidReasons_Are422AndStoreNothing_500CodePointsNonBmpAndDecomposedAreAccepted()
     {
@@ -37,7 +40,10 @@ public sealed class RequirementReviewReasonTests(PostgresTenancyFixture fixture)
             ("token in backticks", $"checked with `{FakeToken}`", "secret_value_detected"),
             ("token in smart quotes", $"checked with \u201C{FakeToken}\u201D", "secret_value_detected"),
             ("token in bold", $"checked with **{FakeToken}**", "secret_value_detected"),
-            ("token glued to a label", $"token:{FakeToken}", "secret_value_detected"),
+            ("token after an ellipsis", $"checked with\u2026{FakeToken}\u200B", "secret_value_detected"),
+            ("url password in braces", "see {postgres://svc:" + "not-a-real-one@db/app}", "secret_value_detected"),
+            ("base64 key then a question mark", $"is {FakeBase64Key}? yes", "secret_value_detected"),
+            ("bearer value in braces", $"{{Bearer {FakeToken[4..]}}}", "secret_value_detected"),
             ("blank-looking letters only", "\u3164\u2800", "required"),
         };
 
@@ -93,5 +99,14 @@ public sealed class RequirementReviewReasonTests(PostgresTenancyFixture fixture)
             $"select char_length(reason) from public.requirement_link_review where link_id = '{scene.CaseLink:D}'");
         codePoints.ShouldBe(500);
         (await ReviewCountAsync(scene)).ShouldBe(1);
+
+        // A content hash and a link with a port are what a reviewer cites; neither is a credential.
+        var cited = await world.Client.SendAsync(
+            HttpMethod.Post, LinkPath(scene, scene.ItemLink, "dismiss"), scene.Caller,
+            DismissBody(
+                scene, scene.Version1, scene.Version2,
+                $"Hash sha256:{FakeHexKey}{FakeHexKey[..24]} unchanged, see http://localhost:4200/projects/{scene.CaseLink:D}/requirements."),
+            NewKey());
+        cited.Status.ShouldBe(HttpStatusCode.Created, cited.ErrorMessage);
     }
 }

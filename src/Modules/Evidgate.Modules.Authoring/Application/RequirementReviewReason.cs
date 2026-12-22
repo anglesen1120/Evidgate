@@ -1,4 +1,3 @@
-using System.Buffers;
 using System.Text;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
@@ -10,9 +9,8 @@ namespace Evidgate.Modules.Authoring.Application;
 /// <summary>The rule of a link-dismissal reason: NFC, trimmed, 1..500 code points, never secret-shaped.</summary>
 internal static class RequirementReviewReason
 {
-    // What a token is made of. Everything else, quotes and markdown marks included, ends one.
-    private static readonly SearchValues<char> TokenCharacters =
-        SearchValues.Create("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/_-.");
+    // What wraps a token without being part of it: brackets, quotes, sentence and markdown marks.
+    private static readonly char[] WrapperEdges = "{}!?*~|\"'()[]<>,;`.:".ToCharArray();
 
     // Hangul fillers and the empty braille cell are letters or symbols by category, yet render blank.
     private const string BlankLooking = "\u115F\u1160\u2800\u3164\uFFA0";
@@ -53,7 +51,7 @@ internal static class RequirementReviewReason
             return Refuse("too_long", $"the reason must be at most {RequirementRules.MaximumReasonCodePoints} characters");
         }
 
-        if (SecretShape.ProseLooksSecret(trimmed) || HoldsWrappedToken(trimmed))
+        if (SecretShape.ProseLooksSecret(trimmed) || SecretShape.ProseLooksSecret(Unwrapped(trimmed)))
         {
             return Refuse("secret_value_detected", "the reason looks like a credential; remove it and send the dismissal again");
         }
@@ -68,26 +66,17 @@ internal static class RequirementReviewReason
         && !(rune.IsBmp && BlankLooking.Contains((char)rune.Value, StringComparison.Ordinal)));
 
     /// <summary>
-    /// The shared word rules judge a whole word, so a token glued to any other character passes them, and a stored
-    /// reason can never be deleted. This judges each run of token characters on its own.
+    /// The text with every word's wrapping removed, and non-ASCII marks (curly quotes, ellipsis, zero-width space)
+    /// read as spaces. The shared rule trims fewer of these, and a stored reason can never be deleted. Inner ASCII
+    /// punctuation stays, so a digest or a URL is still read as one word.
     /// </summary>
-    private static bool HoldsWrappedToken(string text)
+    private static string Unwrapped(string text)
     {
-        var rest = text.AsSpan();
-        for (var start = rest.IndexOfAny(TokenCharacters); start >= 0; start = rest.IndexOfAny(TokenCharacters))
-        {
-            rest = rest[start..];
-            var end = rest.IndexOfAnyExcept(TokenCharacters);
-            var run = end < 0 ? rest : rest[..end];
-            rest = rest[run.Length..];
-            var token = run.Trim(".-_");
-            if (token.Length >= 8 && SecretShape.ValueLooksSecret(token.ToString()))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        var spaced = string.Concat(text.EnumerateRunes()
+            .Select(rune => rune.IsAscii || Rune.IsLetterOrDigit(rune) ? rune.ToString() : " "));
+        return string.Join(
+            ' ',
+            spaced.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Select(word => word.Trim(WrapperEdges)));
     }
 
     private static Error Refuse(string reason, string message) =>
