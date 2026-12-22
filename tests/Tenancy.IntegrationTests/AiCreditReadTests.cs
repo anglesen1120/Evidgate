@@ -394,7 +394,8 @@ public sealed class AiCreditReadTests
                 (id, org_id, project_id, purpose, model, prompt_version, status)
             values
                 ('{firstRun:D}', '{world.Org:D}', '{world.Project:D}', 'authoring_generation', 'test-model', 'v1', 'ok'),
-                ('{secondRun:D}', '{world.Org:D}', '{world.Project:D}', 'authoring_generation', 'test-model', 'v1', 'ok');
+                ('{secondRun:D}', '{world.Org:D}', '{world.Project:D}', 'authoring_generation', 'test-model', 'v1', 'ok'),
+                ('{queuedBefore:D}', '{world.Org:D}', '{world.Project:D}', 'authoring_generation', 'test-model', 'v1', 'ok');
             """);
 
         // Queued before the window, so its call may still fall inside it.

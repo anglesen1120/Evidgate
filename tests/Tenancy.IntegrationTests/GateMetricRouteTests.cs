@@ -46,11 +46,25 @@ public sealed class GateMetricRouteTests
                 serviceOrg: org, serviceProject: Guid.CreateVersion7(), servicePermissions: ["run:create"]),
         })
         {
+            // Tenant credentials give no operator principal today, so they stop at 401.
             using var request = new HttpRequestMessage(HttpMethod.Get, "/internal/operator/gate-metrics");
             caller(request.Headers);
             using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
-            response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+            response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         }
+
+        // A caller that does carry a principal, but not the operator grant, is refused too.
+        var context = await host.Server.SendAsync(
+            http =>
+            {
+                http.Request.Method = "GET";
+                http.Request.Path = "/internal/operator/gate-metrics";
+                http.User = new ClaimsPrincipal(new ClaimsIdentity(
+                    [new Claim(ClaimTypes.NameIdentifier, admin.ToString("D"))],
+                    authenticationType: "tenant-test"));
+            },
+            TestContext.Current.CancellationToken);
+        context.Response.StatusCode.ShouldBe(StatusCodes.Status403Forbidden);
     }
 
     [Fact]
