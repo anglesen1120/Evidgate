@@ -16,6 +16,7 @@ import { HlmIcon } from '@evidgate/ui/icon';
 import {
   TrackerDataService,
   type TrackerConnectionDto,
+  trackerRefusalOf,
 } from '../../../core/data/tracker-data.service';
 import { StatusPillComponent } from '../../../shared/ui/chips/status-pill.component';
 import { InlineFeedbackComponent } from '../../../shared/ui/states';
@@ -42,18 +43,18 @@ const PROVIDER_NAMES: Readonly<Record<Provider, string>> = {
       <legend class="mb-(--eg-space-3) p-0 text-sm font-semibold">{{ legend }}</legend>
       @for (option of options; track option.value) {
         <label
-          class="flex min-h-(--eg-control-touch) min-w-0 cursor-pointer items-start gap-(--eg-space-4) rounded-(--eg-radius-md) border border-(--eg-border-control) p-(--eg-space-4) has-checked:border-primary has-checked:bg-(--eg-accent-soft) focus-within:outline-solid focus-within:outline-(length:--eg-focus-width) focus-within:outline-ring focus-within:outline-offset-(--eg-focus-offset)"
+          class="flex min-h-(--eg-control-touch) min-w-0 cursor-pointer items-start gap-(--eg-space-4) rounded-(--eg-radius-md) border border-(--eg-border-control) p-(--eg-space-4) has-checked:border-primary has-checked:bg-(--eg-accent-soft)"
         >
           <input
             type="radio"
-            class="mt-(--eg-space-1) shrink-0 accent-(--eg-accent)"
+            class="mt-(--eg-space-1) shrink-0 accent-(--eg-accent) focus-visible:outline-solid focus-visible:outline-(length:--eg-focus-width) focus-visible:outline-ring focus-visible:outline-offset-(--eg-focus-offset)"
             [name]="'onboarding-work-source'"
             [value]="option.value"
             [checked]="selected() === option.value"
             [attr.data-testid]="'onboarding-source-' + option.value"
             [attr.aria-labelledby]="'onboarding-source-name-' + option.value"
             [attr.aria-describedby]="'onboarding-source-hint-' + option.value"
-            (change)="selected.set(option.value)"
+            (change)="choice.set(option.value)"
           />
           <span class="grid min-w-0 gap-(--eg-space-1)">
             <span class="flex min-w-0 flex-wrap items-center gap-(--eg-space-3)">
@@ -91,21 +92,23 @@ const PROVIDER_NAMES: Readonly<Record<Provider, string>> = {
       <app-inline-feedback
         data-testid="onboarding-source-error"
         [tone]="'warning'"
-        [title]="failedLabel"
+        [title]="forbidden() ? forbiddenLabel : failedLabel"
         [announcement]="'polite'"
       >
-        <button
-          hlmBtn
-          feedbackAction
-          type="button"
-          [variant]="'outline'"
-          [size]="'sm'"
-          class="h-auto max-w-full justify-self-start whitespace-normal"
-          data-testid="onboarding-source-retry"
-          (click)="connections.reload()"
-        >
-          {{ retryLabel }}
-        </button>
+        @if (!forbidden()) {
+          <button
+            hlmBtn
+            feedbackAction
+            type="button"
+            [variant]="'outline'"
+            [size]="'sm'"
+            class="h-auto max-w-full justify-self-start whitespace-normal"
+            data-testid="onboarding-source-retry"
+            (click)="connections.reload()"
+          >
+            {{ retryLabel }}
+          </button>
+        }
       </app-inline-feedback>
     }
     @if (action(); as action) {
@@ -173,11 +176,16 @@ export class TrackerStepComponent {
       (live.find((connection) => connection.state === 'active') ?? live[0])?.provider ?? 'documents'
     );
   });
-  private readonly seed = computed(() => [this.projectId(), this.connectedSource()] as const);
-  protected readonly selected = linkedSignal({
-    source: this.seed,
-    computation: ([, source]) => source,
+  /** What the visitor picked for this project; a read that ends later does not replace it. */
+  protected readonly choice = linkedSignal<string, WorkSource | null>({
+    source: this.projectId,
+    computation: () => null,
   });
+  protected readonly selected = computed(() => this.choice() ?? this.connectedSource());
+  /** A refusal that asking again cannot change. */
+  protected readonly forbidden = computed(
+    () => trackerRefusalOf(this.connections.error())?.kind === 'forbidden',
+  );
   /** Read by the parent: the CI panel's content reads and reveals nothing while collapsed. */
   readonly ciOpen = linkedSignal({ source: this.projectId, computation: () => false });
   protected readonly trackersLink = computed(() => [
@@ -189,7 +197,7 @@ export class TrackerStepComponent {
   ]);
   protected readonly action = computed(() => {
     const source = this.selected();
-    if (source === 'documents') return null;
+    if (source === 'documents' || this.forbidden()) return null;
     const name = PROVIDER_NAMES[source];
     const state = this.stateOf(source);
     if (state === 'active') {
@@ -226,6 +234,7 @@ export class TrackerStepComponent {
   protected readonly reauthLabel = $localize`:@@onboarding.source.reauth:Reconnect needed`;
   protected readonly loadingLabel = $localize`:@@onboarding.source.loading:Checking tracker connections…`;
   protected readonly failedLabel = $localize`:@@onboarding.source.failed:Tracker connections could not be checked. You can still continue.`;
+  protected readonly forbiddenLabel = $localize`:@@onboarding.source.forbidden:You do not have access to tracker connections for this project. You can still continue with documents only.`;
   protected readonly retryLabel = $localize`:@@onboarding.source.retry:Check again`;
   protected readonly integrationsHint = $localize`:@@onboarding.source.integrations-hint:Connections are managed on the Integrations page. This step is optional.`;
   protected readonly ciTitle = $localize`:@@onboarding.source.ci-title:Send results from your CI`;

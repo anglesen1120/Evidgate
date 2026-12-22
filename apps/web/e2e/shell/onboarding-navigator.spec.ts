@@ -348,6 +348,8 @@ for (const theme of THEMES) {
     await page.goto(onboardingUrl('vi', 'onboarding-project'));
     await expectCurrentStep(page, 3);
     await page.getByTestId('onboarding-step-toggle').click();
+    // Rendering follows the click a frame later; a hidden list measures as zero wide.
+    await expect(page.getByTestId('onboarding-stepper')).toBeVisible();
     await page.getByTestId('onboarding-stepper').evaluate((list) => {
       const text = Array.from(list.querySelectorAll<HTMLElement>('span')).map((element) => ({
         element,

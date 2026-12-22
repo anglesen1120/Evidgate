@@ -16665,7 +16665,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/step-pending.component.ts</context>
-          <context context-type="linenumber">80</context>
+          <context context-type="linenumber">83</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.evidence.revision" datatype="html">
@@ -16676,7 +16676,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/step-pending.component.ts</context>
-          <context context-type="linenumber">81</context>
+          <context context-type="linenumber">84</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.evidence.activation" datatype="html">
@@ -16928,56 +16928,63 @@
         <source>Recorded setup progress</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/step-pending.component.ts</context>
-          <context context-type="linenumber">75</context>
+          <context context-type="linenumber">77</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.pending.recorded-run" datatype="html">
         <source>The server has recorded a run for this project. This setup step does not run CI; open Runs to review the run&apos;s status, results and evidence.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/step-pending.component.ts</context>
-          <context context-type="linenumber">76</context>
+          <context context-type="linenumber">78</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.pending.recorded-evidence" datatype="html">
         <source>The server has recorded an evidence revision for this run. Setup does not display a report comparison; open Runs to inspect the run and its evidence.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/step-pending.component.ts</context>
-          <context context-type="linenumber">77</context>
+          <context context-type="linenumber">79</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.pending.no-run" datatype="html">
         <source>No run is recorded for this project yet. This setup step cannot start a sample run. Run your connected CI, then reopen setup to refresh progress.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/step-pending.component.ts</context>
-          <context context-type="linenumber">78</context>
+          <context context-type="linenumber">80</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.pending.no-run-compare" datatype="html">
+        <source>No run is recorded for this project yet, so there are no reports to compare. Sending results from CI is optional; you can finish setup without it.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/shell/step-pending.component.ts</context>
+          <context context-type="linenumber">81</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.pending.no-evidence" datatype="html">
         <source>No evidence revision is recorded for this run yet. Setup does not display a report comparison; open Runs to check the run&apos;s progress.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/step-pending.component.ts</context>
-          <context context-type="linenumber">79</context>
+          <context context-type="linenumber">82</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.pending.open-runs" datatype="html">
         <source>Open Runs</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/step-pending.component.ts</context>
-          <context context-type="linenumber">82</context>
+          <context context-type="linenumber">85</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.pending.title" datatype="html">
         <source>This step is not available yet</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/step-pending.component.ts</context>
-          <context context-type="linenumber">83</context>
+          <context context-type="linenumber">86</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.pending.description" datatype="html">
         <source>Your setup progress is read from the server. Viewing a step does not complete it.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/step-pending.component.ts</context>
-          <context context-type="linenumber">84</context>
+          <context context-type="linenumber">87</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.connect.rotate-confirm-title" datatype="html">
@@ -17671,112 +17678,119 @@
         <source>Open Integrations</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
-          <context context-type="linenumber">196</context>
+          <context context-type="linenumber">204</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.source.reconnect" datatype="html">
         <source>Reconnect <x id="provider" equiv-text="name"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
-          <context context-type="linenumber">199</context>
+          <context context-type="linenumber">207</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.source.connect" datatype="html">
         <source>Connect <x id="provider" equiv-text="name"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
-          <context context-type="linenumber">200</context>
+          <context context-type="linenumber">208</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.source.legend" datatype="html">
         <source>Where does your work come from?</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
-          <context context-type="linenumber">203</context>
+          <context context-type="linenumber">211</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.source.jira-hint" datatype="html">
         <source>Import epics, stories and bugs from Jira Cloud. Read access only.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
-          <context context-type="linenumber">212</context>
+          <context context-type="linenumber">220</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.source.linear-hint" datatype="html">
         <source>Import projects and issues from Linear. Read access only.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
-          <context context-type="linenumber">217</context>
+          <context context-type="linenumber">225</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.source.documents" datatype="html">
         <source>Documents only</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
-          <context context-type="linenumber">221</context>
+          <context context-type="linenumber">229</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.source.documents-hint" datatype="html">
         <source>Add requirements and test cases in Evidgate. Nothing is connected.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
-          <context context-type="linenumber">222</context>
+          <context context-type="linenumber">230</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.source.connected" datatype="html">
         <source>Connected</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
-          <context context-type="linenumber">225</context>
+          <context context-type="linenumber">233</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.source.reauth" datatype="html">
         <source>Reconnect needed</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
-          <context context-type="linenumber">226</context>
+          <context context-type="linenumber">234</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.source.loading" datatype="html">
         <source>Checking tracker connections…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
-          <context context-type="linenumber">227</context>
+          <context context-type="linenumber">235</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.source.failed" datatype="html">
         <source>Tracker connections could not be checked. You can still continue.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
-          <context context-type="linenumber">228</context>
+          <context context-type="linenumber">236</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.source.forbidden" datatype="html">
+        <source>You do not have access to tracker connections for this project. You can still continue with documents only.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
+          <context context-type="linenumber">237</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.source.retry" datatype="html">
         <source>Check again</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
-          <context context-type="linenumber">229</context>
+          <context context-type="linenumber">238</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.source.integrations-hint" datatype="html">
         <source>Connections are managed on the Integrations page. This step is optional.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
-          <context context-type="linenumber">230</context>
+          <context context-type="linenumber">239</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.source.ci-title" datatype="html">
         <source>Send results from your CI</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
-          <context context-type="linenumber">231</context>
+          <context context-type="linenumber">240</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.source.ci-hint" datatype="html">
         <source>Optional. Create an ingest token to upload test results. You can skip this and do it later.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/steps/tracker-step.component.ts</context>
-          <context context-type="linenumber">232</context>
+          <context context-type="linenumber">241</context>
         </context-group>
       </trans-unit>
       <trans-unit id="orgoverview.retry-runs" datatype="html">
@@ -38817,7 +38831,7 @@
         </context-group>
       </trans-unit>
       <trans-unit id="shared.open-bugs.a11y.open" datatype="html">
-        <source>Open <x id="KEY" equiv-text="key"/> in the tracker (new tab)</source>
+        <source>Open in tracker: <x id="KEY" equiv-text="key"/> (new tab)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
           <context context-type="linenumber">60</context>

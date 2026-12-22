@@ -50,7 +50,9 @@ const ROW_LIMIT = 200;
       data-bug-picker
       [attr.aria-labelledby]="titleId"
     >
-      <h4 class="m-0 text-sm font-semibold" [id]="titleId">{{ copy.pickerTitle }}</h4>
+      <h4 class="m-0 text-sm font-semibold" [id]="titleId" [attr.aria-level]="headingLevel()">
+        {{ copy.pickerTitle }}
+      </h4>
       <div class="flex min-w-0 flex-col gap-(--eg-space-1)">
         <label hlmLabel [for]="searchId">{{ copy.search }}</label>
         <input
@@ -80,7 +82,7 @@ const ROW_LIMIT = 200;
         @case ('error') {
           <app-error-pattern
             [bare]="true"
-            [headingLevel]="4"
+            [headingLevel]="headingLevel()"
             [error]="failure()"
             (retry)="bugs().reloadCandidates()"
           />
@@ -98,7 +100,7 @@ const ROW_LIMIT = 200;
                   [attr.data-candidate]="row.bug.key"
                 >
                   <span
-                    class="flex min-w-0 flex-wrap items-center gap-(--eg-space-2) wrap-anywhere"
+                    class="flex min-w-0 flex-1 flex-wrap items-center gap-(--eg-space-2) wrap-anywhere"
                   >
                     <span class="font-mono text-sm">{{ row.key }}</span>
                     @if (row.title !== null) {
@@ -171,6 +173,7 @@ const ROW_LIMIT = 200;
 export class OpenBugsPickerComponent {
   private readonly injector = inject(Injector);
   readonly bugs = input.required<OpenBugs>();
+  readonly headingLevel = input<3 | 4>(4);
   readonly choose = output<TrackerBugDto>();
   readonly closed = output<void>();
 

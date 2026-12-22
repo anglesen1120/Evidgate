@@ -63,8 +63,8 @@ for (const locale of LOCALES) {
     });
   }
 
-  for (const { source, variant } of PATHS.filter((path) => path.source !== 'documents')) {
-    test(`a reload still shows ${source} connected — ${locale}`, async ({ page }) => {
+  for (const { source, variant } of PATHS) {
+    test(`a reload still shows ${source} selected — ${locale}`, async ({ page }) => {
       await openSetup(page, locale, variant);
       await page.reload();
       await expectCurrentStep(page, 3);
@@ -74,7 +74,8 @@ for (const locale of LOCALES) {
       await expect(page.getByTestId(`onboarding-source-${source}`)).toBeChecked();
       await expect(
         page.getByTestId('onboarding-work-source').locator('[data-source-state="active"]'),
-      ).toHaveCount(1);
+      ).toHaveCount(source === 'documents' ? 0 : 1);
+      expect(await fixtureWrites(page), 'reloading and viewing step 2 sent a command').toEqual([]);
     });
   }
 

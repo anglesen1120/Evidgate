@@ -57,7 +57,7 @@ export const BUG_REFUSALS: Readonly<Record<BugLinkRefusal, string>> = {
 
 export function bugLabel(key: string, action: 'open' | 'unlink' | 'link'): string {
   if (action === 'open')
-    return $localize`:@@shared.open-bugs.a11y.open:Open ${key}:KEY: in the tracker (new tab)`;
+    return $localize`:@@shared.open-bugs.a11y.open:Open in tracker: ${key}:KEY: (new tab)`;
   if (action === 'unlink') return $localize`:@@shared.open-bugs.a11y.unlink:Unlink ${key}:KEY:`;
   return $localize`:@@shared.open-bugs.a11y.link:Link ${key}:KEY:`;
 }

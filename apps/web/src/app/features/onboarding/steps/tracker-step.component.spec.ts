@@ -147,6 +147,35 @@ describe('onboarding tracker step', () => {
     expect(await (await step.linear()).getProperty('checked')).toBe(true);
   });
 
+  it('says access is missing on a 403 and offers neither a retry nor a connect link', async () => {
+    mount();
+    const request = await takeRequest(http, CONNECTIONS);
+    request.flush('{}', { status: 403, statusText: 'Forbidden', headers: JSON_HEADERS });
+    await fixture.whenStable();
+    const step = await harness();
+    expect(await (await step.error())?.text()).toContain('do not have access');
+    expect(root.querySelector('[data-testid="onboarding-source-retry"]')).toBeNull();
+    expect(await (await step.documents()).getProperty('checked')).toBe(true);
+    await (await step.jira()).click();
+    expect(await step.link()).toBeNull();
+    await (await step.documents()).click();
+    expect(await (await step.documents()).getProperty('checked')).toBe(true);
+  });
+
+  it('keeps a choice made while the connections were still loading', async () => {
+    mount();
+    const request = await takeRequest(http, CONNECTIONS);
+    fixture.detectChanges();
+    root.querySelector<HTMLInputElement>('[data-testid="onboarding-source-linear"]')?.click();
+    request.flush(JSON.stringify({ items: [connection('jira_cloud', 'active')] }), {
+      headers: JSON_HEADERS,
+    });
+    await fixture.whenStable();
+    const step = await harness();
+    expect(await (await step.linear()).getProperty('checked')).toBe(true);
+    expect(await (await step.jira()).getProperty('checked')).toBe(false);
+  });
+
   it('reads only while viewed, and again on the next visit', async () => {
     mount(false);
     http.expectNone(() => true);

@@ -43,6 +43,8 @@ export class OpenBugsBlockComponent {
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly bugs = input.required<OpenBugs>();
+  /** Where the block's heading sits in the outline of the view that places it. */
+  readonly headingLevel = input<2 | 3>(3);
 
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
   protected readonly headingId = `open-bugs-heading-${nextBlock++}`;

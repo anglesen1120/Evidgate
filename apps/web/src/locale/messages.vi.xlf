@@ -3256,6 +3256,10 @@
           <context context-type="linenumber">228</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="onboarding.source.forbidden" datatype="html">
+        <source>You do not have access to tracker connections for this project. You can still continue with documents only.</source>
+        <target>Bạn không có quyền xem kết nối tracker của dự án này. Bạn vẫn có thể tiếp tục chỉ với tài liệu.</target>
+      </trans-unit>
       <trans-unit id="onboarding.source.retry" datatype="html">
         <source>Check again</source>
         <target>Kiểm tra lại</target>
@@ -3290,6 +3294,7 @@
       </trans-unit>
 <trans-unit id="onboarding.pending.no-evidence" datatype="html"><source>No evidence revision is recorded for this run yet. Setup does not display a report comparison; open Runs to check the run&apos;s progress.</source><target>Lượt chạy này chưa có phiên bản bằng chứng nào được ghi nhận. Phần thiết lập không hiển thị đối chiếu báo cáo; hãy mở Lượt chạy để kiểm tra tiến trình.</target></trans-unit>
 <trans-unit id="onboarding.pending.no-run" datatype="html"><source>No run is recorded for this project yet. This setup step cannot start a sample run. Run your connected CI, then reopen setup to refresh progress.</source><target>Dự án này chưa có lượt chạy nào được ghi nhận. Bước thiết lập này không thể khởi tạo lượt chạy mẫu. Hãy chạy CI đã kết nối, rồi mở lại phần thiết lập để cập nhật tiến trình.</target></trans-unit>
+<trans-unit id="onboarding.pending.no-run-compare" datatype="html"><source>No run is recorded for this project yet, so there are no reports to compare. Sending results from CI is optional; you can finish setup without it.</source><target>Dự án này chưa có lượt chạy nào được ghi nhận nên chưa có báo cáo để đối chiếu. Gửi kết quả từ CI là không bắt buộc; bạn vẫn có thể hoàn tất thiết lập mà không cần.</target></trans-unit>
 <trans-unit id="onboarding.pending.open-runs" datatype="html"><source>Open Runs</source><target>Mở Lượt chạy</target></trans-unit>
 <trans-unit id="onboarding.pending.recorded-evidence" datatype="html"><source>The server has recorded an evidence revision for this run. Setup does not display a report comparison; open Runs to inspect the run and its evidence.</source><target>Máy chủ đã ghi nhận một phiên bản bằng chứng cho lượt chạy này. Phần thiết lập không hiển thị đối chiếu báo cáo; hãy mở Lượt chạy để xem chi tiết và bằng chứng.</target></trans-unit>
 <trans-unit id="onboarding.pending.recorded-run" datatype="html"><source>The server has recorded a run for this project. This setup step does not run CI; open Runs to review the run&apos;s status, results and evidence.</source><target>Máy chủ đã ghi nhận một lượt chạy cho dự án này. Bước thiết lập này không thực thi CI; hãy mở Lượt chạy để xem trạng thái, kết quả và bằng chứng.</target></trans-unit>
@@ -3732,8 +3737,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="shared.open-bugs.a11y.open" datatype="html">
-        <source>Open <x id="KEY" equiv-text="key"/> in the tracker (new tab)</source>
-        <target>Mở <x id="KEY" equiv-text="key"/> trong công cụ theo dõi (tab mới)</target>
+        <source>Open in tracker: <x id="KEY" equiv-text="key"/> (new tab)</source>
+        <target>Mở trong công cụ theo dõi: <x id="KEY" equiv-text="key"/> (tab mới)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/open-bugs/open-bugs.copy.ts</context>
           <context context-type="linenumber">60</context>

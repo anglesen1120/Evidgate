@@ -171,12 +171,16 @@ function openBugBlocks(
   if (!Object.hasOwn(testCase, 'open_bugs')) return [];
   const rows = objects(testCase, 'open_bugs').map((bug) => {
     const key = text(bug, 'key');
-    return [key, nullableText(bug, 'title') ?? key, nullableText(bug, 'url') ?? ''];
+    const title = nullableText(bug, 'title') ?? key;
+    const shown =
+      bug['status_unknown'] === true ? `${title} (${text(labels, 'bug_status_unknown')})` : title;
+    return [key, shown, nullableText(bug, 'url') ?? ''];
   });
+  // A paragraph, not a heading: inside the test-cases section every level-3 heading starts a case.
   return rows.length === 0
     ? []
     : [
-        heading(3, text(labels, 'open_bugs')),
+        paragraph(text(labels, 'open_bugs')),
         table(headerRow(language, 'ref', 'title', 'url'), rows),
       ];
 }

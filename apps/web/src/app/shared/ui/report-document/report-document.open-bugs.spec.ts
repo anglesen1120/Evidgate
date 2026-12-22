@@ -4,12 +4,13 @@ import {
   blocksOf,
   CASES,
   expectMalformed,
-  h3,
+  p,
   parseOk,
   t,
   withChanges,
 } from './report-document.testing';
 import { parseReportDocument } from './report-document';
+import { caseGroups } from './report-document-layout';
 
 const CASE_BUGS = at(...CASES, 'groups', 0, 'cases', 0, 'open_bugs');
 const LABEL = at(...CASES, 'labels', 'open_bugs');
@@ -24,7 +25,7 @@ describe('report test cases: open bugs', () => {
     expect(JSON.stringify(blocks)).not.toContain('URL');
   });
 
-  it('adds the heading and table after the stale requirements of the case', () => {
+  it('adds the label and table after the stale requirements of the case', () => {
     const before = blocksOf(parseOk(basePayload()), 'test_cases');
     const after = blocksOf(
       parseOk(
@@ -36,7 +37,7 @@ describe('report test cases: open bugs', () => {
       'test_cases',
     );
     const added = [
-      h3('Open bugs'),
+      p('Open bugs'),
       t(
         ['Reference', 'Title', 'URL'],
         [
@@ -46,10 +47,51 @@ describe('report test cases: open bugs', () => {
       ),
     ];
     const start = after.findIndex(
-      (block) => block.kind === 'heading' && block.text === 'Open bugs',
+      (block) => block.kind === 'paragraph' && block.text === 'Open bugs',
     );
     expect(after.slice(start, start + 2)).toEqual(added);
     expect([...after.slice(0, start), ...after.slice(start + 2)]).toEqual(before);
+  });
+
+  it('keeps the bugs inside their case, so one case with bugs stays one case', () => {
+    const blocks = blocksOf(
+      parseOk(
+        withChanges([
+          [LABEL, 'Open bugs'],
+          [CASE_BUGS, BUGS],
+        ]),
+      ),
+      'test_cases',
+    );
+    const cases = caseGroups(blocks).flatMap((group) => group.cases);
+    expect(cases).toHaveLength(1);
+    expect(cases[0]?.blocks).toContainEqual(p('Open bugs'));
+  });
+
+  it('marks a bug whose status is unknown after its title, or after its key without one', () => {
+    const blocks = blocksOf(
+      parseOk(
+        withChanges([
+          [LABEL, 'Open bugs'],
+          [at(...CASES, 'labels', 'bug_status_unknown'), 'status unknown'],
+          [CASE_BUGS, BUGS.map((bug) => ({ ...bug, status_unknown: true }))],
+        ]),
+      ),
+      'test_cases',
+    );
+    expect(blocks).toContainEqual(
+      t(
+        ['Reference', 'Title', 'URL'],
+        [
+          [
+            'PAY-1',
+            'Total rounds down (status unknown)',
+            'https://acme.atlassian.net/browse/PAY-1',
+          ],
+          ['WEB-2', 'WEB-2 (status unknown)', ''],
+        ],
+      ),
+    );
   });
 
   it('adds no block for an empty list', () => {

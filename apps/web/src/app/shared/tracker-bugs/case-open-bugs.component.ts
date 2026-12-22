@@ -10,11 +10,12 @@ import { OpenBugsStore } from './open-bugs.store';
   providers: [OpenBugsStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
-  template: `<app-open-bugs-block [bugs]="store" />`,
+  template: `<app-open-bugs-block [bugs]="store" [headingLevel]="headingLevel()" />`,
 })
 export class CaseOpenBugsComponent {
   protected readonly store = inject(OpenBugsStore);
   readonly target = input<BugTarget | null>(null);
+  readonly headingLevel = input<2 | 3>(3);
 
   constructor() {
     this.store.connect(this.target);

@@ -68,7 +68,9 @@ export class StepPendingComponent {
   protected readonly description = computed(() => {
     if (!this.hasProject()) return this.retained;
     const run = this.progress()?.sampleRun;
-    if (run === null || run === undefined) return this.noRun;
+    if (run === null || run === undefined) {
+      return this.step() === 4 ? this.nothingToCompare : this.noRun;
+    }
     if (this.step() !== 4) return this.recordedRun;
     return run.current_evidence_revision_id ? this.recordedEvidence : this.noEvidence;
   });
@@ -76,6 +78,7 @@ export class StepPendingComponent {
   protected readonly recordedRun = $localize`:@@onboarding.pending.recorded-run:The server has recorded a run for this project. This setup step does not run CI; open Runs to review the run's status, results and evidence.`;
   protected readonly recordedEvidence = $localize`:@@onboarding.pending.recorded-evidence:The server has recorded an evidence revision for this run. Setup does not display a report comparison; open Runs to inspect the run and its evidence.`;
   protected readonly noRun = $localize`:@@onboarding.pending.no-run:No run is recorded for this project yet. This setup step cannot start a sample run. Run your connected CI, then reopen setup to refresh progress.`;
+  protected readonly nothingToCompare = $localize`:@@onboarding.pending.no-run-compare:No run is recorded for this project yet, so there are no reports to compare. Sending results from CI is optional; you can finish setup without it.`;
   protected readonly noEvidence = $localize`:@@onboarding.pending.no-evidence:No evidence revision is recorded for this run yet. Setup does not display a report comparison; open Runs to check the run's progress.`;
   protected readonly runLabel = $localize`:@@onboarding.evidence.sample:Sample run ID`;
   protected readonly evidenceLabel = $localize`:@@onboarding.evidence.revision:Evidence revision ID`;
