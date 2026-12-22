@@ -252,7 +252,7 @@ public sealed class AuthoringGenerationCacheTests(PostgresTenancyFixture databas
             {
                 if (world.Spy.InvokeCalls == 2)
                 {
-                    both.SetResult();
+                    both.TrySetResult();
                 }
 
                 await both.Task.WaitAsync(TimeSpan.FromSeconds(60), Token);
