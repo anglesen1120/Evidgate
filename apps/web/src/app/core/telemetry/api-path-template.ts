@@ -126,6 +126,7 @@ export const KNOWN_API_SEGMENTS: ReadonlySet<string> = new Set<string>([
   'summary',
   'support-grants',
   'switch',
+  'sync',
   'templates',
   'token',
   'tracker-connections',

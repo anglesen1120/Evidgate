@@ -16,8 +16,25 @@ internal sealed record TrackerToken(
 }
 
 /// <summary>
-/// The provider side of the authorization-code flow: the consent URL and the one code exchange. Every call goes to a
-/// fixed provider host; nothing here ever writes to a tracker.
+/// How a refresh-token grant ended. Only the provider's own <c>invalid_grant</c> answer is <see cref="Revoked"/>: any
+/// other refusal, a timeout or an unusable body leaves the grant as it was, so a provider outage can never push a
+/// connection to reauthorisation.
+/// </summary>
+internal abstract record TrackerRefreshResult
+{
+    /// <summary>The new tokens; <see cref="TrackerToken.RefreshToken"/> is null when the provider issued no new one.</summary>
+    internal sealed record Refreshed(TrackerToken Token) : TrackerRefreshResult;
+
+    /// <summary>The provider answered <c>invalid_grant</c>: the refresh token is expired, replaced or revoked.</summary>
+    internal sealed record Revoked : TrackerRefreshResult;
+
+    /// <summary>The provider could not be reached, missed the deadline or answered something unusable.</summary>
+    internal sealed record Unavailable : TrackerRefreshResult;
+}
+
+/// <summary>
+/// The provider side of the authorization-code flow: the consent URL, the one code exchange and the refresh grant.
+/// Every call goes to a fixed provider host; nothing here ever writes to a tracker.
 /// </summary>
 internal interface ITrackerProviderClient
 {
@@ -44,4 +61,13 @@ internal interface ITrackerProviderClient
     /// <param name="pkceVerifier">The verifier of the consent that issued the code.</param>
     /// <param name="cancellationToken">Cancels the exchange.</param>
     Task<TrackerToken?> ExchangeAsync(TrackerProvider provider, string code, string? pkceVerifier, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Trades <paramref name="refreshToken"/> for a new access token (RFC 6749 section 6). Never throws for a provider
+    /// failure; a cancelled <paramref name="cancellationToken"/> propagates.
+    /// </summary>
+    /// <param name="provider">The provider.</param>
+    /// <param name="refreshToken">The stored refresh token.</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    Task<TrackerRefreshResult> RefreshAsync(TrackerProvider provider, string refreshToken, CancellationToken cancellationToken);
 }

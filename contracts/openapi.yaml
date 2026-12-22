@@ -4640,6 +4640,91 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '503':
           $ref: '#/components/responses/Unavailable'
+  /projects/{p}/tracker-connections/{c}/sync:
+    post:
+      operationId: requestTrackerSync
+      tags: [authoring]
+      summary: Queue a sync of the connection's stored selection; coalesces while a run is queued or running (13.10.4)
+      description: >-
+        `project:write`. Claims the connection's one sync run in the database with a conditional update and, only when
+        the claim was taken, writes the run task to the outbox in the same transaction; a request while a run is queued
+        or running queues nothing and still answers 202 with the current status, and so does a request while the last
+        run was throttled and the provider's wait (`next_sync_at`) has not passed. A connection that never stored a
+        selection is 422 `request_invalid` with `details[].reason` `selection_required`; a connection in
+        `needs_reauth` is 409 `tracker_reauth_required`; an unknown, disconnected, another project's or another
+        tenant's connection is 404 `not_found`. The response carries no token, state, verifier, selection or issue text.
+      x-permission: project:write
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/TrackerConnectionId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/XsrfToken'
+      responses:
+        '202':
+          description: The run is queued, or one already is; the current sync status
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            Cache-Control:
+              description: Always `no-store`.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrackerSyncStatusDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+    get:
+      operationId: getTrackerSyncStatus
+      tags: [authoring]
+      summary: The connection's sync state, times, outcome and counts; no selection text and no token (13.10.4)
+      description: >-
+        `project:read`. Reports `state` (`idle`, `queued` or `running`; a run whose lease ran out reads `idle`), the
+        `trigger` of a live claim, `next_sync_at`, the last finish and completion times, `last_outcome`, `last_reason`
+        and `last_counts`. A connection never synced answers `idle` with null times and zero counts. An unknown,
+        disconnected, another project's or another tenant's connection is 404 `not_found`. No token, state, verifier,
+        selection or issue text is ever returned.
+      x-permission: project:read
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/TrackerConnectionId'
+      responses:
+        '200':
+          description: The connection's sync status
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            Cache-Control:
+              description: Always `no-store`.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrackerSyncStatusDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /projects/{p}/ingest-tokens:
     post:
       operationId: createIngestToken
@@ -18113,6 +18198,63 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/TrackerResourceDto'
+    TrackerSyncCountsDto:
+      type: object
+      description: What the last finished run of a connection's sync counted; every member is zero before the first run.
+      additionalProperties: false
+      required: [read, created, updated, unchanged, items_only, skipped, removed]
+      properties:
+        read: { type: integer, minimum: 0 }
+        created: { type: integer, minimum: 0 }
+        updated: { type: integer, minimum: 0 }
+        unchanged: { type: integer, minimum: 0 }
+        items_only: { type: integer, minimum: 0 }
+        skipped: { type: integer, minimum: 0 }
+        removed: { type: integer, minimum: 0 }
+    TrackerSyncStatusDto:
+      type: object
+      description: >-
+        The sync of one tracker connection (13.10.4). It carries no token, cipher, state, verifier, selection text or
+        issue text.
+      additionalProperties: false
+      required:
+        [
+          state,
+          trigger,
+          next_sync_at,
+          last_finished_at,
+          last_completed_at,
+          last_outcome,
+          last_reason,
+          last_counts,
+        ]
+      properties:
+        state:
+          type: string
+          enum: [idle, queued, running]
+          description: '`idle` also covers a claim whose lease has run out.'
+        trigger:
+          type: [string, 'null']
+          enum: [manual, scheduled, null]
+          description: How the live claim was started; null when idle.
+        next_sync_at:
+          type: [string, 'null']
+          format: date-time
+          description: When the daily schedule queues the next run; null before the first import.
+        last_finished_at:
+          type: [string, 'null']
+          format: date-time
+        last_completed_at:
+          type: [string, 'null']
+          format: date-time
+        last_outcome:
+          type: [string, 'null']
+          enum: [completed, partial, failed, null]
+        last_reason:
+          type: [string, 'null']
+          description: A fixed reason category, or null when the last run completed cleanly or never ran.
+        last_counts:
+          $ref: '#/components/schemas/TrackerSyncCountsDto'
     TrackerImportRequest:
       type: object
       description: >-

@@ -3795,6 +3795,45 @@ export type TrackerResourceResponse = {
 };
 
 /**
+ * What the last finished run of a connection's sync counted; every member is zero before the first run.
+ */
+export type TrackerSyncCountsDto = {
+    read: number;
+    created: number;
+    updated: number;
+    unchanged: number;
+    items_only: number;
+    skipped: number;
+    removed: number;
+};
+
+/**
+ * The sync of one tracker connection (13.10.4). It carries no token, cipher, state, verifier, selection text or issue text.
+ */
+export type TrackerSyncStatusDto = {
+    /**
+     * `idle` also covers a claim whose lease has run out.
+     */
+    state: 'idle' | 'queued' | 'running';
+    /**
+     * How the live claim was started; null when idle.
+     */
+    trigger: 'manual' | 'scheduled' | null;
+    /**
+     * When the daily schedule queues the next run; null before the first import.
+     */
+    next_sync_at: string | null;
+    last_finished_at: string | null;
+    last_completed_at: string | null;
+    last_outcome: 'completed' | 'partial' | 'failed' | null;
+    /**
+     * A fixed reason category, or null when the last run completed cleanly or never ran.
+     */
+    last_reason: string | null;
+    last_counts: TrackerSyncCountsDto;
+};
+
+/**
  * Which issues to read. Every member is sent to the provider as data (a Jira query parameter or a GraphQL variable) and never concatenated into a query text.
  */
 export type TrackerImportRequest = {
@@ -9387,6 +9426,114 @@ export type ImportTrackerIssuesResponses = {
 };
 
 export type ImportTrackerIssuesResponse = ImportTrackerIssuesResponses[keyof ImportTrackerIssuesResponses];
+
+export type GetTrackerSyncStatusData = {
+    body?: never;
+    path: {
+        p: string;
+        /**
+         * The connection id the list route returns as `id`. An unknown id, another project's or another tenant's answers the same 404 `not_found`.
+         */
+        c: string;
+    };
+    query?: never;
+    url: '/projects/{p}/tracker-connections/{c}/sync';
+};
+
+export type GetTrackerSyncStatusErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+};
+
+export type GetTrackerSyncStatusError = GetTrackerSyncStatusErrors[keyof GetTrackerSyncStatusErrors];
+
+export type GetTrackerSyncStatusResponses = {
+    /**
+     * The connection's sync status
+     */
+    200: TrackerSyncStatusDto;
+};
+
+export type GetTrackerSyncStatusResponse = GetTrackerSyncStatusResponses[keyof GetTrackerSyncStatusResponses];
+
+export type RequestTrackerSyncData = {
+    body?: never;
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+        /**
+         * The connection id the list route returns as `id`. An unknown id, another project's or another tenant's answers the same 404 `not_found`.
+         */
+        c: string;
+    };
+    query?: never;
+    url: '/projects/{p}/tracker-connections/{c}/sync';
+};
+
+export type RequestTrackerSyncErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+};
+
+export type RequestTrackerSyncError = RequestTrackerSyncErrors[keyof RequestTrackerSyncErrors];
+
+export type RequestTrackerSyncResponses = {
+    /**
+     * The run is queued, or one already is; the current sync status
+     */
+    202: TrackerSyncStatusDto;
+};
+
+export type RequestTrackerSyncResponse = RequestTrackerSyncResponses[keyof RequestTrackerSyncResponses];
 
 export type ListIngestTokensData = {
     body?: never;

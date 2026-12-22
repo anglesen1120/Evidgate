@@ -234,9 +234,9 @@ public sealed partial class TenantGucTests
         await scope.ExecuteAsync(
             "insert into public.\"user\" (id, email) values (@id, 'installer@example.test')",
             ("id", installer));
-        // The tracker tables (migration 0139): one live connection, one cached item and one pending consent, written by
-        // the owner so the fail-closed-zero assertions below have a row of each to hide. The consent names the account
-        // above because its FK requires one.
+        // The tracker tables (migrations 0139 and 0143): one live connection, its sync row, one cached item and one
+        // pending consent, written by the owner so the fail-closed-zero assertions below have a row of each to hide.
+        // The consent names the account above because its FK requires one.
         var trackerConnectionId = Guid.CreateVersion7();
         await scope.ExecuteAsync(
             """
@@ -246,6 +246,15 @@ public sealed partial class TenantGucTests
             ("id", trackerConnectionId),
             ("org_id", orgId),
             ("project_id", projectId));
+        await scope.ExecuteAsync(
+            """
+            insert into public.tracker_sync (org_id, project_id, connection_id, selection, selection_hash, next_sync_at)
+            values (@org_id, @project_id, @connection_id, '{"resource":"probe"}'::jsonb, @selection_hash, now() + interval '1 day')
+            """,
+            ("org_id", orgId),
+            ("project_id", projectId),
+            ("connection_id", trackerConnectionId),
+            ("selection_hash", "sha256:" + new string('c', 64)));
         await scope.ExecuteAsync(
             """
             insert into public.tracker_item (id, org_id, project_id, connection_id, provider_id, provider_key, kind, content_hash)

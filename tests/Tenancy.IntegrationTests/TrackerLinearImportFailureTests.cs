@@ -50,7 +50,7 @@ public sealed class TrackerLinearImportFailureTests
 
     [Theory]
     [InlineData(HttpStatusCode.Unauthorized, "unauthorized")]
-    [InlineData(HttpStatusCode.Forbidden, "unauthorized")]
+    [InlineData(HttpStatusCode.Forbidden, "forbidden")]
     [InlineData(HttpStatusCode.InternalServerError, "unavailable")]
     [InlineData(HttpStatusCode.BadRequest, "unavailable")]
     public async Task FetchPage_ProviderStatus_MapsToASafeCategory(HttpStatusCode status, string category)
@@ -60,6 +60,19 @@ public sealed class TrackerLinearImportFailureTests
         var result = await Source(host).FetchPageAsync(Token, Filter(), null, TestContext.Current.CancellationToken);
 
         result.ShouldBe(new ImportPageResult.Failed(category));
+    }
+
+    [Theory]
+    [InlineData("FORBIDDEN", "forbidden")]
+    [InlineData("AUTHENTICATION_ERROR", "unauthorized")]
+    public async Task FetchPage_GraphQlAuthError_MapsToItsOwnCategory(string code, string category)
+    {
+        var host = Host(_ => Json($"{{\"errors\":[{{\"message\":\"refused\",\"extensions\":{{\"code\":\"{code}\"}}}}]}}"));
+
+        var result = await Source(host).FetchPageAsync(Token, Filter(), null, TestContext.Current.CancellationToken);
+
+        result.ShouldBe(new ImportPageResult.Failed(category));
+        host.IssueRequests.Count().ShouldBe(1);
     }
 
     [Theory]

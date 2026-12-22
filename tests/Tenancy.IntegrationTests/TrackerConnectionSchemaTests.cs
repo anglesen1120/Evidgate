@@ -6,7 +6,7 @@ namespace Tenancy.IntegrationTests;
 
 /// <summary>The database side of the tracker connection table: its state machine, checks, keys and grants, as the app role.</summary>
 [Trait("Category", "Docker")]
-public sealed class TrackerConnectionSchemaTests
+public sealed partial class TrackerConnectionSchemaTests
 {
     private const string InsertConnection = """
         insert into public.tracker_connection (id, org_id, project_id, provider, access_token_cipher, create_issue_enabled)
@@ -347,7 +347,7 @@ public sealed class TrackerConnectionSchemaTests
     public async Task TrackerTables_AreForceRlsWithPoliciesBoundToARole()
     {
         var database = await _fixture.SharedDatabaseAsync();
-        string[] tables = ["tracker_connection", "tracker_item", "tracker_oauth_state"];
+        string[] tables = ["tracker_connection", "tracker_item", "tracker_oauth_state", "tracker_sync"];
 
         foreach (var table in tables)
         {
@@ -366,7 +366,7 @@ public sealed class TrackerConnectionSchemaTests
     {
         var database = await _fixture.SharedDatabaseAsync();
 
-        foreach (var table in new[] { "tracker_connection", "tracker_item", "tracker_oauth_state" })
+        foreach (var table in new[] { "tracker_connection", "tracker_item", "tracker_oauth_state", "tracker_sync" })
         {
             (await _fixture.HasTablePrivilegeAsync(database, "evidgate_app", table, "SELECT")).ShouldBeTrue(table);
             (await _fixture.HasTablePrivilegeAsync(database, "evidgate_app", table, "INSERT")).ShouldBeTrue(table);
