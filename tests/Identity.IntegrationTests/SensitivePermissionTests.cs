@@ -78,6 +78,7 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
         // Reports and jobs need rows this scan does not create; the history page is scanned below.
         // Isolation probes use persisted report and job ids to cover these object reads.
         "/v1/projects/{p}/authoring/reports/{r}",
+        "/v1/projects/{p}/authoring/reports/{r}/download",
         "/v1/projects/{p}/authoring/reports/jobs/{j}",
 
         // The intake read answers only for a row the intake route recorded; this suite records none (the tenancy

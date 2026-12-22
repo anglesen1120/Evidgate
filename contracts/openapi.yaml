@@ -9784,6 +9784,74 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '503':
           $ref: '#/components/responses/Unavailable'
+  /projects/{p}/authoring/reports/{r}/download:
+    get:
+      operationId: downloadTestReport
+      tags: [authoring]
+      summary: One published report rendered as an XLSX, DOCX or PDF file (13.10.3-T3, T4)
+      description: >-
+        `authoring:read`. Renders the immutable snapshot of one published report on demand; the
+        file is never stored or cached (`Cache-Control: no-store`, `X-Content-Type-Options: nosniff`)
+        and its name is fixed, `test-report-<reportId>.xlsx`, `.docx` or `.pdf`, never a title or a
+        posted value. The renderer reads the stored payload only; labels come from the snapshot.
+        A report of another project or tenant, or an unknown id, is 404 `not_found` with the same
+        body. A stored payload this build cannot render (an unsupported schema version, an unknown
+        section or a malformed payload) is 422 `report_unrenderable`, whose body never echoes the
+        snapshot. An XLSX or DOCX file over the renderer's limit is 413 `payload_too_large`; a PDF
+        over one of its limits (rows, characters, wrapped lines or pages) is 422
+        `report_pdf_limit_exceeded`, with `error.details[0].reason` naming the limit (`pdf_rows`,
+        `pdf_characters`, `pdf_lines` or `pdf_pages`) and a message pointing to XLSX or DOCX. PDF
+        rendering is one per API process: while one render runs, another PDF download is 429
+        `rate_limited` with `Retry-After`, never queued.
+      x-permission: authoring:read
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/AuthoringReportId'
+        - $ref: '#/components/parameters/ReportFormat'
+      responses:
+        '200':
+          description: The report file in the requested format
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            Content-Disposition:
+              description: >-
+                `attachment; filename="test-report-<reportId>.xlsx"` / `.docx` / `.pdf`, a fixed name
+                built from the report id only.
+              schema:
+                type: string
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/XContentTypeOptions'
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+            application/vnd.openxmlformats-officedocument.wordprocessingml.document:
+              schema:
+                type: string
+                format: binary
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /projects/{p}/authoring/reports/jobs/{j}:
     get:
       operationId: getTestReportJob
@@ -11427,6 +11495,17 @@ components:
       schema:
         type: string
         maxLength: 64
+    ReportFormat:
+      name: format
+      in: query
+      required: true
+      description: >-
+        The file format of the report download route: `xlsx`, `docx` or `pdf`. An absent or unknown
+        value is 422 `request_invalid` with `details[].path = /format` and reason `unsupported_format`,
+        refused after the caller's permission and before the report is read (13.10.3-T3, T4).
+      schema:
+        type: string
+        enum: [xlsx, docx, pdf]
     AuthoringFormat:
       name: format
       in: query
@@ -11715,6 +11794,11 @@ components:
       schema:
         type: string
         enum: [no-store]
+    XContentTypeOptions:
+      description: '`X-Content-Type-Options: nosniff` — browsers must not sniff the downloaded file type.'
+      schema:
+        type: string
+        enum: [nosniff]
   responses:
     BadRequest:
       description: >-

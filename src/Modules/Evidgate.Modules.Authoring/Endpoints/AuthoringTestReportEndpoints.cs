@@ -1,12 +1,15 @@
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
+using Evidgate.Modules.Authoring.Application;
 using Evidgate.Modules.Authoring.Application.Queries;
 using Evidgate.Modules.Authoring.Application.Reports;
+using Evidgate.Modules.Authoring.Application.Reports.Rendering;
 using Evidgate.Modules.Authoring.Contracts;
 using Mediator;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Net.Http.Headers;
 
 namespace Evidgate.Modules.Authoring.Endpoints;
 
@@ -46,6 +49,15 @@ internal static class AuthoringTestReportEndpoints
             .Produces<TestReportDetailDto>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status404NotFound)
             .WithSummary("One report with its immutable snapshot");
+
+        authoring.MapGet("/reports/{r}/download", DownloadAsync)
+            .Produces(StatusCodes.Status200OK)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces(StatusCodes.Status404NotFound)
+            .Produces(StatusCodes.Status413PayloadTooLarge)
+            .Produces(StatusCodes.Status422UnprocessableEntity)
+            .Produces(StatusCodes.Status429TooManyRequests)
+            .WithSummary("One stored report snapshot rendered as an XLSX, DOCX or PDF file");
     }
 
     private static void MapReportWriteEndpoints(RouteGroupBuilder authoring)
@@ -88,6 +100,35 @@ internal static class AuthoringTestReportEndpoints
         RawBodyGuard.RequireAuthenticatedTenant(context.RequestServices);
 
         return await mediator.Send(new GetTestReportQuery(p, r), cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<Result<IResult>> DownloadAsync(
+        Guid p,
+        Guid r,
+        HttpContext context,
+        IMediator mediator,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        RawBodyGuard.RequireAuthenticatedTenant(context.RequestServices);
+
+        // A bad format is answered by the query after authorization and the refusal gate, so an unknown format
+        // never reveals whether a report exists.
+        var valid = ReportFormats.TryParse(context.Request.Query["format"].ToString(), out var format);
+        var requestError = valid
+            ? null
+            : AuthoringErrors.Invalid("/format", "unsupported_format", "the format is xlsx, docx or pdf");
+
+        if (valid)
+        {
+            // A rendered report is never stored or served from a cache, and browsers must not sniff its type.
+            context.Response.Headers[HeaderNames.CacheControl] = "no-store";
+            context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+        }
+
+        return await mediator.Send(
+            new DownloadTestReportQuery(p, r, valid ? format : string.Empty, requestError),
+            cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result<TestReportJobDto>> JobAsync(
