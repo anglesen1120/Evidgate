@@ -389,6 +389,12 @@ public sealed partial class RlsIsolationTests : HarnessTest
             }
 
             await owner.ExecuteAsync($"delete from {table} where id = any(@ids)", ("ids", rowIds));
+            // A transfer intent pins its project's consent row: remove it before the project, as the profile sweep does.
+            if (string.Equals(table, "public.ai_transfer_intent", StringComparison.Ordinal))
+            {
+                await owner.ExecuteAsync(
+                    "delete from public.healing_optin where org_id = any(@orgs)", ("orgs", orgIds));
+            }
             // A role profile use row pins a version and identity of its project: the owner sweep removes
             // them child-first before the project itself (0145).
             if (string.Equals(table, "public.role_profile_use", StringComparison.Ordinal))

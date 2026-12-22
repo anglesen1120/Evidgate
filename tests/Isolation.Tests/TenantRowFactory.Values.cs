@@ -98,6 +98,7 @@ internal sealed partial class TenantRowFactory
             // is the one kind that needs no call, so the nullable call_id stays unset.
             ("public.ai_credit_entry", "kind") => "grant",
             ("public.ai_credit_entry", "payload_hash") => "sha256:" + new string('f', 64),
+            ("public.ai_transfer_intent", "request_hash") => "sha256:" + new string('b', 64),
             // authoring_change (0067) closes change_type to four tokens and wants a non-empty
             // affected_versions object, so the generic text and '{}' candidates are both rejected before
             // a composite FK under test is reached. A comment payload needs its body and no other member,
@@ -200,6 +201,8 @@ internal sealed partial class TenantRowFactory
             ("public.cross_border_transfer_evidence", "redaction_report_hash") => "sha256:" + new string('a', 64),
             // healing_redaction_report (0136) closes `purpose` like the call ledger and wants a sha256 content address.
             ("public.healing_redaction_report", "purpose") => "authoring_generation",
+            // ai_transfer_intent (0147) closes `purpose` the same way.
+            ("public.ai_transfer_intent", "purpose") => "authoring_generation",
             ("public.healing_redaction_report", "report_hash") => "sha256:" + new string('a', 64),
             ("public.healing_llm_budget", "period") => "daily",
             // planned_execution's execution_key is the 00 §7 sha256 hex and its unique key is
@@ -346,6 +349,30 @@ internal sealed partial class TenantRowFactory
         return close < 0
             ? storeType
             : (storeType[..open] + storeType[(close + 1)..]).Trim();
+    }
+
+    /// <summary>
+    /// A corrupt row of the composite-FK suite fills <c>call_id</c>; the column that travels with it is set here, or a
+    /// CHECK (23514) would answer before the foreign key (23503) under test.
+    /// </summary>
+    private static void ApplyAiCreditRules(string table, Dictionary<string, object> values)
+    {
+        if (!values.ContainsKey("call_id"))
+        {
+            return;
+        }
+
+        // A credit entry that names a call must be a call-bound kind (0135).
+        if (string.Equals(table, "public.ai_credit_entry", StringComparison.Ordinal))
+        {
+            values["kind"] = "reserve";
+        }
+
+        // A transfer record is resolved with its call or not at all.
+        if (string.Equals(table, "public.ai_transfer_intent", StringComparison.Ordinal))
+        {
+            values["resolved_at"] = DateTimeOffset.UtcNow;
+        }
     }
 
     /// <summary>The parent row for <paramref name="org"/>: the generated one, or (when allowed) a freshly created and inserted one.</summary>

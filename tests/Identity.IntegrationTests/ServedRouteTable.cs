@@ -653,6 +653,10 @@ internal static class RouteRequests
         Add("GET", "/v1/orgs/{o}/usage/summary", ctx =>
             new(HttpMethod.Get, $"/v1/orgs/{ctx.OrgId}/usage/summary?project_id={ctx.ProjectId}"));
 
+        // ---- AI credit (AiCreditEndpoints.cs): the org's credit position and this month's use per project -----
+        Add("GET", "/v1/orgs/{o}/ai-credit", ctx =>
+            new(HttpMethod.Get, $"/v1/orgs/{ctx.OrgId}/ai-credit"));
+
         // ---- CI admin ----------------------------------------------------------------------------------------
         Add("POST", "/v1/projects/{p}/ingest-tokens", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/ingest-tokens",
             new JsonObject { ["name"] = "probe" }, IdempotencyKey: Key()));

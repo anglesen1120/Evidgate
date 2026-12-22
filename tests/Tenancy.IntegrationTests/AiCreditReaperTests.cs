@@ -90,7 +90,7 @@ public sealed class AiCreditReaperTests
         var call = await ReserveAsync(world, org, project, FirstHold);
         await SeedCallAsync(dedicated.Name, org, project, call);
         (await SettleAsync(world, org, project, call, FirstHold, Consumed)).ShouldBeTrue();
-        await BackdateReserveAsync(dedicated.Name, org, call);
+        await BackdateReserveAsync(dedicated.Name, org, call, openRows: 0);
 
         await RunReaperAsync(world);
 
@@ -98,6 +98,26 @@ public sealed class AiCreditReaperTests
         (await AccountAsync(dedicated.Name, org)).ShouldBe("900|0");
         (await FoldAsync(dedicated.Name, org)).ShouldBe("900|0");
         (await CountAsync(dedicated.Name, $"select count(*) from public.ai_credit_entry where org_id = '{org:D}'")).ShouldBe(3L);
+    }
+
+    /// <summary>No generated row can seed the trigger-written open hold, so its tenant policy is asserted by name.</summary>
+    [Fact]
+    public async Task OpenReserve_IsVisibleOnlyToItsOwnOrg()
+    {
+        await using var dedicated = await _fixture.CreateDedicatedDatabaseAsync();
+        await using var world = StartWorld(dedicated.Name);
+        var (orgA, projectA) = await SeedTenantAsync(dedicated.Name);
+        var (orgB, projectB) = await SeedTenantAsync(dedicated.Name);
+        await GrantAsync(world, orgA, projectA, Grant);
+        await GrantAsync(world, orgB, projectB, Grant);
+        await ReserveAsync(world, orgA, projectA, FirstHold);
+        await ReserveAsync(world, orgB, projectB, FirstHold);
+
+        await using var scope = await TenantScope.BeginAsync(_fixture.AppConnectionString(dedicated.Name), orgA);
+        var visible = await scope.ScalarAsync<string>(
+            "select string_agg(org_id::text, ',') from public.ai_credit_open_reserve");
+
+        visible.ShouldBe(orgA.ToString("D"));
     }
 
     [Fact]
@@ -272,7 +292,7 @@ public sealed class AiCreditReaperTests
             """);
 
     /// <summary>Moves a reserve's creation time an hour back; the append-only trigger refuses UPDATE, so replica mode skips it.</summary>
-    private async Task BackdateReserveAsync(string database, Guid org, Guid callId)
+    private async Task BackdateReserveAsync(string database, Guid org, Guid callId, int openRows = 1)
     {
         await using var connection = await _fixture.OpenSuperuserAsync(database);
         await using var transaction = await connection.BeginTransactionAsync(Token);
@@ -291,6 +311,18 @@ public sealed class AiCreditReaperTests
             transaction))
         {
             (await update.ExecuteNonQueryAsync(Token)).ShouldBe(1, "the reserve under test was backdated");
+        }
+
+        await using (var open = new NpgsqlCommand(
+            $"""
+            update public.ai_credit_open_reserve
+               set reserved_at = now() - interval '1 hour'
+             where org_id = '{org:D}' and call_id = '{callId:D}'
+            """,
+            connection,
+            transaction))
+        {
+            (await open.ExecuteNonQueryAsync(Token)).ShouldBe(openRows, "the open reserve under test was backdated");
         }
 
         await transaction.CommitAsync(Token);
@@ -326,7 +358,7 @@ public sealed class AiCreditReaperTests
         long consumedMicro) =>
         InTenantAsync(world, org, project, (provider, ct) =>
             provider.GetRequiredService<IAiCreditMeter>()
-                .SettleAsync(org, callId, reservedMicro, consumedMicro, ct).AsTask());
+                .SettleAsync(org, callId, reservedMicro, consumedMicro, consumedMicro, ct).AsTask());
 
     private static async Task RunReaperAsync(World world)
     {

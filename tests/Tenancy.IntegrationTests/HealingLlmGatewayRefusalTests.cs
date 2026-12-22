@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
 using System.Data.Common;
+using Evidgate.BuildingBlocks.SharedKernel.Secrets;
 using Evidgate.BuildingBlocks.Persistence.Audit;
+using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Healing.Application;
@@ -147,12 +149,17 @@ public sealed class HealingLlmGatewayRefusalTests
             Availability(),
             new HealingLlmBudgetLedger(db, scopes),
             new HealingLlmFakeCreditMeter(),
+            new AiSpendCap(db, Options.Create(new HealingProviderOptions { Kind = HealingProviderKind.Mock })),
+            new AiTransferIntentStore(db, scopes),
             new HealingLlmTransactions((ITenantScopeFactory)scopes),
+            HealingLlmTestSeams.ReadableKey(),
+            Substitute.For<ITaskAlertSink>(),
             Options.Create(new HealingProviderOptions
             {
                 Kind = kind,
                 Provider = kind.ToString().ToLowerInvariant(),
                 BaseAddress = kind == HealingProviderKind.Http ? "https://llm.example.test/" : null,
+                ApiKeySecret = SecretNames.HealingLlmApiKey,
             }),
             Options.Create(new HealingLlmOptions()),
             new RedactionPipeline(),
