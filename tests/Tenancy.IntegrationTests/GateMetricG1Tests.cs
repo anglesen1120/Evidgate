@@ -268,7 +268,7 @@ public sealed class GateMetricG1Tests
     [Fact]
     public void ZeroCallsMeansNull()
     {
-        var rows = GateMetricCalculator.ComputeG1(Window, [Counts(countedRuns: 1, blockedRuns: 1, costMicro: 0)]);
+        var rows = GateMetricCalculator.ComputeG1(Window, [Counts(countedRuns: 0, blockedRuns: 1, costMicro: 0)]);
 
         var cost = Row(rows, "g1_cost_per_ai_action");
         cost.Denominator.ShouldBe(0m);
