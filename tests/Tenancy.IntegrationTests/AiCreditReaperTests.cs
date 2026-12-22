@@ -100,6 +100,26 @@ public sealed class AiCreditReaperTests
         (await CountAsync(dedicated.Name, $"select count(*) from public.ai_credit_entry where org_id = '{org:D}'")).ShouldBe(3L);
     }
 
+    /// <summary>No generated row can seed the trigger-written open hold, so its tenant policy is asserted by name.</summary>
+    [Fact]
+    public async Task OpenReserve_IsVisibleOnlyToItsOwnOrg()
+    {
+        await using var dedicated = await _fixture.CreateDedicatedDatabaseAsync();
+        await using var world = StartWorld(dedicated.Name);
+        var (orgA, projectA) = await SeedTenantAsync(dedicated.Name);
+        var (orgB, projectB) = await SeedTenantAsync(dedicated.Name);
+        await GrantAsync(world, orgA, projectA, Grant);
+        await GrantAsync(world, orgB, projectB, Grant);
+        await ReserveAsync(world, orgA, projectA, FirstHold);
+        await ReserveAsync(world, orgB, projectB, FirstHold);
+
+        await using var scope = await TenantScope.BeginAsync(_fixture.AppConnectionString(dedicated.Name), orgA);
+        var visible = await scope.ScalarAsync<string>(
+            "select string_agg(org_id::text, ',') from public.ai_credit_open_reserve");
+
+        visible.ShouldBe(orgA.ToString("D"));
+    }
+
     [Fact]
     public async Task Reaper_RefundsStaleReserves_OfTwoTenants()
     {
