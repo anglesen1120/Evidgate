@@ -1484,7 +1484,7 @@ target)` and `session_revoke_audit_append(org, actor, object_type, object_id, me
 
 ## Notes on checklist item lineage and case filters (`0150`)
 
-- `0150` adds `public.checklist_item_lineage`: one append-only row per (source item, result item, relation) that an applied merge (`merged_into`, source to survivor) or split (`split_from`, original to new item) writes, with the change and batch that wrote it. Composite `(org_id, project_id, …)` keys to `project`, both `checklist_item` rows and `authoring_change`.
+- `0150` adds `public.checklist_item_lineage`: one append-only row per (source item, result item, relation, change) that an applied merge (`merged_into`, source to survivor) or split (`split_from`, original to new item) writes, with the change and batch that wrote it. Composite `(org_id, project_id, …)` keys to `project`, both `checklist_item` rows and `authoring_change`.
 - Guards (SQLSTATE `23514`): the relation and not-self checks; `evidgate.authoring_lineage_immutable` refuses UPDATE for every role and DELETE for every role but `evidgate_owner`.
 - Grants: `evidgate_app` holds SELECT and INSERT only; `evidgate_operator` holds SELECT and no policy; `evidgate_worker_sched` holds nothing.
 - Purge order (owner erasure): delete lineage rows before the `checklist_item`, `authoring_change` and `project` rows they name (`23503` otherwise).
