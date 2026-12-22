@@ -57,29 +57,26 @@ public sealed class RedactionLongSpanTests
         ];
         var expected = payloads.Select(DescribeCompleted).ToArray();
 
-        var completed = 0;
+        var matched = new int[payloads.Length];
         var different = 0;
         Parallel.For(0, payloads.Length * 20, new ParallelOptions { MaxDegreeOfParallelism = 8 }, index =>
         {
             var at = index % payloads.Length;
             var answer = Describe(payloads[at]);
-
-            // A match timeout is wall-clock and cannot be faked: on a loaded host it refuses a window whatever the
-            // other threads do. Such a refusal is not compared, but it must not let the value out either.
-            if (TimedOut(answer) && !answer.Text.Contains(Secret, StringComparison.Ordinal) && !answer.Text.Contains(Token, StringComparison.Ordinal))
+            if (answer == expected[at])
             {
-                return;
+                Interlocked.Increment(ref matched[at]);
             }
-
-            Interlocked.Increment(ref completed);
-            if (answer != expected[at])
+            else if (!Refused(answer))
             {
+                // A match timeout is wall-clock and cannot be faked, and not every refusal it causes names it, so
+                // only an answer that lets part of the payload out counts against the threads.
                 Interlocked.Increment(ref different);
             }
         });
 
         different.ShouldBe(0);
-        completed.ShouldBeGreaterThan(0);
+        matched.ShouldAllBe(count => count > 0);
     }
 
     [Fact]
@@ -139,6 +136,9 @@ public sealed class RedactionLongSpanTests
 
     private static bool TimedOut((string Text, bool Blocked, string Findings) answer) =>
         answer.Findings.Contains("regex_timeout", StringComparison.Ordinal);
+
+    private static bool Refused((string Text, bool Blocked, string Findings) answer) =>
+        answer.Text is "" or "[redacted:regex_timeout]" or "[redacted:private_key]";
 
     private static string LongSpan(string shape) => shape switch
     {
