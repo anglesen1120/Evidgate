@@ -20,7 +20,7 @@ public sealed partial class ReportShareTests
         var issued = await IssueAsync(world, seed.Report);
         issued.Status.ShouldBe(HttpStatusCode.Created, issued.ErrorMessage);
         var token = issued.Text("token")!;
-        var secret = token[(token.LastIndexOf('_') + 1)..];
+        var secret = SecretOf(token);
 
         var row = await Scalar<string>(
             world,
@@ -57,7 +57,7 @@ public sealed partial class ReportShareTests
         var issued = await IssueAsync(world, seed.Report);
         issued.Status.ShouldBe(HttpStatusCode.Created, issued.ErrorMessage);
         var token = issued.Text("token")!;
-        var secret = token[(token.LastIndexOf('_') + 1)..];
+        var secret = SecretOf(token);
 
         (await ReadSharedAsync(world.Client, token)).Status.ShouldBe(HttpStatusCode.OK);
         var wrong = token[..^1] + (token[^1] == 'A' ? 'B' : 'A');
@@ -65,10 +65,15 @@ public sealed partial class ReportShareTests
         (await ReadSharedAsync(world.Client, token + "x")).Status.ShouldBe(HttpStatusCode.NotFound);
 
         var captured = logs.Lines;
-        var wrongSecret = wrong[(wrong.LastIndexOf('_') + 1)..];
-        // Positive controls: the capture saw this host's log lines and the read's own trace.
+        var wrongSecret = SecretOf(wrong);
+        // Positive controls: the capture saw this host's log lines and the read's own trace and duration metric.
         captured.ShouldContain(line => line.StartsWith("log ", StringComparison.Ordinal));
-        captured.ShouldContain(line => line.Contains("ReadSharedTestReportQuery", StringComparison.Ordinal));
+        foreach (var kind in new[] { "span ", "metric " })
+        {
+            captured.ShouldContain(line => line.StartsWith(kind, StringComparison.Ordinal)
+                && line.Contains("ReadSharedTestReportQuery", StringComparison.Ordinal));
+        }
+
         captured.ShouldNotContain(line => line.Contains(secret, StringComparison.Ordinal));
         captured.ShouldNotContain(line => line.Contains(wrongSecret, StringComparison.Ordinal));
     }

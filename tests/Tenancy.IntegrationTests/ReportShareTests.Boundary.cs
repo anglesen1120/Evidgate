@@ -29,13 +29,13 @@ public sealed partial class ReportShareTests
         var control = await ReadSharedAsync(world.Client, token);
         control.Status.ShouldBe(HttpStatusCode.OK, control.ErrorMessage);
 
-        var expiredToken = await SeedExpiredAsync(world, seed.Report, token, "ExpiredPfx01", "now() - interval '1 day'");
+        var expiredToken = await SeedExpiredAsync(world, seed.Report, token, "now() - interval '1 day'");
 
         var bad = new List<ApiAnswer>
         {
             await ReadSharedAsync(world.Client, null),
             await ReadSharedAsync(world.Client, "not-a-token"),
-            await ReadSharedAsync(world.Client, "evg_share_UnknownPfx1_" + new string('A', 43)),
+            await ReadSharedAsync(world.Client, UnknownToken),
             await ReadSharedAsync(world.Client, revokedToken),
             await ReadSharedAsync(world.Client, expiredToken),
         };
@@ -138,7 +138,7 @@ public sealed partial class ReportShareTests
         await fixture.ExecuteAsync(world.Database, $"update public.{owner} set status = 'deleted' where id = '{id:D}'");
 
         var gone = await ReadSharedAsync(world.Client, token);
-        var unknown = await ReadSharedAsync(world.Client, "evg_share_UnknownPfx1_" + new string('A', 43));
+        var unknown = await ReadSharedAsync(world.Client, UnknownToken);
         gone.Status.ShouldBe(HttpStatusCode.NotFound);
         gone.Body.GetRawText().ShouldBe(unknown.Body.GetRawText());
     }
@@ -171,13 +171,13 @@ public sealed partial class ReportShareTests
         // Two units of the budget: one good token and one unknown token both spend from the same address bucket.
         var first = await ReadSharedAsync(world.Client, activeToken);
         first.Status.ShouldBe(HttpStatusCode.OK, first.ErrorMessage);
-        var second = await ReadSharedAsync(world.Client, "evg_share_UnknownPfx1_" + new string('A', 43));
+        var second = await ReadSharedAsync(world.Client, UnknownToken);
         second.Status.ShouldBe(HttpStatusCode.NotFound);
 
         var limited = new List<ApiAnswer>
         {
             await ReadSharedAsync(world.Client, activeToken),
-            await ReadSharedAsync(world.Client, "evg_share_UnknownPfx1_" + new string('A', 43)),
+            await ReadSharedAsync(world.Client, UnknownToken),
             await ReadSharedAsync(world.Client, revokedToken),
             await ReadSharedAsync(world.Client, "not-a-token"),
         };

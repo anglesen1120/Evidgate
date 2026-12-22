@@ -22,6 +22,9 @@ public sealed partial class ReportShareTests(PostgresTenancyFixture fixture)
 {
     private const string ShareHeader = "X-Evidgate-Share-Token";
 
+    // Well formed, with a prefix no row holds.
+    private static readonly string UnknownToken = "evg_share_UnknownPfx01_" + new string('A', 43);
+
     private int _seedNumber;
 
     [Fact]
@@ -96,16 +99,12 @@ public sealed partial class ReportShareTests(PostgresTenancyFixture fixture)
         issued.Status.ShouldBe(HttpStatusCode.Created, issued.ErrorMessage);
         var token = issued.Text("token")!;
         // Positive control: a link seeded the same way but not yet expired reads.
-        var unexpired = await SeedExpiredAsync(world, seed.Report, token, "LivingPfx003", "now() + interval '1 minute'");
+        var unexpired = await SeedExpiredAsync(world, seed.Report, token, "now() + interval '1 minute'");
         (await ReadSharedAsync(world.Client, unexpired)).Status.ShouldBe(HttpStatusCode.OK);
 
-        foreach (var (prefix, expiresSql) in new[]
-                 {
-                     ("ExpiredPfx01", "now() - interval '1 day'"),
-                     ("ExactlyPfx02", "now()"),
-                 })
+        foreach (var expiresSql in new[] { "now() - interval '1 day'", "now()" })
         {
-            var expired = await SeedExpiredAsync(world, seed.Report, token, prefix, expiresSql);
+            var expired = await SeedExpiredAsync(world, seed.Report, token, expiresSql);
             var answer = await ReadSharedAsync(world.Client, expired);
             answer.Status.ShouldBe(HttpStatusCode.NotFound);
             answer.ErrorCode.ShouldBe("not_found");
@@ -214,15 +213,19 @@ public sealed partial class ReportShareTests(PostgresTenancyFixture fixture)
         return $"{error.GetProperty("code")}|{error.GetProperty("message")}|{error.GetProperty("details").GetRawText()}";
     }
 
+    // The secret is the last 43 characters; it may itself contain '_'.
+    private static string SecretOf(string token) => token[^43..];
+
     // The guard refuses changing expires_at on a row, so an expired link is a new row holding the same secret's hash
-    // under a fresh prefix; the HMAC covers the secret only, so the returned token still matches it.
+    // under a fresh prefix; the HMAC covers the secret only, so the returned token still matches it. The database is
+    // shared by the assembly and prefixes are unique in it.
     private async Task<string> SeedExpiredAsync(
         RequirementTestWorld world,
         Guid report,
         string liveToken,
-        string prefix,
         string expiresSql)
     {
+        var prefix = Guid.NewGuid().ToString("N")[..12];
         var livePrefix = liveToken.Split('_')[2];
         await fixture.ExecuteAsync(world.Database, $"""
             insert into public.test_report_share
@@ -232,7 +235,7 @@ public sealed partial class ReportShareTests(PostgresTenancyFixture fixture)
               from public.test_report_share where prefix = '{livePrefix}';
             """);
 
-        return $"evg_share_{prefix}_{liveToken[(liveToken.LastIndexOf('_') + 1)..]}";
+        return $"evg_share_{prefix}_{SecretOf(liveToken)}";
     }
 
     private static async Task<RequirementTestWorld> StartWorldAsync(
