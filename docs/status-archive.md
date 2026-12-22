@@ -2126,3 +2126,5 @@ The S599 recount (base 240 / 240.0 at `41edd414`, through #1206) adds 05.2.2-T3 
 | G3 | 5 | 0 | 3 | 1 | 1 | 0 | 4.5 |
 | G4 | 13 | 1 | 3 | 7 | 2 | 0 | 12.75 |
 | TOTAL | 248 | 4 | 75 | 131 | 37 | 1 | 246.5 |
+
+(archive: S372 item 3) The S369 recount adds 04.1.2-T2 (G2, S, #736), 06.1.3-T1 (G2, S, #729), 09.3.1-T6 (G2, M, #568, #642, #703, #715) and 10.3.1-T3 (G1, M, #732) for 240 / 240.0. 10.3.1-T2 (#722), 10.3.2-T1 (#465, #713) and 11.2.1-T2 (#726) are not credited: their plan Done-whens record an open part (see §1 Resume). The per-phase and per-area splits below add the four tasks to the S317 tables (G1 +1 / +1.0, G2 +3 / +2.0; areas 04, 06, 09, 10 +1 each). (archive: S372 item 4) Parents credited by the S299 recount:
