@@ -519,7 +519,7 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
             ["/v1/projects/{p}/api-tokens"] = $"/v1/projects/{project}/api-tokens",
             ["/v1/projects/{p}/webhook-endpoints"] = $"/v1/projects/{project}/webhook-endpoints",
             ["/v1/projects/{p}/tracker-connections"] = $"/v1/projects/{project}/tracker-connections",
-            // 13.10.4's sync status: the seeded connection was never synced, so it answers 200 idle with zero counts
+            // Sync status: the seeded connection was never synced, so it answers 200 idle with zero counts
             // and no selection, token or state — the scan checks the envelope is clean.
             ["/v1/projects/{p}/tracker-connections/{c}/sync"] = $"/v1/projects/{project}/tracker-connections/{trackerId}/sync",
             ["/v1/projects/{p}/webhook-endpoints/{e}"] = $"/v1/projects/{project}/webhook-endpoints/{webhookEndpointId}",
