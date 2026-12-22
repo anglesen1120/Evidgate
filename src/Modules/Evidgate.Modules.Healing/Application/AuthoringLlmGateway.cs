@@ -2,7 +2,9 @@ using System.Text;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.Modules.Healing.Contracts;
 using Evidgate.Modules.Healing.Infrastructure.Persistence;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Npgsql;
 
 namespace Evidgate.Modules.Healing.Application;
 
@@ -11,15 +13,18 @@ namespace Evidgate.Modules.Healing.Application;
 /// under a closed schema set and reports the row id and settled credit of the call. Preflight reads nothing and
 /// writes nothing; the gateway itself enforces opt-in, kill switch and credit at send time.
 /// </summary>
-internal sealed class AuthoringLlmGateway(
+internal sealed partial class AuthoringLlmGateway(
     HealingLlmGateway gateway,
     HealingOptInStore optins,
     IHealingAvailabilityResolver availability,
     HealingLlmTransactions transactions,
     IPromptContextBuilder prompts,
     ITenantDb db,
-    IOptions<HealingProviderOptions> options) : IAuthoringLlmGateway
+    IOptions<HealingProviderOptions> options,
+    ILogger<AuthoringLlmGateway> logger) : IAuthoringLlmGateway
 {
+    private static readonly TimeSpan CostReadBudget = TimeSpan.FromSeconds(10);
+
     /// <summary>The embedded checklist response schema: the only schema an authoring call may declare.</summary>
     internal const string ChecklistSchemaKey = "Evidgate.Modules.Healing.contracts.schemas.authoring-generation-checklist.v1.json";
 
@@ -72,7 +77,7 @@ internal sealed class AuthoringLlmGateway(
         }
 
         var invocation = result.Value;
-        var cost = await ConsumedMicroAsync(orgId, request.ProjectId, invocation.CallId, cancellationToken).ConfigureAwait(false);
+        var cost = await ConsumedMicroAsync(orgId, request.ProjectId, invocation.CallId).ConfigureAwait(false);
         return new AuthoringLlmReply(
             invocation.Result.Status,
             invocation.Result.Content,
@@ -107,13 +112,6 @@ internal sealed class AuthoringLlmGateway(
                 throw new ArgumentException("an authoring call input must carry its source id and text", nameof(request));
             }
 
-            if (input.Text.Length > AuthoringLlmLimits.MaxInputChars)
-            {
-                throw new ArgumentException(
-                    $"An authoring input carries at most {AuthoringLlmLimits.MaxInputChars} characters.",
-                    nameof(request));
-            }
-
             total += input.Text.Length;
             if (total > AuthoringLlmLimits.MaxTotalChars)
             {
@@ -137,24 +135,34 @@ internal sealed class AuthoringLlmGateway(
             SchemaText(request.Schema));
     }
 
-    private async Task<long> ConsumedMicroAsync(
-        Guid orgId,
-        Guid projectId,
-        Guid callId,
-        CancellationToken cancellationToken)
+    // The call is already sent and settled: a failed cost read must not discard its answer or its id, and the ledger
+    // entry under that id stays the record of what was charged.
+    private async Task<long> ConsumedMicroAsync(Guid orgId, Guid projectId, Guid callId)
     {
-        var consumed = await transactions
-            .RunAsync(
-                orgId,
-                projectId,
-                ct => db.ScalarAsync<long?>(
-                    AuthoringGenerationCreditSql.ConsumedByCall,
-                    new { org_id = orgId, call_id = callId },
-                    ct),
-                cancellationToken)
-            .ConfigureAwait(false);
-        return consumed ?? 0L;
+        using var budget = new CancellationTokenSource(CostReadBudget);
+        try
+        {
+            var consumed = await transactions
+                .RunAsync(
+                    orgId,
+                    projectId,
+                    ct => db.ScalarAsync<long?>(
+                        AuthoringGenerationCreditSql.ConsumedByCall,
+                        new { org_id = orgId, call_id = callId },
+                        ct),
+                    budget.Token)
+                .ConfigureAwait(false);
+            return consumed ?? 0L;
+        }
+        catch (Exception exception) when (exception is NpgsqlException or OperationCanceledException)
+        {
+            LogCostUnread(callId, exception.GetType().Name);
+            return 0L;
+        }
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Consumed credit of authoring call {CallId} could not be read ({ErrorType}).")]
+    private partial void LogCostUnread(Guid callId, string errorType);
 
     private static string SchemaText(AuthoringOutputSchema schema) => schema switch
     {

@@ -95,6 +95,21 @@ public sealed class AuthoringGenerationGatewayTests
     }
 
     [Fact]
+    public async Task Preflight_KillSwitchWinsOverMissingOptIn()
+    {
+        var spy = new AuthoringSpyProvider();
+        await using var world = await AuthoringSeamWorld.StartAsync(_fixture, spy, seedOptIn: false);
+        await world.SeedSwitchAsync("disabled");
+
+        (await world.CheckAccessAsync()).ShouldBe(AuthoringLlmRefusal.KillSwitch);
+        var reply = await world.InvokeAsync(AuthoringSeamWorld.ChecklistCall(world.Project, "Open the cart"));
+
+        reply.Refusal.ShouldBe(AuthoringLlmRefusal.KillSwitch);
+        reply.RefusalReason.ShouldBe(HealingLlmRefusals.HealingDisabled);
+        spy.Calls.ShouldBe(0);
+    }
+
+    [Fact]
     public async Task InvokeAsync_NoCredit_RefusesWithoutProviderCall()
     {
         var spy = new AuthoringSpyProvider();
@@ -181,6 +196,19 @@ public sealed class AuthoringGenerationGatewayTests
         rows.Count.ShouldBe(2);
         rows.ShouldAllBe(row => row.Status == HealingLlmStatuses.SchemaViolation);
         rows.ShouldContain(row => row.Id == reply.CallId);
+
+        // The owner decision keeps gateway billing: both attempts fold into one consume of the reserve, with no
+        // refund and no hold left open.
+        var entries = await world.ReadCreditEntriesAsync();
+        var consumes = entries.Where(entry => entry.Kind == "consume").ToList();
+        consumes.Count.ShouldBe(1);
+        consumes[0].CallId.ShouldBe(reply.CallId);
+        consumes[0].AmountMicro.ShouldBe(reply.CostMicro);
+        entries.ShouldNotContain(entry => entry.Kind == "refund");
+        entries.Count(entry => entry.Kind == "reserve").ShouldBe(1);
+        var settled = entries.Where(entry => entry.Kind is "consume" or "refund").Select(entry => entry.CallId).ToHashSet();
+        entries.Where(entry => entry.Kind == "reserve").ShouldAllBe(entry => entry.CallId.HasValue && settled.Contains(entry.CallId.Value));
+        (await world.ReservedMicroAsync()).ShouldBe(0);
     }
 
     [Fact]
@@ -251,8 +279,14 @@ public sealed class AuthoringGenerationGatewayTests
     {
         var spy = new AuthoringSpyProvider();
         await using var world = await AuthoringSeamWorld.StartAsync(_fixture, spy);
-        var input = new AuthoringLlmInput("n1", new string('x', AuthoringLlmLimits.MaxInputChars + 1));
-        var call = AuthoringSeamWorld.ChecklistCall(world.Project) with { Inputs = [input] };
+        // Each input is under half the budget on its own; only the sum crosses it.
+        var half = AuthoringLlmLimits.MaxTotalChars / 2;
+        var inputs = new[]
+        {
+            new AuthoringLlmInput("n1", new string('x', half + 1)),
+            new AuthoringLlmInput("n2", new string('x', half)),
+        };
+        var call = AuthoringSeamWorld.ChecklistCall(world.Project) with { Inputs = inputs };
 
         await Should.ThrowAsync<ArgumentException>(() => world.InvokeAsync(call));
         spy.Calls.ShouldBe(0);

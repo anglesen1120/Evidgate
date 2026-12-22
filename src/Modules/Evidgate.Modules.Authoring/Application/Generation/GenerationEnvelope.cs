@@ -1,19 +1,32 @@
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Evidgate.Modules.Healing.Contracts;
 
 namespace Evidgate.Modules.Authoring.Application.Generation;
 
-/// <summary>The four data groups of one call, already split to the gateway's input bounds.</summary>
-/// <param name="Inputs">The inputs, in a fixed order: requirement chunks, settings, role profile, target node.</param>
+/// <summary>The four data groups of one call.</summary>
+/// <param name="Inputs">The inputs, in a fixed order: requirement text, settings, role profile, target node.</param>
 /// <param name="InputCodePoints">Unicode code points of the requirement text, for the routing threshold.</param>
 internal sealed record GenerationEnvelope(IReadOnlyList<AuthoringLlmInput> Inputs, int InputCodePoints);
 
 /// <summary>
-/// Builds the untrusted data inputs of one checklist call and counts their size. The requirement text is split into
-/// chunks that never separate a surrogate pair; every other group is one input of its own.
+/// Builds the untrusted data inputs of one checklist call and counts their size. Every group is one whole input: a
+/// cut in the requirement text could part a secret from its keyword before redaction sees it.
 /// </summary>
 internal static class GenerationEnvelopeBuilder
 {
-    private const int ChunkLimit = AuthoringLlmLimits.MaxInputChars;
+    // Relaxed escaping keeps non-ASCII text and "+" readable, so redaction matches a value where it stands.
+    private static readonly JsonSerializerOptions PromptJsonOptions = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    /// <summary>Serializes a pinned document as it is sent to the model.</summary>
+    /// <param name="document">The settings or role profile document.</param>
+    internal static string PromptJson(JsonNode document)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+
+        return document.ToJsonString(PromptJsonOptions);
+    }
 
     /// <summary>Builds the inputs for one intake and the pinned data beside it.</summary>
     /// <param name="intakeId">The intake the requirement text belongs to.</param>
@@ -33,24 +46,18 @@ internal static class GenerationEnvelopeBuilder
         ArgumentNullException.ThrowIfNull(profileJson);
         ArgumentNullException.ThrowIfNull(nodeTitle);
 
-        var inputs = new List<AuthoringLlmInput>();
-        var prefix = "intake:" + intakeId.ToString("D", System.Globalization.CultureInfo.InvariantCulture) + ":";
-        var chunks = Split(intakeText, ChunkLimit);
-        for (var index = 0; index < chunks.Count; index++)
+        var inputs = new List<AuthoringLlmInput>(4)
         {
-            inputs.Add(new AuthoringLlmInput(
-                prefix + index.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                chunks[index]));
-        }
-
-        inputs.Add(new AuthoringLlmInput("ai_settings", settingsJson));
-        inputs.Add(new AuthoringLlmInput("role_profile", profileJson));
-        inputs.Add(new AuthoringLlmInput("target_node_title", nodeTitle));
+            new("intake:" + intakeId.ToString("D", System.Globalization.CultureInfo.InvariantCulture), intakeText),
+            new("ai_settings", settingsJson),
+            new("role_profile", profileJson),
+            new("target_node_title", nodeTitle),
+        };
 
         return new GenerationEnvelope(inputs, CountCodePoints(intakeText));
     }
 
-    /// <summary>True when the envelope fits every gateway input bound: count, per-input chars and total chars.</summary>
+    /// <summary>True when the envelope fits every gateway input bound: count, empty inputs and total chars.</summary>
     /// <param name="envelope">The built envelope.</param>
     internal static bool Fits(GenerationEnvelope envelope)
     {
@@ -64,7 +71,7 @@ internal static class GenerationEnvelopeBuilder
         var total = 0;
         foreach (var input in envelope.Inputs)
         {
-            if (input.Text.Length == 0 || input.Text.Length > AuthoringLlmLimits.MaxInputChars)
+            if (input.Text.Length == 0)
             {
                 return false;
             }
@@ -97,35 +104,5 @@ internal static class GenerationEnvelopeBuilder
         }
 
         return count;
-    }
-
-    /// <summary>Splits text into chunks of at most <paramref name="limit"/> UTF-16 chars, never inside a surrogate pair.</summary>
-    /// <param name="text">The text to split.</param>
-    /// <param name="limit">The largest chunk length.</param>
-    internal static IReadOnlyList<string> Split(string text, int limit)
-    {
-        ArgumentNullException.ThrowIfNull(text);
-        ArgumentOutOfRangeException.ThrowIfLessThan(limit, 2);
-
-        if (text.Length == 0)
-        {
-            return [];
-        }
-
-        var chunks = new List<string>((text.Length / limit) + 1);
-        var start = 0;
-        while (start < text.Length)
-        {
-            var length = Math.Min(limit, text.Length - start);
-            if (start + length < text.Length && char.IsHighSurrogate(text[start + length - 1]) && char.IsLowSurrogate(text[start + length]))
-            {
-                length--;
-            }
-
-            chunks.Add(text.Substring(start, length));
-            start += length;
-        }
-
-        return chunks;
     }
 }

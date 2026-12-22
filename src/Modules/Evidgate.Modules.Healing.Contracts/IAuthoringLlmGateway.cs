@@ -43,8 +43,7 @@ public static class AuthoringLlmLimits
 {
     public const int MaxInputs = 64;
 
-    public const int MaxInputChars = 32 * 1024;
-
+    /// <summary>One input may use all of it: a caller never cuts a text, so redaction sees every value whole.</summary>
     public const int MaxTotalChars = 200_000;
 }
 

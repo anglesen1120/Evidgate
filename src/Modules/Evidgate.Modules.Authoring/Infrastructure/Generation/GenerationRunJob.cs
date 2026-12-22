@@ -1,6 +1,8 @@
+using Evidgate.BuildingBlocks.Persistence.Audit;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.Modules.Authoring.Application.Generation;
 using Evidgate.Modules.Healing.Contracts;
+using Npgsql;
 
 namespace Evidgate.Modules.Authoring.Infrastructure.Generation;
 
@@ -12,7 +14,11 @@ internal sealed class GenerationRunJob(
     GenerationRunStore store,
     IAuthoringLlmGateway gateway)
 {
+    private const int SettleAttempts = 3;
+
     private static readonly TimeSpan DeferDelay = TimeSpan.FromMinutes(1);
+    private static readonly TimeSpan SettleBudget = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan SettleRetryDelay = TimeSpan.FromSeconds(1);
 
     /// <summary>Executes the generation named by the task envelope.</summary>
     /// <param name="generationId">The generation row.</param>
@@ -33,9 +39,29 @@ internal sealed class GenerationRunJob(
 
         var work = claim.Work!;
         var (reply, failureToken) = await PlaceCallAsync(orgId, work, cancellationToken).ConfigureAwait(false);
-        await store
-            .SettleAsync(orgId, work.Row.ProjectId, generationId, reply, failureToken, cancellationToken)
-            .ConfigureAwait(false);
+        await SettleAsync(orgId, work.Row.ProjectId, generationId, reply, failureToken).ConfigureAwait(false);
+    }
+
+    // The answer exists only in memory and its credit is spent, so the write does not follow the task's token and
+    // is retried on contention. It is safe to repeat: only a running row is settled.
+    private async Task SettleAsync(Guid orgId, Guid projectId, Guid generationId, AuthoringLlmReply? reply, string? failureToken)
+    {
+        using var budget = new CancellationTokenSource(SettleBudget);
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                await store
+                    .SettleAsync(orgId, projectId, generationId, reply, failureToken, budget.Token)
+                    .ConfigureAwait(false);
+                return;
+            }
+            catch (Exception exception) when (attempt < SettleAttempts
+                && exception is AuditBusyException or NpgsqlException { IsTransient: true })
+            {
+                await Task.Delay(SettleRetryDelay, budget.Token).ConfigureAwait(false);
+            }
+        }
     }
 
     private async Task<(AuthoringLlmReply? Reply, string? FailureToken)> PlaceCallAsync(

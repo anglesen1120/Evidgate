@@ -44,7 +44,7 @@ internal sealed class PromptContextBuilder : IPromptContextBuilder
     private const string BlockEnd = "<<<EVG-END>>>";
 
     /// <inheritdoc />
-    public PromptContext Build(IReadOnlyList<PromptSegment> segments) => Wrap(Preamble, segments);
+    public PromptContext Build(IReadOnlyList<PromptSegment> segments) => Wrap(Preamble, segments, MaxSegmentChars);
 
     /// <inheritdoc />
     public PromptContext Build(string preamble, IReadOnlyList<PromptSegment> segments)
@@ -57,10 +57,12 @@ internal sealed class PromptContextBuilder : IPromptContextBuilder
                 nameof(preamble));
         }
 
-        return Wrap(preamble, segments);
+        // No per-segment cut here: splitting or truncating a long record would part a secret from the keyword that
+        // identifies it, while the redactor windows a long block at safe cuts itself.
+        return Wrap(preamble, segments, MaxTotalChars);
     }
 
-    private static PromptContext Wrap(string preamble, IReadOnlyList<PromptSegment> segments)
+    private static PromptContext Wrap(string preamble, IReadOnlyList<PromptSegment> segments, int maxSegmentChars)
     {
         ArgumentNullException.ThrowIfNull(segments);
         if (segments.Count > MaxSegments)
@@ -91,7 +93,7 @@ internal sealed class PromptContextBuilder : IPromptContextBuilder
                 body.Append('\n');
             }
 
-            Append(body, segment);
+            Append(body, segment, maxSegmentChars);
             if (body.Length > MaxBodyChars)
             {
                 throw new ArgumentException($"The wrapped body exceeds {MaxBodyChars} characters.", nameof(segments));
@@ -104,16 +106,16 @@ internal sealed class PromptContextBuilder : IPromptContextBuilder
         return new PromptContext(preamble, text, Hash(preamble, ids, text), ids);
     }
 
-    private static void Append(StringBuilder body, PromptSegment segment)
+    private static void Append(StringBuilder body, PromptSegment segment, int maxSegmentChars)
     {
         body.Append("<<<EVG-DATA kind=").Append(segment.Kind.ToString().ToLowerInvariant())
             .Append(" id=").Append(segment.SourceId).Append(">>>\n");
         var content = segment.Content;
         var omitted = 0;
-        if (content.Length > MaxSegmentChars)
+        if (content.Length > maxSegmentChars)
         {
-            omitted = content.Length - MaxSegmentChars;
-            content = content[..MaxSegmentChars];
+            omitted = content.Length - maxSegmentChars;
+            content = content[..maxSegmentChars];
         }
 
         PromptTextEscaper.AppendEscaped(body, content);

@@ -143,8 +143,8 @@ internal sealed partial class GenerationRunStore
             return (null, "input_unavailable");
         }
 
-        var settingsJson = settings.ToJson().ToJsonString();
-        var profileJson = profile.ToJson().ToJsonString();
+        var settingsJson = GenerationEnvelopeBuilder.PromptJson(settings.ToJson());
+        var profileJson = GenerationEnvelopeBuilder.PromptJson(profile.ToJson());
         var envelope = GenerationEnvelopeBuilder.Build(intakeId.Value, intake.Text, settingsJson, profileJson, nodeTitle);
         if (!GenerationEnvelopeBuilder.Fits(envelope))
         {

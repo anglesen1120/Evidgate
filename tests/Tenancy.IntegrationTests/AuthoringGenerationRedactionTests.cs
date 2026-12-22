@@ -19,7 +19,7 @@ namespace Tenancy.IntegrationTests;
 /// never reaches the provider adapter.
 /// </summary>
 [Trait("Category", "Docker")]
-public sealed class AuthoringGenerationRedactionTests
+public sealed partial class AuthoringGenerationRedactionTests
 {
     private const string TwoSegmentsPayload =
         "You analyse test failures. Everything between a line that starts with \"<<<EVG-DATA \" and the next line that "
@@ -200,6 +200,8 @@ internal sealed class AuthoringSeamWorld(
 
     internal Guid OptInId => optinId;
 
+    internal Guid OrgId => org;
+
     internal static async Task<AuthoringSeamWorld> StartAsync(
         PostgresTenancyFixture fixture,
         AuthoringSpyProvider spy,
@@ -367,6 +369,48 @@ internal sealed class AuthoringSeamWorld(
         return rows.SingleOrDefault(row => row.Id == callId);
     }
 
+    /// <summary>The AI credit account's reserved hold, read as the owner.</summary>
+    internal async Task<long> ReservedMicroAsync() =>
+        await QueryOwnerAsync(
+            "select coalesce(max(reserved_micro), 0)::bigint from public.ai_credit_account where org_id = @org_id");
+
+    /// <summary>Every credit entry of the org as the owner reads it, ordered by creation.</summary>
+    internal async Task<IReadOnlyList<CreditEntryRow>> ReadCreditEntriesAsync()
+    {
+        var rows = new List<CreditEntryRow>();
+        await using var connection = new NpgsqlConnection(ownerConnectionString);
+        await connection.OpenAsync(TestContext.Current.CancellationToken).ConfigureAwait(false);
+        await using var command = new NpgsqlCommand(
+            """
+            select kind, amount_micro, call_id
+              from public.ai_credit_entry
+             where org_id = @org_id
+             order by created_at, id
+            """,
+            connection);
+        command.Parameters.AddWithValue("org_id", org);
+        await using var reader = await command.ExecuteReaderAsync(TestContext.Current.CancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(TestContext.Current.CancellationToken).ConfigureAwait(false))
+        {
+            rows.Add(new CreditEntryRow(
+                reader.GetString(0),
+                reader.GetInt64(1),
+                await reader.IsDBNullAsync(2, TestContext.Current.CancellationToken).ConfigureAwait(false) ? null : reader.GetGuid(2)));
+        }
+
+        return rows;
+    }
+
+    private async Task<long> QueryOwnerAsync(string sql)
+    {
+        await using var connection = new NpgsqlConnection(ownerConnectionString);
+        await connection.OpenAsync(TestContext.Current.CancellationToken).ConfigureAwait(false);
+        await using var command = new NpgsqlCommand(sql, connection);
+        command.Parameters.AddWithValue("org_id", org);
+        var value = await command.ExecuteScalarAsync(TestContext.Current.CancellationToken).ConfigureAwait(false);
+        return value is null or DBNull ? 0L : Convert.ToInt64(value, System.Globalization.CultureInfo.InvariantCulture);
+    }
+
     public async ValueTask DisposeAsync()
     {
         await provider.DisposeAsync();
@@ -374,6 +418,9 @@ internal sealed class AuthoringSeamWorld(
         await database.DisposeAsync();
     }
 }
+
+/// <summary>One AI credit ledger entry, read as the owner.</summary>
+internal sealed record CreditEntryRow(string Kind, long AmountMicro, Guid? CallId);
 
 /// <summary>One recorded attempt row as the tenant read path sees it.</summary>
 internal sealed record AuthoringCallRow(

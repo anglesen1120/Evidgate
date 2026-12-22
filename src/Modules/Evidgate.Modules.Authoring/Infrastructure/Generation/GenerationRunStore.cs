@@ -140,6 +140,12 @@ internal sealed partial class GenerationRunStore(
             metadata["run_id"] = callId.ToString("D", CultureInfo.InvariantCulture);
         }
 
+        // The job writes the entry, so the member who asked is named here.
+        if (row.RequestedBy is { } requestedBy)
+        {
+            metadata["membership_id"] = requestedBy.ToString("D", CultureInfo.InvariantCulture);
+        }
+
         audit.Describe(new AuditObject(
             GenerationAuditObject,
             row.Id.ToString("D", CultureInfo.InvariantCulture),

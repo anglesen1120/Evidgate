@@ -230,8 +230,8 @@ internal sealed class StartGenerationCommandHandler(
         }
         else
         {
-            var settingsJson = settings.Settings.ToJson().ToJsonString();
-            var profileJson = profile.Profile.Document.ToJson().ToJsonString();
+            var settingsJson = GenerationEnvelopeBuilder.PromptJson(settings.Settings.ToJson());
+            var profileJson = GenerationEnvelopeBuilder.PromptJson(profile.Profile.Document.ToJson());
             var envelope = GenerationEnvelopeBuilder.Build(
                 command.IntakeId!.Value, intakeText, settingsJson, profileJson, intake.NodeTitle);
             if (!GenerationEnvelopeBuilder.Fits(envelope))

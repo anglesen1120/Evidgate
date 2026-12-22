@@ -223,6 +223,13 @@ internal sealed partial class GenerationRunStore
         using (audit.BeginUnit())
         {
             var row = await LockRowAsync(orgId, generationId, cancellationToken).ConfigureAwait(false);
+            if (row is not null && string.Equals(row.State, "canceled", StringComparison.Ordinal))
+            {
+                // A cancel committed after the draft rollback: the paid call is still recorded.
+                await SettleCanceledAsync(scope, orgId, row, reply, cancellationToken).ConfigureAwait(false);
+                return;
+            }
+
             if (row is null || !string.Equals(row.State, "running", StringComparison.Ordinal))
             {
                 return;
