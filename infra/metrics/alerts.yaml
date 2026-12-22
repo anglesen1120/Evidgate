@@ -18,8 +18,8 @@ version: 1
 rules:
   - id: retention-backlog-stuck
     description: >-
-      A tenant's retention run ended or failed with rows still in pending_delete across two
-      consecutive daily cycles.
+      Retention runs left rows in pending_delete in two consecutive daily cycles. A run that
+      failed counts even when a retry later cleared its rows.
     metric: evidgate_retention_pending_delete_backlog
     statistic: sum
     window_seconds: 86400

@@ -12,7 +12,12 @@ namespace Evidgate.Modules.Evidence.Application.Deletion;
 /// <param name="Cycle">The scheduled day; with <paramref name="Part"/> it keys the continuation.</param>
 /// <param name="Part">0 for the first task of the cycle.</param>
 /// <param name="After">The last pending-deletion id an earlier part reached.</param>
-internal sealed record ArtifactRetentionPayload(string Cycle, int Part, Guid? After);
+internal sealed record ArtifactRetentionPayload(
+    string Cycle,
+    int Part,
+    Guid? After,
+    bool Tried = false,
+    bool Confirmed = false);
 
 /// <summary>
 /// The retention job of one tenant: mark what is due <c>pending_delete</c>, finish every pending deletion (a secret
@@ -96,21 +101,25 @@ internal sealed partial class ArtifactRetentionTaskHandler(
             : (new MetadataPurge(0, 0), false);
 
         LogDone(orgId, marked, pass.Deleted, purge.Removed, purge.Referenced);
-        if (pass.Attempted > 0 && pass.Verified == 0)
-        {
-            // A store that refuses every delete leaves rows pending with warnings only; fail so the queue retries and an operator sees it.
-            throw new InvalidOperationException("retention attempted deletions and the store confirmed none of them gone");
-        }
-
+        var tried = payload.Tried || pass.Attempted > 0;
+        var confirmed = payload.Confirmed || pass.Verified > 0;
         if (markedAll && pass.Cursor is null && purgedAll)
         {
-            return false;
+            // A store that refuses every delete leaves rows pending with warnings only; fail so the queue retries and an operator sees it.
+            // Only once the whole run is done: a cut part must still hand over, or the rows behind a refusing block are never tried.
+            return tried && !confirmed
+                ? throw new InvalidOperationException("retention attempted deletions and the store confirmed none of them gone")
+                : false;
         }
 
         var next = payload.Part + 1;
         await tasks.EnqueueAsync(
             ArtifactTenantScan.TenantTask(
-                TaskType, orgId, payload.Cycle, next, new { cycle = payload.Cycle, part = next, after = pass.Cursor }),
+                TaskType,
+                orgId,
+                payload.Cycle,
+                next,
+                new { cycle = payload.Cycle, part = next, after = pass.Cursor, tried, confirmed }),
             cancellationToken).ConfigureAwait(false);
         return true;
     }

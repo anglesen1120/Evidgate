@@ -1,4 +1,6 @@
+using System.Text.Json;
 using Evidgate.Modules.Evidence.Application.Deletion;
+using Microsoft.Extensions.Time.Testing;
 using Shouldly;
 using Xunit;
 
@@ -190,6 +192,48 @@ public sealed class EvidenceRetentionFailureTests(PostgresTenancyFixture fixture
         (await world.StateAsync(tenant, running.Id)).ShouldBe("ready");
         (await world.ObjectExistsAsync(running.ObjectKey)).ShouldBeTrue();
         (await world.StateAsync(tenant, settled.Id)).ShouldBe("deleted");
+    }
+
+    [Fact]
+    public async Task PartCutWithNothingConfirmed_ContinuesToTheRowsBehind_AndTheFinishedRunFails()
+    {
+        await using var world = await EvidenceRetentionWorld.StartAsync(_fixture, _store);
+        var tenant = await world.SeedTenantAsync();
+        var seeded = new List<SeededArtifact>();
+        for (var index = 0; index < 2; index++)
+        {
+            seeded.Add(await world.SeedArtifactAsync(tenant, new ArtifactSeed { CreatedAt = Now.AddDays(-15) }, Now));
+        }
+
+        var ordered = seeded.OrderBy(item => item.Id.ToString("D"), StringComparer.Ordinal).ToList();
+        var clock = new FakeTimeProvider(Now);
+        var cut = new RetentionFaultStorage(world.Storage)
+        {
+            // The first delete uses up the whole time budget and is refused.
+            RefusesDelete = _ =>
+            {
+                clock.Advance(ArtifactSweeps.TimeBudget);
+                return true;
+            },
+        };
+
+        await world.RunRetentionAsync(tenant, Now, new RetentionRun { Storage = cut, Clock = clock });
+
+        var payload = (await world.CatalogLinesAsync(
+            $"select payload::text from public.task where org_id = '{tenant.Org:D}' and task_type = '{ArtifactSweeps.RetentionTaskType}'"))
+            .ShouldHaveSingleItem();
+        using var continuation = JsonDocument.Parse(payload);
+        continuation.RootElement.GetProperty("after").GetGuid().ShouldBe(ordered[0].Id);
+        continuation.RootElement.GetProperty("tried").GetBoolean().ShouldBeTrue();
+        continuation.RootElement.GetProperty("confirmed").GetBoolean().ShouldBeFalse();
+
+        await world.RunRetentionAsync(
+            tenant, Now, new RetentionRun { Part = 1, After = ordered[0].Id, Tried = true });
+        (await world.StateAsync(tenant, ordered[1].Id)).ShouldBe("deleted");
+
+        // A last part with nothing left still fails the run when no part ever confirmed a deletion.
+        await Should.ThrowAsync<InvalidOperationException>(() => world.RunRetentionAsync(
+            tenant, Now, new RetentionRun { Part = 1, After = ordered[1].Id, Tried = true }));
     }
 
     private Task InstallAuditFailureAsync(string database) =>

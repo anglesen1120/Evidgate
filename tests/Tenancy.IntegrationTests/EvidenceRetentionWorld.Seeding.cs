@@ -73,6 +73,10 @@ internal sealed record RetentionRun
     public int Part { get; init; }
 
     public Guid? After { get; init; }
+
+    public bool Tried { get; init; }
+
+    public bool Confirmed { get; init; }
 }
 
 internal sealed partial class EvidenceRetentionWorld
@@ -264,7 +268,7 @@ internal sealed partial class EvidenceRetentionWorld
             NullLogger<ArtifactRetentionTaskHandler>.Instance);
 
         await handler.HandleAsync(
-            new ArtifactRetentionPayload(Cycle, settings.Part, settings.After),
+            new ArtifactRetentionPayload(Cycle, settings.Part, settings.After, settings.Tried, settings.Confirmed),
             tenant.Org,
             token);
     }

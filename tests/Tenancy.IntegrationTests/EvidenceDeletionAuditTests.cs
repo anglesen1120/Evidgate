@@ -61,6 +61,8 @@ public sealed class EvidenceDeletionAuditTests(
             .ShouldBe([$"system|system|artifact|{seeded.Id:D}"]);
     }
 
+    private static readonly string[] WritingVerbs = ["update ", "delete from ", "insert into "];
+
     [Fact]
     public async Task Audit_SweepRepairPaths_WriteAuditRow()
     {
@@ -68,7 +70,8 @@ public sealed class EvidenceDeletionAuditTests(
             .GetFields(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
             .Where(field => field.IsLiteral && field.FieldType == typeof(string))
             .Select(field => (field.Name, Sql: (string)field.GetRawConstantValue()!))
-            .Where(statement => statement.Sql.Contains("update ", StringComparison.OrdinalIgnoreCase))
+            .Where(statement => WritingVerbs
+                .Any(verb => statement.Sql.Contains(verb, StringComparison.OrdinalIgnoreCase)))
             .Select(statement => statement.Name)
             .ToList();
         mutating.ShouldBe(MappedMutatingStatements.Keys, ignoreOrder: true);

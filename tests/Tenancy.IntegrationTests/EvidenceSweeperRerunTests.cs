@@ -22,6 +22,72 @@ public sealed class EvidenceSweeperRerunTests(
 
     private readonly TenancyHostPool _hosts = hosts;
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Sweep_DeleteThatCannotBeConfirmed_StillWritesTheOrphanAuditRow(bool answerLost)
+    {
+        await using var world = await EvidenceSweeperWorld.StartAsync(_fixture, _store, _hosts);
+        var orphan = await world.SeedOrphanObjectAsync(world.Clock.GetUtcNow() - TimeSpan.FromHours(49));
+        if (answerLost)
+        {
+            world.Spy.LosesDeleteAnswer = key => key == orphan.ObjectKey;
+        }
+        else
+        {
+            // The delete is accepted and only the verifying HEAD fails.
+            var deleted = false;
+            world.Spy.Fault = (op, key) =>
+            {
+                deleted |= op == "delete" && key == orphan.ObjectKey;
+                return op == "head" && deleted && key == orphan.ObjectKey
+                    ? EvidenceSweeperStorageSpy.Refusal("head")
+                    : null;
+            };
+        }
+
+        await world.RunAsync();
+
+        (await world.ObjectExistsAsync(orphan.ObjectKey)).ShouldBeFalse();
+        (await world.AuditsAsync()).ShouldHaveSingleItem()
+            .ShouldBe($"{ArtifactSweeps.SweptOrphanAction}|artifact|{orphan.ArtifactId:D}|system/system|");
+    }
+
+    [Fact]
+    public async Task Sweep_PageCutByTheTimeBudget_ContinuationRemovesTheRest()
+    {
+        await using var world = await EvidenceSweeperWorld.StartAsync(_fixture, _store, _hosts);
+        var seeded = new List<string>();
+        for (var index = 0; index < 2; index++)
+        {
+            seeded.Add((await world.SeedOrphanObjectAsync(world.Clock.GetUtcNow() - TimeSpan.FromHours(49))).ObjectKey);
+        }
+
+        seeded.Sort(StringComparer.Ordinal);
+        world.Spy.Fault = (op, _) =>
+        {
+            if (op == "delete")
+            {
+                world.Clock.Advance(ArtifactSweeps.TimeBudget);
+            }
+
+            return null;
+        };
+
+        await world.RunAsync();
+
+        (await world.ObjectExistsAsync(seeded[0])).ShouldBeFalse();
+        (await world.ObjectExistsAsync(seeded[1])).ShouldBeTrue("the time budget ended after the first orphan");
+        var next = EvidenceSweeperWorld.Continuation(world.Tasks.Single());
+        next.After.ShouldBe(seeded[0]);
+
+        world.Spy.Fault = null;
+        await world.RunPartAsync(next);
+
+        (await world.ObjectExistsAsync(seeded[1])).ShouldBeFalse();
+        (await world.AuditsAsync()).Count.ShouldBe(2);
+    }
+
     [Fact]
     public async Task Sweep_Rerun_ConvergesAcrossAllClasses()
     {

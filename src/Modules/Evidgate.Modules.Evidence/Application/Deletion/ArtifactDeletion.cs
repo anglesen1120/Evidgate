@@ -20,10 +20,11 @@ internal enum ObjectRemoval
     /// <summary>The store answered that the object is still held after the delete.</summary>
     Present,
 
-    /// <summary>The delete was accepted, then the verifying HEAD failed: the object may be gone.</summary>
+    /// <summary>The delete may have taken effect but nothing confirms it: the verifying HEAD failed, or the delete failed
+    /// and the object is not found.</summary>
     Unverified,
 
-    /// <summary>The store refused the delete, or the delete call itself failed: the object is unchanged.</summary>
+    /// <summary>The delete failed and the object is still held, or nothing can tell.</summary>
     Refused,
 }
 
@@ -62,7 +63,7 @@ internal sealed partial class ArtifactDeletion(
             // The exception carries the operation and the store's error code, never the key or the URL.
             LogStorageFailure(exception.Message);
             EvidgateTelemetry.RecordRetentionFailure("delete");
-            return ObjectRemoval.Refused;
+            return await AfterFailedDeleteAsync(objectKey, cancellationToken).ConfigureAwait(false);
         }
 
         try
@@ -81,6 +82,25 @@ internal sealed partial class ArtifactDeletion(
             LogStorageFailure(exception.Message);
             EvidgateTelemetry.RecordRetentionFailure("delete");
             return ObjectRemoval.Unverified;
+        }
+    }
+
+    /// <summary>
+    /// A delete can take effect and only its answer be lost; the object then never lists again, so the caller has to
+    /// record it. Never <see cref="ObjectRemoval.Gone"/>: a wrong bucket also answers a HEAD with "not found".
+    /// </summary>
+    private async Task<ObjectRemoval> AfterFailedDeleteAsync(string objectKey, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await storage.HeadAsync(objectKey, cancellationToken).ConfigureAwait(false) is null
+                ? ObjectRemoval.Unverified
+                : ObjectRemoval.Refused;
+        }
+        catch (ObjectStorageException exception)
+        {
+            LogStorageFailure(exception.Message);
+            return ObjectRemoval.Refused;
         }
     }
 

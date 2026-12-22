@@ -28,6 +28,9 @@ internal sealed class EvidenceSweeperStorageSpy(
     /// <summary>Answers an exception to throw for the operation and key, or null to let the call through.</summary>
     public Func<string, string, Exception?>? Fault { get; set; }
 
+    /// <summary>Keys whose delete takes effect and whose answer never arrives.</summary>
+    public Func<string, bool>? LosesDeleteAnswer { get; set; }
+
     /// <summary>Replaces <see cref="ListedObject.LastModified"/> of every real listed object.</summary>
     public Func<ListedObject, DateTimeOffset>? LastModified { get; set; }
 
@@ -73,10 +76,14 @@ internal sealed class EvidenceSweeperStorageSpy(
         return inner.CopyAsync(sourceKey, destinationKey, cancellationToken);
     }
 
-    public Task DeleteAsync(string objectKey, CancellationToken cancellationToken)
+    public async Task DeleteAsync(string objectKey, CancellationToken cancellationToken)
     {
         Enter("delete", objectKey);
-        return inner.DeleteAsync(objectKey, cancellationToken);
+        await inner.DeleteAsync(objectKey, cancellationToken);
+        if (LosesDeleteAnswer?.Invoke(objectKey) == true)
+        {
+            throw Refusal("delete");
+        }
     }
 
     public async Task<ObjectListPage> ListAsync(
