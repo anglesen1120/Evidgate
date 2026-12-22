@@ -89,14 +89,15 @@ public sealed class RequirementReviewIsolationTests(PostgresTenancyFixture fixtu
         auditText.ShouldNotContain("Zebrafinch");
 
         var app = fixture.AppConnectionString(world.Database);
-        await using (var scope = await TenantScope.BeginAsync(app, world.Org))
+        // One transaction per statement: a refusal aborts the transaction it happens in.
+        foreach (var statement in new[]
         {
-            var update = await scope.CaptureErrorAsync(
-                $"update public.requirement_link_review set reason = 'changed' where link_id = '{scene.CaseLink:D}'");
-            update.SqlState.ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
-            var delete = await scope.CaptureErrorAsync(
-                $"delete from public.requirement_link_review where link_id = '{scene.CaseLink:D}'");
-            delete.SqlState.ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
+            $"update public.requirement_link_review set reason = 'changed' where link_id = '{scene.CaseLink:D}'",
+            $"delete from public.requirement_link_review where link_id = '{scene.CaseLink:D}'",
+        })
+        {
+            await using var scope = await TenantScope.BeginAsync(app, world.Org);
+            (await scope.CaptureErrorAsync(statement)).SqlState.ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
         }
 
         // The grants refuse the app role first; the trigger is what binds the owner: no UPDATE, erasure may DELETE.

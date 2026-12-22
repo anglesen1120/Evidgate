@@ -14,6 +14,9 @@ public sealed class RequirementReviewReasonTests(PostgresTenancyFixture fixture)
     // Token-shaped and worthless, assembled so the repository secret scan does not read it as a key.
     private static readonly string FakeToken = "ghp_" + "0123456789abcdefghijABCDEFGHIJ456789";
 
+    // Forty hex digits: only a rule anchored at both ends sees it, so trailing punctuation is what this row tests.
+    private static readonly string FakeHexKey = string.Concat(Enumerable.Repeat("0123456789abcdef", 3))[..40];
+
     [Fact]
     public async Task InvalidReasons_Are422AndStoreNothing_500CodePointsNonBmpAndDecomposedAreAccepted()
     {
@@ -30,8 +33,12 @@ public sealed class RequirementReviewReasonTests(PostgresTenancyFixture fixture)
             // Assembled so the repository secret scan does not read the test as a key.
             ("secret-shaped", "-----BEGIN " + "PRIVATE KEY-----", "secret_value_detected"),
             ("zero width only", "\u200B\u200B", "required"),
-            ("token ending a sentence", $"checked with {FakeToken}.", "secret_value_detected"),
+            ("hex key ending a sentence", $"checked with {FakeHexKey}.", "secret_value_detected"),
             ("token in backticks", $"checked with `{FakeToken}`", "secret_value_detected"),
+            ("token in smart quotes", $"checked with \u201C{FakeToken}\u201D", "secret_value_detected"),
+            ("token in bold", $"checked with **{FakeToken}**", "secret_value_detected"),
+            ("token glued to a label", $"token:{FakeToken}", "secret_value_detected"),
+            ("blank-looking letters only", "\u3164\u2800", "required"),
         };
 
         foreach (var (label, reason, expected) in invalid)
@@ -86,5 +93,11 @@ public sealed class RequirementReviewReasonTests(PostgresTenancyFixture fixture)
             $"select char_length(reason) from public.requirement_link_review where link_id = '{scene.CaseLink:D}'");
         codePoints.ShouldBe(500);
         (await ReviewCountAsync(scene)).ShouldBe(1);
+
+        // Plain words that a punctuation-stripped reading would take for a scheme and its credential.
+        var sentence = await world.Client.SendAsync(
+            HttpMethod.Post, LinkPath(scene, scene.ItemLink, "dismiss"), scene.Caller,
+            DismissBody(scene, scene.Version1, scene.Version2, "The change is basic. Internationalisation is unaffected."), NewKey());
+        sentence.Status.ShouldBe(HttpStatusCode.Created, sentence.ErrorMessage);
     }
 }
