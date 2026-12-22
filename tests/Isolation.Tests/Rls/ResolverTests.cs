@@ -132,11 +132,11 @@ public sealed partial class ResolverTests : HarnessTest
         ["evidgate.resolve_active_grant"] = "0115_identity_support_grant.sql:348",
         ["evidgate.tracker_sync_due"] = "0143_tracker_sync.sql",
         ["evidgate.tracker_consent_sweep"] = "0143_tracker_sync.sql",
+        ["evidgate.artifact_sweep_org_ids"] = "0153_evidence_artifact_retention.sql",
+        ["evidgate.purge_artifact_metadata"] = "0153_evidence_artifact_retention.sql",
     };
 
-    /// <summary>
-    /// The tables the resolvers read and the policy predicate that keeps direct reads inside one org.
-    /// </summary>
+    /// <summary>The tables the resolvers read and the policy predicate that keeps direct reads inside one org.</summary>
     private static readonly (string Table, string OrgPredicate)[] ResolvedTables =
     [
         ("public.membership", RlsTableCatalog.TenantPredicate),
