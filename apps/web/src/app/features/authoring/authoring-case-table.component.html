@@ -49,12 +49,14 @@
       [attr.aria-describedby]="'authoring-case-scope-help'"
     >
       <div class="filter-fields grid">
-        @for (field of filterFields; track field.key) {
+        @for (field of filterFields(); track field.key) {
           <div class="field">
             <app-field-hint
-              [descriptionId]="'authoring-case-scope-help'"
+              [descriptionId]="
+                field.key === 'owner' ? 'authoring-case-owner-help' : 'authoring-case-scope-help'
+              "
               [label]="field.label"
-              [text]="field.key === 'covered' ? copy.scopeHelp : undefined"
+              [text]="fieldHelp(field.key)"
             >
               <label hlmLabel [for]="'authoring-case-' + field.key">{{ field.label }}</label>
             </app-field-hint>
@@ -67,7 +69,13 @@
               <hlm-select-trigger
                 class="h-(--eg-control-touch) w-full"
                 [buttonId]="'authoring-case-' + field.key"
-                [aria-describedby]="field.key === 'covered' ? 'authoring-case-scope-help' : null"
+                [aria-describedby]="
+                  field.key === 'covered'
+                    ? 'authoring-case-scope-help'
+                    : field.key === 'owner'
+                      ? 'authoring-case-owner-help'
+                      : null
+                "
               >
                 <hlm-select-value [placeholder]="copy.all" />
               </hlm-select-trigger>
@@ -77,6 +85,14 @@
                 }
               </hlm-select-content>
             </hlm-select>
+            @if (field.key === 'owner' && memberList.error()) {
+              <p class="help" role="status">
+                {{ copy.membersFailed }}
+                <button hlmBtn [variant]="'link'" type="button" (click)="memberList.reload()">
+                  {{ copy.membersRetry }}
+                </button>
+              </p>
+            }
           </div>
         }
         <div class="field">
@@ -158,31 +174,8 @@
           </button>
         </div>
         <details data-case-filter-help>
-          <summary i18n="@@authoring.case-table.filter-guidance">
-            Filter availability and help
-          </summary>
+          <summary i18n="@@authoring.case-table.list-help">List help</summary>
           <div class="filter-details">
-            @for (field of unavailableFilters; track field.id) {
-              <div class="field">
-                <label hlmLabel [for]="'authoring-case-' + field.id">{{ field.label }}</label>
-                <hlm-select [disabled]="true">
-                  <hlm-select-trigger
-                    [buttonId]="'authoring-case-' + field.id"
-                    [aria-describedby]="'authoring-' + field.id + '-help'"
-                  >
-                    <hlm-select-value [placeholder]="copy.unavailable" />
-                  </hlm-select-trigger>
-                  <hlm-select-content *hlmSelectPortal [aria-label]="field.label">
-                    <hlm-select-item [value]="'unavailable'">{{
-                      copy.unavailable
-                    }}</hlm-select-item>
-                  </hlm-select-content>
-                </hlm-select>
-                <p [id]="'authoring-' + field.id + '-help'" class="help" role="note">
-                  {{ field.help }}
-                </p>
-              </div>
-            }
             <p id="authoring-case-refresh-help" class="help">{{ copy.refreshHelp }}</p>
           </div>
         </details>

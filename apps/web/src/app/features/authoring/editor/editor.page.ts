@@ -33,15 +33,16 @@ import { PageHeaderComponent } from '../../../shared/ui/page-header/page-header.
 import { DesktopRequiredNoticeComponent, NarrowMutationPolicy } from '../../../shared/ui/narrow';
 import { RequestStateComponent } from '../../../shared/ui/states/request-state.component';
 import { ChecklistReviewTabComponent } from '../pending-changes/checklist-review-tab.component';
+import { reasonProblem, reasonRefusal } from '../authoring-reason';
 import { EditorReadonlyValuesComponent } from './editor-readonly-values.component';
 import { EditorRecordSummaryComponent } from './editor-record-summary.component';
 import { EditorStore } from './editor.store';
 import { TimelineComponent } from './timeline.component';
+import { VersionReasonFieldComponent } from './version-reason-field.component';
 import {
   CASE_FIELDS,
   STEP_FIELDS,
   PRIORITIES,
-  REASON_UNAVAILABLE,
   WRITE_REASON,
   SERVER_FIELD_ERROR,
   codePoints,
@@ -93,6 +94,7 @@ function stepsSnapshot(
     EditorRecordSummaryComponent,
     ShellIconComponent,
     TimelineComponent,
+    VersionReasonFieldComponent,
     ChecklistReviewTabComponent,
   ],
   providers: [EditorStore],
@@ -118,7 +120,6 @@ export class EditorPage {
   protected readonly fields = CASE_FIELDS;
   protected readonly stepFields = STEP_FIELDS;
   protected readonly priorities = PRIORITIES;
-  protected readonly reasonUnavailable = REASON_UNAVAILABLE;
   protected readonly writeReason = WRITE_REASON;
   protected readonly count = codePoints;
   protected readonly errorOf = errorOf;
@@ -197,6 +198,14 @@ export class EditorPage {
           error: () => this.stepError(id, field.key),
         })),
       ),
+      // Last, so the step fields keep their positions.
+      {
+        id: 'case-reason',
+        label: $localize`:@@authoring.editor.version-reason:Reason for this version`,
+        describedBy: 'case-reason-count',
+        error: () =>
+          reasonProblem(this.store.reason(), false) ?? reasonRefusal(this.store.failure()),
+      },
     ]);
   });
   protected readonly conflictFields = computed(() => {

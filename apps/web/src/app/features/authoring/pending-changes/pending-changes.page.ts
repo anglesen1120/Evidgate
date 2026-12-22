@@ -41,8 +41,9 @@ import { DesktopMutationDirective } from '../../../shared/ui/narrow/desktop-muta
 import { DesktopRequiredNoticeComponent } from '../../../shared/ui/narrow/desktop-required-notice.component';
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow/narrow-mutation-policy';
 import { PendingChangesStore } from './pending-changes.store';
-import { PENDING_COPY } from './pending-changes.copy';
-import { PENDING_UI, operationLabel } from './pending-changes.ui-copy';
+import { PENDING_COPY, operationLabel } from './pending-changes.copy';
+import { PENDING_UI } from './pending-changes.ui-copy';
+import { reasonProblem, reasonRefusal } from '../authoring-reason';
 import { PendingChangeTableComponent } from './pending-change-table.component';
 import { PendingConfirmComponent } from './pending-confirm.component';
 
@@ -180,6 +181,9 @@ export class PendingChangesPage {
   protected readonly writeError = computed(
     () => this.store.applyError() ?? this.store.discardError(),
   );
+  protected readonly reasonError = computed(
+    () => reasonProblem(this.store.localReason(), false) ?? reasonRefusal(this.store.applyError()),
+  );
   protected readonly retryFailure = computed(() => {
     const error = this.writeError() ?? this.store.queueError();
     return error?.kind === 'rate_limited' || error?.kind === 'unavailable' ? error : null;
@@ -238,7 +242,7 @@ export class PendingChangesPage {
       ids: [...ids],
       note: this.store.localReason(),
       changes,
-      destructive: changes.some((row) => row.change_type === 'delete'),
+      destructive: changes.some((row) => row.change_type !== 'comment'),
     });
   }
   protected openDiscard(id: string, opener: HTMLButtonElement): void {

@@ -234,10 +234,26 @@
             rows="3"
             [ngModel]="store.localReason()"
             (ngModelChange)="store.setReason($event)"
-            [readOnly]="busy() || !store.canWrite() || deniedWrite()"
-            [aria-describedby]="'pending-reason-hint'"
+            [readOnly]="
+              busy() || !store.canWrite() || deniedWrite() || store.applyRequest() !== null
+            "
+            [forceInvalid]="reasonError() !== null"
+            [attr.aria-invalid]="reasonError() !== null"
+            [aria-describedby]="
+              reasonError() ? 'pending-reason-hint pending-reason-error' : 'pending-reason-hint'
+            "
             class="resize-y"
           ></textarea>
+          @if (reasonError(); as error) {
+            <p
+              id="pending-reason-error"
+              class="m-0 text-sm text-(--eg-danger-fg)"
+              role="alert"
+              data-pending-reason-error
+            >
+              {{ error }}
+            </p>
+          }
         </div>
         @if (!policy.canMutate()) {
           <dl class="facts">
@@ -317,7 +333,7 @@
         <dl class="facts">
           <div>
             <dt>{{ copy.receiptLineage }}</dt>
-            <dd>
+            <dd class="actions">
               <app-copyable-identifier [value]="lineage.from_item_id" [label]="copy.sourceLabel" />
               <app-copyable-identifier [value]="lineage.to_item_id" [label]="copy.targetLabel" />
               <span>{{

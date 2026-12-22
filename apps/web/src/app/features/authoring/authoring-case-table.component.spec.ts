@@ -16,6 +16,7 @@ import { ApiRequestError } from '../../core/http/api-error';
 import { apiError } from '../../shared/testing/http-data.testing';
 import { provideLayoutTestStubs } from '../../shared/testing/layout.testing';
 import { NarrowMutationPolicy } from '../../shared/ui/narrow/narrow-mutation-policy';
+import { SessionStore } from '../../core/session/session.store';
 import { AuthoringDataService } from './authoring-data.service';
 import { AuthoringCaseTableComponent } from './authoring-case-table.component';
 import { AuthoringCaseTableStore } from './authoring-case-table.store';
@@ -29,12 +30,9 @@ class TableHarness extends ComponentHarness {
   readonly searchError = this.locatorFor('#authoring-case-search-error');
   readonly apply = this.locatorFor('[data-case-apply]');
   readonly filterHelp = this.locatorFor('[data-case-filter-help]');
-  readonly toggleHelp = this.locatorFor('[data-case-filter-help] summary');
   readonly filters = this.locatorFor('details[data-case-filters]');
   readonly toggleFilters = this.locatorFor('[data-case-filters] > summary');
   readonly fields = this.locatorForAll('[data-case-filters] .filter-fields > .field');
-  readonly source = this.locatorFor('#authoring-case-source');
-  readonly owner = this.locatorFor('#authoring-case-owner');
   readonly loadMore = this.locatorFor('.pagination > app-data-table-pager [data-page="next"]');
   readonly previous = this.locatorFor('.pagination > app-data-table-pager [data-page="previous"]');
   readonly refresh = this.locatorFor('[data-case-refresh]');
@@ -92,6 +90,7 @@ describe('AuthoringCaseTableComponent', () => {
       providers: [
         provideRouter([]),
         { provide: Router, useValue: { navigate } },
+        { provide: SessionStore, useValue: { has: () => false } },
         { provide: AuthoringDataService, useValue: { listManualCases: list } },
         {
           provide: NarrowMutationPolicy,
@@ -187,11 +186,11 @@ describe('AuthoringCaseTableComponent', () => {
     expect(list).toHaveBeenCalledTimes(3);
   });
 
-  it('groups the five available controls under one keyboard-operable disclosure', async () => {
+  it('groups every filter control under one keyboard-operable disclosure', async () => {
     const harness = await mount();
     expect(await (await harness.toggleFilters()).text()).toBe('Filter cases');
     expect(await (await harness.filters()).getProperty('open')).toBe(true);
-    expect(await harness.fields()).toHaveLength(5);
+    expect(await harness.fields()).toHaveLength(7);
     await (await harness.toggleFilters()).click();
     expect(await (await harness.filters()).getProperty('open')).toBe(false);
   });
@@ -276,20 +275,6 @@ describe('AuthoringCaseTableComponent', () => {
     expect(await harness.wait()).not.toBeNull();
     expect(await (await harness.retry()).getAttribute('disabled')).not.toBeNull();
     expect(await (await harness.host()).text()).not.toContain('project has no manual cases');
-  });
-
-  it('disables unsupported source and owner controls with persistent announced reasons', async () => {
-    const harness = await mount();
-    expect(await (await harness.filterHelp()).getProperty<boolean>('open')).toBe(false);
-    await (await harness.toggleHelp()).click();
-    expect(await (await harness.filterHelp()).getProperty<boolean>('open')).toBe(true);
-    expect(await (await harness.source()).getAttribute('disabled')).not.toBeNull();
-    expect(await (await harness.owner()).getAttribute('disabled')).not.toBeNull();
-    expect(await (await harness.source()).getAttribute('aria-describedby')).toBe(
-      'authoring-source-help',
-    );
-    expect(await (await harness.host()).text()).toContain('Source filtering is unavailable');
-    expect(await (await harness.host()).text()).toContain('Owner filtering is unavailable');
   });
 
   it('announces invalid checklist UUIDs instead of silently disabling a filter action', async () => {

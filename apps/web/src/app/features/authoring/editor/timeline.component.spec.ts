@@ -3,8 +3,7 @@ import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
-import type { AuthoringVersionListResponse, ManualCaseDetailDto } from '@evidgate/sdk';
-import type { Mock } from 'vitest';
+import type { AuthoringVersionListResponse } from '@evidgate/sdk';
 import { firstValueFrom, of, Subject } from 'rxjs';
 import {
   AuthoringEditorDataService,
@@ -19,7 +18,14 @@ import { EDITOR_WRITE } from './editor.model';
 import { TimelineComponent } from './timeline.component';
 import { TimelineStore } from './timeline.store';
 import { apiError } from '../../../shared/testing/http-data.testing';
-import { CASE_ID, version, TimelineHarness, RestoreHarness } from './timeline.testing';
+import {
+  CASE_ID,
+  version,
+  timelineData,
+  TimelineHarness,
+  RestoreHarness,
+  type TimelineData,
+} from './timeline.testing';
 
 provideLayoutTestStubs();
 
@@ -27,59 +33,13 @@ describe('TimelineComponent', () => {
   const writable = signal(true);
   const narrow = signal(false);
   const versions = [version(3), version(2), version(1)];
-  let appended = false;
-  let data: {
-    readCase: Mock;
-    updateCase: Mock;
-    versions: Mock;
-    version: Mock;
-    restoreVersion: Mock;
-  };
+  const state = { appended: false };
+  let data: TimelineData;
   beforeEach(() => {
     writable.set(true);
     narrow.set(false);
-    appended = false;
-    data = {
-      readCase: vi.fn().mockResolvedValue({
-        view: {
-          case_id: CASE_ID,
-          version: 3,
-          title: 'Case',
-          description: null,
-          precondition: null,
-          priority: 'high',
-          steps: [{ no: 1, action: 'A', expected: 'B' }],
-          state: 'draft',
-          code: 'AUTH-001',
-          checklist_item_id: 'item',
-          node_id: 'node',
-          created_at: versions[0]?.created_at,
-          updated_at: versions[0]?.created_at,
-        } as ManualCaseDetailDto,
-        etag: '"3"',
-      }),
-      updateCase: vi.fn(),
-      versions: vi
-        .fn()
-        .mockImplementation((_project: string, _caseId: string, query: AuthoringVersionsQuery) =>
-          Promise.resolve({
-            items: query.cursor
-              ? [versions[2]]
-              : appended
-                ? [version(4), ...versions.slice(0, 2)]
-                : versions.slice(0, 2),
-            next_cursor: query.cursor ? null : 'opaque-older',
-          }),
-        ),
-      version: vi.fn().mockImplementation((_project: string, id: string) => {
-        const view = versions.find((entry) => entry.version_id === id) ?? version(4);
-        return Promise.resolve({ view, etag: '"' + view.content_hash + '"' });
-      }),
-      restoreVersion: vi.fn().mockImplementation(() => {
-        appended = true;
-        return Promise.resolve({ version: 4 });
-      }),
-    };
+    state.appended = false;
+    data = timelineData(versions, state);
     TestBed.configureTestingModule({
       imports: [TimelineComponent],
       deferBlockBehavior: DeferBlockBehavior.Playthrough,
@@ -200,21 +160,52 @@ describe('TimelineComponent', () => {
     expect(await harness.text()).toContain('Title 3');
     expect(data.version).toHaveBeenCalledWith('p1', 'version-3', expect.any(AbortSignal));
   });
-  it('restore requires confirmation, exposes unavailable reason, and sends no unsupported body', async () => {
+  it('restore requires a reason of at most 500 characters and sends it', async () => {
     const { fixture, harness } = await mount();
     await harness.click('[data-inspect-version="version-2"]');
     await harness.click('[data-restore-open]');
-    expect(data.restoreVersion).not.toHaveBeenCalled();
     const dialog =
       await TestbedHarnessEnvironment.documentRootLoader(fixture).getHarness(RestoreHarness);
-    expect(await dialog.reasonDisabled()).toBe(true);
-    await dialog.confirm();
+    expect(await dialog.invalid()).not.toBe('true');
+    for (const refused of ['', '   ', 'a'.repeat(501)]) {
+      await dialog.fillReason(refused);
+      await dialog.submit();
+      expect(await dialog.invalid()).toBe('true');
+    }
+    expect(data.restoreVersion).not.toHaveBeenCalled();
+    await dialog.fillReason(' Lost steps ');
+    await dialog.submit();
     expect(data.restoreVersion).toHaveBeenCalledExactlyOnceWith(
       'p1',
       'version-2',
       expect.any(String),
+      expect.stringContaining('Lost steps'),
     );
-    expect(data.restoreVersion.mock.calls[0]).toHaveLength(3);
+  });
+  it('shows a server refusal on the restore reason and keeps the text', async () => {
+    data.restoreVersion.mockRejectedValue(
+      new ApiRequestError({
+        kind: 'validation',
+        status: 422,
+        code: 'request_invalid',
+        message: 'Invalid',
+        details: [{ path: '/reason', reason: 'secret_value_detected' }],
+        retryable: false,
+        retryAfterSeconds: null,
+        requestId: null,
+      }),
+    );
+    const { fixture, harness } = await mount();
+    await harness.click('[data-inspect-version="version-2"]');
+    await harness.click('[data-restore-open]');
+    const dialog =
+      await TestbedHarnessEnvironment.documentRootLoader(fixture).getHarness(RestoreHarness);
+    await dialog.confirm();
+    await fixture.whenStable();
+    expect(await dialog.invalid()).toBe('true');
+    expect(await dialog.reason()).toBe('Restore the earlier steps');
+    await dialog.fillReason('Without the token');
+    expect(await dialog.invalid()).not.toBe('true');
   });
   it('restore appends a new head without rewriting the selected evidence snapshot', async () => {
     const { fixture, harness } = await mount();
@@ -315,7 +306,7 @@ describe('TimelineComponent', () => {
     await fixture.whenStable();
     await (await loader.getHarness(RestoreHarness)).cancel();
     await fixture.whenStable();
-    appended = true;
+    state.appended = true;
     release({ version: 4 });
     await fixture.whenStable();
     await harness.click('[data-restore-open]');
@@ -407,10 +398,10 @@ describe('TimelineComponent', () => {
     const dialog =
       await TestbedHarnessEnvironment.documentRootLoader(fixture).getHarness(RestoreHarness);
     await dialog.confirm();
-    expect(await dialog.reasonDisabled()).toBe(true);
+    expect(await dialog.reason()).toBe('Restore the earlier steps');
     expect(await harness.ids()).toEqual(['version-3', 'version-2']);
     expect(data.restoreVersion).toHaveBeenCalledTimes(1);
-    expect(appended).toBe(false);
+    expect(state.appended).toBe(false);
   });
   it('a local no-match keeps page one, and changing the filter on a later page resets cursors', async () => {
     const { harness } = await mount();
@@ -490,7 +481,7 @@ describe('TimelineComponent', () => {
     expect(active?.tagName).not.toBe('BODY');
     expect(active?.closest('[role="dialog"]')).not.toBeNull();
     release({ version: 4 });
-    appended = true;
+    state.appended = true;
     await fixture.whenStable();
     expect(await harness.text()).toContain('Version 4 was appended');
   });

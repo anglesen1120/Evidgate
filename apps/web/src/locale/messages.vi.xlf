@@ -3931,10 +3931,38 @@
       <trans-unit id="authoring.case-table.state" datatype="html"><source>Lifecycle</source><target>Vòng đời</target></trans-unit>
       <trans-unit id="authoring.case-table.coverage" datatype="html"><source>Coverage</source><target>Độ bao phủ</target></trans-unit>
       <trans-unit id="authoring.case-table.source" datatype="html"><source>Source</source><target>Nguồn</target></trans-unit>
-      <trans-unit id="authoring.case-table.owner" datatype="html"><source>Owner</source><target>Người phụ trách</target></trans-unit>
-      <trans-unit id="authoring.case-table.source-help" datatype="html"><source>Source filtering is unavailable: the server does not support this filter.</source><target>Chưa thể lọc theo nguồn: máy chủ không hỗ trợ bộ lọc này.</target></trans-unit>
-      <trans-unit id="authoring.case-table.owner-help" datatype="html"><source>Owner filtering is unavailable: the server does not support this filter.</source><target>Chưa thể lọc theo người phụ trách: máy chủ không hỗ trợ bộ lọc này.</target></trans-unit>
-      <trans-unit id="authoring.case-table.unavailable" datatype="html"><source>Unavailable</source><target>Chưa khả dụng</target></trans-unit>
+      <trans-unit id="authoring.case-table.created-by" datatype="html">
+        <source>Created by</source>
+        <target state="translated">Người tạo</target>
+      </trans-unit>
+      <trans-unit id="authoring.case-table.created-by-help" datatype="html">
+        <source>The member who created the case. It does not show who is working on it.</source>
+        <target state="translated">Thành viên đã tạo ca kiểm thử. Không cho biết ai đang thực hiện ca đó.</target>
+      </trans-unit>
+      <trans-unit id="authoring.case-table.created-by-me" datatype="html">
+        <source>Me</source>
+        <target state="translated">Tôi</target>
+      </trans-unit>
+      <trans-unit id="authoring.case-table.members-failed" datatype="html">
+        <source>Member names did not load. All and Me still work.</source>
+        <target state="translated">Chưa tải được tên thành viên. Vẫn dùng được Tất cả và Tôi.</target>
+      </trans-unit>
+      <trans-unit id="authoring.case-table.members-retry" datatype="html">
+        <source>Load members again</source>
+        <target state="translated">Tải lại danh sách thành viên</target>
+      </trans-unit>
+      <trans-unit id="authoring.case-table.source-manual" datatype="html">
+        <source>Manual</source>
+        <target state="translated">Thủ công</target>
+      </trans-unit>
+      <trans-unit id="authoring.case-table.source-ai" datatype="html">
+        <source>AI</source>
+        <target state="translated">AI</target>
+      </trans-unit>
+      <trans-unit id="authoring.case-table.source-import" datatype="html">
+        <source>Import</source>
+        <target state="translated">Nhập tệp</target>
+      </trans-unit>
       <trans-unit id="authoring.case-table.search" datatype="html"><source>Case title</source><target>Tiêu đề ca</target></trans-unit>
       <trans-unit id="authoring.case-table.search-help" datatype="html"><source>Case-insensitive title search, up to 200 characters.</source><target>Tìm tiêu đề không phân biệt chữ hoa, chữ thường, tối đa 200 ký tự.</target></trans-unit>
       <trans-unit id="authoring.case-table.search-error" datatype="html"><source>Enter at most 200 characters before applying filters.</source><target>Nhập tối đa 200 ký tự trước khi áp dụng bộ lọc.</target></trans-unit>
@@ -3976,8 +4004,28 @@
       <trans-unit id="authoring.case-table.cursor-repeated" datatype="html"><source>The server repeated the case cursor, so paging stopped. Refresh to reload this list, or narrow the filters.</source><target>Máy chủ lặp lại con trỏ danh sách ca kiểm thử nên đã dừng phân trang. Hãy làm mới để tải lại danh sách này hoặc thu hẹp bộ lọc.</target></trans-unit>
       <trans-unit id="authoring.case-table.page-repeated" datatype="html"><source>The next page carried no new cases, so paging stopped. Refresh to reload this list, or narrow the filters.</source><target>Trang tiếp theo không có ca kiểm thử mới nên đã dừng phân trang. Hãy làm mới để tải lại danh sách này hoặc thu hẹp bộ lọc.</target></trans-unit>
       <trans-unit id="authoring.case-table.query-too-long" datatype="html"><source>This search is longer than the server accepts, so no case list was requested. Shorten the search and apply filters again.</source><target>Từ khoá tìm kiếm dài hơn mức máy chủ chấp nhận nên danh sách ca kiểm thử chưa được yêu cầu. Hãy rút ngắn từ khoá và áp dụng bộ lọc lại.</target></trans-unit>
+      <trans-unit id="authoring.reason.required" datatype="html">
+        <source>Enter a reason before continuing.</source>
+        <target state="translated">Nhập lý do trước khi tiếp tục.</target>
+      </trans-unit>
+      <trans-unit id="authoring.reason.too-long" datatype="html">
+        <source>Use no more than 500 characters for the reason.</source>
+        <target state="translated">Lý do không được quá 500 ký tự.</target>
+      </trans-unit>
+      <trans-unit id="authoring.reason.secret" datatype="html">
+        <source>The reason looks like it holds a password, key or token. Remove it and try again.</source>
+        <target state="translated">Lý do có vẻ chứa mật khẩu, khoá hoặc mã truy cập. Hãy xoá phần đó rồi thử lại.</target>
+      </trans-unit>
+      <trans-unit id="authoring.reason.refused" datatype="html">
+        <source>The server refused this reason. Review it before trying again.</source>
+        <target state="translated">Máy chủ từ chối lý do này. Hãy xem lại trước khi thử lại.</target>
+      </trans-unit>
       <trans-unit id="authoring.case-table.invalid-item-link" datatype="html"><source>This link&apos;s checklist ID is not a UUID, so no case list was requested. Clear the checklist filter or open the checklist from the feature tree.</source><target>ID danh sách kiểm tra trong liên kết này không phải UUID nên danh sách ca kiểm thử chưa được yêu cầu. Hãy xoá bộ lọc danh sách kiểm tra hoặc mở danh sách kiểm tra từ cây chức năng.</target></trans-unit>
       <trans-unit id="authoring.case-table.invalid-node-link" datatype="html"><source>This link&apos;s category ID is not a UUID, so no case list was requested. Clear the category filter or choose a category in the feature tree.</source><target>ID danh mục trong liên kết này không phải UUID nên danh sách ca kiểm thử chưa được yêu cầu. Hãy xoá bộ lọc danh mục hoặc chọn một danh mục trong cây chức năng.</target></trans-unit>
+      <trans-unit id="authoring.case-table.invalid-owner-link" datatype="html">
+        <source>This link&apos;s creator filter is not a member ID, so no case list was requested. Clear the filter to browse this scope.</source>
+        <target state="translated">Bộ lọc người tạo trong liên kết này không phải mã thành viên, nên chưa yêu cầu danh sách ca kiểm thử nào. Hãy xoá bộ lọc để duyệt phạm vi này.</target>
+      </trans-unit>
       <trans-unit id="authoring.case-table.invalid-link" datatype="html"><source>Invalid checklist link</source><target>Liên kết danh sách kiểm tra không hợp lệ</target></trans-unit>
       <trans-unit id="authoring.case-table.invalid-link-help" datatype="html"><source>This link&apos;s checklist ID is not a UUID, so the case list was not requested. Clear filters to browse this scope, or open the checklist from the feature tree.</source><target>ID danh sách kiểm tra trong liên kết này không phải UUID nên danh sách ca kiểm thử chưa được yêu cầu. Hãy xoá bộ lọc để duyệt phạm vi này hoặc mở danh sách kiểm tra từ cây chức năng.</target></trans-unit>
       <trans-unit id="authoring.case-table.invalid-node" datatype="html"><source>Invalid category link</source><target>Liên kết danh mục không hợp lệ</target></trans-unit>
@@ -4187,10 +4235,6 @@
       <trans-unit id="authoring.editor.readonly-heading" datatype="html">
         <source>Read-only case draft</source>
         <target state="translated">Bản nháp ca kiểm thử chỉ đọc</target>
-      </trans-unit>
-      <trans-unit id="authoring.editor.reason-unavailable" datatype="html">
-        <source>The current API cannot record a version reason for this operation. The reason field is unavailable; you can continue without a recorded reason.</source>
-        <target state="translated">API hiện tại không thể ghi nhận lý do cho phiên bản trong thao tác này. Trường lý do chưa khả dụng; bạn vẫn có thể tiếp tục mà không ghi nhận lý do.</target>
       </trans-unit>
       <trans-unit id="authoring.editor.refresh-failed" datatype="html">
         <source>Refresh failed. The last loaded case and your unsaved draft are retained.</source>
@@ -4455,7 +4499,10 @@
       <trans-unit id="authoring.pending-changes.clear-selection" datatype="html"><source>Clear the selection</source><target>Bỏ chọn tất cả</target></trans-unit>
       <trans-unit id="authoring.pending-changes.selection-summary" datatype="html"><source>Selected changes</source><target>Thay đổi đã chọn</target></trans-unit>
       <trans-unit id="authoring.pending-changes.reason-label" datatype="html"><source>Batch reason</source><target>Lý do của lô</target></trans-unit>
-      <trans-unit id="authoring.pending-changes.reason-hint" datatype="html"><source>Kept in this page only. The apply request carries the selected ids, so this note is not stored.</source><target>Chỉ lưu trên trang này. Yêu cầu áp dụng chỉ gửi các id đã chọn nên ghi chú này không được lưu.</target></trans-unit>
+      <trans-unit id="authoring.pending-changes.reason-sent-hint" datatype="html">
+        <source>Optional, up to 500 characters. Sent with the apply request and stored on every version the batch writes.</source>
+        <target state="translated">Không bắt buộc, tối đa 500 ký tự. Được gửi cùng yêu cầu áp dụng và lưu trên mọi phiên bản mà lô này ghi ra.</target>
+      </trans-unit>
       <trans-unit id="authoring.pending-changes.reason-unset" datatype="html"><source>Not set</source><target>Chưa đặt</target></trans-unit>
       <trans-unit id="authoring.pending-changes.apply-action" datatype="html"><source>Apply all changes as one atomic batch</source><target>Áp dụng tất cả thay đổi thành một lô nguyên tử</target></trans-unit>
       <trans-unit id="authoring.pending-changes.apply-confirm-title" datatype="html"><source>Apply the selected changes?</source><target>Áp dụng các thay đổi đã chọn?</target></trans-unit>
@@ -4478,7 +4525,6 @@
       <trans-unit id="authoring.pending-changes.conflict-reload" datatype="html"><source>Reload the queue</source><target>Tải lại hàng chờ</target></trans-unit>
       <trans-unit id="authoring.pending-changes.conflict-close" datatype="html"><source>Close</source><target>Đóng</target></trans-unit>
       <trans-unit id="authoring.pending-changes.read-only" datatype="html"><source>You can read this queue but not change it. Applying and discarding need the authoring write permission.</source><target>Bạn chỉ có thể đọc hàng chờ này, không thể thay đổi. Áp dụng và loại bỏ cần quyền ghi authoring.</target></trans-unit>
-      <trans-unit id="authoring.pending-changes.blocked-structural" datatype="html"><source>This selection contains a merge or split. Structural changes cannot be applied yet.</source><target>Lựa chọn này có thay đổi gộp hoặc tách. Chưa thể áp dụng thay đổi cấu trúc.</target></trans-unit>
       <trans-unit id="authoring.pending-changes.blocked-stale" datatype="html"><source>An affected item changed after this change was queued. Reload the queue before applying.</source><target>Một mục liên quan đã thay đổi sau khi thay đổi này được xếp hàng. Hãy tải lại hàng chờ trước khi áp dụng.</target></trans-unit>
       <trans-unit id="authoring.pending-changes.blocked-empty" datatype="html"><source>Select at least one pending change.</source><target>Hãy chọn ít nhất một thay đổi đang chờ.</target></trans-unit>
       <trans-unit id="authoring.pending-changes.blocked-too-many" datatype="html"><source>One apply takes at most 200 exact changes.</source><target>Một lần áp dụng tối đa 200 thay đổi cụ thể.</target></trans-unit>
@@ -4514,8 +4560,10 @@
       <trans-unit id="authoring.pending-changes.state" datatype="html"><source>State</source><target>Trạng thái</target></trans-unit>
       <trans-unit id="authoring.pending-changes.pending-state" datatype="html"><source>Queued</source><target>Đang chờ</target></trans-unit>
       <trans-unit id="authoring.pending-changes.stale-state" datatype="html"><source>Stale</source><target>Đã cũ</target></trans-unit>
-      <trans-unit id="authoring.pending-changes.unavailable-state" datatype="html"><source>Unavailable</source><target>Chưa khả dụng</target></trans-unit>
-      <trans-unit id="authoring.pending-changes.structural-unavailable" datatype="html"><source>Unavailable until structural apply lands. Merge and split changes stay queued and block Apply when selected.</source><target>Chưa khả dụng cho đến khi hỗ trợ áp dụng thay đổi cấu trúc. Thay đổi gộp và tách vẫn trong hàng chờ và chặn Áp dụng khi được chọn.</target></trans-unit>
+      <trans-unit id="authoring.pending-changes.refused-state" datatype="html">
+        <source>Refused</source>
+        <target state="translated">Bị từ chối</target>
+      </trans-unit>
       <trans-unit id="authoring.pending-changes.stale-queue" datatype="html"><source>Refresh failed. These are previously loaded changes, not a confirmed current queue.</source><target>Không thể làm mới. Đây là các thay đổi đã tải trước đó, chưa xác nhận là hàng chờ hiện tại.</target></trans-unit>
       <trans-unit id="authoring.pending-changes.select-change" datatype="html"><source>Select change</source><target>Chọn thay đổi</target></trans-unit>
       <trans-unit id="authoring.pending-changes.change-id" datatype="html"><source>Change id</source><target>Mã thay đổi</target></trans-unit>
@@ -4543,8 +4591,84 @@
       <trans-unit id="authoring.pending-changes.queue-delete-body" datatype="html"><source>This only queues a delete for review. The item is not deleted until an authorized reviewer applies the batch.</source><target>Thao tác này chỉ xếp hàng yêu cầu xoá để xem xét. Mục chỉ bị xoá khi người có quyền áp dụng lô.</target></trans-unit>
       <trans-unit id="authoring.pending-changes.queued-success" datatype="html"><source>The change was queued for review.</source><target>Đã xếp hàng thay đổi để xem xét.</target></trans-unit>
       <trans-unit id="authoring.pending-changes.reason-rejected" datatype="html"><source>The server refused the change reason. Review it before trying again.</source><target>Máy chủ từ chối lý do thay đổi. Xem lại trước khi thử lại.</target></trans-unit>
+      <trans-unit id="authoring.pending-changes.queue-structural-body" datatype="html">
+        <source>This only queues the change for review. Nothing changes until an authorized reviewer applies the batch.</source>
+        <target state="translated">Thao tác này chỉ đưa thay đổi vào hàng chờ xem xét. Không có gì thay đổi cho đến khi người có quyền áp dụng lô.</target>
+      </trans-unit>
       <trans-unit id="authoring.pending-changes.quota-reached" datatype="html"><source>The pending-change limit has been reached. Review or discard existing changes before queueing another.</source><target>Đã đạt giới hạn thay đổi đang chờ. Xem xét hoặc loại bỏ thay đổi hiện có trước khi xếp hàng thay đổi khác.</target></trans-unit>
       <trans-unit id="authoring.pending-changes.write-denied" datatype="html"><source>Write access was refused. The queue stays readable; reload after your permissions have been restored.</source><target>Quyền ghi bị từ chối. Vẫn có thể đọc hàng chờ; tải lại sau khi quyền được khôi phục.</target></trans-unit>
+      <trans-unit id="authoring.pending-changes.split-title-label" datatype="html">
+        <source>Title</source>
+        <target state="translated">Tiêu đề</target>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.split-description-label" datatype="html">
+        <source>Description (optional)</source>
+        <target state="translated">Mô tả (không bắt buộc)</target>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.split-priority-label" datatype="html">
+        <source>Priority (optional)</source>
+        <target state="translated">Mức ưu tiên (không bắt buộc)</target>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.split-remove" datatype="html">
+        <source> Remove new item <x id="INTERPOLATION" equiv-text="{{ index + 1 }}"/> </source>
+        <target state="translated"> Bỏ mục mới <x id="INTERPOLATION" equiv-text="{{ index + 1 }}"/> </target>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.split-add" datatype="html">
+        <source> Add another item </source>
+        <target state="translated"> Thêm mục khác </target>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.split-cases" datatype="html">
+        <source> Move cases </source>
+        <target state="translated"> Chuyển ca kiểm thử </target>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.split-cases-loading" datatype="html">
+        <source> Loading the cases of this item… </source>
+        <target state="translated"> Đang tải ca kiểm thử của mục này… </target>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.split-cases-failed" datatype="html">
+        <source> The cases could not be loaded. Every case goes to new item 1. </source>
+        <target state="translated"> Không tải được ca kiểm thử. Mọi ca sẽ chuyển sang mục mới 1. </target>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.split-cases-retry" datatype="html">
+        <source> Load cases again </source>
+        <target state="translated"> Tải lại ca kiểm thử </target>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.split-cases-help" datatype="html">
+        <source> A case you do not move goes to new item 1. </source>
+        <target state="translated"> Ca kiểm thử bạn không chuyển sẽ sang mục mới 1. </target>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.split-cases-partial" datatype="html">
+        <source> Only the first 200 cases are listed; the rest go to new item 1. </source>
+        <target state="translated"> Chỉ liệt kê 200 ca đầu tiên; các ca còn lại chuyển sang mục mới 1. </target>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.split-cases-empty" datatype="html">
+        <source> This item has no cases to move. </source>
+        <target state="translated"> Mục này không có ca kiểm thử nào để chuyển. </target>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.priority-unset" datatype="html">
+        <source>Not set</source>
+        <target state="translated">Chưa đặt</target>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.split-title" datatype="html">
+        <source>Title of new item <x id="position" equiv-text="position"/></source>
+        <target state="translated">Tiêu đề của mục mới <x id="position" equiv-text="position"/></target>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.split-title-required" datatype="html">
+        <source>Enter a title.</source>
+        <target state="translated">Nhập tiêu đề.</target>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.split-title-long" datatype="html">
+        <source>Use no more than 500 characters for the title.</source>
+        <target state="translated">Tiêu đề không được quá 500 ký tự.</target>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.split-description" datatype="html">
+        <source>Description of new item <x id="position" equiv-text="position"/> (optional)</source>
+        <target state="translated">Mô tả của mục mới <x id="position" equiv-text="position"/> (không bắt buộc)</target>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.split-description-long" datatype="html">
+        <source>Use no more than 4,000 characters for the description.</source>
+        <target state="translated">Mô tả không được quá 4.000 ký tự.</target>
+      </trans-unit>
       <trans-unit id="authoring.reports.builder.title" datatype="html">
         <source>New report</source>
         <target>Báo cáo mới</target>
@@ -8923,8 +9047,56 @@
       </trans-unit>
       <trans-unit id="authoring.pending-changes.refreshing" datatype="html"><source>Refreshing the queue… Previously loaded changes remain available.</source><target>Đang tải lại hàng chờ… Vẫn có thể xem các thay đổi đã tải.</target></trans-unit>
       <trans-unit id="authoring.pending-changes.delete-consequence" datatype="html"><source>Applying this delete removes the named target item.</source><target>Áp dụng thao tác xoá này sẽ xoá mục được nêu.</target></trans-unit>
+      <trans-unit id="authoring.pending-changes.merge-consequence" datatype="html">
+        <source>Applying this merge moves the cases to the surviving item and removes the other merged items.</source>
+        <target state="translated">Áp dụng thao tác gộp này sẽ chuyển các ca kiểm thử sang mục được giữ lại và xoá các mục được gộp còn lại.</target>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.split-consequence" datatype="html">
+        <source>Applying this split creates the new items, moves the cases to them and removes the original item.</source>
+        <target state="translated">Áp dụng thao tác tách này sẽ tạo các mục mới, chuyển ca kiểm thử sang đó và xoá mục gốc.</target>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.case-move-label" datatype="html">
+        <source>Case moves</source>
+        <target state="translated">Chuyển ca kiểm thử</target>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.merge-action" datatype="html">
+        <source>Queue a merge</source>
+        <target state="translated">Đưa thao tác gộp vào hàng chờ</target>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.split-action" datatype="html">
+        <source>Queue a split</source>
+        <target state="translated">Đưa thao tác tách vào hàng chờ</target>
+      </trans-unit>
       <trans-unit id="authoring.pending-changes.comment-too-long" datatype="html"><source>Use no more than 2,000 characters for the comment.</source><target>Nhập tối đa 2.000 ký tự cho bình luận.</target></trans-unit>
       <trans-unit id="authoring.pending-changes.reason-too-long" datatype="html"><source>Use no more than 500 characters for the reason.</source><target>Nhập tối đa 500 ký tự cho lý do.</target></trans-unit>
+      <trans-unit id="authoring.pending-changes.merge-items-failed" datatype="html">
+        <source> The checklist items could not be loaded. </source>
+        <target state="translated"> Không tải được các mục trong danh sách kiểm tra. </target>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.merge-load-more" datatype="html">
+        <source> Load more items </source>
+        <target state="translated"> Tải thêm mục </target>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.survivor-help" datatype="html">
+        <source> The other merged items are removed and their cases move to this one. </source>
+        <target state="translated"> Các mục được gộp còn lại sẽ bị xoá và ca kiểm thử của chúng chuyển sang mục này. </target>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.merge-loading" datatype="html">
+        <source>Loading checklist items…</source>
+        <target state="translated">Đang tải các mục trong danh sách kiểm tra…</target>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.merge-items" datatype="html">
+        <source>Items to merge (2 to 50)</source>
+        <target state="translated">Các mục cần gộp (2 đến 50)</target>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.merge-too-few" datatype="html">
+        <source>Choose at least one other item to merge.</source>
+        <target state="translated">Chọn ít nhất một mục khác để gộp.</target>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.merge-too-many" datatype="html">
+        <source>Merge no more than 50 items at once.</source>
+        <target state="translated">Mỗi lần gộp không quá 50 mục.</target>
+      </trans-unit>
       <trans-unit id="authoring.pending-changes.character-count" datatype="html"><source><x id="START_TAG_APP_NUMBER_VALUE" ctype="x-app_number_value" equiv-text="&lt;app-number-value [value]=&quot;commentLength()&quot; /&gt;"/><x id="CLOSE_TAG_APP_NUMBER_VALUE" ctype="x-app_number_value" equiv-text="&lt;app-number-value [value]=&quot;commentLimit&quot; /&gt;"/> of <x id="START_TAG_APP_NUMBER_VALUE_1" ctype="x-app_number_value_1" equiv-text="&lt;app-number-value [value]=&quot;commentLimit&quot; /&gt;"/><x id="CLOSE_TAG_APP_NUMBER_VALUE" ctype="x-app_number_value" equiv-text="&lt;app-number-value [value]=&quot;commentLimit&quot; /&gt;"/> characters </source><target><x id="START_TAG_APP_NUMBER_VALUE" ctype="x-app_number_value" equiv-text="&lt;app-number-value [value]=&quot;commentLength()&quot; /&gt;"/><x id="CLOSE_TAG_APP_NUMBER_VALUE" ctype="x-app_number_value" equiv-text="&lt;app-number-value [value]=&quot;commentLimit&quot; /&gt;"/> / <x id="START_TAG_APP_NUMBER_VALUE_1" ctype="x-app_number_value_1" equiv-text="&lt;app-number-value [value]=&quot;commentLimit&quot; /&gt;"/><x id="CLOSE_TAG_APP_NUMBER_VALUE" ctype="x-app_number_value" equiv-text="&lt;app-number-value [value]=&quot;commentLimit&quot; /&gt;"/> ký tự </target></trans-unit>
       <trans-unit id="authoring.pending-changes.reason-character-count" datatype="html"><source><x id="START_TAG_APP_NUMBER_VALUE" ctype="x-app_number_value" equiv-text="&lt;app-number-value [value]=&quot;reasonLength()&quot; /&gt;"/><x id="CLOSE_TAG_APP_NUMBER_VALUE" ctype="x-app_number_value" equiv-text="&lt;app-number-value [value]=&quot;reasonLimit&quot; /&gt;"/> of <x id="START_TAG_APP_NUMBER_VALUE_1" ctype="x-app_number_value_1" equiv-text="&lt;app-number-value [value]=&quot;reasonLimit&quot; /&gt;"/><x id="CLOSE_TAG_APP_NUMBER_VALUE" ctype="x-app_number_value" equiv-text="&lt;app-number-value [value]=&quot;reasonLimit&quot; /&gt;"/> characters </source><target><x id="START_TAG_APP_NUMBER_VALUE" ctype="x-app_number_value" equiv-text="&lt;app-number-value [value]=&quot;reasonLength()&quot; /&gt;"/><x id="CLOSE_TAG_APP_NUMBER_VALUE" ctype="x-app_number_value" equiv-text="&lt;app-number-value [value]=&quot;reasonLimit&quot; /&gt;"/> / <x id="START_TAG_APP_NUMBER_VALUE_1" ctype="x-app_number_value_1" equiv-text="&lt;app-number-value [value]=&quot;reasonLimit&quot; /&gt;"/><x id="CLOSE_TAG_APP_NUMBER_VALUE" ctype="x-app_number_value" equiv-text="&lt;app-number-value [value]=&quot;reasonLimit&quot; /&gt;"/> ký tự </target></trans-unit>
       <trans-unit id="authoring.editor.review-tab-trigger" datatype="html"><source>Checklist review</source><target>Xem xét danh sách kiểm tra</target></trans-unit>
@@ -27362,6 +27534,26 @@
       <trans-unit id="authoring.pending-changes.payload-preview" datatype="html"><source>Change preview</source><target>Xem trước thay đổi</target></trans-unit>
 <trans-unit id="authoring.pending-changes.view-instructions" datatype="html"><source>Server filter: pending changes. View a change to inspect its details. Use the checkboxes to select the changes to apply.</source><target>Bộ lọc phía máy chủ: các thay đổi đang chờ. Xem một thay đổi để kiểm tra chi tiết. Dùng các ô chọn để chọn những thay đổi cần áp dụng.</target></trans-unit>
       <trans-unit id="authoring.pending-changes.more-actions" datatype="html"><source>More actions</source><target>Thao tác khác</target></trans-unit>
+      <trans-unit id="authoring.pending-changes.refused-payload" datatype="html">
+        <source>A case or value this change names no longer fits. Discard the change and queue it again.</source>
+        <target state="translated">Một ca kiểm thử hoặc giá trị mà thay đổi này nêu không còn phù hợp. Hãy huỷ thay đổi rồi đưa vào hàng chờ lại.</target>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.refused-not-pending" datatype="html">
+        <source>This change is no longer queued. Reload the queue.</source>
+        <target state="translated">Thay đổi này không còn trong hàng chờ. Hãy tải lại hàng chờ.</target>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.refused-retired" datatype="html">
+        <source>This change writes a retired item or case.</source>
+        <target state="translated">Thay đổi này ghi vào một mục hoặc ca kiểm thử đã ngừng dùng.</target>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.refused-has-cases" datatype="html">
+        <source>An item this change removes still has live cases. Move or retire them first.</source>
+        <target state="translated">Một mục mà thay đổi này xoá vẫn còn ca kiểm thử. Hãy chuyển hoặc ngừng dùng các ca đó trước.</target>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.refused-other" datatype="html">
+        <source>The server refused this change: <x id="reason" equiv-text="reason"/>.</source>
+        <target state="translated">Máy chủ từ chối thay đổi này: <x id="reason" equiv-text="reason"/>.</target>
+      </trans-unit>
       <trans-unit id="authoring.editor.content-hint" datatype="html"><source>Expected results change only through explicit manual edits.</source><target>Kết quả mong đợi chỉ thay đổi khi bạn trực tiếp chỉnh sửa.</target></trans-unit>
       <trans-unit id="authoring.editor.version-column" datatype="html"><source>Version</source><target>Phiên bản</target></trans-unit>
       <trans-unit id="authoring.pending-changes.loaded" datatype="html"><source>Loaded changes</source><target>Thay đổi đã tải</target></trans-unit>
@@ -27369,11 +27561,14 @@
       <trans-unit id="authoring.pending-changes.summary-heading" datatype="html"><source>Summary</source><target>Tổng quan</target></trans-unit>
       <trans-unit id="authoring.pending-changes.history-heading" datatype="html"><source>History</source><target>Lịch sử</target></trans-unit>
       <trans-unit id="authoring.pending-changes.apply-checks" datatype="html"><source>Apply checks</source><target>Kiểm tra trước khi áp dụng</target></trans-unit>
-      <trans-unit id="authoring.case-table.filter-guidance" datatype="html"><source>Filter availability and help</source><target>Bộ lọc khả dụng và hướng dẫn</target></trans-unit>
       <trans-unit id="authoring.pending-changes.select-column" datatype="html"><source>Select</source><target>Chọn</target></trans-unit>
       <trans-unit id="authoring.import-export.choose-file" datatype="html"><source>Choose file</source><target>Chọn tệp</target></trans-unit>
       <trans-unit id="authoring.import-export.no-file-hint" datatype="html"><source>No rows have been validated or imported.</source><target>Chưa có dòng nào được kiểm tra hoặc nhập.</target></trans-unit>
       <trans-unit id="authoring.case-table.count-unverified" datatype="html"><source>Count unavailable with the current filter</source><target>Không xác định được số lượng với bộ lọc hiện tại</target></trans-unit>
+      <trans-unit id="authoring.case-table.list-help" datatype="html">
+        <source>List help</source>
+        <target state="translated">Trợ giúp danh sách</target>
+      </trans-unit>
       <trans-unit id="catalog.case-list.count-unverified" datatype="html"><source>Count unavailable with the current filter</source><target>Không xác định được số lượng với bộ lọc hiện tại</target></trans-unit>
 <trans-unit id="settings.members.view" datatype="html"><source>View member</source><target>Xem thành viên</target></trans-unit>
 <trans-unit id="settings.members.created" datatype="html"><source>Created</source><target>Ngày tạo</target></trans-unit>

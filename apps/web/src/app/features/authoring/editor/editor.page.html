@@ -366,20 +366,16 @@
                         the keyboard.
                       </p>
                     </section>
-                    <div class="grid min-w-0 gap-2">
-                      <label hlmLabel for="case-reason" i18n="@@authoring.editor.version-reason"
-                        >Reason for this version</label
-                      >
-                      <input
-                        hlmInput
-                        id="case-reason"
-                        disabled
-                        [aria-describedby]="'case-reason-unavailable'"
+                    @if (feedback().fields.at(-1); as entry) {
+                      <app-version-reason-field
+                        [field]="entry"
+                        [value]="store.reason()"
+                        [readOnly]="
+                          !store.canWrite() || store.locked() || base.view.state === 'retired'
+                        "
+                        (valueChange)="store.editReason($event)"
                       />
-                      <p id="case-reason-unavailable" class="m-0 text-sm text-muted-foreground">
-                        {{ reasonUnavailable }}
-                      </p>
-                    </div>
+                    }
                     @if (store.failure(); as failure) {
                       @if (failure.kind !== 'precondition_failed') {
                         <p i18n="@@authoring.editor.save-failed">
@@ -408,6 +404,7 @@
                     </h2>
                     <app-editor-readonly-values
                       [draft]="draft"
+                      [reason]="store.reason()"
                       [dirty]="store.dirty()"
                       [priorityLabel]="priorityLabel(draft.priority)"
                     />

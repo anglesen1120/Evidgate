@@ -1149,11 +1149,11 @@
           <context context-type="linenumber">27,33</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="authoring.case-table.filter-guidance" datatype="html">
-        <source> Filter availability and help </source>
+      <trans-unit id="authoring.case-table.list-help" datatype="html">
+        <source>List help</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.component.html</context>
-          <context context-type="linenumber">162,165</context>
+          <context context-type="linenumber">177,179</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.scope-help" datatype="html">
@@ -1233,431 +1233,502 @@
           <context context-type="linenumber">14</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="authoring.case-table.owner" datatype="html">
-        <source>Owner</source>
+      <trans-unit id="authoring.case-table.created-by" datatype="html">
+        <source>Created by</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
           <context context-type="linenumber">15</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="authoring.case-table.source-help" datatype="html">
-        <source>Source filtering is unavailable: the server does not support this filter.</source>
+      <trans-unit id="authoring.case-table.created-by-help" datatype="html">
+        <source>The member who created the case. It does not show who is working on it.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
           <context context-type="linenumber">16</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="authoring.case-table.owner-help" datatype="html">
-        <source>Owner filtering is unavailable: the server does not support this filter.</source>
+      <trans-unit id="authoring.case-table.created-by-me" datatype="html">
+        <source>Me</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
           <context context-type="linenumber">17</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="authoring.case-table.unavailable" datatype="html">
-        <source>Unavailable</source>
+      <trans-unit id="authoring.case-table.members-failed" datatype="html">
+        <source>Member names did not load. All and Me still work.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
           <context context-type="linenumber">18</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.case-table.members-retry" datatype="html">
+        <source>Load members again</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
+          <context context-type="linenumber">19</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.case-table.source-manual" datatype="html">
+        <source>Manual</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
+          <context context-type="linenumber">20</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.case-table.source-ai" datatype="html">
+        <source>AI</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
+          <context context-type="linenumber">21</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.case-table.source-import" datatype="html">
+        <source>Import</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
+          <context context-type="linenumber">22</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.search" datatype="html">
         <source>Case title</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">19</context>
+          <context context-type="linenumber">23</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.search-help" datatype="html">
         <source>Case-insensitive title search, up to 200 characters.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">20</context>
+          <context context-type="linenumber">24</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.search-error" datatype="html">
         <source>Enter at most 200 characters before applying filters.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">21</context>
+          <context context-type="linenumber">25</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.all" datatype="html">
         <source>All</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">22</context>
+          <context context-type="linenumber">26</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.critical" datatype="html">
         <source>Critical</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">23</context>
+          <context context-type="linenumber">27</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.high" datatype="html">
         <source>High</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">24</context>
+          <context context-type="linenumber">28</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.medium" datatype="html">
         <source>Medium</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">25</context>
+          <context context-type="linenumber">29</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.low" datatype="html">
         <source>Low</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">26</context>
+          <context context-type="linenumber">30</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.draft" datatype="html">
         <source>Draft</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">27</context>
+          <context context-type="linenumber">31</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.approved" datatype="html">
         <source>Approved</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">28</context>
+          <context context-type="linenumber">32</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.retired" datatype="html">
         <source>Retired</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">29</context>
+          <context context-type="linenumber">33</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.covered" datatype="html">
         <source>Linked</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">30</context>
+          <context context-type="linenumber">34</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.uncovered" datatype="html">
         <source>Not linked</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">31</context>
+          <context context-type="linenumber">35</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.apply" datatype="html">
         <source>Apply filters</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">32</context>
+          <context context-type="linenumber">36</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.clear" datatype="html">
         <source>Clear filters</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">33</context>
+          <context context-type="linenumber">37</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.reset" datatype="html">
         <source>Reset</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">34</context>
+          <context context-type="linenumber">38</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.refresh" datatype="html">
         <source>Refresh cases</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">35</context>
+          <context context-type="linenumber">39</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.refresh-help" datatype="html">
         <source>Refresh reloads this list from the first page and drops the cursor; pages loaded after the first are not kept.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">36</context>
+          <context context-type="linenumber">40</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.loading" datatype="html">
         <source>Loading manual cases; the hierarchy remains usable…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">37</context>
+          <context context-type="linenumber">41</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.empty-project" datatype="html">
         <source>This project has no manual cases yet</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">38</context>
+          <context context-type="linenumber">42</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.empty-category" datatype="html">
         <source>This category has no test cases yet</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">39</context>
+          <context context-type="linenumber">43</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.empty-help" datatype="html">
         <source>A manual case needs an existing checklist item. Browsing never creates a case or its parent.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">40</context>
+          <context context-type="linenumber">44</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.empty-page" datatype="html">
         <source>No manual cases on this page</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">41</context>
+          <context context-type="linenumber">45</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.empty-page-help" datatype="html">
         <source>Use Previous page to return to an earlier page, or refresh to start again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">42</context>
+          <context context-type="linenumber">46</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.no-match" datatype="html">
         <source>No test cases match these filters</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">43</context>
+          <context context-type="linenumber">47</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.no-match-help" datatype="html">
         <source>Clear the filters to inspect cases in the same hierarchy scope.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">44</context>
+          <context context-type="linenumber">48</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.stale" datatype="html">
         <source>Case list may be stale</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">45</context>
+          <context context-type="linenumber">49</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.stale-help" datatype="html">
         <source>The request failed; the previously loaded page is still shown. Retry explicitly to load the requested page.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">46</context>
+          <context context-type="linenumber">50</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.invalid-link" datatype="html">
         <source>Invalid checklist link</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">47</context>
+          <context context-type="linenumber">51</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.invalid-link-help" datatype="html">
         <source>This link&apos;s checklist ID is not a UUID, so the case list was not requested. Clear filters to browse this scope, or open the checklist from the feature tree.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">48</context>
+          <context context-type="linenumber">52</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.invalid-node" datatype="html">
         <source>Invalid category link</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">49</context>
+          <context context-type="linenumber">53</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.invalid-node-help" datatype="html">
         <source>This link&apos;s category ID is not a UUID, so the case list was not requested. Clear filters to browse the project, or choose a category in the feature tree.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">50</context>
+          <context context-type="linenumber">54</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.browse-capped" datatype="html">
         <source>Case list is at its load limit</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">51</context>
+          <context context-type="linenumber">55</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.pagination" datatype="html">
         <source>Manual case pagination</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">52</context>
+          <context context-type="linenumber">56</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.select" datatype="html">
         <source>Select visible rows</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">53</context>
+          <context context-type="linenumber">57</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.selection" datatype="html">
         <source>Selection</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">54</context>
+          <context context-type="linenumber">58</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.selection-help" datatype="html">
         <source>Selection applies to visible rows only, not unloaded cases or hidden record pages.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">55</context>
+          <context context-type="linenumber">59</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.narrow-help" datatype="html">
         <source>Use a screen at least 768 pixels wide to select cases. You can still inspect and filter cases here.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">56</context>
+          <context context-type="linenumber">60</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.export" datatype="html">
         <source>Export selected (unavailable)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">57</context>
+          <context context-type="linenumber">61</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.export-help" datatype="html">
         <source>Selection export is unavailable: the server cannot export explicit case IDs. No broader scope will be exported.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">58</context>
+          <context context-type="linenumber">62</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.caption" datatype="html">
         <source>Loaded manual cases</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">59</context>
+          <context context-type="linenumber">63</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.code" datatype="html">
         <source>Case code</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">60</context>
+          <context context-type="linenumber">64</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.id" datatype="html">
         <source>Case ID</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">61</context>
+          <context context-type="linenumber">65</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.links" datatype="html">
         <source>Linked automated case IDs</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">62</context>
+          <context context-type="linenumber">66</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.version" datatype="html">
         <source>Case version</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">63</context>
+          <context context-type="linenumber">67</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.manual-case" datatype="html">
         <source>Manual case</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">64</context>
+          <context context-type="linenumber">68</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.priority-state" datatype="html">
         <source>Priority / lifecycle</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">65</context>
+          <context context-type="linenumber">69</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.view" datatype="html">
         <source>View</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">66</context>
+          <context context-type="linenumber">70</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.actions" datatype="html">
         <source>Actions</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">67</context>
+          <context context-type="linenumber">71</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.editor-unavailable" datatype="html">
         <source>Project scope unavailable</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">68</context>
+          <context context-type="linenumber">72</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.browse-capped-help" datatype="html">
         <source>Narrow the filters or choose another scope in the hierarchy to reach cases beyond the <x id="cap" equiv-text="formatNumber(cap, locale)"/> loaded here.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.copy.ts</context>
-          <context context-type="linenumber">76</context>
+          <context context-type="linenumber">80</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.unresolved" datatype="html">
         <source>The case list request did not complete. Retry explicitly.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.store.ts</context>
-          <context context-type="linenumber">63</context>
+          <context context-type="linenumber">64</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.cursor-repeated" datatype="html">
         <source>The server repeated the case cursor, so paging stopped. Refresh to reload this list, or narrow the filters.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.store.ts</context>
-          <context context-type="linenumber">72</context>
+          <context context-type="linenumber">73</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.page-repeated" datatype="html">
         <source>The next page carried no new cases, so paging stopped. Refresh to reload this list, or narrow the filters.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.store.ts</context>
-          <context context-type="linenumber">76</context>
+          <context context-type="linenumber">77</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.invalid-item-link" datatype="html">
         <source>This link&apos;s checklist ID is not a UUID, so no case list was requested. Clear the checklist filter or open the checklist from the feature tree.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.store.ts</context>
-          <context context-type="linenumber">89</context>
+          <context context-type="linenumber">90</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.invalid-node-link" datatype="html">
         <source>This link&apos;s category ID is not a UUID, so no case list was requested. Clear the category filter or choose a category in the feature tree.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.store.ts</context>
-          <context context-type="linenumber">95</context>
+          <context context-type="linenumber">96</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.case-table.invalid-owner-link" datatype="html">
+        <source>This link&apos;s creator filter is not a member ID, so no case list was requested. Clear the filter to browse this scope.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.store.ts</context>
+          <context context-type="linenumber">102</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.query-too-long" datatype="html">
         <source>This search is longer than the server accepts, so no case list was requested. Shorten the search and apply filters again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring-case-table.store.ts</context>
-          <context context-type="linenumber">101</context>
+          <context context-type="linenumber">109</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reason.required" datatype="html">
+        <source>Enter a reason before continuing.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/authoring-reason.ts</context>
+          <context context-type="linenumber">20</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/authoring-reason.ts</context>
+          <context context-type="linenumber">36</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reason.too-long" datatype="html">
+        <source>Use no more than 500 characters for the reason.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/authoring-reason.ts</context>
+          <context context-type="linenumber">22</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/authoring-reason.ts</context>
+          <context context-type="linenumber">34</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reason.secret" datatype="html">
+        <source>The reason looks like it holds a password, key or token. Remove it and try again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/authoring-reason.ts</context>
+          <context context-type="linenumber">32</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reason.refused" datatype="html">
+        <source>The server refused this reason. Review it before trying again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/authoring-reason.ts</context>
+          <context context-type="linenumber">38</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.tree.collapse" datatype="html">
@@ -1951,7 +2022,7 @@
         <source>Priority</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor-readonly-values.component.ts</context>
-          <context context-type="linenumber">26,31</context>
+          <context context-type="linenumber">26,30</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.html</context>
@@ -1959,22 +2030,37 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.ts</context>
-          <context context-type="linenumber">189</context>
+          <context context-type="linenumber">190</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.ts</context>
-          <context context-type="linenumber">214</context>
+          <context context-type="linenumber">223</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.ts</context>
-          <context context-type="linenumber">299</context>
+          <context context-type="linenumber">308</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/split-queue-dialog.component.html</context>
+          <context context-type="linenumber">87,90</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.editor.version-reason" datatype="html">
+        <source> Reason for this version </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/editor/editor-readonly-values.component.ts</context>
+          <context context-type="linenumber">31,34</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.ts</context>
+          <context context-type="linenumber">204</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.not-set" datatype="html">
         <source>Not set</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor-readonly-values.component.ts</context>
-          <context context-type="linenumber">58</context>
+          <context context-type="linenumber">63</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.authoring-record" datatype="html">
@@ -2166,39 +2252,32 @@
           <context context-type="linenumber">65</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="authoring.editor.reason-unavailable" datatype="html">
-        <source>The current API cannot record a version reason for this operation. The reason field is unavailable; you can continue without a recorded reason.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/authoring/editor/editor.model.ts</context>
-          <context context-type="linenumber">67</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="authoring.editor.write-reason" datatype="html">
         <source>Read-only: authoring:write permission is required to save or restore a case.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.model.ts</context>
-          <context context-type="linenumber">68</context>
+          <context context-type="linenumber">67</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.required-error" datatype="html">
         <source>Enter a value for this required field.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.model.ts</context>
-          <context context-type="linenumber">103</context>
+          <context context-type="linenumber">102</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.length-error" datatype="html">
         <source>Shorten this field to the character limit shown below.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.model.ts</context>
-          <context context-type="linenumber">105</context>
+          <context context-type="linenumber">104</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.server-field-error" datatype="html">
         <source>The server refused this field. Review its value before saving again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.model.ts</context>
-          <context context-type="linenumber">108</context>
+          <context context-type="linenumber">107</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.save" datatype="html">
@@ -2258,7 +2337,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/timeline.component.ts</context>
-          <context context-type="linenumber">84</context>
+          <context context-type="linenumber">102</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.content-hint" datatype="html">
@@ -2273,6 +2352,10 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.html</context>
           <context context-type="linenumber">163,164</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/editor/version-reason-field.component.ts</context>
+          <context context-type="linenumber">26,28</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.steps-heading" datatype="html">
@@ -2331,53 +2414,46 @@
           <context context-type="linenumber">365,368</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="authoring.editor.version-reason" datatype="html">
-        <source>Reason for this version</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.html</context>
-          <context context-type="linenumber">371,375</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="authoring.editor.save-failed" datatype="html">
         <source> The save was not confirmed. Every draft field is retained. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.html</context>
-          <context context-type="linenumber">386,389</context>
+          <context context-type="linenumber">382,385</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.readonly-heading" datatype="html">
         <source> Read-only case draft </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.html</context>
-          <context context-type="linenumber">407,410</context>
+          <context context-type="linenumber">403,406</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.saving" datatype="html">
         <source>Saving case…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.html</context>
-          <context context-type="linenumber">442,445</context>
+          <context context-type="linenumber">439,442</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.saved" datatype="html">
         <source>A new case version was saved.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.html</context>
-          <context context-type="linenumber">445,448</context>
+          <context context-type="linenumber">442,445</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.unchanged" datatype="html">
         <source>No changes; the existing version is unchanged.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.html</context>
-          <context context-type="linenumber">449,456</context>
+          <context context-type="linenumber">446,453</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.leave-title" datatype="html">
         <source>Discard unsaved changes?</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.html</context>
-          <context context-type="linenumber">472,474</context>
+          <context context-type="linenumber">469,471</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-editor-leave.ts</context>
@@ -2388,7 +2464,7 @@
         <source> Your draft is only in this tab. Leaving discards it without saving a version. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.html</context>
-          <context context-type="linenumber">474,480</context>
+          <context context-type="linenumber">471,477</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-editor-leave.ts</context>
@@ -2399,7 +2475,7 @@
         <source> Keep editing </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.html</context>
-          <context context-type="linenumber">486,491</context>
+          <context context-type="linenumber">483,488</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-editor-leave.ts</context>
@@ -2410,7 +2486,7 @@
         <source> Discard and leave </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.html</context>
-          <context context-type="linenumber">495,500</context>
+          <context context-type="linenumber">492,497</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-editor-leave.ts</context>
@@ -2421,64 +2497,64 @@
         <source>Case editor</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.ts</context>
-          <context context-type="linenumber">135</context>
+          <context context-type="linenumber">136</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.ts</context>
-          <context context-type="linenumber">136</context>
+          <context context-type="linenumber">137</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.version-column" datatype="html">
         <source>Version</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.ts</context>
-          <context context-type="linenumber">141</context>
+          <context context-type="linenumber">142</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/timeline.component.ts</context>
-          <context context-type="linenumber">146</context>
+          <context context-type="linenumber">164</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.intro" datatype="html">
         <source>Edit an existing manual case. Saving appends a version; past versions remain unchanged.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.ts</context>
-          <context context-type="linenumber">142</context>
+          <context context-type="linenumber">143</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.case-content" datatype="html">
         <source>Case content</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.ts</context>
-          <context context-type="linenumber">144</context>
+          <context context-type="linenumber">145</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.step-field" datatype="html">
         <source>Step <x id="step" equiv-text="index + 1"/> · <x id="field" equiv-text="field.label"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.ts</context>
-          <context context-type="linenumber">195</context>
+          <context context-type="linenumber">196</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.steps" datatype="html">
         <source>Steps</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.ts</context>
-          <context context-type="linenumber">220</context>
+          <context context-type="linenumber">229</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.step-moved" datatype="html">
         <source>Step moved to position <x id="position" equiv-text="index + 1"/>.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.ts</context>
-          <context context-type="linenumber">316</context>
+          <context context-type="linenumber">325</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.step-removed" datatype="html">
         <source>Step removed. The remaining steps have been renumbered.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.ts</context>
-          <context context-type="linenumber">333</context>
+          <context context-type="linenumber">342</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.timeline-heading" datatype="html">
@@ -2633,141 +2709,141 @@
           <context context-type="linenumber">307,308</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="authoring.editor.restore-reason" datatype="html">
-        <source>Restore reason</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/authoring/editor/timeline.component.html</context>
-          <context context-type="linenumber">317,323</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="authoring.editor.cancel" datatype="html">
         <source> Cancel </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/timeline.component.html</context>
-          <context context-type="linenumber">346,351</context>
+          <context context-type="linenumber">341,346</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.restore-confirm" datatype="html">
         <source> Restore as new version </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/timeline.component.html</context>
-          <context context-type="linenumber">356,361</context>
+          <context context-type="linenumber">351,356</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.editor.restore-reason" datatype="html">
+        <source>Restore reason</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/editor/timeline.component.ts</context>
+          <context context-type="linenumber">94</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.history-page-no-match" datatype="html">
         <source>No versions on this page match this filter</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/timeline.component.ts</context>
-          <context context-type="linenumber">85</context>
+          <context context-type="linenumber">103</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.history-empty" datatype="html">
         <source>No versions recorded</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/timeline.component.ts</context>
-          <context context-type="linenumber">86</context>
+          <context context-type="linenumber">104</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.no-reason" datatype="html">
         <source>No reason recorded</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/timeline.component.ts</context>
-          <context context-type="linenumber">87</context>
+          <context context-type="linenumber">105</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.no-author" datatype="html">
         <source>Author membership unavailable</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/timeline.component.ts</context>
-          <context context-type="linenumber">88</context>
+          <context context-type="linenumber">106</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.version-id" datatype="html">
         <source>Version id</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/timeline.component.ts</context>
-          <context context-type="linenumber">89</context>
+          <context context-type="linenumber">107</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.author-membership" datatype="html">
         <source>Author membership</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/timeline.component.ts</context>
-          <context context-type="linenumber">90</context>
+          <context context-type="linenumber">108</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.version-etag" datatype="html">
         <source>Snapshot ETag</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/timeline.component.ts</context>
-          <context context-type="linenumber">91</context>
+          <context context-type="linenumber">109</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.snapshot-content" datatype="html">
         <source>Stored snapshot</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/timeline.component.ts</context>
-          <context context-type="linenumber">92</context>
+          <context context-type="linenumber">110</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.inspect-column" datatype="html">
         <source>Inspection</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/timeline.component.ts</context>
-          <context context-type="linenumber">161</context>
+          <context context-type="linenumber">179</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.source-manual" datatype="html">
         <source>Manual</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/timeline.component.ts</context>
-          <context context-type="linenumber">219</context>
+          <context context-type="linenumber">237</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.source-ai" datatype="html">
         <source>AI</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/timeline.component.ts</context>
-          <context context-type="linenumber">221</context>
+          <context context-type="linenumber">239</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.source-import" datatype="html">
         <source>Import</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/timeline.component.ts</context>
-          <context context-type="linenumber">223</context>
+          <context context-type="linenumber">241</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/timeline.component.ts</context>
-          <context context-type="linenumber">239</context>
+          <context context-type="linenumber">257</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.change-create" datatype="html">
         <source>Created</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/timeline.component.ts</context>
-          <context context-type="linenumber">231</context>
+          <context context-type="linenumber">249</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.change-update" datatype="html">
         <source>Updated</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/timeline.component.ts</context>
-          <context context-type="linenumber">233</context>
+          <context context-type="linenumber">251</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.change-delete" datatype="html">
         <source>Deleted</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/timeline.component.ts</context>
-          <context context-type="linenumber">235</context>
+          <context context-type="linenumber">253</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.change-restore" datatype="html">
         <source>Restored</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/timeline.component.ts</context>
-          <context context-type="linenumber">237</context>
+          <context context-type="linenumber">255</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.diff-title" datatype="html">
@@ -3969,14 +4045,82 @@
         <source>Use no more than 2,000 characters for the comment.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/checklist-review-tab.component.ts</context>
-          <context context-type="linenumber">90</context>
+          <context context-type="linenumber">95</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.reason-too-long" datatype="html">
         <source>Use no more than 500 characters for the reason.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/checklist-review-tab.component.ts</context>
-          <context context-type="linenumber">91</context>
+          <context context-type="linenumber">96</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.merge-items-failed" datatype="html">
+        <source> The checklist items could not be loaded. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/merge-queue-dialog.component.ts</context>
+          <context context-type="linenumber">82,87</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.merge-load-more" datatype="html">
+        <source> Load more items </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/merge-queue-dialog.component.ts</context>
+          <context context-type="linenumber">96,101</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.survivor-help" datatype="html">
+        <source> The other merged items are removed and their cases move to this one. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/merge-queue-dialog.component.ts</context>
+          <context context-type="linenumber">107,110</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.merge-loading" datatype="html">
+        <source>Loading checklist items…</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/merge-queue-dialog.component.ts</context>
+          <context context-type="linenumber">140</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.merge-items" datatype="html">
+        <source>Items to merge (2 to 50)</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/merge-queue-dialog.component.ts</context>
+          <context context-type="linenumber">172</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.merge-too-few" datatype="html">
+        <source>Choose at least one other item to merge.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/merge-queue-dialog.component.ts</context>
+          <context context-type="linenumber">176</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.merge-too-many" datatype="html">
+        <source>Merge no more than 50 items at once.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/merge-queue-dialog.component.ts</context>
+          <context context-type="linenumber">178</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.review-context.reason" datatype="html">
+        <source>Change reason</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/merge-queue-dialog.component.ts</context>
+          <context context-type="linenumber">184</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-change-table.component.html</context>
+          <context context-type="linenumber">197,199</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-change-table.component.ts</context>
+          <context context-type="linenumber">121</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/split-queue-dialog.component.ts</context>
+          <context context-type="linenumber">105</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.view-title" datatype="html">
@@ -4001,7 +4145,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.ui-copy.ts</context>
-          <context context-type="linenumber">19</context>
+          <context context-type="linenumber">17</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.history-heading" datatype="html">
@@ -4072,7 +4216,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.ui-copy.ts</context>
-          <context context-type="linenumber">9</context>
+          <context context-type="linenumber">8</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.review-context.applied" datatype="html">
@@ -4083,7 +4227,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-change-table.component.ts</context>
-          <context context-type="linenumber">145</context>
+          <context context-type="linenumber">144</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.review-context.discarded" datatype="html">
@@ -4094,7 +4238,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-change-table.component.ts</context>
-          <context context-type="linenumber">147</context>
+          <context context-type="linenumber">146</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.base-version" datatype="html">
@@ -4109,17 +4253,6 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-change-table.component.html</context>
           <context context-type="linenumber">193,196</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="authoring.review-context.reason" datatype="html">
-        <source>Change reason</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-change-table.component.html</context>
-          <context context-type="linenumber">197,199</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-change-table.component.ts</context>
-          <context context-type="linenumber">122</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.reason-unset" datatype="html">
@@ -4158,14 +4291,14 @@
         <source>Loaded records <x id="start" equiv-text="first"/>–<x id="end" equiv-text="total"/> of <x id="loaded" equiv-text="total"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-change-table.component.ts</context>
-          <context context-type="linenumber">85</context>
+          <context context-type="linenumber">84</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.select-column" datatype="html">
         <source>Select</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-change-table.component.ts</context>
-          <context context-type="linenumber">99</context>
+          <context context-type="linenumber">98</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.title" datatype="html">
@@ -4231,8 +4364,8 @@
           <context context-type="linenumber">13</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="authoring.pending-changes.reason-hint" datatype="html">
-        <source>Kept in this page only. The apply request carries the selected ids, so this note is not stored.</source>
+      <trans-unit id="authoring.pending-changes.reason-sent-hint" datatype="html">
+        <source>Optional, up to 500 characters. Sent with the apply request and stored on every version the batch writes.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.copy.ts</context>
           <context context-type="linenumber">14</context>
@@ -4392,228 +4525,256 @@
           <context context-type="linenumber">37</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="authoring.pending-changes.blocked-structural" datatype="html">
-        <source>This selection contains a merge or split. Structural changes cannot be applied yet.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.copy.ts</context>
-          <context context-type="linenumber">38</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="authoring.pending-changes.blocked-stale" datatype="html">
         <source>An affected item changed after this change was queued. Reload the queue before applying.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.copy.ts</context>
-          <context context-type="linenumber">39</context>
+          <context context-type="linenumber">38</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.blocked-empty" datatype="html">
         <source>Select at least one pending change.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.copy.ts</context>
-          <context context-type="linenumber">40</context>
+          <context context-type="linenumber">39</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.blocked-too-many" datatype="html">
         <source>One apply takes at most 200 exact changes.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.copy.ts</context>
-          <context context-type="linenumber">41</context>
+          <context context-type="linenumber">40</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.replay-selection-changed" datatype="html">
         <source>The earlier apply never got an answer, so its exact selection must be retried. Restore the original selection to retry it, or reload the queue to start a new batch.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.copy.ts</context>
-          <context context-type="linenumber">42</context>
+          <context context-type="linenumber">41</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.empty-title" datatype="html">
         <source>No pending changes</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.copy.ts</context>
-          <context context-type="linenumber">43</context>
+          <context context-type="linenumber">42</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.empty-body" datatype="html">
         <source>This project has no queued authoring change.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.copy.ts</context>
-          <context context-type="linenumber">44</context>
+          <context context-type="linenumber">43</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.not-found-title" datatype="html">
         <source>Project not found</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.copy.ts</context>
-          <context context-type="linenumber">45</context>
+          <context context-type="linenumber">44</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.not-found-body" datatype="html">
         <source>This project is unknown or not available to this account.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.copy.ts</context>
-          <context context-type="linenumber">46</context>
+          <context context-type="linenumber">45</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.forbidden-title" datatype="html">
         <source>Authoring changes are not available</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.copy.ts</context>
-          <context context-type="linenumber">47</context>
+          <context context-type="linenumber">46</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.forbidden-body" datatype="html">
         <source>This account cannot read this project&apos;s authoring changes.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.copy.ts</context>
-          <context context-type="linenumber">48</context>
+          <context context-type="linenumber">47</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.retry-after" datatype="html">
         <source>The server asked to wait before trying again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.copy.ts</context>
-          <context context-type="linenumber">49</context>
+          <context context-type="linenumber">48</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.apply-failed" datatype="html">
         <source>The batch was not applied.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.copy.ts</context>
-          <context context-type="linenumber">50</context>
+          <context context-type="linenumber">49</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.discard-failed" datatype="html">
         <source>The change was not discarded.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.copy.ts</context>
-          <context context-type="linenumber">51</context>
+          <context context-type="linenumber">50</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.queue-failed" datatype="html">
         <source>The change was not queued.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.copy.ts</context>
-          <context context-type="linenumber">52</context>
+          <context context-type="linenumber">51</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.duplicate-pending" datatype="html">
         <source>An affected item already has a pending structural change.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.copy.ts</context>
-          <context context-type="linenumber">53</context>
+          <context context-type="linenumber">52</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.comment-action" datatype="html">
         <source>Queue a comment</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.copy.ts</context>
-          <context context-type="linenumber">54</context>
+          <context context-type="linenumber">53</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.delete-action" datatype="html">
         <source>Queue a delete</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.copy.ts</context>
-          <context context-type="linenumber">55</context>
+          <context context-type="linenumber">54</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.delete-consequence" datatype="html">
         <source>Applying this delete removes the named target item.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.copy.ts</context>
+          <context context-type="linenumber">55</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.merge-consequence" datatype="html">
+        <source>Applying this merge moves the cases to the surviving item and removes the other merged items.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.copy.ts</context>
           <context context-type="linenumber">56</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.split-consequence" datatype="html">
+        <source>Applying this split creates the new items, moves the cases to them and removes the original item.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.copy.ts</context>
+          <context context-type="linenumber">57</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.case-move-label" datatype="html">
+        <source>Case moves</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.copy.ts</context>
+          <context context-type="linenumber">58</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.merge-action" datatype="html">
+        <source>Queue a merge</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.copy.ts</context>
+          <context context-type="linenumber">59</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.split-action" datatype="html">
+        <source>Queue a split</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.copy.ts</context>
+          <context context-type="linenumber">60</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.quota-reached" datatype="html">
         <source>The pending-change limit has been reached. Review or discard existing changes before queueing another.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.copy.ts</context>
-          <context context-type="linenumber">57</context>
+          <context context-type="linenumber">61</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.comment-label" datatype="html">
         <source>Comment</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.copy.ts</context>
-          <context context-type="linenumber">60</context>
+          <context context-type="linenumber">64</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.delete-label" datatype="html">
         <source>Delete</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.copy.ts</context>
-          <context context-type="linenumber">63</context>
+          <context context-type="linenumber">67</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.merge-label" datatype="html">
         <source>Merge</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.copy.ts</context>
-          <context context-type="linenumber">66</context>
+          <context context-type="linenumber">70</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.split-label" datatype="html">
         <source>Split</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.copy.ts</context>
-          <context context-type="linenumber">69</context>
+          <context context-type="linenumber">73</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.target-label" datatype="html">
         <source>Target item</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.copy.ts</context>
-          <context context-type="linenumber">71</context>
+          <context context-type="linenumber">75</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.source-label" datatype="html">
         <source>Merge sources</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.copy.ts</context>
-          <context context-type="linenumber">72</context>
+          <context context-type="linenumber">76</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.survivor-label" datatype="html">
         <source>Surviving item</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.copy.ts</context>
-          <context context-type="linenumber">73</context>
+          <context context-type="linenumber">77</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.new-item-label" datatype="html">
         <source>New item</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.copy.ts</context>
-          <context context-type="linenumber">74</context>
+          <context context-type="linenumber">78</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.lineage-label" datatype="html">
         <source>Lineage</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.copy.ts</context>
-          <context context-type="linenumber">75</context>
+          <context context-type="linenumber">79</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.author-label" datatype="html">
         <source>Author</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.copy.ts</context>
-          <context context-type="linenumber">76</context>
+          <context context-type="linenumber">80</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.impact-unavailable" datatype="html">
         <source>The affected cases and the full before/after impact are not supplied by this response.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.copy.ts</context>
-          <context context-type="linenumber">77</context>
+          <context context-type="linenumber">81</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.loaded-scope" datatype="html">
         <source>Loaded count, not the project total</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.copy.ts</context>
-          <context context-type="linenumber">78</context>
+          <context context-type="linenumber">82</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.view-instructions" datatype="html">
@@ -4627,228 +4788,263 @@
         <source>More actions</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.page.ts</context>
-          <context context-type="linenumber">192</context>
+          <context context-type="linenumber">197</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.refused-payload" datatype="html">
+        <source>A case or value this change names no longer fits. Discard the change and queue it again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.refusals.ts</context>
+          <context context-type="linenumber">12</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.refused-not-pending" datatype="html">
+        <source>This change is no longer queued. Reload the queue.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.refusals.ts</context>
+          <context context-type="linenumber">14</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.refused-retired" datatype="html">
+        <source>This change writes a retired item or case.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.refusals.ts</context>
+          <context context-type="linenumber">16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.refused-has-cases" datatype="html">
+        <source>An item this change removes still has live cases. Move or retire them first.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.refusals.ts</context>
+          <context context-type="linenumber">18</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.refused-other" datatype="html">
+        <source>The server refused this change: <x id="reason" equiv-text="reason"/>.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.refusals.ts</context>
+          <context context-type="linenumber">24</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.atomic-scope" datatype="html">
         <source>One atomic batch, exact reviewed selection</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.ui-copy.ts</context>
-          <context context-type="linenumber">5</context>
+          <context context-type="linenumber">4</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.atomic-body" datatype="html">
         <source>Only the selected change ids are submitted. Unselected and unloaded changes stay queued. Applying does not publish or approve drafts.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.ui-copy.ts</context>
-          <context context-type="linenumber">6</context>
+          <context context-type="linenumber">5</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.operation" datatype="html">
         <source>Operation</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.ui-copy.ts</context>
-          <context context-type="linenumber">7</context>
+          <context context-type="linenumber">6</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.state" datatype="html">
         <source>State</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.ui-copy.ts</context>
-          <context context-type="linenumber">8</context>
+          <context context-type="linenumber">7</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.stale-state" datatype="html">
         <source>Stale</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.ui-copy.ts</context>
+          <context context-type="linenumber">9</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.refused-state" datatype="html">
+        <source>Refused</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.ui-copy.ts</context>
           <context context-type="linenumber">10</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="authoring.pending-changes.unavailable-state" datatype="html">
-        <source>Unavailable</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.ui-copy.ts</context>
-          <context context-type="linenumber">11</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="authoring.pending-changes.structural-unavailable" datatype="html">
-        <source>Unavailable until structural apply lands. Merge and split changes stay queued and block Apply when selected.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.ui-copy.ts</context>
-          <context context-type="linenumber">12</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.stale-queue" datatype="html">
         <source>Refresh failed. These are previously loaded changes, not a confirmed current queue.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.ui-copy.ts</context>
-          <context context-type="linenumber">13</context>
+          <context context-type="linenumber">11</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.select-change" datatype="html">
         <source>Select change</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.ui-copy.ts</context>
-          <context context-type="linenumber">14</context>
+          <context context-type="linenumber">12</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.view" datatype="html">
         <source>View</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.ui-copy.ts</context>
-          <context context-type="linenumber">15</context>
+          <context context-type="linenumber">13</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.loaded" datatype="html">
         <source>Loaded changes</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.ui-copy.ts</context>
-          <context context-type="linenumber">16</context>
+          <context context-type="linenumber">14</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.blocked-count" datatype="html">
         <source>Blocked changes</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.ui-copy.ts</context>
-          <context context-type="linenumber">17</context>
+          <context context-type="linenumber">15</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.actions" datatype="html">
         <source>Actions</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.ui-copy.ts</context>
-          <context context-type="linenumber">18</context>
+          <context context-type="linenumber">16</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.batch-summary" datatype="html">
         <source>Batch summary</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.ui-copy.ts</context>
-          <context context-type="linenumber">20</context>
+          <context context-type="linenumber">18</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.exact-ids" datatype="html">
         <source>Exact reviewed change ids</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.ui-copy.ts</context>
-          <context context-type="linenumber">21</context>
+          <context context-type="linenumber">19</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.metadata" datatype="html">
         <source>Implementation metadata · read-only</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.ui-copy.ts</context>
-          <context context-type="linenumber">22</context>
+          <context context-type="linenumber">20</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.batch-etag" datatype="html">
         <source>Batch ETag</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.ui-copy.ts</context>
-          <context context-type="linenumber">23</context>
+          <context context-type="linenumber">21</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.etag-not-read" datatype="html">
         <source>The exact-selection ETag is read immediately before applying. No batch token has been read for this selection yet.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.ui-copy.ts</context>
-          <context context-type="linenumber">24</context>
+          <context context-type="linenumber">22</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.idempotency-note" datatype="html">
         <source>The same apply intent reuses one idempotency key. The batch ETag comes from the exact-selection read, never from an individual item version.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.ui-copy.ts</context>
-          <context context-type="linenumber">25</context>
+          <context context-type="linenumber">23</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.applied-ids" datatype="html">
         <source>Applied change ids</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.ui-copy.ts</context>
-          <context context-type="linenumber">26</context>
+          <context context-type="linenumber">24</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.entity" datatype="html">
         <source>Entity</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.ui-copy.ts</context>
-          <context context-type="linenumber">27</context>
+          <context context-type="linenumber">25</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.comment-hint" datatype="html">
         <source>Queue a plain-text comment for review. This does not apply it.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.ui-copy.ts</context>
-          <context context-type="linenumber">28</context>
+          <context context-type="linenumber">26</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.queue-reason" datatype="html">
         <source>Change reason (optional)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.ui-copy.ts</context>
-          <context context-type="linenumber">29</context>
+          <context context-type="linenumber">27</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.comment-required" datatype="html">
         <source>Enter a comment before queueing it.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.ui-copy.ts</context>
-          <context context-type="linenumber">30</context>
+          <context context-type="linenumber">28</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.review-tab-title" datatype="html">
         <source>Pending changes for this item</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.ui-copy.ts</context>
-          <context context-type="linenumber">31</context>
+          <context context-type="linenumber">29</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.item-empty" datatype="html">
         <source>No loaded pending change targets this item.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.ui-copy.ts</context>
-          <context context-type="linenumber">32</context>
+          <context context-type="linenumber">30</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.item-scope" datatype="html">
         <source>Server filters: pending changes for this item. Use the table pagination to inspect other changes.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.ui-copy.ts</context>
-          <context context-type="linenumber">33</context>
+          <context context-type="linenumber">31</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.open-queue" datatype="html">
         <source>Review the project pending queue</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.ui-copy.ts</context>
-          <context context-type="linenumber">34</context>
+          <context context-type="linenumber">32</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.queue-delete-title" datatype="html">
         <source>Queue a delete for this item?</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.ui-copy.ts</context>
-          <context context-type="linenumber">35</context>
+          <context context-type="linenumber">33</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.queue-delete-body" datatype="html">
         <source>This only queues a delete for review. The item is not deleted until an authorized reviewer applies the batch.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.ui-copy.ts</context>
-          <context context-type="linenumber">36</context>
+          <context context-type="linenumber">34</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.queued-success" datatype="html">
         <source>The change was queued for review.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.ui-copy.ts</context>
-          <context context-type="linenumber">37</context>
+          <context context-type="linenumber">35</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.pending-changes.reason-rejected" datatype="html">
         <source>The server refused the change reason. Review it before trying again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.ui-copy.ts</context>
+          <context context-type="linenumber">36</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.queue-structural-body" datatype="html">
+        <source>This only queues the change for review. Nothing changes until an authorized reviewer applies the batch.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.ui-copy.ts</context>
           <context context-type="linenumber">38</context>
@@ -4858,7 +5054,133 @@
         <source>Write access was refused. The queue stays readable; reload after your permissions have been restored.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.ui-copy.ts</context>
-          <context context-type="linenumber">40</context>
+          <context context-type="linenumber">39</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.split-title-label" datatype="html">
+        <source>Title</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/split-queue-dialog.component.html</context>
+          <context context-type="linenumber">24,30</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.split-description-label" datatype="html">
+        <source>Description (optional)</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/split-queue-dialog.component.html</context>
+          <context context-type="linenumber">48,54</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.split-priority-label" datatype="html">
+        <source>Priority (optional)</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/split-queue-dialog.component.html</context>
+          <context context-type="linenumber">72,76</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.split-remove" datatype="html">
+        <source> Remove new item <x id="INTERPOLATION" equiv-text="{{ index + 1 }}"/> </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/split-queue-dialog.component.html</context>
+          <context context-type="linenumber">107,108</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.split-add" datatype="html">
+        <source> Add another item </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/split-queue-dialog.component.html</context>
+          <context context-type="linenumber">122,125</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.split-cases" datatype="html">
+        <source> Move cases </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/split-queue-dialog.component.html</context>
+          <context context-type="linenumber">129,134</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.split-cases-loading" datatype="html">
+        <source> Loading the cases of this item… </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/split-queue-dialog.component.html</context>
+          <context context-type="linenumber">138,142</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.split-cases-failed" datatype="html">
+        <source> The cases could not be loaded. Every case goes to new item 1. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/split-queue-dialog.component.html</context>
+          <context context-type="linenumber">143,149</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.split-cases-retry" datatype="html">
+        <source> Load cases again </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/split-queue-dialog.component.html</context>
+          <context context-type="linenumber">153,159</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.split-cases-help" datatype="html">
+        <source> A case you do not move goes to new item 1. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/split-queue-dialog.component.html</context>
+          <context context-type="linenumber">161,165</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.split-cases-partial" datatype="html">
+        <source> Only the first 200 cases are listed; the rest go to new item 1. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/split-queue-dialog.component.html</context>
+          <context context-type="linenumber">168,172</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.split-cases-empty" datatype="html">
+        <source> This item has no cases to move. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/split-queue-dialog.component.html</context>
+          <context context-type="linenumber">199,206</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.priority-unset" datatype="html">
+        <source>Not set</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/split-queue-dialog.component.ts</context>
+          <context context-type="linenumber">76</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.split-title" datatype="html">
+        <source>Title of new item <x id="position" equiv-text="position"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/split-queue-dialog.component.ts</context>
+          <context context-type="linenumber">136</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.split-title-required" datatype="html">
+        <source>Enter a title.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/split-queue-dialog.component.ts</context>
+          <context context-type="linenumber">140</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.split-title-long" datatype="html">
+        <source>Use no more than 500 characters for the title.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/split-queue-dialog.component.ts</context>
+          <context context-type="linenumber">142</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.split-description" datatype="html">
+        <source>Description of new item <x id="position" equiv-text="position"/> (optional)</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/split-queue-dialog.component.ts</context>
+          <context context-type="linenumber">148</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.split-description-long" datatype="html">
+        <source>Use no more than 4,000 characters for the description.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/split-queue-dialog.component.ts</context>
+          <context context-type="linenumber">151</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.title" datatype="html">
