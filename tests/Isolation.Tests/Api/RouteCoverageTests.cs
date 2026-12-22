@@ -209,6 +209,10 @@ public sealed class RouteCoverageTests
         ("GET", "/v1/projects/{p}/authoring/reports/{r}", "authoring:read"),
         ("GET", "/v1/projects/{p}/authoring/reports/{r}/download", "authoring:read"),
         ("GET", "/v1/projects/{p}/authoring/reports/jobs/{j}", "authoring:read"),
+        ("POST", "/v1/projects/{p}/authoring/reports/{r}/shares", "project:write"),
+        ("GET", "/v1/projects/{p}/authoring/reports/{r}/shares", "project:write"),
+        ("DELETE", "/v1/projects/{p}/authoring/reports/{r}/shares/{s}", "project:write"),
+        ("GET", "/v1/shared-report", "none"),
         // 13.1.1-T3: the version timeline (routes 22, 23) and the four restore routes (6, 11, 18, 24).
         ("GET", "/v1/projects/{p}/authoring/versions", "authoring:read"),
         ("GET", "/v1/projects/{p}/authoring/versions/{v}", "authoring:read"),

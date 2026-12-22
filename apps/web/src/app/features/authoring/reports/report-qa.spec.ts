@@ -13,8 +13,8 @@ import type {
 import type { ReportFile, ReportsDataService } from '../../../core/data/reports-data.service';
 import { provideLayoutTestStubs } from '../../../shared/testing/layout.testing';
 import { job, refused } from './report-builder.testing';
-import { parseReportDocument } from './report-document';
-import { basePayload } from './report-document.testing';
+import { parseReportDocument } from '../../../shared/ui/report-document/report-document';
+import { basePayload } from '../../../shared/ui/report-document/report-document.testing';
 import {
   A,
   B,

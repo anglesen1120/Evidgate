@@ -61,6 +61,15 @@ internal sealed class RateLimitOptions
     /// <summary>CI exchange keys kept before the surface evicts its oldest windows.</summary>
     public int CiExchangeMaxKeys { get; init; } = 50_000;
 
+    /// <summary>Public report share link reads admitted per client address within the window.</summary>
+    public int ReportShareLimit { get; init; } = 60;
+
+    /// <summary>Public report share window length in seconds.</summary>
+    public int ReportShareWindowSeconds { get; init; } = 60;
+
+    /// <summary>Public report share keys kept before the surface evicts its oldest windows.</summary>
+    public int ReportShareMaxKeys { get; init; } = 50_000;
+
     /// <summary>The budget <paramref name="surface"/> spends, as one value the limiter passes to the store.</summary>
     /// <param name="surface">The surface the calling route belongs to.</param>
     internal SurfaceRateLimit For(RateSurface surface) => surface switch
@@ -69,6 +78,7 @@ internal sealed class RateLimitOptions
         RateSurface.Link => new SurfaceRateLimit(LinkLimit, LinkWindowSeconds, LinkMaxKeys),
         RateSurface.Invite => new SurfaceRateLimit(InviteLimit, InviteWindowSeconds, InviteMaxKeys),
         RateSurface.CiExchange => new SurfaceRateLimit(CiExchangeLimit, CiExchangeWindowSeconds, CiExchangeMaxKeys),
+        RateSurface.ReportShare => new SurfaceRateLimit(ReportShareLimit, ReportShareWindowSeconds, ReportShareMaxKeys),
         _ => throw new ArgumentOutOfRangeException(nameof(surface)),
     };
 }
@@ -107,6 +117,9 @@ internal sealed class RateLimitOptionsValidator : IValidateOptions<RateLimitOpti
         CheckLimit(failures, nameof(RateLimitOptions.CiExchangeLimit), options.CiExchangeLimit);
         CheckWindow(failures, nameof(RateLimitOptions.CiExchangeWindowSeconds), options.CiExchangeWindowSeconds);
         CheckMaxKeys(failures, nameof(RateLimitOptions.CiExchangeMaxKeys), options.CiExchangeMaxKeys);
+        CheckLimit(failures, nameof(RateLimitOptions.ReportShareLimit), options.ReportShareLimit);
+        CheckWindow(failures, nameof(RateLimitOptions.ReportShareWindowSeconds), options.ReportShareWindowSeconds);
+        CheckMaxKeys(failures, nameof(RateLimitOptions.ReportShareMaxKeys), options.ReportShareMaxKeys);
 
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
     }

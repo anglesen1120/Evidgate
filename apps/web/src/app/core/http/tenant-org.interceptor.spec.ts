@@ -109,6 +109,26 @@ describe('tenantOrgInterceptor', () => {
     }
   });
 
+  it('adds no tenant to the anonymous shared-report read and keeps it on its neighbours', () => {
+    harness.tenant.setOrg('o-1');
+    const cases: readonly (readonly [string, string | null])[] = [
+      ['/v1/shared-report', null],
+      ['/v1/shared-reports', 'o-1'],
+      ['/v1/shared-report/other', 'o-1'],
+      ['/v1/projects/p-1/authoring/reports', 'o-1'],
+      ['/v1/projects/p-1/authoring/reports/r-1/shares', 'o-1'],
+    ];
+
+    for (const [path, expected] of cases) {
+      const url = `${harness.origin}${path}`;
+      harness.http.get(url).subscribe();
+      const request = harness.controller.expectOne(url);
+
+      expect(request.request.headers.get(ORG_HEADER), path).toBe(expected);
+      request.flush({});
+    }
+  });
+
   it('prefers the org the request path names over the store tenant', () => {
     harness.tenant.setOrg(STORE_ORG);
     const url = `${harness.origin}/v1/orgs/${PATH_ORG}/projects`;

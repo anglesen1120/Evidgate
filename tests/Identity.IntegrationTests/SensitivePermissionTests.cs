@@ -80,6 +80,11 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
         "/v1/projects/{p}/authoring/reports/{r}",
         "/v1/projects/{p}/authoring/reports/{r}/download",
         "/v1/projects/{p}/authoring/reports/jobs/{j}",
+        // The report share list needs a persisted report row this suite does not create; the issue, list and revoke
+        // routes are covered by the tenancy share tests. The anonymous shared-report read takes its token in a
+        // header and never resolves a member session; its 404 and header answers are asserted in the share tests.
+        "/v1/projects/{p}/authoring/reports/{r}/shares",
+        "/v1/shared-report",
 
         // The intake read answers only for a row the intake route recorded; this suite records none (the tenancy
         // tests own the rows), so the scan would see the 404. Its 403/404 cases are in the isolation world.

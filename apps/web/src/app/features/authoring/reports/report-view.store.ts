@@ -14,7 +14,10 @@ import { isApiRequestError } from '../../../core/http/api-error';
 import { createRetryAfterWait } from '../../../core/http/retry';
 import { SessionStore } from '../../../core/session/session.store';
 import { EDITOR_READ } from '../editor/editor.model';
-import { parseReportDocument } from './report-document';
+import { parseReportDocument } from '../../../shared/ui/report-document/report-document';
+
+/** Issuing, listing and revoking share links of a report need this grant. */
+const SHARE_WRITE = 'project:write';
 
 /** One stored report: its snapshot, the parsed document and the read's refusal. */
 export const ReportViewStore = signalStore(
@@ -51,7 +54,8 @@ export const ReportViewStore = signalStore(
         }
       },
     });
-    return { canRead, scope, _detail: detail };
+    const canShare = computed(() => store._session.has(SHARE_WRITE));
+    return { canRead, canShare, scope, _detail: detail };
   }),
   withProps((store) => {
     const report = computed(() => (store._detail.hasValue() ? store._detail.value() : null));

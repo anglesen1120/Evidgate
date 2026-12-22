@@ -17,7 +17,7 @@
         [variant]="'outline'"
         class="min-h-(--eg-control-touch) whitespace-normal"
         [attr.aria-disabled]="store.loading() || !store.retryReady()"
-        (click)="store.refresh()"
+        (click)="refresh()"
       >
         {{ copy.refresh }}
       </button>

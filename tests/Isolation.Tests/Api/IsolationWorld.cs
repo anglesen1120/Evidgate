@@ -192,6 +192,12 @@ public sealed class IsolationProject
     /// <summary>The job key that published <see cref="ReportId"/> (<c>{j}</c> of <c>…/authoring/reports/jobs/{j}</c>).</summary>
     public required Guid ReportJobId { get; init; }
 
+    /// <summary>A live share link of <see cref="ReportId"/> (<c>{s}</c> of <c>…/shares/{s}</c>).</summary>
+    public required Guid ReportShareId { get; init; }
+
+    /// <summary>A second link of the same report, revoked by the caller's own positive control.</summary>
+    public required Guid ReportDisposableShareId { get; init; }
+
     /// <summary>
     /// A soft-deleted leaf <c>sub_category</c> node under <see cref="AuthoringChildNodeId"/> — the tombstone route 6
     /// restores (13.1.1-T3).
@@ -1073,7 +1079,7 @@ public sealed class IsolationWorld
                 drafts.Add(draft.GetProperty("id").GetGuid());
             }
 
-            var (reportId, reportJobId) = await ReportReadSeed.SeedAsync(ownerConnectionString, org, project, authoringRequirement, cancellationToken)
+            var (reportId, reportJobId, reportShareId, reportDisposableShareId) = await ReportReadSeed.SeedAsync(ownerConnectionString, org, project, authoringRequirement, cancellationToken)
                 .ConfigureAwait(false);
 
             return new IsolationProject
@@ -1120,6 +1126,8 @@ public sealed class IsolationWorld
                 DraftIds = drafts,
                 ReportId = reportId,
                 ReportJobId = reportJobId,
+                ReportShareId = reportShareId,
+                ReportDisposableShareId = reportDisposableShareId,
                 AuthoringDeletedNodeId = authoringRestorableNode,
                 AuthoringDeletedNodeVersion = authoringRestorableNodeVersion,
                 AuthoringDeletedItemId = authoringRestorableItem,
