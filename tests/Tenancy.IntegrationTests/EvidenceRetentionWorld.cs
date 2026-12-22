@@ -177,7 +177,8 @@ internal sealed partial class EvidenceRetentionWorld : IAsyncDisposable
     /// Seeds rows in the bulk shapes the plan-size tests need: mostly rejected rows with a smaller slice of ready
     /// rows and of pending_delete rows, all under one org and project.
     /// </summary>
-    internal async Task SeedBulkAsync(RetentionTenant tenant, int rejected, int ready, int pendingDelete)
+    internal async Task SeedBulkAsync(
+        RetentionTenant tenant, int rejected, int ready, int pendingDelete, int ageDays = 30)
     {
         var org = tenant.Org;
         var project = tenant.Project;
@@ -191,7 +192,7 @@ internal sealed partial class EvidenceRetentionWorld : IAsyncDisposable
                    '{XmlType}', 'sha256:' || lpad(to_hex(gen.n), 64, '0'),
                    'normal', 'clean', gen.state, gen.expires_at,
                    case when gen.state = 'pending_delete' then now() - interval '2 hours'
-                        else now() - interval '30 days' end
+                        else now() - interval '{ageDays} days' end
               from (
                 select gen_random_uuid() as id, n,
                        case

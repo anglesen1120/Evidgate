@@ -167,8 +167,9 @@ public sealed class EvidenceRetentionPurgeTests(PostgresTenancyFixture fixture, 
     {
         await using var world = await EvidenceRetentionWorld.StartAsync(_fixture, _store);
         var tenant = await world.SeedTenantAsync();
-        await world.SeedBulkAsync(tenant, rejected: 501, ready: 0, pendingDelete: 0);
-        var asOf = WholeSecondNow().AddDays(61);
+        // The definer caps as-of at the database's clock, so the rows are old rather than the caller being early.
+        await world.SeedBulkAsync(tenant, rejected: 501, ready: 0, pendingDelete: 0, ageDays: 100);
+        var asOf = WholeSecondNow();
 
         var first = await world.PurgeMetadataAsync(tenant.Org, 90, asOf, 10_000, dryRun: false);
 
