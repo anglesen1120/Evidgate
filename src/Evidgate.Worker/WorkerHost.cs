@@ -7,6 +7,7 @@ using Evidgate.BuildingBlocks.Persistence.Secrets;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.Pipeline;
 using Evidgate.Modules.Authoring;
+using Evidgate.Modules.Authoring.Infrastructure.Generation;
 using Evidgate.Modules.Authoring.Infrastructure.Intake.Jobs;
 using Evidgate.Modules.Authoring.Infrastructure.Reports;
 using Evidgate.Modules.Authoring.Trackers.Infrastructure;
@@ -110,6 +111,8 @@ public static class WorkerHost
         // The report snapshot build handler: it claims `authoring_test_report_build` tasks, so only the Worker composes it.
         builder.Services.AddAuthoringReportJobs();
         builder.Services.AddAuthoringTrackerJobs();
+        // The generation run handler: it claims `authoring_generation_run` tasks, so only the Worker composes it.
+        builder.Services.AddAuthoringGenerationJobs();
 
         // 01.5.1-T1.2/T1.4: the durable task queue — claim loops per queue and the
         // cron schedule runner. Both are registered in every worker; the unique fire

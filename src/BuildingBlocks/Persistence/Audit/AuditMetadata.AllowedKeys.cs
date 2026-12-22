@@ -67,5 +67,14 @@ public static partial class AuditMetadata
         // version number, never the profile text or a name.
         "seed_code",
         "seed_version",
+        // A generation run records what it produced and under which pins: ids, tier, state, outcome, cost, count
+        // and content digests only, never requirement text, profile text, prompt or model output.
+        "action",
+        "state",
+        "model_tier",
+        "cost_micro",
+        "input_hash",
+        "ai_settings_hash",
+        "role_profile_hash",
     };
 }

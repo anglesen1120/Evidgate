@@ -3409,6 +3409,86 @@
         "prod": "secret-store"
       },
       "note": "the healing provider's API key, named once in `SecretNames` (`HealingLlmApiKey`) and resolved by the adapter's request handler through ISecretProvider on every call; it is never bound from configuration (the options member has an internal setter) and appears in no log, exception message or options snapshot. Used only when APIKEYSECRET names it, so no environment must hold it: a deployment that selects `http` provisions it in the secret store, and one that states `none` never needs it."
+    },
+    {
+      "key": "EVIDGATE__AUTHORING__GENERATION__ROUTING__SMALLMODEL",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "string",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "environment",
+        "prod": "environment"
+      },
+      "note": "`EVIDGATE:Authoring:Generation:Routing:SmallModel` (13.3.1 checklist generation): the model the small tier runs on. No default and no model name in code: a missing or blank value fails every generation as `blocked` instead of guessing, and the host still starts."
+    },
+    {
+      "key": "EVIDGATE__AUTHORING__GENERATION__ROUTING__LARGEMODEL",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "string",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "environment",
+        "prod": "environment"
+      },
+      "note": "`EVIDGATE:Authoring:Generation:Routing:LargeModel`: the model the large tier runs on. Both tier models must be set, because routing refuses a half-configured deployment even when the other tier would have been chosen."
+    },
+    {
+      "key": "EVIDGATE__AUTHORING__GENERATION__ROUTING__SMALLMAXINPUTCHARS",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "environment",
+        "prod": "environment"
+      },
+      "note": "`EVIDGATE:Authoring:Generation:Routing:SmallMaxInputChars`: largest input, in code points, that still routes to the small tier (inclusive). A missing or non-positive value fails the route closed instead of defaulting."
+    },
+    {
+      "key": "EVIDGATE__AUTHORING__GENERATION__ROUTING__SMALLMAXSCOPEITEMS",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "environment",
+        "prod": "environment"
+      },
+      "note": "`EVIDGATE:Authoring:Generation:Routing:SmallMaxScopeItems`: largest scope, in items, that still routes to the small tier (inclusive). A missing or non-positive value fails the route closed instead of defaulting."
     }
   ]
 }

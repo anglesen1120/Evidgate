@@ -2,12 +2,14 @@ using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.Modules.Authoring.Application;
 using Evidgate.Modules.Authoring.Application.Commands;
+using Evidgate.Modules.Authoring.Application.Generation;
 using Evidgate.Modules.Authoring.Application.Import;
 using Evidgate.Modules.Authoring.Application.Intake;
 using Evidgate.Modules.Authoring.Application.Reports;
 using Evidgate.Modules.Authoring.Application.Reports.Sections;
 using Evidgate.Modules.Authoring.Contracts;
 using Evidgate.Modules.Authoring.Domain;
+using Evidgate.Modules.Authoring.Infrastructure.Generation;
 using Evidgate.Modules.Authoring.Infrastructure.Persistence;
 using Evidgate.Modules.Authoring.Trackers.Infrastructure;
 using Evidgate.Modules.Evidence.Contracts;
@@ -98,6 +100,12 @@ internal static class AuthoringModule
         // the callback and the store. An absent client leaves its provider unavailable rather than failing the host.
         services.AddTrackerConnections();
         services.AddTrackerSyncRequests();
+
+        // Generation routing is bound to its single config key; a missing or half-set value fails closed in the resolver.
+        services.AddOptions<GenerationRoutingOptions>().BindConfiguration(GenerationRoutingOptions.SectionName);
+        services.TryAddSingleton<GenerationRouting>();
+        services.TryAddSingleton<IGenerationCacheReader, EmptyGenerationCache>();
+        services.TryAddScoped<GenerationInputReader>();
 
         return services;
     }

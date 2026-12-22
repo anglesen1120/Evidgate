@@ -879,6 +879,32 @@ public sealed partial class TenantGucTests
             ("requirement_id", requirementId),
             ("requirement_version_id", requirementVersionId),
             ("checklist_item_id", checklistItemId));
+        // A review (migration 0146) reads a second version against the pinned one; link_id carries no foreign key.
+        var reviewedVersionId = Guid.CreateVersion7();
+        await scope.ExecuteAsync(
+            """
+            insert into public.requirement_version
+                (id, org_id, project_id, requirement_id, version_no, body, content_hash, source)
+            values (@id, @org_id, @project_id, @requirement_id, 2, 'probe v2', @hash, 'manual')
+            """,
+            ("id", reviewedVersionId),
+            ("org_id", orgId),
+            ("project_id", projectId),
+            ("requirement_id", requirementId),
+            ("hash", "sha256:" + new string('d', 64)));
+        await scope.ExecuteAsync(
+            """
+            insert into public.requirement_link_review
+                (id, org_id, project_id, requirement_id, link_id, pinned_version_id, reviewed_version_id, reason)
+            values (@id, @org_id, @project_id, @requirement_id, @link_id, @pinned, @reviewed, 'probe')
+            """,
+            ("id", Guid.CreateVersion7()),
+            ("org_id", orgId),
+            ("project_id", projectId),
+            ("requirement_id", requirementId),
+            ("link_id", Guid.CreateVersion7()),
+            ("pinned", requirementVersionId),
+            ("reviewed", reviewedVersionId));
         var reportId = Guid.CreateVersion7();
         await scope.ExecuteAsync(
             """
@@ -1115,6 +1141,7 @@ public sealed partial class TenantGucTests
             ("run_id", runId));
 
         await SeedRoleProfilesAsync(scope, orgId, projectId, aiMembership);
+        await SeedGenerationAsync(scope, orgId, projectId);
 
         await scope.CommitAsync();
     }

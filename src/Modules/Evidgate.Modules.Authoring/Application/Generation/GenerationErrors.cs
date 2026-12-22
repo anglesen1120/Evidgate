@@ -1,0 +1,55 @@
+using Evidgate.BuildingBlocks.SharedKernel.Api;
+using Evidgate.BuildingBlocks.SharedKernel.Results;
+
+namespace Evidgate.Modules.Authoring.Application.Generation;
+
+/// <summary>The preflight and routing refusals of a generation request, as the shared API vocabulary spells them.</summary>
+internal static class GenerationErrors
+{
+    /// <summary>The wire code for a deployment without a usable provider or with the kill switch off.</summary>
+    internal const string HealingUnavailableCode = "healing_unavailable";
+
+    /// <summary>The wire code for a tenant that has not approved the configured provider.</summary>
+    internal const string ProviderNotApprovedCode = "healing_provider_not_approved";
+
+    /// <summary>The wire code for an organization whose AI credit cannot cover one call.</summary>
+    internal const string CreditExhaustedCode = "ai_credit_exhausted";
+
+    /// <summary>503 <c>healing_unavailable</c>: no provider, or the kill switch is on.</summary>
+    internal static Error HealingUnavailable() => new(
+        HealingUnavailableCode,
+        "AI processing is not available for this project right now",
+        503,
+        Retryable: false);
+
+    /// <summary>403 <c>healing_provider_not_approved</c>: the tenant has no active consent for the provider.</summary>
+    internal static Error ProviderNotApproved() => new(
+        ProviderNotApprovedCode,
+        "this tenant has not approved AI processing by the configured healing provider",
+        403,
+        Retryable: false);
+
+    /// <summary>429 <c>quota_exceeded</c> with the <c>ai_credit_exhausted</c> detail the gateway answers with.</summary>
+    internal static Error CreditExhausted() => new(
+        ApiErrorCode.QuotaExceeded,
+        "this organization has no AI credit left for a healing LLM call",
+        429,
+        Retryable: false,
+        Details: [new ErrorDetail("healing", CreditExhaustedCode)]);
+
+    /// <summary>503 <c>unavailable</c> with a reason: the routing configuration is missing or invalid.</summary>
+    /// <param name="reason">The stable machine reason.</param>
+    internal static Error Unavailable(string reason) => new(
+        ApiErrorCode.Unavailable,
+        "generation cannot be routed until the routing configuration is set",
+        503,
+        Retryable: false,
+        Details: [new ErrorDetail("/routing", reason)]);
+
+    /// <summary>422 <c>request_invalid</c> with one reason at a member path.</summary>
+    /// <param name="path">The offending member.</param>
+    /// <param name="reason">The stable machine reason.</param>
+    /// <param name="message">A secret-free summary.</param>
+    internal static Error Invalid(string path, string reason, string message) =>
+        AuthoringErrors.Invalid(path, reason, message);
+}
