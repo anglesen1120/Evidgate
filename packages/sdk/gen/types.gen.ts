@@ -3722,6 +3722,138 @@ export type AiCreditProjectUsageView = {
 };
 
 /**
+ * The content of one role profile version. The external JSON Schema is the single source of the wire shape, of the limits and of the runtime validation; this component is an alias.
+ */
+export type RoleProfileDocument = RoleProfileV1;
+
+/**
+ * Provenance of a profile cloned from a platform template: the template's code, version, output kind and locale. Templates are immutable platform rows, so a later revision never changes the meaning of a stored pair.
+ */
+export type RoleProfileSeed = {
+    code: string;
+    version: number;
+    output_kind: 'checklist' | 'test_case';
+    locale: 'vi' | 'en';
+};
+
+/**
+ * The answer of a create or save: the profile id, the version now at the head and its content hash. `ETag` carries `version_no` in quotes.
+ */
+export type RoleProfileReceipt = {
+    id: string;
+    version_no: number;
+    /**
+     * `sha256:` over the RFC 8785 canonical form of `{"content": <document>, "retired": <bool>}`.
+     */
+    content_hash: string;
+};
+
+/**
+ * One version of a role profile with its full document. `created_at` is the version's own timestamp. `source` is always `custom`: a platform template is never served as a profile.
+ */
+export type RoleProfile = {
+    id: string;
+    version_no: number;
+    content_hash: string;
+    source: 'custom';
+    content: RoleProfileDocument;
+    retired: boolean;
+    seed: RoleProfileSeed | null;
+    author_membership_id: string;
+    reason: string | null;
+    created_at: string;
+};
+
+/**
+ * One row of the profile list: the head version's identity members without the style instructions. `created_at` is the identity's, `updated_at` the head version's.
+ */
+export type RoleProfileSummary = {
+    id: string;
+    version_no: number;
+    content_hash: string;
+    retired: boolean;
+    name: string;
+    description: string;
+    language: 'vi' | 'en';
+    allowed_output_kinds: Array<'checklist' | 'test_case'>;
+    seed: RoleProfileSeed | null;
+    created_at: string;
+    updated_at: string;
+};
+
+/**
+ * 00 §9.1 keyset page of `RoleProfileSummary`, ordered `(created_at desc, id desc)` of the identity.
+ */
+export type RoleProfileListResponse = {
+    items: Array<RoleProfileSummary>;
+    next_cursor: string | null;
+};
+
+/**
+ * One row of a profile's version timeline; the document is read from the detail route.
+ */
+export type RoleProfileVersionSummary = {
+    version_no: number;
+    content_hash: string;
+    retired: boolean;
+    author_membership_id: string;
+    created_at: string;
+};
+
+/**
+ * 00 §9.1 keyset page of `RoleProfileVersionSummary`, ordered `version_no desc`.
+ */
+export type RoleProfileVersionListResponse = {
+    items: Array<RoleProfileVersionSummary>;
+    next_cursor: string | null;
+};
+
+/**
+ * The template a new profile is copied from. `seed_version` must be the version of the template row `id` names; a pair that matches no template is 422 `not_allowed_value`.
+ */
+export type RoleProfileCloneSeed = {
+    id: string;
+    seed_version: number;
+};
+
+export type CreateRoleProfileRequest = unknown & {
+    content?: RoleProfileDocument;
+    clone_seed?: RoleProfileCloneSeed;
+    reason?: string | null;
+};
+
+/**
+ * Body of the profile save: the whole document and the `retired` flag the new version carries. Retiring a profile is a save with `retired` true.
+ */
+export type SaveRoleProfileRequest = {
+    content: RoleProfileDocument;
+    retired: boolean;
+    reason?: string | null;
+};
+
+/**
+ * One platform role prompt template. The prompt `body` is never served; `profile_defaults` is the document a clone copies into version 1.
+ */
+export type RolePromptTemplate = {
+    id: string;
+    seed_code: string;
+    seed_version: number;
+    output_kind: 'checklist' | 'test_case';
+    locale: 'vi' | 'en';
+    profile_defaults: RoleProfileDocument;
+    content_hash: string;
+    provenance: string;
+};
+
+/**
+ * 00 §9.1 keyset page of `RolePromptTemplate`; the catalogue may be empty.
+ */
+export type RolePromptTemplateListResponse = {
+    items: Array<RolePromptTemplate>;
+    next_cursor: string | null;
+};
+
+/**
  * The `200` answer of `GET /v1/orgs/{o}/usage/summary`: one entry per wire metric for the current billing period, the organization-wide counter across all projects and a page of per-project counters, or only the named project's counter when `project_id` is given. An unfiltered page holds the projects that have a counter or roll-up row for the period; with `project_id` the answer is that project alone, answering 0 when it has no row. Paging never narrows the organization-wide totals or threshold state.
  */
 export type UsageSummaryDto = {
@@ -4626,6 +4758,34 @@ export type PolicyRevisionV1 = {
 };
 
 /**
+ * Role profile document v1
+ *
+ * The content of one custom role profile version: who the generator writes as and in which language. One shape validates the API `content` member, the stored version content and the input to `content_hash`, so the three cannot drift. The document is closed: an unknown member is a 422 rather than silently stored content. Lengths are Unicode code points (RFC 8259 string length), the same unit as PostgreSQL `char_length` and the server's own counter, measured after the server's text preparation (NFC, then trim). Control and format characters, lone surrogates and U+0000 are refused at runtime, as is any secret-shaped text; those rules are not expressible here.
+ */
+export type RoleProfileV1 = {
+    /**
+     * The profile's display name, one line (contractual cap: 80 code points, at least one).
+     */
+    name: string;
+    /**
+     * What the profile is for, in a sentence or two; may be empty (contractual cap: 300 code points).
+     */
+    description: string;
+    /**
+     * The output language of text written under this profile. Closed to the two G1 locales: the application validator enforces the pair on every profile document, and only the seed catalogue's locale column carries the same pair as a table CHECK.
+     */
+    language: 'vi' | 'en';
+    /**
+     * How the profile writes: voice, level of detail, what to stress; may be empty (contractual cap: 1500 code points).
+     */
+    style_instructions: string;
+    /**
+     * The output kinds the profile may be selected for, stored sorted ordinal ('checklist' before 'test_case'). At least one; a duplicate is refused.
+     */
+    allowed_output_kinds: Array<'checklist' | 'test_case'>;
+};
+
+/**
  * How much of the system one run covers. The default follows the platform: api -> integration, unit -> unit, web and mobile -> e2e.
  */
 export type Level = 'unit' | 'integration' | 'e2e' | 'smoke';
@@ -4809,6 +4969,31 @@ export type PolicyRevisionCursor = string;
  * Opaque cursor from `next_cursor`; ordering `version_no desc` (13.2.1-T1, 00 §9.1).
  */
 export type AiSettingsCursor = string;
+
+/**
+ * Opaque keyset cursor from `next_cursor`; a value the endpoint did not issue is 422 `request_invalid` (00 §9.1).
+ */
+export type RoleProfileCursor = string;
+
+/**
+ * A role profile id; an unknown id and another project's id are the same 404.
+ */
+export type RoleProfileId = string;
+
+/**
+ * A stored version number, 1 or greater; absent means the head. An unknown version is 404.
+ */
+export type RoleProfileVersionNo = number;
+
+/**
+ * Narrows the catalogue to one locale.
+ */
+export type RolePromptTemplateLocale = 'vi' | 'en';
+
+/**
+ * Narrows the catalogue to one output kind.
+ */
+export type RolePromptTemplateOutputKind = 'checklist' | 'test_case';
 
 export type Limit = number;
 
@@ -17800,3 +17985,378 @@ export type ListProjectAiSettingsTemplatesResponses = {
 };
 
 export type ListProjectAiSettingsTemplatesResponse = ListProjectAiSettingsTemplatesResponses[keyof ListProjectAiSettingsTemplatesResponses];
+
+export type ListProjectRoleProfilesData = {
+    body?: never;
+    path: {
+        p: string;
+    };
+    query?: {
+        /**
+         * Opaque keyset cursor from `next_cursor`; a value the endpoint did not issue is 422 `request_invalid` (00 §9.1).
+         */
+        cursor?: string;
+        limit?: number;
+    };
+    url: '/projects/{p}/role-profiles';
+};
+
+export type ListProjectRoleProfilesErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type ListProjectRoleProfilesError = ListProjectRoleProfilesErrors[keyof ListProjectRoleProfilesErrors];
+
+export type ListProjectRoleProfilesResponses = {
+    /**
+     * Page of role profile summaries
+     */
+    200: RoleProfileListResponse;
+};
+
+export type ListProjectRoleProfilesResponse = ListProjectRoleProfilesResponses[keyof ListProjectRoleProfilesResponses];
+
+export type CreateProjectRoleProfileData = {
+    body: CreateRoleProfileRequest;
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+    };
+    query?: never;
+    url: '/projects/{p}/role-profiles';
+};
+
+export type CreateProjectRoleProfileErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type CreateProjectRoleProfileError = CreateProjectRoleProfileErrors[keyof CreateProjectRoleProfileErrors];
+
+export type CreateProjectRoleProfileResponses = {
+    /**
+     * The profile and its version 1 were created
+     */
+    201: RoleProfileReceipt;
+};
+
+export type CreateProjectRoleProfileResponse = CreateProjectRoleProfileResponses[keyof CreateProjectRoleProfileResponses];
+
+export type GetProjectRoleProfileData = {
+    body?: never;
+    path: {
+        p: string;
+        /**
+         * A role profile id; an unknown id and another project's id are the same 404.
+         */
+        id: string;
+    };
+    query?: {
+        /**
+         * A stored version number, 1 or greater; absent means the head. An unknown version is 404.
+         */
+        version_no?: number;
+    };
+    url: '/projects/{p}/role-profiles/{id}';
+};
+
+export type GetProjectRoleProfileErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type GetProjectRoleProfileError = GetProjectRoleProfileErrors[keyof GetProjectRoleProfileErrors];
+
+export type GetProjectRoleProfileResponses = {
+    /**
+     * One profile version with `ETag: "<version_no>"`
+     */
+    200: RoleProfile;
+};
+
+export type GetProjectRoleProfileResponse = GetProjectRoleProfileResponses[keyof GetProjectRoleProfileResponses];
+
+export type SaveProjectRoleProfileData = {
+    body: SaveRoleProfileRequest;
+    headers: {
+        /**
+         * ETag for optimistic concurrency; stale → 412 (00 §9.1).
+         */
+        'If-Match': string;
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+        /**
+         * A role profile id; an unknown id and another project's id are the same 404.
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/projects/{p}/role-profiles/{id}';
+};
+
+export type SaveProjectRoleProfileErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 412 precondition failed — stale ETag; current revision id in `error.details` (00 §9.1/§9.2)
+     */
+    412: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type SaveProjectRoleProfileError = SaveProjectRoleProfileErrors[keyof SaveProjectRoleProfileErrors];
+
+export type SaveProjectRoleProfileResponses = {
+    /**
+     * The head already equals the request; its receipt is returned and nothing is written
+     */
+    200: RoleProfileReceipt;
+    /**
+     * A new immutable version was appended
+     */
+    201: RoleProfileReceipt;
+};
+
+export type SaveProjectRoleProfileResponse = SaveProjectRoleProfileResponses[keyof SaveProjectRoleProfileResponses];
+
+export type ListProjectRoleProfileVersionsData = {
+    body?: never;
+    path: {
+        p: string;
+        /**
+         * A role profile id; an unknown id and another project's id are the same 404.
+         */
+        id: string;
+    };
+    query?: {
+        /**
+         * Opaque keyset cursor from `next_cursor`; a value the endpoint did not issue is 422 `request_invalid` (00 §9.1).
+         */
+        cursor?: string;
+        limit?: number;
+    };
+    url: '/projects/{p}/role-profiles/{id}/versions';
+};
+
+export type ListProjectRoleProfileVersionsErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type ListProjectRoleProfileVersionsError = ListProjectRoleProfileVersionsErrors[keyof ListProjectRoleProfileVersionsErrors];
+
+export type ListProjectRoleProfileVersionsResponses = {
+    /**
+     * Page of role profile version summaries
+     */
+    200: RoleProfileVersionListResponse;
+};
+
+export type ListProjectRoleProfileVersionsResponse = ListProjectRoleProfileVersionsResponses[keyof ListProjectRoleProfileVersionsResponses];
+
+export type ListRolePromptTemplatesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Narrows the catalogue to one locale.
+         */
+        locale?: 'vi' | 'en';
+        /**
+         * Narrows the catalogue to one output kind.
+         */
+        output_kind?: 'checklist' | 'test_case';
+        /**
+         * Opaque keyset cursor from `next_cursor`; a value the endpoint did not issue is 422 `request_invalid` (00 §9.1).
+         */
+        cursor?: string;
+        limit?: number;
+    };
+    url: '/role-prompt-templates';
+};
+
+export type ListRolePromptTemplatesErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type ListRolePromptTemplatesError = ListRolePromptTemplatesErrors[keyof ListRolePromptTemplatesErrors];
+
+export type ListRolePromptTemplatesResponses = {
+    /**
+     * Page of role prompt templates
+     */
+    200: RolePromptTemplateListResponse;
+};
+
+export type ListRolePromptTemplatesResponse = ListRolePromptTemplatesResponses[keyof ListRolePromptTemplatesResponses];

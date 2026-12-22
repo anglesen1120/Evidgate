@@ -252,6 +252,9 @@ public sealed class CompositeFkTests : HarnessTest
             ("public.run", "run_project_fk" or "run_manifest_fk" or "run_environment_revision_fk" or "run_policy_revision_fk"
                 or "run_suite_revision_fk" or "run_manifest_suite_revision_fk") => "run_suite_revision_project_guard",
             ("public.manifest", "manifest_project_fk" or "manifest_suite_revision_fk") => "manifest_suite_revision_project_guard",
+            // role_profile_use carries project_id in both its project key and its composite version key.
+            ("public.role_profile_use", "role_profile_use_project_fk") => "role_profile_use_version_fk",
+            ("public.role_profile_use", "role_profile_use_version_fk") => "role_profile_use_project_fk",
             _ => null,
         };
 

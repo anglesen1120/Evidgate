@@ -116,6 +116,15 @@ entries:
     labels: [outcome]
     source: src/Modules/Evidgate.Modules.Authoring/Application/Changes/ApplyAuthoringChangesCommand.cs
 
+  - id: role_text_refused
+    instrument: role_text_refused_total
+    meter: evidgate
+    kind: counter
+    unit: '{refusal}'
+    description: Role profile text fields refused during create or save, by the closed field vocabulary (name, description, style_instructions, reason) and the closed refusal reason (too_long, invalid_text, secret_value_detected). Never the submitted text, a profile name or an id.
+    labels: [field, reason]
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.RoleProfiles.cs
+
   - id: artifact_failure_rate
     instrument: evidgate_artifact_failure_total
     meter: evidgate

@@ -59,6 +59,25 @@ public sealed class CatalogSuiteUnitTests
     [InlineData("sk-", false)]
     public void SecretShape_ValueLooksSecret(string value, bool expected) => SecretShape.ValueLooksSecret(value).ShouldBe(expected);
 
+    [Theory]
+    [InlineData("Log in with ghp_abcdefghijklmnopqrstuvwxyz0123456789 first.")]
+    [InlineData("line one\nghp_abcdefghijklmnopqrstuvwxyz0123456789\nline three")]
+    [InlineData("Run it: `sk_live_abcdefghijklmnop` now.")]
+    [InlineData("Start with postgres://user:" + "hunter2@db.example.com/app then stop.")]
+    [InlineData("Log in with\u00A0ghp_abcdefghijklmnopqrstuvwxyz0123456789 first.")]
+    [InlineData("Use \"Bearer q8Zt3RkP0vLm9XwB2nYc5HsD7JfA4GeU\" here.")]
+    [InlineData("Rotate: password" + "=hunter2.")]
+    [InlineData("-----BEGIN" + " PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASC")]
+    public void SecretShape_ProseLooksSecret_SecretInProse_IsTrue(string text) => SecretShape.ProseLooksSecret(text).ShouldBeTrue();
+
+    [Theory]
+    [InlineData("token is expired")]
+    [InlineData("Verify the CSRF token is rejected after logout.")]
+    [InlineData("Basic QA")]
+    [InlineData("The bearer token was rotated yesterday.")]
+    [InlineData("Plain guidance with a colon: and a full stop.")]
+    public void SecretShape_ProseLooksSecret_PlainProse_IsFalse(string text) => SecretShape.ProseLooksSecret(text).ShouldBeFalse();
+
     [Fact]
     public void SecretShape_Entropy_RanksRandomAboveWords()
     {
