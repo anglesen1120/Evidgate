@@ -11,6 +11,8 @@
 # (bin/, obj/, node_modules/, dist/, .DS_Store) and ignored local tool dirs
 # (e.g. .omp, .vscode/*) never count. Exit 1 prints the diff.
 set -euo pipefail
+# comm must see the order sort wrote; under a UTF-8 collation the two can disagree (uutils coreutils).
+export LC_ALL=C
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
@@ -84,6 +86,7 @@ EOF
 cat > "$TMP/allowed-extra-files" <<'EOF'
 .editorconfig
 .env.dev.template
+.gitattributes
 .prettierignore
 .prettierrc.json
 .spectral.yaml
@@ -130,7 +133,6 @@ fi
 cat > "$TMP/expected-proj" <<'EOF'
 src/BuildingBlocks/Canonicalization/Evidgate.BuildingBlocks.Canonicalization.csproj
 src/BuildingBlocks/Contracts.Validation/Evidgate.BuildingBlocks.Contracts.Validation.csproj
-src/BuildingBlocks/GitHub/Evidgate.BuildingBlocks.GitHub.csproj
 src/BuildingBlocks/ObjectStorage/Evidgate.BuildingBlocks.ObjectStorage.csproj
 src/BuildingBlocks/Observability/Evidgate.BuildingBlocks.Observability.csproj
 src/BuildingBlocks/Persistence/Evidgate.BuildingBlocks.Persistence.csproj

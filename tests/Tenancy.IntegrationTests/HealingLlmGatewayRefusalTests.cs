@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Data.Common;
+using Evidgate.BuildingBlocks.Persistence.Audit;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Healing.Application;
@@ -110,6 +111,7 @@ public sealed class HealingLlmGatewayRefusalTests
 
         provider.Calls.ShouldBe(0);
         await db.DidNotReceive().ExecuteAsync(HealingLlmCallSql.Insert, Arg.Any<object?>(), Arg.Any<CancellationToken>());
+        await db.DidNotReceive().ExecuteAsync(HealingLlmCallSql.InsertWithReport, Arg.Any<object?>(), Arg.Any<CancellationToken>());
         await db.Received(1).ExecuteAsync(
             HealingLlmBudgetSql.Settle,
             Arg.Any<object?>(),
@@ -140,12 +142,13 @@ public sealed class HealingLlmGatewayRefusalTests
         HealingProviderKind kind) =>
         new(
             provider,
-            new HealingLlmCallRecorder(db, scopes),
+            new HealingLlmCallRecorder(db, scopes, new AuditTrail()),
             Availability(),
             new HealingLlmBudgetLedger(db, scopes),
             new HealingLlmTransactions((ITenantScopeFactory)scopes),
             Options.Create(new HealingProviderOptions { Kind = kind, Provider = kind.ToString().ToLowerInvariant() }),
             Options.Create(new HealingLlmOptions()),
+            new RedactionPipeline(),
             NullLogger<HealingLlmGateway>.Instance);
 
     private static (ITenantDb Db, ITenantScopeAccessor Scopes) Database()

@@ -128,6 +128,10 @@ internal sealed partial class TenantRowFactory
 
     private static int _authoringCode;
 
+    // A fresh extraction slot number per generated slot row (migration 0133): the slot is unique per org, so a
+    // constant would collide with the valid row the corrupt one is generated next to before the FK is reached.
+    private static int _intakeSlot;
+
     // A fresh case-code prefix per generated project: 0039 makes `case_prefix` NOT NULL with the
     // grammar ^[A-Z][A-Z0-9]{1,7}$ and a per-org unique index, and each generated project row is a
     // different one, so a constant is either invalid or a duplicate ("P0001", "P0002", …).
@@ -142,10 +146,6 @@ internal sealed partial class TenantRowFactory
     // A fresh evidence revision per generated evaluation row: its partial live key is (org_id, run_id,
     // evidence_revision), and the corrupt row reuses the valid row's run.
     private static int _evaluationRevision;
-
-    // A fresh GitHub installation id per generated installation row: 0108 keeps it unique across every org, so a
-    // constant would answer 23505 before the suite's tenant assertions are reached.
-    private static long _githubInstallationId;
 
     private readonly TenantSchema _schema;
     private readonly TenantInsertExecutor _insert;
@@ -163,18 +163,17 @@ internal sealed partial class TenantRowFactory
     /// this entry is what has to be removed.
     /// </summary>
     /// <remarks>
-    /// <c>github_install_state</c> (0108) is the second entry for a different reason: its <c>user_id</c> is
+    /// <c>support_grant</c> (0115) is the second entry for a different reason: its <c>operator_user_id</c> is
     /// NOT NULL and references <c>public."user"</c>, which the app role deliberately holds no INSERT on
     /// (02.9.1 §8 T1), so the generated row needs a platform identity parent only the owner can write.
-    /// <c>support_grant</c> (0115) is the third: its <c>operator_user_id</c> is NOT NULL and references the same
-    /// platform identity table, for the same reason.
+    /// <c>tracker_oauth_state</c> (0139) is the third, for the same reason: its <c>user_id</c> references the same table.
     /// </remarks>
     internal static readonly IReadOnlySet<string> OwnerProvisionedTables =
         new HashSet<string>(StringComparer.Ordinal)
         {
             "public.healing_llm_budget",
-            "public.github_install_state",
             "public.support_grant",
+            "public.tracker_oauth_state",
         };
 
     /// <summary>

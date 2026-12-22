@@ -15,11 +15,10 @@
 // Missing routes and variants answer `501 fixture_not_found` rather than inventing an empty page.
 //
 // ID-keyed routes answer the document whose declared resource-id field matches the path value.
-// This lets policy comparisons and release selection read distinct bodies. Two are CURSOR-KEYED
-// (`cursorQueryParameter`):
-// `listCiBindings` answers the catalog row whose `cursor` equals the request's cursor, so the
-// Secrets tab's Load more gets a second page from the same backend and the control's terminal state
-// is reachable in a browser; `listRuns` answers the same way for the Runs list (09.3.1-T1). An id no
+// This lets policy comparisons and release selection read distinct bodies. Cursor-keyed routes
+// (`cursorQueryParameter`) answer the catalog row whose `cursor` equals the request's cursor:
+// `listRuns` does so for the Runs list, so its Load more gets a second page from the same backend
+// and the control's terminal state is reachable in a browser. An id no
 // document carries, a cursor no page declares, and every request-agnostic operation still answer by
 // variant alone; `selectEntry` below holds that order and nothing else changes.
 // `getRun` is likewise variant-only: run-detail's ready/404/403/ref-format/null-evidence
@@ -86,11 +85,14 @@ import { findBrowseCapFixture } from './fixture-browse-cap';
 import { CursorPagingFixtureScenario } from './fixture-cursor-paging';
 import { AuthoringTreeFixtureScenario } from './fixture-authoring-tree';
 import { AuthoringCasesFixtureScenario } from './fixture-authoring-cases';
+import { AuthoringItemsFixtureScenario } from './fixture-authoring-items';
 import { AiSettingsFixtureScenario, aiSettingsPermissions } from './fixture-ai-settings';
 import {
   AuthoringEditorFixtureScenario,
   authoringEditorPermissions,
 } from './fixture-authoring-editor';
+import { RequirementsFixtureScenario } from './fixture-requirements';
+import { RequirementCoverageFixtureScenario } from './fixture-requirement-coverage';
 
 import {
   FIXTURE_CORPUS_HINT,
@@ -131,9 +133,14 @@ export class FixtureHttpBackend implements HttpBackend {
   private readonly runCancellation = new RunCancelFixtureScenario();
   private readonly authoring = new AuthoringTreeFixtureScenario();
   private readonly authoringCases = new AuthoringCasesFixtureScenario();
+  private readonly authoringItems = new AuthoringItemsFixtureScenario();
   private readonly aiSettings = new AiSettingsFixtureScenario();
   private readonly authoringPending = new AuthoringPendingFixtureScenario();
   private readonly authoringEditor = new AuthoringEditorFixtureScenario();
+  private readonly requirements = new RequirementsFixtureScenario();
+  private readonly requirementCoverage = new RequirementCoverageFixtureScenario((project, id) =>
+    this.requirements.head(project, id),
+  );
   private readonly cursorPaging = new CursorPagingFixtureScenario();
 
   handle(request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> {
@@ -169,6 +176,9 @@ export class FixtureHttpBackend implements HttpBackend {
     }
     if (/^\/projects\/[^/]+\/authoring\/manual-cases$/.test(path)) {
       return this.authoringCases.entry(request, this.toggles.variantFor('listManualCases'));
+    }
+    if (/^\/projects\/[^/]+\/authoring\/checklist-items$/.test(path)) {
+      return this.authoringItems.entry(request, this.toggles.variantFor('listChecklistItems'));
     }
     return undefined;
   }
@@ -219,6 +229,14 @@ export class FixtureHttpBackend implements HttpBackend {
       this.toggles.variantFor(operation),
     );
     if (editor !== undefined) return editor;
+    const requirement = this.requirements.entry(request, relativePath, (operation) =>
+      this.toggles.variantFor(operation),
+    );
+    if (requirement !== undefined) return requirement;
+    const requirementLinks = this.requirementCoverage.entry(request, relativePath, (operation) =>
+      this.toggles.variantFor(operation),
+    );
+    if (requirementLinks !== undefined) return requirementLinks;
     const cancellation = this.runCancellation.entry(
       request,
       relativePath,
@@ -303,6 +321,7 @@ export class FixtureHttpBackend implements HttpBackend {
   /** The computed `listPermissions` sessions no corpus directory holds; `undefined` means the corpus answers. */
   private supplementalPermissions(variant: string): FixtureEntry | undefined {
     return (
+      dashboardFixture('GET', '/permissions', () => variant) ??
       aiSettingsPermissions(variant) ??
       authoringEditorPermissions(variant) ??
       findSettingsRetentionWriteFixture(variant) ??

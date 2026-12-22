@@ -1,0 +1,78 @@
+<hlm-dialog
+  [state]="'open'"
+  [aria-modal]="true"
+  [autoFocus]="'first-heading'"
+  (stateChanged)="$event === 'closed' && close()"
+>
+  <hlm-dialog-content *hlmDialogPortal [size]="'lg'">
+    <header hlmDialogHeader class="grid gap-1">
+      <h2 hlmDialogTitle tabindex="-1">{{ copy.versionTitle }}</h2>
+      <p hlmDialogDescription>{{ copy.immutable }}</p>
+    </header>
+
+    <dl class="grid gap-3 text-sm md:grid-cols-[max-content_minmax(0,1fr)]">
+      <dt class="text-muted-foreground">{{ copy.version }}</dt>
+      <dd>{{ version().version_no }}</dd>
+
+      <dt class="text-muted-foreground">{{ copy.versionId }}</dt>
+      <dd><app-copyable-identifier [value]="version().version_id" [label]="copy.versionId" /></dd>
+
+      <dt class="text-muted-foreground">{{ copy.source }}</dt>
+      <dd>{{ sourceLabel(version().source) }}</dd>
+
+      <dt class="text-muted-foreground">{{ copy.author }}</dt>
+      <dd>
+        @if (version().author_membership_id; as author) {
+          <app-copyable-identifier [value]="author" [label]="copy.author" />
+        } @else {
+          {{ copy.noAuthor }}
+        }
+      </dd>
+
+      <dt class="text-muted-foreground">{{ copy.reason }}</dt>
+      <dd class="break-words">{{ version().reason || copy.noReason }}</dd>
+
+      <dt class="text-muted-foreground">{{ copy.hash }}</dt>
+      <dd><app-copyable-identifier [value]="version().content_hash" [label]="copy.hash" /></dd>
+
+      <dt class="text-muted-foreground">{{ copy.created }}</dt>
+      <dd><app-absolute-time [value]="version().created_at" [utcColumn]="true" /></dd>
+    </dl>
+
+    <section class="mt-4 grid gap-2" [attr.aria-label]="copy.body">
+      <h3 class="text-sm font-medium">{{ copy.body }}</h3>
+      @if (version().body) {
+        <p class="text-sm whitespace-pre-wrap break-words">{{ version().body }}</p>
+      } @else {
+        <p class="text-muted-foreground text-sm">{{ copy.emptyBody }}</p>
+      }
+    </section>
+
+    @if (!history.canRestore()) {
+      <p class="text-muted-foreground text-sm">{{ copy.unavailable }}</p>
+    }
+
+    <footer hlmDialogFooter>
+      <button
+        hlmBtn
+        [variant]="'outline'"
+        type="button"
+        class="max-lg:min-h-(--eg-control-touch)"
+        (click)="close()"
+      >
+        {{ copy.close }}
+      </button>
+      @if (history.canRestore()) {
+        <button
+          hlmBtn
+          type="button"
+          class="max-lg:min-h-(--eg-control-touch)"
+          (click)="startRestore()"
+        >
+          <hlm-icon name="lucideRotateCw" />
+          {{ copy.restoreBody }}
+        </button>
+      }
+    </footer>
+  </hlm-dialog-content>
+</hlm-dialog>

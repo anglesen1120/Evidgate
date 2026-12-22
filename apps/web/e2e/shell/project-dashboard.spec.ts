@@ -5,7 +5,7 @@ import { LOCALES, THEMES, overviewPath, seedStoredTheme, waitForDialogAnimations
 
 const FIXTURE = '?fixture.variant.listPermissions=dashboard';
 const WIDGETS =
-  '[data-dashboard-kpis], [data-dashboard-trend], [data-dashboard-recent], [data-dashboard-attention], [data-dashboard-authoring], [data-dashboard-ci], [data-dashboard-usage], [data-dashboard-activity]';
+  '[data-dashboard-kpis], [data-dashboard-trend], [data-dashboard-recent], [data-dashboard-attention], [data-dashboard-authoring], [data-dashboard-usage], [data-dashboard-activity]';
 
 for (const locale of LOCALES) {
   for (const theme of THEMES) {
@@ -16,7 +16,7 @@ for (const locale of LOCALES) {
         await page.goto(overviewPath(locale) + FIXTURE);
         await expect(page.locator('app-project-overview')).toBeVisible();
         await expect(page.locator('app-project-overview [aria-busy="true"]')).toHaveCount(0);
-        await expect(page.locator(WIDGETS)).toHaveCount(8);
+        await expect(page.locator(WIDGETS)).toHaveCount(7);
         await expect(page.locator('[data-dashboard-run-view]')).toHaveCount(5);
         const wrapped = await page.locator('[data-dashboard-run-view]').evaluateAll((buttons) =>
           buttons.some((button) => {
@@ -73,6 +73,9 @@ async function expectDayReadout(page: Page, locale: string): Promise<void> {
   const chart = page.locator('app-decision-trend');
   const day = chart.getByRole('toolbar').getByRole('button').first();
   const values = chart.getByRole('tooltip');
+  // Trigger and readout must share one viewport: an auto-scroll between the two hovers would move
+  // the chart out from under the resting pointer and dismiss the readout.
+  await chart.getByRole('figure').evaluate((figure) => figure.scrollIntoView({ block: 'center' }));
   await day.hover();
   await expect(values).toContainText(locale === 'vi' ? 'Chưa đánh giá:' : 'Not evaluated:');
   await expect(values).toContainText(locale === 'vi' ? 'Tổng:' : 'Total:');
@@ -87,6 +90,7 @@ async function expectDayReadout(page: Page, locale: string): Promise<void> {
   expect(bars.y + bars.height).toBeLessThanOrEqual(readout.y + 1);
   expect(readout.x).toBeGreaterThanOrEqual(bars.x - 1);
   expect(readout.x + readout.width).toBeLessThanOrEqual(bars.x + bars.width + 1);
+  await expect(values).toBeInViewport({ ratio: 1 });
   await values.hover();
   await expect(values).toBeVisible();
   await page.keyboard.press('Escape');
@@ -159,12 +163,8 @@ test('successful empty runs remain empty rather than a green decision', async ({
 
 test('restricted widgets are hidden instead of rendering forbidden cards', async ({ page }) => {
   await page.goto(overviewPath('en') + '?fixture.variant.listPermissions=dashboard-limited');
-  await expect(page.locator('[data-dashboard-ci]')).toBeVisible();
-  await expect(
-    page.locator(
-      '[data-dashboard-kpis], [data-dashboard-usage], [data-dashboard-authoring], [data-dashboard-activity], [data-dashboard-attention]',
-    ),
-  ).toHaveCount(0);
+  await expect(page.locator('app-project-overview app-empty-pattern')).toBeVisible();
+  await expect(page.locator(WIDGETS)).toHaveCount(0);
   await expect(page.locator('app-project-overview app-error-pattern')).toHaveCount(0);
 });
 

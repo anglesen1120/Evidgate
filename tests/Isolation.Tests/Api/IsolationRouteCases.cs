@@ -224,14 +224,6 @@ public static partial class IsolationRouteCases
     public static ProbeCaller OrgBService(IsolationWorld world) =>
         ProbeCaller.Service("org-B ci_producer (project web)", Require(world).Acme2.Projects[0].CiProducerJwt);
 
-    /// <summary>
-    /// Org B's OIDC-minted <c>ci_producer</c> of project <c>web</c> (02.9.1-T3, hand-over from #19): the same
-    /// scope as <see cref="OrgBService"/>, minted through the JWKS-verified binding exchange instead of the
-    /// ingest token.
-    /// </summary>
-    public static ProbeCaller OrgBServiceOidc(IsolationWorld world) =>
-        ProbeCaller.Service("org-B OIDC ci_producer (project web)", Require(world).Acme2.Projects[0].OidcProducerJwt);
-
     /// <summary>The full-pagination walks of every served list route.</summary>
     public static IReadOnlyList<ListWalk> Lists(IsolationWorld world)
     {
@@ -272,8 +264,6 @@ public static partial class IsolationRouteCases
             var ap = a.Projects[i];
             walks.Add(new(Get("/v1/projects/{p}/incidents"), $"org B project {bp.Slug} incidents", HealingTriageCaller(world),
                 $"/v1/projects/{bp.Id}/incidents?limit=1", "id", Fixed(bp.IncidentIds), TriageCallerOf(a, "A"), $"/v1/projects/{ap.Id}/incidents?limit=1"));
-            walks.Add(new(Get("/v1/projects/{p}/ci-bindings"), $"org B project {bp.Slug} bindings", bAdmin, $"/v1/projects/{bp.Id}/ci-bindings?limit=1", "id",
-                Fixed(bp.BindingIds), aAdmin, $"/v1/projects/{ap.Id}/ci-bindings?limit=1"));
             walks.Add(new(Get("/v1/projects/{p}/ingest-tokens"), $"org B project {bp.Slug} ingest tokens", bAdmin, $"/v1/projects/{bp.Id}/ingest-tokens?limit=1", "id",
                 Fixed([bp.ActiveTokenId, bp.RevokedTokenId]), aAdmin, $"/v1/projects/{ap.Id}/ingest-tokens?limit=1"));
             walks.Add(new(Get("/v1/projects/{p}/api-tokens"), $"org B project {bp.Slug} api tokens", bAdmin, $"/v1/projects/{bp.Id}/api-tokens?limit=1", "id",
@@ -324,6 +314,19 @@ public static partial class IsolationRouteCases
                     return expected;
                 },
                 aAdmin, $"/v1/projects/{ap.Id}/authoring/manual-cases?limit=1"));
+            walks.Add(new(Get("/v1/projects/{p}/authoring/requirements"), $"org B project {bp.Slug} requirements", bAdmin,
+                $"/v1/projects/{bp.Id}/authoring/requirements?limit=1", "requirement_id",
+                async runner =>
+                {
+                    var expected = new HashSet<string>(
+                        await runner.OwnerIdsAsync(
+                            "select id::text from public.requirement where project_id = @org and deleted_at is null",
+                            bp.Id),
+                        StringComparer.OrdinalIgnoreCase);
+                    expected.UnionWith([bp.AuthoringRequirementId.ToString("D"), bp.AuthoringSecondRequirementId.ToString("D")]);
+                    return expected;
+                },
+                aAdmin, $"/v1/projects/{ap.Id}/authoring/requirements?limit=1"));
             // 13.1.1-T3: the version timeline is append-only and the seed cannot name its ids, so the expectation is the
             // database's own row set for the project (owner connection), exactly as the audit and run walks derive theirs.
             // Tombsones are rows too: a version is written for a delete, so the set covers every seeded entity change.
@@ -440,6 +443,39 @@ public static partial class IsolationRouteCases
         ObjectCaseWith("POST", "/v1/projects/{p}/authoring/manual-cases/{m}/item", p => [("case", p.AuthoringManualCaseId)],
             (id, p) => new(HttpMethod.Post, $"/v1/projects/{p.Id}/authoring/manual-cases/{id}/item",
                 new JsonObject { ["checklist_item_id"] = p.AuthoringItemId }, "\"1\""), (_, _) => []),
+        ProjectCase("GET", "/v1/projects/{p}/authoring/requirements", p => new(HttpMethod.Get,
+            $"/v1/projects/{p}/authoring/requirements?limit=1"), list: true, ownControl: true),
+        ProjectCase("POST", "/v1/projects/{p}/authoring/requirements", p => new(HttpMethod.Post,
+            $"/v1/projects/{p}/authoring/requirements",
+            new JsonObject { ["kind"] = "user_story", ["title"] = "intruder requirement" })),
+        ObjectCaseWith("GET", "/v1/projects/{p}/authoring/requirements/{r}", p => [("requirement", p.AuthoringRequirementId)],
+            (id, p) => new(HttpMethod.Get, $"/v1/projects/{p.Id}/authoring/requirements/{id}"), (_, _) => [],
+            own: p => new(HttpMethod.Get, $"/v1/projects/{p.Id}/authoring/requirements/{p.AuthoringRequirementId}")),
+        ObjectCaseWith("PATCH", "/v1/projects/{p}/authoring/requirements/{r}", p => [("requirement", p.AuthoringRequirementId)],
+            (id, p) => new(HttpMethod.Patch, $"/v1/projects/{p.Id}/authoring/requirements/{id}",
+                new JsonObject { ["title"] = "intruder" }, "\"1\""), (_, _) => []),
+        ObjectCaseWith("DELETE", "/v1/projects/{p}/authoring/requirements/{r}", p => [("requirement", p.AuthoringRequirementId)],
+            (id, p) => new(HttpMethod.Delete, $"/v1/projects/{p.Id}/authoring/requirements/{id}", null, "\"1\""), (_, _) => []),
+        ObjectCaseWith("GET", "/v1/projects/{p}/authoring/requirements/{r}/versions", p => [("requirement", p.AuthoringRequirementId)],
+            (id, p) => new(HttpMethod.Get, $"/v1/projects/{p.Id}/authoring/requirements/{id}/versions"), (_, _) => [],
+            own: p => new(HttpMethod.Get, $"/v1/projects/{p.Id}/authoring/requirements/{p.AuthoringRequirementId}/versions")),
+        ObjectCaseWith("POST", "/v1/projects/{p}/authoring/requirements/{r}/restore", p => [("requirement", p.AuthoringRequirementId)],
+            (id, p) => new(HttpMethod.Post, $"/v1/projects/{p.Id}/authoring/requirements/{id}/restore",
+                new JsonObject { ["version_id"] = p.AuthoringVersionId, ["reason"] = "intruder" }, "\"1\""), (_, _) => []),
+        ObjectCaseWith("GET", "/v1/projects/{p}/authoring/requirements/{r}/coverage", p => [("requirement", p.AuthoringRequirementId)],
+            (id, p) => new(HttpMethod.Get, $"/v1/projects/{p.Id}/authoring/requirements/{id}/coverage"), (_, _) => [],
+            own: p => new(HttpMethod.Get, $"/v1/projects/{p.Id}/authoring/requirements/{p.AuthoringRequirementId}/coverage")),
+        ObjectCaseWith("POST", "/v1/projects/{p}/authoring/requirements/{r}/links", p => [("requirement", p.AuthoringRequirementId)],
+            (id, p) => new(HttpMethod.Post, $"/v1/projects/{p.Id}/authoring/requirements/{id}/links",
+                new JsonObject { ["checklist_item_id"] = p.AuthoringItemId, ["expected_version_id"] = p.AuthoringRequirementVersionId }), (_, _) => []),
+        // The unlink names a persisted link of the victim project: a random link id answers 404 whatever the
+        // lookup does, so only a real one proves the project and org predicates. Org B's own control removes its
+        // own second link and answers 204, which proves the URL shape matches a real route.
+        ObjectCaseWith("DELETE", "/v1/projects/{p}/authoring/requirements/{r}/links/{l}", p => [("requirement link", p.AuthoringRequirementLinkId)],
+            (id, p) => new(HttpMethod.Delete, $"/v1/projects/{p.Id}/authoring/requirements/{p.AuthoringRequirementId}/links/{id}"),
+            ForeignLinkUnderOwnRequirement,
+            own: p => new(HttpMethod.Delete, $"/v1/projects/{p.Id}/authoring/requirements/{p.AuthoringRequirementId}/links/{p.AuthoringRequirementDisposableLinkId}"),
+            ownStatus: 204),
 
         // 13.1.1-T3: the version timeline (routes 22 and 23) and the four restore routes (6, 11, 18, 24). A tombstone's
         // `If-Match` is the version the delete left and the seed reads back through route 22 (IsolationWorld), so a
@@ -496,6 +532,41 @@ public static partial class IsolationRouteCases
             (route, w) => new(route, "own project queues a change answers 201", runner => runner.OwnObjectAsync(
                 route, "own project queues a change answers 201", OrgBAdmin(w),
                 QueueBody(w.Acme2.Projects[0].Id, w.Acme2.Projects[0].AuthoringSecondItemId), expectedStatus: 201))),
+        ProjectBodyCase("POST", "/v1/projects/{p}/authoring/intakes",
+            p => IntakeBody(p.Id, p.AuthoringNodeIds[1]),
+            () => IntakeBody(Guid.CreateVersion7(), Guid.CreateVersion7()),
+            (route, w) => new(route, "own project records a text intake answers 201", runner => runner.OwnObjectAsync(
+                route, "own project records a text intake answers 201", OrgBAdmin(w),
+                IntakeBody(w.Acme2.Projects[0].Id, w.Acme2.Projects[0].AuthoringNodeIds[1]), expectedStatus: 201))),
+        ObjectCaseWith("GET", "/v1/projects/{p}/authoring/intakes/{i}", p => [("recorded intake", p.AuthoringIntakeId)],
+            (id, p) => new(HttpMethod.Get, $"/v1/projects/{p.Id}/authoring/intakes/{id}"), (_, _) => [],
+            own: p => new(HttpMethod.Get, $"/v1/projects/{p.Id}/authoring/intakes/{p.AuthoringIntakeId}")),
+        ObjectCaseWith("POST", "/v1/projects/{p}/authoring/intakes/{i}/spec-section", p => [("recorded intake", p.AuthoringIntakeId)],
+            (id, p) => new(HttpMethod.Post, $"/v1/projects/{p.Id}/authoring/intakes/{id}/spec-section",
+                new JsonObject { ["title"] = "intruder section" }), (_, _) => []),
+        // 13.10.4: the tracker connection routes. The authorize and disconnect probes name a project and a random
+        // connection; a project of another org answers the same 404 as a random one. The callback names no project: a
+        // forged state is refused identically whatever org the caller names.
+        ProjectCase("POST", "/v1/projects/{p}/tracker-connections/{provider}/authorize", p => new(HttpMethod.Post,
+            $"/v1/projects/{p}/tracker-connections/linear/authorize")),
+        ProjectCase("GET", "/v1/projects/{p}/tracker-connections", p => new(HttpMethod.Get,
+            $"/v1/projects/{p}/tracker-connections"), ownControl: true),
+        ProjectCase("DELETE", "/v1/projects/{p}/tracker-connections/{c}", p => new(HttpMethod.Delete,
+            $"/v1/projects/{p}/tracker-connections/{Guid.CreateVersion7()}")),
+        ProjectCase("GET", "/v1/projects/{p}/tracker-connections/{c}/resources", p => new(HttpMethod.Get,
+            $"/v1/projects/{p}/tracker-connections/{Guid.CreateVersion7()}/resources")),
+        ProjectCase("POST", "/v1/projects/{p}/tracker-connections/{c}/import-preview", p => new(HttpMethod.Post,
+            $"/v1/projects/{p}/tracker-connections/{Guid.CreateVersion7()}/import-preview",
+            new JsonObject { ["resource_id"] = "probe" })),
+        ProjectCase("POST", "/v1/projects/{p}/tracker-connections/{c}/import", p => new(HttpMethod.Post,
+            $"/v1/projects/{p}/tracker-connections/{Guid.CreateVersion7()}/import",
+            new JsonObject { ["resource_id"] = "probe" })),
+        Case("GET", "/v1/tracker-connections/{provider}/callback", (route, w) =>
+        [
+            Pair(route, "forged state", ProbeExpect.NotSuccess, OrgBAdmin(w),
+                new(HttpMethod.Get, "/v1/tracker-connections/linear/callback?code=probe&state=forged-a"),
+                new(HttpMethod.Get, "/v1/tracker-connections/linear/callback?code=probe&state=forged-b")),
+        ]),
         ObjectCaseWith("GET", "/v1/projects/{p}/authoring/changes/{c}", p => [("queued change", p.AuthoringChangeId)],
             (id, p) => new(HttpMethod.Get, $"/v1/projects/{p.Id}/authoring/changes/{id}"), (_, _) => [],
             own: p => new(HttpMethod.Get, $"/v1/projects/{p.Id}/authoring/changes/{p.AuthoringChangeId}")),
@@ -600,38 +671,6 @@ public static partial class IsolationRouteCases
                 OrgBAdmin(w),
                 new(HttpMethod.Patch, $"/v1/roles/{Guid.CreateVersion7()}", new JsonObject { ["name"] = "Intruder" })))),
 
-        // ---- GitHub App installation (GitHubInstallationEndpoints; 02.4.3-T2) ---------------------------------
-        // The install routes are header-scoped: an org-B member naming org A is refused at tenant resolution
-        // before the handler, and a service credential cannot select an org at all. The GET case reads org A's
-        // seeded installation (IsolationWorld): no case deletes it, so the read holds in any probe order.
-        HeaderCase("POST", "/v1/github/installations/start", _ => new(HttpMethod.Post, "/v1/github/installations/start")),
-        HeaderCase("GET", "/v1/github/installations", _ => new(HttpMethod.Get, "/v1/github/installations"),
-            ownOrg: (route, w) => OwnObject(route, "own installation answers 200", OrgAAdmin(w), new(HttpMethod.Get, "/v1/github/installations"))),
-        // The callback carries the single-use state, not an org: a forged state is refused identically whether the
-        // caller names org A or a random org, and the answer carries no org-A id.
-        Case("GET", "/v1/github/installations/callback", (route, w) =>
-        [
-            Pair(route, "forged state", ProbeExpect.NotSuccess, OrgBAdmin(w),
-                new(HttpMethod.Get, "/v1/github/installations/callback?installation_id=1&code=probe&state=forged-a"),
-                new(HttpMethod.Get, "/v1/github/installations/callback?installation_id=1&code=probe&state=forged-b")),
-        ]),
-        // Disconnect names the row: org A's installation id and a random id must answer the same 404, and org B's
-        // own row disconnects (204). Only org B's row is disconnected, so the GET case above keeps org A's.
-        Case("DELETE", "/v1/github/installations/{i}", (route, w) =>
-        [
-            Pair(route, "org A installation id in {i}", ProbeExpect.NotFound, OrgBAdmin(w),
-                new(HttpMethod.Delete, $"/v1/github/installations/{w.Acme.InstallationId}"),
-                new(HttpMethod.Delete, $"/v1/github/installations/{Guid.CreateVersion7()}")),
-            new(route, "own installation disconnects 204", runner => runner.OwnObjectAsync(
-                route,
-                "own installation disconnects 204",
-                OrgBAdmin(w),
-                new(HttpMethod.Delete, $"/v1/github/installations/{w.Acme2.InstallationId}"),
-                StatusCodes.Status204NoContent)),
-        ]),
-
-        GitRepoBindingCase(),
-
         // ---- Audit (AuditEndpoints.cs:42-46) -------------------------------------------------------------------
         OrgCase("GET", "/v1/orgs/{o}/audit", o => new(HttpMethod.Get, $"/v1/orgs/{o}/audit")),
         OrgCase("GET", "/v1/orgs/{o}/audit/export", o => new(HttpMethod.Get, $"/v1/orgs/{o}/audit/export")),
@@ -685,11 +724,6 @@ public static partial class IsolationRouteCases
             ]),
 
         // ---- CI admin (CiAdminEndpoints.cs:30-55) --------------------------------------------------------------
-        ProjectCase("POST", "/v1/projects/{p}/ci-bindings", p => new(HttpMethod.Post, $"/v1/projects/{p}/ci-bindings", Binding())),
-        ProjectCase("GET", "/v1/projects/{p}/ci-bindings", p => new(HttpMethod.Get, $"/v1/projects/{p}/ci-bindings"), list: true),
-        ObjectCase("PATCH", "/v1/ci-bindings/{b}", p => [("binding", p.BindingId)], id =>
-            new(HttpMethod.Patch, $"/v1/ci-bindings/{id}", new JsonObject { ["status"] = "disabled" }, "\"1\"")),
-        ObjectCase("DELETE", "/v1/ci-bindings/{b}", p => [("binding", p.BindingId)], id => new(HttpMethod.Delete, $"/v1/ci-bindings/{id}")),
         ProjectCase("POST", "/v1/projects/{p}/ingest-tokens", p => new(HttpMethod.Post, $"/v1/projects/{p}/ingest-tokens", new JsonObject { ["name"] = "intruder" })),
         ProjectCase("GET", "/v1/projects/{p}/ingest-tokens", p => new(HttpMethod.Get, $"/v1/projects/{p}/ingest-tokens"), list: true),
         ObjectCase("POST", "/v1/ingest-tokens/{t}/rotate", p => [("active token", p.ActiveTokenId), ("revoked token", p.RevokedTokenId)], id =>
@@ -1097,6 +1131,9 @@ public static partial class IsolationRouteCases
 
         // 03.5.1: the two org-level template reads; tenant resolution decides the org, RLS decides the rows.
         .. TemplateCases(),
+
+        // The report history, one report and one job outcome of the test-case reports.
+        .. ReportCases(),
     ];
 
     // ---------------------------------------------------------------------------------------------------- helpers
@@ -1281,12 +1318,6 @@ public static partial class IsolationRouteCases
                     route, "sibling project api of the token's org", OrgBService(w), request(w.Acme2.Projects[1].Id),
                     requireScopeCode: route.Template.EndsWith("/manifests", StringComparison.Ordinal))),
                 Pair(route, "org A project web in {p}", ProbeExpect.ServiceRefused, OrgBService(w), request(w.Acme.Projects[0].Id), request(Guid.CreateVersion7())),
-                // The OIDC-minted token of project web carries the same scope, so it must be refused identically
-                // (02.9.1-T3, hand-over from #19).
-                new(route, "sibling project api of the OIDC token's org", runner => runner.ScopeMismatchAsync(
-                    route, "sibling project api of the OIDC token's org", OrgBServiceOidc(w), request(w.Acme2.Projects[1].Id),
-                    requireScopeCode: route.Template.EndsWith("/manifests", StringComparison.Ordinal))),
-                Pair(route, "org A project web in {p} (OIDC token)", ProbeExpect.ServiceRefused, OrgBServiceOidc(w), request(w.Acme.Projects[0].Id), request(Guid.CreateVersion7())),
             ]);
 
     /// <summary>
@@ -1327,10 +1358,6 @@ public static partial class IsolationRouteCases
                     route, "sibling project api of the token's org", OrgBService(w), own(w.Acme2.Projects[1]),
                     requireScopeCode: false)),
                 Pair(route, "org A project web in {p}", ProbeExpect.ServiceRefused, OrgBService(w), own(w.Acme.Projects[0]), random()),
-                new(route, "sibling project api of the OIDC token's org", runner => runner.ScopeMismatchAsync(
-                    route, "sibling project api of the OIDC token's org", OrgBServiceOidc(w), own(w.Acme2.Projects[1]),
-                    requireScopeCode: false)),
-                Pair(route, "org A project web in {p} (OIDC token)", ProbeExpect.ServiceRefused, OrgBServiceOidc(w), own(w.Acme.Projects[0]), random()),
             ]);
 
     /// <summary>The queue body: a well-formed comment on the item of the project in the path.</summary>
@@ -1342,6 +1369,15 @@ public static partial class IsolationRouteCases
             ["change_type"] = "comment",
             ["payload"] = new JsonObject { ["body"] = "intruder comment" },
             ["reason"] = "isolation probe",
+        });
+
+    /// <summary>The intake body: a well-formed text intake on the feature node of the project in the path.</summary>
+    private static ProbeRequest IntakeBody(Guid project, Guid featureNode) =>
+        new(HttpMethod.Post, $"/v1/projects/{project}/authoring/intakes", new JsonObject
+        {
+            ["kind"] = "text",
+            ["feature_node_id"] = featureNode,
+            ["text"] = "intruder requirement text",
         });
 
     /// <summary>
@@ -1475,23 +1511,17 @@ public static partial class IsolationRouteCases
                         Upload(w.Acme.Projects[0].Id, Manifest(w.Acme.Projects[0])), Upload(Guid.CreateVersion7(), Manifest(w.Acme.Projects[0]))),
                     Pair(route, "own project, manifest over org A's revisions", ProbeExpect.NotSuccess, OrgBService(w),
                         Upload(w.Acme2.Projects[0].Id, Manifest(w.Acme.Projects[0])), Upload(w.Acme2.Projects[0].Id, Random())),
-                    // The OIDC-minted token of project web: accepted for its own project (200 dedupe or 201), refused
-                    // on the sibling project (403 project_scope_mismatch) and on org A's project (02.9.1-T3, from #19).
-                    new(route, "own project, OIDC token accepted", async runner =>
+                    new(route, "own project, ingest producer accepted", async runner =>
                     {
-                        var response = await runner.SendAsync(OrgBServiceOidc(w), Upload(w.Acme2.Projects[0].Id, Manifest(w.Acme2.Projects[0])));
+                        var response = await runner.SendAsync(OrgBService(w), Upload(w.Acme2.Projects[0].Id, Manifest(w.Acme2.Projects[0])));
                         var violations = new List<string>();
                         if (response.Status is not (200 or 201))
                         {
-                            violations.Add(RouteProbeRunner.Describe(route, "own project, OIDC token accepted", OrgBServiceOidc(w), $"answered {response}, expected 200 or 201"));
+                            violations.Add(RouteProbeRunner.Describe(route, "own project, ingest producer accepted", OrgBService(w), $"answered {response}, expected 200 or 201"));
                         }
 
                         return violations;
                     }),
-                    new(route, "sibling project api of the OIDC token's org", runner => runner.ScopeMismatchAsync(
-                        route, "sibling project api of the OIDC token's org", OrgBServiceOidc(w), Upload(w.Acme2.Projects[1].Id, Manifest(w.Acme2.Projects[1])), requireScopeCode: true)),
-                    Pair(route, "org A project web in {p} (OIDC token)", ProbeExpect.ServiceRefused, OrgBServiceOidc(w),
-                        Upload(w.Acme.Projects[0].Id, Manifest(w.Acme.Projects[0])), Upload(Guid.CreateVersion7(), Manifest(w.Acme.Projects[0]))),
                 ];
             });
     }
@@ -2343,7 +2373,8 @@ public static partial class IsolationRouteCases
         Func<IsolationProject, IEnumerable<(string Label, Guid Id)>> ids,
         Func<Guid, IsolationProject, ProbeRequest> request,
         Func<ApiRoute, IsolationWorld, IEnumerable<RouteProbe>> extraMember,
-        Func<IsolationProject, ProbeRequest>? own = null) =>
+        Func<IsolationProject, ProbeRequest>? own = null,
+        int ownStatus = 200) =>
         Case(
             method,
             template,
@@ -2357,7 +2388,7 @@ public static partial class IsolationRouteCases
                 probes.AddRange(extraMember(route, w));
                 if (own is not null)
                 {
-                    probes.Add(OwnObject(route, "own object answers 200", OrgBAdmin(w), own(w.Acme2.Projects[0])));
+                    probes.Add(OwnObject(route, string.Create(CultureInfo.InvariantCulture, $"own object answers {ownStatus}"), OrgBAdmin(w), own(w.Acme2.Projects[0]), ownStatus));
                 }
 
                 return probes;
@@ -2382,14 +2413,33 @@ public static partial class IsolationRouteCases
                 request(w.Acme2.Projects[0].Id, Guid.CreateVersion7())),
         ];
 
+    /// <summary>
+    /// A link id of another tenant, and of org B's sibling project, in the path of org B's own project and requirement:
+    /// refused exactly like a random link id, so an unlink that looks the link up by its id alone deletes a row it
+    /// does not own and answers 204 here instead of 404.
+    /// </summary>
+    private static IEnumerable<RouteProbe> ForeignLinkUnderOwnRequirement(ApiRoute route, IsolationWorld w)
+    {
+        var own = w.Acme2.Projects[0];
+        ProbeRequest Unlink(Guid link) => new(HttpMethod.Delete, $"/v1/projects/{own.Id}/authoring/requirements/{own.AuthoringRequirementId}/links/{link}");
+
+        return
+        [
+            Pair(route, "org A link under org B's own requirement", ProbeExpect.NotFound, OrgBAdmin(w),
+                Unlink(w.Acme.Projects[0].AuthoringRequirementLinkId), Unlink(Guid.CreateVersion7())),
+            Pair(route, "org B sibling project's link under this requirement", ProbeExpect.NotFound, OrgBAdmin(w),
+                Unlink(w.Acme2.Projects[1].AuthoringRequirementLinkId), Unlink(Guid.CreateVersion7())),
+        ];
+    }
+
     // ---------------------------------------------------------------------------------------------------- helpers
 
     private static RouteProbe Pair(ApiRoute route, string name, ProbeExpect expect, ProbeCaller caller, ProbeRequest foreign, ProbeRequest random) =>
         new(route, name, runner => runner.PairAsync(route, name, expect, caller, foreign, random));
 
     /// <summary>Org B's own object with the same URL shape: the positive control (200) for a GET object case.</summary>
-    private static RouteProbe OwnObject(ApiRoute route, string name, ProbeCaller caller, ProbeRequest request) =>
-        new(route, name, runner => runner.OwnObjectAsync(route, name, caller, request));
+    private static RouteProbe OwnObject(ApiRoute route, string name, ProbeCaller caller, ProbeRequest request, int expectedStatus = 200) =>
+        new(route, name, runner => runner.OwnObjectAsync(route, name, caller, request, expectedStatus));
 
     /// <summary>
     /// An <c>If-Match</c> value for a row's <c>version</c>: the number in quotes (<c>"2"</c>), the tag shape the
@@ -2442,20 +2492,6 @@ public static partial class IsolationRouteCases
         ["email"] = "intruder@example.test",
         ["roles"] = new JsonArray(),
     };
-
-    /// <summary>The seeder's binding shape with a fresh repository id per request (a repeat would be 409 for the wrong reason).</summary>
-    private static JsonObject Binding()
-    {
-        var repositoryId = 900_000_000L + Random.Shared.NextInt64(1, 99_999_999);
-        return new JsonObject
-        {
-            ["provider"] = "github_actions",
-            ["repository_id"] = repositoryId,
-            ["repository_full_name"] = "intruder/repo",
-            ["allowed_ref_patterns"] = new JsonArray("refs/heads/main"),
-            ["allowed_workflow_refs"] = new JsonArray("intruder/repo/.github/workflows/ci.yml@refs/heads/main"),
-        };
-    }
 
     private static JsonObject Environment() => new()
     {
@@ -2593,7 +2629,6 @@ public sealed class RouteProbeRunner
         {
             ids.AddRange([p.Id, p.ActiveTokenId, p.RevokedTokenId, p.EnvironmentRevisionId, p.ManifestId, p.ReleaseId]);
             ids.AddRange(p.RunIds);
-            ids.AddRange(p.BindingIds);
             ids.AddRange(p.CaseIds);
             ids.AddRange(p.CaseRevisions.SelectMany(revisions => revisions));
             ids.AddRange(p.SuiteIds);

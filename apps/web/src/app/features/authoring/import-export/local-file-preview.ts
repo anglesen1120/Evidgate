@@ -1,6 +1,8 @@
-import type { ImportAuthoringData } from '@evidgate/sdk';
+import type { ExportAuthoringData, ImportAuthoringData } from '@evidgate/sdk';
 
-export type AuthoringFormat = ImportAuthoringData['query']['format'];
+// Export writes the tree formats only; the import route also reads Markdown requirement files.
+export type AuthoringFormat = ExportAuthoringData['query']['format'];
+export type ImportFormat = ImportAuthoringData['query']['format'];
 export const IMPORT_BYTE_CAP = 5 * 1024 * 1024;
 export const IMPORT_ROW_CAP = 5000;
 export const IMPORT_COLUMNS = [
@@ -25,7 +27,7 @@ export interface LocalPreviewRow {
 }
 export interface LocalPreview {
   readonly rows: readonly LocalPreviewRow[];
-  readonly issue: 'unreadable' | 'header' | 'display-cap' | 'xlsx' | null;
+  readonly issue: 'unreadable' | 'header' | 'display-cap' | 'xlsx' | 'markdown' | null;
 }
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -107,8 +109,9 @@ function csvPreview(text: string): LocalPreview {
   }));
   return { rows, issue: source.length > IMPORT_ROW_CAP ? 'display-cap' : null };
 }
-export function parseLocalPreview(text: string, format: AuthoringFormat): LocalPreview {
-  if (format === 'xlsx') return { rows: [], issue: 'xlsx' };
+export function parseLocalPreview(text: string, format: ImportFormat): LocalPreview {
+  // Workbooks are binary and Markdown outlines are read by the server only.
+  if (format === 'xlsx' || format === 'markdown') return { rows: [], issue: format };
   try {
     return format === 'json' ? jsonRows(text) : csvPreview(text);
   } catch {

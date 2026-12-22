@@ -12,20 +12,22 @@ namespace Evidgate.Modules.Identity.Login;
 /// <remarks>
 /// The rule is a path prefix on a code constant, not a tag-value pattern: the redaction has to hold for a
 /// value the routes themselves receive from the client, and only these routes carry an
-/// <c>authorization code</c>. The GitHub install callback is included for the same reason: its query
-/// carries the OAuth <c>code</c> and the install <c>state</c>. Nothing else about the span changes, so a
-/// covered span is still traceable by route, method, status code and duration.
+/// <c>authorization code</c>. Nothing else about the span changes, so a covered span is still traceable by
+/// route, method, status code and duration.
 /// </remarks>
 internal static class LoginTraceRedaction
 {
     /// <summary>The route prefix both federated-login routes are mounted under (<c>LoginEndpoints</c>).</summary>
     internal const string LoginPathPrefix = "/v1/auth/oidc/";
 
-    /// <summary>The GitHub install callback, whose query carries the OAuth <c>code</c> and the one-time <c>state</c>.</summary>
-    internal const string GitHubCallbackPath = "/v1/github/installations/callback";
-
     /// <summary>The span tag that carries the query string on its own.</summary>
     internal const string QueryTag = "url.query";
+
+    /// <summary>The literal start of the tracker callback route (<c>/v1/tracker-connections/{provider}/callback</c>).</summary>
+    internal const string TrackerCallbackPrefix = "/v1/tracker-connections/";
+
+    /// <summary>The literal end of the tracker callback route.</summary>
+    internal const string TrackerCallbackSuffix = "/callback";
 
     /// <summary>
     /// The span tags that carry the whole URL, query included: <c>url.full</c> of the current HTTP semantic
@@ -38,10 +40,31 @@ internal static class LoginTraceRedaction
     internal static bool IsLoginRoute(string? path) =>
         !string.IsNullOrEmpty(path)
         && (path.StartsWith(LoginPathPrefix, StringComparison.OrdinalIgnoreCase)
-            || WithoutTrailingSlash(path).Equals(GitHubCallbackPath, StringComparison.OrdinalIgnoreCase));
+            || IsTrackerCallbackRoute(path));
 
     /// <summary>
-    /// <paramref name="path"/> without a trailing slash, so <c>/v1/github/installations/callback/</c> is the same
+    /// Whether <paramref name="path"/> is <c>/v1/tracker-connections/{provider}/callback</c>, whose query carries the
+    /// tracker's authorization <c>code</c> and the consent <c>state</c>. One non-empty segment sits between the two
+    /// literals; the trailing-slash form routes to the same endpoint.
+    /// </summary>
+    /// <param name="path">The request path (never the query string).</param>
+    internal static bool IsTrackerCallbackRoute(string? path)
+    {
+        if (string.IsNullOrEmpty(path))
+        {
+            return false;
+        }
+
+        var trimmed = WithoutTrailingSlash(path);
+
+        return trimmed.Length > TrackerCallbackPrefix.Length + TrackerCallbackSuffix.Length
+            && trimmed.StartsWith(TrackerCallbackPrefix, StringComparison.OrdinalIgnoreCase)
+            && trimmed.EndsWith(TrackerCallbackSuffix, StringComparison.OrdinalIgnoreCase)
+            && trimmed.IndexOf('/', TrackerCallbackPrefix.Length) == trimmed.Length - TrackerCallbackSuffix.Length;
+    }
+
+    /// <summary>
+    /// <paramref name="path"/> without a trailing slash, so tracker callbacks resolve to the same
     /// route as the form without it — routing accepts both, and so must every rule keyed on the path.
     /// </summary>
     /// <param name="path">A request path or route constant.</param>

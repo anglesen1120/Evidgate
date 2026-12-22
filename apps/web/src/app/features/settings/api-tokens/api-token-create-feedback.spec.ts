@@ -10,7 +10,12 @@ import {
 import { mount } from './api-tokens.test-support';
 
 describe('API token creation field feedback', () => {
+  // The shared create form types an absolute expiry, so every test runs on the same pinned clock.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-06T12:00:00Z') });
+  });
   afterEach(() => {
+    vi.useRealTimers();
     TestBed.resetTestingModule();
     vi.restoreAllMocks();
   });

@@ -62,9 +62,6 @@ public static class ApiErrorCode
     /// <summary>401: the CI token is not valid (signature, issuer, audience, lifetime or claims) (02.4.1).</summary>
     public const string TokenInvalid = "token_invalid";
 
-    /// <summary>401: the OIDC token's <c>jti</c> was already exchanged (02.4.1 AC5).</summary>
-    public const string TokenReplayed = "token_replayed";
-
     /// <summary>401: no such ingest token, or its secret is wrong (one code for both, 02.4.2 AC5).</summary>
     public const string TokenUnknown = "token_unknown";
 
@@ -74,20 +71,29 @@ public static class ApiErrorCode
     /// <summary>401: the ingest token expired or its rotation overlap ended (02.4.2 AC3).</summary>
     public const string TokenExpired = "token_expired";
 
-    /// <summary>403: no binding admits this repository, ref or workflow (02.4.1 AC3).</summary>
-    public const string BindingMismatch = "binding_mismatch";
-
-    /// <summary>403: the binding has not proven repository control yet (T70).</summary>
-    public const string BindingPending = "binding_pending";
-
-    /// <summary>403: the binding was disabled.</summary>
-    public const string BindingDisabled = "binding_disabled";
-
     /// <summary>409: another org already holds the active binding of this repository (T70).</summary>
     public const string BindingConflict = "binding_conflict";
 
     /// <summary>409: the project already binds this repository.</summary>
     public const string BindingExists = "binding_exists";
+
+    /// <summary>409: this deployment has no OAuth client for the tracker, so it cannot be connected here.</summary>
+    public const string TrackerProviderUnavailable = "tracker_provider_unavailable";
+
+    /// <summary>409: the project already holds a live connection to this tracker.</summary>
+    public const string TrackerConnectionExists = "tracker_connection_exists";
+
+    /// <summary>400: the consent <c>state</c> is malformed, unknown, expired, already used or belongs to another provider.</summary>
+    public const string TrackerConsentInvalid = "tracker_consent_invalid";
+
+    /// <summary>400: the user declined the consent at the tracker; nothing was stored.</summary>
+    public const string TrackerConsentDenied = "tracker_consent_denied";
+
+    /// <summary>400: the tracker refused the authorization code, or answered something unusable; nothing was stored.</summary>
+    public const string TrackerExchangeFailed = "tracker_exchange_failed";
+
+    /// <summary>409: the stored tracker credential is expired, revoked or unusable; the project must reconnect the tracker.</summary>
+    public const string TrackerReauthRequired = "tracker_reauth_required";
 
     /// <summary>429: a burst limit was hit; always with <c>Retry-After</c> (00 §9.2).</summary>
     public const string RateLimited = "rate_limited";
@@ -359,6 +365,12 @@ public static class ApiErrorCode
 
     /// <summary>409: a delete is refused because the node still holds live children or items, or the item still holds live manual cases (13.1.1 AC7).</summary>
     public const string AuthoringNotEmpty = "authoring_not_empty";
+
+    /// <summary>422: a stored report snapshot cannot be rendered (unsupported schema, unknown section or malformed payload); the body never echoes the snapshot.</summary>
+    public const string ReportUnrenderable = "report_unrenderable";
+
+    /// <summary>422: a stored report exceeds one of the PDF limits; the message points at XLSX or DOCX and the detail names the limit.</summary>
+    public const string ReportPdfLimitExceeded = "report_pdf_limit_exceeded";
 
     /// <summary>409: another project of the same organization already uses the requested case-code prefix (13.1.1 AC4, OI-13-101); retryable false, message key <c>error.case_prefix_taken</c>.</summary>
     public const string CasePrefixTaken = "case_prefix_taken";

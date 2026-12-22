@@ -14,8 +14,7 @@
          version is the solution's single pinned one (Directory.Packages.props); the
          pipeline already uses it, so no licence is added. -->
     <PackageReference Include="FluentValidation" />
-    <!-- 02.4.1-T1/T3.3: GitHub OIDC validation and the minted ci_producer JWT (D7). Already
-         pinned in Directory.Packages.props; MIT. -->
+    <!-- Validates login ID tokens and signs and validates producer JWTs. -->
     <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" />
     <!-- 02.3.1-T1.2: the Google login JWKS client gets one bounded retry and a total timeout from a
          resilience handler (P6). Already pinned in Directory.Packages.props and registered in
@@ -35,7 +34,6 @@
   <ItemGroup>
     <ProjectReference Include="..\Evidgate.Modules.Identity.Contracts\Evidgate.Modules.Identity.Contracts.csproj" />
     <ProjectReference Include="..\..\BuildingBlocks\SharedKernel\Evidgate.BuildingBlocks.SharedKernel.csproj" />
-    <ProjectReference Include="..\..\BuildingBlocks\GitHub\Evidgate.BuildingBlocks.GitHub.csproj" />
     <!-- 02.2.1-T1.2: the Dapper read path over the ambient tenant scope (00 §5.5 C5). -->
     <ProjectReference Include="..\..\BuildingBlocks\Persistence\Evidgate.BuildingBlocks.Persistence.csproj" />
     <!-- 02.2.1-T2.2: the C2 authorization seam the module implements

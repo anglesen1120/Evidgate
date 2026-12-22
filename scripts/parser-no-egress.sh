@@ -8,8 +8,8 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # Plain (non-chiseled) runtime: the test's scripted child needs /bin/bash, which the chiseled images lack.
-# 10.0.12-noble (aspnet: the Evidence module needs Microsoft.AspNetCore.App) multi-arch index digest, read from mcr.microsoft.com on 2026-11-12; the tag matches the Api runtime.
-IMAGE="mcr.microsoft.com/dotnet/aspnet:10.0.12-noble@sha256:222759b391a1aaf241166672c8f99b2d4ada452e7b5319f3c6e8f265a37b5ad4"
+# 10.0.16-noble (aspnet: the Evidence module needs Microsoft.AspNetCore.App) multi-arch index digest, read from mcr.microsoft.com on 2026-12-22; the tag matches the Api runtime.
+IMAGE="mcr.microsoft.com/dotnet/aspnet:10.0.16-noble@sha256:48d998547a4ababd526e52f9d11420393ca8671648025978813ec7f46feae8b4"
 TEST_CLASS="Parser.Tests.ChildNetworkTests"
 # Overridable so the negative proof (a networked container must fail, not skip) can be run without editing the file.
 NETWORK="${EVIDGATE_PARSER_EGRESS_NETWORK:-none}"

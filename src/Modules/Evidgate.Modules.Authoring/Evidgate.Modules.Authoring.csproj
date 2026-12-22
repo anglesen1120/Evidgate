@@ -8,6 +8,14 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
     <PackageReference Include="FluentValidation" />
+    <PackageReference Include="PdfPig" />
+    <PackageReference Include="PDFsharp-MigraDoc" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- ADR-0002: report fonts (Public Sans, OFL-1.1) ship inside the assembly; no host font lookup. -->
+    <EmbeddedResource Include="Application\Reports\Rendering\Fonts\PublicSans-Regular.ttf" LogicalName="Evidgate.Modules.Authoring.Application.Reports.Rendering.Fonts.PublicSans-Regular.ttf" />
+    <EmbeddedResource Include="Application\Reports\Rendering\Fonts\PublicSans-Bold.ttf" LogicalName="Evidgate.Modules.Authoring.Application.Reports.Rendering.Fonts.PublicSans-Bold.ttf" />
+    <EmbeddedResource Include="Application\Reports\Rendering\Fonts\PublicSans-OFL.txt" LogicalName="Evidgate.Modules.Authoring.Application.Reports.Rendering.Fonts.PublicSans-OFL.txt" />
   </ItemGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />

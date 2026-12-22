@@ -194,6 +194,21 @@ public sealed class RouteCoverageTests
         ("DELETE", "/v1/projects/{p}/authoring/manual-cases/{m}", "authoring:write"),
         ("POST", "/v1/projects/{p}/authoring/manual-cases/{m}/state", "authoring:write"),
         ("POST", "/v1/projects/{p}/authoring/manual-cases/{m}/item", "authoring:write"),
+        ("GET", "/v1/projects/{p}/authoring/requirements", "authoring:read"),
+        ("POST", "/v1/projects/{p}/authoring/requirements", "authoring:write"),
+        ("GET", "/v1/projects/{p}/authoring/requirements/{r}", "authoring:read"),
+        ("PATCH", "/v1/projects/{p}/authoring/requirements/{r}", "authoring:write"),
+        ("DELETE", "/v1/projects/{p}/authoring/requirements/{r}", "authoring:write"),
+        ("GET", "/v1/projects/{p}/authoring/requirements/{r}/versions", "authoring:read"),
+        ("POST", "/v1/projects/{p}/authoring/requirements/{r}/restore", "authoring:write"),
+        ("GET", "/v1/projects/{p}/authoring/requirements/{r}/coverage", "authoring:read"),
+        ("POST", "/v1/projects/{p}/authoring/requirements/{r}/links", "authoring:write"),
+        ("DELETE", "/v1/projects/{p}/authoring/requirements/{r}/links/{l}", "authoring:write"),
+        ("POST", "/v1/projects/{p}/authoring/reports", "authoring:write"),
+        ("GET", "/v1/projects/{p}/authoring/reports", "authoring:read"),
+        ("GET", "/v1/projects/{p}/authoring/reports/{r}", "authoring:read"),
+        ("GET", "/v1/projects/{p}/authoring/reports/{r}/download", "authoring:read"),
+        ("GET", "/v1/projects/{p}/authoring/reports/jobs/{j}", "authoring:read"),
         // 13.1.1-T3: the version timeline (routes 22, 23) and the four restore routes (6, 11, 18, 24).
         ("GET", "/v1/projects/{p}/authoring/versions", "authoring:read"),
         ("GET", "/v1/projects/{p}/authoring/versions/{v}", "authoring:read"),
@@ -215,6 +230,10 @@ public sealed class RouteCoverageTests
         ("GET", "/v1/projects/{p}/authoring/changes/{c}", "authoring:read"),
         ("POST", "/v1/projects/{p}/authoring/changes/{c}/discard", "authoring:write"),
         ("POST", "/v1/projects/{p}/authoring/changes:apply", "authoring:write"),
+        // The requirement intake pair: the record route is the generation gate, the read the authoring read.
+        ("POST", "/v1/projects/{p}/authoring/intakes", "authoring:generate"),
+        ("GET", "/v1/projects/{p}/authoring/intakes/{i}", "authoring:read"),
+        ("POST", "/v1/projects/{p}/authoring/intakes/{i}/spec-section", "authoring:write"),
     ];
 
     /// <summary>

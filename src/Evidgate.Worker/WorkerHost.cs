@@ -6,8 +6,10 @@ using Evidgate.BuildingBlocks.Persistence.Options;
 using Evidgate.BuildingBlocks.Persistence.Secrets;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.Pipeline;
+using Evidgate.Modules.Authoring;
+using Evidgate.Modules.Authoring.Infrastructure.Intake.Jobs;
+using Evidgate.Modules.Authoring.Infrastructure.Reports;
 using Evidgate.Modules.Catalog;
-using Evidgate.Modules.Catalog.Infrastructure.GitHub;
 using Evidgate.Modules.Evidence;
 using Evidgate.Modules.Evidence.Infrastructure.Parsing.Runner;
 using Evidgate.Modules.Healing;
@@ -82,10 +84,8 @@ public static class WorkerHost
 
         builder.Services.AddIngestionModule();
         builder.Services.AddCatalogModule();
-        // The catalog's repository verification resolves in this host too, so the module's binding flow never depends on
-        // which composition root resolves it. The extension sends nothing at start-up and an absent App id stays
-        // unconfigured rather than failing the boot.
-        builder.Services.AddCatalogGitHub(builder.Configuration);
+        // Mediator registers Authoring handlers in both hosts, so their shared writer and validators must resolve here too.
+        builder.Services.AddAuthoringModule();
         builder.Services.AddOrchestratorModule();
         // 06.1.1-T1: the evidence module, so every handler the Api composes resolves here too.
         builder.Services.AddEvidenceModule(builder.Configuration);
@@ -104,6 +104,10 @@ public static class WorkerHost
         builder.Services.AddUsageModule();
         // 08.6.3-T1: the healing module, so every handler the Api composes resolves here too.
         builder.Services.AddHealingModule(builder.Configuration, builder.Environment);
+        // The requirement-intake extraction handler: it claims `extract_intake` tasks, so only the Worker composes it.
+        builder.Services.AddAuthoringIntakeJobs();
+        // The report snapshot build handler: it claims `authoring_test_report_build` tasks, so only the Worker composes it.
+        builder.Services.AddAuthoringReportJobs();
 
         // 01.5.1-T1.2/T1.4: the durable task queue — claim loops per queue and the
         // cron schedule runner. Both are registered in every worker; the unique fire

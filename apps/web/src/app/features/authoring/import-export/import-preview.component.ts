@@ -120,6 +120,8 @@ export class ImportPreviewComponent {
   readonly report = input<ImportResponse | null>(null);
   readonly details = input<readonly ErrorEnvelopeDetail[]>([]);
   readonly applied = input(false);
+  /** Refusals are indexed by source line; the rows of an accepted report never are. */
+  readonly sourceLines = input(false);
   protected readonly copy = IMPEX_COPY;
   protected readonly fields = IMPORT_COLUMNS;
   protected readonly labels = IMPORT_FIELD_LABELS;
@@ -144,7 +146,7 @@ export class ImportPreviewComponent {
     const locals = new Map(this.local()?.rows.map((row) => [row.index, row]));
     const problems = new Map<number, ErrorEnvelopeDetail[]>();
     for (const detail of this.details()) {
-      if (typeof detail.index !== 'number') continue;
+      if (typeof detail.index !== 'number' || detail.index < 1) continue;
       const existing = problems.get(detail.index) ?? [];
       existing.push(detail);
       problems.set(detail.index, existing);
@@ -198,7 +200,13 @@ export class ImportPreviewComponent {
       });
   });
   protected readonly columns = computed<readonly DataTableColumn<PreviewRow>[]>(() => [
-    { id: 'index', header: this.copy.row, cell: (row) => row.index, role: 'number', align: 'end' },
+    {
+      id: 'index',
+      header: this.sourceLines() && this.details().length ? this.copy.sourceLine : this.copy.row,
+      cell: (row) => row.index,
+      role: 'number',
+      align: 'end',
+    },
     {
       id: 'identity',
       header: this.copy.identity,

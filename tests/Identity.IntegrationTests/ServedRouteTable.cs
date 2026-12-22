@@ -515,7 +515,6 @@ internal sealed record RouteRequestContext(
     Guid ManifestId,
     Guid WaiverId,
     Guid QuarantineId,
-    Guid CiBindingId,
     Guid IngestTokenId,
     Guid ApiTokenId,
     Guid WebhookEndpointId,
@@ -523,6 +522,7 @@ internal sealed record RouteRequestContext(
     Guid NodeId,
     Guid ItemId,
     Guid ManualCaseId,
+    Guid RequirementId,
     Guid AuthoringVersionId,
     Guid FixtureId)
 {
@@ -654,12 +654,6 @@ internal static class RouteRequests
             new(HttpMethod.Get, $"/v1/orgs/{ctx.OrgId}/usage/summary?project_id={ctx.ProjectId}"));
 
         // ---- CI admin ----------------------------------------------------------------------------------------
-        Add("POST", "/v1/projects/{p}/ci-bindings", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/ci-bindings",
-            Binding(), IdempotencyKey: Key()));
-        Add("GET", "/v1/projects/{p}/ci-bindings", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/ci-bindings"));
-        Add("PATCH", "/v1/ci-bindings/{b}", ctx => new(HttpMethod.Patch, $"/v1/ci-bindings/{ctx.CiBindingId}",
-            new JsonObject { ["status"] = "disabled" }, IfMatch: "\"1\""));
-        Add("DELETE", "/v1/ci-bindings/{b}", ctx => new(HttpMethod.Delete, $"/v1/ci-bindings/{ctx.CiBindingId}", IfMatch: "\"1\""));
         Add("POST", "/v1/projects/{p}/ingest-tokens", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/ingest-tokens",
             new JsonObject { ["name"] = "probe" }, IdempotencyKey: Key()));
         Add("GET", "/v1/projects/{p}/ingest-tokens", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/ingest-tokens"));
@@ -716,16 +710,6 @@ internal static class RouteRequests
         // ---- CI token exchange (pre-tenant) ------------------------------------------------------------------
         Add("POST", "/v1/ci/token", _ => new(HttpMethod.Post, "/v1/ci/token",
             new JsonObject { ["ingest_token"] = "egt_probe" }));
-
-        // ---- GitHub App installation (GitHubInstallationEndpoints) -------------------------------------------
-        // The probes carry no state the server issued and no code GitHub would accept: a service token is refused
-        // by the permission gate before the handler, and the member cases are the installation suite's own.
-        Add("POST", "/v1/github/installations/start", _ => new(HttpMethod.Post, "/v1/github/installations/start"));
-        Add("GET", "/v1/github/installations", _ => new(HttpMethod.Get, "/v1/github/installations"));
-        Add("GET", "/v1/github/installations/callback", _ => new(HttpMethod.Get,
-            "/v1/github/installations/callback?installation_id=1&code=probe&state=probe"));
-        Add("DELETE", "/v1/github/installations/{i}", _ => new(HttpMethod.Delete,
-            $"/v1/github/installations/{Guid.CreateVersion7()}"));
 
         // ---- Federated login (LoginEndpoints.cs, 02.3.1-T1.1: pre-tenant, x-permission 'none') ---------------
         // This host configures no provider credential and no public base URL, so both routes answer the typed
@@ -807,11 +791,6 @@ internal static class RouteRequests
         Add("POST", "/v1/fixtures/{f}/revisions", ctx => new(HttpMethod.Post,
             $"/v1/fixtures/{ctx.FixtureId}/revisions",
             new JsonObject { ["seed_version"] = "v2", ["body_ref"] = "fixtures/probe-v2.json" },
-            IdempotencyKey: Key()));
-        // The deny matrices stop at the authorization stage, so these placeholder ids never buy GitHub verification.
-        Add("POST", "/v1/projects/{p}/git-repo-bindings", ctx => new(HttpMethod.Post,
-            $"/v1/projects/{ctx.ProjectId}/git-repo-bindings",
-            new JsonObject { ["installation_id"] = 1, ["repository_id"] = 1 },
             IdempotencyKey: Key()));
 
         // ---- Orchestrator ------------------------------------------------------------------------------------
@@ -1032,6 +1011,34 @@ internal static class RouteRequests
             new JsonObject { ["state"] = "approved" }, IfMatch: "\"1\"", IdempotencyKey: Key()));
         Add("POST", "/v1/projects/{p}/authoring/manual-cases/{m}/item", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/authoring/manual-cases/{ctx.ManualCaseId}/item",
             new JsonObject { ["checklist_item_id"] = ctx.ItemId.ToString() }, IfMatch: "\"1\"", IdempotencyKey: Key()));
+        Add("GET", "/v1/projects/{p}/authoring/requirements", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/authoring/requirements"));
+        Add("POST", "/v1/projects/{p}/authoring/requirements", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/authoring/requirements",
+            new JsonObject { ["kind"] = "user_story", ["title"] = "probe requirement" }, IdempotencyKey: Key()));
+        Add("GET", "/v1/projects/{p}/authoring/requirements/{r}", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/authoring/requirements/{ctx.RequirementId}"));
+        Add("PATCH", "/v1/projects/{p}/authoring/requirements/{r}", ctx => new(HttpMethod.Patch, $"/v1/projects/{ctx.ProjectId}/authoring/requirements/{ctx.RequirementId}",
+            new JsonObject { ["title"] = "probe requirement" }, IfMatch: "\"1\"", IdempotencyKey: Key()));
+        Add("DELETE", "/v1/projects/{p}/authoring/requirements/{r}", ctx => new(HttpMethod.Delete, $"/v1/projects/{ctx.ProjectId}/authoring/requirements/{ctx.RequirementId}",
+            IfMatch: "\"1\"", IdempotencyKey: Key()));
+        Add("GET", "/v1/projects/{p}/authoring/requirements/{r}/versions", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/authoring/requirements/{ctx.RequirementId}/versions"));
+        Add("POST", "/v1/projects/{p}/authoring/requirements/{r}/restore", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/authoring/requirements/{ctx.RequirementId}/restore",
+            new JsonObject { ["version_id"] = ctx.AuthoringVersionId.ToString(), ["reason"] = "probe restore" }, IfMatch: "\"1\"", IdempotencyKey: Key()));
+        Add("GET", "/v1/projects/{p}/authoring/requirements/{r}/coverage", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/authoring/requirements/{ctx.RequirementId}/coverage"));
+        Add("POST", "/v1/projects/{p}/authoring/requirements/{r}/links", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/authoring/requirements/{ctx.RequirementId}/links",
+            new JsonObject { ["checklist_item_id"] = ctx.ItemId.ToString() }, IdempotencyKey: Key()));
+        Add("DELETE", "/v1/projects/{p}/authoring/requirements/{r}/links/{l}", ctx => new(HttpMethod.Delete, $"/v1/projects/{ctx.ProjectId}/authoring/requirements/{ctx.RequirementId}/links/{ctx.AuthoringVersionId}",
+            IdempotencyKey: Key()));
+        Add("GET", "/v1/projects/{p}/authoring/reports", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/authoring/reports"));
+        Add("POST", "/v1/projects/{p}/authoring/reports", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/authoring/reports",
+            new JsonObject
+            {
+                ["scope_kind"] = "requirements",
+                ["selected_ids"] = new JsonArray { ctx.RequirementId.ToString() },
+                ["sections"] = new JsonArray { "test_plan" },
+                ["language"] = "en",
+            }, IdempotencyKey: Key()));
+        Add("GET", "/v1/projects/{p}/authoring/reports/{r}", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/authoring/reports/{ctx.AuthoringVersionId}"));
+        Add("GET", "/v1/projects/{p}/authoring/reports/{r}/download", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/authoring/reports/{ctx.AuthoringVersionId}/download?format=xlsx"));
+        Add("GET", "/v1/projects/{p}/authoring/reports/jobs/{j}", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/authoring/reports/jobs/{ctx.AuthoringVersionId}"));
         // 13.1.1-T3: the version timeline (routes 22, 23) and the four restore routes (6, 11, 18, 24). The version id is
         // fresh, so a granted call answers 404 like the entity ids above; the restore routes carry If-Match exactly as
         // the spec declares them — routes 6/11/18 a row tag, route 24 none.
@@ -1121,6 +1128,44 @@ internal static class RouteRequests
                 new JsonObject { ["change_ids"] = new JsonArray(Guid.NewGuid().ToString("D")) },
                 IfMatch: "\"order:" + new string('0', 64) + "\"", IdempotencyKey: Key()));
 
+        // The intake pair: a probe that carries a well-formed text body, so a denied caller is refused by the permission
+        // stage rather than by request validation, and a granted one only records an intake of the project.
+        Add("POST", "/v1/projects/{p}/authoring/intakes", ctx =>
+            new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/authoring/intakes",
+                new JsonObject { ["kind"] = "text", ["feature_node_id"] = ctx.NodeId.ToString(), ["text"] = "probe requirement" },
+                IdempotencyKey: Key()));
+        Add("GET", "/v1/projects/{p}/authoring/intakes/{i}", ctx =>
+            new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/authoring/intakes/{Guid.NewGuid():D}"));
+        Add("POST", "/v1/projects/{p}/authoring/intakes/{i}/spec-section", ctx =>
+            new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/authoring/intakes/{Guid.NewGuid():D}/spec-section",
+                new JsonObject { ["title"] = "probe section" },
+                IdempotencyKey: Key()));
+
+        // The tracker connection routes.
+        Add("POST", "/v1/projects/{p}/tracker-connections/{provider}/authorize", ctx =>
+            new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/tracker-connections/linear/authorize"));
+        // The probe's state names no consent and no org. This harness publishes the tenant itself, so a denied caller
+        // reaches authorization and answers 403. In production a state naming no org leaves no tenant, and the tenant
+        // requirement answers 401 before authorization (TrackerCallbackEndpointTests).
+        Add("GET", "/v1/tracker-connections/{provider}/callback", _ =>
+            new(HttpMethod.Get, "/v1/tracker-connections/linear/callback?code=probe&state=probe"));
+        Add("GET", "/v1/projects/{p}/tracker-connections", ctx =>
+            new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/tracker-connections"));
+        Add("DELETE", "/v1/projects/{p}/tracker-connections/{c}", ctx =>
+            new(HttpMethod.Delete, $"/v1/projects/{ctx.ProjectId}/tracker-connections/{Guid.NewGuid():D}",
+                IdempotencyKey: Key()));
+
+        // The tracker import routes. The connection is a random id, so a granted caller answers 404 and a denied one
+        // 403; the bodies are valid so a denied probe is refused by the permission stage, not by validation.
+        Add("GET", "/v1/projects/{p}/tracker-connections/{c}/resources", ctx =>
+            new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/tracker-connections/{Guid.NewGuid():D}/resources"));
+        Add("POST", "/v1/projects/{p}/tracker-connections/{c}/import-preview", ctx =>
+            new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/tracker-connections/{Guid.NewGuid():D}/import-preview",
+                new JsonObject { ["resource_id"] = "probe" }));
+        Add("POST", "/v1/projects/{p}/tracker-connections/{c}/import", ctx =>
+            new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/tracker-connections/{Guid.NewGuid():D}/import",
+                new JsonObject { ["resource_id"] = "probe" }));
+
         // 13.1.1-T5: route 25, the import/export pair. The import probe is a dry run of a valid one-row JSON document —
         // a body the readers refuse would answer 422 before the permission stage, so a denied probe could not observe
         // the 403 it asserts — and a dry run writes nothing even for a granted caller.
@@ -1180,15 +1225,6 @@ internal static class RouteRequests
                 },
             },
         },
-    };
-
-    private static JsonObject Binding() => new()
-    {
-        ["provider"] = "github_actions",
-        ["repository_id"] = 900_000_000L + Random.Shared.NextInt64(1, 99_999_999),
-        ["repository_full_name"] = "probe/repo",
-        ["allowed_ref_patterns"] = new JsonArray("refs/heads/main"),
-        ["allowed_workflow_refs"] = new JsonArray("probe/repo/.github/workflows/ci.yml@refs/heads/main"),
     };
 
     private static JsonObject Environment() => new()

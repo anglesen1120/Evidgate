@@ -49,10 +49,12 @@ public static class AuthoringEndpoints
         var authoring = group.MapGroup("/projects/{p}/authoring");
 
         AiSettingsEndpoints.MapAiSettingsEndpoints(group);
+        AuthoringTrackerEndpoints.MapAuthoringTrackerEndpoints(group);
 
         AuthoringNodeEndpoints.MapAuthoringNodeEndpoints(authoring);
         AuthoringChecklistEndpoints.MapAuthoringChecklistEndpoints(authoring);
         AuthoringManualCaseEndpoints.MapAuthoringManualCaseEndpoints(authoring);
+        AuthoringRequirementEndpoints.MapAuthoringRequirementEndpoints(authoring);
         AuthoringVersionEndpoints.MapAuthoringVersionEndpoints(authoring);
         AuthoringRestoreEndpoints.MapAuthoringRestoreEndpoints(authoring);
 
@@ -61,6 +63,12 @@ public static class AuthoringEndpoints
 
         // 13.1.1-T5: route 25, the import/export pair (its own file because it takes and answers files, not DTOs).
         AuthoringImportEndpoints.MapAuthoringImportEndpoints(authoring);
+
+        // Requirement intake: create one and read where it stands.
+        AuthoringIntakeEndpoints.MapAuthoringIntakeEndpoints(authoring);
+
+        // Test case reports: queue a snapshot build, read where it stands and read the published snapshot.
+        AuthoringTestReportEndpoints.MapAuthoringTestReportEndpoints(authoring);
 
         return group;
     }

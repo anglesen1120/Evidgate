@@ -281,7 +281,7 @@ Epic 11.6 total: 2.25
 #### Story 11.7.1 Proved against isolation, not asserted - acceptance: the tenant-isolation red-team suite is green in CI, and an external pen test report exists with criticals/highs closed before pilot exit.
 | ID | Task | Size | Version | Milestone | Depends on |
 |---|---|---|---|---|---|
-| 11.7.1-T1 | Tenant isolation red-team suite: adds only attack classes not in 01.6.1-T4, 02.9.1-T1..T3 (views, search, presigned URLs, artifact ids, Dapper read-model queries missing the tenant setting must still return zero foreign rows) (F-11-4); no re-implementation of those suites | M | V1 | G4 | 02.9.1-T1, 06.3.3-T1, 01.6.1-T4, 02.9.1-T3 |
+| 11.7.1-T1 | Tenant isolation red-team suite: adds only attack classes not in 01.6.1-T4, 02.9.1-T1..T3 (views, search, presigned URLs, artifact ids, Dapper read-model queries missing the tenant setting must still return zero foreign rows) (F-11-4); no re-implementation of those suites | M | V1 | G2 | 02.9.1-T1, 06.3.3-T1, 01.6.1-T4, 02.9.1-T3 |
 | 11.7.1-T2 | SAST/DAST baseline: CodeQL for C# and TypeScript, Roslyn security analyzers on the .NET solution, ESLint on `apps/web`/`packages/*`, plus a staging DAST scan, with triage loop (T40, F-11-4) | M | V1 | G4 | 01.7.1-T1 |
 | 11.7.1-T3 | External pen test: scope, vendor selection, execution window | L | V1 | G4 | 10.1.1-T3, 10.2.2-T4 |
 | 11.7.1-T4 | Pen-test remediation, retest of criticals, customer-facing summary | M | V1 | G4 | 11.7.1-T3 |

@@ -1,0 +1,19 @@
+{
+  "data": {
+    "issues": {
+      "nodes": [
+        {
+          "id": "iss-defect",
+          "identifier": "PLAT-9",
+          "title": "Defect with a custom label",
+          "description": "Broken.",
+          "url": "https://linear.app/evidgate/issue/PLAT-9/defect",
+          "parent": null,
+          "labels": { "nodes": [{ "name": "Defect" }] },
+          "children": { "nodes": [] }
+        }
+      ],
+      "pageInfo": { "hasNextPage": true, "endCursor": "cursor-page-2" }
+    }
+  }
+}

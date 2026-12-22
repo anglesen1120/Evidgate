@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, inject, signal, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { HlmButton } from '@evidgate/ui/button';
 import { ShellIconComponent } from '../../../shell/layout/shell-icon.component';
@@ -78,6 +86,16 @@ import { AUTHORING_READ, IMPEX_COPY } from './import-export.copy';
         </div>
       </div>
       <div class="flex min-w-0 flex-wrap items-center gap-(--eg-space-2)">
+        @if (fromRequirements() && session.has(readPermission)) {
+          <a
+            hlmBtn
+            [variant]="'outline'"
+            [routerLink]="['../requirements']"
+            data-view-requirements
+            class="min-h-(--eg-control-touch) w-fit whitespace-normal"
+            >{{ copy.viewRequirements }}</a
+          >
+        }
         <a
           hlmBtn
           [variant]="'outline'"
@@ -160,8 +178,13 @@ import { AUTHORING_READ, IMPEX_COPY } from './import-export.copy';
 export class ImportExportPage {
   protected readonly session = inject(SessionStore);
   protected readonly imports = inject(ImportStore);
-  protected readonly ownsPageHeading =
-    inject(ActivatedRoute).snapshot.data['pageHeadingLevel'] === 1;
+  private readonly route = inject(ActivatedRoute);
+  protected readonly ownsPageHeading = this.route.snapshot.data['pageHeadingLevel'] === 1;
+  private readonly query = toSignal(this.route.queryParamMap);
+  // The query only selects this fixed destination; it never supplies a URL.
+  protected readonly fromRequirements = computed(
+    () => this.query()?.get('returnTo') === 'requirements',
+  );
   protected readonly panel = viewChild(ImportPanelComponent);
   protected readonly readPermission = AUTHORING_READ;
   protected readonly copy = IMPEX_COPY;

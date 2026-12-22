@@ -27,6 +27,9 @@ describe('authoring import/export typed refusal presentation', () => {
     ['steps_invalid', 'paired action'],
     ['invalid_text', "server's text requirements"],
     ['unsupported_format', 'CSV header'],
+    ['length', 'at most 200 characters'],
+    ['ambiguous_match', 'more than one requirement'],
+    ['unknown_feature_node', 'not found in this project'],
   ]) {
     it(`maps 422 ${reason} to a typed, actionable message without refused cell text`, () => {
       expect(importReason(reason)).toContain(text);

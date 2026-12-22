@@ -48,6 +48,20 @@ public sealed class PolicyPermissionContractTests
         ("Authoring", "deleteManualCase", "DeleteManualCaseCommandHandler", "authoring:write"),
         ("Authoring", "setManualCaseState", "SetManualCaseStateCommandHandler", "authoring:write"),
         ("Authoring", "moveManualCase", "MoveManualTestCaseCommandHandler", "authoring:write"),
+        ("Authoring", "listRequirements", "ListRequirementsQueryHandler", "authoring:read"),
+        ("Authoring", "createRequirement", "CreateRequirementCommandHandler", "authoring:write"),
+        ("Authoring", "getRequirement", "GetRequirementQueryHandler", "authoring:read"),
+        ("Authoring", "updateRequirement", "UpdateRequirementCommandHandler", "authoring:write"),
+        ("Authoring", "deleteRequirement", "DeleteRequirementCommandHandler", "authoring:write"),
+        ("Authoring", "listRequirementVersions", "ListRequirementVersionsQueryHandler", "authoring:read"),
+        ("Authoring", "restoreRequirement", "RestoreRequirementCommandHandler", "authoring:write"),
+        ("Authoring", "getRequirementCoverage", "GetRequirementCoverageQueryHandler", "authoring:read"),
+        ("Authoring", "createRequirementLink", "LinkRequirementCommandHandler", "authoring:write"),
+        ("Authoring", "deleteRequirementLink", "UnlinkRequirementCommandHandler", "authoring:write"),
+        ("Authoring", "createTestReport", "CreateTestReportCommandHandler", "authoring:write"),
+        ("Authoring", "listTestReports", "ListTestReportsQueryHandler", "authoring:read"),
+        ("Authoring", "getTestReport", "GetTestReportQueryHandler", "authoring:read"),
+        ("Authoring", "getTestReportJob", "GetTestReportJobQueryHandler", "authoring:read"),
 
         // 13.1.1-T3: the version timeline (routes 22, 23) on authoring:read and the four restore routes
         // (6, 11, 18, 24) on authoring:write — the split §5's permission column states.
@@ -61,6 +75,11 @@ public sealed class PolicyPermissionContractTests
         // 13.1.1-T5: route 25, the import/export pair — the import is a write on its own command, the export a read.
         ("Authoring", "importAuthoring", "ImportAuthoringCommandHandler", "authoring:write"),
         ("Authoring", "exportAuthoring", "ExportAuthoringQueryHandler", "authoring:read"),
+        // The requirement intake pair: recording one spends the generation gate, reading it is an authoring read.
+        ("Authoring", "createAuthoringIntake", "CreateIntakeCommandHandler", "authoring:generate"),
+        ("Authoring", "getAuthoringIntake", "GetIntakeQueryHandler", "authoring:read"),
+        // Saving a selection of a ready intake's text is a requirement write: the plain authoring write permission.
+        ("Authoring", "saveAuthoringIntakeSpecSection", "SaveSpecSectionCommandHandler", "authoring:write"),
     ];
 
     [Fact]

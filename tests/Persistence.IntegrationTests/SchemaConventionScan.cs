@@ -182,6 +182,14 @@ internal static class SchemaConventionScan
             SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
             "Append-only fixture versions (03.3.1-T1; migration 0074): the app role holds SELECT + INSERT, UPDATE/DELETE are revoked and `fixture_revision_immutable` raises 23514 for every role, so a revision is written once and keeps created_at only — no updated_at/version and no version trigger. Identical content is answered by `fixture_revision_hash_key` instead of a version bump. Its tenant key, composite FK (fixture, project and key in one key) and RLS are NOT exempt."),
         new SchemaExemption(
+            "public.requirement_version",
+            SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
+            "Append-only requirement versions (migration 0132): the app role holds SELECT + INSERT, UPDATE/DELETE are revoked and the `requirement_version_immutable` trigger refuses UPDATE for every role and DELETE for every role but `evidgate_owner`, so the row keeps created_at only — no updated_at/version and no version trigger. Its tenant key, composite FKs and RLS are NOT exempt."),
+        new SchemaExemption(
+            "public.ai_credit_entry",
+            SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
+            "Append-only AI credit entries (migration 0135): the app role holds SELECT + INSERT, UPDATE/DELETE are revoked and the `ai_credit_entry_immutable` trigger refuses UPDATE for every role and DELETE for every role but `evidgate_owner`, so the row keeps created_at only — no updated_at/version and no version trigger. Its tenant key, composite FKs and RLS are NOT exempt."),
+        new SchemaExemption(
             "public.raw_report",
             SchemaRule.CompositeForeignKey | SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
             "Append-only parse records: the app role holds SELECT + INSERT, UPDATE/DELETE/TRUNCATE are revoked and `raw_report_immutable` raises 23514 for every role, so a parse is written once and keeps created_at only — no updated_at/version and no version trigger. Its reference to `report_parser` is deliberately `(parser_id, parser_version) -> (parser_id, version)`: a built-in parser row carries `org_id IS NULL`, so the composite tenant key could never match one, and the registry is written only by the migration and the owner role, so no tenant can register a release a row names. Its tenant key, its composite run and artifact FKs and RLS are NOT exempt."),
@@ -198,14 +206,6 @@ internal static class SchemaConventionScan
             SchemaRule.VersionTrigger,
             "Append-only platform trail (migration 0105): `platform_operator_audit_append_only` refuses every UPDATE and DELETE and no runtime role holds a write privilege, so the `version` column is the switch version the call produced, not a concurrency token, and a before-update trigger would never fire. Its primary key, closed CHECKs and FORCE RLS posture are NOT exempt."),
         new SchemaExemption(
-            "public.webhook_delivery",
-            SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
-            "A received payload is a fact (migration 0106): the row is written once with the delivery's own `created_at`, the app role holds SELECT + INSERT and a column-scoped `UPDATE (state)`, and `webhook_delivery_guard` raises 23514 when anything but the informational state changes — so there is no updated_at/version and no version trigger. Its tenant key, the global delivery identity, the closed state CHECK and RLS are NOT exempt."),
-        new SchemaExemption(
-            "public.catalog_sync",
-            SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
-            "A sync is a queue entry (migration 0106): it carries `created_at` only, and its progress is the state pair `started_at`/`finished_at`; `catalog_sync_guard` raises 23514 for a transition the machine does not have and for any write to a done row, so a version trigger would have nothing to protect. Its tenant key, composite FKs (project, binding), commit key and RLS are NOT exempt."),
-        new SchemaExemption(
             "public.incident_attempt",
             SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
             "Append-only retry rows (migration 0122): the app role holds SELECT + INSERT and `incident_attempt_append_only` raises 23514 on every UPDATE and DELETE for every role, so a retry is written once and keeps created_at only — no updated_at/version and no version trigger. Its tenant key, composite FKs (incident, case_attempt), uniqueness and RLS are NOT exempt."),
@@ -213,6 +213,10 @@ internal static class SchemaConventionScan
             "public.release_decision",
             SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
             "Append-only release decisions (migration 0129): `release_decision_immutable` refuses every UPDATE and DELETE and the app role holds SELECT + INSERT, so a row keeps `created_at` only, like `evaluation`; a changed input set is a new row and the newest by `created_at` is the current decision."),
+        new SchemaExemption(
+            "public.requirement_link",
+            SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
+            "A requirement link is insert-or-delete (migration 0138): the app role holds SELECT, INSERT and DELETE but UPDATE is revoked, so the row keeps created_at only — no updated_at/version and no version trigger. A repeat link is answered by `requirement_link_target_key` rather than by a version bump. Its tenant key, composite FKs (requirement, pinned version, item, case) and RLS are NOT exempt."),
     ];
 
     /// <summary>

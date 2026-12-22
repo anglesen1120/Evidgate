@@ -28,7 +28,7 @@ public static class SecretNames
     /// <summary>Base64 HS256 key that signs the minted <c>ci_producer</c> JWTs (D7).</summary>
     public const string CiSigningKey = "EVIDGATE__CI__SIGNINGKEY";
 
-    /// <summary>Base64 current pepper for ingest-token and binding-challenge HMACs (T5, D-A4).</summary>
+    /// <summary>Base64 current pepper for ingest-token HMACs.</summary>
     public const string CiPepper = "EVIDGATE__CI__PEPPER";
 
     /// <summary>Base64 previous pepper, kept while tokens made with it are still valid.</summary>
@@ -49,18 +49,11 @@ public static class SecretNames
     /// <summary>Client secret of the GitHub OAuth login client (02.3.1-T1.3); the client id is plain configuration.</summary>
     public const string OauthGithubClientSecret = "EVIDGATE__OAUTH__GITHUB__CLIENTSECRET";
 
-    /// <summary>
-    /// PEM private key of the platform's GitHub App. Resolved per mint by the catalog
-    /// client through <see cref="ISecretProvider"/>; the value is never bound, logged or stored, and a
-    /// deployment may map a versioned secret-store name onto this key at injection time.
-    /// </summary>
-    public const string GitHubAppPrivateKey = "EVIDGATE__GITHUB__PRIVATEKEY";
+    /// <summary>Client secret of the Jira Cloud (Atlassian 3LO) tracker connection; the client id is plain configuration.</summary>
+    public const string TrackersJiraCloudClientSecret = "EVIDGATE__TRACKERS__JIRACLOUD__CLIENTSECRET";
 
-    /// <summary>
-    /// OAuth client secret of the platform's GitHub App, used only by the install callback's code exchange. Resolved
-    /// through <see cref="ISecretProvider"/> after the binder; never bound, logged or stored.
-    /// </summary>
-    public const string GitHubAppClientSecret = "EVIDGATE__GITHUB__CLIENTSECRET";
+    /// <summary>Client secret of the Linear tracker connection; the client id is plain configuration.</summary>
+    public const string TrackersLinearClientSecret = "EVIDGATE__TRACKERS__LINEAR__CLIENTSECRET";
 
     /// <summary>
     /// API key the healing adapter presents to its provider. Deployments name it in
@@ -108,8 +101,8 @@ public static class SecretNames
         ObjectSecretKey,
         OidcGoogleClientSecret,
         OauthGithubClientSecret,
-        GitHubAppPrivateKey,
-        GitHubAppClientSecret,
+        TrackersJiraCloudClientSecret,
+        TrackersLinearClientSecret,
         HealingLlmApiKey,
         SessionPepper,
         SessionPreviousPepper,

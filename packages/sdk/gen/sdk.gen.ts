@@ -2,7 +2,7 @@
 
 import { client } from './client.gen.js';
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client/index.js';
-import type { ActivatePolicyRevisionData, ActivatePolicyRevisionErrors, ActivatePolicyRevisionResponses, ApplyAuthoringChangesData, ApplyAuthoringChangesErrors, ApplyAuthoringChangesResponses, ApproveHealingCandidateData, ApproveHealingCandidateErrors, ApproveHealingCandidateResponses, ApproveSupportGrantData, ApproveSupportGrantErrors, ApproveSupportGrantResponses, ApproveWaiverData, ApproveWaiverErrors, ApproveWaiverResponses, BindReleaseRunData, BindReleaseRunErrors, BindReleaseRunResponses, CancelMembershipInviteData, CancelMembershipInviteErrors, CancelMembershipInviteResponses, CancelRunData, CancelRunErrors, CancelRunResponses, ClaimJobData, ClaimJobErrors, ClaimJobResponses, CompleteArtifactData, CompleteArtifactErrors, CompleteArtifactResponses, CompleteFederatedLoginData, CompleteFederatedLoginErrors, CompleteGitHubInstallData, CompleteGitHubInstallErrors, CompleteGitHubInstallResponses, ConfirmProviderLinkData, ConfirmProviderLinkErrors, ConfirmProviderLinkResponses, CreateApiTokenData, CreateApiTokenErrors, CreateApiTokenResponses, CreateArtifactUploadUrlData, CreateArtifactUploadUrlErrors, CreateArtifactUploadUrlResponses, CreateAuthoringNodeData, CreateAuthoringNodeErrors, CreateAuthoringNodeResponses, CreateChecklistItemData, CreateChecklistItemErrors, CreateChecklistItemResponses, CreateCiBindingData, CreateCiBindingErrors, CreateCiBindingResponses, CreateDeployTargetData, CreateDeployTargetErrors, CreateDeployTargetResponses, CreateDevSessionData, CreateDevSessionErrors, CreateDevSessionResponses, CreateDraftData, CreateDraftErrors, CreateDraftResponses, CreateEnvironmentRevisionData, CreateEnvironmentRevisionErrors, CreateEnvironmentRevisionResponses, CreateFixtureData, CreateFixtureErrors, CreateFixtureResponses, CreateFixtureRevisionData, CreateFixtureRevisionErrors, CreateFixtureRevisionResponses, CreateIngestTokenData, CreateIngestTokenErrors, CreateIngestTokenResponses, CreateManifestData, CreateManifestErrors, CreateManifestResponses, CreateManualCaseData, CreateManualCaseErrors, CreateManualCaseResponses, CreateMembershipData, CreateMembershipErrors, CreateMembershipResponses, CreateOrganizationData, CreateOrganizationErrors, CreateOrganizationResponses, CreatePolicyRevisionData, CreatePolicyRevisionErrors, CreatePolicyRevisionResponses, CreateProjectData, CreateProjectErrors, CreateProjectResponses, CreateQuarantineEntryData, CreateQuarantineEntryErrors, CreateQuarantineEntryResponses, CreateReleaseData, CreateReleaseErrors, CreateReleaseResponses, CreateRoleData, CreateRoleErrors, CreateRoleResponses, CreateRunData, CreateRunErrors, CreateRunResponses, CreateSuiteData, CreateSuiteErrors, CreateSuiteResponses, CreateSuiteRevisionData, CreateSuiteRevisionErrors, CreateSuiteRevisionResponses, CreateWaiverData, CreateWaiverErrors, CreateWaiverResponses, CreateWebhookEndpointData, CreateWebhookEndpointErrors, CreateWebhookEndpointResponses, DeleteAuthoringNodeData, DeleteAuthoringNodeErrors, DeleteAuthoringNodeResponses, DeleteChecklistItemData, DeleteChecklistItemErrors, DeleteChecklistItemResponses, DeleteManualCaseData, DeleteManualCaseErrors, DeleteManualCaseResponses, DeleteWebhookEndpointData, DeleteWebhookEndpointErrors, DeleteWebhookEndpointResponses, DisableCiBindingData, DisableCiBindingErrors, DisableCiBindingResponses, DisableDeployTargetData, DisableDeployTargetErrors, DisableDeployTargetResponses, DiscardAuthoringChangeData, DiscardAuthoringChangeErrors, DiscardAuthoringChangeResponses, DiscardPendingProviderLinkData, DiscardPendingProviderLinkErrors, DiscardPendingProviderLinkResponses, DisconnectGitHubInstallData, DisconnectGitHubInstallErrors, DisconnectGitHubInstallResponses, DryRunDraftData, DryRunDraftErrors, DryRunDraftResponses, ExchangeCiTokenData, ExchangeCiTokenErrors, ExchangeCiTokenResponses, ExportAuditData, ExportAuditErrors, ExportAuditResponses, ExportAuthoringData, ExportAuthoringErrors, ExportAuthoringResponses, FinalizeRunData, FinalizeRunErrors, FinalizeRunResponses, GetArtifactDownloadUrlData, GetArtifactDownloadUrlErrors, GetArtifactDownloadUrlResponses, GetArtifactMetadataData, GetArtifactMetadataErrors, GetArtifactMetadataResponses, GetAuthoringChangeData, GetAuthoringChangeErrors, GetAuthoringChangeResponses, GetAuthoringVersionData, GetAuthoringVersionErrors, GetAuthoringVersionResponses, GetCaptureOptionsData, GetCaptureOptionsErrors, GetCaptureOptionsResponses, GetCaseData, GetCaseErrors, GetCaseResponses, GetDeployTargetData, GetDeployTargetErrors, GetDeployTargetResponses, GetDraftData, GetDraftErrors, GetDraftResponses, GetEnvironmentRevisionData, GetEnvironmentRevisionErrors, GetEnvironmentRevisionResponses, GetFixtureData, GetFixtureErrors, GetFixtureResponses, GetGitHubInstallationData, GetGitHubInstallationErrors, GetGitHubInstallationResponses, GetHealingCandidateData, GetHealingCandidateErrors, GetHealingCandidateResponses, GetHealingSwitchData, GetHealingSwitchErrors, GetHealingSwitchResponses, GetIncidentData, GetIncidentErrors, GetIncidentResponses, GetManualCaseData, GetManualCaseErrors, GetManualCaseResponses, GetMembershipData, GetMembershipErrors, GetMembershipResponses, GetMyPermissionsData, GetMyPermissionsErrors, GetMyPermissionsResponses, GetMyProfileData, GetMyProfileErrors, GetMyProfileResponses, GetOrganizationData, GetOrganizationErrors, GetOrganizationResponses, GetPendingProviderLinkData, GetPendingProviderLinkErrors, GetPendingProviderLinkResponses, GetPolicyActivationData, GetPolicyActivationErrors, GetPolicyActivationResponses, GetPolicyHeadData, GetPolicyHeadErrors, GetPolicyHeadResponses, GetPolicyRevisionData, GetPolicyRevisionErrors, GetPolicyRevisionResponses, GetProjectAiSettingsData, GetProjectAiSettingsErrors, GetProjectAiSettingsResponses, GetProjectAiSettingsVersionData, GetProjectAiSettingsVersionErrors, GetProjectAiSettingsVersionResponses, GetProjectData, GetProjectErrors, GetProjectResponses, GetReleaseData, GetReleaseDecisionData, GetReleaseDecisionErrors, GetReleaseDecisionResponses, GetReleaseErrors, GetReleaseResponses, GetReportComparisonData, GetReportComparisonErrors, GetReportComparisonResponses, GetRetentionPolicyData, GetRetentionPolicyErrors, GetRetentionPolicyResponses, GetRunData, GetRunDecisionCountsData, GetRunDecisionCountsErrors, GetRunDecisionCountsResponses, GetRunDecisionData, GetRunDecisionErrors, GetRunDecisionResponses, GetRunErrors, GetRunResponses, GetSuiteData, GetSuiteErrors, GetSuiteResponses, GetSuiteRevisionData, GetSuiteRevisionDiffData, GetSuiteRevisionDiffErrors, GetSuiteRevisionDiffResponses, GetSuiteRevisionErrors, GetSuiteRevisionExecutionPlanData, GetSuiteRevisionExecutionPlanErrors, GetSuiteRevisionExecutionPlanResponses, GetSuiteRevisionResponses, GetTemplateData, GetTemplateErrors, GetTemplateResponses, GetUsageLedgerData, GetUsageLedgerErrors, GetUsageLedgerResponses, GetUsageSummaryData, GetUsageSummaryErrors, GetUsageSummaryResponses, GetWebhookEndpointData, GetWebhookEndpointErrors, GetWebhookEndpointResponses, GrantMembershipRoleData, GrantMembershipRoleErrors, GrantMembershipRoleResponses, HeartbeatJobData, HeartbeatJobErrors, HeartbeatJobResponses, ImportAuthoringData, ImportAuthoringErrors, ImportAuthoringResponses, LabelIncidentData, LabelIncidentErrors, LabelIncidentResponses, LinkManualCaseData, LinkManualCaseErrors, LinkManualCaseResponses, ListApiTokensData, ListApiTokensErrors, ListApiTokensResponses, ListAuditData, ListAuditErrors, ListAuditResponses, ListAuthoringChangesData, ListAuthoringChangesErrors, ListAuthoringChangesResponses, ListAuthoringTreeData, ListAuthoringTreeErrors, ListAuthoringTreeResponses, ListAuthoringVersionsData, ListAuthoringVersionsErrors, ListAuthoringVersionsResponses, ListCaseRevisionsData, ListCaseRevisionsErrors, ListCaseRevisionsResponses, ListCasesData, ListCasesErrors, ListCasesResponses, ListChecklistItemsData, ListChecklistItemsErrors, ListChecklistItemsResponses, ListCiBindingsData, ListCiBindingsErrors, ListCiBindingsResponses, ListDeployTargetsData, ListDeployTargetsErrors, ListDeployTargetsResponses, ListDraftsData, ListDraftsErrors, ListDraftsResponses, ListEvidenceRevisionsData, ListEvidenceRevisionsErrors, ListEvidenceRevisionsResponses, ListFixturesData, ListFixturesErrors, ListFixturesResponses, ListHealingCandidatesData, ListHealingCandidatesErrors, ListHealingCandidatesResponses, ListIncidentsData, ListIncidentsErrors, ListIncidentsResponses, ListIngestTokensData, ListIngestTokensErrors, ListIngestTokensResponses, ListManualCasesData, ListManualCasesErrors, ListManualCasesResponses, ListMembershipsData, ListMembershipsErrors, ListMembershipsResponses, ListMyOrganizationsData, ListMyOrganizationsErrors, ListMyOrganizationsResponses, ListPermissionsData, ListPermissionsErrors, ListPermissionsResponses, ListPolicyRevisionsData, ListPolicyRevisionsErrors, ListPolicyRevisionsResponses, ListProjectAiSettingsTemplatesData, ListProjectAiSettingsTemplatesErrors, ListProjectAiSettingsTemplatesResponses, ListProjectAiSettingsVersionsData, ListProjectAiSettingsVersionsErrors, ListProjectAiSettingsVersionsResponses, ListProjectsData, ListProjectsErrors, ListProjectsResponses, ListProjectWaiversData, ListProjectWaiversErrors, ListProjectWaiversResponses, ListQuarantineEntriesData, ListQuarantineEntriesErrors, ListQuarantineEntriesResponses, ListRolesData, ListRolesErrors, ListRolesResponses, ListRunAttemptsData, ListRunAttemptsErrors, ListRunAttemptsResponses, ListRunsData, ListRunsErrors, ListRunsResponses, ListSecurityEventsData, ListSecurityEventsErrors, ListSecurityEventsResponses, ListSessionsData, ListSessionsErrors, ListSessionsResponses, ListSuitesData, ListSuitesErrors, ListSuitesResponses, ListSupportGrantsData, ListSupportGrantsErrors, ListSupportGrantsResponses, ListTemplatesData, ListTemplatesErrors, ListTemplatesResponses, ListWebhookDeliveriesData, ListWebhookDeliveriesErrors, ListWebhookDeliveriesResponses, ListWebhookEndpointsData, ListWebhookEndpointsErrors, ListWebhookEndpointsResponses, LogoutData, LogoutErrors, LogoutResponses, MoveManualCaseData, MoveManualCaseErrors, MoveManualCaseResponses, OpenDraftPullRequestData, OpenDraftPullRequestErrors, OpenDraftPullRequestResponses, PostRunEventsData, PostRunEventsErrors, PostRunEventsResponses, QueueAuthoringChangeData, QueueAuthoringChangeErrors, QueueAuthoringChangeResponses, ReceiveGithubWebhookData, ReceiveGithubWebhookErrors, ReceiveGithubWebhookResponses, RegisterGitRepoBindingData, RegisterGitRepoBindingErrors, RegisterGitRepoBindingResponses, RejectHealingCandidateData, RejectHealingCandidateErrors, RejectHealingCandidateResponses, RemoveMemberData, RemoveMemberErrors, RemoveMemberResponses, RemoveQuarantineEntryData, RemoveQuarantineEntryErrors, RemoveQuarantineEntryResponses, ReorderAuthoringNodesData, ReorderAuthoringNodesErrors, ReorderAuthoringNodesResponses, ReprocessRunData, ReprocessRunErrors, ReprocessRunResponses, RequestSupportGrantData, RequestSupportGrantErrors, RequestSupportGrantResponses, RerunRunData, RerunRunErrors, RerunRunResponses, ResendMembershipInviteData, ResendMembershipInviteErrors, ResendMembershipInviteResponses, RestoreAuthoringNodeData, RestoreAuthoringNodeErrors, RestoreAuthoringNodeResponses, RestoreAuthoringVersionData, RestoreAuthoringVersionErrors, RestoreAuthoringVersionResponses, RestoreChecklistItemData, RestoreChecklistItemErrors, RestoreChecklistItemResponses, RestoreManualCaseData, RestoreManualCaseErrors, RestoreManualCaseResponses, RevokeAllSessionsData, RevokeAllSessionsErrors, RevokeAllSessionsResponses, RevokeApiTokenData, RevokeApiTokenErrors, RevokeApiTokenResponses, RevokeHealingCandidateData, RevokeHealingCandidateErrors, RevokeHealingCandidateResponses, RevokeIngestTokenData, RevokeIngestTokenErrors, RevokeIngestTokenResponses, RevokeMembershipRoleData, RevokeMembershipRoleErrors, RevokeMembershipRoleResponses, RevokeSessionData, RevokeSessionErrors, RevokeSessionResponses, RevokeSupportGrantData, RevokeSupportGrantErrors, RevokeSupportGrantResponses, RevokeUserSessionsData, RevokeUserSessionsErrors, RevokeUserSessionsResponses, RevokeWaiverData, RevokeWaiverErrors, RevokeWaiverResponses, RotateIngestTokenData, RotateIngestTokenErrors, RotateIngestTokenResponses, SaveProjectAiSettingsData, SaveProjectAiSettingsErrors, SaveProjectAiSettingsResponses, SetArtifactKindPolicyOverrideData, SetArtifactKindPolicyOverrideErrors, SetArtifactKindPolicyOverrideResponses, SetCaseRequirementRefData, SetCaseRequirementRefErrors, SetCaseRequirementRefResponses, SetHealingSwitchData, SetHealingSwitchErrors, SetHealingSwitchResponses, SetManualCaseStateData, SetManualCaseStateErrors, SetManualCaseStateResponses, SetRetentionPolicyData, SetRetentionPolicyErrors, SetRetentionPolicyResponses, StageInviteTokenData, StageInviteTokenErrors, StageInviteTokenResponses, StartFederatedLoginData, StartFederatedLoginErrors, StartGitHubInstallData, StartGitHubInstallErrors, StartGitHubInstallResponses, StartProviderLinkData, StartProviderLinkErrors, StartProviderLinkResponses, UnlinkManualCaseData, UnlinkManualCaseErrors, UnlinkManualCaseResponses, UpdateAuthoringNodeData, UpdateAuthoringNodeErrors, UpdateAuthoringNodeResponses, UpdateCaseData, UpdateCaseErrors, UpdateCaseResponses, UpdateChecklistItemData, UpdateChecklistItemErrors, UpdateChecklistItemResponses, UpdateCiBindingData, UpdateCiBindingErrors, UpdateCiBindingResponses, UpdateDeployTargetData, UpdateDeployTargetErrors, UpdateDeployTargetResponses, UpdateDraftData, UpdateDraftErrors, UpdateDraftResponses, UpdateManualCaseData, UpdateManualCaseErrors, UpdateManualCaseResponses, UpdateMembershipData, UpdateMembershipErrors, UpdateMembershipResponses, UpdateMyProfileData, UpdateMyProfileErrors, UpdateMyProfileResponses, UpdateOrganizationData, UpdateOrganizationErrors, UpdateOrganizationResponses, UpdateProjectData, UpdateProjectErrors, UpdateProjectResponses, UpdateRoleData, UpdateRoleErrors, UpdateRoleResponses, UpdateWebhookEndpointData, UpdateWebhookEndpointErrors, UpdateWebhookEndpointResponses } from './types.gen.js';
+import type { ActivatePolicyRevisionData, ActivatePolicyRevisionErrors, ActivatePolicyRevisionResponses, ApplyAuthoringChangesData, ApplyAuthoringChangesErrors, ApplyAuthoringChangesResponses, ApproveHealingCandidateData, ApproveHealingCandidateErrors, ApproveHealingCandidateResponses, ApproveSupportGrantData, ApproveSupportGrantErrors, ApproveSupportGrantResponses, ApproveWaiverData, ApproveWaiverErrors, ApproveWaiverResponses, AuthorizeTrackerConnectionData, AuthorizeTrackerConnectionErrors, AuthorizeTrackerConnectionResponses, BindReleaseRunData, BindReleaseRunErrors, BindReleaseRunResponses, CancelMembershipInviteData, CancelMembershipInviteErrors, CancelMembershipInviteResponses, CancelRunData, CancelRunErrors, CancelRunResponses, ClaimJobData, ClaimJobErrors, ClaimJobResponses, CompleteArtifactData, CompleteArtifactErrors, CompleteArtifactResponses, CompleteFederatedLoginData, CompleteFederatedLoginErrors, CompleteTrackerConnectionData, CompleteTrackerConnectionErrors, CompleteTrackerConnectionResponses, ConfirmProviderLinkData, ConfirmProviderLinkErrors, ConfirmProviderLinkResponses, CreateApiTokenData, CreateApiTokenErrors, CreateApiTokenResponses, CreateArtifactUploadUrlData, CreateArtifactUploadUrlErrors, CreateArtifactUploadUrlResponses, CreateAuthoringIntakeData, CreateAuthoringIntakeErrors, CreateAuthoringIntakeResponses, CreateAuthoringNodeData, CreateAuthoringNodeErrors, CreateAuthoringNodeResponses, CreateChecklistItemData, CreateChecklistItemErrors, CreateChecklistItemResponses, CreateDeployTargetData, CreateDeployTargetErrors, CreateDeployTargetResponses, CreateDevSessionData, CreateDevSessionErrors, CreateDevSessionResponses, CreateDraftData, CreateDraftErrors, CreateDraftResponses, CreateEnvironmentRevisionData, CreateEnvironmentRevisionErrors, CreateEnvironmentRevisionResponses, CreateFixtureData, CreateFixtureErrors, CreateFixtureResponses, CreateFixtureRevisionData, CreateFixtureRevisionErrors, CreateFixtureRevisionResponses, CreateIngestTokenData, CreateIngestTokenErrors, CreateIngestTokenResponses, CreateManifestData, CreateManifestErrors, CreateManifestResponses, CreateManualCaseData, CreateManualCaseErrors, CreateManualCaseResponses, CreateMembershipData, CreateMembershipErrors, CreateMembershipResponses, CreateOrganizationData, CreateOrganizationErrors, CreateOrganizationResponses, CreatePolicyRevisionData, CreatePolicyRevisionErrors, CreatePolicyRevisionResponses, CreateProjectData, CreateProjectErrors, CreateProjectResponses, CreateQuarantineEntryData, CreateQuarantineEntryErrors, CreateQuarantineEntryResponses, CreateReleaseData, CreateReleaseErrors, CreateReleaseResponses, CreateRequirementData, CreateRequirementErrors, CreateRequirementLinkData, CreateRequirementLinkErrors, CreateRequirementLinkResponses, CreateRequirementResponses, CreateRoleData, CreateRoleErrors, CreateRoleResponses, CreateRunData, CreateRunErrors, CreateRunResponses, CreateSuiteData, CreateSuiteErrors, CreateSuiteResponses, CreateSuiteRevisionData, CreateSuiteRevisionErrors, CreateSuiteRevisionResponses, CreateTestReportData, CreateTestReportErrors, CreateTestReportResponses, CreateWaiverData, CreateWaiverErrors, CreateWaiverResponses, CreateWebhookEndpointData, CreateWebhookEndpointErrors, CreateWebhookEndpointResponses, DeleteAuthoringNodeData, DeleteAuthoringNodeErrors, DeleteAuthoringNodeResponses, DeleteChecklistItemData, DeleteChecklistItemErrors, DeleteChecklistItemResponses, DeleteManualCaseData, DeleteManualCaseErrors, DeleteManualCaseResponses, DeleteRequirementData, DeleteRequirementErrors, DeleteRequirementLinkData, DeleteRequirementLinkErrors, DeleteRequirementLinkResponses, DeleteRequirementResponses, DeleteWebhookEndpointData, DeleteWebhookEndpointErrors, DeleteWebhookEndpointResponses, DisableDeployTargetData, DisableDeployTargetErrors, DisableDeployTargetResponses, DiscardAuthoringChangeData, DiscardAuthoringChangeErrors, DiscardAuthoringChangeResponses, DiscardPendingProviderLinkData, DiscardPendingProviderLinkErrors, DiscardPendingProviderLinkResponses, DisconnectTrackerConnectionData, DisconnectTrackerConnectionErrors, DisconnectTrackerConnectionResponses, DownloadTestReportData, DownloadTestReportErrors, DownloadTestReportResponses, DryRunDraftData, DryRunDraftErrors, DryRunDraftResponses, ExchangeCiTokenData, ExchangeCiTokenErrors, ExchangeCiTokenResponses, ExportAuditData, ExportAuditErrors, ExportAuditResponses, ExportAuthoringData, ExportAuthoringErrors, ExportAuthoringResponses, FinalizeRunData, FinalizeRunErrors, FinalizeRunResponses, GetArtifactDownloadUrlData, GetArtifactDownloadUrlErrors, GetArtifactDownloadUrlResponses, GetArtifactMetadataData, GetArtifactMetadataErrors, GetArtifactMetadataResponses, GetAuthoringChangeData, GetAuthoringChangeErrors, GetAuthoringChangeResponses, GetAuthoringIntakeData, GetAuthoringIntakeErrors, GetAuthoringIntakeResponses, GetAuthoringVersionData, GetAuthoringVersionErrors, GetAuthoringVersionResponses, GetCaptureOptionsData, GetCaptureOptionsErrors, GetCaptureOptionsResponses, GetCaseData, GetCaseErrors, GetCaseResponses, GetDeployTargetData, GetDeployTargetErrors, GetDeployTargetResponses, GetDraftData, GetDraftErrors, GetDraftResponses, GetEnvironmentRevisionData, GetEnvironmentRevisionErrors, GetEnvironmentRevisionResponses, GetFixtureData, GetFixtureErrors, GetFixtureResponses, GetHealingCandidateData, GetHealingCandidateErrors, GetHealingCandidateResponses, GetHealingSwitchData, GetHealingSwitchErrors, GetHealingSwitchResponses, GetIncidentData, GetIncidentErrors, GetIncidentResponses, GetManualCaseData, GetManualCaseErrors, GetManualCaseResponses, GetMembershipData, GetMembershipErrors, GetMembershipResponses, GetMyPermissionsData, GetMyPermissionsErrors, GetMyPermissionsResponses, GetMyProfileData, GetMyProfileErrors, GetMyProfileResponses, GetOrganizationData, GetOrganizationErrors, GetOrganizationResponses, GetPendingProviderLinkData, GetPendingProviderLinkErrors, GetPendingProviderLinkResponses, GetPolicyActivationData, GetPolicyActivationErrors, GetPolicyActivationResponses, GetPolicyHeadData, GetPolicyHeadErrors, GetPolicyHeadResponses, GetPolicyRevisionData, GetPolicyRevisionErrors, GetPolicyRevisionResponses, GetProjectAiSettingsData, GetProjectAiSettingsErrors, GetProjectAiSettingsResponses, GetProjectAiSettingsVersionData, GetProjectAiSettingsVersionErrors, GetProjectAiSettingsVersionResponses, GetProjectData, GetProjectErrors, GetProjectResponses, GetReleaseData, GetReleaseDecisionData, GetReleaseDecisionErrors, GetReleaseDecisionResponses, GetReleaseErrors, GetReleaseResponses, GetReportComparisonData, GetReportComparisonErrors, GetReportComparisonResponses, GetRequirementCoverageData, GetRequirementCoverageErrors, GetRequirementCoverageResponses, GetRequirementData, GetRequirementErrors, GetRequirementResponses, GetRetentionPolicyData, GetRetentionPolicyErrors, GetRetentionPolicyResponses, GetRunData, GetRunDecisionCountsData, GetRunDecisionCountsErrors, GetRunDecisionCountsResponses, GetRunDecisionData, GetRunDecisionErrors, GetRunDecisionResponses, GetRunErrors, GetRunResponses, GetSuiteData, GetSuiteErrors, GetSuiteResponses, GetSuiteRevisionData, GetSuiteRevisionDiffData, GetSuiteRevisionDiffErrors, GetSuiteRevisionDiffResponses, GetSuiteRevisionErrors, GetSuiteRevisionExecutionPlanData, GetSuiteRevisionExecutionPlanErrors, GetSuiteRevisionExecutionPlanResponses, GetSuiteRevisionResponses, GetTemplateData, GetTemplateErrors, GetTemplateResponses, GetTestReportData, GetTestReportErrors, GetTestReportJobData, GetTestReportJobErrors, GetTestReportJobResponses, GetTestReportResponses, GetUsageLedgerData, GetUsageLedgerErrors, GetUsageLedgerResponses, GetUsageSummaryData, GetUsageSummaryErrors, GetUsageSummaryResponses, GetWebhookEndpointData, GetWebhookEndpointErrors, GetWebhookEndpointResponses, GrantMembershipRoleData, GrantMembershipRoleErrors, GrantMembershipRoleResponses, HeartbeatJobData, HeartbeatJobErrors, HeartbeatJobResponses, ImportAuthoringData, ImportAuthoringErrors, ImportAuthoringResponses, ImportTrackerIssuesData, ImportTrackerIssuesErrors, ImportTrackerIssuesResponses, LabelIncidentData, LabelIncidentErrors, LabelIncidentResponses, LinkManualCaseData, LinkManualCaseErrors, LinkManualCaseResponses, ListApiTokensData, ListApiTokensErrors, ListApiTokensResponses, ListAuditData, ListAuditErrors, ListAuditResponses, ListAuthoringChangesData, ListAuthoringChangesErrors, ListAuthoringChangesResponses, ListAuthoringTreeData, ListAuthoringTreeErrors, ListAuthoringTreeResponses, ListAuthoringVersionsData, ListAuthoringVersionsErrors, ListAuthoringVersionsResponses, ListCaseRevisionsData, ListCaseRevisionsErrors, ListCaseRevisionsResponses, ListCasesData, ListCasesErrors, ListCasesResponses, ListChecklistItemsData, ListChecklistItemsErrors, ListChecklistItemsResponses, ListDeployTargetsData, ListDeployTargetsErrors, ListDeployTargetsResponses, ListDraftsData, ListDraftsErrors, ListDraftsResponses, ListEvidenceRevisionsData, ListEvidenceRevisionsErrors, ListEvidenceRevisionsResponses, ListFixturesData, ListFixturesErrors, ListFixturesResponses, ListHealingCandidatesData, ListHealingCandidatesErrors, ListHealingCandidatesResponses, ListIncidentsData, ListIncidentsErrors, ListIncidentsResponses, ListIngestTokensData, ListIngestTokensErrors, ListIngestTokensResponses, ListManualCasesData, ListManualCasesErrors, ListManualCasesResponses, ListMembershipsData, ListMembershipsErrors, ListMembershipsResponses, ListMyOrganizationsData, ListMyOrganizationsErrors, ListMyOrganizationsResponses, ListPermissionsData, ListPermissionsErrors, ListPermissionsResponses, ListPolicyRevisionsData, ListPolicyRevisionsErrors, ListPolicyRevisionsResponses, ListProjectAiSettingsTemplatesData, ListProjectAiSettingsTemplatesErrors, ListProjectAiSettingsTemplatesResponses, ListProjectAiSettingsVersionsData, ListProjectAiSettingsVersionsErrors, ListProjectAiSettingsVersionsResponses, ListProjectsData, ListProjectsErrors, ListProjectsResponses, ListProjectWaiversData, ListProjectWaiversErrors, ListProjectWaiversResponses, ListQuarantineEntriesData, ListQuarantineEntriesErrors, ListQuarantineEntriesResponses, ListRequirementsData, ListRequirementsErrors, ListRequirementsResponses, ListRequirementVersionsData, ListRequirementVersionsErrors, ListRequirementVersionsResponses, ListRolesData, ListRolesErrors, ListRolesResponses, ListRunAttemptsData, ListRunAttemptsErrors, ListRunAttemptsResponses, ListRunsData, ListRunsErrors, ListRunsResponses, ListSecurityEventsData, ListSecurityEventsErrors, ListSecurityEventsResponses, ListSessionsData, ListSessionsErrors, ListSessionsResponses, ListSuitesData, ListSuitesErrors, ListSuitesResponses, ListSupportGrantsData, ListSupportGrantsErrors, ListSupportGrantsResponses, ListTemplatesData, ListTemplatesErrors, ListTemplatesResponses, ListTestReportsData, ListTestReportsErrors, ListTestReportsResponses, ListTrackerConnectionsData, ListTrackerConnectionsErrors, ListTrackerConnectionsResponses, ListTrackerImportResourcesData, ListTrackerImportResourcesErrors, ListTrackerImportResourcesResponses, ListWebhookDeliveriesData, ListWebhookDeliveriesErrors, ListWebhookDeliveriesResponses, ListWebhookEndpointsData, ListWebhookEndpointsErrors, ListWebhookEndpointsResponses, LogoutData, LogoutErrors, LogoutResponses, MoveManualCaseData, MoveManualCaseErrors, MoveManualCaseResponses, OpenDraftPullRequestData, OpenDraftPullRequestErrors, OpenDraftPullRequestResponses, PostRunEventsData, PostRunEventsErrors, PostRunEventsResponses, PreviewTrackerImportData, PreviewTrackerImportErrors, PreviewTrackerImportResponses, QueueAuthoringChangeData, QueueAuthoringChangeErrors, QueueAuthoringChangeResponses, RejectHealingCandidateData, RejectHealingCandidateErrors, RejectHealingCandidateResponses, RemoveMemberData, RemoveMemberErrors, RemoveMemberResponses, RemoveQuarantineEntryData, RemoveQuarantineEntryErrors, RemoveQuarantineEntryResponses, ReorderAuthoringNodesData, ReorderAuthoringNodesErrors, ReorderAuthoringNodesResponses, ReprocessRunData, ReprocessRunErrors, ReprocessRunResponses, RequestSupportGrantData, RequestSupportGrantErrors, RequestSupportGrantResponses, RerunRunData, RerunRunErrors, RerunRunResponses, ResendMembershipInviteData, ResendMembershipInviteErrors, ResendMembershipInviteResponses, RestoreAuthoringNodeData, RestoreAuthoringNodeErrors, RestoreAuthoringNodeResponses, RestoreAuthoringVersionData, RestoreAuthoringVersionErrors, RestoreAuthoringVersionResponses, RestoreChecklistItemData, RestoreChecklistItemErrors, RestoreChecklistItemResponses, RestoreManualCaseData, RestoreManualCaseErrors, RestoreManualCaseResponses, RestoreRequirementData, RestoreRequirementErrors, RestoreRequirementResponses, RevokeAllSessionsData, RevokeAllSessionsErrors, RevokeAllSessionsResponses, RevokeApiTokenData, RevokeApiTokenErrors, RevokeApiTokenResponses, RevokeHealingCandidateData, RevokeHealingCandidateErrors, RevokeHealingCandidateResponses, RevokeIngestTokenData, RevokeIngestTokenErrors, RevokeIngestTokenResponses, RevokeMembershipRoleData, RevokeMembershipRoleErrors, RevokeMembershipRoleResponses, RevokeSessionData, RevokeSessionErrors, RevokeSessionResponses, RevokeSupportGrantData, RevokeSupportGrantErrors, RevokeSupportGrantResponses, RevokeUserSessionsData, RevokeUserSessionsErrors, RevokeUserSessionsResponses, RevokeWaiverData, RevokeWaiverErrors, RevokeWaiverResponses, RotateIngestTokenData, RotateIngestTokenErrors, RotateIngestTokenResponses, SaveAuthoringIntakeSpecSectionData, SaveAuthoringIntakeSpecSectionErrors, SaveAuthoringIntakeSpecSectionResponses, SaveProjectAiSettingsData, SaveProjectAiSettingsErrors, SaveProjectAiSettingsResponses, SetArtifactKindPolicyOverrideData, SetArtifactKindPolicyOverrideErrors, SetArtifactKindPolicyOverrideResponses, SetCaseRequirementRefData, SetCaseRequirementRefErrors, SetCaseRequirementRefResponses, SetHealingSwitchData, SetHealingSwitchErrors, SetHealingSwitchResponses, SetManualCaseStateData, SetManualCaseStateErrors, SetManualCaseStateResponses, SetRetentionPolicyData, SetRetentionPolicyErrors, SetRetentionPolicyResponses, StageInviteTokenData, StageInviteTokenErrors, StageInviteTokenResponses, StartFederatedLoginData, StartFederatedLoginErrors, StartProviderLinkData, StartProviderLinkErrors, StartProviderLinkResponses, UnlinkManualCaseData, UnlinkManualCaseErrors, UnlinkManualCaseResponses, UpdateAuthoringNodeData, UpdateAuthoringNodeErrors, UpdateAuthoringNodeResponses, UpdateCaseData, UpdateCaseErrors, UpdateCaseResponses, UpdateChecklistItemData, UpdateChecklistItemErrors, UpdateChecklistItemResponses, UpdateDeployTargetData, UpdateDeployTargetErrors, UpdateDeployTargetResponses, UpdateDraftData, UpdateDraftErrors, UpdateDraftResponses, UpdateManualCaseData, UpdateManualCaseErrors, UpdateManualCaseResponses, UpdateMembershipData, UpdateMembershipErrors, UpdateMembershipResponses, UpdateMyProfileData, UpdateMyProfileErrors, UpdateMyProfileResponses, UpdateOrganizationData, UpdateOrganizationErrors, UpdateOrganizationResponses, UpdateProjectData, UpdateProjectErrors, UpdateProjectResponses, UpdateRequirementData, UpdateRequirementErrors, UpdateRequirementResponses, UpdateRoleData, UpdateRoleErrors, UpdateRoleResponses, UpdateWebhookEndpointData, UpdateWebhookEndpointErrors, UpdateWebhookEndpointResponses } from './types.gen.js';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -19,17 +19,16 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
 };
 
 /**
- * Exchange a GitHub OIDC JWT or project ingest token for a `ci_producer` token (02.4)
+ * Exchange a project ingest token for a short-lived `ci_producer` token
  *
- * A pre-tenant route (00 §5.4.8, TL T1): there is no session, the credential is the request. Send a GitHub Actions OIDC token as `Authorization: Bearer …`, or an ingest token as `{"ingest_token": "egt_…"}`. The first exchange of a binding that is still `pending_verification` also carries `binding_challenge`. The reply is a short-lived (at most 60 minutes) `ci_producer` token scoped to exactly one project. Failures: 401 `token_invalid` / `token_replayed` / `token_unknown` / `token_revoked` / `token_expired`; 403 `binding_mismatch` / `binding_pending` / `binding_disabled`; 409 `binding_conflict`; 429 `rate_limited` (with `Retry-After`); 503 `unavailable` when the deployment has no signing key or the issuer's keys cannot be fetched. A rate-store outage also returns retryable 503 `unavailable`, with `Retry-After: 1`. Idempotency-Key exempt: `jti` single-use is the arbiter (README).
+ * Send the project credential as `{"ingest_token": "egt_…"}`. Each exchange returns a new token scoped to that credential's project. A revoked, expired or unknown token is refused. Authorization headers are not accepted, even alongside a valid body. Unknown or duplicate body fields and malformed JSON are rejected. A rate-store outage returns 503 `unavailable` with `Retry-After: 1`. Token responses are never replayed from the idempotency cache.
  */
-export const exchangeCiToken = <ThrowOnError extends boolean = false>(options?: Options<ExchangeCiTokenData, ThrowOnError>): RequestResult<ExchangeCiTokenResponses, ExchangeCiTokenErrors, ThrowOnError> => (options?.client ?? client).post<ExchangeCiTokenResponses, ExchangeCiTokenErrors, ThrowOnError>({
-    security: [{ scheme: 'bearer', type: 'http' }],
+export const exchangeCiToken = <ThrowOnError extends boolean = false>(options: Options<ExchangeCiTokenData, ThrowOnError>): RequestResult<ExchangeCiTokenResponses, ExchangeCiTokenErrors, ThrowOnError> => (options.client ?? client).post<ExchangeCiTokenResponses, ExchangeCiTokenErrors, ThrowOnError>({
     url: '/ci/token',
     ...options,
     headers: {
         'Content-Type': 'application/json',
-        ...options?.headers
+        ...options.headers
     }
 });
 
@@ -304,7 +303,7 @@ export const listRuns = <ThrowOnError extends boolean = false>(options: Options<
 /**
  * Create a run
  *
- * Locks manifest, policy, suite and environment; writes run + planned executions + outbox in one transaction (00 §9.3). `Idempotency-Key` required (00 §9.1): a retry with the same key and the same canonical body replays the original response, a different body is 409 `idempotency_conflict` (AC3/AC4). A manifest that does not resolve (unknown, or another tenant's) is 404 `not_found`; an unresolved suite or environment revision is 422 `manifest_invalid` with `details[]`; a manifest whose planned executions collide on `execution_key` is 422 `execution_key_conflict`; naming the legacy `release` name is 422 `release_unresolvable` (a run binds to a release by id). A `release_id` binds the run by exact digest in the same transaction: unknown, other-tenant or sibling-project is 404 `not_found`, `draft` is 422 `release_not_active`, a fork run is 422 `fork_run_not_bindable`. A `purpose` of `replay` is refused 422 `replay_grant_invalid` until 08.4.3 issues grants (every replay request, even one naming a well-formed grant); a `replay` purpose together with a `release` name or a `release_id` is 422 `replay_release_not_allowed`. A refusal writes no run, planned execution, producer slot, outbox or audit row, and its failure Result is never stored for idempotency (the key stays reusable). The optional `ref` object records the run's branch/tag/PR identity (05.2.2-T1): a verified `ci_producer` caller's OIDC `ref`/`sha` claims win and a conflicting member is ignored, never refused (AC3), while every value taken from the body marks the run `unverified_ref = true` in the 201 body. The body block is shape-validated even where a claim later overrides it — an unknown member inside `ref`, a `kind` or `trigger_event` outside its enum, a `name` outside 1..255, a `head_sha`/`base_sha` outside `^[0-9a-f]{40}([0-9a-f]{24})?$`, a `pr_number` below 1 or a non-boolean `is_fork` is 422 `request_invalid` with `details[].path`, and `kind: pull_request` without `pr_number` is refused on the values that remain after the claim merge. Three caps refuse a body the schema accepts: a run-create body over its fixed 64 KiB transport cap is 413 `payload_too_large` with one detail (`path: run_body_bytes`, the `limit` and the counted `actual`), and a manifest declaring more `manifest_executions`, or a case declaring more `manifest_variants`, than its configured cap is 422 `cap_exceeded` with one detail (`path` naming the cap, `reason: cap_exceeded`, `limit`, `actual`). Every refusal is measured before a run, planned execution, outbox or audit row is written, and the body bytes are counted as they arrive, so a missing or short `Content-Length` cannot raise them. The 64 KiB run-body cap is fixed, not configurable; `x-evidgate-limits` publishes the configurable ingestion caps. The producer-slot registration that runs inside this transaction has a defensive 409 `producer_slots_conflict` (the run already holds a different number of slots than the manifest's shard count). The run id is generated per request, so a well-formed create does not reach it today; a client treats it as non-retryable, and the refusal rolls the whole transaction back and writes no row.
+ * Locks manifest, policy, suite and environment; writes run + planned executions + outbox in one transaction (00 §9.3). `Idempotency-Key` required (00 §9.1): a retry with the same key and the same canonical body replays the original response, a different body is 409 `idempotency_conflict` (AC3/AC4). A manifest that does not resolve (unknown, or another tenant's) is 404 `not_found`; an unresolved suite or environment revision is 422 `manifest_invalid` with `details[]`; a manifest whose planned executions collide on `execution_key` is 422 `execution_key_conflict`; naming the legacy `release` name is 422 `release_unresolvable` (a run binds to a release by id). A `release_id` binds the run by exact digest in the same transaction: unknown, other-tenant or sibling-project is 404 `not_found`, `draft` is 422 `release_not_active`, a fork run is 422 `fork_run_not_bindable`. A `purpose` of `replay` is refused 422 `replay_grant_invalid` until 08.4.3 issues grants (every replay request, even one naming a well-formed grant); a `replay` purpose together with a `release` name or a `release_id` is 422 `replay_release_not_allowed`. A refusal writes no run, planned execution, producer slot, outbox or audit row, and its failure Result is never stored for idempotency (the key stays reusable). The optional `ref` object records producer-declared branch/tag/PR identity. Any stored value from the body marks the run `unverified_ref = true` in the 201 response. An unknown member inside `ref`, a `kind` or `trigger_event` outside its enum, a `name` outside 1..255, a `head_sha`/`base_sha` outside `^[0-9a-f]{40}([0-9a-f]{24})?$`, a `pr_number` below 1 or a non-boolean `is_fork` is 422 `request_invalid` with `details[].path`, and `kind: pull_request` without `pr_number` is refused. Three caps refuse a body the schema accepts: a run-create body over its fixed 64 KiB transport cap is 413 `payload_too_large` with one detail (`path: run_body_bytes`, the `limit` and the counted `actual`), and a manifest declaring more `manifest_executions`, or a case declaring more `manifest_variants`, than its configured cap is 422 `cap_exceeded` with one detail (`path` naming the cap, `reason: cap_exceeded`, `limit`, `actual`). Every refusal is measured before a run, planned execution, outbox or audit row is written, and the body bytes are counted as they arrive, so a missing or short `Content-Length` cannot raise them. The 64 KiB run-body cap is fixed, not configurable; `x-evidgate-limits` publishes the configurable ingestion caps. The producer-slot registration that runs inside this transaction has a defensive 409 `producer_slots_conflict` (the run already holds a different number of slots than the manifest's shard count). The run id is generated per request, so a well-formed create does not reach it today; a client treats it as non-retryable, and the refusal rolls the whole transaction back and writes no row.
  */
 export const createRun = <ThrowOnError extends boolean = false>(options: Options<CreateRunData, ThrowOnError>): RequestResult<CreateRunResponses, CreateRunErrors, ThrowOnError> => (options.client ?? client).post<CreateRunResponses, CreateRunErrors, ThrowOnError>({
     security: [{
@@ -338,7 +337,7 @@ export const getRunDecisionCounts = <ThrowOnError extends boolean = false>(optio
 /**
  * Run state + current evidence revision
  *
- * One run's state machine position (05.3.1 AC7): `state` (00 §8.1), `current_evidence_revision_id` (null until 05.3.2 freezes a revision), `version` (the optimistic-concurrency token a transition echoes in `If-Match`) and `purpose` (`regular`/`replay`, T67). The identity block `ref` (branch/tag/PR, 05.2.2-T1) is returned with all members present, `null` where unknown, plus `unverified_ref` (`true` when any stored identity value came from the request body rather than a verified CI claim). Since F44 (S143) the same body pins the manifest and its release inputs, every member required: `manifest_hash` (joined from `manifest` through `run.manifest_id`), `suite_revision_id` and `policy_revision_id` (`policy_revision_id` is `null` until a revision is pinned), `environment` (the pinned environment revision's identity, joined from `environment_revision` + `environment` through `run.environment_revision_id`), and `shard_count` plus `declared_producers` (the run's `producer_slot` rows in `shard_index` order, `shard-<n>`) and `producers`, one item per slot in the same order: its `identity_state` (`bound` once the slot holds a token identity, `unbound` while it holds none — the identity's value is never served) and `finalize_status`, `last_sequence`, the stored `count` next to the declared `expected` (`null` while the slot is open), and the slot's own `stale_epoch_events` / `after_cancel_events`. A `count` below `expected` is the slot's missing events, derived by the client. Evidence `completeness`/`missing[]` are a later, separate read (09.3.1-T3 with 07.5.2). Another tenant's run — or, for a project-scoped credential, another project's — is 404, the same `not_found` body as an unknown id.
+ * One run's state machine position (05.3.1 AC7): `state` (00 §8.1), `current_evidence_revision_id` (null until 05.3.2 freezes a revision), `version` (the optimistic-concurrency token a transition echoes in `If-Match`) and `purpose` (`regular`/`replay`, T67). The identity block `ref` (branch/tag/PR, 05.2.2-T1) is returned with all members present, `null` where unknown, plus `unverified_ref` (`true` for producer-declared identity). Since F44 (S143) the same body pins the manifest and its release inputs, every member required: `manifest_hash` (joined from `manifest` through `run.manifest_id`), `suite_revision_id` and `policy_revision_id` (`policy_revision_id` is `null` until a revision is pinned), `environment` (the pinned environment revision's identity, joined from `environment_revision` + `environment` through `run.environment_revision_id`), and `shard_count` plus `declared_producers` (the run's `producer_slot` rows in `shard_index` order, `shard-<n>`) and `producers`, one item per slot in the same order: its `identity_state` (`bound` once the slot holds a token identity, `unbound` while it holds none — the identity's value is never served) and `finalize_status`, `last_sequence`, the stored `count` next to the declared `expected` (`null` while the slot is open), and the slot's own `stale_epoch_events` / `after_cancel_events`. A `count` below `expected` is the slot's missing events, derived by the client. Evidence `completeness`/`missing[]` are a later, separate read (09.3.1-T3 with 07.5.2). Another tenant's run — or, for a project-scoped credential, another project's — is 404, the same `not_found` body as an unknown id.
  */
 export const getRun = <ThrowOnError extends boolean = false>(options: Options<GetRunData, ThrowOnError>): RequestResult<GetRunResponses, GetRunErrors, ThrowOnError> => (options.client ?? client).get<GetRunResponses, GetRunErrors, ThrowOnError>({
     security: [{
@@ -1179,30 +1178,92 @@ export const updateRole = <ThrowOnError extends boolean = false>(options: Option
 });
 
 /**
- * Cursor page of a project's CI bindings (02.4.1)
+ * Start connecting Jira Cloud or Linear read-only; answers the consent URL (13.10.4)
+ *
+ * `project:write`. Stores a pending consent bound to the caller, the project and the tracker for ten minutes (only the SHA-256 of its `state` is stored) and answers the provider's consent URL, which asks for read scopes only. Nothing is connected by this call. Answers 409 `tracker_provider_unavailable` when this deployment has no OAuth client for the tracker and 409 `tracker_connection_exists` when the project already has a live connection to it. Idempotency-Key exempt: a retry mints a fresh consent and creates no resource.
  */
-export const listCiBindings = <ThrowOnError extends boolean = false>(options: Options<ListCiBindingsData, ThrowOnError>): RequestResult<ListCiBindingsResponses, ListCiBindingsErrors, ThrowOnError> => (options.client ?? client).get<ListCiBindingsResponses, ListCiBindingsErrors, ThrowOnError>({
+export const authorizeTrackerConnection = <ThrowOnError extends boolean = false>(options: Options<AuthorizeTrackerConnectionData, ThrowOnError>): RequestResult<AuthorizeTrackerConnectionResponses, AuthorizeTrackerConnectionErrors, ThrowOnError> => (options.client ?? client).post<AuthorizeTrackerConnectionResponses, AuthorizeTrackerConnectionErrors, ThrowOnError>({
     security: [{
             in: 'cookie',
             name: '__Host-evidgate_session',
             type: 'apiKey'
         }, { scheme: 'bearer', type: 'http' }],
-    url: '/projects/{p}/ci-bindings',
+    url: '/projects/{p}/tracker-connections/{provider}/authorize',
     ...options
 });
 
 /**
- * Bind a repository to a project; the response carries the one-time challenge (02.4.1)
+ * Complete a tracker connection — take the consent, exchange the code, store the connection (13.10.4)
  *
- * Creates the binding `pending_verification` and returns `binding_challenge` once. Set it as the repository variable `EVIDGATE_BINDING_CHALLENGE`; the first OIDC exchange that presents it activates the binding (T70). The challenge is stored only as an HMAC and the response is never replayed, so this route takes no `Idempotency-Key` (README). Without an `X-Evidgate-Org` header the org is the caller's only choice, so send it.
+ * `project:write`. The browser lands here after the tracker's consent page, with a session and no org header; the org comes from the `state`, and the caller must be a member of it. The consent is taken first and committed, the code is then exchanged once with the provider outside any transaction, and the connection is stored with its tokens encrypted. The tokens granted must be exactly the read scopes requested, else nothing is stored. A declined consent (`error`) spends the state and stores nothing. A state used by the wrong user is 403 and stays unused; a state for another tracker, project or credential scope is refused without being spent. Neither the code, the state nor a token is echoed or logged.
  */
-export const createCiBinding = <ThrowOnError extends boolean = false>(options: Options<CreateCiBindingData, ThrowOnError>): RequestResult<CreateCiBindingResponses, CreateCiBindingErrors, ThrowOnError> => (options.client ?? client).post<CreateCiBindingResponses, CreateCiBindingErrors, ThrowOnError>({
+export const completeTrackerConnection = <ThrowOnError extends boolean = false>(options: Options<CompleteTrackerConnectionData, ThrowOnError>): RequestResult<CompleteTrackerConnectionResponses, CompleteTrackerConnectionErrors, ThrowOnError> => (options.client ?? client).get<CompleteTrackerConnectionResponses, CompleteTrackerConnectionErrors, ThrowOnError>({
     security: [{
             in: 'cookie',
             name: '__Host-evidgate_session',
             type: 'apiKey'
         }, { scheme: 'bearer', type: 'http' }],
-    url: '/projects/{p}/ci-bindings',
+    url: '/tracker-connections/{provider}/callback',
+    ...options
+});
+
+/**
+ * The project's tracker connections (13.10.4)
+ *
+ * `project:read`. Every connection of the project, whatever its state, without any token. Another tenant's project is 404 `not_found`; a credential scoped to a sibling project is 403 `project_scope_mismatch`.
+ */
+export const listTrackerConnections = <ThrowOnError extends boolean = false>(options: Options<ListTrackerConnectionsData, ThrowOnError>): RequestResult<ListTrackerConnectionsResponses, ListTrackerConnectionsErrors, ThrowOnError> => (options.client ?? client).get<ListTrackerConnectionsResponses, ListTrackerConnectionsErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/tracker-connections',
+    ...options
+});
+
+/**
+ * Disconnect a tracker connection and clear its stored tokens (13.10.4)
+ *
+ * `project:write`. Marks the connection `disconnected` and clears both token ciphers in the same transaction. The tracker is not called: revoking the grant there is the customer's action. An unknown id, another project's or another tenant's is 404 `not_found`. A missing `Idempotency-Key` is 400 `request_invalid`.
+ */
+export const disconnectTrackerConnection = <ThrowOnError extends boolean = false>(options: Options<DisconnectTrackerConnectionData, ThrowOnError>): RequestResult<DisconnectTrackerConnectionResponses, DisconnectTrackerConnectionErrors, ThrowOnError> => (options.client ?? client).delete<DisconnectTrackerConnectionResponses, DisconnectTrackerConnectionErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/tracker-connections/{c}',
+    ...options
+});
+
+/**
+ * The Jira sites or Linear teams the connection's token may read (13.10.4)
+ *
+ * `project:write`. Reads the provider with the stored read-only token and answers the sites or teams an import may name; no token, cipher or provider payload is returned. An unknown id, another project's, another tenant's or a disconnected connection is 404 `not_found`, answered before the provider or the token is touched. A connection in `needs_reauth` or with an expired token is 409 `tracker_reauth_required`. A provider outage is 503 `unavailable`.
+ */
+export const listTrackerImportResources = <ThrowOnError extends boolean = false>(options: Options<ListTrackerImportResourcesData, ThrowOnError>): RequestResult<ListTrackerImportResourcesResponses, ListTrackerImportResourcesErrors, ThrowOnError> => (options.client ?? client).get<ListTrackerImportResourcesResponses, ListTrackerImportResourcesErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/tracker-connections/{c}/resources',
+    ...options
+});
+
+/**
+ * Read one page of issues and report what an import would do; nothing is stored (13.10.4)
+ *
+ * `project:write`. Reads one provider page with the stored read-only token and answers, per issue, the mapped kind, normalized title, a body excerpt of at most 300 code points and the number of acceptance criteria. Nothing is written and the tracker is never written to. The same refusals as the resource list apply; a `resource_id` the provider did not offer is 422 `request_invalid` with `details[].reason` `not_offered`. An unknown member or a string over 200 characters is 422 `request_invalid`; a body over 4 KiB is 413 `payload_too_large`. Idempotency-Key exempt: the call stores nothing.
+ */
+export const previewTrackerImport = <ThrowOnError extends boolean = false>(options: Options<PreviewTrackerImportData, ThrowOnError>): RequestResult<PreviewTrackerImportResponses, PreviewTrackerImportErrors, ThrowOnError> => (options.client ?? client).post<PreviewTrackerImportResponses, PreviewTrackerImportErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/tracker-connections/{c}/import-preview',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -1211,93 +1272,22 @@ export const createCiBinding = <ThrowOnError extends boolean = false>(options: O
 });
 
 /**
- * Disable a CI binding (02.4.1)
+ * Import issues as requirements and tracker items; never writes to the tracker (13.10.4)
+ *
+ * `project:write`. Reads provider pages with the stored read-only token and writes each page in one short transaction: stories and epics become `user_story` and `epic` requirements of the connection's project (source `tracker`), acceptance criteria become `acceptance_criterion` children, and bugs and other issue types only a tracker item. An unchanged issue adds no requirement version. The scan stops at 5 000 issues, after three throttle waits or at a deadline and then answers `partial: true` with the `next_cursor` to resume from and a `stop_reason` (`item_cap`, `throttled`, `deadline`, `unavailable`, `unauthorized`, `parent_overflow`); a partial scan never marks anything removed. `parent_overflow` has no `next_cursor`: too many children still wait for their parent to fit one, so narrow the filter or import the epics first. The same refusals as the preview apply; the connection is taken from the route and never from the body. A changed issue follows the tracker's parent: an imported parent it no longer names is cleared, a parent a person chose outside the import is kept, and an unchanged issue keeps its parent. A Jira connection is bound to the first site it imports; another `resource_id` is then 422 `not_offered`. A database lock conflict after a committed page answers partial with `unavailable`; a `Retry-After` that does not fit the deadline stops at once with `throttled`. Idempotency-Key exempt: a replay upserts the same rows and adds no version.
  */
-export const disableCiBinding = <ThrowOnError extends boolean = false>(options: Options<DisableCiBindingData, ThrowOnError>): RequestResult<DisableCiBindingResponses, DisableCiBindingErrors, ThrowOnError> => (options.client ?? client).delete<DisableCiBindingResponses, DisableCiBindingErrors, ThrowOnError>({
+export const importTrackerIssues = <ThrowOnError extends boolean = false>(options: Options<ImportTrackerIssuesData, ThrowOnError>): RequestResult<ImportTrackerIssuesResponses, ImportTrackerIssuesErrors, ThrowOnError> => (options.client ?? client).post<ImportTrackerIssuesResponses, ImportTrackerIssuesErrors, ThrowOnError>({
     security: [{
             in: 'cookie',
             name: '__Host-evidgate_session',
             type: 'apiKey'
         }, { scheme: 'bearer', type: 'http' }],
-    url: '/ci-bindings/{b}',
-    ...options
-});
-
-/**
- * Edit allowlists, disable or re-enable a binding under If-Match (02.4.1)
- */
-export const updateCiBinding = <ThrowOnError extends boolean = false>(options: Options<UpdateCiBindingData, ThrowOnError>): RequestResult<UpdateCiBindingResponses, UpdateCiBindingErrors, ThrowOnError> => (options.client ?? client).patch<UpdateCiBindingResponses, UpdateCiBindingErrors, ThrowOnError>({
-    security: [{
-            in: 'cookie',
-            name: '__Host-evidgate_session',
-            type: 'apiKey'
-        }, { scheme: 'bearer', type: 'http' }],
-    url: '/ci-bindings/{b}',
+    url: '/projects/{p}/tracker-connections/{c}/import',
     ...options,
     headers: {
         'Content-Type': 'application/json',
         ...options.headers
     }
-});
-
-/**
- * Start the GitHub App install flow; answers the install URL carrying a single-use state (02.4.3)
- *
- * Draws a single-use `state` nonce, stores only its SHA-256 bound to the caller's org and user for ten minutes, and answers the GitHub install URL carrying it. Nothing is bound by this call: the callback consumes the state, so a replay answers 400 `state_invalid`. Answers 409 `already_installed` when the org already has an installation to disconnect first, and 503 `github_not_configured` when this host has no App id, client id or slug. Idempotency-Key exempt: the state is single-use and nothing is bound here, so a retry mints a fresh state (README exemption list).
- */
-export const startGitHubInstall = <ThrowOnError extends boolean = false>(options?: Options<StartGitHubInstallData, ThrowOnError>): RequestResult<StartGitHubInstallResponses, StartGitHubInstallErrors, ThrowOnError> => (options?.client ?? client).post<StartGitHubInstallResponses, StartGitHubInstallErrors, ThrowOnError>({
-    security: [{
-            in: 'cookie',
-            name: '__Host-evidgate_session',
-            type: 'apiKey'
-        }, { scheme: 'bearer', type: 'http' }],
-    url: '/github/installations/start',
-    ...options
-});
-
-/**
- * Complete the install — consume the state, verify the installation and bind it (02.4.3)
- *
- * The browser lands here after GitHub's install and authorization steps. The `state` must be one this server issued to this org and this user, unused and unexpired (400 `state_invalid` otherwise; a `state` that names no org leaves the request without a tenant and answers 401); the installation is then verified through `GET /app/installations/{id}` with the App JWT, the code is exchanged once for a user token, and the row is written only when the user reaches the installation in `GET /user/installations` AND administers its account (403 `installation_not_owned`). A binding already held by another org, or a second live installation for this org, answers 409 `installation_bound`. Neither the code nor any token is stored or echoed.
- */
-export const completeGitHubInstall = <ThrowOnError extends boolean = false>(options: Options<CompleteGitHubInstallData, ThrowOnError>): RequestResult<CompleteGitHubInstallResponses, CompleteGitHubInstallErrors, ThrowOnError> => (options.client ?? client).get<CompleteGitHubInstallResponses, CompleteGitHubInstallErrors, ThrowOnError>({
-    security: [{
-            in: 'cookie',
-            name: '__Host-evidgate_session',
-            type: 'apiKey'
-        }, { scheme: 'bearer', type: 'http' }],
-    url: '/github/installations/callback',
-    ...options
-});
-
-/**
- * The org's GitHub installation (02.4.3)
- *
- * Answers the bound installation, or 404 when the org has none. A suspended or deleted installation answers 409 `installation_unavailable`, because a binding that cannot mint tokens must not read as healthy. The row is scoped to the caller's tenant by RLS, so another org's installation is the same 404.
- */
-export const getGitHubInstallation = <ThrowOnError extends boolean = false>(options?: Options<GetGitHubInstallationData, ThrowOnError>): RequestResult<GetGitHubInstallationResponses, GetGitHubInstallationErrors, ThrowOnError> => (options?.client ?? client).get<GetGitHubInstallationResponses, GetGitHubInstallationErrors, ThrowOnError>({
-    security: [{
-            in: 'cookie',
-            name: '__Host-evidgate_session',
-            type: 'apiKey'
-        }, { scheme: 'bearer', type: 'http' }],
-    url: '/github/installations',
-    ...options
-});
-
-/**
- * Disconnect the installation from this org (02.4.3)
- *
- * Marks the row deleted, which is terminal: reinstalling creates a new row. The cached installation tokens of this installation are flushed in the same request. The App itself stays installed at GitHub; uninstalling there is the customer's action. An unknown or already disconnected id answers 404.
- */
-export const disconnectGitHubInstall = <ThrowOnError extends boolean = false>(options: Options<DisconnectGitHubInstallData, ThrowOnError>): RequestResult<DisconnectGitHubInstallResponses, DisconnectGitHubInstallErrors, ThrowOnError> => (options.client ?? client).delete<DisconnectGitHubInstallResponses, DisconnectGitHubInstallErrors, ThrowOnError>({
-    security: [{
-            in: 'cookie',
-            name: '__Host-evidgate_session',
-            type: 'apiKey'
-        }, { scheme: 'bearer', type: 'http' }],
-    url: '/github/installations/{i}',
-    ...options
 });
 
 /**
@@ -1378,7 +1368,7 @@ export const listApiTokens = <ThrowOnError extends boolean = false>(options: Opt
 /**
  * Create a project API token; the plaintext is returned once (02.4.4)
  *
- * The token is bound to this one project and carries exactly the requested `permissions`: each must be held by the creator at creation time and none may be in the deny set (`membership:*`, `role:*`, `organization:write`, `project:create`, `project:write`, `ci_binding:write`, `api_token:*`, `ingest_token:write`, `service_identity:*`, `sso:*`, `support:*`, `billing:*`, `healing:approve`, `healing:revoke`, `healing:configure`, `policy:write`, `artifact:read_sensitive`, `audit:read`, `security_event:read`, `webhook:write`). The row keeps the 12-character prefix, an `HMAC-SHA256(pepper_vN, secret)` and the pepper version — never the plaintext — so no later call can return the token again. `expires_at` is mandatory, in the future and at most the configured maximum lifetime (365 days by default); a missing or out-of-range value is 422 `schema_invalid`. A permission the creator does not hold is 403 `permission_escalation`; a deny-set code is 422 `forbidden_token_permission`. The response carries a one-time secret and is never replayed, so this route takes no `Idempotency-Key` (README): a retried create mints a second token the admin revokes. The request body is capped at 16384 bytes and is refused with 413 `payload_too_large` before it is parsed.
+ * The token is bound to this one project and carries exactly the requested `permissions`: each must be held by the creator at creation time and none may be in the deny set (`membership:*`, `role:*`, `organization:write`, `project:create`, `project:write`, `api_token:*`, `ingest_token:write`, `service_identity:*`, `sso:*`, `support:*`, `billing:*`, `healing:approve`, `healing:revoke`, `healing:configure`, `policy:write`, `artifact:read_sensitive`, `audit:read`, `security_event:read`, `webhook:write`). The row keeps the 12-character prefix, an `HMAC-SHA256(pepper_vN, secret)` and the pepper version — never the plaintext — so no later call can return the token again. `expires_at` is mandatory, in the future and at most the configured maximum lifetime (365 days by default); a missing or out-of-range value is 422 `schema_invalid`. A permission the creator does not hold is 403 `permission_escalation`; a deny-set code is 422 `forbidden_token_permission`. The response carries a one-time secret and is never replayed, so this route takes no `Idempotency-Key` (README): a retried create mints a second token the admin revokes. The request body is capped at 16384 bytes and is refused with 413 `payload_too_large` before it is parsed.
  */
 export const createApiToken = <ThrowOnError extends boolean = false>(options: Options<CreateApiTokenData, ThrowOnError>): RequestResult<CreateApiTokenResponses, CreateApiTokenErrors, ThrowOnError> => (options.client ?? client).post<CreateApiTokenResponses, CreateApiTokenErrors, ThrowOnError>({
     security: [{
@@ -1698,25 +1688,6 @@ export const listCaseRevisions = <ThrowOnError extends boolean = false>(options:
 });
 
 /**
- * Register a repository binding after the customer installs the GitHub App (03.4.1)
- *
- * Records that a project's catalog is synchronized from one GitHub repository. The installation must be the calling org's own live one, and GitHub must list the repository through it, so an installation the org does not own answers 403 `installation_not_owned`, a repository that installation cannot read answers 422 `repository_unreachable`, and a host with no App configured answers 503 `github_not_configured` before any outbound call. The webhook secret reference is assigned by the server: `secret:gh_wh_<binding id>`, with the value kept in the secret store, so no member of the request or answer names it. 409 `binding_exists` when the project already binds the repository, and 409 `binding_conflict` when another project of the same org binds it in the same installation (an installation belongs to one org). A retry with the same `Idempotency-Key` and the same body replays the original `201`.
- */
-export const registerGitRepoBinding = <ThrowOnError extends boolean = false>(options: Options<RegisterGitRepoBindingData, ThrowOnError>): RequestResult<RegisterGitRepoBindingResponses, RegisterGitRepoBindingErrors, ThrowOnError> => (options.client ?? client).post<RegisterGitRepoBindingResponses, RegisterGitRepoBindingErrors, ThrowOnError>({
-    security: [{
-            in: 'cookie',
-            name: '__Host-evidgate_session',
-            type: 'apiKey'
-        }, { scheme: 'bearer', type: 'http' }],
-    url: '/projects/{p}/git-repo-bindings',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
  * Cursor page of project drafts
  *
  * Ordered by `(created_at, id)` with an optional status filter. Items are summaries: no `content`, a `file_count` instead; `GET /drafts/{d}` returns the file set. Authentication and authorization precede query validation. An unknown `status` is 422 `draft_invalid` naming the field; a malformed cursor or an out-of-range limit is 422 `request_invalid` with the member named. A missing project and an other-tenant project both answer 404 `not_found`.
@@ -1990,17 +1961,6 @@ export const getSuiteRevisionExecutionPlan = <ThrowOnError extends boolean = fal
             type: 'apiKey'
         }, { scheme: 'bearer', type: 'http' }],
     url: '/suite-revisions/{r}/execution-plan',
-    ...options
-});
-
-/**
- * Inbound GitHub webhook (replay-safe by `delivery_id`; forged signature → 401)
- *
- * `x-permission: none`; authentication is `X-Hub-Signature-256` (`x-auth`, 00 §9.3). Idempotency-Key exempt: `delivery_id` dedupe is the arbiter (README exemption list).
- */
-export const receiveGithubWebhook = <ThrowOnError extends boolean = false>(options: Options<ReceiveGithubWebhookData, ThrowOnError>): RequestResult<ReceiveGithubWebhookResponses, ReceiveGithubWebhookErrors, ThrowOnError> => (options.client ?? client).post<ReceiveGithubWebhookResponses, ReceiveGithubWebhookErrors, ThrowOnError>({
-    security: [{ name: 'X-Hub-Signature-256', type: 'apiKey' }],
-    url: '/webhooks/github',
     ...options
 });
 
@@ -2439,6 +2399,59 @@ export const updateDeployTarget = <ThrowOnError extends boolean = false>(options
 });
 
 /**
+ * Record one requirement input (text, DOCX, PDF or image) for generation
+ *
+ * `authoring:generate`. The body is `contracts/schemas/authoring-generation-intake.v1.json`, closed per `kind`: `text` needs `feature_node_id` and `text`; `docx` and `pdf` need `feature_node_id` and `artifact_id` (artifact kind `requirement_document`); `image` needs only `artifact_id` (artifact kind `requirement_image`). Answers `201` with the intake in state `received`, or `ready` when a text intake finished in the same call; extraction of a document runs afterwards as a job, so a later refusal is a `rejected` intake with a `failure_code`, never an HTTP error. Request-time refusals write nothing: 422 `request_invalid` with `details[].reason` `empty_input`, `media_type_not_allowed`, `size_limit_exceeded` (for text also `invalid_text`, `secret_value_detected`); text is counted in Unicode code points after NFC normalisation (1..200 000). The artifact must be `ready` and of the kind's artifact kind, else 422 `request_invalid`; a second intake of the same artifact is 409 `idempotency_conflict`. A missing `Idempotency-Key` is 400 `request_invalid`; a body over 1 MiB is 413 `payload_too_large`; an unknown, another tenant's or another project's id is 404 `not_found`; a credential scoped to a sibling project is 403 `project_scope_mismatch`. An image is stored as a human reference only and is never sent to a provider.
+ */
+export const createAuthoringIntake = <ThrowOnError extends boolean = false>(options: Options<CreateAuthoringIntakeData, ThrowOnError>): RequestResult<CreateAuthoringIntakeResponses, CreateAuthoringIntakeErrors, ThrowOnError> => (options.client ?? client).post<CreateAuthoringIntakeResponses, CreateAuthoringIntakeErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/authoring/intakes',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * One requirement intake with its extraction state
+ *
+ * `authoring:read`. The intake's state (`received`, `extracting`, `ready`, `rejected`), the shared `eta_class` vocabulary (`short`, `long`) while it waits, the closed `failure_code` of a rejected extraction, the hash and code-point count of the extracted text, and the resolved caps. The extracted text itself is never returned. Unknown, another tenant's or another project's id is 404 `not_found` with the same body a random id gets; a credential scoped to a sibling project is 403 `project_scope_mismatch`.
+ */
+export const getAuthoringIntake = <ThrowOnError extends boolean = false>(options: Options<GetAuthoringIntakeData, ThrowOnError>): RequestResult<GetAuthoringIntakeResponses, GetAuthoringIntakeErrors, ThrowOnError> => (options.client ?? client).get<GetAuthoringIntakeResponses, GetAuthoringIntakeErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/authoring/intakes/{i}',
+    ...options
+});
+
+/**
+ * Save a selection of a ready intake's extracted text as a spec_section requirement
+ *
+ * `authoring:write`. Records the code points `[start, end)` of the intake's extracted text as the first version of a new `spec_section` requirement with `source = import`; an absent `start` is 0 and an absent `end` is the end of the text, so omitting both selects the whole text (`title` is always required). Offsets count code points, the unit `extracted_char_count` reports. The selection is NFC-normalised and must fit the 20 000 code-point requirement body. The intake must be `ready` with extracted text: any other state (an image intake has none) is 409 `invalid_transition`. A range outside the text is 422 `request_invalid` (`details[].reason` `range_invalid` at `/start` or `/end`), a selection of only whitespace `empty_selection`, a selection over the body cap `length` at `/end`. The optional `parent_requirement_id` and `feature_node_id` must name live rows of the same project, else 422 with that member's path and reason `not_found`. Unknown, another tenant's or another project's intake is 404 `not_found` with the body a random id gets. An unknown member is 422, a missing `Idempotency-Key` 400 `request_invalid`, and a replay answers the stored 201 with no second version or audit row. No model is called. A lock timeout is 503 `unavailable` with `Retry-After`.
+ */
+export const saveAuthoringIntakeSpecSection = <ThrowOnError extends boolean = false>(options: Options<SaveAuthoringIntakeSpecSectionData, ThrowOnError>): RequestResult<SaveAuthoringIntakeSpecSectionResponses, SaveAuthoringIntakeSpecSectionErrors, ThrowOnError> => (options.client ?? client).post<SaveAuthoringIntakeSpecSectionResponses, SaveAuthoringIntakeSpecSectionErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/authoring/intakes/{i}/spec-section',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
  * The project's feature tree, one node with its ancestor path, or one parent's children (13.1.1-T2)
  *
  * 13.1.1 §5 route 1. Without `node_id` and `parent_id` the live roots (parent null) are returned in `(position, id)` order, so `next_cursor` pages the whole root set; with `parent_id` the live children of that node; with `node_id` the answer also carries `node` and `path` (its ancestors, root first) and `items` holds its live children (page 1 only). `include` accepts the tokens `path` and `counts` (counts are always returned, `path` is honoured with `parent_id` too); any other token is 422 `request_invalid` with `details[].path = /include`. `child_count` counts live child nodes and `item_count` live checklist items (13.1.1 §5). Another tenant's project is 404 `not_found`; a credential scoped to a sibling project of the same org is 403 `project_scope_mismatch`; an unknown, soft-deleted or other-project `node_id`/`parent_id` is 404 `not_found`. A `limit` outside 1..200 or a malformed `cursor` is 422 `request_invalid` (`details[].path` = `limit` / `cursor`). Every member role holding `authoring:read`, `viewer` included, may read.
@@ -2716,6 +2729,172 @@ export const applyAuthoringChanges = <ThrowOnError extends boolean = false>(opti
 });
 
 /**
+ * Cursor page of the project's live requirements, oldest first
+ *
+ * `authoring:read`. Live (not deleted) requirements in `(created_at, id)` order, each with its identity, `parent_requirement_id` and head numbers but no body. A `limit` outside 1..200 or a garbled `cursor` is 422 `request_invalid` with `details[].path` naming the parameter. Another tenant's project is 404 `not_found`; a credential scoped to a sibling project of the same org is 403 `project_scope_mismatch`.
+ */
+export const listRequirements = <ThrowOnError extends boolean = false>(options: Options<ListRequirementsData, ThrowOnError>): RequestResult<ListRequirementsResponses, ListRequirementsErrors, ThrowOnError> => (options.client ?? client).get<ListRequirementsResponses, ListRequirementsErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/authoring/requirements',
+    ...options
+});
+
+/**
+ * Create a requirement and its first version
+ *
+ * `authoring:write`. `kind` and `title` are required; `body` defaults to an empty body. The optional `parent_requirement_id` and `feature_node_id` must name live rows of the same project, else 422 `request_invalid` (`details[].reason` `reference`). The version is recorded with `source = manual` and the caller's membership as author. An unknown member is 422, a body over 96 KiB 413 `payload_too_large`, a missing `Idempotency-Key` 400 `request_invalid`, and a replay answers the stored 201 with no second version or audit row. A lock timeout is 503 `unavailable` with `Retry-After`.
+ */
+export const createRequirement = <ThrowOnError extends boolean = false>(options: Options<CreateRequirementData, ThrowOnError>): RequestResult<CreateRequirementResponses, CreateRequirementErrors, ThrowOnError> => (options.client ?? client).post<CreateRequirementResponses, CreateRequirementErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/authoring/requirements',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Hide a requirement from the live list; its versions are kept
+ *
+ * `authoring:write`. Soft-deletes the requirement: it leaves the live list, while its versions, its head and every pin that names it stay readable. `If-Match` is the requirement's `version` (absent/malformed 422 with `details[].path = /If-Match`, stale 412 `precondition_failed`, no write). Unknown or already deleted 404 `not_found`, missing `Idempotency-Key` 400 `request_invalid`. The answer is a bodiless 204.
+ */
+export const deleteRequirement = <ThrowOnError extends boolean = false>(options: Options<DeleteRequirementData, ThrowOnError>): RequestResult<DeleteRequirementResponses, DeleteRequirementErrors, ThrowOnError> => (options.client ?? client).delete<DeleteRequirementResponses, DeleteRequirementErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/authoring/requirements/{r}',
+    ...options
+});
+
+/**
+ * One requirement with its head body; ETag is its version
+ *
+ * `authoring:read`. Returns the requirement with its head body and `ETag: "<version>"`. A deleted requirement is still answered, with `deleted_at` set, so a pin that names it can resolve it. Unknown, another tenant's or another project's requirement is 404 `not_found`; a credential scoped to a sibling project is 403 `project_scope_mismatch`.
+ */
+export const getRequirement = <ThrowOnError extends boolean = false>(options: Options<GetRequirementData, ThrowOnError>): RequestResult<GetRequirementResponses, GetRequirementErrors, ThrowOnError> => (options.client ?? client).get<GetRequirementResponses, GetRequirementErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/authoring/requirements/{r}',
+    ...options
+});
+
+/**
+ * Edit a requirement under If-Match; every edit appends one version
+ *
+ * `authoring:write`. Omitted members are unchanged; an explicit `null` clears `external_ref`, `feature_node_id` or `parent_requirement_id`. A body that sends no editable member is 422 (`details[].reason` `empty`). When `body` is absent the head body is carried into the new version. A parent that would close a cycle is 422 (`details[].reason` `cycle`). `If-Match` is the requirement's `version` (absent/malformed 422 with `details[].path = /If-Match`, stale 412 `precondition_failed` with the current `version` in `error.details` and nothing written). Unknown member 422, body over 96 KiB 413, unknown or deleted requirement 404, lock timeout 503 `unavailable` with `Retry-After`.
+ */
+export const updateRequirement = <ThrowOnError extends boolean = false>(options: Options<UpdateRequirementData, ThrowOnError>): RequestResult<UpdateRequirementResponses, UpdateRequirementErrors, ThrowOnError> => (options.client ?? client).patch<UpdateRequirementResponses, UpdateRequirementErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/authoring/requirements/{r}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * A page of a requirement's history, newest first
+ *
+ * `authoring:read`. Versions in descending `version_no`, cut by `limit` (1..200) and by body bytes (256 KiB), so a page may hold fewer rows than asked; follow `next_cursor` until it is null. The history of a deleted requirement stays readable. Unknown requirement 404, garbled `cursor` or `limit` 422, sibling-project credential 403 `project_scope_mismatch`.
+ */
+export const listRequirementVersions = <ThrowOnError extends boolean = false>(options: Options<ListRequirementVersionsData, ThrowOnError>): RequestResult<ListRequirementVersionsResponses, ListRequirementVersionsErrors, ThrowOnError> => (options.client ?? client).get<ListRequirementVersionsResponses, ListRequirementVersionsErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/authoring/requirements/{r}/versions',
+    ...options
+});
+
+/**
+ * Append an earlier version's body as the newest version
+ *
+ * `authoring:write`. `version_id` must be a version of this requirement (another requirement's version is 404) and `reason` is required. The restore appends a new version and moves the head forward only; no earlier version is changed. `If-Match` is the requirement's `version` (stale 412 `precondition_failed`, nothing written). A deleted requirement is 404. Unknown member 422, body over 96 KiB 413, missing `Idempotency-Key` 400, lock timeout 503 `unavailable` with `Retry-After`.
+ */
+export const restoreRequirement = <ThrowOnError extends boolean = false>(options: Options<RestoreRequirementData, ThrowOnError>): RequestResult<RestoreRequirementResponses, RestoreRequirementErrors, ThrowOnError> => (options.client ?? client).post<RestoreRequirementResponses, RestoreRequirementErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/authoring/requirements/{r}/restore',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * The cases a requirement reaches, its pinned targets and stale counts
+ *
+ * `authoring:read`. Counts cover every link; `cases` is one keyset page of the distinct live manual cases reached directly or through a linked checklist item, in code order, each listed once with its `link_path`. `limit` is 1..200 and `after_code` is the previous page's `next_code`. No latest-result source exists yet, so `result_source_available` is false and every case says `result_availability` `unavailable`; no result figure is ever given, and a missing figure must not be read as zero failures. A deleted requirement stays readable. Unknown requirement 404, bad `limit` or `after_code` 422, sibling-project credential 403 `project_scope_mismatch`.
+ */
+export const getRequirementCoverage = <ThrowOnError extends boolean = false>(options: Options<GetRequirementCoverageData, ThrowOnError>): RequestResult<GetRequirementCoverageResponses, GetRequirementCoverageErrors, ThrowOnError> => (options.client ?? client).get<GetRequirementCoverageResponses, GetRequirementCoverageErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/authoring/requirements/{r}/coverage',
+    ...options
+});
+
+/**
+ * Pin one checklist item or manual case to the head version of a requirement
+ *
+ * `authoring:write`. Name exactly one of `checklist_item_id` and `manual_test_case_id` (both or neither 422 `request_invalid`, `details[].path` `/target`); the target must be a live row of the same project, else 422 `request_invalid` with `details[].reason` `not_found` at `/checklist_item_id` or `/manual_test_case_id`, and a foreign requirement is 404. The pin is the head version at commit. `expected_version_id` is required (absent or `null` is 422 at `/expected_version_id`): it names the head version the caller read, and a moved head is 412 `precondition_failed` with `details[].path` `/expected_version_id` and the current head's id under `/head_version_id`. Linking a target already linked at the head answers 200 with `changed` false and writes nothing, so a repeat never doubles coverage; a target linked at an older version is 409. A new link answers 201 with one audit row. Unknown member 422, missing `Idempotency-Key` 400, lock timeout 503 `unavailable` with `Retry-After`.
+ */
+export const createRequirementLink = <ThrowOnError extends boolean = false>(options: Options<CreateRequirementLinkData, ThrowOnError>): RequestResult<CreateRequirementLinkResponses, CreateRequirementLinkErrors, ThrowOnError> => (options.client ?? client).post<CreateRequirementLinkResponses, CreateRequirementLinkErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/authoring/requirements/{r}/links',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Remove one link of a requirement
+ *
+ * `authoring:write`. Removes the link and answers a bodiless 204. A link of another requirement, another project or another tenant, or one already removed, is 404 `not_found` and nothing changes. The links of a deleted requirement stay removable. Missing `Idempotency-Key` 400, lock timeout 503 `unavailable` with `Retry-After`.
+ */
+export const deleteRequirementLink = <ThrowOnError extends boolean = false>(options: Options<DeleteRequirementLinkData, ThrowOnError>): RequestResult<DeleteRequirementLinkResponses, DeleteRequirementLinkErrors, ThrowOnError> => (options.client ?? client).delete<DeleteRequirementLinkResponses, DeleteRequirementLinkErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/authoring/requirements/{r}/links/{l}',
+    ...options
+});
+
+/**
  * Cursor page of the project's manual test cases, in code order (13.1.1-T2)
  *
  * 13.1.1 §5 route 12 (`authoring:read`). Live cases in `(code, id)` order, optionally narrowed by the exact `node_id` and `item_id` filters, by `state` (`draft`, `approved`, `retired`), by `priority` (`critical`, `high`, `medium`, `low`), by `covered` and by `q` — a case-insensitive title substring of at most 200 code points, with `%`, `_` and `\` escaped so a caller cannot inject a LIKE wildcard. Every item carries `linked_live_count` and `linked_case_ids`: the catalog cases this manual case is linked to that are not `archived`. `covered=false` keeps the cases whose `linked_live_count` is 0, `covered=true` their complement; the filter is index-served by `manual_case_link_case_idx` and evaluated in the same statement as the page. This is **authoring coverage** — an author's claim that a live automated test proves the case — and it is not the execution coverage of 03.1.4 (declared case × variant executions with an accepted result); the two numbers must never be presented as one. A present but invalid filter value (an unknown `state`/`priority`, a `covered` other than `true`/`false`, a malformed uuid, a `limit` outside 1..200, a garbled `cursor`) is 422 `request_invalid` with `details[].path` naming the parameter. Another tenant's project is 404 `not_found`; a credential scoped to a sibling project of the same org is 403 `project_scope_mismatch`.
@@ -2890,6 +3069,85 @@ export const unlinkManualCase = <ThrowOnError extends boolean = false>(options: 
 });
 
 /**
+ * Cursor page of the project's published reports, newest first
+ *
+ * `authoring:read`. Published reports in `(created_at, id)` descending order, each with its identity, scope kind, language and content hash but no payload. A `limit` outside 1..200 or a garbled `cursor` is 422 `request_invalid` with `details[].path` naming the parameter. Another tenant's project is 404 `not_found`; a credential scoped to a sibling project of the same org is 403 `project_scope_mismatch`.
+ */
+export const listTestReports = <ThrowOnError extends boolean = false>(options: Options<ListTestReportsData, ThrowOnError>): RequestResult<ListTestReportsResponses, ListTestReportsErrors, ThrowOnError> => (options.client ?? client).get<ListTestReportsResponses, ListTestReportsErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/authoring/reports',
+    ...options
+});
+
+/**
+ * Queue one test-case report for a scope
+ *
+ * `authoring:write`. Reserves a report job and answers 202 with its `job_id`; the report is built by a worker from the pinned head versions of the selected scope and published immutably, so a later edit never rewrites it. Only `scope_kind` `feature_nodes` and `requirements` are built. A refusal is 422 `request_invalid` with `details[].reason` `unsupported_scope` (`manual_run`, `release`), `unsupported_section` (a section with no builder yet) or `unknown_selection` (an id that is not a live item of this project); an empty or oversized `selected_ids`/`sections` or an unknown member is 422 `request_invalid` too. A task payload over its size limit is 413 `payload_too_large`, a missing `Idempotency-Key` 400 `request_invalid`, and a replay answers the stored 202 with the same `job_id` and no second job. A lock timeout is 503 `unavailable` with `Retry-After`.
+ */
+export const createTestReport = <ThrowOnError extends boolean = false>(options: Options<CreateTestReportData, ThrowOnError>): RequestResult<CreateTestReportResponses, CreateTestReportErrors, ThrowOnError> => (options.client ?? client).post<CreateTestReportResponses, CreateTestReportErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/authoring/reports',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * One published report with its payload
+ *
+ * `authoring:read`. The immutable snapshot: the scope, the pinned versions' numbers and the rendered `payload`. A report of another project or tenant, or an unknown id, is 404 `not_found`.
+ */
+export const getTestReport = <ThrowOnError extends boolean = false>(options: Options<GetTestReportData, ThrowOnError>): RequestResult<GetTestReportResponses, GetTestReportErrors, ThrowOnError> => (options.client ?? client).get<GetTestReportResponses, GetTestReportErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/authoring/reports/{r}',
+    ...options
+});
+
+/**
+ * One published report rendered as an XLSX, DOCX or PDF file (13.10.3-T3, T4)
+ *
+ * `authoring:read`. Renders the immutable snapshot of one published report on demand; the file is never stored or cached (`Cache-Control: no-store`, `X-Content-Type-Options: nosniff`) and its name is fixed, `test-report-<reportId>.xlsx`, `.docx` or `.pdf`, never a title or a posted value. The renderer reads the stored payload only; labels come from the snapshot. A report of another project or tenant, or an unknown id, is 404 `not_found` with the same body. A stored payload this build cannot render (an unsupported schema version, an unknown section or a malformed payload) is 422 `report_unrenderable`, whose body never echoes the snapshot. An XLSX or DOCX file over the renderer's limit is 413 `payload_too_large`; a PDF over one of its limits (rows, characters, wrapped lines or pages) is 422 `report_pdf_limit_exceeded`, with `error.details[0].reason` naming the limit (`pdf_rows`, `pdf_characters`, `pdf_lines` or `pdf_pages`) and a message pointing to XLSX or DOCX. PDF rendering is one per API process: while one render runs, another PDF download is 429 `rate_limited` with `Retry-After`, never queued.
+ */
+export const downloadTestReport = <ThrowOnError extends boolean = false>(options: Options<DownloadTestReportData, ThrowOnError>): RequestResult<DownloadTestReportResponses, DownloadTestReportErrors, ThrowOnError> => (options.client ?? client).get<DownloadTestReportResponses, DownloadTestReportErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/authoring/reports/{r}/download',
+    ...options
+});
+
+/**
+ * Outcome of one queued report job
+ *
+ * `authoring:read`. `state` is `pending`, `running` or `retry` while the worker has not finished, `complete` with the `report_id` once published, and `failed` with a `failure_reason` when it gave up. A job id the project does not own is 404 `not_found`.
+ */
+export const getTestReportJob = <ThrowOnError extends boolean = false>(options: Options<GetTestReportJobData, ThrowOnError>): RequestResult<GetTestReportJobResponses, GetTestReportJobErrors, ThrowOnError> => (options.client ?? client).get<GetTestReportJobResponses, GetTestReportJobErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/authoring/reports/jobs/{j}',
+    ...options
+});
+
+/**
  * Keyset page of the project's authoring versions, newest first (13.1.1-T3)
  *
  * 13.1.1 §5 route 22 (`authoring:read`). One page of `authoring_version` rows in the fixed `(created_at desc, id desc)` order (AC9), optionally narrowed by `entity_kind` (`feature_node`, `checklist_item`, `manual_test_case`), by the exact `entity_id`, by `source` (`manual`, `ai`, `import`), by `actor` (the authoring membership that wrote the change) and by the half-open window `from` (inclusive) .. `to` (exclusive), both RFC 3339 instants with an explicit offset, whose UTC offset is normalised (the stored instants are UTC). `from` later than `to` is 422 `request_invalid` with `details[].path = /from` and `reason = invalid_range`; an unknown enum value is 422 with `details[].path = /entity_kind` or `/source` and `reason = value_invalid`; `entity_id` without `entity_kind` is 422 with `details[].path = /entity_kind` and `reason = required_with_entity_id`, because the entity key index starts `(org_id, project_id, entity_kind, entity_id, version_no)` and a lone id could only scan the project's whole timeline (`entity_kind` alone stays valid); a `limit` outside 1..200, a malformed uuid in `entity_id`/`actor` or a cursor this endpoint did not issue is 422 with `details[].path` naming the parameter. The page is a keyset seek on the `(created_at, id)` pair of the last row, so `next_cursor` never skips or repeats a row. Another tenant's project and a project this caller cannot see are the same 404 `not_found`; a credential scoped to a sibling project of the same org is 403 `project_scope_mismatch`.
@@ -2935,9 +3193,9 @@ export const restoreAuthoringVersion = <ThrowOnError extends boolean = false>(op
 });
 
 /**
- * Import a feature tree from a CSV, XLSX or JSON file as one batch (13.1.1-T5)
+ * Import a feature tree or requirements from a CSV, XLSX, JSON or Markdown file as one batch
  *
- * 13.1.1 §5 route 25 (`authoring:write`). The request body is the file itself and the required `format` query names it: `text/csv` (also accepted as `text/csv; charset=utf-8`; UTF-8, RFC 4180, the header being the thirteen columns `kind,key,parent_key,item_key,node_kind,title,description,precondition, steps,priority,state,code,position`), `application/json` (the document of `contracts/schemas/authoring-import.v1.json`) or the XLSX media type (SpreadsheetML, read under the 06.3.1 archive caps). One flat row table — `kind` is `node`, `item` or `case` — carries the whole tree, and every format validates against that one schema. A body over 5 MiB is 413 `payload_too_large` before a byte is parsed, a file over 5 000 data rows is 413, an unknown or absent `format` is 422 `request_invalid` with `details[].path = /format` and reason `unsupported_format`, and a malformed `dry_run` is 422 with `/dry_run`. The whole file is validated before anything is written, and the refusals come in two classes. ROW-LEVEL entries carry `index` (the 1-based data row), a fixed member pointer (`/title`, `/steps`, `/code`, `/position`, …) and one of `unknown_parent`, `orphan_row`, `duplicate_key`, `code_conflict`, `value_invalid`, `steps_invalid` or `invalid_text`; a case `steps` document is checked against `authoring-steps.v1` first, so a document that is valid JSON but violates that contract is `index=N`, `path=/steps`, `reason=steps_invalid` in every format. FILE-LEVEL entries OMIT `index` and point at `/file` (the document is not well-formed, deeper than 32, carries a member name that is not valid UTF-16, or the upload is empty) or `/header` (a CSV header that is not exactly the thirteen contract columns) — both with `reason=unsupported_format`. A cell-level text refusal names its column (`/title`) with `reason=invalid_text`. At most 100 details are returned, and no cell value, step text, key text or catalog name is ever echoed. Any invalid row refuses the whole file and nothing is written; a valid file is applied in one transaction under one `batch_id`. A case row is matched by `code`: a code outside the project's `case_prefix` is `code_conflict`, a code that names a live case updates it, one that names a soft-deleted case restores it (`change_kind = restore`), and an empty code allocates a fresh number from one batch allocation per file; an explicit code number above 999 999 is `code_conflict` (a write-only caller cannot exhaust the project's counter). An empty `state` cell keeps an existing row's stored state (new rows start `draft` for a case and `active` for an item), a non-empty one must be a move the state routes allow (otherwise `value_invalid` at `/state`), a restored case is always `draft`, and a case under a retired item is refused. A `dry_run=true` answers the same report and writes nothing (no version row, no code allocation, no audit row); a file whose every row is unchanged writes nothing either and answers `batch_id: null`. `Idempotency-Key` is required: the same key with the same file replays the stored report without a second audit row, a different file under that key is 409 `idempotency_conflict`. Another tenant's project is 404 `not_found`, a credential scoped to a sibling project 403 `project_scope_mismatch`, a lock timeout 503 `unavailable` with `Retry-After`.
+ * 13.1.1 §5 route 25 (`authoring:write`). The request body is the file itself and the required `format` query names it: `text/csv` (also accepted as `text/csv; charset=utf-8`; UTF-8, RFC 4180, the header being the thirteen columns `kind,key,parent_key,item_key,node_kind,title,description,precondition, steps,priority,state,code,position`), `application/json` (the document of `contracts/schemas/authoring-import.v1.json`) or the XLSX media type (SpreadsheetML, read under the 06.3.1 archive caps). One flat row table — `kind` is `node`, `item` or `case` — carries the whole tree, and every format validates against that one schema. A body over 5 MiB is 413 `payload_too_large` before a byte is parsed, a file over 5 000 data rows is 413, an unknown or absent `format` is 422 `request_invalid` with `details[].path = /format` and reason `unsupported_format`, and a malformed `dry_run` is 422 with `/dry_run`. The whole file is validated before anything is written, and the refusals come in two classes. ROW-LEVEL entries carry `index` (the 1-based data row), a fixed member pointer (`/title`, `/steps`, `/code`, `/position`, …) and one of `unknown_parent`, `orphan_row`, `duplicate_key`, `code_conflict`, `value_invalid`, `steps_invalid` or `invalid_text`; a case `steps` document is checked against `authoring-steps.v1` first, so a document that is valid JSON but violates that contract is `index=N`, `path=/steps`, `reason=steps_invalid` in every format. FILE-LEVEL entries OMIT `index` and point at `/file` (the document is not well-formed, deeper than 32, carries a member name that is not valid UTF-16, or the upload is empty) or `/header` (a CSV header that is not exactly the thirteen contract columns) — both with `reason=unsupported_format`. A cell-level text refusal names its column (`/title`) with `reason=invalid_text`. At most 100 details are returned, and no cell value, step text, key text or catalog name is ever echoed. Any invalid row refuses the whole file and nothing is written; a valid file is applied in one transaction under one `batch_id`. A case row is matched by `code`: a code outside the project's `case_prefix` is `code_conflict`, a code that names a live case updates it, one that names a soft-deleted case restores it (`change_kind = restore`), and an empty code allocates a fresh number from one batch allocation per file; an explicit code number above 999 999 is `code_conflict` (a write-only caller cannot exhaust the project's counter). An empty `state` cell keeps an existing row's stored state (new rows start `draft` for a case and `active` for an item), a non-empty one must be a move the state routes allow (otherwise `value_invalid` at `/state`), a restored case is always `draft`, and a case under a retired item is refused. A `dry_run=true` answers the same report and writes nothing (no version row, no code allocation, no audit row); a file whose every row is unchanged writes nothing either and answers `batch_id: null`. `Idempotency-Key` is required: the same key with the same file replays the stored report without a second audit row, a different file under that key is 409 `idempotency_conflict`. Another tenant's project is 404 `not_found`, a credential scoped to a sibling project 403 `project_scope_mismatch`, a lock timeout 503 `unavailable` with `Retry-After`. REQUIREMENT ROWS (13.10.1): a row with `kind = requirement` imports a user story, acceptance criterion, epic, spec section or other requirement (`node_kind` is the requirement kind, `description` the body of at most 20 000 code points after NFC, `item_key` an optional feature node id of the same project, `code` an optional external reference, `parent_key` the key of a requirement row above it). A file holds tree rows or requirement rows, never both. A re-import matches a live requirement by `code`, else by kind, title and parent, and an unchanged row writes no version. `format=markdown` (import only) reads a heading as a `user_story`, a list item as an `acceptance_criterion` and a Given/When/Then block as one criterion; its refusals carry the 1-based SOURCE LINE as `index`.
  */
 export const importAuthoring = <ThrowOnError extends boolean = false>(options: Options<ImportAuthoringData, ThrowOnError>): RequestResult<ImportAuthoringResponses, ImportAuthoringErrors, ThrowOnError> => (options.client ?? client).post<ImportAuthoringResponses, ImportAuthoringErrors, ThrowOnError>({
     security: [{

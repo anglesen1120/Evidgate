@@ -50,6 +50,9 @@ internal static class HealingModule
         services.TryAddScoped<HealingSwitchStore>();
         services.TryAddScoped<IncidentReadStore>();
 
+        // The one writer of an AI credit balance: entry, account and usage ledger row in the caller's transaction.
+        services.TryAddScoped<AiCreditWriter>();
+
         // The Contracts seam other modules resolve to ask "may healing act for this project?".
         services.TryAddScoped<IHealingAvailabilityResolver, HealingAvailabilityResolver>();
 
@@ -118,10 +121,14 @@ internal static class HealingModule
 
         // Every attempt is recorded through the module's tenant Dapper path, so all three are scoped like the switch
         // store; the gateway reserves the period budget before it places a call, through the same seam.
+        services.TryAddSingleton<IRedactionPipeline, RedactionPipeline>();
         services.TryAddScoped<HealingLlmCallRecorder>();
         services.TryAddScoped<HealingLlmBudgetLedger>();
         services.TryAddScoped<HealingLlmTransactions>();
         services.TryAddScoped<HealingLlmGateway>();
+
+        // The wrapper every caller puts untrusted content through before it becomes a request payload: stateless, so one instance serves all.
+        services.TryAddSingleton<IPromptContextBuilder, PromptContextBuilder>();
 
         // The time budget lives in the pipeline, so the client timeout is infinite: a finite client timeout would abort
         // the whole pipeline — including a retry — before the per-attempt timeout inside it could ever fire. The

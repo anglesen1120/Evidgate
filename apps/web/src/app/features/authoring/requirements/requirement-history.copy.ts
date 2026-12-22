@@ -1,0 +1,62 @@
+export const REQUIREMENT_HISTORY_COPY = {
+  title: $localize`:@@authoring.requirements.history.title:Version history`,
+  caption: $localize`:@@authoring.requirements.history.caption:Requirement versions, newest first`,
+  version: $localize`:@@authoring.requirements.history.version:Version`,
+  source: $localize`:@@authoring.requirements.history.source:Source`,
+  author: $localize`:@@authoring.requirements.history.author:Author membership ID`,
+  reason: $localize`:@@authoring.requirements.history.reason:Reason`,
+  hash: $localize`:@@authoring.requirements.history.hash:Content hash`,
+  created: $localize`:@@authoring.requirements.history.created:Created (UTC)`,
+  actions: $localize`:@@authoring.requirements.history.actions:Actions`,
+  view: $localize`:@@authoring.requirements.history.view:View`,
+  viewNamed: (no: number) =>
+    $localize`:@@authoring.requirements.history.view-named:View version ${no}:version:`,
+  noAuthor: $localize`:@@authoring.requirements.history.no-author:Not recorded`,
+  noReason: $localize`:@@authoring.requirements.history.no-reason:No reason recorded`,
+  empty: $localize`:@@authoring.requirements.history.empty:No versions recorded`,
+  emptyDescription: $localize`:@@authoring.requirements.history.empty-description:Recorded body versions will appear here.`,
+  loading: $localize`:@@authoring.requirements.history.loading:Loading version history…`,
+  stale: $localize`:@@authoring.requirements.history.stale:History could not be refreshed. Previously loaded versions are still shown.`,
+  capped: $localize`:@@authoring.requirements.history.capped:The loaded history limit has been reached.`,
+  moreError: $localize`:@@authoring.requirements.history.more-error:More versions could not be loaded. Try the next page again.`,
+  loaded: (count: string) =>
+    $localize`:@@authoring.requirements.history.loaded:${count}:count: loaded versions`,
+  restored: (no: number) =>
+    $localize`:@@authoring.requirements.history.restored:Restored as version ${no}:version:. Earlier versions are unchanged.`,
+  manual: $localize`:@@authoring.requirements.history.source-manual:Manual`,
+  import: $localize`:@@authoring.requirements.history.source-import:Import`,
+  tracker: $localize`:@@authoring.requirements.history.source-tracker:Tracker`,
+  ai: $localize`:@@authoring.requirements.history.source-ai:AI`,
+  versionTitle: $localize`:@@authoring.requirements.history.version-title:Historical body version`,
+  immutable: $localize`:@@authoring.requirements.history.immutable:This recorded body is immutable. Identity metadata is not a historical snapshot.`,
+  versionId: $localize`:@@authoring.requirements.history.version-id:Version ID`,
+  body: $localize`:@@authoring.requirements.history.body:Recorded body`,
+  emptyBody: $localize`:@@authoring.requirements.history.empty-body:This version has an empty body.`,
+  close: $localize`:@@authoring.requirements.history.close:Close`,
+  restoreBody: $localize`:@@authoring.requirements.history.restore-body:Restore this body`,
+  restoreTitle: $localize`:@@authoring.requirements.history.restore-title:Restore requirement body`,
+  restoreExplanation: $localize`:@@authoring.requirements.history.restore-explanation:Creates a new version; earlier versions and identity metadata stay unchanged.`,
+  restoreFrom: $localize`:@@authoring.requirements.history.restore-from:Body version to restore`,
+  currentHead: $localize`:@@authoring.requirements.history.current-head:Current head version`,
+  reasonRequired: $localize`:@@authoring.requirements.history.reason-required:Reason (required)`,
+  reasonHint: $localize`:@@authoring.requirements.history.reason-hint:Explain why this earlier body should become a new version.`,
+  reasonError: $localize`:@@authoring.requirements.history.reason-error:Enter a non-blank reason.`,
+  reasonTooLong: $localize`:@@authoring.requirements.history.reason-too-long:Enter a reason of 500 characters or fewer.`,
+  reasonRefused: $localize`:@@authoring.requirements.history.reason-refused:The server did not accept this reason. Edit it and try again.`,
+  cancel: $localize`:@@authoring.requirements.history.cancel:Cancel`,
+  restore: $localize`:@@authoring.requirements.history.restore:Restore`,
+  restoring: $localize`:@@authoring.requirements.history.restoring:Restoring…`,
+  unavailable: $localize`:@@authoring.requirements.history.unavailable:Restore is unavailable while this requirement is read-only, has unsaved edits, or is being changed.`,
+  restoreFailed: $localize`:@@authoring.requirements.history.restore-failed:Restore failed. Your reason has been kept; try again.`,
+  conflict: $localize`:@@authoring.requirements.history.conflict:This requirement changed. Your restore reason has been kept. Review the latest head before restoring.`,
+} as const;
+
+export function requirementSourceLabel(source: string): string {
+  const labels: Readonly<Record<string, string>> = {
+    manual: REQUIREMENT_HISTORY_COPY.manual,
+    import: REQUIREMENT_HISTORY_COPY.import,
+    tracker: REQUIREMENT_HISTORY_COPY.tracker,
+    ai: REQUIREMENT_HISTORY_COPY.ai,
+  };
+  return labels[source] ?? source;
+}

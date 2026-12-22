@@ -1,4 +1,3 @@
-using System.Globalization;
 using Evidgate.BuildingBlocks.Persistence.Isolation;
 using Npgsql;
 using Shouldly;
@@ -215,71 +214,58 @@ public sealed partial class TenantGucTests
             """,
             ("id", Guid.CreateVersion7()),
             ("org_id", orgId));
-        var bindingId = Guid.CreateVersion7();
+        // One credit account and the grant entry that built its balance (migration 0135), owner-written like the rows above.
+        var creditAccountId = Guid.CreateVersion7();
+        await scope.ExecuteAsync(
+            "insert into public.ai_credit_account (id, org_id, balance_micro) values (@id, @org_id, 1000)",
+            ("id", creditAccountId),
+            ("org_id", orgId));
         await scope.ExecuteAsync(
             """
-            insert into public.ci_binding (id, org_id, project_id, provider, repository_id, repository_full_name, allowed_ref_patterns, allowed_workflow_refs)
-            values (@id, @org_id, @project_id, 'github_actions', 1, 'acme/web', array['refs/heads/main'], array['acme/web/.github/workflows/ci.yml@refs/heads/main'])
-            """,
-            ("id", bindingId),
-            ("org_id", orgId),
-            ("project_id", projectId));
-        // The commit-registration tables (migration 0106): one binding, one received delivery and one queued
-        // sync, all owner-written so the fail-closed-zero assertions below have a row of each to hide.
-        var gitBindingId = Guid.CreateVersion7();
-        await scope.ExecuteAsync(
-            """
-            insert into public.git_repo_binding
-                (id, org_id, project_id, installation_id, repository_id, webhook_secret_ref)
-            values (@id, @org_id, @project_id, '1', '2', 'secret:probe')
-            """,
-            ("id", gitBindingId),
-            ("org_id", orgId),
-            ("project_id", projectId));
-        await scope.ExecuteAsync(
-            """
-            insert into public.webhook_delivery (id, org_id, provider, delivery_id, event, payload_hash)
-            values (@id, @org_id, 'github', @delivery_id, 'push', @payload_hash)
+            insert into public.ai_credit_entry (id, org_id, account_id, kind, amount_micro, billing_key, payload_hash, actor)
+            values (@id, @org_id, @account_id, 'grant', 1000, 'ai:grant:probe', @payload_hash, 'system')
             """,
             ("id", Guid.CreateVersion7()),
             ("org_id", orgId),
-            ("delivery_id", "probe-" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture)),
-            ("payload_hash", "sha256:" + new string('a', 64)));
-        await scope.ExecuteAsync(
-            """
-            insert into public.catalog_sync (id, org_id, project_id, binding_id, commit_sha)
-            values (@id, @org_id, @project_id, @binding_id, @commit_sha)
-            """,
-            ("id", Guid.CreateVersion7()),
-            ("org_id", orgId),
-            ("project_id", projectId),
-            ("binding_id", gitBindingId),
-            ("commit_sha", "0123456789abcdef0123456789abcdef01234567"));
-        // The installation tables (migration 0108): the org's one installation and one pending OAuth state, both
-        // owner-written so the fail-closed-zero assertions below have a row of each to hide. The state names a real
-        // account because its FK requires one, the same owner seam the founder membership above uses.
+            ("account_id", creditAccountId),
+            ("payload_hash", "sha256:" + new string('b', 64)));
+        // A platform identity parent for the tracker consent below.
         var installer = Guid.CreateVersion7();
         await scope.ExecuteAsync(
             "insert into public.\"user\" (id, email) values (@id, 'installer@example.test')",
             ("id", installer));
+        // The tracker tables (migration 0139): one live connection, one cached item and one pending consent, written by
+        // the owner so the fail-closed-zero assertions below have a row of each to hide. The consent names the account
+        // above because its FK requires one.
+        var trackerConnectionId = Guid.CreateVersion7();
         await scope.ExecuteAsync(
             """
-            insert into public.github_installation
-                (id, org_id, installation_id, account_login, account_id, permissions, installed_by)
-            values (@id, @org_id, @installation_id, 'acme', 1, '{"metadata":"read"}'::jsonb, @installed_by)
+            insert into public.tracker_connection (id, org_id, project_id, provider, access_token_cipher)
+            values (@id, @org_id, @project_id, 'jira_cloud', 'probe-cipher')
+            """,
+            ("id", trackerConnectionId),
+            ("org_id", orgId),
+            ("project_id", projectId));
+        await scope.ExecuteAsync(
+            """
+            insert into public.tracker_item (id, org_id, project_id, connection_id, provider_id, provider_key, kind, content_hash)
+            values (@id, @org_id, @project_id, @connection_id, '10001', 'PROBE-1', 'story', @content_hash)
             """,
             ("id", Guid.CreateVersion7()),
             ("org_id", orgId),
-            ("installation_id", 7000000001L),
-            ("installed_by", installer));
+            ("project_id", projectId),
+            ("connection_id", trackerConnectionId),
+            ("content_hash", "sha256:" + new string('a', 64)));
         await scope.ExecuteAsync(
             """
-            insert into public.github_install_state (state_hash, org_id, user_id, expires_at)
-            values (@state_hash, @org_id, @user_id, now() + interval '10 minutes')
+            insert into public.tracker_oauth_state (id, org_id, project_id, user_id, provider, state_hash, redirect_uri, expires_at)
+            values (@id, @org_id, @project_id, @user_id, 'linear', @state_hash, 'https://app.example.test/callback', now() + interval '10 minutes')
             """,
-            ("state_hash", new byte[32]),
+            ("id", Guid.CreateVersion7()),
             ("org_id", orgId),
-            ("user_id", installer));
+            ("project_id", projectId),
+            ("user_id", installer),
+            ("state_hash", (byte[])[.. Guid.NewGuid().ToByteArray(), .. Guid.NewGuid().ToByteArray()]));
         await scope.ExecuteAsync(
             """
             insert into public.retention_policy (id, org_id, project_id, artifact_days, metadata_days)
@@ -311,15 +297,6 @@ public sealed partial class TenantGucTests
             ("org_id", orgId),
             ("project_id", projectId),
             ("author_membership_id", aiMembership));
-        await scope.ExecuteAsync(
-            """
-            insert into public.ci_token_issue (id, org_id, project_id, binding_id, provider, jti, repository_id, repository_full_name, ref, sha, run_id, run_attempt, job_workflow_ref, expires_at)
-            values (@id, @org_id, @project_id, @binding_id, 'github_actions', 'jti-probe', 1, 'acme/web', 'refs/heads/main', 'abc', 1, 1, 'wf', now() + interval '1 hour')
-            """,
-            ("id", Guid.CreateVersion7()),
-            ("org_id", orgId),
-            ("project_id", projectId),
-            ("binding_id", bindingId));
         await scope.ExecuteAsync(
             """
             insert into public.api_token
@@ -789,6 +766,27 @@ public sealed partial class TenantGucTests
             ("project_id", projectId),
             ("manual_test_case_id", manualTestCaseId),
             ("test_case_id", caseId));
+        // The 13.3.1 intake (migration 0133): a text intake on the node above and the extraction slot holding it.
+        var intakeId = Guid.CreateVersion7();
+        await scope.ExecuteAsync(
+            """
+            insert into public.authoring_intake
+                (id, org_id, project_id, feature_node_id, kind, input_text, media_type, declared_bytes, caps)
+            values (@id, @org_id, @project_id, @feature_node_id, 'text', 'probe', 'text/plain', 5, '{}'::jsonb)
+            """,
+            ("id", intakeId),
+            ("org_id", orgId),
+            ("project_id", projectId),
+            ("feature_node_id", featureNodeId));
+        await scope.ExecuteAsync(
+            """
+            insert into public.authoring_intake_slot (id, org_id, slot, intake_id, lease_id, expires_at)
+            values (@id, @org_id, 0, @intake_id, @lease_id, now() + interval '1 minute')
+            """,
+            ("id", Guid.CreateVersion7()),
+            ("org_id", orgId),
+            ("intake_id", intakeId),
+            ("lease_id", Guid.CreateVersion7()));
         await scope.ExecuteAsync(
             "insert into public.authoring_code_counter (id, org_id, project_id) values (@id, @org_id, @project_id)",
             ("id", Guid.CreateVersion7()),
@@ -821,6 +819,57 @@ public sealed partial class TenantGucTests
             ("entity_id", manualTestCaseId),
             ("batch_id", Guid.CreateVersion7()),
             ("hash", "sha256:" + new string('f', 64)));
+        // The requirement head and its first version: the head number names the version inserted with it.
+        var requirementId = Guid.CreateVersion7();
+        await scope.ExecuteAsync(
+            """
+            insert into public.requirement (id, org_id, project_id, kind, title, feature_node_id, head_version_no)
+            values (@id, @org_id, @project_id, 'user_story', 'Buy a sticker', @feature_node_id, 1)
+            """,
+            ("id", requirementId),
+            ("org_id", orgId),
+            ("project_id", projectId),
+            ("feature_node_id", featureNodeId));
+        var requirementVersionId = Guid.CreateVersion7();
+        await scope.ExecuteAsync(
+            """
+            insert into public.requirement_version
+                (id, org_id, project_id, requirement_id, version_no, body, content_hash, source)
+            values (@id, @org_id, @project_id, @requirement_id, 1, 'probe', @hash, 'manual')
+            """,
+            ("id", requirementVersionId),
+            ("org_id", orgId),
+            ("project_id", projectId),
+            ("requirement_id", requirementId),
+            ("hash", "sha256:" + new string('e', 64)));
+        // A link pins that version to the checklist item above; exactly one target column is set.
+        await scope.ExecuteAsync(
+            """
+            insert into public.requirement_link
+                (id, org_id, project_id, requirement_id, requirement_version_id, checklist_item_id)
+            values (@id, @org_id, @project_id, @requirement_id, @requirement_version_id, @checklist_item_id)
+            """,
+            ("id", Guid.CreateVersion7()),
+            ("org_id", orgId),
+            ("project_id", projectId),
+            ("requirement_id", requirementId),
+            ("requirement_version_id", requirementVersionId),
+            ("checklist_item_id", checklistItemId));
+        await scope.ExecuteAsync(
+            """
+            insert into public.test_report
+                (id, org_id, project_id, job_id, scope_kind, selected_ids, sections, language,
+                 schema_version, pinned_versions, payload, content_hash)
+            values (@id, @org_id, @project_id, @job_id, 'requirements',
+                jsonb_build_array(@requirement_id::text), '["test_plan"]'::jsonb, 'en',
+                1, '{}'::jsonb, '{}'::jsonb, @content_hash)
+            """,
+            ("id", Guid.CreateVersion7()),
+            ("org_id", orgId),
+            ("project_id", projectId),
+            ("job_id", Guid.CreateVersion7()),
+            ("requirement_id", requirementId),
+            ("content_hash", "sha256:" + new string('a', 64)));
         await scope.ExecuteAsync(
             """
             insert into public.usage_ledger_entry (id, org_id, project_id, metric, quantity, unit, period, billing_key, occurred_at)
@@ -920,6 +969,18 @@ public sealed partial class TenantGucTests
             ("id", Guid.CreateVersion7()),
             ("org_id", orgId),
             ("project_id", projectId));
+
+        // The provider-call redaction report (migration 0136): one row, so the zero-rows check has data to hide.
+        await scope.ExecuteAsync(
+            """
+            insert into public.healing_redaction_report
+                (id, org_id, project_id, purpose, rule_version, report, report_hash)
+            values (@id, @org_id, @project_id, 'authoring_generation', 'probe-v1', '{}'::jsonb, @hash)
+            """,
+            ("id", Guid.CreateVersion7()),
+            ("org_id", orgId),
+            ("project_id", projectId),
+            ("hash", "sha256:" + new string('a', 64)));
 
         // The release tables (migration 0072): one draft release with one component bound to the
         // environment revision seeded above, and one release_run bound to the run seeded above. The draft

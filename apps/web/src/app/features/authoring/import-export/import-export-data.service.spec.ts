@@ -381,4 +381,36 @@ describe('ImportExportDataService', () => {
       },
     });
   });
+
+  it('sends an .md file as UTF-8 Markdown under format=markdown', async () => {
+    const file = new File(['# Story\n- Criterion'], 'Outline.MD');
+    const call = service.importFile('project', file, 'markdown', true, 'md-intent');
+    const pending = await takeRequest('/authoring/import');
+    expect(pending.request.headers.get('Content-Type')).toBe('text/markdown; charset=utf-8');
+    expect(new URL(pending.request.urlWithParams).searchParams.get('format')).toBe('markdown');
+    expect(pending.request.body).toBe(await file.text());
+    pending.flush(JSON.stringify(report), { headers: JSON_HEADERS });
+    await call;
+  });
+
+  it.each([
+    ['outline.md', 'csv', 'markdown_mismatch'],
+    ['outline.md', 'json', 'markdown_mismatch'],
+    ['outline.md', 'xlsx', 'markdown_mismatch'],
+    ['rows.csv', 'markdown', 'markdown_mismatch'],
+    ['outline.markdown', 'markdown', 'markdown_mismatch'],
+    ['book.xlsx', 'markdown', 'format_mismatch'],
+  ] as const)('refuses %s sent as %s before any request', async (name, format, code) => {
+    await expect(
+      service.importFile('project', new File(['x'], name), format, true, 'key'),
+    ).rejects.toMatchObject({
+      error: {
+        kind: 'validation',
+        status: 422,
+        code,
+        details: [{ path: '/format', reason: 'unsupported_format' }],
+      },
+    });
+    http.expectNone((request) => request.url.includes('/authoring/import'));
+  });
 });

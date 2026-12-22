@@ -10,6 +10,7 @@ using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.Modules.Catalog.Contracts;
 using Evidgate.Modules.Identity.Authorization;
 using Evidgate.Testing;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
@@ -67,6 +68,22 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
         // (authoring rows are Tenancy.IntegrationTests' subject, and a seeded case here would
         // assert a state the writer never produced). The three authoring lists are scanned.
         "/v1/projects/{p}/authoring/manual-cases/{m}",
+
+        // The requirement detail and its history answer only for a requirement a write recorded; this suite records none
+        // (the tenancy tests own those rows), so the scan would see the 404. The list is scanned.
+        "/v1/projects/{p}/authoring/requirements/{r}",
+        "/v1/projects/{p}/authoring/requirements/{r}/versions",
+        "/v1/projects/{p}/authoring/requirements/{r}/coverage",
+
+        // Reports and jobs need rows this scan does not create; the history page is scanned below.
+        // Isolation probes use persisted report and job ids to cover these object reads.
+        "/v1/projects/{p}/authoring/reports/{r}",
+        "/v1/projects/{p}/authoring/reports/{r}/download",
+        "/v1/projects/{p}/authoring/reports/jobs/{j}",
+
+        // The intake read answers only for a row the intake route recorded; this suite records none (the tenancy
+        // tests own the rows), so the scan would see the 404. Its 403/404 cases are in the isolation world.
+        "/v1/projects/{p}/authoring/intakes/{i}",
 
         // 08.6.3-T1's kill switch read: it needs `healing:triage`, which the member this suite signs in as does not hold
         // (403 `forbidden`), and its body is modes, timestamps and a redacted system row — no secret value or secret-named
@@ -136,10 +153,14 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
         // ReportComparisonTests.
         "/v1/runs/{r}/reports/{report_id}/comparison",
 
-        // The install callback consumes one-time state and verifies a GitHub OAuth code, not a repeatable resource read.
-        // GitHubInstallationTests covers permission/refusal in Callback_MalformedState_IsRefusedByThePermissionStage and
-        // redaction in Start_Callback_HappyPath and FullFlow_WritesNoSecretToAnyTable; the shared DTO is scanned below.
-        "/v1/github/installations/callback",
+        // The callback consumes one-time consent rather than reading a resource; TrackerCallbackEndpointTests covers
+        // the real-filter missing-tenant refusal, denial consumption and successful response/log/audit redaction.
+        "/v1/tracker-connections/{provider}/callback",
+
+        // The resource list is a read through the stored token: answering it for the seeded connection would call the
+        // provider. Its refusals, its 404 for a foreign connection before any provider call and its token-free
+        // bodies are asserted in Tenancy.IntegrationTests' TrackerImportEndpointTests.
+        "/v1/projects/{p}/tracker-connections/{c}/resources",
     ];
 
     /// <summary>The wire shape of the create bodies (snake_case, like the API).</summary>
@@ -149,18 +170,11 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
         PropertyNameCaseInsensitive = false,
     };
 
-    /// <summary>The ref patterns the probe binding allows (one entry, so the create body is valid).</summary>
-    private static readonly string[] BindingRefPatterns = ["refs/heads/main"];
-
     /// <summary>The secret reference the probe environment revision names (a reference, never a value).</summary>
     private static readonly string[] EnvironmentSecretRefs = ["secret:db_password"];
 
     /// <summary>The environment key of the probe revision above; the seeded manifest targets it.</summary>
     private const string ProbeEnvironment = "ac5-probe";
-
-    /// <summary>The workflow refs the probe binding allows.</summary>
-    private static readonly string[] BindingWorkflowRefs =
-        ["acme/ac5-probe/.github/workflows/ci.yml@refs/heads/main"];
 
     public SensitivePermissionTests(DatabaseFixture fixture)
         : base(fixture)
@@ -277,15 +291,14 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
     }
 
     /// <summary>
-    /// AC5, second half: a <c>tenant_admin</c> creates a real ingest token and a real
-    /// CI binding through the API, then reads every served GET route it can address.
+    /// A tenant admin creates credentials through the API, then reads every served GET route it can address.
     /// No response body may carry the captured one-time values, the <c>egt_</c>
     /// plaintext, or a JSON member named like a secret — and the create responses must
     /// be the only place the secret appears.
     /// </summary>
     /// <remarks>
     /// The host is the real Api composition with the <c>EVIDGATE:Ci:*</c> key material
-    /// configured: without it the two create routes answer 503 <c>unavailable</c>
+    /// configured: without it the ingest-token create route answers 503 <c>unavailable</c>
     /// ("CI authentication is not configured on this deployment"), so no secret could
     /// be minted and the scan would be vacuous. It publishes the seeded
     /// <c>tenant_admin</c> member for every request that carries no bearer, so the
@@ -311,12 +324,11 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
         var token = await CreateIngestTokenAsync(client, project);
         var apiToken = await CreateApiTokenAsync(client, project);
         var webhook = await CreateWebhookEndpointAsync(client, project);
-        var binding = await CreateCiBindingAsync(client, project);
+        var tracker = await SeedTrackerConnectionAsync(factory, org, project, membership);
 
         IngestTokenShape().IsMatch(token.Secret).ShouldBeTrue(
             "the ingest token secret must be the egt_ plaintext (02.4.2); the message must not echo the value");
         apiToken.Secret.ShouldStartWith("evg_", Case.Sensitive, "the API token secret is the evg_ plaintext");
-        binding.Challenge.ShouldNotBeNullOrWhiteSpace("the binding challenge is a one-time value (02.4.1)");
 
         // Two more one-time values a later GET must never carry: the successor the
         // rotate route mints (the old token verifies for 24 h more), and the
@@ -331,11 +343,12 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
             IngestSecretPart(token.Secret),
             rotated,
             IngestSecretPart(rotated),
-            binding.Challenge,
             exchanged,
             apiToken.Secret,
             apiToken.Secret[^43..],
             webhook.Secret,
+            tracker.Access,
+            tracker.Refresh,
         ];
 
         // The routes whose path names a resource the identity routes do not create:
@@ -395,7 +408,6 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
         answered.ShouldContain("/v1/projects/{p}/ingest-tokens");
         answered.ShouldContain("/v1/projects/{p}/api-tokens");
         answered.ShouldContain("/v1/projects/{p}/webhook-deliveries");
-        answered.ShouldContain("/v1/projects/{p}/ci-bindings");
         answered.ShouldContain("/v1/permissions");
         answered.ShouldContain("/v1/roles");
         answered.ShouldContain("/v1/orgs/{o}/memberships");
@@ -406,6 +418,7 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
         [
             ("/v1/projects/{p}/webhook-endpoints", webhook.Id),
             ("/v1/projects/{p}/webhook-endpoints/{e}", webhook.Id),
+            ("/v1/projects/{p}/tracker-connections", tracker.Id),
             ("/v1/cases/{c}", seeded.CaseId),
             ("/v1/cases/{c}/revisions", seeded.CaseRevisionId),
             ("/v1/suites/{s}", seeded.SuiteId),
@@ -444,10 +457,6 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
                 token.Id.ToString(),
                 Case.Sensitive,
                 $"'{template}' must record the created ingest token, or the scan is vacuous");
-            bodies[template].ShouldContain(
-                binding.Id.ToString(),
-                Case.Sensitive,
-                $"'{template}' must record the created CI binding, or the scan is vacuous");
         }
 
         var tokenList = await client.GetStringAsync($"/v1/projects/{project}/ingest-tokens", Token);
@@ -455,12 +464,6 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
             token.Id.ToString(),
             Case.Sensitive,
             "the created ingest token must be listed, or the scan is vacuous");
-
-        var bindingList = await client.GetStringAsync($"/v1/projects/{project}/ci-bindings", Token);
-        bindingList.ShouldContain(
-            binding.Id.ToString(),
-            Case.Sensitive,
-            "the created CI binding must be listed, or the scan is vacuous");
     }
 
     /// <summary>The principal the evaluator sees for a role: a member, a service token, or the operator stub.</summary>
@@ -500,9 +503,6 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
             ["/v1/me/permissions"] = "/v1/me/permissions",
             ["/v1/permissions"] = "/v1/permissions",
             ["/v1/roles"] = "/v1/roles",
-            // An active installation is seeded through the owner seam because the install flow needs GitHub;
-            // the real read answers its ids, account, state and granted permissions without contacting GitHub.
-            ["/v1/github/installations"] = "/v1/github/installations",
             ["/v1/orgs/{o}/audit"] = $"/v1/orgs/{org}/audit",
             ["/v1/orgs/{o}/audit/export"] = $"/v1/orgs/{org}/audit/export",
             ["/v1/orgs/{o}/usage/summary"] = $"/v1/orgs/{org}/usage/summary",
@@ -511,12 +511,12 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
             // type/severity pair, an actor `{kind, id}` and details restricted to ids, hashes and counts, and this
             // org has no events seeded here, so the scan is about the envelope and an empty page being clean.
             ["/v1/orgs/{o}/security-events"] = $"/v1/orgs/{org}/security-events",
-            ["/v1/projects/{p}/ci-bindings"] = $"/v1/projects/{project}/ci-bindings",
             ["/v1/projects/{p}/ingest-tokens"] = $"/v1/projects/{project}/ingest-tokens",
             // The API-token list: one row was created above, so the scan is not vacuous, and the route answers
             // metadata only — the plaintext and the HMAC are never selected.
             ["/v1/projects/{p}/api-tokens"] = $"/v1/projects/{project}/api-tokens",
             ["/v1/projects/{p}/webhook-endpoints"] = $"/v1/projects/{project}/webhook-endpoints",
+            ["/v1/projects/{p}/tracker-connections"] = $"/v1/projects/{project}/tracker-connections",
             ["/v1/projects/{p}/webhook-endpoints/{e}"] = $"/v1/projects/{project}/webhook-endpoints/{webhookEndpointId}",
             ["/v1/projects/{p}/webhook-deliveries"] = $"/v1/projects/{project}/webhook-deliveries",
             // 03.6.1's draft page: a draft is a path, a body hash and a body reference — no secret among them.
@@ -548,6 +548,8 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
             ["/v1/projects/{p}/authoring/tree"] = $"/v1/projects/{project}/authoring/tree",
             ["/v1/projects/{p}/authoring/checklist-items"] = $"/v1/projects/{project}/authoring/checklist-items",
             ["/v1/projects/{p}/authoring/manual-cases"] = $"/v1/projects/{project}/authoring/manual-cases",
+            ["/v1/projects/{p}/authoring/requirements"] = $"/v1/projects/{project}/authoring/requirements",
+            ["/v1/projects/{p}/authoring/reports"] = $"/v1/projects/{project}/authoring/reports",
             ["/v1/projects/{p}/authoring/versions"] = $"/v1/projects/{project}/authoring/versions",
             // 13.2.1-T1's AI settings reads: a project with no saved version answers the platform default document, an
             // empty history page and the platform template catalogue — bytes a member may read, no secret among them.
@@ -610,8 +612,7 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
     /// creates its environment), and a policy revision through the harness's owner
     /// seam (<c>tenant_admin</c> does not hold <c>policy:write</c>, 00 §2). The run of
     /// 05.3.1 needs a verified manifest, so one is uploaded and one run created
-    /// through the served routes. An active GitHub installation is seeded through the owner seam so
-    /// its metadata read is covered without running the external OAuth install flow.
+    /// through the served routes.
     /// </summary>
     private async Task<SeededResources> SeedReadableResourcesAsync(
         CiProducerJwtFactory factory,
@@ -619,21 +620,6 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
         Guid org,
         Guid project)
     {
-        // The read requires an active row (an empty org answers 404), while the writer verifies against GitHub.
-        // Use GitHubInstallationTests' owner-seam fixture so the real read and its redaction stay in this scan.
-        await Fixture.SeedAsync(
-            """
-            insert into public.github_installation
-                (id, org_id, installation_id, account_login, account_id, permissions, state)
-            values (@id, @org, @installation_id, 'acme', 1, '{"metadata":"read"}'::jsonb, 'active')
-            """,
-            [
-                ("id", Guid.CreateVersion7()),
-                ("org", org),
-                ("installation_id", Random.Shared.NextInt64(1, long.MaxValue)),
-            ],
-            Token);
-
         var (caseId, caseRevisionId) = await SeedCaseAsync(factory, org, project);
 
         var suiteId = await CreateSuiteAsync(client, project);
@@ -672,6 +658,29 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
             runId,
             releaseId,
             fixtureId);
+    }
+
+    private async Task<(Guid Id, string Access, string Refresh)> SeedTrackerConnectionAsync(
+        CiProducerJwtFactory factory, Guid org, Guid project, Guid membership)
+    {
+        var id = Guid.CreateVersion7();
+        var access = $"tracker-access-{Guid.NewGuid():N}";
+        var refresh = $"tracker-refresh-{Guid.NewGuid():N}";
+        var protector = factory.Services.GetRequiredService<IDataProtectionProvider>()
+            .CreateProtector("Evidgate.Trackers.Token.v1.linear");
+        await Fixture.SeedAsync(
+            """
+            insert into public.tracker_connection
+                (id, org_id, project_id, provider, created_by_membership_id,
+                 access_token_cipher, refresh_token_cipher, granted_scopes)
+            values (@id, @org, @project, 'linear', @membership, @access, @refresh, 'read')
+            """,
+            [
+                ("id", id), ("org", org), ("project", project), ("membership", membership),
+                ("access", protector.Protect(access)), ("refresh", protector.Protect(refresh)),
+            ],
+            Token);
+        return (id, access, refresh);
     }
 
     /// <summary>
@@ -1043,38 +1052,6 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
         return new CreatedToken(endpoint.GetProperty("id").GetGuid(), secret);
     }
 
-    /// <summary>Creates a CI binding through the real route and captures the one-time challenge.</summary>
-    private static async Task<CreatedBinding> CreateCiBindingAsync(HttpClient client, Guid project)
-    {
-        using var response = await client.PostAsync(
-            $"/v1/projects/{project}/ci-bindings",
-            JsonContent.Create(
-                new
-                {
-                    Provider = "github_actions",
-                    RepositoryId = 424242L,
-                    RepositoryFullName = "acme/ac5-probe",
-                    AllowedRefPatterns = BindingRefPatterns,
-                    AllowedWorkflowRefs = BindingWorkflowRefs,
-                },
-                options: Wire),
-            Token);
-
-        var body = await response.Content.ReadAsStringAsync(Token);
-
-        (response.StatusCode == HttpStatusCode.Created).ShouldBeTrue(
-            $"the CI binding create route must answer 201, not {(int)response.StatusCode}");
-
-        using var document = JsonDocument.Parse(body);
-        var root = document.RootElement;
-        var challenge = root.GetProperty("binding_challenge").GetString()!;
-
-        body.Contains(challenge, StringComparison.Ordinal).ShouldBeTrue(
-            "the create response is the one place the challenge appears");
-
-        return new CreatedBinding(root.GetProperty("binding").GetProperty("id").GetGuid(), challenge);
-    }
-
     /// <summary>
     /// Rotates the ingest token through the real route and captures the successor's
     /// one-time secret (the old token keeps verifying for 24 h, 02.4.2).
@@ -1146,8 +1123,6 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
     /// <summary>The subset the API-token probe asks for: a read the tenant admin holds and the deny set allows.</summary>
     private static readonly string[] ApiTokenPermissions = ["run:read"];
 
-    /// <summary>A CI binding created through the API: its id and its one-time challenge.</summary>
-    private sealed record CreatedBinding(Guid Id, string Challenge);
 }
 
 /// <summary>

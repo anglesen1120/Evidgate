@@ -73,9 +73,8 @@ Every operation declares:
 
 - `x-permission` — its 00 §9.3 permission (T51). The literal `none` is
   reserved for the routes that reach no tenant permission at all:
-  `POST /v1/ci/token` and `POST /v1/webhooks/github`, which must set `x-auth`
-  naming the credential (`github_oidc_jwt_or_ingest_token`,
-  `github_webhook_signature`), and the pre-tenant browser routes
+  `POST /v1/ci/token`, which must set `x-auth`
+  naming the credential (`ingest_token`), and the pre-tenant browser routes
   `GET /v1/auth/oidc/{provider}/start` and `/callback` (00 §5.4.8, 02 §4.2),
   which take no credential at all and set `x-auth: anonymous` with
   `security: []`. 02.3.1-T2 extends the same pre-tenant browser surface with
@@ -168,23 +167,36 @@ and `body_ref` 1–512 characters, `path` relative with no backslash, parent seg
 unique paths, `body_sha` `sha256:<64 hex>`, `base_commit` `^[0-9a-f]{7,64}$`, and a `provenance` object of
 at most 4096 UTF-8 bytes. The list is a keyset page on `(created_at, id)` (`cursor`/`limit`, default 50, max 200) with an optional `status` filter.
 
+The requirement intake pair (`POST /v1/projects/{p}/authoring/intakes`, `authoring:generate`, and `GET
+/v1/projects/{p}/authoring/intakes/{i}`, `authoring:read`) records one input of a project's generation: inline
+`text`, a `docx`/`pdf` artifact of kind `requirement_document`, or an `image` artifact of kind
+`requirement_image`. The server validates the body against `schemas/authoring-generation-intake.v1.json` (the OpenAPI
+`CreateIntakeRequest` union repeats its per-kind members for typed clients, and a contract test keeps the two equal):
+closed per `kind`, capped at
+1 MiB (`x-max-bytes`, `413 payload_too_large`), and deliberately silent on text length and declared sizes — the
+command answers those as `422 request_invalid` with `details[].reason` `empty_input`, `size_limit_exceeded`,
+`media_type_not_allowed` (for text also `invalid_text`, `secret_value_detected`), which a schema refusal could not
+carry. A missing `Idempotency-Key` is `400`, a replay of the same key and body `200`, a second
+intake of the same artifact `409 idempotency_conflict`, another tenant's or project's id `404`. The read answers
+`state` (`received`, `extracting`, `ready`, `rejected`), `eta_class` (`short`, `long`) while it waits, the closed
+`failure_code` of a rejected extraction, the hash and code-point count of the extracted text and the resolved `caps`
+(snake_case; `extraction_timeout` is a `TimeSpan` string such as `00:00:20`) — never the extracted text. The two
+artifact kinds also extend the artifact-kind enum (`CaptureOptionsView.kinds` now has ten rows).
+
 `Idempotency-Key` exemptions (00-grounded, enforced by the spectral
 `evg-mutation-idempotency` rule — keep this list, the function's
 `IDEMPOTENCY_EXEMPT` map and the helper's `IDEM_EXEMPT` in sync):
 
-- `POST /v1/ci/token` — `Idempotency-Key` not required: no side effect beyond
-  the `ci_token_issue` row; `jti` single-use already rejects replays
-  (02 §4 endpoint table, FR-02-6/02.4.1).
-- `POST /v1/projects/{p}/ci-bindings`, `POST /v1/projects/{p}/ingest-tokens`,
+- `POST /v1/ci/token` — each exchange authenticates the project credential and mints a
+  fresh token. The response contains a bearer secret and is never cached for replay.
+- `POST /v1/projects/{p}/ingest-tokens`,
   `POST /v1/ingest-tokens/{t}/rotate`, `POST /v1/projects/{p}/api-tokens` — the response carries a one-time
-  secret (a binding challenge, an ingest token or an API token). The idempotency store persists
+  secret (an ingest token or an API token). The idempotency store persists
   response bodies, and a secret must never be stored in the clear (00 §5.7 S3), so
   these responses are never replayed and no key is honoured; a retried create makes
-  a second secret the admin can revoke (02.4.1, 02.4.2, 02.4.4).
+  a second secret the admin can revoke (02.4.2, 02.4.4).
 - `POST /v1/dev/session` — Development-only route: it only sets the
   session cookies of one fixed development user, so a repeat replaces the caller's own session.
-- `POST /v1/webhooks/github` — replay-safe by provider `delivery_id` dedupe
-  (00 §9.3).
 - `POST /v1/runs/{r}/events` — per-event `event_id` dedupe is the arbiter; a
   batch-level key cannot cover per-event acks (00 §9.4).
 - `POST /v1/drafts/{d}/pull-request` — idempotent by `(branch, commit)`
@@ -206,11 +218,21 @@ at most 4096 UTF-8 bytes. The list is a keyset page on `(created_at, id)` (`curs
   (06.2.2): a list replaces the kind's declared set, `[]` clears it and an
   omitted member leaves it untouched, so a replay stores the same set and the
   rules never accumulate.
-- `POST /v1/github/installations/start` — no resource is created: the route
-  draws a one-time `state` nonce (only its SHA-256 is stored, bound to the
-  caller's org and user for ten minutes) and answers the install URL; nothing
-  is bound until the callback consumes the state, so a retry mints a fresh
-  state instead of replaying a response (02.4.3 AC1).
+- `POST /v1/projects/{p}/tracker-connections/{provider}/authorize` — no
+  connection is created: the route draws a one-time consent `state` (only its
+  SHA-256 is stored, bound to the caller, org and project for ten minutes) and
+  answers the tracker URL; a retry mints a fresh state and nothing is bound
+  until the callback consumes one (13.10.4).
+- `POST /v1/projects/{p}/tracker-connections/{c}/import-preview`,
+  `POST /v1/projects/{p}/tracker-connections/{c}/import` — the preview reads one
+  provider page and stores nothing; the import upserts each issue on its
+  provider id and appends a requirement version only when the normalized body
+  hash changed, so a replay creates no second row or version (13.10.4).
+  Both are `project:write`: the provider is read with the connecting admin's
+  token. A Jira connection is bound to the first site it imports.
+  A partial scan's `next_cursor` is opaque; a null cursor with a stop reason restarts from the first page. When too
+  many children wait for a parent to fit a cursor, the reason is `parent_overflow`: narrow the filter or import the
+  epics first. Either re-read is idempotent.
 - `POST /v1/auth/invite-token`, `POST /v1/auth/link/{provider}` — no resource
   is created: the first validates the presented token and stages it in the
   short-lived `__Host-evidgate_invite` cookie, the second answers a state cookie

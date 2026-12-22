@@ -3,22 +3,27 @@ using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.Modules.Authoring.Application;
 using Evidgate.Modules.Authoring.Application.Commands;
 using Evidgate.Modules.Authoring.Application.Import;
+using Evidgate.Modules.Authoring.Application.Intake;
+using Evidgate.Modules.Authoring.Application.Reports;
+using Evidgate.Modules.Authoring.Application.Reports.Sections;
 using Evidgate.Modules.Authoring.Contracts;
 using Evidgate.Modules.Authoring.Domain;
 using Evidgate.Modules.Authoring.Infrastructure.Persistence;
+using Evidgate.Modules.Authoring.Trackers.Infrastructure;
 using Evidgate.Modules.Evidence.Contracts;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 
 namespace Evidgate.Modules.Authoring;
 
 /// <summary>
 /// Composition seam of the Authoring module (13.1.1-T1.3/T1.4, 00 §5.5): internal by design and reached through
-/// <c>InternalsVisibleTo</c>, exactly like <c>CatalogModule</c>. The host registration
-/// is <c>ApiHost.CreateBuilder</c> (13.1.1-T2.1, Api only per D-S55-Q1) and its routes are
-/// <c>Endpoints.AuthoringEndpoints.MapAuthoringEndpoints</c> in <c>ApiHost.BuildApp</c>, so a test constructs the
-/// module through this method exactly as the Api does.
+/// <c>InternalsVisibleTo</c>, exactly like <c>CatalogModule</c>. Both hosts register it (<c>ApiHost.CreateBuilder</c>,
+/// <c>WorkerHost.CreateBuilder</c>) because Mediator registers the handlers in each; only the Api maps the routes
+/// (<c>Endpoints.AuthoringEndpoints.MapAuthoringEndpoints</c> in <c>ApiHost.BuildApp</c>), so a test constructs the
+/// module through this method exactly as the hosts do.
 /// </summary>
 internal static class AuthoringModule
 {
@@ -28,9 +33,9 @@ internal static class AuthoringModule
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        // 00 §5.7 P7: a host running with InvariantGlobalization=true (the Worker; D-S55-Q1 keeps ICU only in the Api) has string.Normalize(FormC) as a
-        // silent no-op — every authoring text column would then store whatever spelling the caller sent, and AC14's
-        // composed-equals-decomposed rule would silently stop holding. Fail at composition, not at the first write.
+        // A host running with InvariantGlobalization=true has string.Normalize(FormC) as a silent no-op — every
+        // authoring text column would then store whatever spelling the caller sent, and the composed-equals-decomposed
+        // rule would silently stop holding. Fail at composition, not at the first write.
         AuthoringText.EnsureNfcSupported();
 
         // 13.1.1-T1.3: the EF Core 10 write model of the five tables of migration 0039 (00 §5.5 C4).
@@ -40,6 +45,9 @@ internal static class AuthoringModule
         // other modules through the contracts interface (13.1.2's apply, 13.3.1's generation).
         services.TryAddScoped<AuthoringVersionWriter>();
         services.TryAddScoped<IAuthoringVersionWriter, AuthoringVersionWriterContract>();
+
+        // The requirement head writer and its scoped reads (migration 0132); routes consume it with later tasks.
+        services.TryAddScoped<RequirementWriter>();
 
         // 13.1.1-T1.3: the per-project manual case code allocator (§4, AC4).
         services.TryAddScoped<AuthoringCodeAllocator>();
@@ -69,6 +77,24 @@ internal static class AuthoringModule
         // JSON imports; in such a host — and in one whose parser refuses the archive — an XLSX upload answers the 422
         // `unsupported_format` the route already has for an unknown token, never a 500 and never a silent CSV reading.
         services.TryAddSingleton(provider => new Lazy<IParsing?>(() => provider.GetService<IParsing>()));
+
+        // The requirement intake: the planner judges a request before any write, the resolver reads the caps section
+        // (absent members keep the decided defaults, an out-of-range member stops the host at start).
+        services.AddOptions<IntakeCapsOptions>().BindConfiguration(IntakeCapsOptions.SectionName).ValidateOnStart();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<IntakeCapsOptions>, IntakeCapsOptionsValidator>());
+        services.TryAddSingleton<IntakeCapsResolver>();
+        services.TryAddScoped<IntakePlanner>();
+
+        // The report snapshot: the registry of section builders (a section is a registration, not a code path in the
+        // job), the source read and the table. The build job itself is registered by the Worker only.
+        services.TryAddSingleton<ReportSectionRegistry>();
+        services.AddReportSectionBuilders();
+        services.TryAddScoped<TestReportSourceReader>();
+        services.TryAddScoped<TestReportStore>();
+
+        // The read-only tracker connections (Jira Cloud, Linear): OAuth clients, the allowlisted provider HTTP client,
+        // the callback and the store. An absent client leaves its provider unavailable rather than failing the host.
+        services.AddTrackerConnections();
 
         return services;
     }

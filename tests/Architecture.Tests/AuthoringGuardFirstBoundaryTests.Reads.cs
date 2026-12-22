@@ -28,12 +28,32 @@ public sealed partial class AuthoringGuardFirstBoundaryTests
         "AuthoringChangeEndpoints.ListAsync",
         "AuthoringChecklistEndpoints.ListAsync",
         "AuthoringImportEndpoints.ExportAsync",
+        "AuthoringIntakeEndpoints.GetAsync",
         "AuthoringManualCaseEndpoints.GetAsync",
         "AuthoringManualCaseEndpoints.ListAsync",
         "AuthoringNodeEndpoints.GetTreeAsync",
+        "AuthoringRequirementEndpoints.GetAsync",
+        "AuthoringRequirementEndpoints.GetCoverageAsync",
+        "AuthoringRequirementEndpoints.ListAsync",
+        "AuthoringRequirementEndpoints.ListVersionsAsync",
+        "AuthoringTestReportEndpoints.DownloadAsync",
+        "AuthoringTestReportEndpoints.GetAsync",
+        "AuthoringTestReportEndpoints.JobAsync",
+        "AuthoringTestReportEndpoints.ListAsync",
         "AuthoringVersionEndpoints.GetAsync",
+        "AuthoringTrackerEndpoints.CallbackAsync",
+        "AuthoringTrackerEndpoints.ListAsync",
+        "AuthoringTrackerEndpoints.ResourcesAsync",
         "AuthoringVersionEndpoints.ListAsync",
     ];
+
+    // The OAuth callback derives its tenant from the signed state and runs its consent steps outside one mediator
+    // transaction, so it takes its service from the request scope and cannot send one message. The resource list
+    // does the same: the import service sends the permission and ownership unit first, then calls the provider,
+    // so no single send exists to precede. Both must still open with the tenant guard; every other rule here is
+    // waived for these names only.
+    private static readonly string[] StateTenantCallbacks =
+        ["AuthoringTrackerEndpoints.CallbackAsync", "AuthoringTrackerEndpoints.ResourcesAsync"];
 
     [Fact]
     public void AuthoringReadDelegates_AllRegisteredReads_GuardFirstAndSendFirst()
@@ -68,8 +88,18 @@ public sealed partial class AuthoringGuardFirstBoundaryTests
         var (method, name) = resolved;
         found.Add(name);
         var route = (call.ArgumentList.Arguments.ElementAtOrDefault(0)?.Expression as LiteralExpressionSyntax)?.Token.ValueText;
-        errors.AddRange(ParameterErrors(method, path, name, route));
         var guarded = GuardFirst(method);
+        if (StateTenantCallbacks.Contains(name, StringComparer.Ordinal))
+        {
+            if (!guarded)
+            {
+                errors.Add($"{path}:{Line(method)}: {name} must have RawBodyGuard.RequireAuthenticatedTenant(context.RequestServices) first");
+            }
+
+            return;
+        }
+
+        errors.AddRange(ParameterErrors(method, path, name, route));
         var hasContext = method.ParameterList.Parameters.Any(parameter =>
             parameter.Type?.ToString().EndsWith("HttpContext", StringComparison.Ordinal) == true);
         var exemption = exemptions.Where(candidate => candidate.TypeMethod == name).ToArray();

@@ -78,7 +78,7 @@ export type RunStateDto = {
     purpose: 'regular' | 'replay';
     ref: RunRef;
     /**
-     * True when at least one stored identity value came from the request body instead of a verified CI claim (05.2.2-T1); false for a verified CI caller and for a run with no identity at all.
+     * True for producer-declared identity, false when no identity was supplied.
      */
     unverified_ref: boolean;
     /**
@@ -215,7 +215,7 @@ export type RunSummary = {
     created_at: string;
     ref: RunRef;
     /**
-     * True when at least one stored identity value came from the request body instead of a verified CI claim (05.2.2-T1); false for a verified CI caller and for a run with no identity at all.
+     * True for producer-declared identity, false when no identity was supplied.
      */
     unverified_ref: boolean;
     /**
@@ -577,21 +577,21 @@ export type RunCreated = {
     run_id: string;
     state: 'queued';
     /**
-     * True when the stored identity block carries at least one body-supplied value (05.2.2-T1); false for a verified CI caller and for a run created without an identity.
+     * True when the run stores producer-declared identity.
      */
     unverified_ref: boolean;
 };
 
 /**
- * Optional run identity supplied by the caller (00 §7/§8.1, 05.2.2-T1). A verified CI caller's OIDC claims always win and a conflicting member is ignored, never rejected (AC3); every value stored from here marks the run `unverified_ref = true`. An unknown member is 422 `request_invalid` (`details[].path` `/ref/<member>`, reason `additional_properties`), like every other shape failure of this body.
+ * Optional producer-declared run identity. Every value stored from this block marks the run `unverified_ref = true`. An unknown member is 422 `request_invalid` (`details[].path` `/ref/<member>`, reason `additional_properties`), like every other shape failure of this body.
  */
 export type RunRefRequest = {
     /**
-     * `pull_request` requires `pr_number`, checked on the values after the verified-claim merge → 422 `request_invalid`.
+     * `pull_request` requires `pr_number`; omitting it is 422 `request_invalid`.
      */
     kind?: 'branch' | 'tag' | 'pull_request';
     /**
-     * Branch or tag name; for a PR the GITHUB_REF_NAME form `<N>/merge`.
+     * Branch, tag or pull request ref name.
      */
     name?: string;
     pr_number?: number;
@@ -602,13 +602,13 @@ export type RunRefRequest = {
     base_sha?: string;
     trigger_event?: 'push' | 'pull_request' | 'schedule' | 'manual' | 'dispatch';
     /**
-     * Only a body value can set this: a verified CI caller is never a fork (02.4.1 refuses a fork exchange 403).
+     * A declared fork is advisory-only even when uploaded by a trusted job.
      */
     is_fork?: boolean;
 };
 
 /**
- * The run's stored identity block (00 §7/§8.1, 05.2.2-T1). Every member is present, `null` where unknown; an existing run created before 05.2.2 has all members null and `is_fork` false. A verified `ci_producer` caller's `ref`/`sha` claims win over the request body; the remaining values are body-supplied and the run carries `unverified_ref = true`. `head_sha` is only ever the verified `sha` claim of a `branch` or `tag` ref: for a `pull_request` ref that claim is GitHub's test-merge commit and is not stored.
+ * Stored run identity, with null members where unknown. For new runs the values are producer-declared; a run without an identity has `is_fork` false.
  */
 export type RunRef = {
     kind: 'branch' | 'tag' | 'pull_request' | null;
@@ -1433,29 +1433,6 @@ export type FixtureDetailDto = {
     head?: FixtureRevisionDto | null;
 };
 
-export type RegisterGitRepoBindingRequest = {
-    /**
-     * Numeric id of the GitHub App installation the customer made on its own account.
-     */
-    installation_id: number;
-    /**
-     * Numeric id GitHub gives the repository; verified through the installation before the write.
-     */
-    repository_id: number;
-};
-
-export type GitRepoBindingDto = {
-    id: string;
-    project_id: string;
-    installation_id: number;
-    repository_id: number;
-    default_branch: string;
-    /**
-     * active while the installation is live; disabled by a suspend event, keeping every row.
-     */
-    sync_state: 'active' | 'disabled';
-};
-
 export type CreateFixtureRequest = {
     fixture_key: string;
     seed_version: string;
@@ -1682,59 +1659,6 @@ export type SuiteRevisionDiff = {
 };
 
 /**
- * A CI binding as listed and read; never carries the challenge or its hash.
- */
-export type CiBindingView = {
-    id: string;
-    project_id: string;
-    provider: 'github_actions';
-    repository_id: number;
-    repository_full_name: string;
-    allowed_ref_patterns: Array<string>;
-    allowed_workflow_refs: Array<string>;
-    status: 'pending_verification' | 'active' | 'disabled';
-    activated_at?: string | null;
-    created_at: string;
-    version: number;
-};
-
-export type CiBindingCreatedResponse = {
-    binding: CiBindingView;
-    /**
-     * Shown once. Set as the repository variable `EVIDGATE_BINDING_CHALLENGE`.
-     */
-    binding_challenge: string;
-};
-
-export type CiBindingListResponse = {
-    items: Array<CiBindingView>;
-    next_cursor: string | null;
-};
-
-export type CreateCiBindingRequest = {
-    provider: 'github_actions';
-    repository_id: number;
-    /**
-     * `owner/repo`
-     */
-    repository_full_name: string;
-    /**
-     * Git refs allowed to mint, e.g. `refs/heads/main`, `refs/tags/v*` (`*` is the only wildcard).
-     */
-    allowed_ref_patterns: Array<string>;
-    /**
-     * Allowed `job_workflow_ref` values, e.g. `acme/web/.github/workflows/ci.yml@refs/heads/main`.
-     */
-    allowed_workflow_refs: Array<string>;
-};
-
-export type UpdateCiBindingRequest = {
-    allowed_ref_patterns?: Array<string> | null;
-    allowed_workflow_refs?: Array<string> | null;
-    status?: 'disabled' | 'active' | null;
-};
-
-/**
  * An ingest token's metadata; never the secret or its hash.
  */
 export type IngestTokenView = {
@@ -1948,13 +1872,9 @@ export type WebhookDeliveryListResponse = {
 
 export type CiTokenRequest = {
     /**
-     * The `egt_…` token (the GitHub grant sends its OIDC JWT as a bearer instead).
+     * The project ingest credential.
      */
-    ingest_token?: string | null;
-    /**
-     * The one-time challenge, presented by the first exchange of a pending binding.
-     */
-    binding_challenge?: string | null;
+    ingest_token: string;
 };
 
 export type CiTokenResponse = {
@@ -2406,7 +2326,7 @@ export type ArtifactMetadataView = {
     artifact_id: string;
     project_id: string;
     run_id: string;
-    kind: 'trace' | 'video' | 'screenshot' | 'raw_report' | 'dom_snapshot' | 'a11y_snapshot' | 'patch' | 'ui_hierarchy';
+    kind: 'trace' | 'video' | 'screenshot' | 'raw_report' | 'dom_snapshot' | 'a11y_snapshot' | 'patch' | 'ui_hierarchy' | 'requirement_document' | 'requirement_image';
     media_type: string;
     state: 'pending_upload' | 'uploaded' | 'ready' | 'rejected' | 'pending_delete' | 'deleted';
     sensitivity: 'normal' | 'sensitive';
@@ -2464,7 +2384,7 @@ export type ArtifactKindPolicyView = {
     /**
      * The kind the row belongs to; present on the answer only (the request names it in the path).
      */
-    kind?: 'trace' | 'video' | 'screenshot' | 'raw_report' | 'dom_snapshot' | 'a11y_snapshot' | 'patch' | 'ui_hierarchy';
+    kind?: 'trace' | 'video' | 'screenshot' | 'raw_report' | 'dom_snapshot' | 'a11y_snapshot' | 'patch' | 'ui_hierarchy' | 'requirement_document' | 'requirement_image';
     /**
      * The largest artifact of the kind the project accepts.
      */
@@ -2491,6 +2411,8 @@ export type CaptureOptionsView = {
         CaptureOptionsKindView,
         CaptureOptionsKindView,
         CaptureOptionsKindView,
+        CaptureOptionsKindView,
+        CaptureOptionsKindView,
         CaptureOptionsKindView
     ];
 };
@@ -2499,7 +2421,7 @@ export type CaptureOptionsView = {
  * One artifact kind's effective capture switch and the rules the project declared for it.
  */
 export type CaptureOptionsKindView = {
-    kind: 'trace' | 'video' | 'screenshot' | 'raw_report' | 'dom_snapshot' | 'a11y_snapshot' | 'patch' | 'ui_hierarchy';
+    kind: 'trace' | 'video' | 'screenshot' | 'raw_report' | 'dom_snapshot' | 'a11y_snapshot' | 'patch' | 'ui_hierarchy' | 'requirement_document' | 'requirement_image';
     /**
      * The effective switch: the project row's value when it has one, the kind's static default when it has none, and `false` for a kind with neither.
      */
@@ -2544,6 +2466,87 @@ export type AuthoringNodePathEntry = {
     node_id: string;
     kind: 'module' | 'feature' | 'category' | 'sub_category';
     title: string;
+};
+
+/**
+ * The limits one intake was resolved with and extracted under, stored on the row and echoed on every read. Keys mirror the server's IntakeCaps in snake_case; `extraction_timeout` is a .NET `TimeSpan` string (`00:00:20`), never a number of seconds.
+ */
+export type AuthoringIntakeCaps = {
+    max_document_bytes: number;
+    max_zip_entries: number;
+    max_compression_ratio: number;
+    max_pdf_pages: number;
+    max_extracted_chars: number;
+    max_text_code_points: number;
+    extraction_timeout: string;
+    max_image_bytes: number;
+    max_concurrent_extractions_per_tenant: number;
+};
+
+/**
+ * The body of `POST /v1/projects/{p}/authoring/intakes`, one closed variant per `kind`. The server validates the body against `schemas/authoring-generation-intake.v1.json`, whose per-kind member sets these variants repeat so a typed client can build only valid bodies; a contract test fails when the two disagree.
+ */
+export type CreateIntakeRequest = CreateIntakeTextRequest | CreateIntakeDocumentRequest | CreateIntakeImageRequest;
+
+/**
+ * Inline requirement text, attached to a feature node.
+ */
+export type CreateIntakeTextRequest = {
+    kind: 'text';
+    feature_node_id: string;
+    text: string;
+    media_type?: string;
+    bytes?: number;
+    target_language?: 'en' | 'vi';
+};
+
+/**
+ * An uploaded DOCX or PDF artifact of kind `requirement_document`, attached to a feature node.
+ */
+export type CreateIntakeDocumentRequest = {
+    kind: 'docx' | 'pdf';
+    feature_node_id: string;
+    artifact_id: string;
+    media_type?: string;
+    bytes?: number;
+    target_language?: 'en' | 'vi';
+};
+
+/**
+ * An uploaded image artifact of kind `requirement_image`; it attaches to no feature node.
+ */
+export type CreateIntakeImageRequest = {
+    kind: 'image';
+    artifact_id: string;
+    media_type?: string;
+    bytes?: number;
+    target_language?: 'en' | 'vi';
+};
+
+/**
+ * The 201 body of `POST /v1/projects/{p}/authoring/intakes`: the intake, its state, the caps it was resolved with and its row version. The state is `received`, or `ready` when a text intake (or an image, which needs no extraction) finished in the same call.
+ */
+export type CreateIntakeResponse = {
+    intake_id: string;
+    state: 'received' | 'ready';
+    caps: AuthoringIntakeCaps;
+    version: number;
+};
+
+/**
+ * The 200 body of `GET /v1/projects/{p}/authoring/intakes/{i}`. Never carries the extracted text itself. `eta_class` is present only while `received` or `extracting`; `failure_code` only in `rejected`; `extracted_text_hash` and `extracted_char_count` only once extraction succeeded; `artifact_id` only for `docx`, `pdf` and `image`. An absent member may also be sent as null.
+ */
+export type IntakeStatusResponse = {
+    intake_id: string;
+    kind: 'text' | 'docx' | 'pdf' | 'image';
+    state: 'received' | 'extracting' | 'ready' | 'rejected';
+    eta_class?: 'short' | 'long' | null;
+    failure_code?: 'container_mismatch' | 'macro_present' | 'encryption_unsupported' | 'external_reference_present' | 'archive_limit_exceeded' | 'page_limit_exceeded' | 'char_limit_exceeded' | 'no_extractable_text' | 'extraction_timeout' | 'extraction_failed' | null;
+    extracted_text_hash?: string | null;
+    extracted_char_count?: number | null;
+    caps: AuthoringIntakeCaps;
+    artifact_id?: string | null;
+    version: number;
 };
 
 /**
@@ -2685,6 +2688,269 @@ export type ManualCaseStepDto = {
     action: string;
     expected: string;
     data?: string | null;
+};
+
+/**
+ * Body of `createRequirement`. `body` is at most 20 000 code points; `external_ref` is a label of the catalog reference alphabet, never a tracker key.
+ */
+export type CreateRequirementRequest = {
+    kind: 'user_story' | 'acceptance_criterion' | 'epic' | 'spec_section' | 'other';
+    title: string;
+    body?: string;
+    reason?: string | null;
+    external_ref?: string | null;
+    feature_node_id?: string | null;
+    parent_requirement_id?: string | null;
+};
+
+/**
+ * Body of `saveAuthoringIntakeSpecSection`. `start` and `end` are code-point offsets into the intake's extracted text (`start` inclusive, `end` exclusive); an absent member means the start or the end of the text. `external_ref` is a label of the catalog reference alphabet, never a tracker key.
+ */
+export type SaveSpecSectionRequest = {
+    title: string;
+    start?: number;
+    end?: number;
+    reason?: string | null;
+    external_ref?: string | null;
+    feature_node_id?: string | null;
+    parent_requirement_id?: string | null;
+};
+
+/**
+ * Body of `updateRequirement`. An absent member is unchanged; an explicit `null` clears `external_ref`, `feature_node_id` or `parent_requirement_id`. At least one editable member is required.
+ */
+export type UpdateRequirementRequest = {
+    kind?: 'user_story' | 'acceptance_criterion' | 'epic' | 'spec_section' | 'other';
+    title?: string;
+    body?: string;
+    reason?: string | null;
+    external_ref?: string | null;
+    feature_node_id?: string | null;
+    parent_requirement_id?: string | null;
+};
+
+/**
+ * Body of `restoreRequirement`.
+ */
+export type RestoreRequirementRequest = {
+    version_id: string;
+    reason: string;
+};
+
+/**
+ * The answer of create, edit and restore: the appended version. `version` is the identity row's version (the `ETag` and the next `If-Match`), not the history number `version_no`.
+ */
+export type RequirementWriteResponse = {
+    requirement_id: string;
+    version_id: string;
+    version_no: number;
+    version: number;
+    content_hash: string;
+};
+
+/**
+ * One row of the requirement list, with identity and head numbers but never a body.
+ */
+export type RequirementListItemDto = {
+    requirement_id: string;
+    kind: 'user_story' | 'acceptance_criterion' | 'epic' | 'spec_section' | 'other';
+    title: string;
+    external_ref: string | null;
+    feature_node_id: string | null;
+    parent_requirement_id: string | null;
+    head_version_no: number;
+    version: number;
+    created_at: string;
+    updated_at: string;
+};
+
+/**
+ * 00 §9.1 keyset page of `RequirementListItemDto`, ordered `(created_at, id)`.
+ */
+export type RequirementListResponse = {
+    items: Array<RequirementListItemDto>;
+    next_cursor: string | null;
+};
+
+/**
+ * The 200 body of `getRequirement`: one requirement with its head body. `deleted_at` is set for a requirement hidden from the live list.
+ */
+export type RequirementDetailDto = {
+    requirement_id: string;
+    kind: 'user_story' | 'acceptance_criterion' | 'epic' | 'spec_section' | 'other';
+    title: string;
+    external_ref: string | null;
+    feature_node_id: string | null;
+    parent_requirement_id: string | null;
+    body: string;
+    content_hash: string;
+    head_version_id: string;
+    head_version_no: number;
+    version: number;
+    deleted_at: string | null;
+    created_at: string;
+    updated_at: string;
+};
+
+/**
+ * One immutable version of a requirement.
+ */
+export type RequirementVersionDto = {
+    version_id: string;
+    version_no: number;
+    body: string;
+    content_hash: string;
+    source: 'manual' | 'import' | 'tracker' | 'ai';
+    author_membership_id: string | null;
+    reason: string | null;
+    created_at: string;
+};
+
+/**
+ * One page of history, newest first, cut by row count and by body bytes; `next_cursor` is null once version 1 was returned.
+ */
+export type RequirementVersionListResponse = {
+    items: Array<RequirementVersionDto>;
+    next_cursor: string | null;
+};
+
+/**
+ * Names exactly one target to pin to the requirement's head, and the head version the caller read. Both targets or neither is 422; an absent `expected_version_id` is 422.
+ */
+export type CreateRequirementLinkRequest = {
+    checklist_item_id?: string | null;
+    manual_test_case_id?: string | null;
+    expected_version_id: string;
+};
+
+/**
+ * The link a create produced (201) or found (200 with `changed` false).
+ */
+export type RequirementLinkResponse = {
+    link_id: string;
+    requirement_id: string;
+    version_id: string;
+    version_no: number;
+    checklist_item_id: string | null;
+    manual_test_case_id: string | null;
+    changed: boolean;
+};
+
+/**
+ * One pinned target of a requirement.
+ */
+export type RequirementCoverageTargetDto = {
+    link_id: string;
+    version_id: string;
+    version_no: number;
+    checklist_item_id: string | null;
+    manual_test_case_id: string | null;
+    /**
+     * The pin is older than the requirement's head.
+     */
+    stale: boolean;
+};
+
+/**
+ * One live manual case a requirement reaches, listed once however many ways reach it.
+ */
+export type RequirementCoverageCaseDto = {
+    case_id: string;
+    code: string;
+    title: string;
+    state: 'draft' | 'approved' | 'retired';
+    checklist_item_id: string;
+    link_path: 'direct' | 'via_item' | 'both';
+    automated_case_ids: Array<string>;
+    /**
+     * The latest manual result of the case. Only `unavailable` exists until a result source does.
+     */
+    result_availability: 'unavailable';
+};
+
+/**
+ * The coverage view of one requirement. `result_source_available` false means no result figure exists at all; it is never a zero.
+ */
+export type RequirementCoverageResponse = {
+    requirement_id: string;
+    head_version_id: string;
+    head_version_no: number;
+    linked_case_count: number;
+    approved_case_count: number;
+    link_count: number;
+    stale_link_count: number;
+    result_source_available: boolean;
+    targets: Array<RequirementCoverageTargetDto>;
+    targets_truncated: boolean;
+    cases: Array<RequirementCoverageCaseDto>;
+    next_code: string | null;
+};
+
+/**
+ * Body of `createTestReport`. `selected_ids` name feature nodes or requirements of the project according to `scope_kind`; `strategy` and `environment` are free text that is copied into the report. The whole task payload must fit 64 KiB.
+ */
+export type CreateTestReportRequest = {
+    scope_kind: 'feature_nodes' | 'requirements' | 'manual_run' | 'release';
+    selected_ids: Array<string>;
+    sections: Array<'test_plan' | 'test_cases' | 'traceability' | 'execution'>;
+    language: 'vi' | 'en';
+    strategy?: string | null;
+    environment?: string | null;
+};
+
+/**
+ * The 202 body of `createTestReport`.
+ */
+export type TestReportJobAcceptedDto = {
+    job_id: string;
+};
+
+/**
+ * One row of the report list; the payload is only in `TestReportDetailDto`.
+ */
+export type TestReportSummaryDto = {
+    report_id: string;
+    job_id: string;
+    scope_kind: 'feature_nodes' | 'requirements' | 'manual_run' | 'release';
+    language: 'vi' | 'en';
+    content_hash: string;
+    created_at: string;
+};
+
+/**
+ * 00 §9.1 keyset page of `TestReportSummaryDto`, newest first.
+ */
+export type TestReportListResponse = {
+    items: Array<TestReportSummaryDto>;
+    next_cursor: string | null;
+};
+
+/**
+ * The 200 body of `getTestReport`: the summary plus the scope, the schema version of `payload` and the rendered payload itself.
+ */
+export type TestReportDetailDto = {
+    report_id: string;
+    job_id: string;
+    scope_kind: 'feature_nodes' | 'requirements' | 'manual_run' | 'release';
+    language: 'vi' | 'en';
+    content_hash: string;
+    created_at: string;
+    schema_version: number;
+    selected_ids: Array<string>;
+    sections: Array<'test_plan' | 'test_cases' | 'traceability' | 'execution'>;
+    payload: {
+        [key: string]: unknown;
+    };
+};
+
+/**
+ * Outcome of one report job. `report_id` is set only when `state` is `complete`; `failure_reason` only when it is `failed`.
+ */
+export type TestReportJobDto = {
+    job_id: string;
+    state: 'pending' | 'running' | 'retry' | 'failed' | 'complete';
+    report_id: string | null;
+    failure_reason: 'report_too_large' | 'build_failed' | null;
 };
 
 /**
@@ -3200,7 +3466,7 @@ export type ImportCountsDto = {
 export type ImportRowDto = {
     index: number;
     key: string;
-    kind: 'node' | 'item' | 'case';
+    kind: 'node' | 'item' | 'case' | 'requirement';
     outcome: 'create' | 'update' | 'restore' | 'unchanged';
     code: string | null;
 };
@@ -3424,41 +3690,171 @@ export type UsageSummaryProjectsStatusDto = {
 };
 
 /**
- * The install URL the caller's browser is sent to (02.4.3). It carries the single-use `state`; the nonce is never returned separately, logged, or stored in clear text.
+ * Where to send the browser to consent at the tracker (13.10.4). The URL carries the single-use `state`, which is stored only as its SHA-256 and never logged.
  */
-export type GitHubInstallStartResponse = {
+export type TrackerAuthorizeResponse = {
     /**
-     * The GitHub install URL, `https://github.com/apps/{slug}/installations/new?state={nonce}`.
+     * The consent page on the provider's fixed host, asking for read scopes only.
      */
-    url: string;
+    authorization_url: string;
+    /**
+     * When the consent expires unused (ten minutes after it was started).
+     */
+    expires_at: string;
 };
 
 /**
- * The org's bound GitHub App installation (02.4.3). No secret exists in the row, so every member with `project:read` may read it.
+ * What a tracker connection can do. Every connection is read-only until a later consent adds write access.
  */
-export type GitHubInstallationDto = {
+export type TrackerCapabilitiesDto = {
     /**
-     * The row id to disconnect with; it changes when the org reinstalls.
+     * Always `false` today; no connection holds write consent.
+     */
+    create_issue: boolean;
+};
+
+/**
+ * One tracker connection (13.10.4). The access and refresh tokens are encrypted at rest and never returned; neither is any cipher, provider account id or site id.
+ */
+export type TrackerConnectionDto = {
+    /**
+     * The connection id to disconnect with.
      */
     id: string;
+    provider: 'jira_cloud' | 'linear';
     /**
-     * The numeric GitHub installation id.
+     * `needs_reauth` marks a connection whose stored grant can no longer be used; the customer reconnects. This feature only ever creates `active` connections.
      */
-    installation_id: number;
+    state: 'active' | 'needs_reauth' | 'disconnected';
+    capabilities: TrackerCapabilitiesDto;
     /**
-     * Login of the user or organization account the App is installed on.
+     * The scopes the provider granted, exactly the read scopes that were requested.
      */
-    account_login: string;
+    granted_scopes: Array<string>;
+    created_at: string;
+};
+
+/**
+ * Every tracker connection of the project, whatever its state.
+ */
+export type TrackerConnectionListResponse = {
+    items: Array<TrackerConnectionDto>;
+};
+
+/**
+ * A Jira site or Linear team the connection's token may read.
+ */
+export type TrackerResourceDto = {
     /**
-     * Only `active` is served by the GET route; the other two answer 409.
+     * The provider's id; pass it back as `resource_id`.
      */
-    state: 'active' | 'suspended' | 'deleted';
+    id: string;
+    name: string;
+};
+
+/**
+ * The resources the stored credential may read.
+ */
+export type TrackerResourceResponse = {
+    resources: Array<TrackerResourceDto>;
+};
+
+/**
+ * Which issues to read. Every member is sent to the provider as data (a Jira query parameter or a GraphQL variable) and never concatenated into a query text.
+ */
+export type TrackerImportRequest = {
     /**
-     * The repository permission map GitHub reported when the installation was verified.
+     * A site or team id the resource list offered.
      */
-    permissions: {
-        [key: string]: string;
-    };
+    resource_id: string;
+    /**
+     * Jira JQL. Linear answers 422 request_invalid at /query.
+     */
+    query?: string | null;
+    /**
+     * Provider project key or id.
+     */
+    project_ref?: string | null;
+    /**
+     * Jira epic key.
+     */
+    epic_ref?: string | null;
+    /**
+     * Linear cycle id.
+     */
+    cycle_ref?: string | null;
+    /**
+     * Linear label that marks a bug instead of `bug`; blank means `bug`, matched case-insensitively.
+     */
+    bug_label?: string | null;
+    /**
+     * Jira custom field id that holds the acceptance criteria.
+     */
+    acceptance_field?: string | null;
+    /**
+     * The `next_cursor` of an earlier answer; opaque.
+     */
+    cursor?: string | null;
+};
+
+/**
+ * One mapped issue, bounded; the provider's body is never returned in full.
+ */
+export type TrackerImportPreviewItem = {
+    key: string;
+    kind: 'story' | 'epic' | 'bug' | 'other';
+    title: string;
+    /**
+     * At most 300 code points of the normalized body.
+     */
+    body_excerpt: string;
+    acceptance_criteria_count: number;
+    /**
+     * `requirement` for a story or epic, `tracker_item` for the rest.
+     */
+    becomes: string;
+};
+
+/**
+ * One page of mapped issues; nothing is stored.
+ */
+export type TrackerImportPreviewResponse = {
+    items: Array<TrackerImportPreviewItem>;
+    next_cursor: string | null;
+};
+
+/**
+ * What a scan read and wrote. A partial scan never infers that an upstream issue was removed.
+ */
+export type TrackerImportResponse = {
+    issues_read: number;
+    /**
+     * New requirements, acceptance criteria included.
+     */
+    requirements_created: number;
+    requirements_updated: number;
+    issues_unchanged: number;
+    /**
+     * Issues stored only as tracker items (bugs and other issue types).
+     */
+    tracker_items: number;
+    /**
+     * Issues the scan could not use (no usable identity, or text the source had to drop).
+     */
+    skipped: number;
+    /**
+     * Children whose parent was not in the scan. A parent that exists only as a tracker item (a bug or other type) or whose requirement is hidden is not waited for.
+     */
+    parents_unresolved: number;
+    partial: boolean;
+    /**
+     * Where to resume a partial scan; the re-read is idempotent. The value is opaque. A null value with a stop_reason restarts from the first page. A completed scan returns null, even when some children stayed unresolved.
+     */
+    next_cursor: string | null;
+    /**
+     * `parent_overflow` replaces the reason that stopped the scan when the waiting children do not fit a cursor; narrow the filter or import the epics first.
+     */
+    stop_reason: 'item_cap' | 'throttled' | 'deadline' | 'unavailable' | 'unauthorized' | 'parent_overflow' | null;
 };
 
 /**
@@ -3692,7 +4088,7 @@ export type AuthoringChangeV1 = unknown & {
 /**
  * Feature tree import document v1
  *
- * The import/export table of 13.1.1-T5 (route 25, AC13/AC14/AC15): one flat row set that carries the whole feature tree — nodes, their checklist items and each item's manual test cases — in a single document. The same table is what the CSV and XLSX readers produce and what every exporter writes, so the three formats validate against one contract; the CSV/XLSX column order is the CSV header (kind,key,parent_key,item_key,node_kind,title,description,precondition,steps,priority,state,code,position) and a JSON member of a row is that column name. Rows are ordered parent-first: a node's parent_key names a node row above it, an item's parent_key names its node, a case's item_key names its item. 'steps' is the stored {"steps":[…]} document of contracts/schemas/authoring-steps.v1.json, inlined here as $defs.steps because a row member is not a reference to another contract file: the two shapes must stay identical (1..100 steps, 2000 characters per field, closed members), which ContractSchemaRegistryTests.AuthoringImportSchema_IsDiscovered asserts field by field. Bounds: 1..5000 rows — the same 5000-row cap the route enforces with 413 payload_too_large (plan 13.1.1 §5 route 25, AC16) — a node title of 1..200 and an item/case title of 1..500 code points, a description and a precondition of at most 4000, and the priority/state/node_kind sets of plan 13.1.1 §4. No member is ever evaluated as a formula: the JSON format is never neutralised, because a JSON consumer does not evaluate cell text (AC16 covers CSV and XLSX only).
+ * The import/export table of 13.1.1-T5 (route 25, AC13/AC14/AC15): one flat row set that carries the whole feature tree — nodes, their checklist items and each item's manual test cases — in a single document. The same table is what the CSV and XLSX readers produce and what every exporter writes, so the three formats validate against one contract; the CSV/XLSX column order is the CSV header (kind,key,parent_key,item_key,node_kind,title,description,precondition,steps,priority,state,code,position) and a JSON member of a row is that column name. Rows are ordered parent-first: a node's parent_key names a node row above it, an item's parent_key names its node, a case's item_key names its item. 'steps' is the stored {"steps":[…]} document of contracts/schemas/authoring-steps.v1.json, inlined here as $defs.steps because a row member is not a reference to another contract file: the two shapes must stay identical (1..100 steps, 2000 characters per field, closed members), which ContractSchemaRegistryTests.AuthoringImportSchema_IsDiscovered asserts field by field. Bounds: 1..5000 rows — the same 5000-row cap the route enforces with 413 payload_too_large (plan 13.1.1 §5 route 25, AC16) — a node title of 1..200 and an item/case title of 1..500 code points, a description and a precondition of at most 4000, and the priority/state/node_kind sets of plan 13.1.1 §4. No member is ever evaluated as a formula: the JSON format is never neutralised, because a JSON consumer does not evaluate cell text (AC16 covers CSV and XLSX only). The same table also carries requirement rows (kind=requirement, see $defs.requirement): a file is either tree rows or requirement rows, never mixed, and requirements are imported only; the exporter never writes them.
  */
 export type AuthoringImportV1 = {
     /**
@@ -3710,7 +4106,7 @@ export type AuthoringImportV1 = {
         /**
          * The row's kind, and the member every if/then branch below selects on. A row with any other value is refused here rather than by the branches, so an unknown kind is one refusal at this member.
          */
-        kind: 'node' | 'item' | 'case';
+        kind: 'node' | 'item' | 'case' | 'requirement';
     }>;
 };
 
@@ -3813,6 +4209,38 @@ export type Node = {
  * The sibling position of a NEW row only: absent means append at the group's max + 1, and a position a live sibling already holds is refused with value_invalid at /position. Import never reorders an existing sibling. The upper bound is the sanity ceiling of a hand-written file — a sibling group holds at most 1000 nodes (NodeLimits.MaximumSiblingsPerGroup), so a position above 1e6 names nothing this module could ever store.
  */
 export type Position = number;
+
+/**
+ * One requirement row (13.10.1): the same 13-column table maps kind=requirement, key = the row's file-local key, parent_key = the key of a requirement row ABOVE it (absent for a top-level requirement), node_kind = the requirement kind, title = the requirement title, description = the requirement body, item_key = an optional feature node id (a GUID of a live feature node of the same project) and code = an optional external reference label. precondition, steps, priority, state and position are not members of a requirement row, so a file that fills them is refused at that column. A file holds requirement rows or tree rows (node/item/case), never both.
+ */
+export type Requirement = {
+    kind: 'requirement';
+    key: Key;
+    /**
+     * The key of a requirement row above this one, or absent for a top-level requirement.
+     */
+    parent_key?: Key;
+    /**
+     * Optional feature node id (a GUID, 36 characters) of a live feature node of the same project; the importer refuses any other value or a node of another project.
+     */
+    item_key?: Key;
+    /**
+     * The requirement kind, as stored.
+     */
+    node_kind: 'user_story' | 'acceptance_criterion' | 'epic' | 'spec_section' | 'other';
+    /**
+     * The requirement title, 1..200 code points.
+     */
+    title: string;
+    /**
+     * The requirement body, optional. At most 20000 code points AFTER NFC composition, which the importer enforces (a schema length would count the decomposed form), and at most 64 KiB per CSV/XLSX cell.
+     */
+    description?: string;
+    /**
+     * Optional external reference label (letters, digits and . _ : / # -, 1..128 characters), which is how a re-import finds a requirement it already stored.
+     */
+    code?: string;
+};
 
 /**
  * The manual test case steps document of contracts/schemas/authoring-steps.v1.json, inlined (a cross-file $ref would tie this contract to the steps file's own $id, and the two documents are validated by the same registry anyway). The bounds here are that file's bounds: a change to one must change the other, which ContractSchemaRegistryTests.AuthoringImportSchema_IsDiscovered checks member by member.
@@ -3997,8 +4425,6 @@ export type Platform = 'web' | 'api' | 'unit' | 'mobile';
  * Why the suite exists; a release decision reads this to pick the suites that gate a release. Defaults to regression.
  */
 export type Purpose = 'regression' | 'smoke' | 'release_gate' | 'exploratory';
-
-export type BindingId = string;
 
 export type IngestTokenId = string;
 
@@ -4276,7 +4702,12 @@ export type RoleId = string;
 /**
  * One of the closed-list artifact kinds.
  */
-export type ArtifactKind = 'trace' | 'video' | 'screenshot' | 'raw_report' | 'dom_snapshot' | 'a11y_snapshot' | 'patch' | 'ui_hierarchy';
+export type ArtifactKind = 'trace' | 'video' | 'screenshot' | 'raw_report' | 'dom_snapshot' | 'a11y_snapshot' | 'patch' | 'ui_hierarchy' | 'requirement_document' | 'requirement_image';
+
+/**
+ * The requirement intake id.
+ */
+export type AuthoringIntakeId = string;
 
 export type ProjectId = string;
 
@@ -4367,6 +4798,31 @@ export type AuthoringNodeId = string;
 export type AuthoringChecklistItemId = string;
 
 /**
+ * Requirement id.
+ */
+export type AuthoringRequirementId = string;
+
+/**
+ * Requirement link id.
+ */
+export type AuthoringRequirementLinkId = string;
+
+/**
+ * Published test report id.
+ */
+export type AuthoringReportId = string;
+
+/**
+ * Test report job id, the `job_id` of `createTestReport`.
+ */
+export type AuthoringReportJobId = string;
+
+/**
+ * The `next_code` of the previous coverage page; absent for the first page.
+ */
+export type AuthoringAfterCode = string;
+
+/**
  * Manual test case id (13.1.1).
  */
 export type AuthoringManualCaseId = string;
@@ -4417,9 +4873,19 @@ export type AuthoringItemIdFilter = string;
 export type AuthoringInclude = string;
 
 /**
+ * The file format of the report download route: `xlsx`, `docx` or `pdf`. An absent or unknown value is 422 `request_invalid` with `details[].path = /format` and reason `unsupported_format`, refused after the caller's permission and before the report is read (13.10.3-T3, T4).
+ */
+export type ReportFormat = 'xlsx' | 'docx' | 'pdf';
+
+/**
  * The file format of route 25: `csv`, `json` or `xlsx`. An absent or unknown value is 422 `request_invalid` with `details[].path = /format` and reason `unsupported_format` (13.1.1-T5).
  */
 export type AuthoringFormat = 'csv' | 'json' | 'xlsx';
+
+/**
+ * The file format of the import route: `csv`, `json`, `xlsx` or `markdown` (requirement rows only). An absent or unknown value is 422 `request_invalid` with `details[].path = /format` and reason `unsupported_format`. The export route does not accept `markdown`.
+ */
+export type AuthoringImportFormat = 'csv' | 'json' | 'xlsx' | 'markdown';
 
 /**
  * `true` answers the import report without writing anything — no version row, no code allocation, no audit row (13.1.1 AC13).
@@ -4517,27 +4983,32 @@ export type AiSettingsVersionNo = number;
 export type IfMatchOrder = string;
 
 /**
- * The row id the view route returns as `id` (02.4.3). A value that is not a uuid, or names no non-deleted installation of the caller's org, answers 404 `not_found`; disconnect never answers the binding 400.
+ * The tracker. Any other value answers 404 `not_found`.
  */
-export type GitHubInstallationId = string;
+export type TrackerProvider = 'jira_cloud' | 'linear';
 
 /**
- * GitHub's own installation id from the install redirect. Verified through `GET /app/installations/{id}` with the App JWT, and the row is written only when the caller reaches the installation in `GET /user/installations` and administers its account (02.4.3).
+ * The connection id the list route returns as `id`. An unknown id, another project's or another tenant's answers the same 404 `not_found`.
  */
-export type GitHubInstallationIdQuery = number;
+export type TrackerConnectionId = string;
 
 /**
- * The one-time OAuth authorization `code` GitHub appends to the redirect. It is exchanged once for a user token, and neither the code nor the token is stored or echoed (02.4.3).
+ * The one-time authorization code the tracker appends to the redirect; required unless `error` is present. It is exchanged once and neither stored nor echoed. A value over 512 characters answers 400 `tracker_consent_invalid`.
  */
-export type GitHubInstallCode = string;
+export type TrackerCallbackCode = string;
 
 /**
- * The `<org>.<nonce>` state the start route issued; only the nonce's SHA-256 exists in the database. A value that is unknown, expired, already consumed or issued to another org or user answers 400 `state_invalid` (02.4.3).
+ * The `<org>.<nonce>` state the authorize route issued; only its SHA-256 exists in the database. A value that is malformed, over 256 characters, unknown, expired, already used or issued for another tracker answers 400 `tracker_consent_invalid`; one issued to another user answers 403.
  */
-export type GitHubInstallState = string;
+export type TrackerCallbackState = string;
+
+/**
+ * The tracker's `error` (for example `access_denied`) when the user declined. The state is consumed, nothing is stored and the call answers 400 `tracker_consent_denied`.
+ */
+export type TrackerCallbackError = string;
 
 export type ExchangeCiTokenData = {
-    body?: CiTokenRequest;
+    body: CiTokenRequest;
     path?: never;
     query?: never;
     url: '/ci/token';
@@ -4545,25 +5016,17 @@ export type ExchangeCiTokenData = {
 
 export type ExchangeCiTokenErrors = {
     /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
      * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
      */
     401: ErrorEnvelope;
     /**
-     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
-     */
-    403: ErrorEnvelope;
-    /**
-     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
-     */
-    409: ErrorEnvelope;
-    /**
      * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
      */
     413: ErrorEnvelope;
-    /**
-     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
-     */
-    422: ErrorEnvelope;
     /**
      * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
      */
@@ -5950,7 +6413,7 @@ export type CreateArtifactUploadUrlData = {
         producer_id: string;
         execution_key: string;
         attempt_no: number;
-        kind: 'trace' | 'video' | 'screenshot' | 'raw_report' | 'dom_snapshot' | 'a11y_snapshot' | 'patch' | 'ui_hierarchy';
+        kind: 'trace' | 'video' | 'screenshot' | 'raw_report' | 'dom_snapshot' | 'a11y_snapshot' | 'patch' | 'ui_hierarchy' | 'requirement_document' | 'requirement_image';
         media_type: string;
         bytes: number;
         sha256: string;
@@ -7104,7 +7567,7 @@ export type GetCaptureOptionsError = GetCaptureOptionsErrors[keyof GetCaptureOpt
 
 export type GetCaptureOptionsResponses = {
     /**
-     * The project's capture options for all eight kinds, in contract order
+     * The project's capture options for all ten kinds, in contract order
      */
     200: CaptureOptionsView;
 };
@@ -7124,7 +7587,7 @@ export type SetArtifactKindPolicyOverrideData = {
         /**
          * One of the closed-list artifact kinds.
          */
-        kind: 'trace' | 'video' | 'screenshot' | 'raw_report' | 'dom_snapshot' | 'a11y_snapshot' | 'patch' | 'ui_hierarchy';
+        kind: 'trace' | 'video' | 'screenshot' | 'raw_report' | 'dom_snapshot' | 'a11y_snapshot' | 'patch' | 'ui_hierarchy' | 'requirement_document' | 'requirement_image';
     };
     query?: never;
     url: '/projects/{p}/artifact-kind-policy/{kind}';
@@ -8449,61 +8912,8 @@ export type UpdateRoleResponses = {
 
 export type UpdateRoleResponse = UpdateRoleResponses[keyof UpdateRoleResponses];
 
-export type ListCiBindingsData = {
+export type AuthorizeTrackerConnectionData = {
     body?: never;
-    path: {
-        p: string;
-    };
-    query?: {
-        /**
-         * Opaque cursor from `next_cursor`; ordering `(created_at, id)` (00 §9.1).
-         */
-        cursor?: string;
-        limit?: number;
-    };
-    url: '/projects/{p}/ci-bindings';
-};
-
-export type ListCiBindingsErrors = {
-    /**
-     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
-     */
-    401: ErrorEnvelope;
-    /**
-     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
-     */
-    403: ErrorEnvelope;
-    /**
-     * 404 not found — also for other-tenant ids (00 §9.2)
-     */
-    404: ErrorEnvelope;
-    /**
-     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
-     */
-    422: ErrorEnvelope;
-    /**
-     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
-     */
-    429: ErrorEnvelope;
-    /**
-     * 503 unavailable — always `Retry-After` (00 §9.2)
-     */
-    503: ErrorEnvelope;
-};
-
-export type ListCiBindingsError = ListCiBindingsErrors[keyof ListCiBindingsErrors];
-
-export type ListCiBindingsResponses = {
-    /**
-     * Page of bindings; the challenge is never listed
-     */
-    200: CiBindingListResponse;
-};
-
-export type ListCiBindingsResponse = ListCiBindingsResponses[keyof ListCiBindingsResponses];
-
-export type CreateCiBindingData = {
-    body: CreateCiBindingRequest;
     headers?: {
         /**
          * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
@@ -8512,12 +8922,16 @@ export type CreateCiBindingData = {
     };
     path: {
         p: string;
+        /**
+         * The tracker. Any other value answers 404 `not_found`.
+         */
+        provider: 'jira_cloud' | 'linear';
     };
     query?: never;
-    url: '/projects/{p}/ci-bindings';
+    url: '/projects/{p}/tracker-connections/{provider}/authorize';
 };
 
-export type CreateCiBindingErrors = {
+export type AuthorizeTrackerConnectionErrors = {
     /**
      * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
      */
@@ -8535,220 +8949,48 @@ export type CreateCiBindingErrors = {
      */
     409: ErrorEnvelope;
     /**
-     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
-     */
-    422: ErrorEnvelope;
-    /**
      * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
      */
     429: ErrorEnvelope;
-    /**
-     * 503 unavailable — always `Retry-After` (00 §9.2)
-     */
-    503: ErrorEnvelope;
 };
 
-export type CreateCiBindingError = CreateCiBindingErrors[keyof CreateCiBindingErrors];
+export type AuthorizeTrackerConnectionError = AuthorizeTrackerConnectionErrors[keyof AuthorizeTrackerConnectionErrors];
 
-export type CreateCiBindingResponses = {
+export type AuthorizeTrackerConnectionResponses = {
     /**
-     * CI binding created
+     * The consent URL; the state it carries is never logged
      */
-    201: CiBindingCreatedResponse;
+    200: TrackerAuthorizeResponse;
 };
 
-export type CreateCiBindingResponse = CreateCiBindingResponses[keyof CreateCiBindingResponses];
+export type AuthorizeTrackerConnectionResponse = AuthorizeTrackerConnectionResponses[keyof AuthorizeTrackerConnectionResponses];
 
-export type DisableCiBindingData = {
+export type CompleteTrackerConnectionData = {
     body?: never;
-    headers: {
-        /**
-         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
-         */
-        'Idempotency-Key': string;
-        /**
-         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
-         */
-        'X-XSRF-TOKEN'?: string;
-    };
     path: {
-        b: string;
-    };
-    query?: never;
-    url: '/ci-bindings/{b}';
-};
-
-export type DisableCiBindingErrors = {
-    /**
-     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
-     */
-    401: ErrorEnvelope;
-    /**
-     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
-     */
-    403: ErrorEnvelope;
-    /**
-     * 404 not found — also for other-tenant ids (00 §9.2)
-     */
-    404: ErrorEnvelope;
-    /**
-     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
-     */
-    429: ErrorEnvelope;
-    /**
-     * 503 unavailable — always `Retry-After` (00 §9.2)
-     */
-    503: ErrorEnvelope;
-};
-
-export type DisableCiBindingError = DisableCiBindingErrors[keyof DisableCiBindingErrors];
-
-export type DisableCiBindingResponses = {
-    /**
-     * Binding disabled
-     */
-    204: void;
-};
-
-export type DisableCiBindingResponse = DisableCiBindingResponses[keyof DisableCiBindingResponses];
-
-export type UpdateCiBindingData = {
-    body: UpdateCiBindingRequest;
-    headers: {
         /**
-         * ETag for optimistic concurrency; stale → 412 (00 §9.1).
+         * The tracker. Any other value answers 404 `not_found`.
          */
-        'If-Match': string;
-        /**
-         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
-         */
-        'Idempotency-Key': string;
-        /**
-         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
-         */
-        'X-XSRF-TOKEN'?: string;
+        provider: 'jira_cloud' | 'linear';
     };
-    path: {
-        b: string;
-    };
-    query?: never;
-    url: '/ci-bindings/{b}';
-};
-
-export type UpdateCiBindingErrors = {
-    /**
-     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
-     */
-    401: ErrorEnvelope;
-    /**
-     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
-     */
-    403: ErrorEnvelope;
-    /**
-     * 404 not found — also for other-tenant ids (00 §9.2)
-     */
-    404: ErrorEnvelope;
-    /**
-     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
-     */
-    409: ErrorEnvelope;
-    /**
-     * 412 precondition failed — stale ETag; current revision id in `error.details` (00 §9.1/§9.2)
-     */
-    412: ErrorEnvelope;
-    /**
-     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
-     */
-    422: ErrorEnvelope;
-    /**
-     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
-     */
-    429: ErrorEnvelope;
-    /**
-     * 503 unavailable — always `Retry-After` (00 §9.2)
-     */
-    503: ErrorEnvelope;
-};
-
-export type UpdateCiBindingError = UpdateCiBindingErrors[keyof UpdateCiBindingErrors];
-
-export type UpdateCiBindingResponses = {
-    /**
-     * The binding in its new state
-     */
-    200: CiBindingView;
-};
-
-export type UpdateCiBindingResponse = UpdateCiBindingResponses[keyof UpdateCiBindingResponses];
-
-export type StartGitHubInstallData = {
-    body?: never;
-    headers?: {
-        /**
-         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
-         */
-        'X-XSRF-TOKEN'?: string;
-    };
-    path?: never;
-    query?: never;
-    url: '/github/installations/start';
-};
-
-export type StartGitHubInstallErrors = {
-    /**
-     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
-     */
-    401: ErrorEnvelope;
-    /**
-     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
-     */
-    403: ErrorEnvelope;
-    /**
-     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
-     */
-    409: ErrorEnvelope;
-    /**
-     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
-     */
-    429: ErrorEnvelope;
-    /**
-     * 503 unavailable — always `Retry-After` (00 §9.2)
-     */
-    503: ErrorEnvelope;
-};
-
-export type StartGitHubInstallError = StartGitHubInstallErrors[keyof StartGitHubInstallErrors];
-
-export type StartGitHubInstallResponses = {
-    /**
-     * The install URL; the nonce it carries is never logged or stored in clear
-     */
-    200: GitHubInstallStartResponse;
-};
-
-export type StartGitHubInstallResponse = StartGitHubInstallResponses[keyof StartGitHubInstallResponses];
-
-export type CompleteGitHubInstallData = {
-    body?: never;
-    path?: never;
     query: {
         /**
-         * GitHub's own installation id from the install redirect. Verified through `GET /app/installations/{id}` with the App JWT, and the row is written only when the caller reaches the installation in `GET /user/installations` and administers its account (02.4.3).
+         * The one-time authorization code the tracker appends to the redirect; required unless `error` is present. It is exchanged once and neither stored nor echoed. A value over 512 characters answers 400 `tracker_consent_invalid`.
          */
-        installation_id: number;
+        code?: string;
         /**
-         * The one-time OAuth authorization `code` GitHub appends to the redirect. It is exchanged once for a user token, and neither the code nor the token is stored or echoed (02.4.3).
-         */
-        code: string;
-        /**
-         * The `<org>.<nonce>` state the start route issued; only the nonce's SHA-256 exists in the database. A value that is unknown, expired, already consumed or issued to another org or user answers 400 `state_invalid` (02.4.3).
+         * The `<org>.<nonce>` state the authorize route issued; only its SHA-256 exists in the database. A value that is malformed, over 256 characters, unknown, expired, already used or issued for another tracker answers 400 `tracker_consent_invalid`; one issued to another user answers 403.
          */
         state: string;
+        /**
+         * The tracker's `error` (for example `access_denied`) when the user declined. The state is consumed, nothing is stored and the call answers 400 `tracker_consent_denied`.
+         */
+        error?: string;
     };
-    url: '/github/installations/callback';
+    url: '/tracker-connections/{provider}/callback';
 };
 
-export type CompleteGitHubInstallErrors = {
+export type CompleteTrackerConnectionErrors = {
     /**
      * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
      */
@@ -8762,6 +9004,10 @@ export type CompleteGitHubInstallErrors = {
      */
     403: ErrorEnvelope;
     /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
      * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
      */
     409: ErrorEnvelope;
@@ -8769,31 +9015,29 @@ export type CompleteGitHubInstallErrors = {
      * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
      */
     429: ErrorEnvelope;
-    /**
-     * 503 unavailable — always `Retry-After` (00 §9.2)
-     */
-    503: ErrorEnvelope;
 };
 
-export type CompleteGitHubInstallError = CompleteGitHubInstallErrors[keyof CompleteGitHubInstallErrors];
+export type CompleteTrackerConnectionError = CompleteTrackerConnectionErrors[keyof CompleteTrackerConnectionErrors];
 
-export type CompleteGitHubInstallResponses = {
+export type CompleteTrackerConnectionResponses = {
     /**
-     * The bound installation
+     * The new connection, without any token
      */
-    200: GitHubInstallationDto;
+    200: TrackerConnectionDto;
 };
 
-export type CompleteGitHubInstallResponse = CompleteGitHubInstallResponses[keyof CompleteGitHubInstallResponses];
+export type CompleteTrackerConnectionResponse = CompleteTrackerConnectionResponses[keyof CompleteTrackerConnectionResponses];
 
-export type GetGitHubInstallationData = {
+export type ListTrackerConnectionsData = {
     body?: never;
-    path?: never;
+    path: {
+        p: string;
+    };
     query?: never;
-    url: '/github/installations';
+    url: '/projects/{p}/tracker-connections';
 };
 
-export type GetGitHubInstallationErrors = {
+export type ListTrackerConnectionsErrors = {
     /**
      * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
      */
@@ -8807,31 +9051,23 @@ export type GetGitHubInstallationErrors = {
      */
     404: ErrorEnvelope;
     /**
-     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
-     */
-    409: ErrorEnvelope;
-    /**
      * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
      */
     429: ErrorEnvelope;
-    /**
-     * 503 unavailable — always `Retry-After` (00 §9.2)
-     */
-    503: ErrorEnvelope;
 };
 
-export type GetGitHubInstallationError = GetGitHubInstallationErrors[keyof GetGitHubInstallationErrors];
+export type ListTrackerConnectionsError = ListTrackerConnectionsErrors[keyof ListTrackerConnectionsErrors];
 
-export type GetGitHubInstallationResponses = {
+export type ListTrackerConnectionsResponses = {
     /**
-     * The installation
+     * The connections
      */
-    200: GitHubInstallationDto;
+    200: TrackerConnectionListResponse;
 };
 
-export type GetGitHubInstallationResponse = GetGitHubInstallationResponses[keyof GetGitHubInstallationResponses];
+export type ListTrackerConnectionsResponse = ListTrackerConnectionsResponses[keyof ListTrackerConnectionsResponses];
 
-export type DisconnectGitHubInstallData = {
+export type DisconnectTrackerConnectionData = {
     body?: never;
     headers: {
         /**
@@ -8844,16 +9080,68 @@ export type DisconnectGitHubInstallData = {
         'X-XSRF-TOKEN'?: string;
     };
     path: {
+        p: string;
         /**
-         * The row id the view route returns as `id` (02.4.3). A value that is not a uuid, or names no non-deleted installation of the caller's org, answers 404 `not_found`; disconnect never answers the binding 400.
+         * The connection id the list route returns as `id`. An unknown id, another project's or another tenant's answers the same 404 `not_found`.
          */
-        i: string;
+        c: string;
     };
     query?: never;
-    url: '/github/installations/{i}';
+    url: '/projects/{p}/tracker-connections/{c}';
 };
 
-export type DisconnectGitHubInstallErrors = {
+export type DisconnectTrackerConnectionErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+};
+
+export type DisconnectTrackerConnectionError = DisconnectTrackerConnectionErrors[keyof DisconnectTrackerConnectionErrors];
+
+export type DisconnectTrackerConnectionResponses = {
+    /**
+     * Connection disconnected
+     */
+    204: void;
+};
+
+export type DisconnectTrackerConnectionResponse = DisconnectTrackerConnectionResponses[keyof DisconnectTrackerConnectionResponses];
+
+export type ListTrackerImportResourcesData = {
+    body?: never;
+    path: {
+        p: string;
+        /**
+         * The connection id the list route returns as `id`. An unknown id, another project's or another tenant's answers the same 404 `not_found`.
+         */
+        c: string;
+    };
+    query?: never;
+    url: '/projects/{p}/tracker-connections/{c}/resources';
+};
+
+export type ListTrackerImportResourcesErrors = {
     /**
      * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
      */
@@ -8880,16 +9168,146 @@ export type DisconnectGitHubInstallErrors = {
     503: ErrorEnvelope;
 };
 
-export type DisconnectGitHubInstallError = DisconnectGitHubInstallErrors[keyof DisconnectGitHubInstallErrors];
+export type ListTrackerImportResourcesError = ListTrackerImportResourcesErrors[keyof ListTrackerImportResourcesErrors];
 
-export type DisconnectGitHubInstallResponses = {
+export type ListTrackerImportResourcesResponses = {
     /**
-     * Installation disconnected
+     * The offered resources
      */
-    204: void;
+    200: TrackerResourceResponse;
 };
 
-export type DisconnectGitHubInstallResponse = DisconnectGitHubInstallResponses[keyof DisconnectGitHubInstallResponses];
+export type ListTrackerImportResourcesResponse = ListTrackerImportResourcesResponses[keyof ListTrackerImportResourcesResponses];
+
+export type PreviewTrackerImportData = {
+    body: TrackerImportRequest;
+    headers?: {
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+        /**
+         * The connection id the list route returns as `id`. An unknown id, another project's or another tenant's answers the same 404 `not_found`.
+         */
+        c: string;
+    };
+    query?: never;
+    url: '/projects/{p}/tracker-connections/{c}/import-preview';
+};
+
+export type PreviewTrackerImportErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type PreviewTrackerImportError = PreviewTrackerImportErrors[keyof PreviewTrackerImportErrors];
+
+export type PreviewTrackerImportResponses = {
+    /**
+     * One page of mapped issues and the cursor of the next
+     */
+    200: TrackerImportPreviewResponse;
+};
+
+export type PreviewTrackerImportResponse = PreviewTrackerImportResponses[keyof PreviewTrackerImportResponses];
+
+export type ImportTrackerIssuesData = {
+    body: TrackerImportRequest;
+    headers?: {
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+        /**
+         * The connection id the list route returns as `id`. An unknown id, another project's or another tenant's answers the same 404 `not_found`.
+         */
+        c: string;
+    };
+    query?: never;
+    url: '/projects/{p}/tracker-connections/{c}/import';
+};
+
+export type ImportTrackerIssuesErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type ImportTrackerIssuesError = ImportTrackerIssuesErrors[keyof ImportTrackerIssuesErrors];
+
+export type ImportTrackerIssuesResponses = {
+    /**
+     * What the scan read and wrote
+     */
+    200: TrackerImportResponse;
+};
+
+export type ImportTrackerIssuesResponse = ImportTrackerIssuesResponses[keyof ImportTrackerIssuesResponses];
 
 export type ListIngestTokensData = {
     body?: never;
@@ -10332,67 +10750,6 @@ export type ListCaseRevisionsResponses = {
 
 export type ListCaseRevisionsResponse = ListCaseRevisionsResponses[keyof ListCaseRevisionsResponses];
 
-export type RegisterGitRepoBindingData = {
-    body: RegisterGitRepoBindingRequest;
-    headers: {
-        /**
-         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
-         */
-        'Idempotency-Key': string;
-        /**
-         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
-         */
-        'X-XSRF-TOKEN'?: string;
-    };
-    path: {
-        p: string;
-    };
-    query?: never;
-    url: '/projects/{p}/git-repo-bindings';
-};
-
-export type RegisterGitRepoBindingErrors = {
-    /**
-     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
-     */
-    401: ErrorEnvelope;
-    /**
-     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
-     */
-    403: ErrorEnvelope;
-    /**
-     * 404 not found — also for other-tenant ids (00 §9.2)
-     */
-    404: ErrorEnvelope;
-    /**
-     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
-     */
-    409: ErrorEnvelope;
-    /**
-     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
-     */
-    422: ErrorEnvelope;
-    /**
-     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
-     */
-    429: ErrorEnvelope;
-    /**
-     * 503 unavailable — always `Retry-After` (00 §9.2)
-     */
-    503: ErrorEnvelope;
-};
-
-export type RegisterGitRepoBindingError = RegisterGitRepoBindingErrors[keyof RegisterGitRepoBindingErrors];
-
-export type RegisterGitRepoBindingResponses = {
-    /**
-     * The created binding
-     */
-    201: GitRepoBindingDto;
-};
-
-export type RegisterGitRepoBindingResponse = RegisterGitRepoBindingResponses[keyof RegisterGitRepoBindingResponses];
-
 export type ListDraftsData = {
     body?: never;
     path: {
@@ -11357,44 +11714,6 @@ export type GetSuiteRevisionExecutionPlanResponses = {
 };
 
 export type GetSuiteRevisionExecutionPlanResponse = GetSuiteRevisionExecutionPlanResponses[keyof GetSuiteRevisionExecutionPlanResponses];
-
-export type ReceiveGithubWebhookData = {
-    body?: never;
-    headers: {
-        'X-Hub-Signature-256': string;
-    };
-    path?: never;
-    query?: never;
-    url: '/webhooks/github';
-};
-
-export type ReceiveGithubWebhookErrors = {
-    /**
-     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
-     */
-    401: ErrorEnvelope;
-    /**
-     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
-     */
-    422: ErrorEnvelope;
-    /**
-     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
-     */
-    429: ErrorEnvelope;
-    /**
-     * 503 unavailable — always `Retry-After` (00 §9.2)
-     */
-    503: ErrorEnvelope;
-};
-
-export type ReceiveGithubWebhookError = ReceiveGithubWebhookErrors[keyof ReceiveGithubWebhookErrors];
-
-export type ReceiveGithubWebhookResponses = {
-    /**
-     * Delivery accepted
-     */
-    202: unknown;
-};
 
 export type DryRunDraftData = {
     body?: never;
@@ -12950,6 +13269,199 @@ export type UpdateDeployTargetResponses = {
 
 export type UpdateDeployTargetResponse = UpdateDeployTargetResponses[keyof UpdateDeployTargetResponses];
 
+export type CreateAuthoringIntakeData = {
+    body: CreateIntakeRequest;
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+    };
+    query?: never;
+    url: '/projects/{p}/authoring/intakes';
+};
+
+export type CreateAuthoringIntakeErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type CreateAuthoringIntakeError = CreateAuthoringIntakeErrors[keyof CreateAuthoringIntakeErrors];
+
+export type CreateAuthoringIntakeResponses = {
+    /**
+     * The intake of an earlier call with the same Idempotency-Key and body, replayed unchanged
+     */
+    200: CreateIntakeResponse;
+    /**
+     * The recorded intake, its state, the caps it was resolved with and its version
+     */
+    201: CreateIntakeResponse;
+};
+
+export type CreateAuthoringIntakeResponse = CreateAuthoringIntakeResponses[keyof CreateAuthoringIntakeResponses];
+
+export type GetAuthoringIntakeData = {
+    body?: never;
+    path: {
+        p: string;
+        /**
+         * The requirement intake id.
+         */
+        i: string;
+    };
+    query?: never;
+    url: '/projects/{p}/authoring/intakes/{i}';
+};
+
+export type GetAuthoringIntakeErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type GetAuthoringIntakeError = GetAuthoringIntakeErrors[keyof GetAuthoringIntakeErrors];
+
+export type GetAuthoringIntakeResponses = {
+    /**
+     * The intake
+     */
+    200: IntakeStatusResponse;
+};
+
+export type GetAuthoringIntakeResponse = GetAuthoringIntakeResponses[keyof GetAuthoringIntakeResponses];
+
+export type SaveAuthoringIntakeSpecSectionData = {
+    body: SaveSpecSectionRequest;
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+        /**
+         * The requirement intake id.
+         */
+        i: string;
+    };
+    query?: never;
+    url: '/projects/{p}/authoring/intakes/{i}/spec-section';
+};
+
+export type SaveAuthoringIntakeSpecSectionErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type SaveAuthoringIntakeSpecSectionError = SaveAuthoringIntakeSpecSectionErrors[keyof SaveAuthoringIntakeSpecSectionErrors];
+
+export type SaveAuthoringIntakeSpecSectionResponses = {
+    /**
+     * The requirement id, its first version and `ETag: "<version>"`
+     */
+    201: RequirementWriteResponse;
+};
+
+export type SaveAuthoringIntakeSpecSectionResponse = SaveAuthoringIntakeSpecSectionResponses[keyof SaveAuthoringIntakeSpecSectionResponses];
+
 export type ListAuthoringTreeData = {
     body?: never;
     path: {
@@ -14108,6 +14620,658 @@ export type ApplyAuthoringChangesResponses = {
 
 export type ApplyAuthoringChangesResponse2 = ApplyAuthoringChangesResponses[keyof ApplyAuthoringChangesResponses];
 
+export type ListRequirementsData = {
+    body?: never;
+    path: {
+        p: string;
+    };
+    query?: {
+        /**
+         * Opaque cursor from `next_cursor`; the order is the one the route declares (`(position, id)` for tree and checklist pages, `(code, id)` for manual cases, 00 §9.1).
+         */
+        cursor?: string;
+        limit?: number;
+    };
+    url: '/projects/{p}/authoring/requirements';
+};
+
+export type ListRequirementsErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type ListRequirementsError = ListRequirementsErrors[keyof ListRequirementsErrors];
+
+export type ListRequirementsResponses = {
+    /**
+     * Page of requirements
+     */
+    200: RequirementListResponse;
+};
+
+export type ListRequirementsResponse = ListRequirementsResponses[keyof ListRequirementsResponses];
+
+export type CreateRequirementData = {
+    body: CreateRequirementRequest;
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+    };
+    query?: never;
+    url: '/projects/{p}/authoring/requirements';
+};
+
+export type CreateRequirementErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type CreateRequirementError = CreateRequirementErrors[keyof CreateRequirementErrors];
+
+export type CreateRequirementResponses = {
+    /**
+     * The requirement id, its first version and `ETag: "<version>"`
+     */
+    201: RequirementWriteResponse;
+};
+
+export type CreateRequirementResponse = CreateRequirementResponses[keyof CreateRequirementResponses];
+
+export type DeleteRequirementData = {
+    body?: never;
+    headers: {
+        /**
+         * ETag for optimistic concurrency; stale → 412 (00 §9.1).
+         */
+        'If-Match': string;
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+        /**
+         * Requirement id.
+         */
+        r: string;
+    };
+    query?: never;
+    url: '/projects/{p}/authoring/requirements/{r}';
+};
+
+export type DeleteRequirementErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 412 precondition failed — stale ETag; current revision id in `error.details` (00 §9.1/§9.2)
+     */
+    412: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type DeleteRequirementError = DeleteRequirementErrors[keyof DeleteRequirementErrors];
+
+export type DeleteRequirementResponses = {
+    /**
+     * Requirement hidden; no body
+     */
+    204: void;
+};
+
+export type DeleteRequirementResponse = DeleteRequirementResponses[keyof DeleteRequirementResponses];
+
+export type GetRequirementData = {
+    body?: never;
+    path: {
+        p: string;
+        /**
+         * Requirement id.
+         */
+        r: string;
+    };
+    query?: never;
+    url: '/projects/{p}/authoring/requirements/{r}';
+};
+
+export type GetRequirementErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type GetRequirementError = GetRequirementErrors[keyof GetRequirementErrors];
+
+export type GetRequirementResponses = {
+    /**
+     * The requirement and `ETag: "<version>"`
+     */
+    200: RequirementDetailDto;
+};
+
+export type GetRequirementResponse = GetRequirementResponses[keyof GetRequirementResponses];
+
+export type UpdateRequirementData = {
+    body: UpdateRequirementRequest;
+    headers: {
+        /**
+         * ETag for optimistic concurrency; stale → 412 (00 §9.1).
+         */
+        'If-Match': string;
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+        /**
+         * Requirement id.
+         */
+        r: string;
+    };
+    query?: never;
+    url: '/projects/{p}/authoring/requirements/{r}';
+};
+
+export type UpdateRequirementErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 412 precondition failed — stale ETag; current revision id in `error.details` (00 §9.1/§9.2)
+     */
+    412: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type UpdateRequirementError = UpdateRequirementErrors[keyof UpdateRequirementErrors];
+
+export type UpdateRequirementResponses = {
+    /**
+     * The appended version and `ETag: "<version>"`
+     */
+    200: RequirementWriteResponse;
+};
+
+export type UpdateRequirementResponse = UpdateRequirementResponses[keyof UpdateRequirementResponses];
+
+export type ListRequirementVersionsData = {
+    body?: never;
+    path: {
+        p: string;
+        /**
+         * Requirement id.
+         */
+        r: string;
+    };
+    query?: {
+        /**
+         * Opaque cursor from `next_cursor`; the order is the one the route declares (`(position, id)` for tree and checklist pages, `(code, id)` for manual cases, 00 §9.1).
+         */
+        cursor?: string;
+        limit?: number;
+    };
+    url: '/projects/{p}/authoring/requirements/{r}/versions';
+};
+
+export type ListRequirementVersionsErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type ListRequirementVersionsError = ListRequirementVersionsErrors[keyof ListRequirementVersionsErrors];
+
+export type ListRequirementVersionsResponses = {
+    /**
+     * Page of versions
+     */
+    200: RequirementVersionListResponse;
+};
+
+export type ListRequirementVersionsResponse = ListRequirementVersionsResponses[keyof ListRequirementVersionsResponses];
+
+export type RestoreRequirementData = {
+    body: RestoreRequirementRequest;
+    headers: {
+        /**
+         * ETag for optimistic concurrency; stale → 412 (00 §9.1).
+         */
+        'If-Match': string;
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+        /**
+         * Requirement id.
+         */
+        r: string;
+    };
+    query?: never;
+    url: '/projects/{p}/authoring/requirements/{r}/restore';
+};
+
+export type RestoreRequirementErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 412 precondition failed — stale ETag; current revision id in `error.details` (00 §9.1/§9.2)
+     */
+    412: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type RestoreRequirementError = RestoreRequirementErrors[keyof RestoreRequirementErrors];
+
+export type RestoreRequirementResponses = {
+    /**
+     * The appended version and `ETag: "<version>"`
+     */
+    200: RequirementWriteResponse;
+};
+
+export type RestoreRequirementResponse = RestoreRequirementResponses[keyof RestoreRequirementResponses];
+
+export type GetRequirementCoverageData = {
+    body?: never;
+    path: {
+        p: string;
+        /**
+         * Requirement id.
+         */
+        r: string;
+    };
+    query?: {
+        /**
+         * The `next_code` of the previous coverage page; absent for the first page.
+         */
+        after_code?: string;
+        limit?: number;
+    };
+    url: '/projects/{p}/authoring/requirements/{r}/coverage';
+};
+
+export type GetRequirementCoverageErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type GetRequirementCoverageError = GetRequirementCoverageErrors[keyof GetRequirementCoverageErrors];
+
+export type GetRequirementCoverageResponses = {
+    /**
+     * Coverage of the requirement
+     */
+    200: RequirementCoverageResponse;
+};
+
+export type GetRequirementCoverageResponse = GetRequirementCoverageResponses[keyof GetRequirementCoverageResponses];
+
+export type CreateRequirementLinkData = {
+    body: CreateRequirementLinkRequest;
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+        /**
+         * Requirement id.
+         */
+        r: string;
+    };
+    query?: never;
+    url: '/projects/{p}/authoring/requirements/{r}/links';
+};
+
+export type CreateRequirementLinkErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 412 precondition failed — stale ETag; current revision id in `error.details` (00 §9.1/§9.2)
+     */
+    412: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type CreateRequirementLinkError = CreateRequirementLinkErrors[keyof CreateRequirementLinkErrors];
+
+export type CreateRequirementLinkResponses = {
+    /**
+     * The target was already linked at the head; nothing was written
+     */
+    200: RequirementLinkResponse;
+    /**
+     * The link that was created
+     */
+    201: RequirementLinkResponse;
+};
+
+export type CreateRequirementLinkResponse = CreateRequirementLinkResponses[keyof CreateRequirementLinkResponses];
+
+export type DeleteRequirementLinkData = {
+    body?: never;
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+        /**
+         * Requirement id.
+         */
+        r: string;
+        /**
+         * Requirement link id.
+         */
+        l: string;
+    };
+    query?: never;
+    url: '/projects/{p}/authoring/requirements/{r}/links/{l}';
+};
+
+export type DeleteRequirementLinkErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type DeleteRequirementLinkError = DeleteRequirementLinkErrors[keyof DeleteRequirementLinkErrors];
+
+export type DeleteRequirementLinkResponses = {
+    /**
+     * Link removed; no body
+     */
+    204: void;
+};
+
+export type DeleteRequirementLinkResponse = DeleteRequirementLinkResponses[keyof DeleteRequirementLinkResponses];
+
 export type ListManualCasesData = {
     body?: never;
     path: {
@@ -14848,6 +16012,282 @@ export type UnlinkManualCaseResponses = {
 
 export type UnlinkManualCaseResponse = UnlinkManualCaseResponses[keyof UnlinkManualCaseResponses];
 
+export type ListTestReportsData = {
+    body?: never;
+    path: {
+        p: string;
+    };
+    query?: {
+        /**
+         * Opaque cursor from `next_cursor`; the order is the one the route declares (`(position, id)` for tree and checklist pages, `(code, id)` for manual cases, 00 §9.1).
+         */
+        cursor?: string;
+        limit?: number;
+    };
+    url: '/projects/{p}/authoring/reports';
+};
+
+export type ListTestReportsErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type ListTestReportsError = ListTestReportsErrors[keyof ListTestReportsErrors];
+
+export type ListTestReportsResponses = {
+    /**
+     * Page of reports
+     */
+    200: TestReportListResponse;
+};
+
+export type ListTestReportsResponse = ListTestReportsResponses[keyof ListTestReportsResponses];
+
+export type CreateTestReportData = {
+    body: CreateTestReportRequest;
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+    };
+    query?: never;
+    url: '/projects/{p}/authoring/reports';
+};
+
+export type CreateTestReportErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type CreateTestReportError = CreateTestReportErrors[keyof CreateTestReportErrors];
+
+export type CreateTestReportResponses = {
+    /**
+     * The reserved job; poll `getTestReportJob` for the outcome
+     */
+    202: TestReportJobAcceptedDto;
+};
+
+export type CreateTestReportResponse = CreateTestReportResponses[keyof CreateTestReportResponses];
+
+export type GetTestReportData = {
+    body?: never;
+    path: {
+        p: string;
+        /**
+         * Published test report id.
+         */
+        r: string;
+    };
+    query?: never;
+    url: '/projects/{p}/authoring/reports/{r}';
+};
+
+export type GetTestReportErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type GetTestReportError = GetTestReportErrors[keyof GetTestReportErrors];
+
+export type GetTestReportResponses = {
+    /**
+     * The report
+     */
+    200: TestReportDetailDto;
+};
+
+export type GetTestReportResponse = GetTestReportResponses[keyof GetTestReportResponses];
+
+export type DownloadTestReportData = {
+    body?: never;
+    path: {
+        p: string;
+        /**
+         * Published test report id.
+         */
+        r: string;
+    };
+    query: {
+        /**
+         * The file format of the report download route: `xlsx`, `docx` or `pdf`. An absent or unknown value is 422 `request_invalid` with `details[].path = /format` and reason `unsupported_format`, refused after the caller's permission and before the report is read (13.10.3-T3, T4).
+         */
+        format: 'xlsx' | 'docx' | 'pdf';
+    };
+    url: '/projects/{p}/authoring/reports/{r}/download';
+};
+
+export type DownloadTestReportErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type DownloadTestReportError = DownloadTestReportErrors[keyof DownloadTestReportErrors];
+
+export type DownloadTestReportResponses = {
+    /**
+     * The report file in the requested format
+     */
+    200: Blob | File;
+};
+
+export type DownloadTestReportResponse = DownloadTestReportResponses[keyof DownloadTestReportResponses];
+
+export type GetTestReportJobData = {
+    body?: never;
+    path: {
+        p: string;
+        /**
+         * Test report job id, the `job_id` of `createTestReport`.
+         */
+        j: string;
+    };
+    query?: never;
+    url: '/projects/{p}/authoring/reports/jobs/{j}';
+};
+
+export type GetTestReportJobErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type GetTestReportJobError = GetTestReportJobErrors[keyof GetTestReportJobErrors];
+
+export type GetTestReportJobResponses = {
+    /**
+     * The job outcome
+     */
+    200: TestReportJobDto;
+};
+
+export type GetTestReportJobResponse = GetTestReportJobResponses[keyof GetTestReportJobResponses];
+
 export type ListAuthoringVersionsData = {
     body?: never;
     path: {
@@ -15058,9 +16498,9 @@ export type ImportAuthoringData = {
     };
     query: {
         /**
-         * The file format of route 25: `csv`, `json` or `xlsx`. An absent or unknown value is 422 `request_invalid` with `details[].path = /format` and reason `unsupported_format` (13.1.1-T5).
+         * The file format of the import route: `csv`, `json`, `xlsx` or `markdown` (requirement rows only). An absent or unknown value is 422 `request_invalid` with `details[].path = /format` and reason `unsupported_format`. The export route does not accept `markdown`.
          */
-        format: 'csv' | 'json' | 'xlsx';
+        format: 'csv' | 'json' | 'xlsx' | 'markdown';
         /**
          * `true` answers the import report without writing anything — no version row, no code allocation, no audit row (13.1.1 AC13).
          */

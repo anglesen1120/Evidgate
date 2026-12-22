@@ -2,14 +2,12 @@ using Evidgate.BuildingBlocks.Persistence.Secrets;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
-using Evidgate.BuildingBlocks.SharedKernel.GitHub;
 using Evidgate.Modules.Identity.Application;
 using Evidgate.Modules.Identity.Application.Commands;
 using Evidgate.Modules.Identity.Authorization;
 using Evidgate.Modules.Identity.Ci;
 using Evidgate.Modules.Identity.Contracts;
 using Evidgate.Modules.Identity.DevLogin;
-using Evidgate.Modules.Identity.Infrastructure.GitHub;
 using Evidgate.Modules.Identity.Infrastructure.Persistence;
 using Evidgate.Modules.Identity.Invites;
 using Evidgate.Modules.Identity.Login;
@@ -132,7 +130,6 @@ internal static class IdentityModule
         services.AddCiAuthentication(configuration);
         services.AddApiTokens(configuration);
         services.AddInviteMinting(configuration);
-        services.AddGitHubInstallation(configuration);
 
         // 02.3.1-T1 (AC8): the federated login — EVIDGATE:Login and EVIDGATE:SESSION options, the
         // pending-login cookie, the one-time state record, the session store and the completion that issues
@@ -156,45 +153,11 @@ internal static class IdentityModule
         services.TryAddSingleton<ISessionRequestAuthenticator, SessionRequestAuthenticator>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ICallerAuthenticator, SessionCallerAuthenticator>());
 
-        // 02.4.1-T4.1: the daily purge of the OIDC replay cache. Registered in both hosts like every module
-        // piece; only the Worker runs a consumer and a schedule runner.
-        services.AddTaskHandler<CiTokenIssuePurgePayload, CiTokenIssuePurgeTaskHandler>();
-        services.AddTaskSchedule(CiTokenIssueSweeps.Purge);
-
         // 02.3.2-T2.1 (§7): the daily session sweeper — the `expired_at` stamp for reporting and the 30-day hard
         // delete of rows past their last deadline, both inside the owner-owned definers of 0048 that the store
         // calls; a platform task, so it takes no tenant scope.
         services.AddTaskHandler<SessionCleanupPayload, SessionCleanupTaskHandler>();
         services.AddTaskSchedule(SessionCleanupSweeps.Cleanup);
-
-        return services;
-    }
-
-    /// <summary>
-    /// The GitHub App installation binding (§4-§5): the shared App client, the row and nonce stores, the two GitHub
-    /// clients the callback calls, and the daily purge of expired nonces. The token source is the shared one, so the
-    /// resolver registered here is what the rest of the platform's features mint through.
-    /// </summary>
-    private static IServiceCollection AddGitHubInstallation(this IServiceCollection services, IConfiguration configuration)
-    {
-        services.AddGitHubApp(configuration);
-
-        services.TryAddSingleton<GitHubInstallationStore>();
-        services.TryAddSingleton<IGitHubInstallationStore>(
-            provider => provider.GetRequiredService<GitHubInstallationStore>());
-        services.TryAddSingleton<IGitHubInstallStateStore>(
-            provider => provider.GetRequiredService<GitHubInstallationStore>());
-        services.TryAddSingleton<IGitHubInstallationResolver>(
-            provider => provider.GetRequiredService<GitHubInstallationStore>());
-        services.TryAddSingleton<IGitHubInstallationOwnership>(
-            provider => provider.GetRequiredService<GitHubInstallationStore>());
-
-        services.TryAddSingleton<IGitHubOAuthClient, GitHubOAuthClient>();
-        services.TryAddSingleton<IGitHubAppInstallations, GitHubAppInstallationsClient>();
-        services.TryAddScoped<GitHubInstallCompletion>();
-
-        services.AddTaskHandler<GitHubInstallStatePurgePayload, GitHubInstallStatePurgeTaskHandler>();
-        services.AddTaskSchedule(GitHubInstallStatePurges.Purge);
 
         return services;
     }
@@ -256,7 +219,7 @@ internal static class IdentityModule
         return services;
     }
 
-    /// <summary>02.4.1/02.4.2: key material, token minting and validation, the GitHub OIDC validator and the pre-tenant resolvers.</summary>
+    /// <summary>Project ingest-token exchange and producer bearer authentication.</summary>
     private static IServiceCollection AddCiAuthentication(this IServiceCollection services, IConfiguration configuration)
     {
         services
@@ -284,31 +247,11 @@ internal static class IdentityModule
         services.TryAddSingleton<CiProducerTokens>();
         services.TryAddSingleton<ExchangeRateLimiter>();
         services.TryAddSingleton<ICiResolver, NpgsqlCiResolver>();
-        services.TryAddSingleton<GitHubOidcValidator>();
-
-        // The JWKS client: a typed HttpClient with a hard timeout and a bounded response (S4, P6).
-        services.AddHttpClient<IGitHubJwksProvider, HttpGitHubJwksProvider>(client => client.Timeout = TimeSpan.FromSeconds(5))
-            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
-            {
-                // A redirect would leave the issuer's host (S4); a long-lived singleton client must still follow DNS.
-                AllowAutoRedirect = false,
-                PooledConnectionLifetime = TimeSpan.FromMinutes(5),
-            })
-            .AddTypedClient<IGitHubJwksProvider>((http, provider) =>
-                new HttpGitHubJwksProvider(http, provider.GetRequiredService<IOptions<CiAuthOptions>>(), provider.GetRequiredService<TimeProvider>()));
-
         // `ci_producer` bearer tokens authenticate service callers for the tenant routes.
         services.AddSingleton<ICallerAuthenticator, CiProducerAuthenticator>();
 
-        foreach (var validator in new (Type Message, Type Impl)[]
-                 {
-                     (typeof(CreateCiBindingCommand), typeof(CreateCiBindingCommandValidator)),
-                     (typeof(UpdateCiBindingCommand), typeof(UpdateCiBindingCommandValidator)),
-                     (typeof(CreateIngestTokenCommand), typeof(CreateIngestTokenCommandValidator)),
-                 })
-        {
-            services.TryAddEnumerable(ServiceDescriptor.Singleton(typeof(IValidator<>).MakeGenericType(validator.Message), validator.Impl));
-        }
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IValidator<CreateIngestTokenCommand>, CreateIngestTokenCommandValidator>());
 
         return services;
     }

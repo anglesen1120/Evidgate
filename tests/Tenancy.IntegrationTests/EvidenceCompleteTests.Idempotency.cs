@@ -146,6 +146,11 @@ public sealed partial class EvidenceCompleteTests
         var (artifactId, _, _) = await MintAndUploadAsync(world, runId, GoodBody);
         var key = NewKey();
 
+        // Another token is refused an owned artifact outright, so only a row without an owner (minted before
+        // ownership was recorded) lets a second token reach the idempotency check.
+        await _fixture.ExecuteAsync(
+            world.Database, $"update public.artifact set owner_credential_id = null where id = '{artifactId:D}'");
+
         var first = await CompleteAsync(world, artifactId, key);
         first.Status.ShouldBe(HttpStatusCode.OK, first.ErrorMessage);
 
@@ -153,7 +158,7 @@ public sealed partial class EvidenceCompleteTests
         // same key is a conflict, never the first caller's stored response.
         // Two principal hosts must be live at once, so both stay unpooled: the pool holds one host per variant.
         await using var other = TenancyApiFactory.WithPrincipal(
-            _fixture.AppConnectionString(world.Database), world.Org, world.Project, Writer(OtherJti), _store.Configuration());
+            _fixture.AppConnectionString(world.Database), world.Org, world.Project, Writer(IngestTestWorld.OtherOwnerId), _store.Configuration());
         using var otherClient = other.CreateClient();
         var conflict = await otherClient.SendAsync(
             HttpMethod.Post, $"/v1/artifacts/{artifactId:D}/complete", _ => { }, null, key);

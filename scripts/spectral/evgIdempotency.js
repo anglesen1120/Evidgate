@@ -5,18 +5,19 @@
 // justification from the plan contracts.
 var IDEMPOTENCY_EXEMPT = {
   'post /ci/token':
-    'Idempotency-Key not required — no side effect beyond ci_token_issue; jti single-use rejects replays (02 §4 endpoint table, FR-02-6/02.4.1)',
-  'post /projects/{p}/ci-bindings':
-    'the response carries a one-time challenge and is never replayed, so no key can be honoured (00 §5.7 S3, 02.4.1)',
+    'a successful exchange mints a fresh credential; a bearer token must never be cached for replay',
   'post /projects/{p}/ingest-tokens':
     'the response carries a one-time secret and is never replayed, so no key can be honoured (00 §5.7 S3, 02.4.2)',
   'post /projects/{p}/api-tokens':
     'the response carries a one-time secret and is never replayed, so no key can be honoured (00 §5.7 S3, 02.4.4)',
   'post /ingest-tokens/{t}/rotate':
     'the response carries a one-time secret and is never replayed, so no key can be honoured (00 §5.7 S3, 02.4.2)',
-  'post /webhooks/github': 'replay-safe by provider delivery_id dedupe (00 §9.3)',
-  'post /github/installations/start':
-    'no resource is created: the route draws a one-time state nonce and binds nothing, so a retry mints a fresh state and only the callback that consumes one can bind (02.4.3 AC1)',
+  'post /projects/{p}/tracker-connections/{provider}/authorize':
+    'no connection is created: the route draws a one-time consent state and answers the tracker URL, so a retry mints a fresh state and only the callback that consumes one can bind (13.10.4)',
+  'post /projects/{p}/tracker-connections/{c}/import-preview':
+    'the preview reads one provider page and stores nothing, so a replay can change nothing (13.10.4)',
+  'post /projects/{p}/tracker-connections/{c}/import':
+    'the import upserts on (connection, provider id) and appends a requirement version only for a changed normalized body hash, so a replay creates no second row or version (13.10.4)',
   'post /runs/{r}/events':
     'per-event event_id dedupe is the arbiter; a batch-level key cannot cover per-event acks (00 §9.4)',
   'post /drafts/{d}/pull-request': 'idempotent by (branch, commit) per 00 §9.3',

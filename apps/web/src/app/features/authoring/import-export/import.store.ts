@@ -22,12 +22,12 @@ import {
   importFailure,
   importSizeError,
 } from './import-export.copy';
-import { IMPORT_BYTE_CAP, parseLocalPreview, type AuthoringFormat } from './local-file-preview';
+import { IMPORT_BYTE_CAP, parseLocalPreview, type ImportFormat } from './local-file-preview';
 
 interface ImportWork {
   readonly project: string | null;
   readonly file: File | null;
-  readonly format: AuthoringFormat;
+  readonly format: ImportFormat;
   readonly key: string | null;
   readonly commitKey: string | null;
   readonly pending: boolean;
@@ -48,6 +48,13 @@ const EMPTY: ImportWork = {
   committed: null,
   error: null,
 };
+
+/** A workbook or Markdown extension fixes the format; other files leave the choice open. */
+function lockedFormat(file: File | null): 'xlsx' | 'markdown' | null {
+  const name = file?.name.toLowerCase() ?? '';
+  if (name.endsWith('.xlsx')) return 'xlsx';
+  return name.endsWith('.md') ? 'markdown' : null;
+}
 
 export const ImportStore = signalStore(
   withState({
@@ -72,7 +79,7 @@ export const ImportStore = signalStore(
     canReadHistory: computed(() => store._session.has(AUTHORING_READ)),
   })),
   withComputed((store) => ({
-    formatLocked: computed(() => store.work().file?.name.toLowerCase().endsWith('.xlsx') ?? false),
+    formatLocked: computed(() => lockedFormat(store.work().file) !== null),
   })),
   withProps((store) => ({
     // The preview is a local read of the picked file, so its resource must reload only when the
@@ -95,9 +102,10 @@ export const ImportStore = signalStore(
     local: resource({
       params: () => store._localSource(),
       loader: async ({ params }) =>
-        params.format === 'xlsx'
-          ? parseLocalPreview('', params.format)
-          : parseLocalPreview(await params.file.text(), params.format),
+        parseLocalPreview(
+          params.format === 'xlsx' || params.format === 'markdown' ? '' : await params.file.text(),
+          params.format,
+        ),
     }),
   })),
   withProps((store) => ({
@@ -334,11 +342,8 @@ export const ImportStore = signalStore(
       selectFile(file: File | null): void {
         if (!store._policy.allowsMutation() || !store.canWrite()) return;
         reset();
-        const format = file?.name.toLowerCase().endsWith('.json')
-          ? 'json'
-          : file?.name.toLowerCase().endsWith('.xlsx')
-            ? 'xlsx'
-            : 'csv';
+        const format =
+          lockedFormat(file) ?? (file?.name.toLowerCase().endsWith('.json') ? 'json' : 'csv');
         update({
           file,
           project: store._session.currentProject()?.id ?? null,
@@ -347,7 +352,7 @@ export const ImportStore = signalStore(
         });
         if (file && file.size > IMPORT_BYTE_CAP) update({ error: importSizeError(file, format) });
       },
-      setFormat(format: AuthoringFormat): void {
+      setFormat(format: ImportFormat): void {
         if (
           !store._policy.allowsMutation() ||
           !store.canWrite() ||

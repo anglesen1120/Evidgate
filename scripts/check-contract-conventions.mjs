@@ -128,16 +128,6 @@ const EXPECTED = [
   ['/roles', 'get', 'role:read', 'v1'],
   ['/roles', 'post', 'role:write', 'v1'],
   ['/roles/{r}', 'patch', 'role:write', 'v1'],
-  ['/projects/{p}/ci-bindings', 'post', 'ci_binding:write', 'v1'],
-  ['/projects/{p}/ci-bindings', 'get', 'project:read', 'v1'],
-  ['/ci-bindings/{b}', 'patch', 'ci_binding:write', 'v1'],
-  ['/ci-bindings/{b}', 'delete', 'ci_binding:write', 'v1'],
-  // 02.4.3: the GitHub App installation surface — start and the callback act on the org's one
-  // binding (`ci_binding:write`), the read is `project:read`, disconnect is `ci_binding:write`.
-  ['/github/installations/start', 'post', 'ci_binding:write', 'v1'],
-  ['/github/installations/callback', 'get', 'ci_binding:write', 'v1'],
-  ['/github/installations', 'get', 'project:read', 'v1'],
-  ['/github/installations/{i}', 'delete', 'ci_binding:write', 'v1'],
   ['/projects/{p}/ingest-tokens', 'post', 'ingest_token:write', 'v1'],
   ['/projects/{p}/ingest-tokens', 'get', 'ingest_token:read', 'v1'],
   ['/ingest-tokens/{t}/rotate', 'post', 'ingest_token:write', 'v1'],
@@ -176,14 +166,10 @@ const EXPECTED = [
   ['/suite-revisions/{r}', 'get', 'suite:read', 'v1'],
   ['/suite-revisions/{r}/diff', 'get', 'suite:read', 'v1'],
   ['/suite-revisions/{r}/execution-plan', 'get', 'suite:plan_read', 'v1'],
-  // The binding route is declared by the catalog feature specification rather than the core table, so it is listed
-  // beside the catalog group it belongs to.
-  ['/projects/{p}/git-repo-bindings', 'post', 'project:write', 'v1'],
   ['/projects/{p}/fixtures', 'post', 'fixture:write', 'v1'],
   ['/projects/{p}/fixtures', 'get', 'suite:read', 'v1'],
   ['/fixtures/{f}', 'get', 'suite:read', 'v1'],
   ['/fixtures/{f}/revisions', 'post', 'fixture:write', 'v1'],
-  ['/webhooks/github', 'post', 'none', 'v1'],
   // The draft read/write pair is v1; its dry-run and PR operations are the v2 rows below. A draft's
   // un-nested routes evaluate the permission against the draft's own project, and another project's
   // draft and an unknown id both answer the same 404 (03.6.1 §8).
@@ -237,6 +223,22 @@ const EXPECTED = [
   ['/projects/{p}/authoring/manual-cases/{m}', 'delete', 'authoring:write', 'v1'],
   ['/projects/{p}/authoring/manual-cases/{m}/state', 'post', 'authoring:write', 'v1'],
   ['/projects/{p}/authoring/manual-cases/{m}/item', 'post', 'authoring:write', 'v1'],
+  // Requirements: CRUD, history and restore.
+  ['/projects/{p}/authoring/requirements', 'get', 'authoring:read', 'v1'],
+  ['/projects/{p}/authoring/requirements', 'post', 'authoring:write', 'v1'],
+  ['/projects/{p}/authoring/requirements/{r}', 'get', 'authoring:read', 'v1'],
+  ['/projects/{p}/authoring/requirements/{r}', 'patch', 'authoring:write', 'v1'],
+  ['/projects/{p}/authoring/requirements/{r}', 'delete', 'authoring:write', 'v1'],
+  ['/projects/{p}/authoring/requirements/{r}/versions', 'get', 'authoring:read', 'v1'],
+  ['/projects/{p}/authoring/requirements/{r}/restore', 'post', 'authoring:write', 'v1'],
+  ['/projects/{p}/authoring/requirements/{r}/coverage', 'get', 'authoring:read', 'v1'],
+  ['/projects/{p}/authoring/requirements/{r}/links', 'post', 'authoring:write', 'v1'],
+  ['/projects/{p}/authoring/requirements/{r}/links/{l}', 'delete', 'authoring:write', 'v1'],
+  ['/projects/{p}/authoring/reports', 'post', 'authoring:write', 'v1'],
+  ['/projects/{p}/authoring/reports', 'get', 'authoring:read', 'v1'],
+  ['/projects/{p}/authoring/reports/{r}', 'get', 'authoring:read', 'v1'],
+  ['/projects/{p}/authoring/reports/{r}/download', 'get', 'authoring:read', 'v1'],
+  ['/projects/{p}/authoring/reports/jobs/{j}', 'get', 'authoring:read', 'v1'],
   // 13.1.1-T3 (S80): the version timeline (routes 22, 23) and the four restore routes (6, 11, 18, 24).
   // 00 §9.3's authoring row carries them; the two reads are `authoring:read`, the four restores `authoring:write`.
   ['/projects/{p}/authoring/versions', 'get', 'authoring:read', 'v1'],
@@ -266,6 +268,21 @@ const EXPECTED = [
   ['/projects/{p}/authoring/changes/{c}', 'get', 'authoring:read', 'v1'],
   ['/projects/{p}/authoring/changes/{c}/discard', 'post', 'authoring:write', 'v1'],
   ['/projects/{p}/authoring/changes:apply', 'post', 'authoring:write', 'v1'],
+  // The requirement intake pair: recording one is gated by `authoring:generate`, reading it by `authoring:read`.
+  ['/projects/{p}/authoring/intakes', 'post', 'authoring:generate', 'v1'],
+  ['/projects/{p}/authoring/intakes/{i}', 'get', 'authoring:read', 'v1'],
+  ['/projects/{p}/authoring/intakes/{i}/spec-section', 'post', 'authoring:write', 'v1'],
+  // 13.10.4: the read-only tracker connections. The callback sits outside /projects/{p}: the browser returns with a
+  // session and no project, and the consent it consumes names the project.
+  ['/projects/{p}/tracker-connections/{provider}/authorize', 'post', 'project:write', 'v1'],
+  ['/tracker-connections/{provider}/callback', 'get', 'project:write', 'v1'],
+  ['/projects/{p}/tracker-connections', 'get', 'project:read', 'v1'],
+  ['/projects/{p}/tracker-connections/{c}', 'delete', 'project:write', 'v1'],
+  // The imports read the provider with the connecting admin's token, which may see more than a project member
+  // should, so listing, previewing and importing are all `project:write`.
+  ['/projects/{p}/tracker-connections/{c}/resources', 'get', 'project:write', 'v1'],
+  ['/projects/{p}/tracker-connections/{c}/import-preview', 'post', 'project:write', 'v1'],
+  ['/projects/{p}/tracker-connections/{c}/import', 'post', 'project:write', 'v1'],
 ];
 
 const byKey = new Map(ops.map((o) => [`${o.method} ${o.path}`, o]));
@@ -322,16 +339,14 @@ const cl = spec.components?.schemas?.CursorList?.properties ?? {};
 if (!('items' in cl) || !('next_cursor' in cl))
   fail('components', 'CursorList must have items + next_cursor (00 §9.1)');
 
-// shared params must be referenced, not reinvented (provider headers such as
-// X-Hub-Signature-256 are allowed inline)
-const INLINE_PARAM_ALLOWED = new Set(['X-Hub-Signature-256', 'traceparent']);
+// shared params must be referenced, not reinvented (only the tracing header is allowed inline)
+const INLINE_PARAM_ALLOWED = new Set(['traceparent']);
 // mutations document Idempotency-Key or are exempt — same list as the
 // spectral evgIdempotency function (keep both in sync; README lists them too).
-// Justifications: ci/token = no side effect beyond ci_token_issue, jti
-// single-use (02 §4 endpoint table, FR-02-6); webhooks/github = delivery_id
-// dedupe (00 §9.3); events = per-event event_id dedupe (00 §9.4);
+// Justifications: ci/token = every exchange mints fresh bearer credentials, never cached;
+// events = per-event event_id dedupe (00 §9.4);
 // pull-request = idempotent by (branch, commit) (00 §9.3); heartbeat =
-// extends only the current epoch (00 §9.3); ci-bindings/ingest-tokens/api-tokens/rotate = the
+// extends only the current epoch (00 §9.3); ingest-tokens/api-tokens/rotate = the
 // response carries a one-time secret, and the replay store persists response bodies,
 // so they are never replayed (02.4.1, 02.4.2, 02.4.4, 00 §5.7 S3); the auth routes of 02.3.1-T2 =
 // the invite staging writes only a short-lived cookie (no resource), and the link surface is
@@ -342,16 +357,17 @@ const INLINE_PARAM_ALLOWED = new Set(['X-Hub-Signature-256', 'traceparent']);
 // own-profile write of 02.3.1-T3 = the body sets one column to one of two values, so a replay would write the
 // same state, and the `If-Match` version makes the retry that re-sends the already-applied version answer 412
 // instead of applying twice; the retention upsert = a PUT that writes the same two windows for the same body,
-// so a replay cannot create a second row or a different answer; the GitHub install start of 02.4.3 = no
-// resource is created (a one-time state nonce the callback consumes), so a retry mints a fresh state.
+// so a replay cannot create a second row or a different answer; tracker consent start creates only a
+// pending consent, nothing connected, so a retry mints a fresh state; the tracker import preview writes nothing and
+// the import upserts on the provider id and appends a version only for a changed body hash, so a replay adds nothing.
 const IDEM_EXEMPT = new Set([
   'post /ci/token',
-  'post /projects/{p}/ci-bindings',
   'post /projects/{p}/ingest-tokens',
   'post /projects/{p}/api-tokens',
   'post /ingest-tokens/{t}/rotate',
-  'post /webhooks/github',
-  'post /github/installations/start',
+  'post /projects/{p}/tracker-connections/{provider}/authorize',
+  'post /projects/{p}/tracker-connections/{c}/import-preview',
+  'post /projects/{p}/tracker-connections/{c}/import',
   'post /runs/{r}/events',
   'post /drafts/{d}/pull-request',
   'post /jobs/{j}/heartbeat',

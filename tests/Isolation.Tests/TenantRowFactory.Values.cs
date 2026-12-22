@@ -22,7 +22,6 @@ internal sealed partial class TenantRowFactory
         // Columns whose CHECK constraints name a closed vocabulary or a shape (migrations 0016-0031).
         var special = (table, column.Name) switch
         {
-            ("public.ci_binding", "provider") or ("public.ci_token_issue", "provider") => "github_actions",
             ("public.ingest_token", "prefix") => Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture)[..12],
             ("public.ingest_token", "scopes") => new[] { "run:create" },
             // api_token's prefix is one platform-wide public lookup key: a closed 12-character grammar plus a
@@ -65,7 +64,7 @@ internal sealed partial class TenantRowFactory
             ("public.artifact", "state") => "pending_upload",
             ("public.artifact_kind_policy", "kind") => "trace",
             ("public.artifact_kind_policy", "default_sensitivity") => "normal",
-            // redaction_rule (0071) closes `kind` to the eight contract kinds and `rule_type` to the four-type
+            // redaction_rule (0071) closes `kind` to the contract kinds and `rule_type` to the four-type
             // allowlist, so the generic text candidate is rejected by both CHECKs; `name_pattern` stays generic on
             // purpose — 13 lowercase alphanumerics satisfy the 1..128 bounded-charset CHECK, and a value unique per
             // generated row keeps the (org_id, project_id, kind, rule_type, name_pattern) key from colliding with the
@@ -88,6 +87,15 @@ internal sealed partial class TenantRowFactory
             ("public.authoring_version", "entity_kind") => "feature_node",
             ("public.authoring_version", "change_kind") => "create",
             ("public.authoring_version", "content_hash") => "sha256:" + new string('c', 64),
+            // requirement and requirement_version (0132) close their vocabulary in CHECKs the generic text
+            // candidate cannot satisfy; every other member is generic or defaulted.
+            ("public.requirement", "kind") => "epic",
+            ("public.requirement_version", "source") => "manual",
+            ("public.requirement_version", "content_hash") => "sha256:" + new string('e', 64),
+            // ai_credit_entry (0135) closes kind to six tokens and payload_hash to the content address; a grant
+            // is the one kind that needs no call, so the nullable call_id stays unset.
+            ("public.ai_credit_entry", "kind") => "grant",
+            ("public.ai_credit_entry", "payload_hash") => "sha256:" + new string('f', 64),
             // authoring_change (0067) closes change_type to four tokens and wants a non-empty
             // affected_versions object, so the generic text and '{}' candidates are both rejected before
             // a composite FK under test is reached. A comment payload needs its body and no other member,
@@ -96,6 +104,19 @@ internal sealed partial class TenantRowFactory
             ("public.authoring_change", "payload") => "{\"body\":\"probe\"}",
             ("public.authoring_change", "affected_versions") =>
                 "{\"" + Guid.CreateVersion7().ToString("D", CultureInfo.InvariantCulture) + "\":1}",
+            // authoring_intake (0133) ties kind to media type and to inline text or an artifact; the text shape is
+            // the default and the resolver switches to the artifact shape when the artifact key is under test.
+            ("public.authoring_intake", "kind") => "text",
+            ("public.authoring_intake", "media_type") => "text/plain",
+            ("public.authoring_intake_slot", "slot") => Interlocked.Increment(ref _intakeSlot) % 64,
+            // test_report closes scope_kind, language and the content address in CHECKs, and wants non-empty
+            // selected_ids and sections arrays, so the generic text and '{}' candidates are rejected first.
+            ("public.test_report", "scope_kind") => "requirements",
+            ("public.test_report", "language") => "en",
+            ("public.test_report", "selected_ids") =>
+                "[\"" + Guid.CreateVersion7().ToString("D", CultureInfo.InvariantCulture) + "\"]",
+            ("public.test_report", "sections") => "[\"test_plan\"]",
+            ("public.test_report", "content_hash") => "sha256:" + new string('d', 64),
             ("public.project", "case_prefix") =>
                 "P" + Interlocked.Increment(ref _casePrefix).ToString("D4", CultureInfo.InvariantCulture),
             ("public.producer_slot", "producer_id") => "shard-1",
@@ -155,6 +176,9 @@ internal sealed partial class TenantRowFactory
             // purposes) together with the authoring CHECK that wants both attribution columns null.
             ("public.healing_llm_call", "purpose") => "authoring_generation",
             ("public.healing_llm_call", "status") => "ok",
+            // healing_redaction_report (0136) closes `purpose` like the call ledger and wants a sha256 content address.
+            ("public.healing_redaction_report", "purpose") => "authoring_generation",
+            ("public.healing_redaction_report", "report_hash") => "sha256:" + new string('a', 64),
             ("public.healing_llm_budget", "period") => "daily",
             // planned_execution's execution_key is the 00 §7 sha256 hex and its unique key is
             // (org_id, run_id, execution_key), so a constant would collide with the valid row the
@@ -222,11 +246,6 @@ internal sealed partial class TenantRowFactory
             ("public.billing_statement", "period") => "2026-10",
             ("public.billing_statement", "currency") => "USD",
             ("public.billing_statement", "content_hash") => new string('a', 64),
-            // The commit-registration tables (0106) close three shapes the generic text candidate fails: the
-            // provider enumeration, the RFC 8785 payload address and the `secret:<name>` reference. Each value
-            // is inside its own CHECK and none is part of a unique key, so a constant serves every generated row.
-            ("public.webhook_delivery", "provider") => "github",
-            ("public.webhook_delivery", "payload_hash") => "sha256:" + new string('a', 64),
             // webhook_endpoint (0131) closes `url` to https, `secret_hint` to exactly four characters and holds a
             // partial unique key on (org_id, project_id, url): a fresh URL per row keeps a corrupt sibling from
             // colliding on that key before the composite FK under test is reached. The delivery's one event type
@@ -235,21 +254,17 @@ internal sealed partial class TenantRowFactory
                 "https://probe" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture)[..12] + ".example/hook",
             ("public.webhook_endpoint", "secret_hint") => "abcd",
             ("public.webhook_outbound_delivery", "event_type") => "evaluation.created",
-            ("public.git_repo_binding", "webhook_secret_ref") => "secret:probe",
-            // commit_sha is a lowercase hex run; a fresh one per row keeps the (org_id, binding_id, commit_sha)
-            // key from colliding with the valid row a corrupt sibling is generated next to.
-            ("public.catalog_sync", "commit_sha") => Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture)[..12],
-            // The installation tables (0108) carry two global keys the generic rules would collide on: GitHub's
-            // installation id is unique across every org, and the OAuth state's primary key is its 32-byte digest,
-            // so both are fresh per row and the RLS suite's two orgs never collide on them.
-            ("public.github_installation", "installation_id") =>
-                8_000_000_000L + Interlocked.Increment(ref _githubInstallationId),
             // support_grant.scopes has a shape CHECK and expires_at must fall within 72 hours of creation, so
             // the generic "probe" and the 400-day timestamp are both refused.
             ("public.support_grant", "scopes") => new[] { "case:read" },
             ("public.support_grant", "expires_at") => DateTimeOffset.UtcNow.AddHours(1),
-            ("public.github_install_state", "state_hash") =>
+            ("public.tracker_oauth_state", "state_hash") =>
                 (byte[])[.. Guid.NewGuid().ToByteArray(), .. Guid.NewGuid().ToByteArray()],
+            // The tracker tables (0139) close provider, kind and the item digest in CHECKs the generic text candidate
+            // cannot satisfy; every other constrained member is generic (13 characters sit inside its length bounds).
+            ("public.tracker_connection" or "public.tracker_oauth_state", "provider") => "jira_cloud",
+            ("public.tracker_item", "kind") => "story",
+            ("public.tracker_item", "content_hash") => "sha256:" + new string('a', 64),
             _ => (object?)null,
         };
 
