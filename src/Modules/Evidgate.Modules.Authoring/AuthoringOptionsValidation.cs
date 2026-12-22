@@ -5,7 +5,7 @@ using Microsoft.Extensions.Options;
 namespace Evidgate.Modules.Authoring;
 
 /// <summary>The module's boot-time options check, called by each host before it starts serving.</summary>
-public static class AuthoringOptionsValidation
+internal static class AuthoringOptionsValidation
 {
     /// <summary>
     /// Materialises the module's validated options, so an out-of-range value refuses the boot with one named line

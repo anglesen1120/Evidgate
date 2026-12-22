@@ -154,6 +154,9 @@ public sealed partial class AuthoringChecklistGenerationTests
             queued.Body.GetProperty("items").GetArrayLength().ShouldBe(1);
             queued.Body.GetProperty("items")[0].GetProperty("generation_id").GetGuid().ShouldBe(first);
 
+            var widest = await client.SendAsync(HttpMethod.Get, url + "?limit=100", As(world));
+            widest.Status.ShouldBe(HttpStatusCode.OK);
+
             var bad = await client.SendAsync(HttpMethod.Get, url + "?limit=101", As(world));
             bad.Status.ShouldBe(HttpStatusCode.UnprocessableEntity);
         }

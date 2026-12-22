@@ -77,7 +77,8 @@ internal static class AuthoringGenerationEndpoints
         RawBodyGuard.RequireAuthenticatedTenant(context.RequestServices);
 
         var query = context.Request.Query;
-        var requestError = AuthoringEndpointSupport.LimitError(query["limit"], out var limit);
+        // Generation pages are smaller than the authoring default: 20 rows, at most 100.
+        var requestError = AuthoringEndpointSupport.LimitError(query["limit"], out var limit, defaultLimit: 20, maxLimit: 100);
 
         var action = AuthoringEndpointSupport.Blank(query["action"]);
         if (requestError is null && action is not null && !GenerationVocabulary.Actions.Contains(action, StringComparer.Ordinal))
