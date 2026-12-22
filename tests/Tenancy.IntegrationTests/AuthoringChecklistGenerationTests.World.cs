@@ -226,7 +226,7 @@ public sealed partial class AuthoringChecklistGenerationTests
         return new World(database, org, project, node, intake, template, user, membership, api, spy, logs);
     }
 
-    private static async Task<Result<StartGenerationResponse>> StartAsync(
+    private static async Task<Result<GenerationCreateResponse>> StartAsync(
         World world,
         string action = "checklist",
         Guid? intake = null,
@@ -234,7 +234,8 @@ public sealed partial class AuthoringChecklistGenerationTests
         string? note = null,
         string key = "key-1",
         Guid? profile = null,
-        int? profileVersion = 1)
+        int? profileVersion = 1,
+        string? profileSource = RoleProfilePin.SeedSource)
     {
         await using var scope = world.Api.Services.CreateAsyncScope();
         var provider = scope.ServiceProvider;
@@ -251,7 +252,8 @@ public sealed partial class AuthoringChecklistGenerationTests
                 profile ?? world.Template,
                 profileVersion,
                 note,
-                key),
+                key,
+                profileSource),
             Token);
     }
 

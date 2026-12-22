@@ -134,7 +134,7 @@ public sealed partial class AuthoringChecklistGenerationTests
             (await fixture.ScalarAsync<string>(
                 world.Database,
                 $"select concat_ws('|', accepted_at is not null, accepted_by = '{world.Membership:D}', jsonb_array_length(accepted_refs), version = {version + 1}) "
-                + $"from public.authoring_generation where id = '{id:D}'")).ShouldBe("true|true|1|true");
+                + $"from public.authoring_generation where id = '{id:D}'")).ShouldBe("t|t|1|t");
 
             (await AcceptAuditsAsync(world)).ShouldBe(1);
             (await CountAsync(

@@ -83,6 +83,12 @@ public sealed class AuthoringIntakePdfFlateTests
 
     private static void AssertRefusedWithoutAllocating(byte[] pdf)
     {
+        // PdfPig loads its static font tables (tens of MB) on first use; that one-time cost is not what is measured.
+        var warm = PdfWithContent(Compress(Encoding.ASCII.GetBytes("BT /F1 12 Tf 72 700 Td (warm) Tj ET")), "/FlateDecode");
+        using var warmContent = new MemoryStream(warm);
+        Extractor.TryExtract(warmContent, "pdf", DocumentTextExtractor.PdfMediaType, IntakeCaps.Default, CancellationToken.None)
+            .Succeeded.ShouldBeTrue();
+
         using var content = new MemoryStream(pdf);
 
         var before = GC.GetAllocatedBytesForCurrentThread();

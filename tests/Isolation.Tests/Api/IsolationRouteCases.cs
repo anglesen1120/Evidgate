@@ -337,7 +337,8 @@ public static partial class IsolationRouteCases
             // Tombsones are rows too: a version is written for a delete, so the set covers every seeded entity change.
             walks.Add(new(Get("/v1/projects/{p}/authoring/generations"), $"org B project {bp.Slug} generations", bAdmin,
                 $"/v1/projects/{bp.Id}/authoring/generations?limit=1", "generation_id",
-                Fixed([bp.AuthoringGenerationId]), aAdmin, $"/v1/projects/{ap.Id}/authoring/generations?limit=1"));
+                runner => runner.OwnerIdsAsync("select id::text from public.authoring_generation where project_id = @org", bp.Id),
+                aAdmin, $"/v1/projects/{ap.Id}/authoring/generations?limit=1"));
             walks.Add(new(Get("/v1/projects/{p}/authoring/versions"), $"org B project {bp.Slug} authoring versions", bAdmin,
                 $"/v1/projects/{bp.Id}/authoring/versions?limit=1", "version_id",
                 runner => runner.OwnerIdsAsync("select id::text from public.authoring_version where project_id = @org", bp.Id),

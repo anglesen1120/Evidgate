@@ -571,6 +571,7 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
             ["/v1/projects/{p}/authoring/manual-cases"] = $"/v1/projects/{project}/authoring/manual-cases",
             ["/v1/projects/{p}/authoring/requirements"] = $"/v1/projects/{project}/authoring/requirements",
             ["/v1/projects/{p}/authoring/reports"] = $"/v1/projects/{project}/authoring/reports",
+            ["/v1/projects/{p}/authoring/generations"] = $"/v1/projects/{project}/authoring/generations",
             ["/v1/projects/{p}/authoring/versions"] = $"/v1/projects/{project}/authoring/versions",
             // 13.2.1-T1's AI settings reads: a project with no saved version answers the platform default document, an
             // empty history page and the platform template catalogue — bytes a member may read, no secret among them.

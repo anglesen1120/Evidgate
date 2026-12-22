@@ -5,9 +5,16 @@ namespace Isolation.Tests.Api;
 internal static class GenerationReadSeed
 {
     // The generation routes need a row the owner inserts: this isolation host configures no provider, credit or
-    // routing, so a create probe never reaches a queued row. One queued row per project lets the read, cancel and
-    // list probes name a real object of the victim tenant instead of a random id alone.
+    // routing, so a create probe never reaches a queued row. Two queued rows per project: one is the object the read
+    // and cancel probes name, and the second gives the list walk a next_cursor to follow.
     internal static async Task<Guid> SeedAsync(string connectionString, Guid org, Guid project, Guid intake, CancellationToken token)
+    {
+        var id = await InsertAsync(connectionString, org, project, intake, token);
+        await InsertAsync(connectionString, org, project, intake, token);
+        return id;
+    }
+
+    private static async Task<Guid> InsertAsync(string connectionString, Guid org, Guid project, Guid intake, CancellationToken token)
     {
         var id = Guid.CreateVersion7();
         var hash = "sha256:" + new string('c', 64);

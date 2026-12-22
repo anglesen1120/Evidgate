@@ -27,6 +27,8 @@ public sealed partial class AuthoringGuardFirstBoundaryTests
         "AuthoringChangeEndpoints.GetAsync",
         "AuthoringChangeEndpoints.ListAsync",
         "AuthoringChecklistEndpoints.ListAsync",
+        "AuthoringGenerationEndpoints.GetAsync",
+        "AuthoringGenerationEndpoints.ListAsync",
         "AuthoringImportEndpoints.ExportAsync",
         "AuthoringIntakeEndpoints.GetAsync",
         "AuthoringManualCaseEndpoints.GetAsync",

@@ -149,7 +149,7 @@ public sealed class AuthoringGenerationAcceptGuardTests(PostgresTenancyFixture f
             ("id", id), ("by", world.Member), ("refs", first))).ShouldBe(1);
         var acceptedAt = await scope.ScalarAsync<DateTime>("select accepted_at from public.authoring_generation where id = @id", ("id", id));
 
-        var larger = Refs(Guid.CreateVersion7(), Guid.CreateVersion7());
+        var larger = first[..^1] + "," + Refs(Guid.CreateVersion7())[1..];
         (await scope.ExecuteAsync(
             "update public.authoring_generation set accepted_at = @at, accepted_by = @by, accepted_refs = @refs::jsonb where id = @id",
             ("id", id), ("at", acceptedAt), ("by", world.Member), ("refs", larger))).ShouldBe(1);

@@ -228,6 +228,8 @@ public sealed partial class AuthoringGenerationRunSchemaTests(PostgresTenancyFix
             error.MessageText.ShouldContain("authoring_generation_immutable", Case.Sensitive, set);
         }
 
+        // The app session below must see the row the owner inserted.
+        await owner.CommitAsync();
         await using var app = await AppAsync(w);
         foreach (var set in new[] { "action = 'translate'", "idempotency_key = 'other'", "created_at = now()" })
         {

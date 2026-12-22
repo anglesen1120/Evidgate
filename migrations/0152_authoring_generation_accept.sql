@@ -52,7 +52,8 @@ create or replace function evidgate.ai_transfer_intent_transition() returns trig
 --     accept      succeeded only: sets accepted_at, accepted_by, accepted_refs. The first acceptance's time and
 --                 member are kept and accepted_refs only grows.
 --     late record failed or canceled, after a started run whose cost was not yet known: sets cost_micro, and
---                 ai_run_id when it was still null. Once.
+--                 ai_run_id when it was still null. Without a call id the cost is 0. Once.
+-- A queued row never carries a call id or a cost.
 create or replace function evidgate.authoring_generation_guard() returns trigger
   language plpgsql
   set search_path = ''
@@ -134,6 +135,7 @@ create or replace function evidgate.authoring_generation_guard() returns trigger
            and old.cost_micro is null
            and new.cost_micro is not null
            and (old.ai_run_id is null or new.ai_run_id is not distinct from old.ai_run_id)
+           and (new.ai_run_id is not null or new.cost_micro = 0)
            and new.accepted_at is not distinct from old.accepted_at
            and new.accepted_by is not distinct from old.accepted_by
            and new.accepted_refs is not distinct from old.accepted_refs then
@@ -147,6 +149,11 @@ create or replace function evidgate.authoring_generation_guard() returns trigger
     if not (   (old.state = 'queued' and new.state in ('queued', 'running', 'canceled'))
             or (old.state = 'running' and new.state in ('running', 'succeeded', 'failed', 'blocked', 'canceled'))) then
       raise exception 'authoring_generation_state_invalid: % -> % (UPDATE)', old.state, new.state
+        using errcode = '23514';
+    end if;
+
+    if new.state = 'queued' and (new.ai_run_id is not null or new.cost_micro is not null) then
+      raise exception 'authoring_generation_state_invalid: a queued generation has no call yet (UPDATE)'
         using errcode = '23514';
     end if;
 

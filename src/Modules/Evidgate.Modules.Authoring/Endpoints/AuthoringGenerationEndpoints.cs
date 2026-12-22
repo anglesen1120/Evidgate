@@ -30,9 +30,11 @@ internal static class AuthoringGenerationEndpoints
             .Produces(StatusCodes.Status422UnprocessableEntity)
             .WithSummary("Keyset page of a project's generations, newest first");
 
+        // The bodiless `.Produces(200)` keeps the `Result<T>` wrapper out of the served OpenAPI document.
         authoring.MapPost("/generations", CreateAsync)
             .Accepts<CreateGenerationRequest>("application/json")
-            .Produces<StartGenerationResponse>(StatusCodes.Status202Accepted)
+            .Produces<GenerationCreateResponse>(StatusCodes.Status202Accepted)
+            .Produces(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status403Forbidden)
             .Produces(StatusCodes.Status404NotFound)
             .Produces(StatusCodes.Status409Conflict)
@@ -107,7 +109,7 @@ internal static class AuthoringGenerationEndpoints
             cancellationToken).ConfigureAwait(false);
     }
 
-    private static async Task<Result<StartGenerationResponse>> CreateAsync(
+    private static async Task<Result<GenerationCreateResponse>> CreateAsync(
         Guid p,
         HttpContext context,
         IMediator mediator,
