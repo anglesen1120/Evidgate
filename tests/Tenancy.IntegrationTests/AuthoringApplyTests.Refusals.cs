@@ -11,7 +11,7 @@ namespace Tenancy.IntegrationTests;
 /// </summary>
 public sealed partial class AuthoringApplyTests
 {
-    /// <summary>AC13: the apply-time re-check refuses a delete whose target gained a live manual case.</summary>
+    /// <summary>The apply-time re-check refuses a delete whose target gained a live manual case.</summary>
     [Fact]
     public async Task Apply_DeleteTargetWithLiveCase_409_AndNothingWritten()
     {
@@ -33,12 +33,9 @@ public sealed partial class AuthoringApplyTests
         (await AuditCountAsync(world, "authoring.change.apply")).ShouldBe(auditBefore);
     }
 
-    /// <summary>
-    /// AC8/main decision: a selection holding a structural change this route does not execute is refused fail-closed —
-    /// the whole batch, nothing written, and the row stays <c>pending</c> rather than being marked applied.
-    /// </summary>
+    /// <summary>A merge selection now executes in the apply transaction, retiring the source and leaving the survivor unchanged.</summary>
     [Fact]
-    public async Task Apply_MergeSelection_RefusedAndStaysPending()
+    public async Task Apply_MergeSelection_LandsAndRetiresSource()
     {
         await using var world = await StartAsync();
         var (survivor, survivorVersion) = await CreateItemAsync(world, "Pay online");
@@ -46,37 +43,36 @@ public sealed partial class AuthoringApplyTests
         var change = await QueueMergeAsync(world, survivor, source);
         var etag = BatchEtag((survivor, survivorVersion), (source, sourceVersion));
 
-        var refused = await ApplyAsync(world, [change], etag);
+        var applied = await ApplyAsync(world, [change], etag);
 
-        refused.Status.ShouldBe(HttpStatusCode.UnprocessableEntity);
-        Reasons(refused).ShouldContain("payload_invalid");
-        Paths(refused).ShouldContain("/change_ids/0");
-        (await TextAsync(world, "select state from public.authoring_change where id = @id", ("id", change))).ShouldBe("pending");
+        applied.Status.ShouldBe(HttpStatusCode.OK, applied.ErrorMessage);
+        applied.Body.GetProperty("lineage").GetArrayLength().ShouldBe(1);
+        (await TextAsync(world, "select state from public.authoring_change where id = @id", ("id", change))).ShouldBe("applied");
         (await CountVersionsAsync(world, survivor)).ShouldBe(1);
-        (await CountVersionsAsync(world, source)).ShouldBe(1);
+        (await CountVersionsAsync(world, source)).ShouldBe(2);
+        (await CountAsync(world, "select count(*) from public.checklist_item where id = @id and deleted_at is not null and version = 2", ("id", source))).ShouldBe(1);
     }
 
-    /// <summary>The split half of AC8: the same fail-closed refusal a merge selection gets, with nothing written.</summary>
+    /// <summary>A split selection now executes in the apply transaction, creating two items and retiring the original.</summary>
     [Fact]
-    public async Task Apply_SplitSelection_RefusedAndStaysPending()
+    public async Task Apply_SplitSelection_LandsAndCreatesItems()
     {
         await using var world = await StartAsync();
         var (item, version) = await CreateItemAsync(world, "Pay online");
         var change = await QueueSplitAsync(world, item);
 
-        var refused = await ApplyAsync(world, [change], BatchEtag((item, version)));
+        var applied = await ApplyAsync(world, [change], BatchEtag((item, version)));
 
-        refused.Status.ShouldBe(HttpStatusCode.UnprocessableEntity);
-        refused.ErrorCode.ShouldBe("request_invalid");
-        Reasons(refused).ShouldContain("payload_invalid");
-        Paths(refused).ShouldContain("/change_ids/0");
-        (await TextAsync(world, "select state from public.authoring_change where id = @id", ("id", change))).ShouldBe("pending");
-        (await CountVersionsAsync(world, item)).ShouldBe(1);
-        (await CountAsync(world, "select count(*) from public.checklist_item where id = @id and deleted_at is null", ("id", item))).ShouldBe(1);
+        applied.Status.ShouldBe(HttpStatusCode.OK, applied.ErrorMessage);
+        applied.Body.GetProperty("lineage").GetArrayLength().ShouldBe(2);
+        (await TextAsync(world, "select state from public.authoring_change where id = @id", ("id", change))).ShouldBe("applied");
+        (await CountVersionsAsync(world, item)).ShouldBe(2);
+        (await CountAsync(world, "select count(*) from public.checklist_item where id = @id and deleted_at is not null and version = 2", ("id", item))).ShouldBe(1);
+        (await CountAsync(world, "select count(*) from public.checklist_item where org_id = @org and project_id = @project and deleted_at is null", ("org", world.Org), ("project", world.Project))).ShouldBe(2);
     }
 
     /// <summary>
-    /// AC8: one stale target refuses the whole selection — the valid change of the same batch is not applied, writes no
+    /// one stale target refuses the whole selection — the valid change of the same batch is not applied, writes no
     /// version, flips no state and appends no audit row.
     /// </summary>
     [Fact]
@@ -151,9 +147,8 @@ public sealed partial class AuthoringApplyTests
     }
 
     /// <summary>
-    /// AC14: a merge's source is part of the affected set, so a <c>PATCH</c> on it after queueing answers
-    /// <c>target_changed</c> naming that source. Without the edit the same selection answers the change's own 422, which
-    /// is the positive control that the 412 came from the moved item and not from the merge shape.
+    /// a merge's source is part of the affected set, so a <c>PATCH</c> on it after queueing answers
+    /// <c>target_changed</c> naming that source.
     /// </summary>
     [Fact]
     public async Task Apply_MergeSourcePatched_412_TargetChanged()
@@ -162,9 +157,6 @@ public sealed partial class AuthoringApplyTests
         var (survivor, survivorVersion) = await CreateItemAsync(world, "Pay online");
         var (source, sourceVersion) = await CreateItemAsync(world, "Pay online by card");
         var change = await QueueMergeAsync(world, survivor, source);
-
-        var control = await ApplyAsync(world, [change], BatchEtag((survivor, survivorVersion), (source, sourceVersion)));
-        control.Status.ShouldBe(HttpStatusCode.UnprocessableEntity);
 
         var edited = await world.Client.SendAsync(
             HttpMethod.Patch,
@@ -186,7 +178,7 @@ public sealed partial class AuthoringApplyTests
     }
 
     /// <summary>
-    /// AC8: a target deleted after its change was queued answers <c>target_deleted</c> for the whole batch, even when the
+    /// a target deleted after its change was queued answers <c>target_deleted</c> for the whole batch, even when the
     /// caller recomputed the tag from the row's current version.
     /// </summary>
     [Fact]
@@ -238,7 +230,7 @@ public sealed partial class AuthoringApplyTests
     }
 
     /// <summary>
-    /// AC12: a change of another project or another tenant is the same 404 an unknown id gets, and the row stays
+    /// a change of another project or another tenant is the same 404 an unknown id gets, and the row stays
     /// pending; the same call on the caller's own project is the positive control.
     /// </summary>
     [Fact]

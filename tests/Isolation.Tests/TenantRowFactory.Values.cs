@@ -106,6 +106,9 @@ internal sealed partial class TenantRowFactory
             ("public.authoring_change", "payload") => "{\"body\":\"probe\"}",
             ("public.authoring_change", "affected_versions") =>
                 "{\"" + Guid.CreateVersion7().ToString("D", CultureInfo.InvariantCulture) + "\":1}",
+            // checklist_item_lineage (0150) closes relation to merged_into or split_from, so the generic text candidate
+            // is rejected before any composite foreign key under test is reached.
+            ("public.checklist_item_lineage", "relation") => "merged_into",
             // authoring_intake (0133) ties kind to media type and to inline text or an artifact; the text shape is
             // the default and the resolver switches to the artifact shape when the artifact key is under test.
             ("public.authoring_intake", "kind") => "text",

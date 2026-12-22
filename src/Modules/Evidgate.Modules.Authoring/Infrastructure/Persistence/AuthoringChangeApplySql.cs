@@ -25,7 +25,8 @@ internal static class AuthoringChangeApplySql
 
     /// <summary>The selected change rows, locked in the shared <c>(target_id, id)</c> order.</summary>
     internal const string LockChanges = """
-        select id, target_id, change_type, state, reason, affected_versions::text as affected_versions
+        select id, target_id, change_type, state, reason, payload::text as payload,
+               affected_versions::text as affected_versions
           from public.authoring_change
          where org_id = @org_id and project_id = @project_id and id = any(@ids)
          order by target_id, id
@@ -95,6 +96,9 @@ internal sealed class AuthoringChangeRow
 
     /// <summary>The caller's reason, recorded on the version row of the change it applies.</summary>
     public string? Reason { get; init; }
+
+    /// <summary>The queued payload as stored; the split's new items and case assignments are read from it.</summary>
+    public string Payload { get; init; } = "{}";
 
     /// <summary>The <c>affected_versions</c> object, as stored (item id → version at queue time).</summary>
     public string AffectedVersions { get; init; } = "{}";

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using Evidgate.BuildingBlocks.Observability;
 using Evidgate.BuildingBlocks.Persistence.Audit;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
@@ -24,11 +25,13 @@ namespace Evidgate.Modules.Authoring.Application.Changes;
 /// </summary>
 /// <param name="ProjectId">The project from the route.</param>
 /// <param name="ChangeIds">The selected pending changes, 1..200.</param>
+/// <param name="Body">The parsed request body, read for the optional batch <c>reason</c>.</param>
 /// <param name="IfMatch">The raw <c>If-Match</c> header: the batch ETag of the selection.</param>
 /// <param name="IdempotencyKey">The client's <c>Idempotency-Key</c>.</param>
 internal sealed record ApplyAuthoringChangesCommand(
     Guid ProjectId,
     IReadOnlyList<Guid> ChangeIds,
+    JsonElement Body,
     string? IfMatch,
     string IdempotencyKey) : ICommand<Result<ApplyAuthoringChangesResponse>>, IIdempotentCommand;
 
@@ -46,7 +49,7 @@ internal sealed record ApplyAuthoringChangesCommand(
 /// </remarks>
 [AuditedAction("authoring.change.apply")]
 [Permission(Permissions.Authoring.Write)]
-internal sealed class ApplyAuthoringChangesCommandHandler(
+internal sealed partial class ApplyAuthoringChangesCommandHandler(
     ITenantDb db,
     ITenantScopeAccessor scopes,
     IRequestPrincipalAccessor principals,
@@ -65,19 +68,55 @@ internal sealed class ApplyAuthoringChangesCommandHandler(
 
         ArgumentNullException.ThrowIfNull(command);
 
+        var (admitted, rejection) = await AdmitAsync(command, cancellationToken).ConfigureAwait(false);
+        if (rejection is not null || admitted is null)
+        {
+            return Refuse(rejection!);
+        }
+
+        var (prepared, refusal) = await PrepareAsync(command, admitted, cancellationToken).ConfigureAwait(false);
+        if (refusal is not null || prepared is null)
+        {
+            return Refuse(refusal!);
+        }
+
+        var batchId = Guid.CreateVersion7();
+        var (written, writeError) = await WriteAsync(command, admitted, batchId, prepared, cancellationToken)
+            .ConfigureAwait(false);
+        if (writeError is not null || written is null)
+        {
+            return Refuse(writeError!);
+        }
+
+        RecordApplied(batchId, command.ChangeIds.Count);
+        return Result.Success(new ApplyAuthoringChangesResponse(
+            batchId,
+            command.ChangeIds,
+            written.Versions,
+            written.Lineage,
+            clock.GetUtcNow()));
+    }
+
+    /// <summary>What the request itself proves before any row is locked: scope, selection, tag, caller and reason.</summary>
+    /// <param name="command">The command.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    private async ValueTask<(AdmittedApply? Admitted, Error? Error)> AdmitAsync(
+        ApplyAuthoringChangesCommand command,
+        CancellationToken cancellationToken)
+    {
         if (AuthoringRules.Project(command.ProjectId, principals, tenant) is { } scopeError)
         {
-            return Refuse(scopeError);
+            return (null, scopeError);
         }
 
         if (AuthoringChangeApplyRules.SelectionError(command.ChangeIds) is { } selectionError)
         {
-            return Refuse(selectionError);
+            return (null, selectionError);
         }
 
         if (AuthoringChangeApplyRules.NormalizeTag(command.IfMatch) is not { } presented)
         {
-            return Refuse(AuthoringChangeApplyRules.MissingIfMatch());
+            return (null, AuthoringChangeApplyRules.MissingIfMatch());
         }
 
         var orgId = scopes.Require().OrgId;
@@ -85,181 +124,80 @@ internal sealed class ApplyAuthoringChangesCommandHandler(
         if (await AuthoringProjectProbe.MissingAsync(db, orgId, command.ProjectId, cancellationToken).ConfigureAwait(false)
             is { } missingProject)
         {
-            return Refuse(missingProject);
+            return (null, missingProject);
         }
 
         if (await AuthoringRequestScope.ActorMembershipAsync(db, orgId, principals, cancellationToken).ConfigureAwait(false)
             is not { } actor)
         {
-            return Refuse(Error.Forbidden("applying pending changes needs an active membership in this organization"));
+            return (null, Error.Forbidden("applying pending changes needs an active membership in this organization"));
         }
 
-        var (plan, refusal) = await PrepareAsync(command, orgId, presented, cancellationToken).ConfigureAwait(false);
-        if (refusal is not null || plan is null)
+        return AuthoringReasonText.ReadOptional(command.Body, out var batchReason) is { } reasonError
+            ? (null, reasonError)
+            : (new AdmittedApply(orgId, actor, presented, batchReason), null);
+    }
+
+    /// <summary>
+    /// Every write of the batch: merge and split first (cases move before their item is soft-deleted), then the plain
+    /// changes, then the flip of the selected rows. A refusal rolls the transaction back.
+    /// </summary>
+    /// <param name="command">The command.</param>
+    /// <param name="admitted">The admitted request.</param>
+    /// <param name="batchId">The batch of this call.</param>
+    /// <param name="prepared">The locked plan.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    private async ValueTask<(WrittenApply? Written, Error? Error)> WriteAsync(
+        ApplyAuthoringChangesCommand command,
+        AdmittedApply admitted,
+        Guid batchId,
+        PreparedAuthoringApply prepared,
+        CancellationToken cancellationToken)
+    {
+        var (orgId, actor, _, batchReason) = admitted;
+        var run = new StructureRun(orgId, command.ProjectId, batchId, actor, batchReason, prepared);
+
+        if (await ExecuteStructureAsync(run, cancellationToken).ConfigureAwait(false) is { } structureError)
         {
-            return Refuse(refusal!);
+            return (null, structureError);
         }
 
-        var batchId = Guid.CreateVersion7();
-
-        var (versions, writeError) = await AppendAsync(orgId, command.ProjectId, batchId, actor, plan, cancellationToken)
+        var (written, writeError) = await AppendAsync(orgId, command.ProjectId, batchId, actor, prepared.Plan, cancellationToken)
             .ConfigureAwait(false);
-        if (writeError is not null || versions is null)
+        if (writeError is not null || written is null)
         {
-            return Refuse(writeError!);
+            return (null, writeError);
         }
 
-        if (await FlipAsync(orgId, command.ProjectId, batchId, actor, command.ChangeIds, cancellationToken)
-                .ConfigureAwait(false) != command.ChangeIds.Count)
-        {
-            return Refuse(AuthoringChangeApplyRules.ChangeNotPending());
-        }
+        run.Versions.AddRange(written);
 
+        return await FlipAsync(orgId, command.ProjectId, batchId, actor, command.ChangeIds, cancellationToken)
+                .ConfigureAwait(false) != command.ChangeIds.Count
+            ? (null, AuthoringChangeApplyRules.ChangeNotPending())
+            : (new WrittenApply(
+                run.Versions,
+                [.. run.Lineage.Select(row => new AppliedAuthoringLineageDto(row.FromItemId, row.ToItemId, row.Relation))]), null);
+    }
+
+    /// <summary>The audit row of the batch, and its counters once it commits.</summary>
+    /// <param name="batchId">The batch of this call.</param>
+    /// <param name="batchSize">How many changes it applied.</param>
+    private void RecordApplied(Guid batchId, int batchSize)
+    {
         audit.Describe(new AuditObject(
             "authoring_change",
             batchId.ToString("D"),
             Metadata: new Dictionary<string, string>(StringComparer.Ordinal)
             {
-                ["count"] = command.ChangeIds.Count.ToString(CultureInfo.InvariantCulture),
+                ["count"] = batchSize.ToString(CultureInfo.InvariantCulture),
                 ["outcome"] = AuthoringApplyOutcomes.Applied,
             }));
 
-        var batchSize = command.ChangeIds.Count;
         scopes.Require().AfterCommit(() =>
         {
             EvidgateTelemetry.RecordAuthoringApply(AuthoringApplyOutcomes.Applied);
             EvidgateTelemetry.RecordAuthoringApplyBatchSize(batchSize);
         });
-
-        return Result.Success(new ApplyAuthoringChangesResponse(
-            batchId,
-            command.ChangeIds,
-            versions,
-            [],
-            clock.GetUtcNow()));
-    }
-
-    /// <summary>
-    /// The pure-read half: every lock, every precondition and the non-empty re-check, in the order two appliers must
-    /// share. Nothing here writes, so a refusal leaves the transaction exactly as it opened.
-    /// </summary>
-    /// <param name="command">The command.</param>
-    /// <param name="orgId">The organization of the open scope.</param>
-    /// <param name="presented">The <c>If-Match</c> tag with its quoting removed.</param>
-    /// <param name="cancellationToken">Cancellation.</param>
-    /// <returns>The plan, or the refusal to answer.</returns>
-    private async ValueTask<(AuthoringChangePlan? Plan, Error? Error)> PrepareAsync(
-        ApplyAuthoringChangesCommand command,
-        Guid orgId,
-        string presented,
-        CancellationToken cancellationToken)
-    {
-        try
-        {
-            await AuthoringLockGuard.SetLockTimeoutAsync(db, cancellationToken).ConfigureAwait(false);
-
-            var changes = await AuthoringChangeApplyReader
-                .LockChangesAsync(db, orgId, command.ProjectId, command.ChangeIds, cancellationToken)
-                .ConfigureAwait(false);
-
-            if (changes.Count != command.ChangeIds.Count)
-            {
-                return (null, AuthoringErrors.NotFound("no pending change with that id is visible in this project"));
-            }
-
-            if (NotPendingIndex(changes, command.ChangeIds) is var pendingIndex and >= 0)
-            {
-                return (null, AuthoringChangeApplyRules.ChangeNotPending(pendingIndex));
-            }
-
-            var plan = AuthoringChangePlanning.Plan(changes);
-
-            var items = await AuthoringChangeApplyReader
-                .LockItemsAsync(db, orgId, command.ProjectId, plan.AffectedItemIds, cancellationToken)
-                .ConfigureAwait(false);
-
-            // The item stamps come first: a moved affected item must answer `target_changed` naming that item, which
-            // the header can never do — the tag only says the selection moved, not which row did.
-            if (AffectedRefusal(plan, items) is { } affectedRefusal)
-            {
-                return (null, affectedRefusal);
-            }
-
-            if (!string.Equals(presented, AuthoringChangeApplyRules.BatchEtag(items), StringComparison.Ordinal))
-            {
-                return (null, AuthoringChangeApplyRules.BatchStale());
-            }
-
-            if (plan.NotApplicableIndex >= 0)
-            {
-                return (null, AuthoringChangeApplyRules.ChangeNotApplicable(plan.NotApplicableIndex));
-            }
-
-            if (plan.DeleteTargets.Count > 0
-                && await AuthoringChangeApplyReader
-                    .FirstLiveCaseAsync(db, orgId, command.ProjectId, plan.DeleteTargets, cancellationToken)
-                    .ConfigureAwait(false) is { } busyItem)
-            {
-                return (null, AuthoringChangeApplyRules.ItemHasCases(busyItem));
-            }
-
-            return (plan, null);
-        }
-        catch (PostgresException exception) when (AuthoringLockGuard.IsContention(exception))
-        {
-            return (null, AuthoringErrors.Unavailable());
-        }
-    }
-
-    /// <summary>
-    /// The first selected change that is not <c>pending</c>, by the caller's own order, or -1. The row was locked before
-    /// this read, so a competing applier that committed first is seen here and answered as the documented conflict.
-    /// </summary>
-    /// <param name="rows">The locked change rows.</param>
-    /// <param name="changeIds">The caller's selection.</param>
-    private static int NotPendingIndex(IReadOnlyList<AuthoringChangeRow> rows, IReadOnlyList<Guid> changeIds)
-    {
-        var byId = rows.ToDictionary(row => row.Id);
-        var pending = AuthoringChangeStates.WireName(AuthoringChangeState.Pending);
-
-        for (var index = 0; index < changeIds.Count; index++)
-        {
-            if (byId.TryGetValue(changeIds[index], out var row)
-                && !string.Equals(row.State, pending, StringComparison.Ordinal))
-            {
-                return index;
-            }
-        }
-
-        return -1;
-    }
-
-    /// <summary>
-    /// The first affected item that is gone, soft-deleted or no longer at the version the change was stamped with.
-    /// </summary>
-    /// <param name="plan">The plan of the selection.</param>
-    /// <param name="items">The locked affected items.</param>
-    private static Error? AffectedRefusal(AuthoringChangePlan plan, IReadOnlyList<AuthoringAffectedItemRow> items)
-    {
-        var byId = items.ToDictionary(item => item.Id);
-
-        foreach (var change in plan.Changes)
-        {
-            foreach (var (itemId, stamped) in change.Affected)
-            {
-                if (!byId.TryGetValue(itemId, out var item) || item.DeletedAt is not null)
-                {
-                    return AuthoringChangeApplyRules.TargetDeleted(itemId);
-                }
-
-                if (item.Version != stamped)
-                {
-                    return AuthoringChangeApplyRules.TargetChanged(itemId);
-                }
-            }
-        }
-
-        return null;
     }
 
     /// <summary>The one version write of the batch, through the module's writer; a comment-only batch writes none.</summary>
@@ -287,12 +225,7 @@ internal sealed class ApplyAuthoringChangesCommandHandler(
             .ConfigureAwait(false);
 
         return appended.IsSuccess
-            ? ([
-                .. appended.Value!.Versions.Select(version => new AppliedAuthoringVersionDto(
-                    AuthoringWireValues.EntityKindName(version.EntityKind),
-                    version.EntityId,
-                    version.VersionNo)),
-            ], null)
+            ? ([.. appended.Value!.Versions.Select(ToVersionDto)], null)
             : (null, appended.Error);
     }
 

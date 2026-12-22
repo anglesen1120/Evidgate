@@ -19,16 +19,29 @@ namespace Evidgate.Modules.Authoring.Application.Changes;
 /// <param name="CaseAssignments">
 /// The split's <c>case_assignments</c> entries with their payload indexes, in payload order; empty for the other types.
 /// </param>
+/// <param name="NewItems">The split's replacement items, in display order; empty for the other types.</param>
 /// <param name="RawJson">The payload as the caller sent it, already size-capped.</param>
 internal sealed record AuthoringChangePayload(
     string ChangeType,
     IReadOnlyList<Guid> AffectedItemIds,
-    IReadOnlyList<(int Index, Guid CaseId)> CaseAssignments,
+    IReadOnlyList<AuthoringCaseAssignment> CaseAssignments,
+    IReadOnlyList<AuthoringNewItem> NewItems,
     string RawJson)
 {
     /// <summary>True for delete/merge/split, the types the pending-overlap rule covers.</summary>
     internal bool IsStructural => AuthoringChangeTypes.IsStructural(ChangeType);
 }
+/// <summary>One replacement item of a split, as the payload named it; a null priority takes the default.</summary>
+/// <param name="Title">The 1..500 character title.</param>
+/// <param name="Description">The optional description.</param>
+/// <param name="Priority">The optional priority, or null for the default.</param>
+internal sealed record AuthoringNewItem(string Title, string? Description, string? Priority);
+
+/// <summary>One <c>case_assignments</c> entry: the payload index for refusals, the case and its new-item index.</summary>
+/// <param name="PayloadIndex">The entry's position in <c>payload.case_assignments</c>.</param>
+/// <param name="CaseId">The manual test case.</param>
+/// <param name="ItemIndex">The 0-based index into <c>payload.new_items</c>.</param>
+internal sealed record AuthoringCaseAssignment(int PayloadIndex, Guid CaseId, int ItemIndex);
 
 /// <summary>
 /// The semantic half of the queue body's validation: the cross-field rules a JSON Schema cannot express — the
@@ -67,14 +80,15 @@ internal static class AuthoringChangePayloadReader
             return (null, AuthoringChangeErrors.PayloadInvalid("/payload"));
         }
 
-        var assignments = new List<(int Index, Guid CaseId)>();
+        var assignments = new List<AuthoringCaseAssignment>();
+        var newItems = new List<AuthoringNewItem>();
 
         var refusal = changeType switch
         {
             AuthoringChangeTypes.Comment => ReadComment(payload),
             AuthoringChangeTypes.Delete => NoMembers(payload),
             AuthoringChangeTypes.Merge => ReadMerge(payload, targetId),
-            _ => ReadSplit(payload, assignments),
+            _ => ReadSplit(payload, assignments, newItems),
         };
 
         if (refusal is not null)
@@ -86,7 +100,7 @@ internal static class AuthoringChangePayloadReader
             ? SourceItemIds(payload)
             : [targetId];
 
-        return (new AuthoringChangePayload(changeType!, affected, assignments, payload.GetRawText()), null);
+        return (new AuthoringChangePayload(changeType!, affected, assignments, newItems, payload.GetRawText()), null);
     }
 
     /// <summary>
@@ -181,7 +195,8 @@ internal static class AuthoringChangePayloadReader
     /// </summary>
     private static Error? ReadSplit(
         JsonElement payload,
-        List<(int Index, Guid CaseId)> assignmentsInto)
+        List<AuthoringCaseAssignment> assignmentsInto,
+        List<AuthoringNewItem> itemsInto)
     {
         if (UnknownMember(payload, "/payload", "new_items", "case_assignments") is { } unknown)
         {
@@ -208,11 +223,12 @@ internal static class AuthoringChangePayloadReader
         foreach (var item in itemsElement.EnumerateArray())
         {
             var path = string.Create(CultureInfo.InvariantCulture, $"/payload/new_items/{index}");
-            if (ReadSplitItem(item, path) is { } refusal)
+            if (ReadSplitItem(item, path, out var parsed) is { } refusal)
             {
                 return refusal;
             }
 
+            itemsInto.Add(parsed);
             index++;
         }
 
@@ -222,8 +238,10 @@ internal static class AuthoringChangePayloadReader
     }
 
     /// <summary>One new item: a 1..500 character title, an optional description and a closed priority.</summary>
-    private static Error? ReadSplitItem(JsonElement item, string path)
+    private static Error? ReadSplitItem(JsonElement item, string path, out AuthoringNewItem parsed)
     {
+        parsed = new AuthoringNewItem(string.Empty, null, null);
+
         if (item.ValueKind != JsonValueKind.Object)
         {
             return AuthoringChangeErrors.PayloadInvalid(path);
@@ -243,21 +261,34 @@ internal static class AuthoringChangePayloadReader
             return AuthoringChangeErrors.PayloadInvalid(path + "/title");
         }
 
-        if (item.TryGetProperty("description", out var description)
-            && description.ValueKind is not JsonValueKind.Null
-            && (description.ValueKind != JsonValueKind.String
-                || !RuneCount(description.GetString()!)
-                    .IsBetween(0, AuthoringChangeLimits.ItemDescriptionMax)))
+        string? description = null;
+        if (item.TryGetProperty("description", out var descriptionElement)
+            && descriptionElement.ValueKind is not JsonValueKind.Null)
         {
-            return AuthoringChangeErrors.PayloadInvalid(path + "/description");
+            if (descriptionElement.ValueKind != JsonValueKind.String
+                || !RuneCount(descriptionElement.GetString()!)
+                    .IsBetween(0, AuthoringChangeLimits.ItemDescriptionMax))
+            {
+                return AuthoringChangeErrors.PayloadInvalid(path + "/description");
+            }
+
+            description = descriptionElement.GetString();
         }
 
-        if (item.TryGetProperty("priority", out var priority)
-            && (priority.ValueKind != JsonValueKind.String || !AuthoringPriorities.IsValid(priority.GetString())))
+        string? priority = null;
+        if (item.TryGetProperty("priority", out var priorityElement)
+            && priorityElement.ValueKind is not JsonValueKind.Null)
         {
-            return AuthoringChangeErrors.PayloadInvalid(path + "/priority");
+            if (priorityElement.ValueKind != JsonValueKind.String
+                || !AuthoringPriorities.IsValid(priorityElement.GetString()))
+            {
+                return AuthoringChangeErrors.PayloadInvalid(path + "/priority");
+            }
+
+            priority = priorityElement.GetString();
         }
 
+        parsed = new AuthoringNewItem(text, description, priority);
         return null;
     }
 
@@ -269,7 +300,7 @@ internal static class AuthoringChangePayloadReader
     private static Error? ReadCaseAssignments(
         JsonElement assignments,
         int newItemCount,
-        List<(int Index, Guid CaseId)> into)
+        List<AuthoringCaseAssignment> into)
     {
         if (assignments.ValueKind != JsonValueKind.Array
             || assignments.GetArrayLength() > AuthoringChangeLimits.CaseAssignmentsMax)
@@ -309,7 +340,7 @@ internal static class AuthoringChangePayloadReader
                 return AuthoringChangeErrors.PayloadInvalid(path + "/item_index");
             }
 
-            into.Add((index, caseId));
+            into.Add(new AuthoringCaseAssignment(index, caseId, position));
             index++;
         }
 

@@ -67,6 +67,7 @@ public sealed class SchemaConventionAllowListTests
         ("public.role_profile_version", SchemaRule.AuditColumns | SchemaRule.VersionTrigger),
         ("public.role_profile_use", SchemaRule.AuditColumns | SchemaRule.VersionTrigger),
         ("public.requirement_link_review", SchemaRule.AuditColumns | SchemaRule.VersionTrigger),
+        ("public.checklist_item_lineage", SchemaRule.AuditColumns | SchemaRule.VersionTrigger),
     ];
 
     [Fact]
