@@ -108,9 +108,9 @@ internal static class RedactionRules
         MatchTimeout);
 
     // A BEGIN line as the assignment pass can take it, with room for a key kind or label that CountHeaders does not
-    // read (digits, underscores, a name and its separator).
+    // read (digits, underscores, a name and its separator). The key rule's own marker is not a header.
     private static readonly Regex KeyHeader = new(
-        @"-----BEGIN[^\r\n]{0,40}?PRIVATE[^\r\n]{0,8}?KEY",
+        @"-----BEGIN[^\r\n]{0,40}?PRIVATE(?!_key\])[^\r\n]{0,8}?KEY",
         RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase,
         MatchTimeout);
 
@@ -140,12 +140,17 @@ internal static class RedactionRules
         _ = HasResidualPrivateKey(WarmUpText);
     }
 
-    /// <summary>True when <paramref name="text"/> still holds the END line or label of a private key block, or the check timed out.</summary>
+    /// <summary>
+    /// True when <paramref name="text"/> still holds the header, END line or label of a private key block, or the check
+    /// timed out. Pass one masks every header it can, so one left standing heads a key it could not mask.
+    /// </summary>
     internal static bool HasResidualPrivateKey(string text)
     {
         try
         {
-            return text.Contains("PRIVATE KEY", StringComparison.OrdinalIgnoreCase) && ResidualPrivateKey.IsMatch(text);
+            return (text.Contains("PRIVATE KEY", StringComparison.OrdinalIgnoreCase) && ResidualPrivateKey.IsMatch(text))
+                || CountHeaders(text) > 0
+                || CountKeyHeaders(text) > 0;
         }
         catch (RegexMatchTimeoutException)
         {
@@ -177,16 +182,10 @@ internal static class RedactionRules
             masked = rule.Apply(masked, counts);
             if (rule.Id == "private_key")
             {
-                // A header still readable once the key rule has run is one it could not mask. The blocks it did mask
-                // are accounted for, so later rules are judged against what is left.
-                if (CountHeaders(masked) > 0 || CountKeyHeaders(masked) > 0)
-                {
-                    return MaskAll(counts);
-                }
-
+                // The blocks it masked are accounted for, so later rules are judged against what is left.
                 marks = CountMarks(masked);
-                headers = 0;
-                keyHeaders = 0;
+                headers = CountHeaders(masked);
+                keyHeaders = CountKeyHeaders(masked);
             }
             else if (!string.Equals(previous, masked, StringComparison.Ordinal) && LosesKeyHeader())
             {

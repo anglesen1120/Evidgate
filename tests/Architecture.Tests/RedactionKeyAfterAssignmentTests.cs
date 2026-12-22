@@ -230,5 +230,16 @@ public sealed class RedactionKeyAfterAssignmentTests
         outcome.Text.ShouldEndWith("after");
     }
 
+    [Fact]
+    public void Redact_CertificateMarkBesideAKeyHeader_MasksOnlyTheHeader()
+    {
+        var payload = string.Concat("[\"", Header("CERTIFICATE"), "\", \"", Header("PRIVATE KEY"), "\"]");
+
+        var outcome = Pipeline.Redact(payload);
+
+        outcome.Blocked.ShouldBeFalse();
+        outcome.Text.ShouldBe(string.Concat("[\"", Header("CERTIFICATE"), "\", \"[redacted:private_key]\"]"));
+    }
+
     private static string Header(string kind) => string.Concat("-----", "BEGIN ", kind, "-----");
 }
