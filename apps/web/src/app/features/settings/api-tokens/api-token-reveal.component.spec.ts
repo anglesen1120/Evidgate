@@ -6,7 +6,12 @@ import { CREATED, mount, deferred, project } from './api-tokens.test-support';
 const originalClipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
 
 describe('API token one-time reveal lifetime', () => {
+  // The shared create form types an absolute expiry, so every test runs on the same pinned clock.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-06T12:00:00Z') });
+  });
   afterEach(() => {
+    vi.useRealTimers();
     TestBed.resetTestingModule();
     vi.restoreAllMocks();
     if (originalClipboard) Object.defineProperty(navigator, 'clipboard', originalClipboard);
