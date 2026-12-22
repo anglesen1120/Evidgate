@@ -1,0 +1,83 @@
+using System.Net;
+using System.Text;
+using Shouldly;
+using Xunit;
+using static Tenancy.IntegrationTests.RegistryApi;
+using static Tenancy.IntegrationTests.RequirementReviewTestSupport;
+
+namespace Tenancy.IntegrationTests;
+
+/// <summary>The dismissal reason: NFC, trimmed, 1..500 code points and never secret-shaped; refusals write nothing.</summary>
+[Trait("Category", "Docker")]
+public sealed class RequirementReviewReasonTests(PostgresTenancyFixture fixture)
+{
+    [Fact]
+    public async Task InvalidReasons_Are422AndStoreNothing_500CodePointsNonBmpAndDecomposedAreAccepted()
+    {
+        await using var scene = await SceneAsync(fixture);
+        var world = scene.World;
+        var auditsBefore = await AuditCountAsync(scene);
+
+        var invalid = new (string Label, string? Reason, string Expected)[]
+        {
+            ("blank", "   ", "required"),
+            ("empty", string.Empty, "required"),
+            ("missing", null, "required"),
+            ("501 code points", new string('a', 501), "too_long"),
+            ("secret-shaped", "-----BEGIN PRIVATE KEY-----", "secret_value_detected"),
+        };
+
+        foreach (var (label, reason, expected) in invalid)
+        {
+            var answer = await world.Client.SendAsync(
+                HttpMethod.Post, LinkPath(scene, scene.ItemLink, "dismiss"), scene.Caller,
+                DismissBody(scene, scene.Version1, scene.Version2, reason), NewKey());
+            answer.Status.ShouldBe(HttpStatusCode.UnprocessableEntity, $"{label}: {answer.ErrorMessage}");
+            var detail = answer.Body.GetProperty("error").GetProperty("details").EnumerateArray()
+                .Single(item => item.GetProperty("path").GetString() == "/reason");
+            detail.GetProperty("reason").GetString().ShouldBe(expected, label);
+        }
+
+        var missingMember = await world.Client.SendAsync(
+            HttpMethod.Post, LinkPath(scene, scene.ItemLink, "dismiss"), scene.Caller,
+            new { pinned_version_id = scene.Version1, expected_version_id = scene.Version2 }, NewKey());
+        missingMember.Status.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        (await ReviewCountAsync(scene)).ShouldBe(0);
+        (await AuditCountAsync(scene)).ShouldBe(auditsBefore);
+        (await LinkPinAsync(scene, scene.ItemLink)).ShouldBe(scene.Version1);
+
+        var decomposed = new StringBuilder();
+        var expectedStored = new StringBuilder();
+        for (var index = 0; index < 100; index++)
+        {
+            decomposed.Append("e\u0301");
+            expectedStored.Append('\u00E9');
+        }
+
+        for (var index = 0; index < 100; index++)
+        {
+            var nonBmp = char.ConvertFromUtf32(0x1F600);
+            decomposed.Append(nonBmp);
+            expectedStored.Append(nonBmp);
+        }
+
+        decomposed.Append('a', 300);
+        expectedStored.Append('a', 300);
+
+        var accepted = await world.Client.SendAsync(
+            HttpMethod.Post, LinkPath(scene, scene.CaseLink, "dismiss"), scene.Caller,
+            DismissBody(scene, scene.Version1, scene.Version2, decomposed.ToString()), NewKey());
+        accepted.Status.ShouldBe(HttpStatusCode.Created, accepted.ErrorMessage);
+        accepted.Body.GetProperty("changed").GetBoolean().ShouldBeTrue();
+
+        var stored = await world.Fixture.ScalarAsync<string>(
+            world.Database,
+            $"select reason from public.requirement_link_review where link_id = '{scene.CaseLink:D}'");
+        stored.ShouldBe(expectedStored.ToString());
+        var codePoints = await world.Fixture.ScalarAsync<int>(
+            world.Database,
+            $"select char_length(reason) from public.requirement_link_review where link_id = '{scene.CaseLink:D}'");
+        codePoints.ShouldBe(500);
+        (await ReviewCountAsync(scene)).ShouldBe(1);
+    }
+}

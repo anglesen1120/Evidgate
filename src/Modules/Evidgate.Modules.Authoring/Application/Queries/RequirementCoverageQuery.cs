@@ -87,6 +87,7 @@ internal sealed class GetRequirementCoverageQueryHandler(
             value.ApprovedCaseCount,
             value.LinkCount,
             value.StaleLinkCount,
+            value.ReviewedStaleLinkCount,
             value.ResultSourceAvailable,
             [.. value.Targets.Select(target => new RequirementCoverageTargetDto(
                 target.LinkId,
@@ -94,7 +95,11 @@ internal sealed class GetRequirementCoverageQueryHandler(
                 target.VersionNo,
                 target.ChecklistItemId,
                 target.ManualTestCaseId,
-                target.Stale))],
+                target.Stale,
+                target.State,
+                target.Review is null
+                    ? null
+                    : new RequirementCoverageReviewDto(target.Review.Reason, target.Review.ReviewedByMembershipId, target.Review.ReviewedAt)))],
             value.TargetsTruncated,
             [.. value.Cases.Select(item => new RequirementCoverageCaseDto(
                 item.CaseId,

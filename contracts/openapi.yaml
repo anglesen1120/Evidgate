@@ -9417,6 +9417,137 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '503':
           $ref: '#/components/responses/Unavailable'
+  /projects/{p}/authoring/requirements/{r}/links/{l}/relink:
+    post:
+      operationId: relinkRequirementLink
+      tags: [authoring]
+      summary: Move a stale link to the current head version of its requirement
+      description: >-
+        `authoring:write`. One transaction removes the stale link and writes it again at the head,
+        under the same `link_id`, so a replay of the same request answers 412 and not 404. Both
+        `pinned_version_id` (the version the link pins now) and `expected_version_id` (the head the
+        caller read) are required; a closed body, an unknown member is 422. Checks run in this order:
+        body fields 422, unknown or deleted requirement 404, `expected_version_id` not the head 412
+        `precondition_failed` (`/expected_version_id`, head under `/head_version_id`), link not on
+        this requirement and project 404, `pinned_version_id` not the link's pin 412 (`/pinned_version_id`),
+        link already at the head 409 `invalid_transition`, target no longer live 422 `request_invalid`
+        (`not_found`), lock timeout 503 `unavailable` with `Retry-After`. A refused call writes
+        nothing. Two concurrent relinks of one link: one wins, the other answers 412. One audit row,
+        `authoring.requirement_link.relink`. Missing `Idempotency-Key` 400.
+      x-permission: authoring:write
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/AuthoringRequirementId'
+        - $ref: '#/components/parameters/AuthoringRequirementLinkId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RelinkRequirementLinkRequest'
+      responses:
+        '200':
+          description: The link now pins the head version (`changed` true)
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequirementLinkResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /projects/{p}/authoring/requirements/{r}/links/{l}/dismiss:
+    post:
+      operationId: dismissRequirementLink
+      tags: [authoring]
+      summary: Record that a stale link was reviewed against the current head version
+      description: >-
+        `authoring:write`. Appends one review row for (link, its pin, the head): the link stays
+        stale and `stale_link_count` does not change; the coverage view adds the link to
+        `reviewed_stale_link_count` and shows the review on the target until the requirement gets a
+        new version. `reason` is required: NFC, trimmed, 1..500 code points; `required`, `too_long`,
+        `invalid_text` (control character or unpaired surrogate) and `secret_value_detected` are 422
+        at `/reason`, and the reason is never echoed in an error. Checks run in the order of
+        `relinkRequirementLink` (no target liveness check). A new review answers 201 with `changed`
+        true; the same reason again for the same pin and head answers 200 with `changed` false and
+        writes nothing; another reason for the same pin and head is 409 `invalid_transition`. The
+        audit row `authoring.requirement_link.dismiss` carries ids and version numbers only, never
+        the reason. Missing `Idempotency-Key` 400, lock timeout 503 with `Retry-After`.
+      x-permission: authoring:write
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/AuthoringRequirementId'
+        - $ref: '#/components/parameters/AuthoringRequirementLinkId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DismissRequirementLinkRequest'
+      responses:
+        '200':
+          description: The same review already existed; nothing was written
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequirementLinkReviewResponse'
+        '201':
+          description: The review that was recorded
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequirementLinkReviewResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /projects/{p}/authoring/manual-cases:
     get:
       operationId: listManualCases
@@ -16997,6 +17128,71 @@ components:
         checklist_item_id: { type: [string, 'null'], format: uuid }
         manual_test_case_id: { type: [string, 'null'], format: uuid }
         stale: { type: boolean, description: The pin is older than the requirement's head. }
+        state:
+          type: string
+          enum: [current, requirement_changed]
+          description: >-
+            `requirement_changed` exactly when `stale` is true, `current` otherwise. `stale` is kept
+            for v1 compatibility; the two never disagree.
+        review:
+          description: >-
+            The dismissal of this pin for the current head version, or null: no review was recorded
+            or the requirement has a newer version since. Present only for a stale target.
+          oneOf:
+            - $ref: '#/components/schemas/RequirementCoverageReviewDto'
+            - type: 'null'
+    RequirementCoverageReviewDto:
+      type: object
+      description: A recorded review of a stale link for the current head version.
+      required: [reason, reviewed_by_membership_id, reviewed_at]
+      properties:
+        reason: { type: string, minLength: 1, maxLength: 500 }
+        reviewed_by_membership_id:
+          type: [string, 'null']
+          format: uuid
+          description: The reviewer; null for a service principal.
+        reviewed_at: { type: string, format: date-time }
+    RelinkRequirementLinkRequest:
+      type: object
+      description: >-
+        Moves one stale link to the head. `pinned_version_id` is the version the link pins now and
+        `expected_version_id` is the head the caller read; both are required.
+      required: [pinned_version_id, expected_version_id]
+      additionalProperties: false
+      properties:
+        pinned_version_id: { type: string, format: uuid }
+        expected_version_id: { type: string, format: uuid }
+    DismissRequirementLinkRequest:
+      type: object
+      description: >-
+        Records that a stale link was reviewed against the head. Same version members as the relink
+        body, plus the required `reason`.
+      required: [pinned_version_id, expected_version_id, reason]
+      additionalProperties: false
+      properties:
+        pinned_version_id: { type: string, format: uuid }
+        expected_version_id: { type: string, format: uuid }
+        reason:
+          { type: string, description: 'NFC, trimmed, 1..500 code points; no secret-shaped text.' }
+    RequirementLinkReviewResponse:
+      type: object
+      description: The review a dismiss recorded (201) or found (200 with `changed` false). It never carries the reason.
+      required:
+        [
+          link_id,
+          requirement_id,
+          pinned_version_id,
+          reviewed_version_id,
+          reviewed_version_no,
+          changed,
+        ]
+      properties:
+        link_id: { type: string, format: uuid }
+        requirement_id: { type: string, format: uuid }
+        pinned_version_id: { type: string, format: uuid }
+        reviewed_version_id: { type: string, format: uuid }
+        reviewed_version_no: { type: integer, minimum: 2 }
+        changed: { type: boolean }
     RequirementCoverageCaseDto:
       type: object
       description: One live manual case a requirement reaches, listed once however many ways reach it.
@@ -17039,6 +17235,7 @@ components:
         - approved_case_count
         - link_count
         - stale_link_count
+        - reviewed_stale_link_count
         - result_source_available
         - targets
         - targets_truncated
@@ -17052,6 +17249,12 @@ components:
         approved_case_count: { type: integer, minimum: 0 }
         link_count: { type: integer, minimum: 0 }
         stale_link_count: { type: integer, minimum: 0 }
+        reviewed_stale_link_count:
+          type: integer
+          minimum: 0
+          description: >-
+            Stale links that have a recorded review for their pin and the current head, over every
+            link. They are still counted in `stale_link_count`.
         result_source_available: { type: boolean }
         targets:
           type: array

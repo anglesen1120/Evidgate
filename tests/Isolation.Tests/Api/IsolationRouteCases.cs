@@ -481,6 +481,18 @@ public static partial class IsolationRouteCases
             ForeignLinkUnderOwnRequirement,
             own: p => new(HttpMethod.Delete, $"/v1/projects/{p.Id}/authoring/requirements/{p.AuthoringRequirementId}/links/{p.AuthoringRequirementDisposableLinkId}"),
             ownStatus: 204),
+        ObjectCaseWith("POST", "/v1/projects/{p}/authoring/requirements/{r}/links/{l}/relink", p => [("requirement link", p.AuthoringRequirementLinkId)],
+            (id, p) => new(HttpMethod.Post, $"/v1/projects/{p.Id}/authoring/requirements/{p.AuthoringRequirementId}/links/{id}/relink",
+                new JsonObject { ["pinned_version_id"] = p.AuthoringRequirementVersionId, ["expected_version_id"] = p.AuthoringRequirementVersionId }), ForeignRelinkUnderOwnRequirement,
+            own: p => new(HttpMethod.Post, $"/v1/projects/{p.Id}/authoring/requirements/{p.AuthoringRequirementId}/links/{p.AuthoringRequirementLinkId}/relink",
+                new JsonObject { ["pinned_version_id"] = p.AuthoringRequirementVersionId, ["expected_version_id"] = p.AuthoringRequirementVersionId }),
+            ownStatus: 409),
+        ObjectCaseWith("POST", "/v1/projects/{p}/authoring/requirements/{r}/links/{l}/dismiss", p => [("requirement link", p.AuthoringRequirementLinkId)],
+            (id, p) => new(HttpMethod.Post, $"/v1/projects/{p.Id}/authoring/requirements/{p.AuthoringRequirementId}/links/{id}/dismiss",
+                new JsonObject { ["pinned_version_id"] = p.AuthoringRequirementVersionId, ["expected_version_id"] = p.AuthoringRequirementVersionId, ["reason"] = "probe review" }), ForeignDismissUnderOwnRequirement,
+            own: p => new(HttpMethod.Post, $"/v1/projects/{p.Id}/authoring/requirements/{p.AuthoringRequirementId}/links/{p.AuthoringRequirementLinkId}/dismiss",
+                new JsonObject { ["pinned_version_id"] = p.AuthoringRequirementVersionId, ["expected_version_id"] = p.AuthoringRequirementVersionId, ["reason"] = "probe review" }),
+            ownStatus: 409),
 
         // 13.1.1-T3: the version timeline (routes 22 and 23) and the four restore routes (6, 11, 18, 24). A tombstone's
         // `If-Match` is the version the delete left and the seed reads back through route 22 (IsolationWorld), so a
@@ -2464,6 +2476,36 @@ public static partial class IsolationRouteCases
                 Unlink(w.Acme.Projects[0].AuthoringRequirementLinkId), Unlink(Guid.CreateVersion7())),
             Pair(route, "org B sibling project's link under this requirement", ProbeExpect.NotFound, OrgBAdmin(w),
                 Unlink(w.Acme2.Projects[1].AuthoringRequirementLinkId), Unlink(Guid.CreateVersion7())),
+        ];
+    }
+
+    private static IEnumerable<RouteProbe> ForeignRelinkUnderOwnRequirement(ApiRoute route, IsolationWorld w)
+    {
+        var own = w.Acme2.Projects[0];
+        ProbeRequest Relink(Guid link) => new(HttpMethod.Post, $"/v1/projects/{own.Id}/authoring/requirements/{own.AuthoringRequirementId}/links/{link}/relink",
+            new JsonObject { ["pinned_version_id"] = own.AuthoringRequirementVersionId, ["expected_version_id"] = own.AuthoringRequirementVersionId });
+
+        return
+        [
+            Pair(route, "org A link under org B's own requirement", ProbeExpect.NotFound, OrgBAdmin(w),
+                Relink(w.Acme.Projects[0].AuthoringRequirementLinkId), Relink(Guid.CreateVersion7())),
+            Pair(route, "org B sibling project's link under this requirement", ProbeExpect.NotFound, OrgBAdmin(w),
+                Relink(w.Acme2.Projects[1].AuthoringRequirementLinkId), Relink(Guid.CreateVersion7())),
+        ];
+    }
+
+    private static IEnumerable<RouteProbe> ForeignDismissUnderOwnRequirement(ApiRoute route, IsolationWorld w)
+    {
+        var own = w.Acme2.Projects[0];
+        ProbeRequest Dismiss(Guid link) => new(HttpMethod.Post, $"/v1/projects/{own.Id}/authoring/requirements/{own.AuthoringRequirementId}/links/{link}/dismiss",
+            new JsonObject { ["pinned_version_id"] = own.AuthoringRequirementVersionId, ["expected_version_id"] = own.AuthoringRequirementVersionId, ["reason"] = "probe review" });
+
+        return
+        [
+            Pair(route, "org A link under org B's own requirement", ProbeExpect.NotFound, OrgBAdmin(w),
+                Dismiss(w.Acme.Projects[0].AuthoringRequirementLinkId), Dismiss(Guid.CreateVersion7())),
+            Pair(route, "org B sibling project's link under this requirement", ProbeExpect.NotFound, OrgBAdmin(w),
+                Dismiss(w.Acme2.Projects[1].AuthoringRequirementLinkId), Dismiss(Guid.CreateVersion7())),
         ];
     }
 

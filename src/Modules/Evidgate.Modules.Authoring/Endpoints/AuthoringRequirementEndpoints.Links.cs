@@ -18,6 +18,8 @@ namespace Evidgate.Modules.Authoring.Endpoints;
 internal static partial class AuthoringRequirementEndpoints
 {
     private static readonly string[] LinkMembers = ["checklist_item_id", "manual_test_case_id", "expected_version_id"];
+    private static readonly string[] RelinkMembers = ["pinned_version_id", "expected_version_id"];
+    private static readonly string[] DismissMembers = ["pinned_version_id", "expected_version_id", "reason"];
 
     private static void MapRequirementLinkEndpoints(RouteGroupBuilder authoring)
     {
@@ -45,6 +47,27 @@ internal static partial class AuthoringRequirementEndpoints
             .Produces(StatusCodes.Status404NotFound)
             .Produces(StatusCodes.Status503ServiceUnavailable)
             .WithSummary("Remove one link of a requirement");
+
+        authoring.MapPost("/requirements/{r}/links/{l}/relink", RelinkLinkAsync)
+            .Accepts<RelinkRequirementLinkRequest>("application/json")
+            .Produces<RequirementLinkResponse>(StatusCodes.Status200OK)
+            .Produces(StatusCodes.Status404NotFound)
+            .Produces(StatusCodes.Status409Conflict)
+            .Produces(StatusCodes.Status412PreconditionFailed)
+            .Produces(StatusCodes.Status422UnprocessableEntity)
+            .Produces(StatusCodes.Status503ServiceUnavailable)
+            .WithSummary("Move a stale link to the current head version of its requirement");
+
+        authoring.MapPost("/requirements/{r}/links/{l}/dismiss", DismissLinkAsync)
+            .Accepts<DismissRequirementLinkRequest>("application/json")
+            .Produces<RequirementLinkReviewResponse>(StatusCodes.Status201Created)
+            .Produces<RequirementLinkReviewResponse>(StatusCodes.Status200OK)
+            .Produces(StatusCodes.Status404NotFound)
+            .Produces(StatusCodes.Status409Conflict)
+            .Produces(StatusCodes.Status412PreconditionFailed)
+            .Produces(StatusCodes.Status422UnprocessableEntity)
+            .Produces(StatusCodes.Status503ServiceUnavailable)
+            .WithSummary("Record that a stale link was reviewed against the current head version");
     }
 
     private static async Task<Result<RequirementCoverageResponse>> GetCoverageAsync(
@@ -119,6 +142,103 @@ internal static partial class AuthoringRequirementEndpoints
         return await mediator.Send(
             new UnlinkRequirementCommand(p, r, l, AuthoringEndpointSupport.IdempotencyKey(context)),
             cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<Result<RequirementLinkResponse>> RelinkLinkAsync(
+        Guid p,
+        Guid r,
+        Guid l,
+        HttpContext context,
+        IMediator mediator,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        RawBodyGuard.RequireAuthenticatedTenant(context.RequestServices);
+
+        var review = await ReadReviewBodyAsync(context, RelinkMembers, "requirement relink", cancellationToken).ConfigureAwait(false);
+        if (review.Error is not null)
+        {
+            return Result.Failure<RequirementLinkResponse>(review.Error);
+        }
+
+        return await mediator.Send(
+            new RelinkRequirementCommand(p, r, l, review.Pinned, review.Expected, AuthoringEndpointSupport.IdempotencyKey(context)),
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<Result<RequirementLinkReviewResponse>> DismissLinkAsync(
+        Guid p,
+        Guid r,
+        Guid l,
+        HttpContext context,
+        IMediator mediator,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        RawBodyGuard.RequireAuthenticatedTenant(context.RequestServices);
+
+        var review = await ReadReviewBodyAsync(context, DismissMembers, "requirement link review", cancellationToken).ConfigureAwait(false);
+        if (review.Error is not null)
+        {
+            return Result.Failure<RequirementLinkReviewResponse>(review.Error);
+        }
+
+        string? reason = null;
+        if (review.Body.TryGetProperty("reason", out var reasonElement) && reasonElement.ValueKind != JsonValueKind.Null)
+        {
+            if (reasonElement.ValueKind != JsonValueKind.String)
+            {
+                return Result.Failure<RequirementLinkReviewResponse>(AuthoringErrors.Invalid("/reason", "invalid_text", "the reason must be a string"));
+            }
+
+            reason = reasonElement.GetString();
+        }
+
+        return await mediator.Send(
+            new DismissRequirementCommand(p, r, l, review.Pinned, review.Expected, reason, AuthoringEndpointSupport.IdempotencyKey(context)),
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>The closed body both review routes share: the pin and the head the caller read, both required.</summary>
+    private static async Task<(JsonElement Body, Guid Pinned, Guid Expected, Error? Error)> ReadReviewBodyAsync(
+        HttpContext context,
+        string[] members,
+        string what,
+        CancellationToken cancellationToken)
+    {
+        var (body, bodyError) = await AuthoringEndpointSupport.ReadBodyAsync(context, cancellationToken).ConfigureAwait(false);
+        if (bodyError is not null)
+        {
+            return (body, default, default, bodyError);
+        }
+
+        if (AuthoringEndpointSupport.UnknownMembers(body, members, what) is { } unknown)
+        {
+            return (body, default, default, unknown);
+        }
+
+        var pinnedError = ReadRequiredId(body, "pinned_version_id", out var pinned);
+        var expectedError = ReadRequiredId(body, "expected_version_id", out var expected);
+
+        return (body, pinned, expected, pinnedError ?? expectedError);
+    }
+
+    private static Error? ReadRequiredId(JsonElement body, string member, out Guid value)
+    {
+        value = default;
+        var error = ReadId(body, member, out var id);
+        if (error is not null)
+        {
+            return error;
+        }
+
+        if (id is not { } parsed)
+        {
+            return AuthoringErrors.Invalid("/" + member, "required", member + " is required");
+        }
+
+        value = parsed;
+        return null;
     }
 
     /// <summary>Reads an optional uuid member: absent or <c>null</c> is no value, anything else must be a non-empty uuid string.</summary>

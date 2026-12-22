@@ -69,8 +69,13 @@ internal sealed partial class TenantRowFactory
             }
         }
 
+        var review = new ReviewVersions(table, corruptedForeignKey);
         foreach (var foreignKey in _schema.ForeignKeysOf(table))
         {
+            if (review.Defers(foreignKey.Name))
+            {
+                continue;
+            }
             // MATCH SIMPLE (the only match type in this schema): a composite key with a NULL member
             // is not enforced, so such a reference is left NULL unless it is the key under test.
             // Following it can also loop forever — a self-reference (feature_node.parent_id,
@@ -138,6 +143,12 @@ internal sealed partial class TenantRowFactory
 
             var assigned = false;
             Assign(foreignKey, parent, parentOrg, onlyUnset: false, ref assigned);
+            review.Saw(foreignKey.Name, parent);
+        }
+
+        if (review is { SecondColumn: { } second, Parent: { } version })
+        {
+            values[second] = await SiblingVersionAsync(version);
         }
 
         if (corruption is { } deferred)
@@ -155,7 +166,7 @@ internal sealed partial class TenantRowFactory
                 // pinned version, which names the requirement too, is the one other key the move can break.
                 var keptProject = values.GetValueOrDefault("project_id");
                 Assign(deferred.Key, deferred.Parent, tenantParentOrg, onlyUnset: false, ref assigned);
-                if (string.Equals(deferred.Key.Name, "requirement_link_requirement_fk", StringComparison.Ordinal) && keptProject is not null)
+                if (deferred.Key.Name is "requirement_link_requirement_fk" or "requirement_link_review_requirement_fk" && keptProject is not null)
                 {
                     values["project_id"] = keptProject;
                 }

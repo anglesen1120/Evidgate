@@ -12,13 +12,23 @@ namespace Evidgate.Modules.Authoring.Application;
 /// <param name="ChecklistItemId">The linked item, when the target is an item.</param>
 /// <param name="ManualTestCaseId">The linked case, when the target is a case.</param>
 /// <param name="Stale">True when the pin is older than the requirement's head.</param>
+/// <param name="State"><c>requirement_changed</c> exactly when stale.</param>
+/// <param name="Review">The recorded review of this pin for the current head, or null.</param>
 internal sealed record CoverageTarget(
     Guid LinkId,
     Guid VersionId,
     int VersionNo,
     Guid? ChecklistItemId,
     Guid? ManualTestCaseId,
-    bool Stale);
+    bool Stale,
+    string State,
+    CoverageReview? Review);
+
+/// <summary>A recorded review of a stale link for the current head version.</summary>
+/// <param name="Reason">Why the stale pin is acceptable for this head.</param>
+/// <param name="ReviewedByMembershipId">The reviewer; null for a service principal.</param>
+/// <param name="ReviewedAt">When the review was recorded.</param>
+internal sealed record CoverageReview(string Reason, Guid? ReviewedByMembershipId, DateTimeOffset ReviewedAt);
 
 /// <summary>One live manual case a requirement reaches, listed once however many ways reach it.</summary>
 /// <param name="CaseId">The manual case.</param>
@@ -47,6 +57,7 @@ internal sealed record CoverageCase(
 /// <param name="ApprovedCaseCount">How many of those are approved.</param>
 /// <param name="LinkCount">Every link of the requirement.</param>
 /// <param name="StaleLinkCount">Links pinned to a version older than the head.</param>
+/// <param name="ReviewedStaleLinkCount">Stale links with a review for their pin and the current head.</param>
 /// <param name="ResultSourceAvailable">False: no latest-result source exists, so no result figure is given at all.</param>
 /// <param name="Targets">The pinned targets, at most <see cref="RequirementLinkRules.MaximumListedTargets"/>.</param>
 /// <param name="TargetsTruncated">True when more targets exist than are listed; the counts still cover them.</param>
@@ -60,6 +71,7 @@ internal sealed record RequirementCoverage(
     int ApprovedCaseCount,
     int LinkCount,
     int StaleLinkCount,
+    int ReviewedStaleLinkCount,
     bool ResultSourceAvailable,
     IReadOnlyList<CoverageTarget> Targets,
     bool TargetsTruncated,
@@ -126,7 +138,15 @@ internal sealed partial class RequirementWriter
         var cases = JsonSerializer.Deserialize<List<CaseRow>>(row.Cases, CoverageJson) ?? [];
 
         var listed = targets.Take(RequirementLinkRules.MaximumListedTargets)
-            .Select(target => new CoverageTarget(target.LinkId, target.VersionId, target.VersionNo, target.ChecklistItemId, target.ManualTestCaseId, target.Stale))
+            .Select(target => new CoverageTarget(
+                target.LinkId,
+                target.VersionId,
+                target.VersionNo,
+                target.ChecklistItemId,
+                target.ManualTestCaseId,
+                target.Stale,
+                RequirementLinkRules.StateOf(target.Stale),
+                target.Review is null ? null : new CoverageReview(target.Review.Reason, target.Review.ReviewedByMembershipId, target.Review.ReviewedAt)))
             .ToList();
         var page = cases.Take(limit)
             .Select(found => new CoverageCase(
@@ -148,6 +168,7 @@ internal sealed partial class RequirementWriter
             row.ApprovedCaseCount,
             row.LinkCount,
             row.StaleLinkCount,
+            row.ReviewedStaleLinkCount,
             ResultSourceAvailable: false,
             listed,
             targets.Count > RequirementLinkRules.MaximumListedTargets,
@@ -169,6 +190,8 @@ internal sealed partial class RequirementWriter
 
         public int StaleLinkCount { get; set; }
 
+        public int ReviewedStaleLinkCount { get; set; }
+
         public string Targets { get; set; } = "[]";
 
         public string Cases { get; set; } = "[]";
@@ -187,6 +210,19 @@ internal sealed partial class RequirementWriter
         public Guid? ManualTestCaseId { get; set; }
 
         public bool Stale { get; set; }
+
+        public string? State { get; set; }
+
+        public ReviewRow? Review { get; set; }
+    }
+
+    private sealed class ReviewRow
+    {
+        public string Reason { get; set; } = string.Empty;
+
+        public Guid? ReviewedByMembershipId { get; set; }
+
+        public DateTimeOffset ReviewedAt { get; set; }
     }
 
     private sealed class CaseRow

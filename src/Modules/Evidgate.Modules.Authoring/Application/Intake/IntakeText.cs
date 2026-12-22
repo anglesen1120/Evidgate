@@ -73,7 +73,7 @@ internal static class IntakeText
     /// mentions a "token " as a secret, so each word is tested on its own, with a <c>Bearer</c>/<c>Basic</c> word tested
     /// together with the word after it and private-key armour tested as a phrase.
     /// </summary>
-    private static bool LooksSecret(string text)
+    internal static bool LooksSecret(string text)
     {
         if (text.Contains("-----BEGIN ", StringComparison.Ordinal))
         {

@@ -99,7 +99,7 @@ internal sealed partial class RequirementWriter
                 return Failure<RequirementLinkRow>(refusal);
             }
 
-            return await InsertLinkAsync(orgId, create, head, cancellationToken).ConfigureAwait(false);
+            return await InsertLinkAsync(orgId, create, head, Guid.CreateVersion7(), cancellationToken).ConfigureAwait(false);
         }
         catch (PostgresException exception) when (AuthoringLockGuard.IsContention(exception))
         {
@@ -133,6 +133,12 @@ internal sealed partial class RequirementWriter
         try
         {
             await AuthoringLockGuard.SetLockTimeoutAsync(db, cancellationToken).ConfigureAwait(false);
+
+            // Relink, dismiss and unlink of one requirement serialize on its row lock; a missing row is a 404 below.
+            await db.ScalarAsync<Guid?>(
+                RequirementLinkSql.LockRequirementForUnlink,
+                new { org_id = orgId, project_id = projectId, requirement_id = requirementId },
+                cancellationToken).ConfigureAwait(false);
 
             var removed = await db.QuerySingleOrDefaultAsync<RequirementLinkRemoved>(
                 RequirementLinkSql.DeleteLink,
@@ -187,13 +193,14 @@ internal sealed partial class RequirementWriter
         Guid orgId,
         RequirementLinkCreate create,
         LinkHead head,
+        Guid linkId,
         CancellationToken cancellationToken)
     {
         var inserted = await db.ScalarAsync<Guid?>(
             RequirementLinkSql.InsertLink,
             new
             {
-                id = Guid.CreateVersion7(),
+                id = linkId,
                 org_id = orgId,
                 project_id = create.ProjectId,
                 requirement_id = create.RequirementId,
@@ -204,9 +211,9 @@ internal sealed partial class RequirementWriter
             },
             cancellationToken).ConfigureAwait(false);
 
-        if (inserted is { } linkId)
+        if (inserted is { } storedLinkId)
         {
-            return Result.Success(Row(create, linkId, head.HeadVersionId, head.HeadVersionNo, changed: true));
+            return Result.Success(Row(create, storedLinkId, head.HeadVersionId, head.HeadVersionNo, changed: true));
         }
 
         var existing = await db.QuerySingleOrDefaultAsync<ExistingLinkRow>(
