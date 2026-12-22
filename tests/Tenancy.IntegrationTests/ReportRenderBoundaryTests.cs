@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO.Compression;
 using System.Text;
 using System.Xml;
@@ -169,13 +170,17 @@ public sealed class ReportRenderBoundaryTests
     [InlineData(ReportPdfRenderer.DefaultMaxRows + 1, false)]
     public void Render_PdfTableRowCap_AtLimitRendersAndOneOverRefuses(int rows, bool accepted)
     {
-        var document = OneBlock(new ReportTable([], EmptyRows(rows)));
+        // Real one-column rows: zero-column rows lay out nothing, so they would not prove layout ran at the cap.
+        var document = OneBlock(new ReportTable([], RowCells(rows, "row{0}")));
 
         if (accepted)
         {
             using var stream = new MemoryStream();
             ReportPdfRenderer.Render(document, stream, CancellationToken.None);
-            Encoding.ASCII.GetString(stream.ToArray(), 0, 5).ShouldBe("%PDF-");
+            var bytes = stream.ToArray();
+            Encoding.ASCII.GetString(bytes, 0, 5).ShouldBe("%PDF-");
+            var text = string.Join('\n', PdfTextPages(bytes));
+            text.ShouldContain($"row{rows}");
         }
         else
         {
@@ -183,8 +188,15 @@ public sealed class ReportRenderBoundaryTests
             var error = Should.Throw<ReportPdfLimitException>(() => ReportPdfRenderer.Render(document, stream, CancellationToken.None));
             error.Reason.ShouldBe("pdf_rows");
             error.Limit.ShouldBe(ReportPdfRenderer.DefaultMaxRows);
+            error.Actual.ShouldBe(ReportPdfRenderer.DefaultMaxRows + 1);
             stream.Length.ShouldBe(0);
         }
+    }
+
+    private static List<string> PdfTextPages(byte[] bytes)
+    {
+        using var pdf = PdfDocument.Open(bytes);
+        return pdf.GetPages().Select(page => page.Text).ToList();
     }
 
     [Fact]
@@ -247,6 +259,9 @@ public sealed class ReportRenderBoundaryTests
 
     private static List<IReadOnlyList<string>> EmptyRows(int count) =>
         Enumerable.Repeat<IReadOnlyList<string>>(Array.Empty<string>(), count).ToList();
+
+    private static List<IReadOnlyList<string>> RowCells(int count, string format) =>
+        Enumerable.Range(1, count).Select<int, IReadOnlyList<string>>(i => [string.Format(CultureInfo.InvariantCulture, format, i)]).ToList();
 
     private static string[] SheetCellTexts(ReportDocument document)
     {

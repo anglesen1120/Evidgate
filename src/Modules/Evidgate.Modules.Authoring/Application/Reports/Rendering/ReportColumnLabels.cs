@@ -68,6 +68,7 @@ internal static class ReportColumnLabels
         ["kind"] = ("Kind", "Loại"),
         ["ref"] = ("Reference", "Tham chiếu"),
         ["version_no"] = ("Version", "Phiên bản"),
+        ["current_version_no"] = ("Current version", "Phiên bản hiện tại"),
         ["priority"] = ("Priority", "Ưu tiên"),
         ["checklist_items"] = ("Checklist items", "Mục checklist"),
         ["cases"] = ("Cases", "Ca kiểm thử"),

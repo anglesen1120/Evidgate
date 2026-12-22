@@ -67,6 +67,49 @@ public sealed class ReportDocumentMapperTests
     }
 
     [Theory]
+    [InlineData("en", "Version", "Current version")]
+    [InlineData("vi", "Phiên bản", "Phiên bản hiện tại")]
+    public void Map_StaleRequirementTable_SaysCurrentVersionWhileLinkedTableSaysVersion(string language, string version, string currentVersion)
+    {
+        var cases = ReportRenderFixtures.Document(language).Sections.Single(section => section.Id == ReportSectionIds.TestCases);
+        var tables = cases.Blocks.OfType<ReportTable>().Where(table => table.Columns.Count == 2).ToList();
+
+        var linked = tables.Single(table => table.Rows.Any(row => row.Count == 2 && row[0] == "REQ-1 Authenticate"));
+        var stale = tables.Single(table => table.Rows.Any(row => row.Count == 2 && row[0] == "Recover"));
+
+        linked.Columns[1].ShouldBe(version);
+        linked.Rows.Single(row => row[0] == "REQ-1 Authenticate")[1].ShouldBe("2");
+        stale.Columns[1].ShouldBe(currentVersion);
+        stale.Rows.Single(row => row[0] == "Recover")[1].ShouldBe("2");
+    }
+
+    [Fact]
+    public void Map_JoinedRequirementCells_ShowRefOnlyAndFallBackToTitle()
+    {
+        var traceability = Traceability(ReportRenderFixtures.Payload(ReportSectionFixture.Source()));
+        var caseTable = traceability.Blocks.OfType<ReportTable>()
+            .Single(table => table.Columns.Contains("Status") && table.Columns.Contains("Requirements") && table.Columns.Contains("Stale requirements"));
+        var requirementColumn = caseTable.Columns.ToList().IndexOf("Requirements");
+        var staleColumn = caseTable.Columns.ToList().IndexOf("Stale requirements");
+
+        caseTable.Rows.Single(row => row[0].StartsWith("TC-1", StringComparison.Ordinal))[requirementColumn].ShouldBe("REQ-1");
+        caseTable.Rows.Single(row => row[0].StartsWith("TC-2", StringComparison.Ordinal))[staleColumn].ShouldBe("Recover");
+
+        var manyStale = Traceability(ReportRenderFixtures.Payload(ReportSectionFixture.SourceWithManyStaleLinks()));
+        var staleLinks = manyStale.Blocks.OfType<ReportTable>().Single(table => table.Columns.Count == 5);
+        staleLinks.Rows.Select(row => row[0]).ShouldContain("REQ-1");
+        staleLinks.Rows.Select(row => row[0]).ShouldContain("Recover");
+        staleLinks.Rows.SelectMany(row => row).ShouldNotContain("REQ-1 Authenticate");
+        var staleCaseTable = manyStale.Blocks.OfType<ReportTable>()
+            .Single(table => table.Columns.Contains("Status") && table.Columns.Contains("Stale requirements"));
+        staleCaseTable.Rows.SelectMany(row => row).ShouldNotContain("REQ-1 Authenticate");
+        staleCaseTable.Rows.Select(row => row[3]).ShouldContain(cell => cell.Contains("REQ-1", StringComparison.Ordinal));
+    }
+
+    private static ReportDocumentSection Traceability(JsonElement payload) =>
+        ReportDocumentMapper.Map(payload).Sections.Single(section => section.Id == ReportSectionIds.Traceability);
+
+    [Theory]
     [InlineData("en", "High", "Approved", "User story", "Covered", "Linked", "Unlinked", "Stale only", "Yes")]
     [InlineData("vi", "Cao", "Đã duyệt", "Câu chuyện người dùng", "Đã có kiểm thử", "Đã liên kết", "Chưa liên kết", "Chỉ có liên kết lỗi thời", "Có")]
     public void Map_ClosedValues_AreLocalized(

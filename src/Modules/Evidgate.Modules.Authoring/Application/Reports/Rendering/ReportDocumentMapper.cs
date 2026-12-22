@@ -135,15 +135,20 @@ internal static partial class ReportDocumentMapper
                 (Header(language, "description"), Cell(testCase, "description")),
                 (Text(labels, "precondition"), Cell(testCase, "precondition"))),
             Table(stepColumns, steps),
-            RequirementTable(language, Text(labels, "linked_requirements"), Objects(testCase, "requirements")),
-            RequirementTable(language, Text(labels, "stale_requirements"), Objects(testCase, "stale_requirements")),
+            RequirementTable(language, Text(labels, "linked_requirements"), "version_no", Objects(testCase, "requirements")),
+            RequirementTable(language, Text(labels, "stale_requirements"), "current_version_no", Objects(testCase, "stale_requirements")),
         ];
     }
 
-    private static ReportTable RequirementTable(string language, string header, IEnumerable<JsonElement> requirements) =>
+    // A stale link is pinned to an older version, so its table shows the requirement's current head version under its own header.
+    private static ReportTable RequirementTable(string language, string header, string versionKey, IEnumerable<JsonElement> requirements) =>
         Table(
-            [header, Header(language, "version_no")],
+            [header, Header(language, versionKey)],
             requirements.Select(r => new List<string> { RequirementText(r), RequirementVersion(r) }));
+
+    // Joined into one cell, so the ref alone (title only when there is no ref) keeps the cell far below the spreadsheet cell limit.
+    private static string RequirementRef(JsonElement requirement) =>
+        NullableText(requirement, "ref") ?? Cell(requirement, "title");
 
     // The ref identifies the requirement and the title names it; without a ref the title stands alone.
     private static string RequirementText(JsonElement requirement) =>

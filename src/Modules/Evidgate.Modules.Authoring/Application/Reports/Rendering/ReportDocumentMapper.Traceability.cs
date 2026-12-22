@@ -57,8 +57,8 @@ internal static partial class ReportDocumentMapper
         {
             CaseText(Child(row, "case")),
             Value(language, StatusSet, Cell(row, "status")),
-            Joined(row, "requirements", RequirementText),
-            Joined(row, "stale_requirements", RequirementText),
+            Joined(row, "requirements", RequirementRef),
+            Joined(row, "stale_requirements", RequirementRef),
         });
         blocks.Add(Table(
             [Text(labels, "cases"), Header(language, "status"), Text(labels, "requirements"), Header(language, "stale_requirements")],
@@ -92,7 +92,7 @@ internal static partial class ReportDocumentMapper
         blocks.Add(new ReportParagraph(Text(labels, "stale_note")));
         var rows = Objects(data, "stale_links").Select(row => new List<string>
         {
-            RequirementText(Child(row, "requirement")),
+            RequirementRef(Child(row, "requirement")),
             Cell(row, "pinned_version_no"),
             Cell(row, "current_version_no"),
             Optional(row, "case", CaseText),

@@ -22,9 +22,12 @@ internal static class ReportPdfText
     private static readonly Lazy<XFont> Regular = new(() => new XFont(ReportPdfFonts.FamilyName, 10, XFontStyleEx.Regular));
     private static readonly Lazy<XFont> Bold = new(() => new XFont(ReportPdfFonts.FamilyName, 10, XFontStyleEx.Bold));
 
-    // One coverage row per UTF-16 plane, filled on first use: a plane scan is ~65k glyph lookups.
-    private static readonly bool[]?[] Planes = new bool[]?[17];
+    // One coverage row per UTF-16 plane, filled on first use: a plane scan is ~65k glyph lookups. The BMP row also
+    // carries each drawable character's advance, measured once from the embedded face rather than guessed.
+    private static readonly Plane?[] Planes = new Plane?[17];
     private static readonly object PlaneLock = new();
+
+    private sealed record Plane(bool[] Coverage, float[]? RegularAdvance, float[]? BoldAdvance);
 
     /// <summary>The one explanatory line a report carries when any marker was used, in the report's own language.</summary>
     internal static string MarkerNotice(string language) =>
@@ -33,12 +36,19 @@ internal static class ReportPdfText
     /// <summary>
     /// The drawable text: cleaned, composed to NFC, and with every code point neither face can draw written as
     /// <c>[U+XXXX]</c> (an astral code point is one marker, at least four hex digits). Markers are pure ASCII, so
-    /// preparing an already prepared text changes nothing.
+    /// preparing an already prepared text changes nothing. Once the result is certain to be longer than
+    /// <paramref name="maxLength"/> it stops and returns text that is longer than that (not fully prepared), so a
+    /// caller that refuses an over-long text never pays for expanding all of it.
     /// </summary>
-    internal static string Prepare(string text, out bool usedMarker)
+    internal static string Prepare(string text, out bool usedMarker, int maxLength = int.MaxValue)
     {
         usedMarker = false;
         var composed = Compose(Clean(text));
+        if (composed.Length > maxLength)
+        {
+            return composed;
+        }
+
         StringBuilder? builder = null;
         for (var index = 0; index < composed.Length;)
         {
@@ -70,10 +80,26 @@ internal static class ReportPdfText
                 usedMarker = true;
             }
 
+            if (builder is { Length: var built } && built > maxLength)
+            {
+                return builder.ToString();
+            }
+
             index += length;
         }
 
         return builder?.ToString() ?? composed;
+    }
+
+    /// <summary>
+    /// The advance of one UTF-16 unit of prepared text as a share of the font size; a unit the face cannot draw
+    /// (none remains after <see cref="Prepare"/>) counts as a whole em, the widest an unknown glyph can be.
+    /// </summary>
+    internal static double AdvanceEm(char character, bool bold)
+    {
+        var plane = GetPlane(0);
+        var advances = bold ? plane.BoldAdvance : plane.RegularAdvance;
+        return plane.Coverage[character] ? advances![character] : 1.0;
     }
 
     /// <summary>Strips characters XML and PDF text cannot carry; keeps line feeds and all valid text.</summary>
@@ -124,28 +150,24 @@ internal static class ReportPdfText
         }
     }
 
-    private static bool IsDrawable(int codePoint)
+    private static bool IsDrawable(int codePoint) => GetPlane(codePoint >> 16).Coverage[codePoint & 0xFFFF];
+
+    private static Plane GetPlane(int plane)
     {
-        var plane = codePoint >> 16;
-        var coverage = Planes[plane];
-        if (coverage is null)
+        var built = Planes[plane];
+        if (built is not null)
         {
-            lock (PlaneLock)
-            {
-                coverage = Planes[plane];
-                if (coverage is null)
-                {
-                    coverage = BuildPlane(plane);
-                    Planes[plane] = coverage;
-                }
-            }
+            return built;
         }
 
-        return coverage[codePoint & 0xFFFF];
+        lock (PlaneLock)
+        {
+            return Planes[plane] ??= BuildPlane(plane);
+        }
     }
 
     // Both faces are used (regular body, bold headings), so a code point is drawable only when both carry it.
-    private static bool[] BuildPlane(int plane)
+    private static Plane BuildPlane(int plane)
     {
         ReportPdfFonts.EnsureRegistered();
         var regular = Regular.Value;
@@ -163,6 +185,25 @@ internal static class ReportPdfText
                 && GlyphHelper.GlyphIndexFromCodePoint(codePoint, bold) != 0;
         }
 
-        return coverage;
+        return plane == 0
+            ? new Plane(coverage, MeasureAdvances(coverage, regular), MeasureAdvances(coverage, bold))
+            : new Plane(coverage, null, null);
+    }
+
+    // Wrapping asks about single characters only, so the advance of each drawable BMP character is measured once
+    // (PDF layout is linear in the font size, hence the share of one em) instead of per text.
+    private static float[] MeasureAdvances(bool[] coverage, XFont font)
+    {
+        var advances = new float[coverage.Length];
+        using var measure = XGraphics.CreateMeasureContext(new XSize(1000, 1000), XGraphicsUnit.Point, XPageDirection.Downwards);
+        for (var unit = 0; unit < advances.Length; unit++)
+        {
+            if (coverage[unit])
+            {
+                advances[unit] = (float)(measure.MeasureString(((char)unit).ToString(), font).Width / font.Size);
+            }
+        }
+
+        return advances;
     }
 }

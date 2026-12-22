@@ -9,6 +9,7 @@ using Xunit;
 
 namespace Tenancy.IntegrationTests;
 
+[Collection(ReportPdfRenderGateTests.Name)]
 public sealed class ReportPdfRendererTests
 {
     private const int LongTableRows = 300;
@@ -47,7 +48,7 @@ public sealed class ReportPdfRendererTests
     public void Render_VietnameseHeading_KeepsDiacritics()
     {
         var text = Squash(Extract(Render(OneSection(new ReportHeading("Kế hoạch kiểm thử")))));
-        text.ShouldContain("Kế hoạch kiểm thử");
+        text.ShouldContain(Squash("Kế hoạch kiểm thử"));
     }
 
     [Fact]
@@ -117,11 +118,14 @@ public sealed class ReportPdfRendererTests
     public void Render_RowsAboveCap_ThrowsPdfRowLimitBeforeLayout()
     {
         using var stream = new MemoryStream();
+        var document = OneSection(
+            new ReportTable(["ID", "Title"], LongRows(ReportPdfRenderer.DefaultMaxRows + 1)),
+            new UnknownBlock());
         var error = Should.Throw<ReportPdfLimitException>(() =>
-            ReportPdfRenderer.Render(LongTable(ReportPdfRenderer.DefaultMaxRows + 1), stream, CancellationToken.None));
+            ReportPdfRenderer.Render(document, stream, CancellationToken.None));
         error.Reason.ShouldBe("pdf_rows");
         error.Limit.ShouldBe(ReportPdfRenderer.DefaultMaxRows);
-        error.Actual.ShouldBe(ReportPdfRenderer.DefaultMaxRows + 2);
+        error.Actual.ShouldBe(ReportPdfRenderer.DefaultMaxRows + 1);
         stream.Length.ShouldBe(0);
     }
 
@@ -130,11 +134,14 @@ public sealed class ReportPdfRendererTests
     {
         var text = new string('a', ReportPdfRenderer.DefaultMaxCharacters + 1);
         using var stream = new MemoryStream();
+        // A layout-first path would reject the unknown trailing block; the length limit must be refused first.
+        var document = OneSection(new ReportParagraph(text), new UnknownBlock());
         var error = Should.Throw<ReportPdfLimitException>(() =>
-            ReportPdfRenderer.Render(OneSection(new ReportParagraph(text)), stream, CancellationToken.None));
+            ReportPdfRenderer.Render(document, stream, CancellationToken.None));
         error.Reason.ShouldBe("pdf_characters");
         error.Limit.ShouldBe(ReportPdfRenderer.DefaultMaxCharacters);
-        error.Actual.ShouldBe(ReportPdfRenderer.DefaultMaxCharacters + 1);
+        // The section title is measured before the paragraph: nine characters, then the paragraph's over-cap text.
+        error.Actual.ShouldBe(ReportPdfRenderer.DefaultMaxCharacters + 10);
         stream.Length.ShouldBe(0);
     }
 
@@ -169,17 +176,17 @@ public sealed class ReportPdfRendererTests
         var decomposed = composed.Normalize(NormalizationForm.FormD);
         decomposed.ShouldNotBe(composed);
 
-        var text = Extract(Render(OneSection(new ReportParagraph(composed), new ReportParagraph(decomposed))));
-        text.ShouldContain(composed);
+        var text = Squash(Extract(Render(OneSection(new ReportParagraph(composed), new ReportParagraph(decomposed)))));
+        text.ShouldContain(Squash(composed));
         text.ShouldNotContain("[U+");
-        text.ShouldNotContain("Characters outside the PDF font");
+        text.ShouldNotContain(Squash(ReportPdfText.MarkerNotice("en")));
     }
 
     [Fact]
     public void Render_ManyNewlineOnlyCells_OverLineBudgetRefusedBeforeLayout()
     {
         var rows = Enumerable.Range(0, 11).Select<int, IReadOnlyList<string>>(_ => [new string('\n', 4000)]).ToList();
-        var document = OneSection(new ReportTable(["Data"], rows));
+        var document = OneSection(new ReportTable(["Data"], rows), new UnknownBlock());
         using var stream = new MemoryStream();
 
         var error = Should.Throw<ReportPdfLimitException>(() =>
@@ -207,16 +214,16 @@ public sealed class ReportPdfRendererTests
     }
 
     [Fact]
-    public void Gate_WhileHeld_ReturnsBusyFailureWithoutRunning()
+    public async Task Gate_WhileHeld_ReturnsBusyFailureWithoutRunning()
     {
         using var held = ReportPdfRenderGate.TryEnter().ShouldNotBeNull();
         var ran = false;
 
-        var result = ReportPdfRenderGate.Run(
+        var result = await ReportPdfRenderGate.RunAsync(
             () =>
             {
                 ran = true;
-                return Result.Success<IResult>(Results.Ok());
+                return ValueTask.FromResult(Result.Success<IResult>(Results.Ok()));
             },
             () => new Error(ApiErrorCode.RateLimited, "another PDF report is rendering", 429, Retryable: true));
 
@@ -227,18 +234,22 @@ public sealed class ReportPdfRendererTests
     }
 
     [Fact]
-    public void Gate_ReleasedAfterFailureAndCancellation()
+    public async Task Gate_ReleasedAfterFailureAndCancellation()
     {
-        var failed = ReportPdfRenderGate.Run(
-            () => Result.Failure<IResult>(new Error(ApiErrorCode.ReportPdfLimitExceeded, "limit", 422)),
+        var failed = await ReportPdfRenderGate.RunAsync(
+            () => ValueTask.FromResult(Result.Failure<IResult>(new Error(ApiErrorCode.ReportPdfLimitExceeded, "limit", 422))),
             () => new Error(ApiErrorCode.RateLimited, "busy", 429, Retryable: true));
         failed.Error!.Code.ShouldBe(ApiErrorCode.ReportPdfLimitExceeded);
         using (ReportPdfRenderGate.TryEnter().ShouldNotBeNull())
         {
         }
 
-        Should.Throw<OperationCanceledException>(() => ReportPdfRenderGate.Run(
-            new Func<Result<IResult>>(() => throw new OperationCanceledException()),
+        await Should.ThrowAsync<OperationCanceledException>(async () => await ReportPdfRenderGate.RunAsync(
+            async () =>
+            {
+                await Task.Yield();
+                throw new OperationCanceledException();
+            },
             () => new Error(ApiErrorCode.RateLimited, "busy", 429, Retryable: true)));
         using (ReportPdfRenderGate.TryEnter().ShouldNotBeNull())
         {
@@ -262,6 +273,34 @@ public sealed class ReportPdfRendererTests
         var bytes = Render(OneSection(new ReportTable(["ID", "Title", "Data", "Expected"], [["a", "b", "c", new string('x', 600)]])));
         Extract(bytes).Count(character => character == 'x').ShouldBeGreaterThanOrEqualTo(600);
         AssertLettersInsidePages(bytes);
+    }
+
+    [Fact]
+    public void Render_SixColumnTable_KeepsRequirementsAndUncoveredWhole()
+    {
+        var cells = new[] { "1", "Requirements", "Uncovered", "Total", "Passed", "Failed" };
+        var headers = new[] { "A", "Requirements", "Uncovered", "Total", "Passed", "Failed" };
+        var bytes = Render(OneSection(new ReportTable(headers, [cells])));
+        using var pdf = PdfDocument.Open(bytes);
+        var words = pdf.GetPages().SelectMany(page => page.GetWords()).Select(word => word.Text).ToList();
+
+        words.ShouldContain("Requirements");
+        words.ShouldContain("Uncovered");
+        words.ShouldNotContain("Requirem");
+        words.ShouldNotContain("Uncovere");
+        AssertLettersInsidePages(bytes);
+    }
+
+    [Fact]
+    public void Prepare_StopsExpandingOnceTheRemainingCharacterBudgetIsExceeded()
+    {
+        var prepared = ReportPdfText.Prepare(new string('Ж', 1_000), out var usedMarker, maxLength: 1_000);
+
+        usedMarker.ShouldBeTrue();
+        prepared.Length.ShouldBeGreaterThan(1_000);
+        // Each uncovered code point would become an eight-character marker; stopping early keeps it near the budget.
+        prepared.Length.ShouldBeLessThan(2_000);
+        ReportPdfText.Prepare("abcd", out _, maxLength: 3).ShouldBe("abcd");
     }
 
     [Fact]
@@ -299,6 +338,9 @@ public sealed class ReportPdfRendererTests
         }
     }
 
+    // A block no renderer knows: only reached if measure ran to the end instead of refusing the report first.
+    private sealed record UnknownBlock() : ReportBlock;
+
     private static ReportDocument OneSection(params ReportBlock[] blocks) =>
         new("en", [new ReportDocumentSection("test_plan", "Test plan", blocks)]);
 
@@ -322,6 +364,7 @@ public sealed class ReportPdfRendererTests
         return pdf.NumberOfPages;
     }
 
-    private static string Squash(string text) =>
-        string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+    // PdfPig joins letters without the PDF's word spacing, so expected and extracted text are compared with all
+    // whitespace removed: a heading's spaces never appear in the extracted page text.
+    private static string Squash(string text) => new(text.Where(character => !char.IsWhiteSpace(character)).ToArray());
 }

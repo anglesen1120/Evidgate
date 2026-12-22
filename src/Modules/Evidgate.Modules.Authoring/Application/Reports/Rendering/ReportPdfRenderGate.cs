@@ -15,19 +15,16 @@ internal static class ReportPdfRenderGate
     /// <summary>Takes the gate without waiting; null when another render holds it.</summary>
     internal static IDisposable? TryEnter() => SingleRender.Wait(0) ? new RenderLease(SingleRender) : null;
 
-    /// <summary>Runs one render under the gate, or returns the busy answer the caller provides.</summary>
-    internal static Result<IResult> Run(Func<Result<IResult>> render, Func<Error> busy)
+    /// <summary>
+    /// Runs the asynchronous PDF download under the gate: the lease is taken before the snapshot is read, parsed or
+    /// mapped, so a busy refusal never loads the payload; it is released on every outcome, including cancellation.
+    /// </summary>
+    internal static async ValueTask<Result<IResult>> RunAsync(Func<ValueTask<Result<IResult>>> render, Func<Error> busy)
     {
-        var lease = TryEnter();
-        if (lease is null)
-        {
-            return Result.Failure<IResult>(busy());
-        }
-
-        using (lease)
-        {
-            return render();
-        }
+        using var lease = TryEnter();
+        return lease is null
+            ? Result.Failure<IResult>(busy())
+            : await render().ConfigureAwait(false);
     }
 
     private sealed class RenderLease(SemaphoreSlim gate) : IDisposable

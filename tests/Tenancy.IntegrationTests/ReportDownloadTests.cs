@@ -16,6 +16,7 @@ using static Tenancy.IntegrationTests.ReportTestWorld;
 namespace Tenancy.IntegrationTests;
 
 [Trait("Category", "Docker")]
+[Collection(ReportPdfRenderGateTests.Name)]
 public sealed class ReportDownloadTests(PostgresTenancyFixture fixture)
 {
     private static readonly string[] ReadPermission = ["authoring:read"];
@@ -100,6 +101,7 @@ public sealed class ReportDownloadTests(PostgresTenancyFixture fixture)
 
     [Theory]
     [InlineData("xlsx")]
+    [InlineData("pdf")]
     [InlineData("exe")]
     [InlineData(null)]
     public async Task Download_CallerWithoutReadPermission_IsForbiddenBeforeFormatValidation(string? format)
@@ -154,8 +156,8 @@ public sealed class ReportDownloadTests(PostgresTenancyFixture fixture)
         after.StatusCode.ShouldBe(HttpStatusCode.OK);
         var retained = await after.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken);
         ContentText(format, retained).ShouldBe(ContentText(format, original));
-        ContentText(format, retained).ShouldContain("Original requirement");
-        ContentText(format, retained).ShouldNotContain("Changed requirement");
+        ContentText(format, retained).ShouldContain(Searchable(format, "Original requirement"));
+        ContentText(format, retained).ShouldNotContain(Searchable(format, "Changed requirement"));
     }
 
     [Fact]
@@ -319,7 +321,7 @@ public sealed class ReportDownloadTests(PostgresTenancyFixture fixture)
         using var positive = await DownloadAsync(world, world.Project, report, "pdf");
         positive.StatusCode.ShouldBe(HttpStatusCode.OK);
         var overLimit = await InsertVariantAsync(
-            fixture, world, report, "jsonb_set(payload, '{sections,0,data,strategy,text}', to_jsonb(repeat('a', 2000001)))");
+            fixture, world, report, "jsonb_set(payload, '{sections,0,data,strategy,text}', to_jsonb(repeat('a', 1500001)))");
 
         using var refused = await DownloadAsync(world, world.Project, overLimit, "pdf");
         refused.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
@@ -328,8 +330,8 @@ public sealed class ReportDownloadTests(PostgresTenancyFixture fixture)
         error.GetProperty("message").GetString()!.ShouldContain("XLSX or DOCX");
         var detail = error.GetProperty("details")[0];
         detail.GetProperty("reason").GetString().ShouldBe("pdf_characters");
-        detail.GetProperty("limit").GetInt64().ShouldBe(2_000_000);
-        detail.GetProperty("actual").GetInt64().ShouldBeGreaterThan(2_000_000);
+        detail.GetProperty("limit").GetInt64().ShouldBe(1_500_000);
+        detail.GetProperty("actual").GetInt64().ShouldBeGreaterThan(1_500_000);
 
         using var afterRefusal = await DownloadAsync(world, world.Project, report, "pdf");
         afterRefusal.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -359,6 +361,43 @@ public sealed class ReportDownloadTests(PostgresTenancyFixture fixture)
 
         using var after = await DownloadAsync(world, world.Project, report, "pdf");
         after.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task Download_WhilePdfRenderGateHeld_MissingReportIsBusyBeforeSnapshotRead()
+    {
+        await using var world = await RequirementTestWorld.StartAsync(fixture);
+        var held = ReportPdfRenderGate.TryEnter().ShouldNotBeNull();
+        try
+        {
+            using var busy = await DownloadAsync(world, world.Project, Guid.CreateVersion7(), "pdf");
+            busy.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
+            (await ErrorAsync(busy)).GetProperty("code").GetString().ShouldBe("rate_limited");
+        }
+        finally
+        {
+            held.Dispose();
+        }
+    }
+
+    [Theory]
+    [InlineData("xlsx")]
+    [InlineData("docx")]
+    public async Task Download_WhilePdfRenderGateHeld_OtherFormatsStillSucceed(string format)
+    {
+        await using var world = await RequirementTestWorld.StartAsync(fixture);
+        var head = await world.CreatedAsync(world.Create());
+        var report = await PublishAsync(world, head.RequirementId);
+        var held = ReportPdfRenderGate.TryEnter().ShouldNotBeNull();
+        try
+        {
+            using var response = await DownloadAsync(world, world.Project, report, format);
+            response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+        finally
+        {
+            held.Dispose();
+        }
     }
 
     private static Action<HttpRequestHeaders> Service(RequirementTestWorld world, Guid project, string[] permissions) =>
@@ -435,13 +474,18 @@ public sealed class ReportDownloadTests(PostgresTenancyFixture fixture)
             }));
     }
 
+    // PdfPig reports the page's letters without the PDF's word spaces, so a phrase is looked up with all whitespace
+    // removed on both sides; XLSX and DOCX text keeps its spaces.
+    private static string Searchable(string format, string text) =>
+        format == "pdf" ? new string(text.Where(character => !char.IsWhiteSpace(character)).ToArray()) : text;
+
     /// <summary>The text a reader sees: the page text of a PDF, or the XML parts of an OOXML package.</summary>
     private static string ContentText(string format, byte[] bytes) =>
-        format == "pdf" ? PdfText(bytes) : PackageText(bytes);
+        format == "pdf" ? Searchable(format, PdfText(bytes)) : PackageText(bytes);
 
     private static string PdfText(byte[] bytes)
     {
         using var pdf = PdfDocument.Open(bytes);
-        return string.Join('\n', pdf.GetPages().Select(page => page.Text));
+        return string.Join("\n", pdf.GetPages().Select(page => page.Text));
     }
 }

@@ -23,7 +23,8 @@ namespace Evidgate.Modules.Authoring.Application.Reports;
 internal sealed record DownloadTestReportQuery(Guid ProjectId, Guid ReportId, string Format, Error? RequestError = null)
     : IQuery<Result<IResult>>;
 
-/// <summary>Answers <see cref="DownloadTestReportQuery"/>: the refusal gate, the format error, then one snapshot read.</summary>
+/// <summary>Answers <see cref="DownloadTestReportQuery"/>: the refusal gate, the format error, the PDF render gate for a
+/// PDF request, then one snapshot read.</summary>
 [Permission(Permissions.Authoring.Read)]
 internal sealed class DownloadTestReportQueryHandler(
     ITenantDb db,
@@ -49,6 +50,15 @@ internal sealed class DownloadTestReportQueryHandler(
             return Result.Failure<IResult>(requestError);
         }
 
+        // The PDF gate is taken before the snapshot is read, parsed or mapped, so a busy refusal reveals nothing
+        // new about the report and a queued render never holds the payload in memory.
+        return query.Format == ReportFormats.Pdf
+            ? await ReportPdfRenderGate.RunAsync(() => LoadAndRenderAsync(query, cancellationToken), PdfBusy).ConfigureAwait(false)
+            : await LoadAndRenderAsync(query, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async ValueTask<Result<IResult>> LoadAndRenderAsync(DownloadTestReportQuery query, CancellationToken cancellationToken)
+    {
         var row = await store.GetAsync(scopes.Require().OrgId, query.ProjectId, query.ReportId, cancellationToken).ConfigureAwait(false);
         if (row is null)
         {
@@ -74,9 +84,7 @@ internal sealed class DownloadTestReportQueryHandler(
             return Result.Failure<IResult>(FromRenderError(error));
         }
 
-        return format == ReportFormats.Pdf
-            ? ReportPdfRenderGate.Run(() => RenderFile(format, report, reportId, cancellationToken), PdfBusy)
-            : RenderFile(format, report, reportId, cancellationToken);
+        return RenderFile(format, report, reportId, cancellationToken);
     }
 
     // The JsonDocument is disposed before rendering so the parsed element tree is not retained while PDFsharp lays out.

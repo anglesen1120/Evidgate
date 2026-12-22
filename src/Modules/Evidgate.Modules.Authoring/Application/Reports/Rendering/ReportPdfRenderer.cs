@@ -13,8 +13,12 @@ internal static class ReportPdfRenderer
     /// <summary>Headings, paragraphs, table rows and table header rows one PDF may carry; refused before layout.</summary>
     internal const int DefaultMaxRows = 6_500;
 
-    /// <summary>Characters of text one PDF may carry, over all blocks; refused before layout.</summary>
-    internal const int DefaultMaxCharacters = 2_000_000;
+    /// <summary>
+    /// Characters of text one PDF may carry, over all blocks; refused before layout. Lowered from 2,000,000 after
+    /// measuring the worst short-word report at 2,000,000 characters and 30,000 lines under a 384 MiB GC heap with a
+    /// 64 MiB live baseline, which ran out of memory; 1,500,000 completes with about 50 MiB of committed headroom.
+    /// </summary>
+    internal const int DefaultMaxCharacters = 1_500_000;
 
     /// <summary>Physical lines after wrapping one PDF may carry; refused before layout.</summary>
     internal const int DefaultMaxLines = 30_000;

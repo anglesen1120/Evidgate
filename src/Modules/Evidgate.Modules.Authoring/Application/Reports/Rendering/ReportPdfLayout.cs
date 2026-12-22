@@ -50,7 +50,7 @@ internal static class ReportPdfLayout
             foreach (var section in report.Sections)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                Text(section.Title, WidthForText(TitleFontSize));
+                Text(section.Title, WidthForText(TitleFontSize, bold: true));
                 foreach (var block in section.Blocks)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
@@ -71,7 +71,7 @@ internal static class ReportPdfLayout
             {
                 case ReportHeading heading:
                     CountRow();
-                    Text(heading.Text, WidthForText(HeadingFontSize));
+                    Text(heading.Text, WidthForText(HeadingFontSize, bold: true));
                     break;
                 case ReportParagraph paragraph:
                     CountRow();
@@ -98,17 +98,18 @@ internal static class ReportPdfLayout
                 return;
             }
 
-            var width = WidthForColumn(columnCount);
+            var headerWidth = WidthForColumn(columnCount, bold: true);
+            var bodyWidth = WidthForColumn(columnCount, bold: false);
             if (table.Columns.Count > 0)
             {
                 CountRow();
-                Cells(table.Columns, width);
+                Cells(table.Columns, headerWidth);
             }
 
             foreach (var row in table.Rows)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                Cells(row, width);
+                Cells(row, bodyWidth);
             }
         }
 
@@ -117,7 +118,7 @@ internal static class ReportPdfLayout
             var rowLines = 0;
             foreach (var cell in cells)
             {
-                var text = ReportPdfText.Prepare(cell, out var marker);
+                var text = ReportPdfText.Prepare(cell, out var marker, RemainingCharacters);
                 UsedMarker |= marker;
                 Characters += text.Length;
                 RefuseCharacters(Characters);
@@ -130,13 +131,18 @@ internal static class ReportPdfLayout
 
         private void Text(string raw, WrapWidth width)
         {
-            var text = ReportPdfText.Prepare(raw, out var marker);
+            var text = ReportPdfText.Prepare(raw, out var marker, RemainingCharacters);
             UsedMarker |= marker;
             Characters += text.Length;
             RefuseCharacters(Characters);
             Lines += ReportPdfWrap.CountLines(text, width);
             RefuseLines(Lines);
         }
+
+        // Once the remaining character budget is crossed the very next lines refuse the report, so preparing more
+        // of a huge string only to throw it away is wasted memory and time.
+        private int RemainingCharacters => (int)Math.Clamp(
+            ReportPdfRenderer.DefaultMaxCharacters - Characters, 0, ReportPdfRenderer.DefaultMaxCharacters);
 
         private void CountRow()
         {
@@ -165,7 +171,8 @@ internal static class ReportPdfLayout
                 section.AddParagraph(),
                 ReportPdfText.MarkerNotice(report.Language),
                 "Normal",
-                ParagraphFontSize);
+                ParagraphFontSize,
+                bold: false);
         }
 
         foreach (var reportSection in report.Sections)
@@ -226,13 +233,13 @@ internal static class ReportPdfLayout
         return columnCount;
     }
 
-    private static WrapWidth WidthForText(double fontSize) =>
-        ReportPdfWrap.WidthFor(Unit.FromCentimeter(UsableWidthCm).Point, fontSize);
+    private static WrapWidth WidthForText(double fontSize, bool bold = false) =>
+        ReportPdfWrap.WidthFor(Unit.FromCentimeter(UsableWidthCm).Point, fontSize, bold);
 
     private static Unit ColumnWidth(int columnCount) => Unit.FromCentimeter(UsableWidthCm / columnCount);
 
-    private static WrapWidth WidthForColumn(int columnCount) =>
-        ReportPdfWrap.WidthFor(ColumnWidth(columnCount).Point - CellPaddingPoints, CellFontSize);
+    private static WrapWidth WidthForColumn(int columnCount, bool bold) =>
+        ReportPdfWrap.WidthFor(ColumnWidth(columnCount).Point - CellPaddingPoints, CellFontSize, bold);
 
     private static void DefineStyles(Document document)
     {
@@ -264,17 +271,17 @@ internal static class ReportPdfLayout
 
     private static void AddSection(Section page, ReportDocumentSection section, CancellationToken cancellationToken)
     {
-        AddStyledText(page.AddParagraph(), section.Title, "SectionHeading", TitleFontSize);
+        AddStyledText(page.AddParagraph(), section.Title, "SectionHeading", TitleFontSize, bold: true);
         foreach (var block in section.Blocks)
         {
             cancellationToken.ThrowIfCancellationRequested();
             switch (block)
             {
                 case ReportHeading heading:
-                    AddStyledText(page.AddParagraph(), heading.Text, "BlockHeading", HeadingFontSize);
+                    AddStyledText(page.AddParagraph(), heading.Text, "BlockHeading", HeadingFontSize, bold: true);
                     break;
                 case ReportParagraph paragraph:
-                    AddStyledText(page.AddParagraph(), paragraph.Text, "Normal", ParagraphFontSize);
+                    AddStyledText(page.AddParagraph(), paragraph.Text, "Normal", ParagraphFontSize, bold: false);
                     break;
                 case ReportTable table:
                     AddTable(page, table, cancellationToken);
@@ -300,15 +307,16 @@ internal static class ReportPdfLayout
         {
             layout.AddColumn(columnWidth);
         }
-        var width = WidthForColumn(columnCount);
+        var headerWidth = WidthForColumn(columnCount, bold: true);
+        var bodyWidth = WidthForColumn(columnCount, bold: false);
         if (table.Columns.Count > 0)
         {
-            AddRow(layout, table.Columns, "TableHeader", headingFormat: true, width);
+            AddRow(layout, table.Columns, "TableHeader", headingFormat: true, headerWidth);
         }
         foreach (var row in table.Rows)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            AddRow(layout, row, "TableCell", headingFormat: false, width);
+            AddRow(layout, row, "TableCell", headingFormat: false, bodyWidth);
         }
     }
 
@@ -331,9 +339,9 @@ internal static class ReportPdfLayout
         }
     }
 
-    private static void AddStyledText(Paragraph paragraph, string text, string styleName, double fontSize)
+    private static void AddStyledText(Paragraph paragraph, string text, string styleName, double fontSize, bool bold)
     {
-        var width = WidthForText(fontSize);
+        var width = WidthForText(fontSize, bold);
         AddLines(paragraph, ReportPdfWrap.Lines(ReportPdfText.Prepare(text, out _), width), styleName);
     }
 
