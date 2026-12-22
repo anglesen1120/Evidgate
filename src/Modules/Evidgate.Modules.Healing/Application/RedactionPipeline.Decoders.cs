@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Globalization;
 using System.Net;
 using System.Text;
@@ -11,24 +12,27 @@ internal sealed partial class RedactionPipeline
     private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
     // Seven characters is the base64 of five bytes, the shortest text a rule matches ("key=a", "a@b.c"). Only tokens
-    // that decode to valid UTF-8 count against the budget, which a word of prose rarely does.
-    private static readonly Regex Base64Token = new(
-        @"[A-Za-z0-9+/_\-]{7,}={0,2}",
-        RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
+    // that decode to valid UTF-8 count against the budget, which a word of prose rarely does. Padding is not part of
+    // a run: decoding supplies it.
+    private const int MinBase64Length = 7;
 
     // Ten digits are five bytes, the same shortest match. Runs are read from both digit alignments.
-    private static readonly Regex HexRun = new(
-        "[0-9A-Fa-f]{10,}",
-        RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
+    private const int MinHexLength = 10;
 
-    // \uXXXX, \u{X..}, \UXXXXXXXX and \xXX, the spellings of JavaScript, JSON, Python, C and Rust.
+    private static readonly SearchValues<char> Base64Characters =
+        SearchValues.Create("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/_-");
+
+    private static readonly SearchValues<char> HexDigits = SearchValues.Create("0123456789ABCDEFabcdef");
+
+    // \uXXXX, \u{X..}, \UXXXXXXXX and \xXX, the spellings of JavaScript, JSON, Python, C and Rust. Both escape
+    // patterns have no unbounded repeat, so backtracking costs a bounded amount per position.
     private static readonly Regex CharacterEscape = new(
         @"\\(?:u([0-9a-fA-F]{4})|u\{([0-9a-fA-F]{1,8})\}|U([0-9a-fA-F]{8})|x([0-9a-fA-F]{2}))",
-        RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     private static readonly Regex JsonEscape = new(
         @"\\([""\\/nrtbf])",
-        RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     // Each decoder returns null when it changes nothing. The same list feeds the pass-two scan and the seam check, so
     // a form the scan reads is a form the window cut cannot split unseen.
@@ -140,14 +144,14 @@ internal sealed partial class RedactionPipeline
     private static List<string> Base64Texts(string text, ScanBudget budget)
     {
         var texts = new List<string>();
-        foreach (var match in Base64Token.EnumerateMatches(text))
+        foreach (var (start, length) in Base64Runs(text))
         {
             if (budget.Check())
             {
                 break;
             }
 
-            if (TryDecode(text.AsSpan(match.Index, match.Length)) is not { } decoded)
+            if (TryDecode(text.AsSpan(start, length)) is not { } decoded)
             {
                 continue;
             }
@@ -167,7 +171,7 @@ internal sealed partial class RedactionPipeline
     private static List<string> HexTexts(string text, ScanBudget budget)
     {
         var texts = new List<string>();
-        foreach (var match in HexRun.EnumerateMatches(text))
+        foreach (var (start, length) in HexRuns(text))
         {
             for (var offset = 0; offset < 2; offset++)
             {
@@ -176,7 +180,7 @@ internal sealed partial class RedactionPipeline
                     return texts;
                 }
 
-                var digits = text.AsSpan(match.Index + offset, match.Length - offset);
+                var digits = text.AsSpan(start + offset, length - offset);
                 digits = digits[..(digits.Length & ~1)];
                 if (digits.Length < 10 || TryDecodeHex(digits) is not { } decoded)
                 {
@@ -193,6 +197,34 @@ internal sealed partial class RedactionPipeline
         }
 
         return texts;
+    }
+
+    internal static IEnumerable<(int Start, int Length)> Base64Runs(string text) =>
+        Runs(text, Base64Characters, MinBase64Length);
+
+    internal static IEnumerable<(int Start, int Length)> HexRuns(string text) => Runs(text, HexDigits, MinHexLength);
+
+    // A plain scan and not a regex: the non-backtracking engine can answer a wrong match on an instance that has
+    // once matched a long span (dotnet/runtime#138791), and here that is an unread or unreadable secret.
+    private static IEnumerable<(int Start, int Length)> Runs(string text, SearchValues<char> alphabet, int minimum)
+    {
+        for (var position = 0; position < text.Length;)
+        {
+            var skipped = text.AsSpan(position).IndexOfAny(alphabet);
+            if (skipped < 0)
+            {
+                yield break;
+            }
+
+            var start = position + skipped;
+            var length = text.AsSpan(start).IndexOfAnyExcept(alphabet);
+            length = length < 0 ? text.Length - start : length;
+            position = start + length;
+            if (length >= minimum)
+            {
+                yield return (start, length);
+            }
+        }
     }
 
     private static bool TryCount(ScanBudget budget)
