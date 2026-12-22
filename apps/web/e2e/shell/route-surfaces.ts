@@ -271,6 +271,10 @@ function spreadSurfaces(
     const routesFile = resolve(APP, 'features/authoring/reports/reports.routes.ts');
     return routeSurfaces(declaration(routesFile, name), routesFile, prefix, inherited);
   }
+  if (name === 'TRACKER_PUBLIC_ROUTES') {
+    const routesFile = resolve(APP, 'features/integrations/tracker-public.routes.ts');
+    return routeSurfaces(declaration(routesFile, name), routesFile, prefix, inherited);
+  }
   if (name === 'ORG_SCOPE_ENTRY_ROUTES') return entrySurfaces('org', prefix, inherited);
   if (name === 'PROJECT_SCOPE_ENTRY_ROUTES') return entrySurfaces('project', prefix, inherited);
   if (name === 'TAB_ROUTES') return tabSurfaces(prefix, inherited);

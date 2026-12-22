@@ -4383,7 +4383,8 @@ paths:
         stored with its tokens encrypted. The tokens granted must be exactly the read scopes requested, else nothing
         is stored. A declined consent (`error`) spends the state and stores nothing. A state used by the wrong user is
         403 and stays unused; a state for another tracker, project or credential scope is refused without being
-        spent. Neither the code, the state nor a token is echoed or logged.
+        spent. Neither the code, the state nor a token is echoed or logged. A browser navigation (`Accept` names
+        `text/html`) receives the 302 below instead of the JSON answers; every other caller keeps the JSON statuses.
       x-permission: project:write
       x-version: v1
       parameters:
@@ -4405,6 +4406,33 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TrackerConnectionDto'
+        '302':
+          description: >-
+            A browser navigation (`Accept` names `text/html`) is sent back to the web app instead of receiving JSON.
+            When a consent was consumed, `Location` is the same-origin relative path
+            `/orgs/{org}/projects/{project}/trackers?tracker={jira_cloud|linear}&consent={connected|cancelled|failed}`,
+            built from the consumed consent's org, project and provider and the closed outcome (`cancelled` when the
+            provider sent `error`, `failed` for any other refusal the service returns after the consent was
+            consumed). Otherwise
+            `Location` is the fixed `/tracker-connection-incomplete` with no query: unknown, expired, replayed,
+            other-user or wrong-provider state, an expired or revoked session, an absent session, or no resolved
+            org. `Location` never carries the code, state, provider text or a request-supplied path, and the
+            redirect answers the same generic page for every refusal.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            Location:
+              description: >-
+                Same-origin relative web path; the query holds only the closed `tracker` and `consent` values.
+              schema:
+                type: string
+            Referrer-Policy:
+              description: Always `no-referrer`.
+              schema:
+                type: string
+                enum: [no-referrer]
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':

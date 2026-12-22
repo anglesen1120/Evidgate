@@ -1,3 +1,4 @@
+using System.Globalization;
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Authoring.Contracts;
@@ -7,6 +8,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Net.Http.Headers;
 
 namespace Evidgate.Modules.Authoring.Endpoints;
 
@@ -28,6 +30,7 @@ internal static class AuthoringTrackerEndpoints
 
         v1.MapGet("/tracker-connections/{provider}/callback", CallbackAsync)
             .Produces<TrackerConnectionDto>(StatusCodes.Status200OK)
+            .Produces(StatusCodes.Status302Found)
             .WithSummary("Complete a tracker connection: take the consent, exchange the code and store the connection");
 
         v1.MapGet("/projects/{p}/tracker-connections", ListAsync)
@@ -75,6 +78,72 @@ internal static class AuthoringTrackerEndpoints
     /// <param name="state">The untrusted <c>state</c> query value.</param>
     internal static Guid? CallbackOrg(string? state) => TrackerState.Org(state);
 
+    /// <summary>The fixed web path a browser lands on when the callback cannot name a consumed consent.</summary>
+    internal const string IncompletePagePath = "/tracker-connection-incomplete";
+
+    /// <summary>Whether the request is a browser navigation: its Accept header names the <c>text/html</c> media type.</summary>
+    /// <param name="request">The callback request.</param>
+    internal static bool IsBrowserNavigation(HttpRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        foreach (var header in request.Headers.Accept)
+        {
+            if (string.IsNullOrWhiteSpace(header))
+            {
+                continue;
+            }
+
+            foreach (var range in header.Split(','))
+            {
+                if (MediaTypeHeaderValue.TryParse(range.Trim(), out var media)
+                    && string.Equals(media.MediaType.Value, "text/html", StringComparison.OrdinalIgnoreCase)
+                    && media.Quality is null or > 0)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>The detail-free browser page: no org, project or outcome, and never a failed or lost consent.</summary>
+    /// <param name="context">The callback request whose response carries the redirect headers.</param>
+    internal static IResult RedirectToIncompletePage(HttpContext context) => RedirectTo(context, IncompletePagePath);
+
+    private static IResult RedirectTo(HttpContext context, string target)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        context.Response.Headers.CacheControl = "no-store";
+        context.Response.Headers["Referrer-Policy"] = "no-referrer";
+        return Results.Redirect(target);
+    }
+
+    private static Result CallbackAnswer(HttpContext context, TrackerCallbackOutcome outcome)
+    {
+        if (!IsBrowserNavigation(context.Request))
+        {
+            return outcome.Result;
+        }
+
+        var target = outcome.Return is { } consent ? ReturnPath(consent) : IncompletePagePath;
+        return Result.Success<IResult>(RedirectTo(context, target), StatusCodes.Status302Found);
+    }
+
+    private static string ReturnPath(TrackerConsentReturn consent) =>
+        string.Create(
+            CultureInfo.InvariantCulture,
+            $"/orgs/{consent.OrgId:D}/projects/{consent.ProjectId:D}/trackers?tracker={TrackerProviders.ToWire(consent.Provider)}&consent={ConsentOutcome(consent.Outcome)}");
+
+    private static string ConsentOutcome(TrackerConsentOutcome outcome) => outcome switch
+    {
+        TrackerConsentOutcome.Connected => "connected",
+        TrackerConsentOutcome.Cancelled => "cancelled",
+        TrackerConsentOutcome.Failed => "failed",
+        _ => throw new ArgumentOutOfRangeException(nameof(outcome)),
+    };
+
     private static async Task<Result<TrackerAuthorizeResponse>> AuthorizeAsync(
         Guid p,
         HttpContext context,
@@ -92,19 +161,21 @@ internal static class AuthoringTrackerEndpoints
 
     // Reads and consumes the state-bound consent in short units outside one transaction, so the callback cannot be
     // one mediator message (see TrackerCallbackService); the architecture scan names it as the one such delegate.
-    private static async Task<Result<TrackerConnectionDto>> CallbackAsync(
+    private static async Task<Result> CallbackAsync(
         HttpContext context,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
-        // With no org in the state, the guard throws the missing-tenant 401 before anything is read or consumed.
+        // Without a resolved tenant the guard throws before anything is read or consumed; the tenant filter turns
+        // that refusal into the one generic browser page for a browser navigation.
         RawBodyGuard.RequireAuthenticatedTenant(context.RequestServices);
         context.Response.Headers.CacheControl = "no-store";
 
         var query = context.Request.Query;
         var callback = context.RequestServices.GetRequiredService<TrackerCallbackService>();
+        var outcome = await callback.CompleteAsync(RouteProvider(context), query["code"], query["state"], query["error"], cancellationToken).ConfigureAwait(false);
 
-        return await callback.CompleteAsync(RouteProvider(context), query["code"], query["state"], query["error"], cancellationToken).ConfigureAwait(false);
+        return CallbackAnswer(context, outcome);
     }
 
     private static string RouteProvider(HttpContext context) => context.Request.RouteValues["provider"] as string ?? string.Empty;

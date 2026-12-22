@@ -73,6 +73,7 @@
 // `fixture-contract-keys.spec.ts`.
 
 import { API_BASE_PATH } from '../http/api-origin';
+import { TRACKER_ROUTES } from './fixture-tracker-routes';
 
 /** The HTTP methods an operation of `contracts/openapi.yaml` is served with here. */
 export type FixtureHttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -366,6 +367,8 @@ export const FIXTURE_ROUTES: readonly FixtureRoute[] = [
   // The incident reads; both answer by variant, so the id in the path never picks the document.
   { operationId: 'listIncidents', method: 'GET', path: '/projects/{p}/incidents' },
   { operationId: 'getIncident', method: 'GET', path: '/incidents/{i}' },
+  // The tracker-connection scenario (Jira Cloud / Linear); rows live in their own module.
+  ...TRACKER_ROUTES,
 ];
 
 const API_PREFIX = `${API_BASE_PATH}/`;

@@ -11,7 +11,7 @@ import { ShellSearchComponent } from './shell-search.component';
 
 provideLayoutTestStubs();
 
-const NAV_LABELS = ['Overview', 'Feature tree', 'Project AI settings'];
+const NAV_LABELS = ['Overview', 'Feature tree', 'Integrations', 'Project AI settings'];
 
 class SearchBoundaryTrigger extends ComponentHarness {
   static hostSelector = 'app-shell-search';

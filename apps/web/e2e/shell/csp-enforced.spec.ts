@@ -102,6 +102,8 @@ const READY: Readonly<Record<string, string>> = {
   ReportBuilderPage: 'app-report-builder-page app-report-builder-form',
   ReportViewPage: 'app-report-view-page app-report-document-view',
   SharedReportPage: 'app-shared-report-page app-empty-pattern',
+  TrackerIntegrationsPage: 'app-tracker-integrations-page [data-tracker-card]',
+  TrackerConnectionIncompletePage: 'app-tracker-connection-incomplete-page',
   EditorPage: 'app-authoring-editor #case-title',
   // Review-only screens fed by static view models: the host element is their ready contract.
   ReleaseDecisionReviewPage: 'app-release-decision-review',
