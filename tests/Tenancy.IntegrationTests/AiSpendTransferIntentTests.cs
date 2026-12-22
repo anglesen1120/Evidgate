@@ -100,6 +100,14 @@ public sealed class AiSpendTransferIntentTests(PostgresTenancyFixture fixture)
         var resolved = (await world.IntentsAsync(tenant.Org)).ShouldHaveSingleItem();
         resolved.ResolvedAt.ShouldNotBeNull();
         resolved.CallId.ShouldBe(row.Id);
+
+        await using (var scope = await TenantScope.BeginAsync(world.AppConnectionString, tenant.Org))
+        {
+            (await scope.CaptureErrorAsync(
+                $"update public.ai_transfer_intent set resolved_at = null, call_id = null where id = '{resolved.Id:D}'"))
+                .SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
+        }
+
         (await world.OpenReserveCountAsync()).ShouldBe(0);
         (await world.AccountAsync(tenant.Org)).ShouldBe((AiSpendTestWorld.DefaultGrantMicro, 0L));
         (await world.SpendMicroAsync(await world.TodayAsync())).ShouldBe(2_000);
