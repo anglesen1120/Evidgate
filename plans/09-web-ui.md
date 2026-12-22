@@ -216,7 +216,7 @@ Epic 09.2 total: 10.5
 | 09.3.1-T7 | Actions with correct semantics: create run (Idempotency-Key), cancel (202), rerun full/subset, reprocess-vs-rerun copy | L | V1 | G2 | 05.2.1-T1, 05.4.1-T1, 05.5.1-T1 |
 | 09.3.1-T8 | Flaky and healed labels rendered separately; retry fail→pass shows both attempts | M | V1 | G3 | 07.4.1-T1, 08.3.1-T1 |
 | 09.3.1-T9 | Waiver/quarantine rendering: banner with approver+expiry, quarantine chip, results never suppressed | M | V1 | G4 | 07.3.1-T1, 07.3.2-T1 |
-| 09.3.1-T10 | Release view: components → digests → runs → decisions matrix with freshness/late-window warnings | L | V2 | G4 | 07.5.3-T1 |
+| 09.3.1-T10 | Release view: components → digests → runs → decisions matrix with freshness/late-window warnings | L | V2 | G2 | 07.5.3-T1 |
 | 09.3.1-T11 | Waiver request/approve/revoke and quarantine add/remove actions on case rows; approve disabled for the requester, server refusals (403/409/422) shown verbatim | M | V1 | G4 | 09.3.1-T9, 07.3.1-T1, 07.3.1-T2 |
 
 Epic 09.3 total: 15.0
