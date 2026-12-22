@@ -4753,6 +4753,169 @@ paths:
           $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/RateLimited'
+  /projects/{p}/tracker-bugs:
+    get:
+      operationId: listTrackerBugs
+      tags: [authoring]
+      summary: List the bug items a sync or import stored for a project
+      description: >-
+        `authoring:read`. Stored items only: no provider call is made. Items of kind `bug` that the
+        tracker has not removed, oldest first; `q` keeps the items whose key or title contains it,
+        case-insensitively. `url` is present only when it is https on the provider's own host.
+        `is_open` is null until a sync has read the item's status.
+      x-permission: authoring:read
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/TrackerBugQuery'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of bug items
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrackerBugListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /projects/{p}/tracker-item-links:
+    get:
+      operationId: listTrackerItemLinks
+      tags: [authoring]
+      summary: List the open bugs linked to one test case
+      description: >-
+        `authoring:read`. Exactly one of `manual_test_case_id` and `test_case_id` is required (422
+        `request_invalid`, reason `one_target_required`). Answers only bugs that are still open: a
+        removed item, an item that is no longer a bug and an item whose status is closed are left
+        out. At most 200 links; `has_more` says more exist. A case that is not of this project
+        answers an empty list.
+      x-permission: authoring:read
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/TrackerLinkManualCase'
+        - $ref: '#/components/parameters/TrackerLinkCase'
+      responses:
+        '200':
+          description: The open bugs linked to the case
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrackerItemLinkListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+    post:
+      operationId: createTrackerItemLink
+      tags: [authoring]
+      summary: Link a bug item to one manual or automated test case
+      description: >-
+        `authoring:write`. The body names the bug and exactly one target. Refusals are 422
+        `request_invalid` with `details[].reason` `one_target_required`, `bug_not_found` (unknown,
+        removed, or of another project), `not_a_bug` or `case_not_found` (unknown, deleted,
+        archived, or of another project). A pair that is already linked is 409 `conflict` with
+        reason `already_linked`. Nothing is written on a refusal.
+      x-permission: authoring:write
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTrackerItemLinkRequest'
+      responses:
+        '201':
+          description: The link was created
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateTrackerItemLinkResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /projects/{p}/tracker-item-links/{l}:
+    delete:
+      operationId: deleteTrackerItemLink
+      tags: [authoring]
+      summary: Remove one bug link
+      description: >-
+        `authoring:write`. Deletes the link row only and answers 204; the bug item and the test
+        case are untouched. An unknown link, or a link of another project, is 404 `not_found`.
+      x-permission: authoring:write
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/TrackerItemLinkId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/XsrfToken'
+      responses:
+        '204':
+          description: The link was removed
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /projects/{p}/ingest-tokens:
     post:
       operationId: createIngestToken
@@ -12612,6 +12775,34 @@ components:
       schema:
         type: string
         enum: [jira_cloud, linear]
+    TrackerBugQuery:
+      name: q
+      in: query
+      required: false
+      schema:
+        type: string
+        maxLength: 200
+    TrackerLinkManualCase:
+      name: manual_test_case_id
+      in: query
+      required: false
+      schema:
+        type: string
+        format: uuid
+    TrackerLinkCase:
+      name: test_case_id
+      in: query
+      required: false
+      schema:
+        type: string
+        format: uuid
+    TrackerItemLinkId:
+      name: l
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     TrackerConnectionId:
       name: c
       in: path
@@ -19220,6 +19411,80 @@ components:
             $ref: '#/components/schemas/TrackerImportPreviewItem'
         next_cursor:
           type: [string, 'null']
+    TrackerBugDto:
+      type: object
+      description: One stored bug item. The title is untrusted tracker text.
+      additionalProperties: false
+      required: [tracker_item_id, provider, key, title, url, is_open]
+      properties:
+        tracker_item_id:
+          type: string
+          format: uuid
+        provider:
+          type: string
+          enum: [jira_cloud, linear]
+        key:
+          type: string
+        title:
+          type: [string, 'null']
+        url:
+          type: [string, 'null']
+        is_open:
+          type: [boolean, 'null']
+    TrackerBugListResponse:
+      type: object
+      additionalProperties: false
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TrackerBugDto'
+        next_cursor:
+          type: [string, 'null']
+    TrackerItemLinkDto:
+      type: object
+      additionalProperties: false
+      required: [link_id, bug]
+      properties:
+        link_id:
+          type: string
+          format: uuid
+        bug:
+          $ref: '#/components/schemas/TrackerBugDto'
+    TrackerItemLinkListResponse:
+      type: object
+      additionalProperties: false
+      required: [items, has_more]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TrackerItemLinkDto'
+        has_more:
+          type: boolean
+    CreateTrackerItemLinkRequest:
+      type: object
+      additionalProperties: false
+      required: [tracker_item_id]
+      properties:
+        tracker_item_id:
+          type: string
+          format: uuid
+        manual_test_case_id:
+          type: string
+          format: uuid
+        test_case_id:
+          type: string
+          format: uuid
+    CreateTrackerItemLinkResponse:
+      type: object
+      additionalProperties: false
+      required: [link_id]
+      properties:
+        link_id:
+          type: string
+          format: uuid
     TrackerImportResponse:
       type: object
       description: What a scan read and wrote. A partial scan never infers that an upstream issue was removed.
