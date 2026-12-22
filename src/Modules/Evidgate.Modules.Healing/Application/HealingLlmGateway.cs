@@ -118,7 +118,8 @@ internal sealed record HealingLlmInvocation(HealingLlmResult Result, Guid CallId
 /// started, a throw, a cancel, a timeout or a failed settlement keeps the estimate on the project's budget and on the
 /// platform's daily counter, because the provider may have billed the call. The tenant's AI credit pays only for an answer
 /// the provider returned, or for a call the caller cancelled after the send. A hard process kill between the phases
-/// leaks until the period resets; every such leak of a budget or platform counter can only over-count. Real usage above
+/// leaks until the period resets; such a leak over-counts, except that a cost above the hold that is never settled stays
+/// counted on the platform only as the hold. Real usage above
 /// an estimate is charged at settlement (the tenant's credit stays capped at its hold), so a call can overshoot a cap by
 /// its excess until the provider enforces an output ceiling. The reset belongs to the reset schedule.
 /// </para>

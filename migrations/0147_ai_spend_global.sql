@@ -24,7 +24,8 @@
 --   * `healing_llm_call.cost_micro` / `unavailable_reason`: the metered cost, or why there is none.
 --
 -- Order: after 0146.
--- Purge order for the owner erasure path: `ai_transfer_intent` before `healing_llm_call` and `healing_optin`;
+-- Purge order for the owner erasure path: `ai_transfer_intent` before `healing_llm_call`, `healing_optin` and
+-- `incident`;
 -- `ai_credit_open_reserve` goes with its entry (cascade).
 -- Rollback (forward-only in production): drop the spend trigger and function, restore the 0141 reaper function and its
 -- index, drop the two new tables, `ai_spend_global`, the account columns and the two call columns.

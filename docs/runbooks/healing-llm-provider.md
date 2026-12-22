@@ -55,7 +55,7 @@ Every reserve is checked in the reserving transaction, so concurrent calls canno
 
 The first entry of a day that reaches 80 % of the platform ceiling raises one operator alert carrying the day, the amounts and the threshold. The counter is `ai_spend_global`, and it holds what the provider may have charged, not what the tenant pays: a cheaper answer or an unsent call returns the unused amount to the day it was taken, a sent call that timed out or failed keeps the per-attempt estimate, and a reported cost above the hold is added in full.
 
-Each send is preceded by a committed `ai_transfer_intent` row. One left unresolved (a crash or a failed settlement) is recorded by the reserve reaper as an `error` call row at the held estimate. The tenant's hold is refunded and the platform's day keeps it, so the counter can only over-count such a call.
+Each send is preceded by a committed `ai_transfer_intent` row. One left unresolved (a crash or a failed settlement) is recorded by the reserve reaper as an `error` call row at the held estimate. The tenant's hold is refunded and the platform's day keeps the hold, so the day over-counts such a call unless the provider reported a cost above the hold, in which case the excess is missing from the day.
 
 ## What the gateway does with a disabled provider
 

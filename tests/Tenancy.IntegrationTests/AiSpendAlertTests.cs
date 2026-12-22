@@ -132,4 +132,23 @@ public sealed class AiSpendAlertTests(PostgresTenancyFixture fixture)
         (await world.SpendMicroAsync(today)).ShouldBe(8_000);
         (await world.OpenReserveCountAsync()).ShouldBe(0);
     }
+
+    /// <summary>A cost above the hold can cross eighty percent at settlement, where no later reserve would see it.</summary>
+    [Fact]
+    public async Task InvokeAsync_CostAboveHoldCrossingEightyPercent_DeliversTheAlertFromTheSettlement()
+    {
+        var sink = new RecordingAlertSink();
+        var provider = new DelegateProvider((_, _, _) =>
+            Task.FromResult(new HealingLlmResult(HealingLlmStatuses.Ok, AiSpendTestWorld.Answer, 10, 0.009m)));
+        await using var world = await AiSpendTestWorld.StartAsync(
+            _fixture, adapter: provider, capMicro: 10_000, alerts: sink);
+
+        (await world.InvokeAsync(world.Primary, cancellationToken: TestContext.Current.CancellationToken))
+            .IsSuccess.ShouldBeTrue();
+
+        sink.SpendCalls.ShouldBe(1);
+        var alert = sink.Alerts.ShouldHaveSingleItem();
+        alert.SpentMicro.ShouldBe(9_000);
+        (await world.AlertedAsync(await world.TodayAsync())).ShouldBeTrue();
+    }
 }

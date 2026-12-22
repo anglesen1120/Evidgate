@@ -1,3 +1,4 @@
+using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Healing.Application;
 using Evidgate.Modules.Healing.Contracts;
 using Shouldly;
@@ -146,5 +147,33 @@ public sealed class AiSpendGlobalCapTests(PostgresTenancyFixture fixture)
         (await world.SpendMicroAsync(today)).ShouldBe(1_000);
         (await world.OpenReserveCountAsync()).ShouldBe(0);
         (await world.AccountAsync(tenant.Org)).ShouldBe((AiSpendTestWorld.DefaultGrantMicro - 1_000, 0L));
+    }
+
+    /// <summary>
+    /// The audit append shortens the transaction's lock wait; a reserve behind a slow holder of the shared daily row
+    /// still waits for it instead of failing.
+    /// </summary>
+    [Fact]
+    public async Task InvokeAsync_DailyRowHeldLongerThanTheAuditLockWait_StillReservesAndSettles()
+    {
+        var provider = new DelegateProvider((_, _, _) =>
+            Task.FromResult(new HealingLlmResult(HealingLlmStatuses.Ok, AiSpendTestWorld.Answer, 10, 0.0005m)));
+        await using var world = await AiSpendTestWorld.StartAsync(_fixture, adapter: provider, capMicro: 10_000);
+        var token = TestContext.Current.CancellationToken;
+        var today = await world.TodayAsync();
+        await world.ExecuteAsync($"insert into public.ai_spend_global (day, spent_micro) values ('{today:yyyy-MM-dd}', 0)");
+
+        Task<Result<HealingLlmInvocation>> call;
+        await using (var holder = await TenantScope.BeginAsync(world.OwnerConnectionString))
+        {
+            await holder.ExecuteAsync("update public.ai_spend_global set spent_micro = spent_micro");
+            call = world.InvokeAsync(world.Primary, cancellationToken: token);
+            await Task.Delay(TimeSpan.FromSeconds(3), token);
+            await holder.CommitAsync();
+        }
+
+        (await call).IsSuccess.ShouldBeTrue();
+        provider.Calls.ShouldBe(1);
+        (await world.SpendMicroAsync(today)).ShouldBe(500);
     }
 }
