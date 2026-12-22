@@ -55,6 +55,30 @@ public sealed class ProseSecretShapeTests
     [InlineData("q8Zt3RkP" + "0vLm9XwB2nYc5HsD7JfA4GeU")]
     [InlineData("Log in with " + Token + " first.")]
     [InlineData("abc_" + Opaque + "-" + Opaque)]
+    [InlineData("Deploy #" + Token)]
+    [InlineData("xong." + Token + " nhé")]
+    [InlineData("keys/sk_l" + "ive_abcdefghijklmnop")]
+    [InlineData("acct@" + Opaque + Opaque)]
+    [InlineData("https://x.test/cb?key=" + Hex32)]
+    [InlineData("https://x.test/#" + Opaque + Opaque)]
+    [InlineData("[docs](https://x.test)" + Hex32)]
+    [InlineData("1.https:" + "//user:pw@host.test/x")]
+    [InlineData(Hex32 + "https://example.test/login")]
+    [InlineData("https://" + Hex40 + "@git.example.test/org/repo.git")]
+    [InlineData("curl -H \"Authorization: Bea" + "rer staging-admin-token-2024\" https://api.test")]
+    [InlineData("Authorization: Bea" + "rer mysecrettoken1234 -v")]
+    [InlineData("Authorization: Bea" + "rer tok123")]
+    [InlineData("Authorization: Bea" + "rer : abcdefghij1234klmn")]
+    [InlineData("Bea" + "rer:\n```\nabcdefghij1234klmn\n```")]
+    [InlineData("Use Bea" + "rer mysecrettoken1234 to sign in.")]
+    [InlineData("Use Bea" + "rer MySuperSecretTokenValue here.")]
+    [InlineData("Use Bas" + "ic dXNlcjpwdw== now.")]
+    [InlineData("tok" + "en 8f3kd9s2mQx7Lp1a")]
+    [InlineData("Do not commit. " + Hex40)]
+    [InlineData("Webhook HMAC uses SHA256\n" + Hex64)]
+    [InlineData("tok" + "en= hunter2value")]
+    [InlineData("sec" + "ret= abc123")]
+    [InlineData("log in with pw" + "d=abc first")]
     public void ProseLooksSecret_CredentialInAWritingShape_IsTrue(string text) =>
         SecretShape.ProseLooksSecret(text).ShouldBeTrue(text);
 
@@ -86,6 +110,27 @@ public sealed class ProseSecretShapeTests
     [InlineData("Priority: high; cover (boundary) and [negative] paths.")]
     [InlineData("Gửi Authorization: Bea" + "rer token hết hạn và mong đợi 401.")]
     [InlineData("src/Modules/Evidgate.Modules.Authoring/Domain/RoleProfileDocument.cs")]
+    [InlineData("SHA-256: " + Hex64)]
+    [InlineData("commit id " + Hex40)]
+    [InlineData("commit=" + Hex40)]
+    [InlineData("image node:22@sha256:" + Hex64)]
+    [InlineData("Authorization: Bea" + "rer {{accessToken}}")]
+    [InlineData("Authorization: Bea" + "rer <accessToken>")]
+    [InlineData("Authorization: Bea" + "rer $TOKEN")]
+    [InlineData("/projects/018f2f0e-8a52-7c4b-9d3e-5a1b2c3d4e5f/requirements")]
+    [InlineData("See https://github.com/org/repo/commit/" + Hex40 + " and user@example.com about #regression-2024.")]
+    [InlineData("Run the Bas" + "ic regression-suite-2024 today, token expires in 3600 seconds.")]
     public void ProseLooksSecret_OrdinaryProse_IsFalse(string text) =>
         SecretShape.ProseLooksSecret(text).ShouldBeFalse(text);
+
+    [Fact]
+    public void ProseLooksSecret_ManyUrlsInOneWord_AllocatesLinearly()
+    {
+        var text = string.Concat(Enumerable.Repeat("abcdefgh://", 18_000));
+        var before = GC.GetAllocatedBytesForCurrentThread();
+
+        SecretShape.ProseLooksSecret(text).ShouldBeFalse();
+
+        (GC.GetAllocatedBytesForCurrentThread() - before).ShouldBeLessThan(20_000_000);
+    }
 }

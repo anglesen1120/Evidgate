@@ -1,3 +1,5 @@
+using System.Buffers;
+
 namespace Evidgate.BuildingBlocks.SharedKernel.Security;
 
 public static partial class SecretShape
@@ -11,12 +13,15 @@ public static partial class SecretShape
     private const string ProseOuterEdges = ProseWordEdges + "?!{}|*~_";
 
     // What glues a value to a label, a link or a header inside one word.
-    private const string PieceBreaks = "=:()[]{}<>|*\"'`,;~!?$&\\";
+    private const string PieceBreaks = "=:()[]{}<>|*\"'`,;~!?$&\\#@%";
 
     // A query or path component of a URL is judged on its own, for prefixes and markers only.
     private const string UrlBreaks = "/?&#@";
 
     private const string Markup = "*`~";
+
+    // Where a URL ends inside a word: what follows is ordinary text again.
+    private static readonly SearchValues<char> UrlTerminators = SearchValues.Create(")]>*|,\"'`");
 
     /// <summary>
     /// True when free text (a sentence, a paragraph, a multi-line note) carries a secret. The whole-value rule of
@@ -77,34 +82,31 @@ public static partial class SecretShape
 
     private static bool WordLooksSecret(ProseWord word, ref ProseScan scan)
     {
-        var narrow = word.Raw.Trim(ProseWordEdges);
         var inner = Unwrap(word.Raw);
+        if (inner.IsEmpty)
+        {
+            // Punctuation or a fence on its own: a scheme word before it stays armed for the next word.
+            CloseLabel(word, ref scan);
+            return false;
+        }
+
         var armed = scan.Armed;
         scan.Armed = ProseScheme.None;
-
-        if (armed != ProseScheme.None && CredentialLooksSecret(inner, armed, word.EndsLine, scan))
+        if (armed != ProseScheme.None && CredentialLooksSecret(inner, word.Raw, armed, word.EndsLine, scan))
         {
             return true;
         }
 
-        // Both trimmings are judged: the wider one finds a wrapped value, the narrow one keeps a marker's own punctuation.
-        if (PieceLooksSecret(inner, scan.Previous)
-            || (narrow.Length != inner.Length && PieceLooksSecret(narrow, scan.Previous)))
+        if (IsLabelledDigestWord(inner))
         {
-            return true;
+            CloseLabel(word, ref scan);
+            return false;
         }
 
-        if (inner.ContainsAny(Markup) && PieceLooksSecret(WithoutMarkup(inner), scan.Previous))
-        {
-            return true;
-        }
-
-        var url = inner.IndexOf("://", StringComparison.Ordinal);
-        url = url < 0 ? inner.Length : SchemeStart(inner, url);
-
-        if (PiecesLookSecret(inner[..url], word, ref scan, inner.Length, insideUrl: false)
-            || UrlsLookSecret(inner[url..])
-            || PiecesLookSecret(inner[url..], word, ref scan, inner.Length, insideUrl: true))
+        var assignment = AssignmentIn(inner);
+        if (assignment == ProseAssignment.Valued
+            || WholeWordLooksSecret(inner, word.Raw.Trim(ProseWordEdges), scan.DigestLabel)
+            || PartsLookSecret(inner, word, ref scan))
         {
             return true;
         }
@@ -115,32 +117,135 @@ public static partial class SecretShape
             scan.Armed = ProseScheme.None;
         }
 
+        if (assignment == ProseAssignment.Open)
+        {
+            scan.Armed = ProseScheme.Assigned;
+        }
+
+        CloseLabel(word, ref scan);
         return false;
     }
 
-    /// <summary>Judges the pieces of one word in order; a scheme piece judges the piece glued after it, or arms the next word.</summary>
-    private static bool PiecesLookSecret(
-        ReadOnlySpan<char> part, ProseWord word, ref ProseScan scan, int judgedLength, bool insideUrl)
+    // A digest label does not reach into the next sentence or line.
+    private static void CloseLabel(ProseWord word, ref ProseScan scan)
     {
-        var rest = part;
-        var first = true;
-        while (NextPiece(ref rest, insideUrl, out var piece))
+        if (word.EndsLine || EndsSentence(word.Raw))
         {
-            var armed = scan.Armed;
-            scan.Armed = ProseScheme.None;
-            if (armed != ProseScheme.None && CredentialLooksSecret(piece, armed, word.EndsLine, scan))
+            scan.DigestLabel = default;
+        }
+    }
+
+    // Both trimmings are judged: the wider one finds a wrapped value, the narrow one keeps a marker's own punctuation.
+    private static bool WholeWordLooksSecret(ReadOnlySpan<char> inner, ReadOnlySpan<char> narrow, ReadOnlySpan<char> label) =>
+        PieceLooksSecret(inner, label)
+        || (narrow.Length != inner.Length && PieceLooksSecret(narrow, label))
+        || (inner.ContainsAny(Markup) && PieceLooksSecret(WithoutMarkup(inner), label));
+
+    /// <summary><c>pwd=abc</c> assigns a value however short it is; <c>pwd=</c> alone gives the next word as its value.</summary>
+    private static ProseAssignment AssignmentIn(ReadOnlySpan<char> word)
+    {
+        var plain = word.ContainsAny(Markup) ? WithoutMarkup(word).AsSpan() : word;
+        var found = ProseAssignment.None;
+        foreach (var marker in AssignmentMarkers)
+        {
+            var at = plain.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
+            if (at < 0)
+            {
+                continue;
+            }
+
+            if (at + marker.Length < plain.Length)
+            {
+                return ProseAssignment.Valued;
+            }
+
+            found = ProseAssignment.Open;
+        }
+
+        return found;
+    }
+
+    /// <summary>Judges the text of a word and every URL inside it.</summary>
+    private static bool PartsLookSecret(ReadOnlySpan<char> inner, ProseWord word, ref ProseScan scan)
+    {
+        var rest = inner;
+        while (rest.IndexOf("://", StringComparison.Ordinal) is var colon and >= 0)
+        {
+            var after = rest[(colon + 3)..];
+            var next = after.IndexOf("://", StringComparison.Ordinal);
+            var bounded = next < 0 ? after : after[..next];
+            var end = bounded.IndexOfAny(UrlTerminators);
+            end = end < 0 ? bounded.Length : end;
+
+            // The scheme stays with the text before it, so a key glued to it is still judged.
+            if (PiecesLookSecret(rest[..colon], ProsePart.Text, word, ref scan, inner.Length)
+                || UrlCredentialLooksSecret(rest[..(colon + 3 + bounded.Length)], colon)
+                || UrlLooksSecret(after[..end], word, ref scan, inner.Length))
             {
                 return true;
             }
 
-            // The whole word is already judged; a URL's pieces are judged by the narrower URL rule.
-            if ((insideUrl || piece.Length != judgedLength) && PieceLooksSecret(piece, scan.Previous, insideUrl))
+            rest = after[end..];
+        }
+
+        return PiecesLookSecret(rest, ProsePart.Text, word, ref scan, inner.Length);
+    }
+
+    /// <summary>The userinfo rule is anchored on a scheme, so it reads the URL from the scheme's first letter.</summary>
+    private static bool UrlCredentialLooksSecret(ReadOnlySpan<char> text, int colon)
+    {
+        var start = colon;
+        while (start > 0 && (char.IsAsciiLetterOrDigit(text[start - 1]) || text[start - 1] is '+' or '.' or '-'))
+        {
+            start--;
+        }
+
+        while (start < colon && !char.IsAsciiLetter(text[start]))
+        {
+            start++;
+        }
+
+        var url = text[start..];
+        return url.Length >= 8 && ValueLooksSecret(Capped(url));
+    }
+
+    // Userinfo, query and fragment carry values and are judged in full; host and path carry ids and routes.
+    private static bool UrlLooksSecret(ReadOnlySpan<char> url, ProseWord word, ref ProseScan scan, int judgedLength)
+    {
+        var authority = url.IndexOfAny("/?#");
+        var at = url[..(authority < 0 ? url.Length : authority)].LastIndexOf('@');
+        var query = url.IndexOfAny("?#");
+        query = query < 0 ? url.Length : query;
+
+        return PiecesLookSecret(url[..Math.Max(at, 0)], ProsePart.UrlValue, word, ref scan, judgedLength)
+            || PiecesLookSecret(url[(at + 1)..Math.Max(query, at + 1)], ProsePart.UrlPath, word, ref scan, judgedLength)
+            || PiecesLookSecret(url[query..], ProsePart.UrlValue, word, ref scan, judgedLength);
+    }
+
+    /// <summary>Judges the pieces of one part in order; a scheme piece judges the piece glued after it, or arms the next word.</summary>
+    private static bool PiecesLookSecret(
+        ReadOnlySpan<char> part, ProsePart kind, ProseWord word, ref ProseScan scan, int judgedLength)
+    {
+        var rest = part;
+        var first = true;
+        while (NextPiece(ref rest, kind != ProsePart.Text, out var piece))
+        {
+            var armed = scan.Armed;
+            scan.Armed = ProseScheme.None;
+            if (armed != ProseScheme.None && CredentialLooksSecret(piece, piece, armed, word.EndsLine, scan))
+            {
+                return true;
+            }
+
+            // The whole word is already judged.
+            if ((kind != ProsePart.Text || piece.Length != judgedLength)
+                && PieceLooksSecret(piece, scan.DigestLabel, kind == ProsePart.UrlPath))
             {
                 return true;
             }
 
             Arm(piece, first && word.StartsLine, ref scan);
-            scan.Previous = piece;
+            Remember(piece, ref scan);
             first = false;
         }
 
@@ -173,10 +278,25 @@ public static partial class SecretShape
         ? PieceBreaks.Contains(c, StringComparison.Ordinal) || (insideUrl && UrlBreaks.Contains(c, StringComparison.Ordinal))
         : IsNonAsciiBreak(c);
 
-    private static bool PieceLooksSecret(ReadOnlySpan<char> piece, ReadOnlySpan<char> previous, bool insideUrl = false) =>
+    private static bool PieceLooksSecret(ReadOnlySpan<char> piece, ReadOnlySpan<char> label, bool urlPath = false) =>
         piece.Length >= 8
-        && !IsLabelledDigest(piece, previous)
-        && ValueLooksSecret(Capped(piece), insideUrl ? UrlPieceMatch : ProseMatch);
+        && !IsLabelledDigest(piece, label)
+        && (ValueLooksSecret(Capped(piece), urlPath ? UrlPieceMatch : ProseMatch) || SegmentLooksSecret(piece));
+
+    // A token glued after a full stop or a slash: only prefixes, JWTs and markers count for a segment.
+    private static bool SegmentLooksSecret(ReadOnlySpan<char> piece)
+    {
+        foreach (var range in piece.SplitAny('/', '.'))
+        {
+            var segment = piece[range];
+            if (segment.Length >= 8 && segment.Length < piece.Length && ValueLooksSecret(Capped(segment), UrlPieceMatch))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /// <summary>The word without what wraps it, including curly quotes, ellipses and invisible marks.</summary>
     private static ReadOnlySpan<char> Unwrap(ReadOnlySpan<char> word)
@@ -210,36 +330,6 @@ public static partial class SecretShape
     {
         var trimmed = raw.TrimEnd("\"')]}");
         return !trimmed.IsEmpty && trimmed[^1] is '.' or '!' or '?';
-    }
-
-    /// <summary>Where the scheme of the <c>://</c> at <paramref name="colon"/> starts.</summary>
-    private static int SchemeStart(ReadOnlySpan<char> word, int colon)
-    {
-        var start = colon;
-        while (start > 0 && (char.IsAsciiLetterOrDigit(word[start - 1]) || word[start - 1] is '+' or '.' or '-'))
-        {
-            start--;
-        }
-
-        return start;
-    }
-
-    /// <summary>Judges every URL of the word from its scheme on, where the userinfo rule is anchored.</summary>
-    private static bool UrlsLookSecret(ReadOnlySpan<char> word)
-    {
-        var index = 0;
-        while (word[index..].IndexOf("://", StringComparison.Ordinal) is var colon and >= 0)
-        {
-            var url = word[SchemeStart(word, index + colon)..];
-            if (url.Length >= 8 && ValueLooksSecret(Capped(url)))
-            {
-                return true;
-            }
-
-            index += colon + 3;
-        }
-
-        return false;
     }
 
     private static string Capped(ReadOnlySpan<char> value) =>

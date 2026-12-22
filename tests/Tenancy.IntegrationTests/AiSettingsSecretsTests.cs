@@ -40,6 +40,8 @@ public sealed class AiSettingsSecretsTests : IClassFixture<TenancyHostPool>
         { "description", "Log in with " + AiSettingsCalls.Secrets.GitHubToken() + " before the run." },
         { "writing_style", "Sign in first, **password**" + "=hunter2 works on the preview." },
         { "priority_criteria.high", "Checkout through https://user:" + "hunter2@preview.example.test/cart first." },
+        { "description", "Set tok" + "en= hunter2value before the run." },
+        { "coverage_strategy", "Log in with pw" + "d=abc first." },
     };
 
     /// <summary>AC11: each credential shape is refused on its field's pointer and nothing is written or audited.</summary>
