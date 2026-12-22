@@ -148,6 +148,12 @@ export class ImportPanelComponent {
   private readonly successRegion = viewChild<ElementRef<HTMLElement>>('successRegion');
   private readonly refusalRegion = viewChild<ElementRef<HTMLElement>>('refusalRegion');
   private readonly focusOutcome = signal(false);
+  protected readonly unfocusedSuccess = signal(false);
+  protected readonly successTitle = computed(() => {
+    const result = this.store.work().committed;
+    if (!result) return '';
+    return result.batch_id === null ? this.copy.noOp : this.copy.success;
+  });
 
   constructor() {
     focusRefusalHeading({
@@ -196,6 +202,7 @@ export class ImportPanelComponent {
 
   protected async submit(event?: Event, confirm = false, retry = false): Promise<void> {
     event?.preventDefault();
+    this.unfocusedSuccess.set(false);
     if (retry) await this.store.retry();
     else if (confirm) await this.store.confirm();
     else await this.store.preview();
@@ -220,7 +227,9 @@ export class ImportPanelComponent {
     this.feedback.set(feedback);
     feedback.submit();
     // The pressed control is disabled or removed by the outcome; a refusal list takes focus itself.
-    if (entries.length === 0 && this.pressedControlHeld()) this.focusOutcome.set(true);
+    if (entries.length > 0) return;
+    if (this.pressedControlHeld()) this.focusOutcome.set(true);
+    else this.unfocusedSuccess.set(true);
   }
 
   /** Not every browser focuses a clicked button, so the last preview may still hold focus. */

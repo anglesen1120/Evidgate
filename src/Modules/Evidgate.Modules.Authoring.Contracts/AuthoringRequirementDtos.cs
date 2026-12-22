@@ -176,6 +176,51 @@ public sealed record RequirementLinkResponse(
     Guid? ManualTestCaseId,
     bool Changed);
 
+/// <summary>
+/// The body of <c>POST …/requirements/{r}/links/{l}/relink</c>: names the pin the caller read and the head it
+/// expects.
+/// </summary>
+/// <param name="PinnedVersionId">The version the link pins now.</param>
+/// <param name="ExpectedVersionId">The head version the caller read; a moved head is a 412.</param>
+public sealed record RelinkRequirementLinkRequest(
+    Guid PinnedVersionId,
+    Guid ExpectedVersionId);
+
+/// <summary>
+/// The body of <c>POST …/requirements/{r}/links/{l}/dismiss</c>: the pin, the head and the required reason.
+/// </summary>
+/// <param name="PinnedVersionId">The version the link pins now.</param>
+/// <param name="ExpectedVersionId">The head version the caller read; a moved head is a 412.</param>
+/// <param name="Reason">Why the stale pin is acceptable for this head: NFC, trimmed, 1..500 code points.</param>
+public sealed record DismissRequirementLinkRequest(
+    Guid PinnedVersionId,
+    Guid ExpectedVersionId,
+    string? Reason);
+
+/// <summary>The answer of a dismiss: 201 with <c>changed</c> true, or 200 with <c>changed</c> false for a repeat.</summary>
+/// <param name="LinkId">The reviewed link.</param>
+/// <param name="RequirementId">The requirement.</param>
+/// <param name="PinnedVersionId">The version the link pins.</param>
+/// <param name="ReviewedVersionId">The head version the review vouches for.</param>
+/// <param name="ReviewedVersionNo">Its number.</param>
+/// <param name="Changed">False when the same review with the same reason already existed.</param>
+public sealed record RequirementLinkReviewResponse(
+    Guid LinkId,
+    Guid RequirementId,
+    Guid PinnedVersionId,
+    Guid ReviewedVersionId,
+    int ReviewedVersionNo,
+    bool Changed);
+
+/// <summary>A recorded review of a stale link for the current head version.</summary>
+/// <param name="Reason">Why the stale pin is acceptable for this head.</param>
+/// <param name="ReviewedByMembershipId">The reviewer; null for a service principal.</param>
+/// <param name="ReviewedAt">When the review was recorded.</param>
+public sealed record RequirementCoverageReviewDto(
+    string Reason,
+    Guid? ReviewedByMembershipId,
+    DateTimeOffset ReviewedAt);
+
 /// <summary>One pinned target of a requirement.</summary>
 /// <param name="LinkId">The link row.</param>
 /// <param name="VersionId">The pinned version.</param>
@@ -183,13 +228,17 @@ public sealed record RequirementLinkResponse(
 /// <param name="ChecklistItemId">The linked item, when the target is an item.</param>
 /// <param name="ManualTestCaseId">The linked case, when the target is a case.</param>
 /// <param name="Stale">True when the pin is older than the requirement's head.</param>
+/// <param name="State"><c>requirement_changed</c> when stale, <c>current</c> otherwise.</param>
+/// <param name="Review">The dismissal of this pin for the current head, or null.</param>
 public sealed record RequirementCoverageTargetDto(
     Guid LinkId,
     Guid VersionId,
     int VersionNo,
     Guid? ChecklistItemId,
     Guid? ManualTestCaseId,
-    bool Stale);
+    bool Stale,
+    string State,
+    RequirementCoverageReviewDto? Review);
 
 /// <summary>One live manual case a requirement reaches, listed once however many ways reach it.</summary>
 /// <param name="CaseId">The manual case.</param>
@@ -221,6 +270,7 @@ public sealed record RequirementCoverageCaseDto(
 /// <param name="ApprovedCaseCount">How many of those are approved.</param>
 /// <param name="LinkCount">Every link of the requirement.</param>
 /// <param name="StaleLinkCount">Links pinned to a version older than the head.</param>
+/// <param name="ReviewedStaleLinkCount">Stale links with a recorded review for their pin and the current head.</param>
 /// <param name="ResultSourceAvailable">False while no latest-result source exists; then no result figure is given at all.</param>
 /// <param name="Targets">The pinned targets, at most 500.</param>
 /// <param name="TargetsTruncated">True when more targets exist than are listed; the counts still cover them.</param>
@@ -234,6 +284,7 @@ public sealed record RequirementCoverageResponse(
     int ApprovedCaseCount,
     int LinkCount,
     int StaleLinkCount,
+    int ReviewedStaleLinkCount,
     bool ResultSourceAvailable,
     IReadOnlyList<RequirementCoverageTargetDto> Targets,
     bool TargetsTruncated,

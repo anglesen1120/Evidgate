@@ -96,6 +96,7 @@ const READY: Readonly<Record<string, string>> = {
   AuthoringPage: 'app-authoring-page [data-authoring-breadcrumb]',
   ImportExportPage: 'app-authoring-import-export-page [data-impex-import-tab]',
   RequirementsPage: 'app-requirements-page app-requirements-list app-data-table',
+  RequirementEditor: 'app-requirements-page app-requirement-editor form',
   AiSettingsPage: 'app-ai-settings-page [data-ai-save]',
   ReportHistoryPage: 'app-report-history-page app-data-table',
   ReportBuilderPage: 'app-report-builder-page app-report-builder-form',
@@ -173,7 +174,19 @@ const GRANTS: readonly GrantSet[] = [
   },
 ];
 
-const SURFACES: readonly Surface[] = surfacesInRouteTable();
+// The requirement editor's addresses only select a mode of the page, so the table walk, which
+// lists mounted components, cannot see them.
+const TABLE_SURFACES = surfacesInRouteTable();
+const SURFACES: readonly Surface[] = [
+  ...TABLE_SURFACES,
+  ...TABLE_SURFACES.filter(({ component }) => component === 'RequirementsPage').flatMap((page) =>
+    ['new', ':requirementId'].map((mode) => ({
+      ...page,
+      path: `${page.path}/${mode}`,
+      component: 'RequirementEditor',
+    })),
+  ),
+];
 
 /**
  * The Settings index renders only for a caller with `organization:read` and no tab, so it cannot
@@ -192,6 +205,7 @@ const IDS: Readonly<Record<string, string>> = {
   revisionId: suiteFixture.body.id,
   caseId: 'a4430000-0000-4000-8000-000000000001',
   reportId: 'b7140000-0000-4000-9000-000000000001',
+  requirementId: 'a7130000-0000-4000-8000-000000000002',
 };
 
 /**

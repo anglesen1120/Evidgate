@@ -39,6 +39,7 @@ function coverage(extra: Partial<RequirementCoverageResponse> = {}): Requirement
     approved_case_count: 2,
     link_count: 2,
     stale_link_count: 1,
+    reviewed_stale_link_count: 0,
     result_source_available: false,
     targets: [
       {
@@ -87,6 +88,8 @@ describe('RequirementCoverageStore', () => {
   const getRequirementCoverage = vi.fn();
   const createRequirementLink = vi.fn();
   const deleteRequirementLink = vi.fn();
+  const relinkRequirementLink = vi.fn();
+  const dismissRequirementLink = vi.fn();
   beforeEach(() => {
     route.scope.set({ orgId: 'o1', projectId: 'p1' });
     route.requirementId.set('r1');
@@ -100,6 +103,8 @@ describe('RequirementCoverageStore', () => {
     getRequirementCoverage.mockReset().mockResolvedValue(coverage());
     createRequirementLink.mockReset().mockResolvedValue({ link_id: 'l3', changed: true });
     deleteRequirementLink.mockReset().mockResolvedValue(undefined);
+    relinkRequirementLink.mockReset().mockResolvedValue({ link_id: 'l2', changed: true });
+    dismissRequirementLink.mockReset().mockResolvedValue({ link_id: 'l2', changed: true });
     TestBed.configureTestingModule({
       imports: [RequirementsSpecHost],
       providers: [
@@ -110,7 +115,13 @@ describe('RequirementCoverageStore', () => {
         { provide: NarrowMutationPolicy, useValue: NARROW_ALLOWED },
         {
           provide: RequirementsDataService,
-          useValue: { getRequirementCoverage, createRequirementLink, deleteRequirementLink },
+          useValue: {
+            getRequirementCoverage,
+            createRequirementLink,
+            deleteRequirementLink,
+            relinkRequirementLink,
+            dismissRequirementLink,
+          },
         },
       ],
     });
@@ -358,14 +369,76 @@ describe('RequirementCoverageStore', () => {
     expect(store.reviewRequired()).toBe(false);
   });
 
-  it('resets the review requirement when another requirement opens', async () => {
+  it('keeps the review requirement with its requirement across a switch and back', async () => {
     const { fixture, store } = await mount();
     createRequirementLink.mockRejectedValueOnce(failure('precondition_failed'));
-    await store.link({ manualTestCaseId: 'case-1' }, 'v1');
+    await store.link({ manualTestCaseId: 'case-1' }, 'v1', 1);
     expect(store.reviewRequired()).toBe(true);
     route.requirementId.set('r2');
     await fixture.whenStable();
     expect(store.reviewRequired()).toBe(false);
+    expect(store.refusedVersionNo()).toBeNull();
+    route.requirementId.set('r1');
+    await fixture.whenStable();
+    expect(store.reviewRequired()).toBe(true);
+    expect(store.refusedVersionNo()).toBe(1);
+    store.markReviewed();
+    expect(store.reviewRequired()).toBe(false);
+  });
+
+  it('remembers a 412 that arrives after the visitor left that requirement', async () => {
+    const deferred = deferredMock();
+    createRequirementLink.mockImplementationOnce(() => deferred.promise);
+    const { fixture, store } = await mount();
+    const pending = store.link({ checklistItemId: 'item-2' }, 'v2', 2);
+    route.requirementId.set('r2');
+    await fixture.whenStable();
+    deferred.reject(failure('precondition_failed'));
+    await pending;
+    expect(store.reviewRequired()).toBe(false);
+    route.requirementId.set('r1');
+    await fixture.whenStable();
+    expect(store.reviewRequired()).toBe(true);
+  });
+
+  it('relinks with the pinned and seen versions, then reads coverage again', async () => {
+    const { fixture, store } = await mount();
+    expect(await store.relink('l2', 'v1', 'v2')).toBe(true);
+    const [project, id, link, body, key] = relinkRequirementLink.mock.calls[0] as unknown[];
+    expect([project, id, link]).toEqual(['p1', 'r1', 'l2']);
+    expect(body).toEqual({ pinned_version_id: 'v1', expected_version_id: 'v2' });
+    expect(typeof key).toBe('string');
+    await fixture.whenStable();
+    expect(getRequirementCoverage).toHaveBeenCalledTimes(2);
+  });
+
+  it('re-reads after a moved (412, 409) or missing link, not after a plain refusal', async () => {
+    const { fixture, store } = await mount();
+    for (const kind of ['precondition_failed', 'conflict', 'not_found'] as const) {
+      dismissRequirementLink.mockRejectedValueOnce(failure(kind));
+      getRequirementCoverage.mockClear();
+      expect(await store.dismiss('l2', 'v1', 'v2', 'Wording only.')).toBe(false);
+      expect(store.staleFailure()?.kind).toBe(kind);
+      await fixture.whenStable();
+      expect(getRequirementCoverage).toHaveBeenCalledTimes(1);
+    }
+    expect(editor.head.reload).toHaveBeenCalledTimes(1);
+    dismissRequirementLink.mockRejectedValueOnce(failure('validation'));
+    getRequirementCoverage.mockClear();
+    await store.dismiss('l2', 'v1', 'v2', 'Wording only.');
+    await fixture.whenStable();
+    expect(getRequirementCoverage).not.toHaveBeenCalled();
+    store.dismissStaleFailure();
+    expect(store.staleFailure()).toBeNull();
+  });
+
+  it('neither relinks nor dismisses without the write grant', async () => {
+    const { store } = await mount();
+    route.canWrite.set(false);
+    expect(await store.relink('l2', 'v1', 'v2')).toBe(false);
+    expect(await store.dismiss('l2', 'v1', 'v2', 'Wording only.')).toBe(false);
+    expect(relinkRequirementLink).not.toHaveBeenCalled();
+    expect(dismissRequirementLink).not.toHaveBeenCalled();
   });
 
   it('does not require a review for a link refusal other than 412', async () => {

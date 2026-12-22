@@ -5,6 +5,7 @@ export const REQUIREMENT_COVERAGE_COPY = {
   approvedCases: $localize`:@@authoring.requirements.coverage.approved-cases:Approved manual cases`,
   pinnedTargets: $localize`:@@authoring.requirements.coverage.pinned-targets:Pinned targets`,
   staleLinks: $localize`:@@authoring.requirements.coverage.stale-links:Stale pins`,
+  reviewedStaleLinks: $localize`:@@authoring.requirements.coverage.reviewed-stale-links:Stale pins reviewed for current version`,
   countsNote: $localize`:@@authoring.requirements.coverage.counts-note:Server totals across all links. The case table in Links may show one page only.`,
   staleNotice: $localize`:@@authoring.requirements.coverage.stale-notice:Last loaded; refresh failed.`,
   empty: $localize`:@@authoring.requirements.coverage.empty:No tests linked to this requirement.`,

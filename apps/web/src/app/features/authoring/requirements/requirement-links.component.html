@@ -69,6 +69,12 @@
           @case ('removed') {
             {{ copy.unlinkDone }}
           }
+          @case ('relinked') {
+            {{ copy.relinkDone }}
+          }
+          @case ('dismissed') {
+            {{ copy.dismissDone }}
+          }
         }
       </p>
 
@@ -84,6 +90,14 @@
         />
         <span id="requirement-links-stale-only-label">{{ copy.staleOnly }}</span>
       </label>
+
+      @if (store.view(); as view) {
+        @if (view.stale_link_count > 0) {
+          <p class="links-notice" data-stale-counts>
+            {{ copy.staleCounts(view.stale_link_count, view.reviewed_stale_link_count) }}
+          </p>
+        }
+      }
 
       @if (truncated()) {
         <p class="links-notice" role="note" data-targets-truncated>{{ copy.truncated }}</p>
@@ -145,6 +159,10 @@
   </app-request-state>
 }
 
+<ng-template #targetTypeCell let-row>
+  <span class="links-type">{{ typeText(row) }}</span>
+</ng-template>
+
 <ng-template #targetIdCell let-row>
   <app-copyable-identifier
     [value]="row.checklist_item_id ?? row.manual_test_case_id ?? ''"
@@ -153,13 +171,65 @@
 </ng-template>
 
 <ng-template #targetStatusCell let-row>
-  @if (row.stale) {
-    <span class="links-stale" data-stale-row>
-      <hlm-icon [name]="'lucideTriangleAlert'" />
-      <span>{{ staleText(row) }}</span>
-    </span>
-  } @else {
-    <app-status-pill [tone]="'success'" [label]="copy.current" />
+  @switch (linkState(row)) {
+    @case ('current') {
+      <app-status-pill [tone]="'success'" [label]="copy.current" />
+    }
+    @case ('changed') {
+      <div class="links-change">
+        <span class="links-stale" data-stale-row>
+          <hlm-icon [name]="'lucideTriangleAlert'" />
+          <span>{{ staleText(row) }}</span>
+        </span>
+        @if (row.review; as review) {
+          <div class="links-review" data-reviewed-row>
+            <span class="links-reviewed">
+              <hlm-icon [name]="'lucideCheck'" />
+              <span>{{ copy.reviewedFor(headNo() ?? row.version_no) }}</span>
+              <app-absolute-time [value]="review.reviewed_at" />
+            </span>
+            <p class="links-reason">
+              <bdi>{{ review.reason }}</bdi>
+            </p>
+          </div>
+        }
+        @if (canUnlink()) {
+          <div class="links-change-actions">
+            <button
+              hlmBtn
+              type="button"
+              data-link-relink
+              class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+              [variant]="'outline'"
+              [size]="'sm'"
+              [attr.aria-label]="copy.relinkNamed(targetName(row))"
+              [hlmDialogTriggerFor]="reviewDialog"
+              (click)="openReview(row, 'relink')"
+            >
+              {{ copy.relink }}
+            </button>
+            @if (!row.review) {
+              <button
+                hlmBtn
+                type="button"
+                data-link-dismiss
+                class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+                [variant]="'outline'"
+                [size]="'sm'"
+                [attr.aria-label]="copy.dismissNamed(targetName(row))"
+                [hlmDialogTriggerFor]="reviewDialog"
+                (click)="openReview(row, 'dismiss')"
+              >
+                {{ copy.dismiss }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+    }
+    @default {
+      <app-status-pill [tone]="'neutral'" [label]="copy.needsReview" />
+    }
   }
 </ng-template>
 
@@ -168,6 +238,7 @@
     appRowAction
     type="button"
     data-target-view
+    [attr.data-link]="row.link_id"
     class="max-lg:size-(--eg-control-touch) pointer-coarse:size-(--eg-control-touch)"
     [icon]="'lucideEye'"
     [label]="copy.viewTargetNamed(targetName(row))"
@@ -289,6 +360,26 @@
   <hlm-dialog-content *hlmDialogPortal [size]="'lg'">
     @if (linkOpen()) {
       <app-requirement-link-dialog (done)="onLinked()" />
+    }
+  </hlm-dialog-content>
+</hlm-dialog>
+
+<hlm-dialog
+  #reviewDialog
+  [aria-modal]="true"
+  [autoFocus]="'first-heading'"
+  [closeOnOutsidePointerEvents]="false"
+  [state]="reviewing() ? 'open' : 'closed'"
+  (stateChanged)="onReviewState($event)"
+  (closed)="onReviewClosed()"
+>
+  <hlm-dialog-content *hlmDialogPortal [size]="'lg'" [closeGuard]="allowReviewClose">
+    @if (reviewing(); as review) {
+      <app-requirement-link-review-dialog
+        [linkId]="review.linkId"
+        [mode]="review.mode"
+        (done)="onReviewed()"
+      />
     }
   </hlm-dialog-content>
 </hlm-dialog>

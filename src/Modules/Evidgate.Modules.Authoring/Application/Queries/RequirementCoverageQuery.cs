@@ -77,34 +77,39 @@ internal sealed class GetRequirementCoverageQueryHandler(
             return Result.Failure<RequirementCoverageResponse>(coverage.Error!);
         }
 
-        var value = coverage.Value;
-
-        return Result.Success(new RequirementCoverageResponse(
-            value.RequirementId,
-            value.HeadVersionId,
-            value.HeadVersionNo,
-            value.LinkedCaseCount,
-            value.ApprovedCaseCount,
-            value.LinkCount,
-            value.StaleLinkCount,
-            value.ResultSourceAvailable,
-            [.. value.Targets.Select(target => new RequirementCoverageTargetDto(
-                target.LinkId,
-                target.VersionId,
-                target.VersionNo,
-                target.ChecklistItemId,
-                target.ManualTestCaseId,
-                target.Stale))],
-            value.TargetsTruncated,
-            [.. value.Cases.Select(item => new RequirementCoverageCaseDto(
-                item.CaseId,
-                item.Code,
-                item.Title,
-                item.State,
-                item.ChecklistItemId,
-                item.LinkPath,
-                item.AutomatedCaseIds,
-                item.ResultAvailability))],
-            value.NextCode));
+        return Result.Success(ToResponse(coverage.Value));
     }
+
+    private static RequirementCoverageResponse ToResponse(RequirementCoverage value) => new(
+        value.RequirementId,
+        value.HeadVersionId,
+        value.HeadVersionNo,
+        value.LinkedCaseCount,
+        value.ApprovedCaseCount,
+        value.LinkCount,
+        value.StaleLinkCount,
+        value.ReviewedStaleLinkCount,
+        value.ResultSourceAvailable,
+        [.. value.Targets.Select(target => new RequirementCoverageTargetDto(
+            target.LinkId,
+            target.VersionId,
+            target.VersionNo,
+            target.ChecklistItemId,
+            target.ManualTestCaseId,
+            target.Stale,
+            target.State,
+            target.Review is null
+                ? null
+                : new RequirementCoverageReviewDto(target.Review.Reason, target.Review.ReviewedByMembershipId, target.Review.ReviewedAt)))],
+        value.TargetsTruncated,
+        [.. value.Cases.Select(item => new RequirementCoverageCaseDto(
+            item.CaseId,
+            item.Code,
+            item.Title,
+            item.State,
+            item.ChecklistItemId,
+            item.LinkPath,
+            item.AutomatedCaseIds,
+            item.ResultAvailability))],
+        value.NextCode);
 }
