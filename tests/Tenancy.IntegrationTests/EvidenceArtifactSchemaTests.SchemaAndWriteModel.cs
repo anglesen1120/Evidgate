@@ -50,7 +50,7 @@ public sealed partial class EvidenceArtifactSchemaTests
         // 0066 added `sensitivity` to the artifact's updatable set: the masking scan is the one writer that raises a
         // flagged row to `sensitive` (06.2.3 AC2), and the scan's own transition is the fifth of the lifecycle writes.
         (await UpdateColumnsAsync(database, "artifact")).ShouldBe(
-            ["attempt_id", "bytes", "expires_at", "failure_code", "scan_state", "sensitivity", "state"]);
+            ["attempt_id", "bytes", "expires_at", "failure_code", "object_absent_at", "scan_state", "sensitivity", "state"]);
         (await UpdateColumnsAsync(database, "artifact_kind_policy")).ShouldBe(
             ["capture_enabled", "default_sensitivity", "max_bytes", "media_types", "reject_on_secret"]);
     }
@@ -141,6 +141,7 @@ public sealed partial class EvidenceArtifactSchemaTests
                 "id", "org_id", "project_id", "run_id", "execution_key", "attempt_no", "attempt_id", "kind",
                 "object_key", "media_type", "bytes", "checksum", "sensitivity", "scan_state", "state",
                 "expires_at", "failure_code", "version", "created_at", "updated_at", "owner_credential_id",
+                "object_absent_at",
             ],
             ignoreOrder: true);
         artifact.FindProperty(nameof(Artifact.Version)).ShouldNotBeNull().IsConcurrencyToken.ShouldBeTrue();

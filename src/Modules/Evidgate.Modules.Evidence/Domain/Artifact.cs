@@ -169,6 +169,9 @@ internal static class ArtifactFailureCode
     /// <summary>Neither the staging object nor a matching final object exists in the store (T86).</summary>
     public const string ObjectMissing = "object_missing";
 
+    /// <summary>The upload was never completed inside the upload window; the orphan sweeper writes it.</summary>
+    public const string UploadExpired = "upload_expired";
+
     /// <summary>
     /// The masking scan found a secret and the project's kind policy rejects such an artifact (T57(b)): the row moves
     /// <c>ready → pending_delete</c>, so it stops being evidence and the deletion job removes its object.

@@ -13,6 +13,7 @@ using Evidgate.Modules.Authoring.Infrastructure.Reports;
 using Evidgate.Modules.Authoring.Trackers.Infrastructure;
 using Evidgate.Modules.Catalog;
 using Evidgate.Modules.Evidence;
+using Evidgate.Modules.Evidence.Application.Deletion;
 using Evidgate.Modules.Evidence.Infrastructure.Parsing.Runner;
 using Evidgate.Modules.Healing;
 using Evidgate.Modules.Identity;
@@ -96,6 +97,8 @@ public static class WorkerHost
         // Api — which shares every other module piece — must never be able to resolve IParseRunner or claim the task
         // (06.3.6 review, security finding).
         builder.Services.AddParseRunner(builder.Configuration);
+        // The retention job and the orphan sweeper: they delete and list objects, so only the Worker composes them.
+        builder.Services.AddEvidenceArtifactSweeps();
         // 07.1.1-T1: the policy module, so every handler the Api composes resolves here too.
         builder.Services.AddPolicyModule();
         // 02.2.1-T1.2: both entry points compose the same module set (00 §5.1 A1).
