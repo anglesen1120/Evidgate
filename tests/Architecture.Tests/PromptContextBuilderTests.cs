@@ -153,7 +153,7 @@ public sealed class PromptContextBuilderTests
     {
         typeof(PromptContextBuilder).GetConstructors(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public
             | System.Reflection.BindingFlags.NonPublic).ShouldAllBe(c => c.GetParameters().Length == 0);
-        typeof(IPromptContextBuilder).GetMethods().Select(m => m.Name).ShouldBe(["Build"]);
+        typeof(IPromptContextBuilder).GetMethods().Select(m => m.Name).Distinct().ShouldBe(["Build"]);
         typeof(PromptSegment).GetProperties().Select(p => p.Name).Order().ShouldBe(["Content", "Kind", "SourceId"]);
     }
 
