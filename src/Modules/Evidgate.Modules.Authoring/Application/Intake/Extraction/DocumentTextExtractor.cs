@@ -44,11 +44,45 @@ internal sealed class DocumentTextExtractor(IParsing parsing, TimeProvider? time
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(caps);
 
+        return ExtractSafely(() => ReadBounded(content, caps.MaxDocumentBytes), kind, declaredMediaType, caps, ct);
+    }
+
+    /// <summary>Extracts the text of one document already in memory; the bytes are not copied.</summary>
+    /// <param name="content">The document bytes.</param>
+    /// <param name="kind"><c>docx</c> or <c>pdf</c>; anything else is a container mismatch.</param>
+    /// <param name="declaredMediaType">The media type the upload declared; it must equal the kind's type and the sniffed container.</param>
+    /// <param name="caps">The caps this intake runs under.</param>
+    /// <param name="ct">The caller's cancellation; it propagates as <see cref="OperationCanceledException"/> and is never a refusal.</param>
+    /// <returns>The NFC-normalised text, or the one failure code that refused the document.</returns>
+    public ExtractionOutcome TryExtract(
+        byte[] content,
+        string kind,
+        string declaredMediaType,
+        IntakeCaps caps,
+        CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        ArgumentNullException.ThrowIfNull(caps);
+
+        var document = new ReadOnlyMemory<byte>(content);
+
+        return ExtractSafely(() => document, kind, declaredMediaType, caps, ct);
+    }
+
+    private ExtractionOutcome ExtractSafely(
+        Func<ReadOnlyMemory<byte>> readDocument,
+        string kind,
+        string declaredMediaType,
+        IntakeCaps caps,
+        CancellationToken ct)
+    {
         using var deadline = new ExtractionDeadline(caps.ExtractionTimeout, ct, timeProvider);
 
         try
         {
-            return ExtractionOutcome.Ok(Extract(content, kind, declaredMediaType, caps, deadline));
+            deadline.ThrowIfExpired();
+
+            return ExtractionOutcome.Ok(Extract(readDocument(), kind, declaredMediaType, caps, deadline));
         }
         catch (ExtractionRefusedException refused)
         {
@@ -66,10 +100,8 @@ internal sealed class DocumentTextExtractor(IParsing parsing, TimeProvider? time
         }
     }
 
-    private string Extract(Stream content, string kind, string declaredMediaType, IntakeCaps caps, ExtractionDeadline deadline)
+    private string Extract(ReadOnlyMemory<byte> document, string kind, string declaredMediaType, IntakeCaps caps, ExtractionDeadline deadline)
     {
-        deadline.ThrowIfExpired();
-
         var expected = kind switch
         {
             DocxKind => DocxMediaType,
@@ -82,8 +114,12 @@ internal sealed class DocumentTextExtractor(IParsing parsing, TimeProvider? time
             throw new ExtractionRefusedException(IntakeFailureCode.ContainerMismatch);
         }
 
-        var document = ReadBounded(content, caps.MaxDocumentBytes);
-        var prefix = document.AsSpan(0, Math.Min(document.Length, SniffPrefixBytes));
+        if (document.Length > caps.MaxDocumentBytes)
+        {
+            throw new ExtractionRefusedException(IntakeFailureCode.ArchiveLimitExceeded);
+        }
+
+        var prefix = document.Span[..Math.Min(document.Length, SniffPrefixBytes)];
 
         if (parsing.SniffMediaType(declaredMediaType, prefix) != MediaSniffVerdict.Match)
         {
@@ -104,7 +140,7 @@ internal sealed class DocumentTextExtractor(IParsing parsing, TimeProvider? time
     /// Reads at most <paramref name="maxBytes"/> bytes. A seekable stream is refused from its length before a single
     /// byte is read or allocated; any other stream is refused the moment it delivers one byte more than the cap.
     /// </summary>
-    private static byte[] ReadBounded(Stream content, long maxBytes)
+    private static ReadOnlyMemory<byte> ReadBounded(Stream content, long maxBytes)
     {
         if (content.CanSeek)
         {
@@ -133,6 +169,12 @@ internal sealed class DocumentTextExtractor(IParsing parsing, TimeProvider? time
             }
 
             buffer.Write(chunk, 0, read);
+        }
+
+        // The stream's own buffer is returned without a second copy; only a stream that declines to expose it copies.
+        if (buffer.TryGetBuffer(out var written))
+        {
+            return written.AsMemory();
         }
 
         return buffer.ToArray();

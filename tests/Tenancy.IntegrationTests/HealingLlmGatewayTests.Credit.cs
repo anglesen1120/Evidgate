@@ -208,9 +208,9 @@ public sealed partial class HealingLlmGatewayTests
         AssertAccountIsFold(snapshot);
     }
 
-    /// <summary>A caller cancellation after the send is charged the attempt's estimate, not refunded.</summary>
+    /// <summary>A caller cancellation after the send charges the tenant nothing and refunds the whole reserve.</summary>
     [Fact]
-    public async Task InvokeHealingLlm_CallerCancelAfterSend_ConsumesTheAttemptEstimate()
+    public async Task InvokeHealingLlm_CallerCancelAfterSend_RefundsTheWholeReserve()
     {
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         var canceling = new DelegateProvider(async ct =>
@@ -226,15 +226,14 @@ public sealed partial class HealingLlmGatewayTests
             () => InvokeRawAsync(world, AuthoringRequest(world.Project), cancel.Token));
 
         var snapshot = await ReadCreditSnapshotAsync(world);
-        var consume = snapshot.Entries.Single(entry => entry.Kind == "consume");
-        consume.AmountMicro.ShouldBe(CreditEstimateMicro);
-        snapshot.Entries.ShouldNotContain(entry => entry.Kind == "refund");
-        snapshot.BalanceMicro.ShouldBe(HealingLlmCreditTestSupport.DefaultGrantMicro - CreditEstimateMicro);
+        snapshot.Entries.ShouldNotContain(entry => entry.Kind == "consume");
+        var refund = snapshot.Entries.Single(entry => entry.Kind == "refund");
+        refund.AmountMicro.ShouldBe(CreditReserveMicro);
+        refund.CallId.ShouldBe((await ReadCallsAsync(world)).Single().Id);
+        snapshot.BalanceMicro.ShouldBe(HealingLlmCreditTestSupport.DefaultGrantMicro);
         snapshot.ReservedMicro.ShouldBe(0);
         AssertAccountIsFold(snapshot);
-        var call = (await ReadCallsAsync(world)).Single();
-        consume.CallId.ShouldBe(call.Id);
-        call.Status.ShouldBe(HealingLlmStatuses.Error);
+        (await ReadCallsAsync(world)).Single().Status.ShouldBe(HealingLlmStatuses.Error);
     }
 
     /// <summary>A blocked leak and a provider that refuses before the send both refund the whole reserve.</summary>
@@ -267,9 +266,9 @@ public sealed partial class HealingLlmGatewayTests
         AssertAccountIsFold(notSentCredit);
     }
 
-    /// <summary>A schema-violation retry bills both attempts against the single reserve and settles once.</summary>
+    /// <summary>Two schema-violating answers charge the tenant nothing and refund the single reserve.</summary>
     [Fact]
-    public async Task InvokeHealingLlm_SchemaViolationRetry_BillsEachAttemptInOneConsume()
+    public async Task InvokeHealingLlm_SchemaViolationRetry_ChargesNothingAndRefundsOnce()
     {
         var provider = new StubProvider(_ => new HealingLlmResult(
             HealingLlmStatuses.Ok, """{"checklist":"not-an-array"}""", 12, 0.01m));
@@ -286,19 +285,22 @@ public sealed partial class HealingLlmGatewayTests
         rows[1].Id.ShouldBe(invocation.CallId);
         var snapshot = await ReadCreditSnapshotAsync(world);
         snapshot.Entries.Count(entry => entry.Kind == "reserve").ShouldBe(1);
-        var consume = snapshot.Entries.Single(entry => entry.Kind == "consume");
-        consume.AmountMicro.ShouldBe(2 * CreditMath.ToMicro(0.01m));
-        consume.CallId.ShouldBe(invocation.CallId);
-        snapshot.Ledger.Count(row => row.Unit == AiCreditWriter.LedgerUnit(CreditEntryKind.Consume)).ShouldBe(1);
+        snapshot.Entries.ShouldNotContain(entry => entry.Kind == "consume");
+        var refund = snapshot.Entries.Single(entry => entry.Kind == "refund");
+        refund.AmountMicro.ShouldBe(CreditReserveMicro);
+        refund.CallId.ShouldBe(invocation.CallId);
+        snapshot.Ledger.Count(row => row.Unit == AiCreditWriter.LedgerUnit(CreditEntryKind.Consume)).ShouldBe(0);
+        snapshot.Ledger.Count(row => row.Unit == AiCreditWriter.LedgerUnit(CreditEntryKind.Refund)).ShouldBe(1);
+        snapshot.BalanceMicro.ShouldBe(HealingLlmCreditTestSupport.DefaultGrantMicro);
         AssertAccountIsFold(snapshot);
     }
 
     /// <summary>
-    /// When the budget cannot hold the retry, the first attempt's row is final under the credit call id, one consume
-    /// is written for what that attempt cost, and no second provider call is placed.
+    /// When the budget cannot hold the retry, the first attempt's row is final under the credit call id, the
+    /// reserve is refunded whole because the attempt was a schema violation, and no second provider call is placed.
     /// </summary>
     [Fact]
-    public async Task InvokeHealingLlm_RetryBudgetRefused_FirstAttemptIsFinalAndSettlesOnce()
+    public async Task InvokeHealingLlm_RetryBudgetRefused_FirstAttemptIsFinalAndRefundsOnce()
     {
         var provider = new StubProvider(_ => new HealingLlmResult(
             HealingLlmStatuses.Ok, """{"checklist":"not-an-array"}""", 12, 0.01m));
@@ -317,15 +319,17 @@ public sealed partial class HealingLlmGatewayTests
         row.Id.ShouldBe(result.Value.CallId);
         var snapshot = await ReadCreditSnapshotAsync(world);
         snapshot.Entries.Count(entry => entry.Kind == "reserve").ShouldBe(1);
-        var consume = snapshot.Entries.Single(entry => entry.Kind == "consume");
-        consume.AmountMicro.ShouldBe(CreditMath.ToMicro(0.01m));
-        consume.CallId.ShouldBe(result.Value.CallId);
+        snapshot.Entries.ShouldNotContain(entry => entry.Kind == "consume");
+        var refund = snapshot.Entries.Single(entry => entry.Kind == "refund");
+        refund.AmountMicro.ShouldBe(CreditReserveMicro);
+        refund.CallId.ShouldBe(result.Value.CallId);
+        snapshot.BalanceMicro.ShouldBe(HealingLlmCreditTestSupport.DefaultGrantMicro);
         AssertAccountIsFold(snapshot);
     }
 
     /// <summary>
-    /// The retry's hold fails in the database after the first attempt was paid: the attempt row, its usage and its
-    /// consume still commit, and no second provider call is placed.
+    /// The retry's hold fails in the database after the first attempt was recorded: the attempt row, its usage and the
+    /// refund still commit, and no second provider call is placed.
     /// </summary>
     [Fact]
     public async Task InvokeHealingLlm_RetryHoldStatementFails_FirstAttemptStillCommits()
@@ -356,7 +360,11 @@ public sealed partial class HealingLlmGatewayTests
         provider.Calls.ShouldBe(1);
         (await ReadCallsAsync(world)).ShouldHaveSingleItem().Id.ShouldBe(result.Value.CallId);
         var snapshot = await ReadCreditSnapshotAsync(world);
-        snapshot.Entries.Single(entry => entry.Kind == "consume").AmountMicro.ShouldBe(CreditMath.ToMicro(0.01m));
+        snapshot.Entries.ShouldNotContain(entry => entry.Kind == "consume");
+        var refund = snapshot.Entries.Single(entry => entry.Kind == "refund");
+        refund.AmountMicro.ShouldBe(CreditReserveMicro);
+        refund.CallId.ShouldBe(result.Value.CallId);
+        snapshot.BalanceMicro.ShouldBe(HealingLlmCreditTestSupport.DefaultGrantMicro);
         AssertAccountIsFold(snapshot);
     }
 

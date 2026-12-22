@@ -99,7 +99,7 @@ internal sealed partial class AiSpendTestWorld
         await using var connection = await Fixture.OpenSuperuserAsync(Database.Name);
         await using var command = new NpgsqlCommand(
             """
-            select id, optin_id, request_hash, resolved_at, call_id, attempt, tokens, cost
+            select id, optin_id, request_hash, resolved_at, call_id, credit_call_id, attempt, tokens, cost
               from public.ai_transfer_intent
              where org_id = @org
              order by created_at, id
@@ -119,9 +119,10 @@ internal sealed partial class AiSpendTestWorld
                     ? null
                     : await reader.GetFieldValueAsync<DateTimeOffset>(3, token),
                 await reader.IsDBNullAsync(4, token) ? null : await reader.GetFieldValueAsync<Guid>(4, token),
-                await reader.GetFieldValueAsync<int>(5, token),
+                await reader.IsDBNullAsync(5, token) ? null : await reader.GetFieldValueAsync<Guid>(5, token),
                 await reader.GetFieldValueAsync<int>(6, token),
-                await reader.GetFieldValueAsync<decimal>(7, token)));
+                await reader.GetFieldValueAsync<int>(7, token),
+                await reader.GetFieldValueAsync<decimal>(8, token)));
         }
 
         return rows;
@@ -140,6 +141,26 @@ internal sealed partial class AiSpendTestWorld
         while (await reader.ReadAsync(token))
         {
             rows.Add(new CreditEntryRow(await reader.GetFieldValueAsync<string>(0, token)));
+        }
+
+        return rows;
+    }
+
+    internal async Task<IReadOnlyList<(string Kind, Guid? CallId)>> CreditEntryCallsAsync(Guid org)
+    {
+        await using var connection = await Fixture.OpenSuperuserAsync(Database.Name);
+        await using var command = new NpgsqlCommand(
+            "select kind, call_id from public.ai_credit_entry where org_id = @org order by created_at, id",
+            connection);
+        command.Parameters.AddWithValue("org", org);
+        var token = TestContext.Current.CancellationToken;
+        var rows = new List<(string, Guid?)>();
+        await using var reader = await command.ExecuteReaderAsync(token);
+        while (await reader.ReadAsync(token))
+        {
+            rows.Add((
+                await reader.GetFieldValueAsync<string>(0, token),
+                await reader.IsDBNullAsync(1, token) ? null : await reader.GetFieldValueAsync<Guid>(1, token)));
         }
 
         return rows;

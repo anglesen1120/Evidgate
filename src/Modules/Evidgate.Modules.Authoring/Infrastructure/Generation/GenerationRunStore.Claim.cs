@@ -3,6 +3,7 @@ using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.Modules.Authoring.Application;
 using Evidgate.Modules.Authoring.Application.Generation;
 using Evidgate.Modules.Authoring.Application.Intake;
+using Evidgate.Modules.Authoring.Domain;
 using Evidgate.Modules.Authoring.Infrastructure.Persistence;
 using Evidgate.Modules.Healing.Contracts;
 
@@ -11,9 +12,9 @@ namespace Evidgate.Modules.Authoring.Infrastructure.Generation;
 internal sealed partial class GenerationRunStore
 {
     /// <summary>
-    /// Locks the generation row for its running window: returns immediately for a missing or terminal row, defers on a
-    /// live lease, fails a stale running row without a call, and starts a queued row (kill switch and inputs checked
-    /// before any call is made).
+    /// Locks the generation row for its running window: reconciles a finished row whose call cost was still unknown,
+    /// returns for any other terminal row, defers on a live lease, fails a stale running row from the ledger, and starts
+    /// a queued row (kill switch and inputs checked before any call is made).
     /// </summary>
     /// <param name="orgId">The organization from the task envelope.</param>
     /// <param name="generationId">The generation row to run.</param>
@@ -25,12 +26,17 @@ internal sealed partial class GenerationRunStore
             .ConfigureAwait(false);
         using var unit = audit.BeginUnit();
         var row = await LockRowAsync(orgId, generationId, cancellationToken).ConfigureAwait(false);
-        if (row is null || IsTerminal(row.State))
+        if (row is null)
         {
             return new RunClaim(RunClaimKind.Nothing, null);
         }
 
         var now = time.GetUtcNow();
+        if (IsTerminal(row.State))
+        {
+            return await HandleFinishedAsync(scope, orgId, row, now, cancellationToken).ConfigureAwait(false);
+        }
+
         if (string.Equals(row.State, "running", StringComparison.Ordinal))
         {
             return await HandleRunningAsync(scope, orgId, row, now, cancellationToken).ConfigureAwait(false);
@@ -42,6 +48,36 @@ internal sealed partial class GenerationRunStore
         }
 
         return await StartQueuedAsync(scope, orgId, row, now, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<RunClaim> HandleFinishedAsync(
+        ITenantScope scope,
+        Guid orgId,
+        AuthoringGenerationSql.RunRow row,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        var started = row.StartedAt;
+        if (row.CostMicro is not null
+            || started is null
+            || row.State is not ("failed" or "canceled"))
+        {
+            return new RunClaim(RunClaimKind.Nothing, null);
+        }
+
+        if (now - started.Value < LeaseWindow)
+        {
+            return new RunClaim(RunClaimKind.Deferred, null);
+        }
+
+        var call = await gateway.FindCallAsync(orgId, row.Id, cancellationToken).ConfigureAwait(false);
+        if (call.Pending)
+        {
+            return new RunClaim(RunClaimKind.Deferred, null);
+        }
+
+        await RecordLateAsync(scope, orgId, row, call, cancellationToken).ConfigureAwait(false);
+        return new RunClaim(RunClaimKind.Nothing, null);
     }
 
     private async Task<RunClaim> HandleRunningAsync(
@@ -56,11 +92,12 @@ internal sealed partial class GenerationRunStore
             return new RunClaim(RunClaimKind.Deferred, null);
         }
 
-        var terminal = new GenerationTerminal(
-            "failed", "error", GenerationRunMapping.GenerateStage, "generation_interrupted", true,
-            row.CostMicro ?? 0, row.AiRunId);
+        var call = await gateway.FindCallAsync(orgId, row.Id, cancellationToken).ConfigureAwait(false);
+        var terminal = GenerationRunMapping.WithCall(GenerationRunMapping.Interrupted(), call, row.Id);
         await FinishWithAuditAsync(scope, orgId, row, terminal, "[]", 0, cancellationToken).ConfigureAwait(false);
-        return new RunClaim(RunClaimKind.Nothing, null);
+        return call.Pending
+            ? new RunClaim(RunClaimKind.Deferred, null)
+            : new RunClaim(RunClaimKind.Nothing, null);
     }
 
     private async Task<RunClaim> StartQueuedAsync(
@@ -134,14 +171,17 @@ internal sealed partial class GenerationRunStore
             return (null, "input_unavailable");
         }
 
-        var nodeTitle = await db.ScalarAsync<string?>(
+        var node = await db.QuerySingleOrDefaultAsync<AuthoringGenerationSql.LiveNodeRow>(
             AuthoringGenerationSql.LiveNode,
             new { org_id = orgId, project_id = row.ProjectId, id = refs.NodeId.Value },
             cancellationToken).ConfigureAwait(false);
-        if (nodeTitle is null)
+        // The node may have changed kind since the request: the writer would refuse the drafts only after the call is paid.
+        if (node is null || !FeatureNodeKinds.ItemParentKinds.Contains(node.Kind, StringComparer.Ordinal))
         {
             return (null, "input_unavailable");
         }
+
+        var nodeTitle = node.Title;
 
         var settingsText = GenerationEnvelopeBuilder.PromptText(settings.ToJson());
         var profileText = GenerationEnvelopeBuilder.PromptText(profile.ToJson());

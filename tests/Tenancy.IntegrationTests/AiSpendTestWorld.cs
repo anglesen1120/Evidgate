@@ -187,15 +187,41 @@ internal sealed partial class AiSpendTestWorld : IAsyncDisposable
         return new Tenant(org, project, optin);
     }
 
-    internal async Task<Result<HealingLlmInvocation>> InvokeAsync(
+    internal Task<Result<HealingLlmInvocation>> InvokeAsync(
         Tenant tenant,
         HealingLlmRequest? request = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        InvokeCoreAsync(tenant, request, null, cancellationToken);
+
+    /// <summary>One call whose credit and row id the caller chooses.</summary>
+    internal Task<Result<HealingLlmInvocation>> InvokeUnderAsync(
+        Tenant tenant,
+        Guid callId,
+        CancellationToken cancellationToken = default) =>
+        InvokeCoreAsync(tenant, null, callId, cancellationToken);
+
+    private async Task<Result<HealingLlmInvocation>> InvokeCoreAsync(
+        Tenant tenant,
+        HealingLlmRequest? request,
+        Guid? callId,
+        CancellationToken cancellationToken)
     {
         var token = cancellationToken == default ? TestContext.Current.CancellationToken : cancellationToken;
         await using var services = Provider.CreateAsyncScope();
         var gateway = services.ServiceProvider.GetRequiredService<HealingLlmGateway>();
-        return await gateway.InvokeAsync(tenant.Org, request ?? Request(tenant.Project), token).ConfigureAwait(false);
+        return await gateway.InvokeAsync(tenant.Org, request ?? Request(tenant.Project), token, callId)
+            .ConfigureAwait(false);
+    }
+
+    /// <summary>The seam's view of one call id, read inside its tenant scope.</summary>
+    internal async Task<AuthoringLlmCallRecord> FindCallAsync(Tenant tenant, Guid callId)
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var services = Provider.CreateAsyncScope();
+        var seam = services.ServiceProvider.GetRequiredService<IAuthoringLlmGateway>();
+        await using var scope = await services.ServiceProvider.GetRequiredService<ITenantScopeFactory>()
+            .BeginAsync(tenant.Org, tenant.Project, readOnlyTransaction: true, token).ConfigureAwait(false);
+        return await seam.FindCallAsync(tenant.Org, callId, token).ConfigureAwait(false);
     }
 
     internal static HealingLlmRequest Request(Guid project, string? responseSchema = null, string payload = Payload) =>
@@ -360,6 +386,7 @@ internal sealed partial class AiSpendTestWorld : IAsyncDisposable
         string RequestHash,
         DateTimeOffset? ResolvedAt,
         Guid? CallId,
+        Guid? CreditCallId,
         int Attempt,
         int Tokens,
         decimal Cost);

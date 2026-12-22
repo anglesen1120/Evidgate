@@ -274,9 +274,11 @@ internal static class AuthoringEndpointSupport
     /// </summary>
     /// <param name="raw">The raw query value.</param>
     /// <param name="limit">The page size to use.</param>
-    internal static Error? LimitError(string? raw, out int limit)
+    /// <param name="defaultLimit">The page size of an absent value.</param>
+    /// <param name="maxLimit">The largest accepted page size.</param>
+    internal static Error? LimitError(string? raw, out int limit, int defaultLimit = DefaultLimit, int maxLimit = MaxLimit)
     {
-        limit = DefaultLimit;
+        limit = defaultLimit;
 
         if (string.IsNullOrEmpty(raw))
         {
@@ -285,10 +287,10 @@ internal static class AuthoringEndpointSupport
 
         if (!int.TryParse(raw, NumberStyles.None, CultureInfo.InvariantCulture, out var parsed)
             || parsed < 1
-            || parsed > MaxLimit)
+            || parsed > maxLimit)
         {
             return Error.Invalid(
-                string.Create(CultureInfo.InvariantCulture, $"limit must be an integer between 1 and {MaxLimit} (00 §9.1)"),
+                string.Create(CultureInfo.InvariantCulture, $"limit must be an integer between 1 and {maxLimit} (00 §9.1)"),
                 [new ErrorDetail("/limit", "out_of_range")]);
         }
 

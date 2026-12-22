@@ -90,6 +90,10 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
         // tests own the rows), so the scan would see the 404. Its 403/404 cases are in the isolation world.
         "/v1/projects/{p}/authoring/intakes/{i}",
 
+        // The generation detail answers only for a generation row; this suite creates none (the tenancy tests own
+        // those rows), so the scan would see the 404. Its isolation cases are in the isolation world; the list is scanned.
+        "/v1/projects/{p}/authoring/generations/{g}",
+
         // 08.6.3-T1's kill switch read: it needs `healing:triage`, which the member this suite signs in as does not hold
         // (403 `forbidden`), and its body is modes, timestamps and a redacted system row — no secret value or secret-named
         // member. Its shape, redaction and permission are asserted in Tenancy.IntegrationTests' HealingSwitchEndpointTests.
@@ -572,6 +576,7 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
             ["/v1/projects/{p}/authoring/requirements"] = $"/v1/projects/{project}/authoring/requirements",
             ["/v1/projects/{p}/tracker-bugs"] = $"/v1/projects/{project}/tracker-bugs?limit=1",
             ["/v1/projects/{p}/authoring/reports"] = $"/v1/projects/{project}/authoring/reports",
+            ["/v1/projects/{p}/authoring/generations"] = $"/v1/projects/{project}/authoring/generations",
             ["/v1/projects/{p}/authoring/versions"] = $"/v1/projects/{project}/authoring/versions",
             // 13.2.1-T1's AI settings reads: a project with no saved version answers the platform default document, an
             // empty history page and the platform template catalogue — bytes a member may read, no secret among them.

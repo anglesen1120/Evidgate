@@ -240,6 +240,13 @@ public sealed class RouteCoverageTests
         ("POST", "/v1/projects/{p}/authoring/intakes", "authoring:generate"),
         ("GET", "/v1/projects/{p}/authoring/intakes/{i}", "authoring:read"),
         ("POST", "/v1/projects/{p}/authoring/intakes/{i}/spec-section", "authoring:write"),
+        // The generation routes: create and cancel are the generation gate, the reads the authoring read and accept
+        // publishes drafts under the authoring write.
+        ("POST", "/v1/projects/{p}/authoring/generations", "authoring:generate"),
+        ("GET", "/v1/projects/{p}/authoring/generations", "authoring:read"),
+        ("GET", "/v1/projects/{p}/authoring/generations/{g}", "authoring:read"),
+        ("POST", "/v1/projects/{p}/authoring/generations/{g}/cancel", "authoring:generate"),
+        ("POST", "/v1/projects/{p}/authoring/generations/{g}/accept", "authoring:write"),
     ];
 
     /// <summary>

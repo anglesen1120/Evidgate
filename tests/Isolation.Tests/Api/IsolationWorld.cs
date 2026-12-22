@@ -180,6 +180,9 @@ public sealed class IsolationProject
     /// </summary>
     public required Guid AuthoringIntakeId { get; init; }
 
+    /// <summary>The project's queued generation, inserted by the owner connection — <c>{g}</c> of the generation detail, cancel and accept routes.</summary>
+    public required Guid AuthoringGenerationId { get; init; }
+
     /// <summary>
     /// The project's drafts (<c>{d}</c> of <c>/v1/drafts/{d}</c>), in seeding order: at least two, so the project
     /// list pages at limit 1 (03.6.1), and the object routes name a real row instead of a random id alone.
@@ -1051,6 +1054,11 @@ public sealed class IsolationWorld
                 new { kind = "text", feature_node_id = authoringFeature, text = "isolation requirement text" },
                 HttpStatusCode.Created).ConfigureAwait(false)).GetProperty("intake_id").GetGuid();
 
+            // One queued generation per project, inserted by the owner connection: the generation detail, cancel and
+            // accept probes name a real row of the victim tenant, and the list walk pages it.
+            var authoringGeneration = await GenerationReadSeed.SeedAsync(ownerConnectionString, org, project, authoringIntake, cancellationToken)
+                .ConfigureAwait(false);
+
             // Two drafts per project through the create route (03.6.1), so the project list pages at limit 1 and the
             // un-nested object routes name a real row of the victim tenant rather than a random id alone.
             var drafts = new List<Guid>();
@@ -1128,6 +1136,7 @@ public sealed class IsolationWorld
                 AuthoringVersionId = authoringVersion,
                 AuthoringChangeId = authoringChange,
                 AuthoringIntakeId = authoringIntake,
+                AuthoringGenerationId = authoringGeneration,
                 DraftIds = drafts,
                 ReportId = reportId,
                 ReportJobId = reportJobId,

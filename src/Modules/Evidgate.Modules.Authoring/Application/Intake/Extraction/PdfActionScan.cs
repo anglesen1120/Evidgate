@@ -57,15 +57,15 @@ internal static class PdfActionScan
     private static readonly byte[] StreamKeyword = "stream"u8.ToArray();
 
     /// <summary>
-    /// Looks for a forbidden name among the name tokens of the raw bytes, as an early refusal ahead of the structural
-    /// walk. Encryption wins over a macro, a macro over an external reference, whatever the file order.
+    /// Looks for a forbidden name among the name tokens of the raw bytes, ahead of the structural walk. Encryption
+    /// wins over a macro and a macro over an external reference, whatever the file order.
     /// </summary>
     /// <param name="document">The PDF bytes.</param>
     /// <param name="deadline">The wall-clock budget.</param>
     /// <exception cref="ExtractionRefusedException">A forbidden name is present, or a string is never closed.</exception>
-    public static void ProbeRaw(byte[] document, ExtractionDeadline deadline)
+    public static void ProbeRaw(ReadOnlyMemory<byte> document, ExtractionDeadline deadline)
     {
-        ReadOnlySpan<byte> bytes = document;
+        var bytes = document.Span;
         string? found = null;
         var boundary = new PdfStreamBoundary();
         var index = 0;
@@ -88,7 +88,7 @@ internal static class PdfActionScan
                 (byte)'<' => SkipHexString(bytes, index),
                 (byte)'/' => ReadName(bytes, index, ref found, boundary),
                 _ when IsNameTerminator(current) => index + 1,
-                _ => SkipKeyword(bytes, index, boundary),
+                _ => SkipKeyword(document, index, boundary),
             };
         }
 
@@ -233,9 +233,10 @@ internal static class PdfActionScan
             : start + 1 + close + 1;
     }
 
-    /// <summary>Skips a plain token; the <c>stream</c> keyword also skips the whole stream body.</summary>
-    private static int SkipKeyword(ReadOnlySpan<byte> bytes, int start, PdfStreamBoundary boundary)
+    /// <summary>Skips a plain token; the <c>stream</c> keyword also skips its whole stream body.</summary>
+    private static int SkipKeyword(ReadOnlyMemory<byte> document, int start, PdfStreamBoundary boundary)
     {
+        var bytes = document.Span;
         var end = start;
 
         while (end < bytes.Length && !IsNameTerminator(bytes[end]))
@@ -249,8 +250,9 @@ internal static class PdfActionScan
         }
 
         var bodyStart = bytes[end] == 13 && end + 1 < bytes.Length && bytes[end + 1] == 10 ? end + 2 : end + 1;
+        var stop = boundary.FindEnd(bytes, bodyStart);
 
-        return boundary.FindEnd(bytes, bodyStart) is var stop and >= 0 ? stop : end;
+        return stop < 0 ? end : stop;
     }
 
     /// <summary>Reads the name after <c>/</c>, decodes <c>#xx</c> escapes and records or throws when it is forbidden.</summary>

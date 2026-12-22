@@ -3591,6 +3591,186 @@
       "note": "the healing provider's API key, named once in `SecretNames` (`HealingLlmApiKey`) and resolved by the adapter's request handler through ISecretProvider on every call; it is never bound from configuration (the options member has an internal setter) and appears in no log, exception message or options snapshot. Used only when APIKEYSECRET names it, so no environment must hold it: a deployment that selects `http` provisions it in the secret store, and one that states `none` never needs it."
     },
     {
+      "key": "EVIDGATE__AUTHORING__GENERATION__ROUTING__CAPS__MAXDOCUMENTBYTES",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Authoring:Generation:Routing:Caps:MaxDocumentBytes` (13.3.1 intake): bytes of one document artifact; 1..1073741824. Unset keeps the decided default; a value out of range fails the boot naming the key."
+    },
+    {
+      "key": "EVIDGATE__AUTHORING__GENERATION__ROUTING__CAPS__MAXIMAGEBYTES",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Authoring:Generation:Routing:Caps:MaxImageBytes` (13.3.1 intake): bytes of one image artifact; 1..1073741824. Unset keeps the decided default; a value out of range fails the boot naming the key."
+    },
+    {
+      "key": "EVIDGATE__AUTHORING__GENERATION__ROUTING__CAPS__MAXZIPENTRIES",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Authoring:Generation:Routing:Caps:MaxZipEntries` (13.3.1 intake): entries in one zip-based document; 1..100000. Unset keeps the decided default; a value out of range fails the boot naming the key."
+    },
+    {
+      "key": "EVIDGATE__AUTHORING__GENERATION__ROUTING__CAPS__MAXCOMPRESSIONRATIO",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Authoring:Generation:Routing:Caps:MaxCompressionRatio` (13.3.1 intake): largest inflated-to-compressed ratio; 1..10000. Unset keeps the decided default; a value out of range fails the boot naming the key."
+    },
+    {
+      "key": "EVIDGATE__AUTHORING__GENERATION__ROUTING__CAPS__MAXPDFPAGES",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Authoring:Generation:Routing:Caps:MaxPdfPages` (13.3.1 intake): pages of one PDF; 1..100000. Unset keeps the decided default; a value out of range fails the boot naming the key."
+    },
+    {
+      "key": "EVIDGATE__AUTHORING__GENERATION__ROUTING__CAPS__MAXEXTRACTEDCHARS",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Authoring:Generation:Routing:Caps:MaxExtractedChars` (13.3.1 intake): characters extracted from one input; 1..2000000. Unset keeps the decided default; a value out of range fails the boot naming the key."
+    },
+    {
+      "key": "EVIDGATE__AUTHORING__GENERATION__ROUTING__CAPS__MAXTEXTCODEPOINTS",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Authoring:Generation:Routing:Caps:MaxTextCodePoints` (13.3.1 intake): code points of a text input; 1..the smaller of MaxExtractedChars and 1048576. Unset keeps the decided default; a value out of range fails the boot naming the key."
+    },
+    {
+      "key": "EVIDGATE__AUTHORING__GENERATION__ROUTING__CAPS__MAXCONCURRENTEXTRACTIONSPERTENANT",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Authoring:Generation:Routing:Caps:MaxConcurrentExtractionsPerTenant` (13.3.1 intake): extractions one tenant runs at once; 1..64. Unset keeps the decided default; a value out of range fails the boot naming the key."
+    },
+    {
+      "key": "EVIDGATE__AUTHORING__GENERATION__ROUTING__CAPS__EXTRACTIONTIMEOUT",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "string",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Authoring:Generation:Routing:Caps:ExtractionTimeout` (13.3.1 intake): time span one extraction may take; above zero and at most 5 minutes. Unset keeps the decided default; a value out of range fails the boot naming the key."
+    },
+    {
       "key": "EVIDGATE__AUTHORING__GENERATION__ROUTING__SMALLMODEL",
       "scope": "runtime",
       "consumers": ["api", "worker"],

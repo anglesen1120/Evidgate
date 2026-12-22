@@ -40,6 +40,9 @@ internal static class HealingLlmRefusals
     /// <summary>The provider key is missing or unreadable, so no call can be placed.</summary>
     internal const string HealingUnavailable = "healing_unavailable";
 
+    /// <summary>The call id already holds a credit reserve, so the same invocation is not sent twice.</summary>
+    internal const string CallIdReused = "call_id_reused";
+
     /// <summary>Every reason a call may be refused with, in the order the gateway checks them.</summary>
     internal static IReadOnlyList<string> Reasons { get; } =
         [
@@ -52,6 +55,7 @@ internal static class HealingLlmRefusals
             BudgetUnreadable,
             AiCreditExhausted,
             AiSpendCapReached,
+            CallIdReused,
         ];
 
     /// <summary>The failure of an invocation refused for <paramref name="reason"/>.</summary>
@@ -129,6 +133,14 @@ internal static class HealingLlmRefusals
             ApiErrorCode.Unavailable,
             "the healing LLM provider cannot be used by this deployment right now",
             503,
+            Retryable: false,
+            Details: Detail(reason)),
+
+        // One call id names one invocation: a caller reusing it is refused, never sent again.
+        CallIdReused => new Error(
+            ApiErrorCode.IdempotencyConflict,
+            "this call id already holds a credit reserve",
+            409,
             Retryable: false,
             Details: Detail(reason)),
 
