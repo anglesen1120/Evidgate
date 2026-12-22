@@ -96,9 +96,13 @@ internal sealed partial class TenantRowFactory
             var requiredLinkItem = string.Equals(table, "public.requirement_link", StringComparison.Ordinal)
                 && string.Equals(foreignKey.Name, "requirement_link_item_fk", StringComparison.Ordinal)
                 && !string.Equals(corruptedForeignKey, "requirement_link_case_fk", StringComparison.Ordinal);
+            // The exclusive CHECK (0145) makes the custom version the generated shape despite the nullable column.
+            var requiredProfileVersion = string.Equals(table, "public.role_profile_use", StringComparison.Ordinal)
+                && string.Equals(foreignKey.Name, "role_profile_use_version_fk", StringComparison.Ordinal);
             if (!(corruptedForeignKey is not null && corrupted)
                 && !requiredIntakeNode
                 && !requiredLinkItem
+                && !requiredProfileVersion
                 && ownColumns.Length > 0
                 && ownColumns.Any(column => !_schema.ColumnsOf(table).Single(c => string.Equals(c.Name, column, StringComparison.Ordinal)).NotNull))
             {
@@ -160,6 +164,15 @@ internal sealed partial class TenantRowFactory
                     values["project_id"] = keptProject;
                 }
             }
+        }
+
+        // role_profile_use's exclusive CHECK binds the visible profile id to its backing key (0145), so the
+        // corrupted key keeps the binding and the refusal is the foreign key rather than the CHECK.
+        if (string.Equals(table, "public.role_profile_use", StringComparison.Ordinal)
+            && values.TryGetValue("custom_profile_id", out var customProfileId)
+            && customProfileId is not null)
+        {
+            values["profile_id"] = customProfileId;
         }
 
         // policy_activation's unique key is (org_id, project_id): one activation per project. A row that shares a

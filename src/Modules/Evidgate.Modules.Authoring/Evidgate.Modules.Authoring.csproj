@@ -38,6 +38,9 @@
     <ProjectReference Include="..\..\BuildingBlocks\Observability\Evidgate.BuildingBlocks.Observability.csproj" />
     <!-- 13.1.1-T1.3: content_hash and the order hash are RFC 8785 canonical hashes (00 §7). -->
     <ProjectReference Include="..\..\BuildingBlocks\Canonicalization\Evidgate.BuildingBlocks.Canonicalization.csproj" />
+    <!-- Role profile creates read the organization's profile ceiling through ITenantLimits, the sanctioned
+         module-to-module route: the Tenancy .Contracts project only, never its implementation (00 §5.5 C7). -->
+    <ProjectReference Include="..\Evidgate.Modules.Tenancy.Contracts\Evidgate.Modules.Tenancy.Contracts.csproj" />
   </ItemGroup>
   <!-- 01.1.2-T2.1: internal implementation, opened to the two composition roots and the tests. -->
   <ItemGroup>

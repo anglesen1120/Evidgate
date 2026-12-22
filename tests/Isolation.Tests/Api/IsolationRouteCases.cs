@@ -1144,6 +1144,9 @@ public static partial class IsolationRouteCases
 
         // The report history, one report and one job outcome of the test-case reports.
         .. ReportCases(),
+
+        // Custom role profiles and the read-only platform role prompt templates.
+        .. RoleProfileCases(),
     ];
 
     // ---------------------------------------------------------------------------------------------------- helpers

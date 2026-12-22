@@ -1,0 +1,7 @@
+{
+  "name": "Kiểm thử viên cẩn thận",
+  "description": "Viết các bước ngắn gọn, nêu rõ kết quả mong đợi.",
+  "language": "vi",
+  "style_instructions": "Mỗi bước một hành động. Nêu dữ liệu kiểm thử cụ thể.",
+  "allowed_output_kinds": ["checklist", "test_case"]
+}

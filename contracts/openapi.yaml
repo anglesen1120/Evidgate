@@ -10984,6 +10984,310 @@ paths:
         '503':
           $ref: '#/components/responses/Unavailable'
 
+  /projects/{p}/role-profiles:
+    get:
+      operationId: listProjectRoleProfiles
+      tags: [authoring]
+      summary: Keyset page of the project's custom role profiles, newest first
+      description: >-
+        One page of profile summaries ordered `(created_at desc, id desc)` of the identity, at most
+        200 items (`limit` defaults to 50). A summary carries the head version's `version_no`,
+        `content_hash`, `retired` flag and the identity members of its document (`name`,
+        `description`, `language`, `allowed_output_kinds`), the seed pair when the profile was
+        cloned from a platform template, `created_at` of the identity and `updated_at` of the head
+        version. Retired profiles are listed too. The full document, including
+        `style_instructions`, is read from `GET /v1/projects/{p}/role-profiles/{id}`. A malformed
+        `limit` or a cursor this endpoint did not issue is 422 `request_invalid` with
+        `details[].path` naming the parameter. Another tenant's project and a project this caller
+        cannot see are the same 404 `not_found`; a credential scoped to a sibling project of the
+        same org is 403.
+      x-permission: authoring:read
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/RoleProfileCursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Page of role profile summaries
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleProfileListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    post:
+      operationId: createProjectRoleProfile
+      tags: [authoring]
+      summary: Create a custom role profile with its first version
+      description: >-
+        Creates one identity and its version 1 and answers 201 with a `Receipt` and `ETag: "1"`.
+        The body carries exactly one of `content` (the whole document of
+        `contracts/schemas/role-profile.v1.json`) or `clone_seed` (a platform template `id` and the
+        `seed_version` the caller read): a clone copies the template's `profile_defaults` into
+        version 1, validates them with the same rules and records the template's code, version,
+        output kind and locale on the identity. Neither or both is 422 on `/content` with reason
+        `required` or `invalid`. Every text member is NFC-normalised and end-trimmed before
+        counting and hashing; lengths are Unicode code points; control and format characters are
+        `invalid_text`; text matching the shared secret shape is `secret_value_detected`;
+        `allowed_output_kinds` is stored sorted and a repeated kind is `duplicate`. `reason` is
+        optional, 1 to 500 code points, shown in the version timeline and never written to an audit
+        row. A project holds at most 20 custom profiles, retired included, and an organization at
+        most its tenant ceiling: past either, 422 `profile_quota_exceeded` on `/content` or
+        `/clone_seed`. `Idempotency-Key` is required; a replay with the same key and body replays
+        the original answer and audits nothing, a different body is 409 `idempotency_conflict`.
+        Body over 32 KiB is 413 `payload_too_large`. Creating needs an active membership.
+      x-permission: project:write
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRoleProfileRequest'
+      responses:
+        '201':
+          description: The profile and its version 1 were created
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleProfileReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /projects/{p}/role-profiles/{id}:
+    get:
+      operationId: getProjectRoleProfile
+      tags: [authoring]
+      summary: One role profile version with its full document; ETag is the version number
+      description: >-
+        The head version by default, or the version `version_no` names. `ETag` is the returned
+        version number in quotes. A version is immutable, so a pinned version re-reads
+        byte-identically after later versions land. An unknown id, an unknown version, another
+        project's profile of the same org and another tenant's profile are all the same 404
+        `not_found`; a credential scoped to a sibling project is 403.
+      x-permission: authoring:read
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/RoleProfileId'
+        - $ref: '#/components/parameters/RoleProfileVersionNo'
+      responses:
+        '200':
+          description: 'One profile version with `ETag: "<version_no>"`'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleProfile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    put:
+      operationId: saveProjectRoleProfile
+      tags: [authoring]
+      summary: Append one immutable role profile version (edit or retire)
+      description: >-
+        Appends exactly one version and answers 201 with a `Receipt` and the new `ETag`; a body
+        whose canonical content and `retired` flag equal the head is a no-op that answers 200 with
+        the head's receipt and writes nothing. Retiring and reviving are saves that flip `retired`.
+        `If-Match` is required and its tag is the head version number in quotes; a stale tag is 412
+        `precondition_failed` with the current version in `error.details` (`path` `version`,
+        `reason` the current number) and **nothing** written; the comparison happens before the
+        no-op decision. A missing or malformed tag is 422 on `If-Match`. Two concurrent saves
+        cannot append the same `version_no`. The text rules, the secret refusal and `reason` are
+        those of the create route. `Idempotency-Key` is required and scoped to the profile id; a
+        replay replays the original answer and audits nothing, a different body is 409
+        `idempotency_conflict`. Body over 32 KiB is 413 `payload_too_large`. Saving needs an active
+        membership.
+      x-permission: project:write
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/RoleProfileId'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveRoleProfileRequest'
+      responses:
+        '200':
+          description: The head already equals the request; its receipt is returned and nothing is written
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleProfileReceipt'
+        '201':
+          description: A new immutable version was appended
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleProfileReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /projects/{p}/role-profiles/{id}/versions:
+    get:
+      operationId: listProjectRoleProfileVersions
+      tags: [authoring]
+      summary: Keyset page of a role profile's versions, newest first
+      description: >-
+        One page of version summaries in the fixed `version_no desc` order, at most 200 items
+        (`limit` defaults to 50). A summary carries `version_no`, `content_hash`, `retired`, the
+        author membership and `created_at`; the document is read from
+        `GET /v1/projects/{p}/role-profiles/{id}?version_no=N`, so two versions can be compared
+        without paging full documents. An unknown id is 404 `not_found`. A malformed `limit` or a
+        cursor this endpoint did not issue is 422 `request_invalid`.
+      x-permission: authoring:read
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/RoleProfileId'
+        - $ref: '#/components/parameters/RoleProfileCursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Page of role profile version summaries
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleProfileVersionListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /role-prompt-templates:
+    get:
+      operationId: listRolePromptTemplates
+      tags: [authoring]
+      summary: Keyset page of the read-only platform role prompt templates
+      description: >-
+        The platform catalogue a profile can be cloned from, optionally narrowed by `locale` and
+        `output_kind`, at most 200 items per page (`limit` defaults to 50). A template is platform
+        data with no write route. The prompt body is never served: a template exposes its
+        identity, `profile_defaults` (the document a clone copies into version 1), `content_hash`
+        and `provenance`. The catalogue may be empty. A value outside the closed `locale` or
+        `output_kind` sets, a malformed `limit` or a foreign cursor is 422 `request_invalid`.
+      x-permission: authoring:read
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/RolePromptTemplateLocale'
+        - $ref: '#/components/parameters/RolePromptTemplateOutputKind'
+        - $ref: '#/components/parameters/RoleProfileCursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Page of role prompt templates
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RolePromptTemplateListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+
 components:
   securitySchemes:
     sessionCookie:
@@ -11344,6 +11648,45 @@ components:
       description: Opaque cursor from `next_cursor`; ordering `version_no desc` (13.2.1-T1, 00 §9.1).
       schema:
         type: string
+    RoleProfileCursor:
+      name: cursor
+      in: query
+      required: false
+      description: Opaque keyset cursor from `next_cursor`; a value the endpoint did not issue is 422 `request_invalid` (00 §9.1).
+      schema:
+        type: string
+    RoleProfileId:
+      name: id
+      in: path
+      required: true
+      description: A role profile id; an unknown id and another project's id are the same 404.
+      schema:
+        type: string
+        format: uuid
+    RoleProfileVersionNo:
+      name: version_no
+      in: query
+      required: false
+      description: A stored version number, 1 or greater; absent means the head. An unknown version is 404.
+      schema:
+        type: integer
+        minimum: 1
+    RolePromptTemplateLocale:
+      name: locale
+      in: query
+      required: false
+      description: Narrows the catalogue to one locale.
+      schema:
+        type: string
+        enum: [vi, en]
+    RolePromptTemplateOutputKind:
+      name: output_kind
+      in: query
+      required: false
+      description: Narrows the catalogue to one output kind.
+      schema:
+        type: string
+        enum: [checklist, test_case]
     Limit:
       name: limit
       in: query
@@ -18221,6 +18564,302 @@ components:
             $ref: '#/components/schemas/AiSettingsTemplateView'
         next_cursor:
           type: 'null'
+    RoleProfileDocument:
+      description: >-
+        The content of one role profile version. The external JSON Schema is the single source of
+        the wire shape, of the limits and of the runtime validation; this component is an alias.
+      $ref: './schemas/role-profile.v1.json'
+    RoleProfileSeed:
+      type: object
+      description: >-
+        Provenance of a profile cloned from a platform template: the template's code, version,
+        output kind and locale. Templates are immutable platform rows, so a later revision never
+        changes the meaning of a stored pair.
+      additionalProperties: false
+      required: [code, version, output_kind, locale]
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 64
+        version:
+          type: integer
+          minimum: 1
+        output_kind:
+          type: string
+          enum: [checklist, test_case]
+        locale:
+          type: string
+          enum: [vi, en]
+    RoleProfileReceipt:
+      type: object
+      description: >-
+        The answer of a create or save: the profile id, the version now at the head and its
+        content hash. `ETag` carries `version_no` in quotes.
+      additionalProperties: false
+      required: [id, version_no, content_hash]
+      properties:
+        id:
+          type: string
+          format: uuid
+        version_no:
+          type: integer
+          minimum: 1
+        content_hash:
+          type: string
+          pattern: '^sha256:[0-9a-f]{64}$'
+          description: '`sha256:` over the RFC 8785 canonical form of `{"content": <document>, "retired": <bool>}`.'
+    RoleProfile:
+      type: object
+      description: >-
+        One version of a role profile with its full document. `created_at` is the version's own
+        timestamp. `source` is always `custom`: a platform template is never served as a profile.
+      additionalProperties: false
+      required:
+        [
+          id,
+          version_no,
+          content_hash,
+          source,
+          content,
+          retired,
+          seed,
+          author_membership_id,
+          reason,
+          created_at,
+        ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        version_no:
+          type: integer
+          minimum: 1
+        content_hash:
+          type: string
+          pattern: '^sha256:[0-9a-f]{64}$'
+        source:
+          type: string
+          enum: [custom]
+        content:
+          $ref: '#/components/schemas/RoleProfileDocument'
+        retired:
+          type: boolean
+        seed:
+          anyOf:
+            - $ref: '#/components/schemas/RoleProfileSeed'
+            - type: 'null'
+        author_membership_id:
+          type: string
+          format: uuid
+        reason:
+          type: [string, 'null']
+          maxLength: 500
+        created_at:
+          type: string
+          format: date-time
+    RoleProfileSummary:
+      type: object
+      description: >-
+        One row of the profile list: the head version's identity members without the style
+        instructions. `created_at` is the identity's, `updated_at` the head version's.
+      additionalProperties: false
+      required:
+        [
+          id,
+          version_no,
+          content_hash,
+          retired,
+          name,
+          description,
+          language,
+          allowed_output_kinds,
+          seed,
+          created_at,
+          updated_at,
+        ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        version_no:
+          type: integer
+          minimum: 1
+        content_hash:
+          type: string
+          pattern: '^sha256:[0-9a-f]{64}$'
+        retired:
+          type: boolean
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        description:
+          type: string
+          maxLength: 300
+        language:
+          type: string
+          enum: [vi, en]
+        allowed_output_kinds:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            enum: [checklist, test_case]
+        seed:
+          anyOf:
+            - $ref: '#/components/schemas/RoleProfileSeed'
+            - type: 'null'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    RoleProfileListResponse:
+      type: object
+      description: 00 §9.1 keyset page of `RoleProfileSummary`, ordered `(created_at desc, id desc)` of the identity.
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleProfileSummary'
+        next_cursor:
+          type: [string, 'null']
+    RoleProfileVersionSummary:
+      type: object
+      description: One row of a profile's version timeline; the document is read from the detail route.
+      additionalProperties: false
+      required: [version_no, content_hash, retired, author_membership_id, created_at]
+      properties:
+        version_no:
+          type: integer
+          minimum: 1
+        content_hash:
+          type: string
+          pattern: '^sha256:[0-9a-f]{64}$'
+        retired:
+          type: boolean
+        author_membership_id:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+    RoleProfileVersionListResponse:
+      type: object
+      description: 00 §9.1 keyset page of `RoleProfileVersionSummary`, ordered `version_no desc`.
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleProfileVersionSummary'
+        next_cursor:
+          type: [string, 'null']
+    RoleProfileCloneSeed:
+      type: object
+      description: >-
+        The template a new profile is copied from. `seed_version` must be the version of the
+        template row `id` names; a pair that matches no template is 422 `not_allowed_value`.
+      additionalProperties: false
+      required: [id, seed_version]
+      properties:
+        id:
+          type: string
+          format: uuid
+        seed_version:
+          type: integer
+          minimum: 1
+    CreateRoleProfileRequest:
+      type: object
+      description: >-
+        Body of the profile create. Exactly one of `content` and `clone_seed`; `reason` is shown
+        in the version timeline and never carries the field text into an audit row.
+      additionalProperties: false
+      oneOf:
+        - required: [content]
+        - required: [clone_seed]
+      properties:
+        content:
+          $ref: '#/components/schemas/RoleProfileDocument'
+        clone_seed:
+          $ref: '#/components/schemas/RoleProfileCloneSeed'
+        reason:
+          type: [string, 'null']
+          minLength: 1
+          maxLength: 500
+    SaveRoleProfileRequest:
+      type: object
+      description: >-
+        Body of the profile save: the whole document and the `retired` flag the new version
+        carries. Retiring a profile is a save with `retired` true.
+      additionalProperties: false
+      required: [content, retired]
+      properties:
+        content:
+          $ref: '#/components/schemas/RoleProfileDocument'
+        retired:
+          type: boolean
+        reason:
+          type: [string, 'null']
+          minLength: 1
+          maxLength: 500
+    RolePromptTemplate:
+      type: object
+      description: >-
+        One platform role prompt template. The prompt `body` is never served; `profile_defaults`
+        is the document a clone copies into version 1.
+      additionalProperties: false
+      required:
+        [
+          id,
+          seed_code,
+          seed_version,
+          output_kind,
+          locale,
+          profile_defaults,
+          content_hash,
+          provenance,
+        ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        seed_code:
+          type: string
+          minLength: 1
+          maxLength: 64
+        seed_version:
+          type: integer
+          minimum: 1
+        output_kind:
+          type: string
+          enum: [checklist, test_case]
+        locale:
+          type: string
+          enum: [vi, en]
+        profile_defaults:
+          $ref: '#/components/schemas/RoleProfileDocument'
+        content_hash:
+          type: string
+          pattern: '^sha256:[0-9a-f]{64}$'
+        provenance:
+          type: string
+          minLength: 1
+          maxLength: 500
+    RolePromptTemplateListResponse:
+      type: object
+      description: 00 §9.1 keyset page of `RolePromptTemplate`; the catalogue may be empty.
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RolePromptTemplate'
+        next_cursor:
+          type: [string, 'null']
     UsageSummaryDto:
       type: object
       description: >-

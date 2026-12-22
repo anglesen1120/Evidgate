@@ -1,5 +1,6 @@
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.Modules.Tenancy.Contracts;
+using Microsoft.Extensions.Options;
 
 namespace Evidgate.Modules.Tenancy.Infrastructure.Persistence;
 
@@ -7,8 +8,14 @@ namespace Evidgate.Modules.Tenancy.Infrastructure.Persistence;
 /// <see cref="ITenantLimits"/> over the ambient tenant scope (02.1.1-T3.1): one Dapper
 /// statement per read, RLS-scoped, so a project of another org reads as null.
 /// </summary>
-internal sealed class TenantLimits(ITenantDb db, ITenantScopeAccessor scopes) : ITenantLimits
+internal sealed class TenantLimits(
+    ITenantDb db,
+    ITenantScopeAccessor scopes,
+    IOptions<RoleProfileLimitsOptions> roleProfileLimits) : ITenantLimits
 {
+    /// <inheritdoc />
+    public int MaxRoleProfilesPerOrganization => roleProfileLimits.Value.MaxPerOrganization;
+
     /// <inheritdoc />
     public async ValueTask<OrganizationLimits?> ForOrganizationAsync(CancellationToken cancellationToken) =>
         await db.QuerySingleOrDefaultAsync<OrganizationLimits>(

@@ -1,0 +1,6 @@
+{
+  "schema": "role-profile.v1",
+  "valid": false,
+  "errors": [{ "index": null, "path": "/allowed_output_kinds", "reason": "unique_items" }],
+  "comment": "the same kind twice would make the hash depend on nothing"
+}
