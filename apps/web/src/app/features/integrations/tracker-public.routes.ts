@@ -4,6 +4,7 @@ import type { Routes } from '@angular/router';
 export const TRACKER_PUBLIC_ROUTES: Routes = [
   {
     path: 'tracker-connection-incomplete',
+    title: $localize`:@@tracker.incomplete.page-title:Connection not completed · Evidgate`,
     loadComponent: () =>
       import('./tracker-connection-incomplete.page').then((m) => m.TrackerConnectionIncompletePage),
   },

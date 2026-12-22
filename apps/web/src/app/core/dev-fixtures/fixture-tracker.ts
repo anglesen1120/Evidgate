@@ -47,8 +47,8 @@ const STOP_VARIANTS: Readonly<Record<string, NonNullable<TrackerImportResponse['
   'item-cap': 'item_cap',
   throttled: 'throttled',
   deadline: 'deadline',
-  unavailable: 'unavailable',
-  unauthorized: 'unauthorized',
+  'stop-unavailable': 'unavailable',
+  'stop-unauthorized': 'unauthorized',
   'parent-overflow': 'parent_overflow',
 };
 

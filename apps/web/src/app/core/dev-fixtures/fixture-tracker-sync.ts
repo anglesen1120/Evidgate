@@ -2,6 +2,7 @@
 // finished outcome chosen by the `getTrackerSyncStatus` variant. Counts are fixed specimens.
 import type { TrackerSyncStatusDto } from '@evidgate/sdk';
 import { seedInstant } from './fixture-requirement-seed';
+import { neverSynced } from './fixture-tracker-seed';
 import { TRACKER_SYNC_REASONS } from '../data/tracker-reasons';
 import type { ProviderSlot } from './fixture-tracker-state';
 
@@ -22,7 +23,12 @@ export function finishedSync(
   variant: string,
   now: string,
 ): TrackerSyncStatusDto {
-  const token = variant.trim().replace(/_/g, '-').replace(/-/g, '_');
+  // `sync-` keeps unauthorized/forbidden/unavailable apart from the shared HTTP refusals of the same name.
+  const token = variant
+    .trim()
+    .replace(/_/g, '-')
+    .replace(/^sync-/, '')
+    .replace(/-/g, '_');
   const reasonToken =
     token === 'partial' ? 'throttled' : token === 'failed' ? 'unavailable' : token;
   const unknown = reasonToken === 'unknown_reason';
@@ -62,7 +68,7 @@ export function finishedSync(
 export function advanceSync(slot: ProviderSlot, variant: string): TrackerSyncStatusDto {
   const stored = slot.sync;
   const now = seedInstant(0);
-  if (variant === 'never') return emptySync();
+  if (variant === 'never') return neverSynced();
   if (variant === 'queued') return { ...stored, state: 'queued', trigger: 'manual' };
   if (variant === 'running') return { ...stored, state: 'running', trigger: 'manual' };
   if (stored.state === 'queued') {
@@ -78,25 +84,4 @@ export function advanceSync(slot: ProviderSlot, variant: string): TrackerSyncSta
     return finished;
   }
   return stored;
-}
-
-export function emptySync(): TrackerSyncStatusDto {
-  return {
-    state: 'idle',
-    trigger: null,
-    next_sync_at: null,
-    last_finished_at: null,
-    last_completed_at: null,
-    last_outcome: null,
-    last_reason: null,
-    last_counts: {
-      read: 0,
-      created: 0,
-      updated: 0,
-      unchanged: 0,
-      items_only: 0,
-      skipped: 0,
-      removed: 0,
-    },
-  };
 }

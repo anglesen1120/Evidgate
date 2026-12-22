@@ -20,7 +20,8 @@ import { DesktopMutationDirective } from '../../shared/ui/narrow/desktop-mutatio
 import { SectionHeaderImports } from '../../shared/ui/page-header';
 import { InlineFeedbackComponent } from '../../shared/ui/states/inline-feedback.component';
 import type { TrackerCard } from './tracker-connections.store';
-import { TRACKER_PAGE_COPY, TRACKER_PROVIDER_NAMES } from './tracker-page.copy';
+import { TRACKER_PAGE_COPY } from './tracker-page.copy';
+import { TRACKER_PROVIDER_NAMES } from './tracker-work.copy';
 import { TrackerWorkComponent } from './tracker-work.component';
 
 type CardState = 'none' | 'active' | 'needs_reauth' | 'disconnected';
@@ -81,7 +82,13 @@ const PILLS: Readonly<Record<CardState, { readonly tone: StatusTone; readonly la
               [retryAfterSeconds]="failure.retryAfterSeconds"
               [retryEligible]="card().retryReady"
               [busy]="card().busy"
-              (retry)="connect.emit()"
+              (retry)="retryConnect()"
+            />
+          } @else if (failure.kind === 'forbidden') {
+            <app-inline-feedback
+              [tone]="'destructive'"
+              [title]="copy.forbidden(card().provider)"
+              [announcement]="'off'"
             />
           } @else if (failure.kind === 'provider_unavailable') {
             <app-inline-feedback
@@ -118,6 +125,7 @@ const PILLS: Readonly<Record<CardState, { readonly tone: StatusTone; readonly la
         <div *appDesktopMutation class="flex min-w-0 flex-wrap gap-(--eg-space-3)">
           @if (connectLabel(); as label) {
             <button
+              #connectButton
               hlmBtn
               type="button"
               data-tracker-connect
@@ -149,6 +157,7 @@ const PILLS: Readonly<Record<CardState, { readonly tone: StatusTone; readonly la
 export class TrackerProviderCardComponent {
   private readonly locale = inject(LOCALE_ID);
   private readonly panel = viewChild.required<ElementRef<HTMLElement>>('panel');
+  private readonly connectButton = viewChild<ElementRef<HTMLElement>>('connectButton');
 
   readonly card = input.required<TrackerCard>();
   readonly projectId = input.required<string>();
@@ -195,5 +204,11 @@ export class TrackerProviderCardComponent {
 
   focus(): void {
     this.panel().nativeElement.focus();
+  }
+
+  /** The Retry panel unmounts while the request runs; Connect stays, so focus moves there. */
+  protected retryConnect(): void {
+    this.connectButton()?.nativeElement.focus();
+    this.connect.emit();
   }
 }

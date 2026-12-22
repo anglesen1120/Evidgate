@@ -166,6 +166,46 @@ describe('TrackerDataService', () => {
     expect(await imported).toEqual(result);
   });
 
+  it('keeps preview and import open past the 30 s transport deadline', async () => {
+    async function nextRequest(urlPart: string) {
+      for (let attempt = 0; attempt < 50; attempt += 1) {
+        const [request] = http.match(at(urlPart));
+        if (request !== undefined) return request;
+        await Promise.resolve();
+      }
+      throw new Error(`No request issued for ${urlPart}`);
+    }
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const preview = service.previewImport('p1', connectionId, IMPORT_BODY);
+      const previewRequest = await nextRequest(connectionUrl + '/import-preview');
+      await vi.advanceTimersByTimeAsync(31_000);
+      const page = { items: [], next_cursor: null };
+      previewRequest.flush(JSON.stringify(page), { headers: JSON_HEADERS });
+      expect(await preview).toEqual(page);
+
+      const imported = service.importIssues('p1', connectionId, IMPORT_BODY);
+      const importRequest = await nextRequest(connectionUrl + '/import');
+      await vi.advanceTimersByTimeAsync(31_000);
+      const result = {
+        issues_read: 2,
+        requirements_created: 1,
+        requirements_updated: 0,
+        issues_unchanged: 0,
+        tracker_items: 1,
+        skipped: 0,
+        parents_unresolved: 0,
+        partial: true,
+        next_cursor: 'import:2',
+        stop_reason: 'deadline',
+      };
+      importRequest.flush(JSON.stringify(result), { headers: JSON_HEADERS });
+      expect(await imported).toEqual(result);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('requests a sync under the Idempotency-Key and reads its status', async () => {
     const requested = service.requestSync('p1', connectionId, 'intent-sync');
     const post = await takeRequest(http, at(syncUrl));

@@ -64,7 +64,7 @@ import { TrackerProviderCardComponent } from './tracker-provider-card.component'
             <app-desktop-required-notice class="empty:hidden" />
           }
           @if (store.notice(); as notice) {
-            <app-tracker-consent-notice [notice]="notice" [canWrite]="store.canWrite()" />
+            <app-tracker-consent-notice [notice]="notice" [canImport]="store.canImport()" />
           }
           @if (store.projectId(); as projectId) {
             @for (card of store.cards(); track card.provider) {

@@ -4,7 +4,8 @@ import {
   type InlineFeedbackTone,
 } from '../../shared/ui/states/inline-feedback.component';
 import type { TrackerConsentNotice } from './tracker-connections.store';
-import { TRACKER_CONSENT_COPY, TRACKER_PROVIDER_NAMES } from './tracker-page.copy';
+import { TRACKER_CONSENT_COPY } from './tracker-page.copy';
+import { TRACKER_PROVIDER_NAMES } from './tracker-work.copy';
 
 const TONES: Readonly<Record<TrackerConsentNotice['variant'], InlineFeedbackTone>> = {
   connected: 'success',
@@ -29,7 +30,8 @@ const TONES: Readonly<Record<TrackerConsentNotice['variant'], InlineFeedbackTone
 })
 export class TrackerConsentNoticeComponent {
   readonly notice = input.required<TrackerConsentNotice>();
-  readonly canWrite = input.required<boolean>();
+  /** False for readers and below the desktop cutoff, where the card has no Import to point at. */
+  readonly canImport = input.required<boolean>();
 
   private readonly name = computed(() => TRACKER_PROVIDER_NAMES[this.notice().provider]);
   protected readonly tone = computed(() => TONES[this.notice().variant]);
@@ -38,7 +40,7 @@ export class TrackerConsentNoticeComponent {
   );
   protected readonly description = computed(() => {
     const variant = this.notice().variant;
-    if (variant === 'connected' && !this.canWrite()) return undefined;
+    if (variant === 'connected' && !this.canImport()) return undefined;
     return TRACKER_CONSENT_COPY[variant].description(this.name());
   });
 }

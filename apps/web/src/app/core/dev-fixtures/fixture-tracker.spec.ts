@@ -51,6 +51,12 @@ describe('tracker fixture scenario', () => {
 
     toggles.setVariant('listTrackerConnections', 'empty');
     expect((await tracker.listConnections('p1')).items).toEqual([]);
+
+    toggles.setVariant('listTrackerConnections', 'linear-active');
+    const withLinear = await tracker.listConnections('p1');
+    expect(withLinear.items.find((item) => item.provider === 'linear')?.granted_scopes).toEqual([
+      'read',
+    ]);
   });
 
   it('authorizes, completes the connection on the next list, and refuses a second live one', async () => {
@@ -227,6 +233,47 @@ describe('tracker fixture scenario', () => {
     const unknown = await tracker.getSyncStatus('p-sync', JIRA_ID);
     expect(unknown.last_reason).toBe('brand_new_reason');
     expect(knownSyncReason(unknown.last_reason)).toBeNull();
+  });
+
+  it('imports to an unauthorized or unavailable stop without a shared HTTP refusal', async () => {
+    const { tracker, toggles } = setup();
+    toggles.setVariant('importTrackerIssues', 'stop-unauthorized');
+    const unauthorized = await tracker.importIssues('p-stop', JIRA_ID, {
+      resource_id: 'jira-site-1',
+    });
+    expect(unauthorized).toMatchObject({ partial: true, stop_reason: 'unauthorized' });
+
+    toggles.setVariant('importTrackerIssues', 'stop-unavailable');
+    const unavailable = await tracker.importIssues('p-stop', JIRA_ID, {
+      resource_id: 'jira-site-1',
+    });
+    expect(unavailable).toMatchObject({ partial: true, stop_reason: 'unavailable' });
+    expectValid('importTrackerIssues', unavailable);
+
+    toggles.setVariant('importTrackerIssues', 'unavailable');
+    expect(
+      (await refusalOf(tracker.importIssues('p-stop', JIRA_ID, { resource_id: 'jira-site-1' })))
+        .kind,
+    ).toBe('unavailable');
+  });
+
+  it('finishes a sync with failure reasons that shared HTTP refusals do not shadow', async () => {
+    const { tracker, toggles } = setup();
+    await tracker.requestSync('p-sync-2', JIRA_ID, 'intent-sync-2');
+    expect((await tracker.getSyncStatus('p-sync-2', JIRA_ID)).state).toBe('running');
+    for (const [variant, reason] of [
+      ['sync-unauthorized', 'unauthorized'],
+      ['sync-forbidden', 'forbidden'],
+      ['sync-unavailable', 'unavailable'],
+    ] as const) {
+      toggles.setVariant('getTrackerSyncStatus', variant);
+      const status = await tracker.getSyncStatus('p-sync-2', JIRA_ID);
+      expect(status).toMatchObject({ last_outcome: 'failed', last_reason: reason });
+      expectValid('getTrackerSyncStatus', status);
+    }
+
+    toggles.setVariant('getTrackerSyncStatus', 'forbidden');
+    expect((await refusalOf(tracker.getSyncStatus('p-sync-3', JIRA_ID))).kind).toBe('forbidden');
   });
 
   it('refuses a sync needing reauth or missing a selection', async () => {

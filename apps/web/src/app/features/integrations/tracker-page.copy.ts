@@ -1,12 +1,7 @@
 import type { TrackerProviderId } from '../../core/data/tracker-data.service';
+import { trackerWorkCopy } from './tracker-work.copy';
 
 export const TRACKER_PROVIDERS: readonly TrackerProviderId[] = ['jira_cloud', 'linear'];
-
-/** Product names: never translated. */
-export const TRACKER_PROVIDER_NAMES: Readonly<Record<TrackerProviderId, string>> = {
-  jira_cloud: 'Jira Cloud',
-  linear: 'Linear',
-};
 
 export const TRACKER_PAGE_COPY = {
   title: $localize`:@@tracker.page.title:Integrations`,
@@ -37,6 +32,8 @@ export const TRACKER_PAGE_COPY = {
     $localize`:@@tracker.connect.already-connected:${provider}:provider: is already connected.`,
   openFailed: (provider: string) =>
     $localize`:@@tracker.connect.failed:Could not open ${provider}:provider:. Try again.`,
+  /** The sentence the import panel shows for the same refusal: one id, one text. */
+  forbidden: (provider: TrackerProviderId) => trackerWorkCopy(provider).error.forbidden,
 } as const;
 
 export const TRACKER_DISCONNECT_COPY = {

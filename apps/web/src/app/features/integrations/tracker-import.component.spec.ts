@@ -16,6 +16,12 @@ const TWO_SITES = [
   { id: 'site-2', name: 'Sandbox' },
 ];
 
+function retryButtonOf(fixture: { nativeElement: HTMLElement }): HTMLButtonElement {
+  const button = fixture.nativeElement.querySelector<HTMLButtonElement>('app-retry-after button');
+  if (button === null) throw new Error('No retry button rendered');
+  return button;
+}
+
 describe('tracker import', () => {
   provideLayoutTestStubs();
   beforeEach(() => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] }));
@@ -292,6 +298,84 @@ describe('tracker import', () => {
     await work.type('query', 'status = Done');
     await advance();
     expect(await work.exists('[data-field-error="query"]')).toBe(false);
+  });
+
+  it('shows the counts and Continue when an import answers after the transport deadline', async () => {
+    const { work, data, advance } = await previewed();
+    const answer = deferred<TrackerImportResponse>();
+    data.importIssues.mockReturnValueOnce(answer.promise);
+    await work.click('[data-import]');
+    await advance(31_000);
+    answer.resolve(imported({ partial: true, stop_reason: 'deadline', next_cursor: 'import:4' }));
+    await advance();
+
+    expect(await work.attribute(VERDICT, 'data-tone')).toBe('warning');
+    expect(await work.text('[data-verdict]')).toContain('ran out of time');
+    expect(await work.count('app-tracker-import-result', 'created')).toBe('3');
+    expect(await work.exists('[data-continue]')).toBe(true);
+  });
+
+  it('asks to import again after reconnecting on an unauthorized stop', async () => {
+    const { work, data, advance } = await previewed();
+    data.importIssues.mockResolvedValueOnce(
+      imported({ partial: true, stop_reason: 'unauthorized', next_cursor: 'cur-1' }),
+    );
+    await work.click('[data-import]');
+    await advance();
+
+    expect(await work.text('[data-verdict]')).toContain('Reconnect, then import again.');
+  });
+
+  it('moves focus to the preview button when a throttled preview retries', async () => {
+    const { work, data, advance, fixture } = await opened();
+    data.previewImport
+      .mockRejectedValueOnce(refused({ kind: 'rate_limited', status: 429, retryAfterSeconds: 20 }))
+      .mockReturnValueOnce(deferred<TrackerImportPreviewResponse>().promise);
+    await work.click('[data-preview]');
+    await advance();
+    await advance(20_000);
+    const retryButton = retryButtonOf(fixture);
+    retryButton.focus();
+    expect(document.activeElement).toBe(retryButton);
+
+    await work.click('app-retry-after button');
+    await advance();
+
+    expect(await work.exists('app-retry-after')).toBe(false);
+    expect(await work.focused('[data-preview]')).toBe(true);
+    expect(document.activeElement).not.toBe(document.body);
+  });
+
+  it('moves focus to the import button when a throttled import retries', async () => {
+    const { work, data, advance, fixture } = await previewed();
+    data.importIssues
+      .mockRejectedValueOnce(refused({ kind: 'rate_limited', status: 429, retryAfterSeconds: 15 }))
+      .mockReturnValueOnce(deferred<TrackerImportResponse>().promise);
+    await work.click('[data-import]');
+    await advance();
+    await advance(15_000);
+    const retryButton = retryButtonOf(fixture);
+    retryButton.focus();
+    expect(document.activeElement).toBe(retryButton);
+
+    await work.click('app-retry-after button');
+    await advance();
+
+    expect(await work.exists('app-retry-after')).toBe(false);
+    expect(await work.focused('[data-import]')).toBe(true);
+    expect(document.activeElement).not.toBe(document.body);
+  });
+
+  it('leaves the throttled preview announcement to the retry-after panel', async () => {
+    const { work, data, advance, announced } = await opened();
+    data.previewImport.mockRejectedValueOnce(
+      refused({ kind: 'rate_limited', status: 429, retryAfterSeconds: 20 }),
+    );
+    await work.click('[data-preview]');
+    await advance();
+
+    expect(await work.exists('app-retry-after')).toBe(true);
+    expect(await announced()).toBe('');
   });
 
   it('waits out Retry-After and then repeats the refused preview', async () => {

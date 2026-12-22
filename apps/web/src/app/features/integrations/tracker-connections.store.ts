@@ -1,5 +1,13 @@
 import { DOCUMENT } from '@angular/common';
-import { computed, inject, InjectionToken, linkedSignal, resource } from '@angular/core';
+import {
+  computed,
+  effect,
+  inject,
+  InjectionToken,
+  linkedSignal,
+  resource,
+  untracked,
+} from '@angular/core';
 import {
   patchState,
   signalStore,
@@ -15,6 +23,7 @@ import {
   trackerRefusalOf,
   type TrackerConnectionDto,
   type TrackerProviderId,
+  type TrackerRefusal,
 } from '../../core/data/tracker-data.service';
 import { isApiRequestError } from '../../core/http/api-error';
 import { createIntent, type Intent } from '../../core/http/intent';
@@ -25,9 +34,9 @@ import {
   TRACKER_CONSENT_COPY,
   TRACKER_DISCONNECT_COPY,
   TRACKER_PAGE_COPY,
-  TRACKER_PROVIDER_NAMES,
   TRACKER_PROVIDERS,
 } from './tracker-page.copy';
+import { TRACKER_PROVIDER_NAMES } from './tracker-work.copy';
 
 const PROJECT_READ = 'project:read';
 const PROJECT_WRITE = 'project:write';
@@ -55,7 +64,7 @@ export interface TrackerConsentNotice {
 }
 
 export type TrackerCardFailure =
-  | { readonly kind: 'provider_unavailable' | 'connection_exists' | 'failed' }
+  | { readonly kind: 'provider_unavailable' | 'connection_exists' | 'forbidden' | 'failed' }
   | { readonly kind: 'throttled'; readonly retryAfterSeconds: number | null };
 
 export type TrackerDisconnectFailure =
@@ -151,6 +160,32 @@ function settleConsent(
   });
 }
 
+/** What a refused connect shows on its card and says aloud (null: the card's own panel speaks). */
+function connectOutcome(
+  refusal: TrackerRefusal,
+  provider: TrackerProviderId,
+): { readonly failure: TrackerCardFailure; readonly text: string | null } {
+  const name = TRACKER_PROVIDER_NAMES[provider];
+  switch (refusal.kind) {
+    case 'provider_unavailable':
+      return { failure: { kind: 'provider_unavailable' }, text: TRACKER_PAGE_COPY.notSetUp(name) };
+    case 'connection_exists':
+      return {
+        failure: { kind: 'connection_exists' },
+        text: TRACKER_PAGE_COPY.alreadyConnected(name),
+      };
+    case 'throttled':
+      return {
+        failure: { kind: 'throttled', retryAfterSeconds: refusal.retryAfterSeconds },
+        text: null,
+      };
+    case 'forbidden':
+      return { failure: { kind: 'forbidden' }, text: TRACKER_PAGE_COPY.forbidden(provider) };
+    default:
+      return { failure: { kind: 'failed' }, text: TRACKER_PAGE_COPY.openFailed(name) };
+  }
+}
+
 function setAction(
   store: WritableStateSource<State>,
   provider: TrackerProviderId,
@@ -176,10 +211,13 @@ export const TrackerConnectionsStore = signalStore(
     _connectWaits: { jira_cloud: createRetryAfterWait(), linear: createRetryAfterWait() },
     _disconnectWait: createRetryAfterWait(),
     _disconnect: { intent: null as Intent | null },
+    _connect: { controller: null as AbortController | null },
   })),
   withComputed((store) => ({
     canRead: computed(() => store._session.has(PROJECT_READ)),
     canWrite: computed(() => store._session.has(PROJECT_WRITE)),
+    /** Import lives on the cards, which are writer and desktop only. */
+    canImport: computed(() => store._session.has(PROJECT_WRITE) && store._policy.canMutate()),
     projectId: computed(() => store._session.currentProject()?.id ?? null),
   })),
   withProps((store) => ({
@@ -281,6 +319,23 @@ export const TrackerConnectionsStore = signalStore(
       for (const provider of TRACKER_PROVIDERS)
         if (store.actions()[provider]?.busy) setAction(store, provider, null);
     },
+    /** Another project: nothing of the last one may come back when the user returns to it. */
+    resetForProject(): void {
+      store._connect.controller?.abort();
+      store._connect.controller = null;
+      store._disconnect.intent = null;
+      for (const wait of [...Object.values(store._connectWaits), store._disconnectWait])
+        wait.clear();
+      patchState(store, {
+        pendingConsent: null,
+        arrival: null,
+        spoken: null,
+        actions: {},
+        target: null,
+        disconnecting: false,
+        disconnectFailure: null,
+      });
+    },
   })),
   withMethods((store) => ({
     retry(): void {
@@ -296,37 +351,33 @@ export const TrackerConnectionsStore = signalStore(
         setAction(store, provider, { projectId, busy: false, failure });
         if (text) patchState(store, { spoken: { projectId, text } });
       };
-      const name = TRACKER_PROVIDER_NAMES[provider];
+      // Leaving the page or the project aborts the request: a late answer must not navigate.
+      const controller = new AbortController();
+      const { signal } = controller;
+      store._connect.controller = controller;
       setAction(store, provider, { projectId, busy: true, failure: null });
       patchState(store, { arrival: null, spoken: null });
       try {
-        const { authorizationUrl } = await store._data.authorize(projectId, provider);
+        const { authorizationUrl } = await store._data.authorize(projectId, provider, signal);
+        if (signal.aborted) return;
         if (store.projectId() !== projectId) setAction(store, provider, null);
         else if (authorizationUrl === null)
-          fail({ kind: 'failed' }, TRACKER_PAGE_COPY.openFailed(name));
+          fail({ kind: 'failed' }, TRACKER_PAGE_COPY.openFailed(TRACKER_PROVIDER_NAMES[provider]));
         else store._navigate(authorizationUrl);
       } catch (cause) {
+        if (signal.aborted) return;
         const refusal = trackerRefusalOf(cause);
         if (!refusal || store.projectId() !== projectId) {
           setAction(store, provider, null);
           if (!refusal) throw cause;
           return;
         }
-        switch (refusal.kind) {
-          case 'provider_unavailable':
-            fail({ kind: 'provider_unavailable' }, TRACKER_PAGE_COPY.notSetUp(name));
-            return;
-          case 'connection_exists':
-            fail({ kind: 'connection_exists' }, TRACKER_PAGE_COPY.alreadyConnected(name));
-            store.refresh();
-            return;
-          case 'throttled':
-            wait.start(refusal.retryAfterSeconds);
-            fail({ kind: 'throttled', retryAfterSeconds: refusal.retryAfterSeconds }, null);
-            return;
-          default:
-            fail({ kind: 'failed' }, TRACKER_PAGE_COPY.openFailed(name));
-        }
+        const outcome = connectOutcome(refusal, provider);
+        if (refusal.kind === 'throttled') wait.start(refusal.retryAfterSeconds);
+        fail(outcome.failure, outcome.text);
+        if (refusal.kind === 'connection_exists') store.refresh();
+      } finally {
+        if (store._connect.controller === controller) store._connect.controller = null;
       }
     },
   })),
@@ -395,9 +446,19 @@ export const TrackerConnectionsStore = signalStore(
     };
     const view = store._document.defaultView;
     return {
-      onInit: () => view?.addEventListener('pageshow', onPageShow),
+      onInit: () => {
+        view?.addEventListener('pageshow', onPageShow);
+        let seen: string | null | undefined;
+        effect(() => {
+          const id = store.projectId();
+          const switched = seen !== undefined && seen !== id;
+          seen = id;
+          if (switched) untracked(() => store.resetForProject());
+        });
+      },
       onDestroy: () => {
         view?.removeEventListener('pageshow', onPageShow);
+        store._connect.controller?.abort();
         store._readWait.clear();
         store._connectWaits.jira_cloud.clear();
         store._connectWaits.linear.clear();

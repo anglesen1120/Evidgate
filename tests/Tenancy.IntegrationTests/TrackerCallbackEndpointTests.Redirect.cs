@@ -239,6 +239,51 @@ public sealed partial class TrackerCallbackEndpointTests
     }
 
     [Fact]
+    public async Task Callback_BrowserRemovedMember_RedirectsToIncompleteAndLeavesConsentUnconsumed()
+    {
+        await using var world = await StartAsync();
+        var tenant = await NewTenantAsync(world, "tracker-browser-removed");
+        var state = await StartConsentAsync(world, tenant);
+        await _fixture.ExecuteAsync(
+            world.Database,
+            $"update public.membership set status = 'removed' where org_id = '{tenant.Org:D}' and user_id = '{tenant.User:D}'");
+
+        var answer = await SendCallbackAsync(world, CallerHeaders(tenant.User, "text/html"), state);
+
+        ShouldRedirectTo(answer, IncompletePath);
+        (await CountAsync(world, "tracker_oauth_state", tenant.Org, "consumed_at is null")).ShouldBe(1);
+        (await CountAsync(world, "tracker_connection", tenant.Org)).ShouldBe(0);
+        world.Provider.Requests.ShouldBeEmpty();
+
+        var json = await SendCallbackAsync(world, CallerHeaders(tenant.User, "application/json"), state);
+        json.Status.ShouldBe(HttpStatusCode.Forbidden);
+        json.ErrorCode.ShouldBe("forbidden");
+        (await CountAsync(world, "tracker_oauth_state", tenant.Org, "consumed_at is null")).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Callback_BrowserDisabledAccount_RedirectsToIncompleteAndLeavesConsentUnconsumed()
+    {
+        await using var world = await StartAsync();
+        var tenant = await NewTenantAsync(world, "tracker-browser-disabled");
+        var state = await StartConsentAsync(world, tenant);
+
+        var answer = await SendCallbackAsync(
+            world, CallerHeaders(tenant.User, "text/html", ApiErrorCode.AccountDisabled), state);
+
+        ShouldRedirectTo(answer, IncompletePath);
+        (await CountAsync(world, "tracker_oauth_state", tenant.Org, "consumed_at is null")).ShouldBe(1);
+        (await CountAsync(world, "tracker_connection", tenant.Org)).ShouldBe(0);
+        world.Provider.Requests.ShouldBeEmpty();
+
+        var json = await SendCallbackAsync(
+            world, CallerHeaders(tenant.User, "application/json", ApiErrorCode.AccountDisabled), state);
+        json.Status.ShouldBe(HttpStatusCode.Forbidden);
+        json.ErrorCode.ShouldBe(ApiErrorCode.AccountDisabled);
+        (await CountAsync(world, "tracker_oauth_state", tenant.Org, "consumed_at is null")).ShouldBe(1);
+    }
+
+    [Fact]
     public async Task OtherAuthoringRoute_BrowserNavigation_KeepsItsJsonRefusal()
     {
         await using var world = await StartAsync();
@@ -318,7 +363,7 @@ public sealed partial class TrackerCallbackEndpointTests
     private static Task<ApiAnswer> SendListAsync(World world, Guid project, Action<HttpRequestHeaders> headers) =>
         world.Client.SendAsync(HttpMethod.Get, $"/v1/projects/{project}/tracker-connections", headers);
 
-    /// <summary>Refuses a request carrying the test refusal header the way an expired or revoked session does.</summary>
+    /// <summary>Refuses a request carrying the test refusal header the way an expired, revoked or disabled account does.</summary>
     private sealed class SessionRefusalAuthenticator : ICallerAuthenticator, ICallerRefusalAuthenticator
     {
         public ValueTask<AuthenticatedCaller?> AuthenticateAsync(ICallerRequest request, CancellationToken cancellationToken) =>
@@ -330,12 +375,16 @@ public sealed partial class TrackerCallbackEndpointTests
             {
                 ApiErrorCode.SessionExpired => ApiErrorCode.SessionExpired,
                 ApiErrorCode.SessionRevoked => ApiErrorCode.SessionRevoked,
+                ApiErrorCode.AccountDisabled => ApiErrorCode.AccountDisabled,
                 _ => null,
             };
+            if (code is null)
+            {
+                return ValueTask.FromResult<Error?>(null);
+            }
 
-            return ValueTask.FromResult(code is null
-                ? null
-                : new Error(code, "the presented session credential cannot be used", (int)HttpStatusCode.Unauthorized));
+            var status = code == ApiErrorCode.AccountDisabled ? HttpStatusCode.Forbidden : HttpStatusCode.Unauthorized;
+            return ValueTask.FromResult<Error?>(new Error(code, "the presented session credential cannot be used", (int)status));
         }
     }
 }

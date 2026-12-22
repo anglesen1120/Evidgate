@@ -23,7 +23,16 @@ import {
   TRACKER_FILTER_FIELDS,
   TrackerImportStore,
   type TrackerDraftField,
+  type TrackerFocusTarget,
 } from './tracker-import.store';
+
+/** Buttons outside this template that a retry returns focus to. */
+const BUTTON_FOCUS: readonly (readonly [TrackerFocusTarget, string])[] = [
+  ['preview-button', '[data-preview]'],
+  ['more-button', '[data-show-more]'],
+  ['import-button', '[data-import]'],
+  ['continue-button', '[data-continue]'],
+];
 
 type FilterField = (typeof TRACKER_FILTER_FIELDS)['jira_cloud' | 'linear'][number];
 
@@ -216,6 +225,7 @@ let nextFormId = 0;
 export class TrackerImportComponent {
   private readonly policy = inject(NarrowMutationPolicy);
   protected readonly store = inject(TrackerImportStore);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
   private readonly idPrefix = `tracker-import-${nextFormId++}`;
 
@@ -276,7 +286,15 @@ export class TrackerImportComponent {
   constructor() {
     afterRenderEffect(() => {
       this.store.open();
+      // The retry panel unmounts while `pending` changes, so the effect must re-run then.
+      this.store.pending();
+      this.store.failure();
       if (this.store.takeFocus('section')) this.heading().nativeElement.focus();
+      for (const [target, selector] of BUTTON_FOCUS) {
+        if (this.store.takeFocus(target)) {
+          this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus();
+        }
+      }
     });
   }
 

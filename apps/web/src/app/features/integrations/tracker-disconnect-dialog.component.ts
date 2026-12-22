@@ -17,7 +17,8 @@ import { RetryAfterComponent } from '../../shared/ui/conflict';
 import { NarrowMutationPolicy } from '../../shared/ui/narrow/narrow-mutation-policy';
 import { InlineFeedbackComponent } from '../../shared/ui/states/inline-feedback.component';
 import { TrackerConnectionsStore } from './tracker-connections.store';
-import { TRACKER_DISCONNECT_COPY, TRACKER_PROVIDER_NAMES } from './tracker-page.copy';
+import { TRACKER_DISCONNECT_COPY } from './tracker-page.copy';
+import { TRACKER_PROVIDER_NAMES } from './tracker-work.copy';
 
 @Component({
   selector: 'app-tracker-disconnect-dialog',

@@ -167,7 +167,14 @@ const EMPTY_STATE: ImportState = {
   failure: null,
 };
 
-export type TrackerFocusTarget = 'section' | 'preview' | 'result';
+export type TrackerFocusTarget =
+  | 'section'
+  | 'preview'
+  | 'result'
+  | 'preview-button'
+  | 'more-button'
+  | 'import-button'
+  | 'continue-button';
 
 /** The import form, preview and result of one connection. */
 export const TrackerImportStore = signalStore(
@@ -213,7 +220,10 @@ export const TrackerImportStore = signalStore(
       const failure = { action, refusal, field: namedField(error) };
       patchState(store, { failure });
       store.wait.start(refusal.retryAfterSeconds);
-      store.io.link?.announce(importFailureMessage(failure, store.copy()));
+      // The retry-after panel speaks for itself; a second live message would repeat it.
+      if (refusal.kind !== 'throttled') {
+        store.io.link?.announce(importFailureMessage(failure, store.copy()));
+      }
       reportStale(refusal);
     }
 
@@ -401,9 +411,12 @@ export const TrackerImportStore = signalStore(
       },
       runImport: (): Promise<void> => runImport('import'),
       continueImport: (): Promise<void> => runImport('continue'),
-      /** Repeats the action a rate-limited request belonged to. */
+      /** Repeats the action a rate-limited request belonged to; its button unmounts, so refocus. */
       retry(): Promise<void> {
-        switch (store.failure()?.action) {
+        const action = store.failure()?.action;
+        if (action === undefined) return Promise.resolve();
+        store.io.focus = `${action}-button`;
+        switch (action) {
           case 'preview':
             return this.requestPreview();
           case 'more':
@@ -412,8 +425,6 @@ export const TrackerImportStore = signalStore(
             return runImport('import');
           case 'continue':
             return runImport('continue');
-          case undefined:
-            return Promise.resolve();
         }
       },
       takeFocus(target: TrackerFocusTarget): boolean {

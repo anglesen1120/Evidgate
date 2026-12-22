@@ -135,6 +135,8 @@ export const TrackerSyncStore = signalStore(
       timer: undefined as ReturnType<typeof setTimeout> | undefined,
       startedAt: 0,
       intent: null as Intent | null,
+      /** The status shown before a sync request whose answer was lost, while it is kept. */
+      attempt: null as TrackerSyncStatusDto | null,
     },
   })),
   withComputed((store) => {
@@ -169,11 +171,31 @@ export const TrackerSyncStore = signalStore(
       );
     }
 
+    /** A status newer than a lost sync request proves the run was queued: drop the kept key. */
+    function observeAttempt(status: TrackerSyncStatusDto): void {
+      const baseline = store.io.attempt;
+      if (baseline === null) return;
+      const unchanged =
+        baseline.state === status.state &&
+        baseline.trigger === status.trigger &&
+        baseline.next_sync_at === status.next_sync_at &&
+        baseline.last_finished_at === status.last_finished_at &&
+        baseline.last_completed_at === status.last_completed_at &&
+        baseline.last_outcome === status.last_outcome &&
+        baseline.last_reason === status.last_reason &&
+        JSON.stringify(baseline.last_counts) === JSON.stringify(status.last_counts);
+      if (unchanged) return;
+      store.io.attempt = null;
+      store.io.intent = null;
+      if (store.notice() !== null) patchState(store, { notice: null });
+    }
+
     /** Shows a status, speaks a changed line unless quiet, and reports a grant that stopped working. */
     function apply(status: TrackerSyncStatusDto, quiet = false): void {
       const link = store.io.link;
       const previous = store.line();
       patchState(store, { status, loading: false, loadFailed: false });
+      observeAttempt(status);
       const line = store.line();
       if (!quiet && link && line && previous && previous.sentence !== line.sentence) {
         link.announce(`${line.label}. ${line.sentence}`);
@@ -254,6 +276,7 @@ export const TrackerSyncStore = signalStore(
         store.io.write.abort();
         store.io.write = new AbortController();
         store.io.intent = null;
+        store.io.attempt = null;
         store.wait.clear();
         patchState(store, { ...EMPTY_STATE, provider: link.provider });
         void load();
@@ -280,6 +303,7 @@ export const TrackerSyncStore = signalStore(
           );
           if (signal.aborted) return;
           store.io.intent = null;
+          store.io.attempt = null;
           store.io.startedAt = Date.now();
           patchState(store, { requesting: false });
           apply(status);
@@ -294,8 +318,15 @@ export const TrackerSyncStore = signalStore(
           if (!refusal) throw error;
           // Only a lost or busy answer may have queued the run: that retry keeps the key.
           const retryable = ['network', 'unavailable', 'throttled'].includes(refusal.kind);
-          if (!retryable) store.io.intent = null;
+          if (!retryable) {
+            store.io.intent = null;
+            store.io.attempt = null;
+          } else {
+            store.io.attempt = store.status();
+          }
           requestFailed(refusal);
+          // The lost answer may still have queued the run; a newer status replaces the failure.
+          if (retryable) void load();
         }
       },
     };

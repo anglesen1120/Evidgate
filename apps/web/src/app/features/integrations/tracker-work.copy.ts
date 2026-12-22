@@ -7,6 +7,7 @@ import type { TrackerSyncReason } from '../../core/data/tracker-reasons';
 
 type StopReason = NonNullable<TrackerImportResponse['stop_reason']>;
 
+/** Product names: never translated. */
 export const TRACKER_PROVIDER_NAMES: Readonly<Record<TrackerProviderId, string>> = {
   jira_cloud: 'Jira Cloud',
   linear: 'Linear',
@@ -173,7 +174,7 @@ function resultCopy(provider: string) {
       throttled: $localize`:@@tracker.work.stop.throttled:${provider}:provider: asked us to slow down. Wait a little, then continue.`,
       deadline: $localize`:@@tracker.work.stop.deadline:It ran out of time.`,
       unavailable: $localize`:@@tracker.work.stop.unavailable:${provider}:provider: could not be reached.`,
-      unauthorized: $localize`:@@tracker.work.stop.unauthorized:${provider}:provider: refused access. Reconnect, then continue.`,
+      unauthorized: $localize`:@@tracker.work.stop.unauthorized:${provider}:provider: refused access. Reconnect, then import again.`,
       parent_overflow: $localize`:@@tracker.work.stop.parent-overflow:Too many items are waiting for their parent. Narrow the filter or import the epics first.`,
     } satisfies Readonly<Record<StopReason, string>>,
     stopOther: $localize`:@@tracker.work.stop.other:It stopped before the end.`,

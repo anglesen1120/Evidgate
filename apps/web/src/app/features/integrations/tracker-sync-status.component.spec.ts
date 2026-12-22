@@ -193,6 +193,29 @@ describe('tracker sync status', () => {
     expect(await work.exists('[data-sync-notice]')).toBe(false);
   });
 
+  it('re-reads the status after a lost sync answer and drops the key once a run is queued', async () => {
+    const { work, data, advance } = await setupTrackerWork();
+    data.requestSync.mockRejectedValueOnce(
+      refused({ kind: 'network', status: 0, retryable: true }),
+    );
+    await advance();
+    data.getSyncStatus.mockResolvedValueOnce(sync({ state: 'queued', trigger: 'manual' }));
+
+    await work.click('[data-sync-now]');
+    await advance();
+
+    expect(await work.text(PILL)).toContain('Queued');
+    expect(await work.exists('[data-sync-notice]')).toBe(false);
+    expect(data.getSyncStatus).toHaveBeenCalledTimes(2);
+
+    await advance(2_000);
+    expect(await work.text(PILL)).toContain('Up to date');
+    await work.click('[data-sync-now]');
+    await advance();
+    const keys = data.requestSync.mock.calls.map((call) => call[2]);
+    expect(keys[1]).not.toBe(keys[0]);
+  });
+
   it('reports a spent grant once, however often the server repeats it', async () => {
     const { work, data, stale, advance } = await setupTrackerWork({
       syncs: [sync({ last_outcome: 'failed', last_reason: 'needs_reauth' })],

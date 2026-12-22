@@ -1,6 +1,7 @@
 // The Jira Cloud / Linear connection routes of one project. Every refusal the page distinguishes
 // (missing permission, reauth, selection, throttle) is classified here so no component branches on
 // a status or a server code string; the consent URL is allowlisted before a page may follow it.
+import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import {
   authorizeTrackerConnection,
@@ -22,6 +23,7 @@ import {
 } from '@evidgate/sdk';
 import { ApiGateway } from '../http/api-gateway';
 import { ApiRequestError } from '../http/api-error';
+import { createHttpClientFetch } from '../http/http-client-fetch';
 import { trackerConsentUrl, type TrackerProviderId } from './tracker-consent-url';
 import { TrackerRequestError } from './tracker-refusal';
 
@@ -56,9 +58,15 @@ export interface TrackerAuthorization {
 type Signalled = { readonly signal?: AbortSignal };
 const withSignal = (signal?: AbortSignal): Signalled => (signal ? { signal } : {});
 
+/** The server reads up to 45 s per import page; the shared 30 s deadline would drop that answer. */
+const IMPORT_DEADLINE_MS = 55_000;
+
 @Injectable({ providedIn: 'root' })
 export class TrackerDataService {
   private readonly gateway = inject(ApiGateway);
+  private readonly importFetch = createHttpClientFetch(inject(HttpClient), {
+    timeoutMs: IMPORT_DEADLINE_MS,
+  });
 
   async listConnections(
     projectId: string,
@@ -141,6 +149,7 @@ export class TrackerDataService {
       this.gateway.call((client) =>
         previewTrackerImport({
           client,
+          fetch: this.importFetch,
           path: { p: projectId, c: connectionId },
           body,
           ...withSignal(signal),
@@ -159,6 +168,7 @@ export class TrackerDataService {
       this.gateway.call((client) =>
         importTrackerIssues({
           client,
+          fetch: this.importFetch,
           path: { p: projectId, c: connectionId },
           body,
           ...withSignal(signal),

@@ -4412,7 +4412,8 @@ paths:
             When a consent was consumed, `Location` is the same-origin relative path
             `/orgs/{org}/projects/{project}/trackers?tracker={jira_cloud|linear}&consent={connected|cancelled|failed}`,
             built from the consumed consent's org, project and provider and the closed outcome (`cancelled` when the
-            provider sent `error`, `failed` for any other failure after the consent was consumed). Otherwise
+            provider sent `error`, `failed` for any other refusal the service returns after the consent was
+            consumed). Otherwise
             `Location` is the fixed `/tracker-connection-incomplete` with no query: unknown, expired, replayed,
             other-user or wrong-provider state, an expired or revoked session, an absent session, or no resolved
             org. `Location` never carries the code, state, provider text or a request-supplied path, and the

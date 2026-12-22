@@ -25,7 +25,7 @@ export const JIRA_SCOPES: readonly string[] = [
   'offline_access',
 ];
 
-export const LINEAR_SCOPES: readonly string[] = ['read', 'issues:create'];
+export const LINEAR_SCOPES: readonly string[] = ['read'];
 
 export const PAGE_SIZE = 4;
 
