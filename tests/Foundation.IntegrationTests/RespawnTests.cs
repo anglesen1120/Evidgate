@@ -116,6 +116,8 @@ public sealed class RespawnTests : TenantTest
     public async Task Respawn_KeepsTheMigrationSeededCatalogue()
     {
         var before = await Fixture.ReferenceRowDigestsAsync(Token);
+        // A private copy takes its checkpoint on the first reset: take it before adding a catalogue row.
+        await Fixture.ResetAsync(Token);
 
         foreach (var table in RespawnCheckpoint.SeedOnlyTables
             .Concat(RespawnCheckpoint.PlatformSeedTables)

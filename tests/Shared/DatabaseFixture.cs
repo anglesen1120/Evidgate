@@ -499,7 +499,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
     /// <summary>
     /// The truncate plan of this database. The shared fixture builds it during the lazy
     /// start; a dedicated copy builds its own on the first reset, because most copies
-    /// never reset at all.
+    /// never reset at all. Platform catalogue rows added before that first reset are kept.
     /// </summary>
     private Task<RespawnCheckpoint> CheckpointAsync()
     {
