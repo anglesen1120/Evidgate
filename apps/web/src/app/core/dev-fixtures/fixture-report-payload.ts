@@ -205,7 +205,8 @@ export interface ReportPayloadInput {
 function scopeObjects(input: ReportPayloadInput): Record<string, unknown>[] {
   return input.selectedIds.map((id) => ({
     id,
-    title: NODE_TITLES[id] ?? REQUIREMENTS.find((requirement) => requirement.id === id)?.title ?? null,
+    title:
+      NODE_TITLES[id] ?? REQUIREMENTS.find((requirement) => requirement.id === id)?.title ?? null,
   }));
 }
 
@@ -239,7 +240,8 @@ function testPlan(input: ReportPayloadInput, labels: ReportLabels): Record<strin
     strategy: {
       label: labels.strategy,
       text: input.strategy ?? null,
-      empty_note: input.strategy === null || input.strategy === undefined ? labels.notProvided : null,
+      empty_note:
+        input.strategy === null || input.strategy === undefined ? labels.notProvided : null,
     },
     environment: {
       label: labels.environment,
@@ -273,8 +275,14 @@ function caseObject(testCase: CaseRow): Record<string, unknown> {
 
 function testCases(input: ReportPayloadInput, labels: ReportLabels): Record<string, unknown> {
   const featureId =
-    input.scopeKind === 'feature_nodes' ? (input.selectedIds[0] ?? REPORT_FEATURE_NODE_IDS[0]) : null;
-  const feature = featureId ? (REPORT_FEATURE_NODE_IDS.includes(featureId) ? featureId : null) : null;
+    input.scopeKind === 'feature_nodes'
+      ? (input.selectedIds[0] ?? REPORT_FEATURE_NODE_IDS[0])
+      : null;
+  const feature = featureId
+    ? REPORT_FEATURE_NODE_IDS.includes(featureId)
+      ? featureId
+      : null
+    : null;
   const cases = CASES.filter((testCase) => !testCase.featureId || !feature || true).map(caseObject);
   return {
     title: labels.casesTitle,
@@ -304,21 +312,25 @@ function traceability(labels: ReportLabels): Record<string, unknown> {
   const linked = LINKED_CASE;
   const stale = STALE_CASE;
   const unlinked = UNLINKED_CASE;
-  const requirementRows = [covered, uncovered]
-    .map((requirement) => ({
-      requirement: requirementRef(requirement),
-      status: requirement === uncovered ? 'uncovered' : 'covered',
-      cases:
-        requirement === covered && linked
-          ? [caseRef(linked)]
-          : requirement === uncovered && stale
-            ? []
-            : [],
-      items: [],
-      stale_cases: requirement === uncovered && stale ? [caseRef(stale)] : [],
-    }));
+  const requirementRows = [covered, uncovered].map((requirement) => ({
+    requirement: requirementRef(requirement),
+    status: requirement === uncovered ? 'uncovered' : 'covered',
+    cases:
+      requirement === covered && linked
+        ? [caseRef(linked)]
+        : requirement === uncovered && stale
+          ? []
+          : [],
+    items: [],
+    stale_cases: requirement === uncovered && stale ? [caseRef(stale)] : [],
+  }));
   const caseRows = [
-    { case: linked, status: 'linked', requirements: [requirementRef(covered)], stale_requirements: [] },
+    {
+      case: linked,
+      status: 'linked',
+      requirements: [requirementRef(covered)],
+      stale_requirements: [],
+    },
     {
       case: stale,
       status: 'stale_only',

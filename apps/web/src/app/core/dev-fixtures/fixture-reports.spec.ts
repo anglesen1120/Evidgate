@@ -68,9 +68,7 @@ describe('test-report fixture scenario', () => {
     const first = await reports.listReports('p1', { limit: 2 });
     const second = await reports.listReports(
       'p1',
-      first.next_cursor === null
-        ? { limit: 2 }
-        : { limit: 2, cursor: first.next_cursor },
+      first.next_cursor === null ? { limit: 2 } : { limit: 2, cursor: first.next_cursor },
     );
     expect(first.items).toHaveLength(2);
     const newest = first.items[0]?.created_at ?? '';
@@ -201,8 +199,18 @@ describe('test-report fixture scenario', () => {
       await apiErrorOf(reports.getReport('p1', reportId), status);
     }
     const cases: readonly [string, number, string, () => Promise<unknown>][] = [
-      ['payload-too-large', 413, 'payload_too_large', () => reports.createReport('p1', CREATE_BODY, 'intent-413')],
-      ['report_pdf_limit_exceeded', 422, 'report_pdf_limit_exceeded', () => reports.downloadReport('p1', reportId, 'pdf')],
+      [
+        'payload-too-large',
+        413,
+        'payload_too_large',
+        () => reports.createReport('p1', CREATE_BODY, 'intent-413'),
+      ],
+      [
+        'report_pdf_limit_exceeded',
+        422,
+        'report_pdf_limit_exceeded',
+        () => reports.downloadReport('p1', reportId, 'pdf'),
+      ],
       ['rate-limited', 429, 'rate_limited', () => reports.downloadReport('p1', reportId, 'xlsx')],
     ];
     for (const [variant, status, code, call] of cases) {

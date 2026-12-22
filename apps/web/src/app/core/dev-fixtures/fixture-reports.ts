@@ -17,8 +17,17 @@ import { findFixtureEntry } from './fixture-catalog';
 import { queryParameter } from './fixture-routes';
 import { objectBody } from './fixture-requirements';
 import { answer, pageOf, seedInstant } from './fixture-requirement-seed';
-import { failureOutcomeOfVariant, validateCreateReport, type ReportFailureOutcome } from './fixture-report-validation';
-import { buildPublishedReport, reportDownloadBase64, reportDownloadHeaders, seedReports } from './fixture-report-seed';
+import {
+  failureOutcomeOfVariant,
+  validateCreateReport,
+  type ReportFailureOutcome,
+} from './fixture-report-validation';
+import {
+  buildPublishedReport,
+  reportDownloadBase64,
+  reportDownloadHeaders,
+  seedReports,
+} from './fixture-report-seed';
 
 type VariantFor = (operation: string) => string;
 
@@ -157,10 +166,26 @@ export class ReportsFixtureScenario {
         return this.failure(request, operation, 404, 'not_found');
       case 'rate-limited':
       case 'retry-after':
-        return this.failure(request, operation, 429, 'rate_limited', [], { 'Retry-After': '1' }, true);
+        return this.failure(
+          request,
+          operation,
+          429,
+          'rate_limited',
+          [],
+          { 'Retry-After': '1' },
+          true,
+        );
       case 'unavailable':
       case 'error':
-        return this.failure(request, operation, 503, 'unavailable', [], { 'Retry-After': '2' }, true);
+        return this.failure(
+          request,
+          operation,
+          503,
+          'unavailable',
+          [],
+          { 'Retry-After': '2' },
+          true,
+        );
       case 'conflict':
         return this.failure(request, operation, 409, 'conflict');
       case 'idempotency-conflict':
@@ -232,7 +257,11 @@ export class ReportsFixtureScenario {
     return Number.isInteger(value) && value >= 1 && value <= 200 ? value : null;
   }
 
-  private list(request: HttpRequest<unknown>, project: string, variantFor: VariantFor): FixtureEntry {
+  private list(
+    request: HttpRequest<unknown>,
+    project: string,
+    variantFor: VariantFor,
+  ): FixtureEntry {
     const raw = variantFor('listTestReports');
     const normalized = raw.replace(/_/g, '-');
     const refusal = this.refusal(request, 'listTestReports', raw);
@@ -241,7 +270,10 @@ export class ReportsFixtureScenario {
       return this.response(request, 'listTestReports', { items: [], next_cursor: null });
     }
     if (normalized !== 'ok' && normalized !== 'loading') {
-      return findFixtureEntry('listTestReports', raw) ?? this.failure(request, 'listTestReports', 501, 'fixture_not_found');
+      return (
+        findFixtureEntry('listTestReports', raw) ??
+        this.failure(request, 'listTestReports', 501, 'fixture_not_found')
+      );
     }
     const limit = this.limitOf(queryParameter(request.urlWithParams, 'limit'));
     if (limit === null) {
@@ -267,7 +299,11 @@ export class ReportsFixtureScenario {
     });
   }
 
-  private create(request: HttpRequest<unknown>, project: string, variantFor: VariantFor): FixtureEntry {
+  private create(
+    request: HttpRequest<unknown>,
+    project: string,
+    variantFor: VariantFor,
+  ): FixtureEntry {
     const raw = variantFor('createTestReport');
     const normalized = raw.replace(/_/g, '-');
     const outcome = failureOutcomeOfVariant(raw);
@@ -275,7 +311,10 @@ export class ReportsFixtureScenario {
       const refusal = this.refusal(request, 'createTestReport', raw);
       if (refusal) return refusal;
       if (normalized !== 'ok' && normalized !== 'loading') {
-        return findFixtureEntry('createTestReport', raw) ?? this.failure(request, 'createTestReport', 501, 'fixture_not_found');
+        return (
+          findFixtureEntry('createTestReport', raw) ??
+          this.failure(request, 'createTestReport', 501, 'fixture_not_found')
+        );
       }
     }
     const key = request.headers.get('Idempotency-Key');
@@ -325,7 +364,10 @@ export class ReportsFixtureScenario {
     const refusal = this.refusal(request, 'getTestReportJob', raw);
     if (refusal) return refusal;
     if (normalized !== 'ok' && normalized !== 'loading' && failureOutcomeOfVariant(raw) === null) {
-      return findFixtureEntry('getTestReportJob', raw) ?? this.failure(request, 'getTestReportJob', 501, 'fixture_not_found');
+      return (
+        findFixtureEntry('getTestReportJob', raw) ??
+        this.failure(request, 'getTestReportJob', 501, 'fixture_not_found')
+      );
     }
     const state = this.project(project);
     const job = state.jobs.get(jobId);
@@ -390,7 +432,10 @@ export class ReportsFixtureScenario {
     const refusal = this.refusal(request, 'getTestReport', raw);
     if (refusal) return refusal;
     if (normalized !== 'ok' && normalized !== 'loading') {
-      return findFixtureEntry('getTestReport', raw) ?? this.failure(request, 'getTestReport', 501, 'fixture_not_found');
+      return (
+        findFixtureEntry('getTestReport', raw) ??
+        this.failure(request, 'getTestReport', 501, 'fixture_not_found')
+      );
     }
     const detail = this.project(project).reports.find((row) => row.report_id === reportId);
     if (detail === undefined) return this.failure(request, 'getTestReport', 404, 'not_found');
@@ -410,7 +455,10 @@ export class ReportsFixtureScenario {
     const refusal = this.refusal(request, 'downloadTestReport', raw);
     if (refusal) return refusal;
     if (normalized !== 'ok' && normalized !== 'loading') {
-      return findFixtureEntry('downloadTestReport', raw) ?? this.failure(request, 'downloadTestReport', 501, 'fixture_not_found');
+      return (
+        findFixtureEntry('downloadTestReport', raw) ??
+        this.failure(request, 'downloadTestReport', 501, 'fixture_not_found')
+      );
     }
     const format = formatOf(queryParameter(request.urlWithParams, 'format'));
     if (format === null) {
