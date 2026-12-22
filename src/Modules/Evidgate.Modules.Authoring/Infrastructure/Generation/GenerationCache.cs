@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using Evidgate.BuildingBlocks.Canonicalization;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
+using Evidgate.BuildingBlocks.SharedKernel.Serialization;
 using Evidgate.Modules.Authoring.Application.Generation;
 using Evidgate.Modules.Authoring.Infrastructure.Persistence;
 
@@ -126,20 +127,11 @@ internal sealed class GenerationCache(ITenantDb db, TimeProvider time)
         try
         {
             using var document = JsonDocument.Parse(content);
-            return StorableElement(document.RootElement);
+            return !UnstorableJsonText.HasUnstorableText(document.RootElement);
         }
-        catch (Exception exception) when (exception is JsonException or InvalidOperationException)
+        catch (JsonException)
         {
             return false;
         }
     }
-
-    private static bool StorableElement(JsonElement element) => element.ValueKind switch
-    {
-        JsonValueKind.String => !element.GetString()!.Contains('\0', StringComparison.Ordinal),
-        JsonValueKind.Array => element.EnumerateArray().All(StorableElement),
-        JsonValueKind.Object => element.EnumerateObject().All(
-            member => !member.Name.Contains('\0', StringComparison.Ordinal) && StorableElement(member.Value)),
-        _ => true,
-    };
 }
