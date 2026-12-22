@@ -28438,6 +28438,286 @@
 <trans-unit id="tracker.work.sync.up-to-date-sentence" datatype="html"><source>The last sync finished.</source><target>Lần đồng bộ gần nhất đã hoàn tất.</target></trans-unit>
 <trans-unit id="tracker.work.sync.waiting" datatype="html"><source>Waiting</source><target>Đang chờ</target></trans-unit>
 <trans-unit id="tracker.work.sync.waiting-sentence" datatype="html"><source><x id="provider" equiv-text="provider"/> asked us to wait.</source><target><x id="provider" equiv-text="provider"/> yêu cầu chúng tôi đợi.</target></trans-unit>
+      <trans-unit id="usage.credits.title" datatype="html">
+        <source>Usage and AI credits</source>
+        <target>Mức sử dụng và tín dụng AI</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">7</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.description" datatype="html">
+        <source>The organization’s AI credit balance and this month’s use. The balance belongs to the organization, not to a project.</source>
+        <target>Số dư tín dụng AI của tổ chức và mức sử dụng trong tháng này. Số dư thuộc tổ chức, không thuộc một dự án.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">8</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.refresh" datatype="html">
+        <source>Refresh usage</source>
+        <target>Làm mới mức sử dụng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">9</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.retry" datatype="html">
+        <source>Retry</source>
+        <target>Thử lại</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">10</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.loading" datatype="html">
+        <source>Loading usage</source>
+        <target>Đang tải mức sử dụng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">11</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.stale" datatype="html">
+        <source>Refresh failed. These are the values read before.</source>
+        <target>Làm mới thất bại. Đây là số liệu đọc lần trước.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">12</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.balance-title" datatype="html">
+        <source>AI credit balance</source>
+        <target>Số dư tín dụng AI</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">13</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.balance-scope" datatype="html">
+        <source>Organization-wide, shared by every project. Credits, not money.</source>
+        <target>Phạm vi tổ chức, dùng chung cho mọi dự án. Đơn vị là tín dụng, không phải tiền.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">14</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.balance" datatype="html">
+        <source>Available balance</source>
+        <target>Số dư khả dụng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.reserved" datatype="html">
+        <source>Held by calls in progress</source>
+        <target>Đang giữ cho các lần gọi đang chạy</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.spent" datatype="html">
+        <source>Spent this month</source>
+        <target>Đã dùng trong tháng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">17</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.ceiling" datatype="html">
+        <source>Monthly ceiling</source>
+        <target>Trần hằng tháng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">18</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.no-ceiling" datatype="html">
+        <source>No ceiling set</source>
+        <target>Chưa đặt trần</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">19</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.period" datatype="html">
+        <source>Usage period (UTC)</source>
+        <target>Kỳ sử dụng (UTC)</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">20</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.period-value" datatype="html">
+        <source>Calendar month starting <x id="date" equiv-text="date"/> (UTC)</source>
+        <target>Tháng dương lịch bắt đầu <x id="date" equiv-text="date"/> (UTC)</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">22</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.value-unavailable" datatype="html">
+        <source>Unavailable</source>
+        <target>Không có dữ liệu</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">23</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.no-account-title" datatype="html">
+        <source>Balance unavailable</source>
+        <target>Không có dữ liệu số dư</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">24</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.no-account-text" datatype="html">
+        <source>This organization has no AI credit account, so no balance or usage is measured. Manual authoring is still available.</source>
+        <target>Tổ chức này chưa có tài khoản tín dụng AI nên chưa đo số dư hay mức sử dụng. Vẫn có thể soạn kiểm thử thủ công.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">25</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.exhausted" datatype="html">
+        <source>Credits exhausted; manual authoring is still available.</source>
+        <target>Đã hết tín dụng AI; vẫn có thể soạn kiểm thử thủ công.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">26</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.by-action-title" datatype="html">
+        <source>Usage by action</source>
+        <target>Mức sử dụng theo thao tác</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">27</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.by-action-note" datatype="html">
+        <source>Calls count the runs that reached the AI provider this month.</source>
+        <target>Số lần gọi là số lượt chạy đã gọi tới nhà cung cấp AI trong tháng này.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">28</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.by-project-title" datatype="html">
+        <source>Usage by project</source>
+        <target>Mức sử dụng theo dự án</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">29</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.by-project-note" datatype="html">
+        <source>Metered use of each project. Projects share the organization balance.</source>
+        <target>Mức sử dụng đã đo của từng dự án. Các dự án dùng chung số dư của tổ chức.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">30</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.column-action" datatype="html">
+        <source>Action</source>
+        <target>Thao tác</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">31</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.column-project" datatype="html">
+        <source>Project</source>
+        <target>Dự án</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">32</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.column-credits" datatype="html">
+        <source>Credits consumed</source>
+        <target>Tín dụng đã dùng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">33</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.column-calls" datatype="html">
+        <source>Calls</source>
+        <target>Số lần gọi</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">34</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.empty" datatype="html">
+        <source>No usage in this period</source>
+        <target>Không có mức sử dụng trong kỳ này</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">35</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.usage-unavailable" datatype="html">
+        <source>Usage is unavailable</source>
+        <target>Không có dữ liệu mức sử dụng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">36</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.action-unmetered" datatype="html">
+        <source>Unavailable: some calls have no settled credit</source>
+        <target>Không có dữ liệu: một số lần gọi chưa chốt tín dụng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">37</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.project-unmetered" datatype="html">
+        <source>Unavailable: some calls have no metered cost</source>
+        <target>Không có dữ liệu: một số lần gọi chưa đo được chi phí</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">38</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.action-checklist" datatype="html">
+        <source>Checklist</source>
+        <target>Danh sách kiểm tra</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">44</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.action-test-case" datatype="html">
+        <source>Test case</source>
+        <target>Ca kiểm thử</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">45</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.action-rebuild" datatype="html">
+        <source>Rebuild</source>
+        <target>Tạo lại</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">46</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.action-translate" datatype="html">
+        <source>Translate</source>
+        <target>Dịch</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">47</context>
+        </context-group>
+      </trans-unit>
 </body>
   </file>
 </xliff>

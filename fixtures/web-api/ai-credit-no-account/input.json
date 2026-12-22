@@ -1,0 +1,19 @@
+{
+  "operation_id": "getAiCredit",
+  "variant": "no-account",
+  "status": 200,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-00000000ac02"
+  },
+  "latency_ms": 0,
+  "body": {
+    "balance_micro": null,
+    "reserved_micro": null,
+    "period_cap_micro": null,
+    "period_spent_micro": null,
+    "period_start": null,
+    "unavailable_reason": "no_ai_credit_account",
+    "usage": null,
+    "usage_by_action": null
+  }
+}
