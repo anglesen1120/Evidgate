@@ -45,6 +45,19 @@ internal sealed record RedactionReport(string RuleVersion, IReadOnlyList<Redacti
         return System.Text.Encoding.UTF8.GetString(buffer.WrittenSpan);
     }
 
+    /// <summary>Reads back a document <see cref="ToJson"/> wrote, as stored (member order does not matter).</summary>
+    internal static RedactionReport FromJson(string reportJson)
+    {
+        using var document = JsonDocument.Parse(reportJson);
+        var root = document.RootElement;
+        return new RedactionReport(
+            root.GetProperty("rule_version").GetString()!,
+            [.. root.GetProperty("findings").EnumerateArray().Select(finding => new RedactionFinding(
+                finding.GetProperty("rule_id").GetString()!,
+                finding.GetProperty("field_path").GetString()!,
+                finding.GetProperty("count").GetInt32()))]);
+    }
+
     /// <summary>The <c>sha256:</c> digest of the canonical form of <see cref="ToJson"/>.</summary>
     internal string Hash => HashOf(ToJson());
 

@@ -89,6 +89,7 @@ internal static class HealingModule
     {
         // Defaults live in code: there is no configuration key for this slice.
         services.AddOptions<HealingLlmOptions>();
+        services.TryAddSingleton(HealingLlmConnector.SystemResolver);
 
         // The daily budget roll runs as the sweep role through an owner function; `AddTaskSchedule` is idempotent per
         // host and the schedule's unique (schedule_name, fire_at) key makes one fire run once.
@@ -130,6 +131,10 @@ internal static class HealingModule
         // store; the gateway reserves the period budget before it places a call, through the same seam.
         services.TryAddSingleton<IRedactionPipeline, RedactionPipeline>();
         services.TryAddScoped<HealingLlmCallRecorder>();
+        services.TryAddScoped<AiSpendCap>();
+        services.TryAddScoped<AiTransferIntentStore>();
+        services.TryAddScoped<AiTransferIntentResolver>();
+        services.TryAddSingleton<ITaskAlertSink, LoggingTaskAlertSink>();
         services.TryAddScoped<HealingLlmBudgetLedger>();
         services.TryAddScoped<HealingLlmTransactions>();
         services.TryAddScoped<HealingLlmGateway>();
@@ -155,11 +160,10 @@ internal static class HealingModule
                     client.BaseAddress = baseAddress;
                 }
             })
-            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
-            {
-                AllowAutoRedirect = false,
-                PooledConnectionLifetime = TimeSpan.FromMinutes(5),
-            })
+            // Outside Development the connection also judges the address it really uses, not only the configured name.
+            .ConfigurePrimaryHttpMessageHandler(provider => HealingLlmConnector.CreateHandler(
+                pinPublicAddresses: !environment.IsDevelopment(),
+                provider.GetRequiredService<HealingHostResolver>()))
 
             // Outermost: a request that is not for the configured endpoint is refused before a key is resolved for it.
             .AddHttpMessageHandler(provider => new HealingLlmEgressHandler(

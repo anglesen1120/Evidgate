@@ -116,7 +116,11 @@ public sealed class HealingProviderSelectionTests
         string? baseAddress = null,
         string? apiKeySecret = null)
     {
-        var settings = new Dictionary<string, string?>(StringComparer.Ordinal);
+        // A real provider is refused without a ceiling; these cases judge the selection, not the ceiling.
+        var settings = new Dictionary<string, string?>(StringComparer.Ordinal)
+        {
+            ["EVIDGATE:Healing:Llm:GlobalDailyCapMicro"] = "1000000",
+        };
 
         if (provider is not null)
         {

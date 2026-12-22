@@ -98,6 +98,7 @@ internal sealed partial class TenantRowFactory
             // is the one kind that needs no call, so the nullable call_id stays unset.
             ("public.ai_credit_entry", "kind") => "grant",
             ("public.ai_credit_entry", "payload_hash") => "sha256:" + new string('f', 64),
+            ("public.ai_transfer_intent", "request_hash") => "sha256:" + new string('b', 64),
             // authoring_change (0067) closes change_type to four tokens and wants a non-empty
             // affected_versions object, so the generic text and '{}' candidates are both rejected before
             // a composite FK under test is reached. A comment payload needs its body and no other member,

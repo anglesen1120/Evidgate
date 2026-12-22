@@ -1,3 +1,4 @@
+using Evidgate.Modules.Healing.Application;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
@@ -39,6 +40,12 @@ internal static class HealingLlmTestConfiguration
         if (apiKeySecret is not null)
         {
             values["EVIDGATE:Healing:Llm:ApiKeySecret"] = apiKeySecret;
+        }
+
+        // The HTTP kind refuses to boot without a platform ceiling; a case that measures it overrides this one.
+        if (provider.Equals(HealingProviderSelection.Http, StringComparison.OrdinalIgnoreCase))
+        {
+            values["EVIDGATE:Healing:Llm:GlobalDailyCapMicro"] = "1000000000000";
         }
 
         return new ConfigurationBuilder().AddInMemoryCollection(values).Build();

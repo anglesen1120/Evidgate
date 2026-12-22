@@ -1,4 +1,5 @@
 using Evidgate.BuildingBlocks.Persistence.Audit;
+using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.Modules.Healing.Application;
 using Evidgate.Modules.Healing.Contracts;
@@ -88,7 +89,11 @@ public sealed class HealingLlmGatewayAvailabilityTests
             new FixedAvailability(availability),
             new HealingLlmBudgetLedger(db, scopes),
             new HealingLlmFakeCreditMeter(),
+            new AiSpendCap(db, Options.Create(new HealingProviderOptions { Kind = HealingProviderKind.Mock })),
+            new AiTransferIntentStore(db, scopes),
             new HealingLlmTransactions((ITenantScopeFactory)scopes),
+            HealingLlmTestSeams.ReadableKey(),
+            Substitute.For<ITaskAlertSink>(),
             Options.Create(new HealingProviderOptions { Kind = HealingProviderKind.Mock, Provider = "mock" }),
             Options.Create(new HealingLlmOptions()),
             new RedactionPipeline(),

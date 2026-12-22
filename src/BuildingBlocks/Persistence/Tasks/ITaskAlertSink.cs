@@ -39,6 +39,15 @@ public sealed record TaskDeadLetterAlert(
     TaskDeadLetterSource Source);
 
 /// <summary>
+/// The platform's daily AI spend reached its alert share: sent once per UTC day. It names no tenant.
+/// </summary>
+/// <param name="Day">The UTC day the spend belongs to.</param>
+/// <param name="SpentMicro">Micro-credit held or spent that day when the share was reached.</param>
+/// <param name="CapMicro">The day's ceiling in micro-credit.</param>
+/// <param name="ThresholdPercent">The share of the ceiling that alerts.</param>
+public sealed record SpendThresholdAlert(DateOnly Day, long SpentMicro, long CapMicro, int ThresholdPercent);
+
+/// <summary>
 /// The alert hook of 01.5.1 §7: notified once per `dead_letter` transition, by
 /// both the consumer's retry-cap path and the claimer's expired-lease path.
 /// 10.3.1-T5 and the 00 §11 SLIs consume it.
@@ -65,4 +74,9 @@ public interface ITaskAlertSink
     /// <param name="alert">The transition that was committed.</param>
     /// <param name="cancellationToken">Bounded by the caller: a hang here must not outlive the transition's own budget.</param>
     ValueTask NotifyAsync(TaskDeadLetterAlert alert, CancellationToken cancellationToken = default);
+
+    /// <summary>Reports that the day's AI spend reached its alert share; the same contract as the other alert.</summary>
+    /// <param name="alert">The committed crossing.</param>
+    /// <param name="cancellationToken">Bounded by the caller.</param>
+    ValueTask NotifyAsync(SpendThresholdAlert alert, CancellationToken cancellationToken = default);
 }

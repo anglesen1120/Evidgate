@@ -2188,3 +2188,12 @@ The `Wave gate S715` row below was closed by #1519 and is moved here on the coor
 |Tracker import per-page resource re-read (S712)|The Jira site list and Linear team list are read again on every page: extra provider calls, throttling is honoured (P2).|13.10.4-T4|
 |Tracker import audit lacks changed ids (S712)|The `tracker.import.page` audit row has provider, resource and counts but not the changed requirement ids. A changed body is still a version with author and time; a title, key or parent change appends no version, so only the count records it (P2).|13.10.4-T4|
 |Tracker import progress lost on a late 412 (S712)|A non-retryable 412 after committed pages drops the run's counts; written pages stay and a re-import is idempotent (P3).|13.10.4-T4|
+
+## Carried rows closed by S725 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+|AI credit reaper scan grows with history (S716)|`evidgate.stale_ai_credit_reserves` walks reserve entries oldest first and skips settled ones, so each fire reads the whole history. Not measured; bound it before real volume. Receiver: 08.5.5-T3.|owner|
+|AI credit reaper scan grows with history (S716)|`evidgate.stale_ai_credit_reserves` walks reserve entries oldest first and skips settled ones, so each fire reads the whole history. Not measured; bound it before real volume. Receiver: 08.5.5-T3.|owner|
+|Transfer evidence lost if settlement fails after a send (S718)|`healing_llm_call` and `cross_border_transfer_evidence` are written by the settlement transaction, after the provider got the payload. If that transaction fails or the process dies, data left with no call or evidence row, only a log line at most. Needs a durable pre-send record. Must close before the first real provider call. Receiver: 08.5.5-T3.|owner|
+|Outbound context control open parts (11.4.1-T3, S718)|Landed: per-tenant opt-in, allow list (the configured host), evidence per send. Open: the source redaction contract 11.3.1-T5 is not built, so T3.2 (AC5) covers server redaction only; T3.3 private-range and DNS rules for the provider endpoint are not applied (AC6). The task stays partial. Receivers: 11.3.1-T5; 08.5.5-T3 for the endpoint rule, before the first real call.|owner|

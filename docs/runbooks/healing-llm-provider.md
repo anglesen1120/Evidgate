@@ -9,6 +9,7 @@ The healing gateway places model calls through one **provider adapter**, and whi
 | `EVIDGATE__HEALING__LLM__PROVIDER` | `none`, `mock` or `http` (case-insensitive) |
 | `EVIDGATE__HEALING__LLM__BASEADDRESS` | Absolute base address of the provider's API, required for `http` |
 | `EVIDGATE__HEALING__LLM__APIKEYSECRET` | **Name** of the secret holding the provider key, required for `http` |
+| `EVIDGATE__HEALING__LLM__GLOBALDAILYCAPMICRO` | Ceiling on AI spend per UTC day in micro-credit, required for `http` |
 
 - `none` places no call: the disabled adapter answers with an `error` result and the gateway refuses before it is reached. It is the deliberate value for a deployment that runs no healing.
 - `mock` is the deterministic offline adapter. It is registered **only in Development**, so a production container has none to resolve.
@@ -24,8 +25,10 @@ Start-up refusals name the key and never the configured value:
 | anything else | not one of the three words | `EVIDGATE__HEALING__LLM__PROVIDER` |
 | `http` | no base address, a relative one, plain HTTP outside Development, a base that does not end in `/`, or one carrying a query, a fragment or user information | `EVIDGATE__HEALING__LLM__BASEADDRESS` |
 | `http` | no key name, or one other than `EVIDGATE__HEALING__LLM__APIKEY` | `EVIDGATE__HEALING__LLM__APIKEYSECRET` |
+| `http` | no daily ceiling | `EVIDGATE__HEALING__LLM__GLOBALDAILYCAPMICRO` |
+| any | a ceiling that is not a positive whole number | `EVIDGATE__HEALING__LLM__GLOBALDAILYCAPMICRO` |
 
-Outside Development `BASEADDRESS` must also name a public host: a loopback, private, link-local or unique-local IP literal (cloud metadata included), `localhost` and unqualified or `.local`/`.internal` names are refused at boot. At run time the adapter's egress handler refuses any request whose scheme, host, port or path prefix differs from `BASEADDRESS` before a key is resolved for it, and every request carries `max_tokens` equal to the output ceiling held in the budget. Name resolution is not judged: a public name that resolves to an internal address is not stopped here.
+Outside Development `BASEADDRESS` must also name a public host: a loopback, private, link-local or unique-local IP literal (cloud metadata included), `localhost` and unqualified or `.local`/`.internal` names are refused at boot. At run time the adapter's egress handler refuses any request whose scheme, host, port or path prefix differs from `BASEADDRESS` before a key is resolved for it, and every request carries `max_tokens` equal to the output ceiling held in the budget. The connection also judges name resolution: outside Development it resolves the host once, refuses the whole connection when any answer is loopback, link-local, private, shared, multicast or otherwise non-public, and connects only to the addresses it checked, so a public name that resolves to an internal address sends nothing and the call is recorded as not sent. It uses no proxy.
 
 `BASEADDRESS` must end with `/` because the adapter posts a relative path under it, and it may not point at a redirect: the client does not follow one, so a provider behind a redirect fails its calls as `error` instead of leaving the configured endpoint. It may not carry user information either, because credentials in the URL would travel on every request and surface in a proxy trace; the key belongs in the secret the handler resolves. Plain `http` is accepted in Development only, because the key travels in an `Authorization` header.
 
@@ -40,7 +43,19 @@ The key itself is never configuration. `APIKEYSECRET` holds the name of the prov
 
 The key's store, owner and rotation cadence are in `infra/secrets-inventory.json`. To rotate it, write the new value under the same secret name in the deployment's secret store; no restart is needed, because the handler reads it per call.
 
-Start-up judges the name and reads no value: an empty name, or one other than `EVIDGATE__HEALING__LLM__APIKEY`, fails the boot naming `EVIDGATE__HEALING__LLM__APIKEYSECRET` and never the value. A name whose value is missing at call time sends no request: the call fails as an `error` attempt row, so a deployment may start before its secret store holds the key, and heals once it does.
+Start-up judges the name and reads no value: an empty name, or one other than `EVIDGATE__HEALING__LLM__APIKEY`, fails the boot naming `EVIDGATE__HEALING__LLM__APIKEYSECRET` and never the value. A name whose value is missing or unreadable at call time sends no request and holds no budget or credit: the call is refused `healing_unavailable`, so a deployment may start before its secret store holds the key, and heals once it does.
+
+## Spend control
+
+Every reserve is checked in the reserving transaction, so concurrent calls cannot pass a ceiling:
+
+- the platform's day: `EVIDGATE__HEALING__LLM__GLOBALDAILYCAPMICRO` per UTC day, refused `ai_spend_cap_reached`;
+- the tenant's month: `ai_credit_account.period_cap_micro` per UTC calendar month, empty for no ceiling beyond the balance and set by an operator on the database, refused `ai_credit_exhausted`;
+- the healing kill switch, which stops the next call and a pending retry.
+
+The first reserve of a day that reaches 80 % of the platform ceiling raises one operator alert carrying the day, the amounts and the threshold. The counter is `ai_spend_global`; a refund or a cheaper call returns the unused amount to the day it was taken.
+
+Each send is preceded by a committed `ai_transfer_intent` row. One left unresolved (a crash or a failed settlement) is recorded by the reserve reaper as an `error` call row at the held estimate, while the hold itself is refunded, so the day's counter can undercount what the provider billed for such a call.
 
 ## What the gateway does with a disabled provider
 

@@ -1,3 +1,4 @@
+using Evidgate.BuildingBlocks.SharedKernel.Secrets;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
@@ -49,6 +50,19 @@ internal static class HealingLlmCreditTestSupport
         }
 
         await scope.CommitAsync(TestContext.Current.CancellationToken);
+    }
+}
+
+/// <summary>Seams the DB-less gateway cases share.</summary>
+internal static class HealingLlmTestSeams
+{
+    /// <summary>A secret provider whose provider key is present, so only the case under test can refuse.</summary>
+    internal static ISecretProvider ReadableKey() => new FixedKey();
+
+    private sealed class FixedKey : ISecretProvider
+    {
+        public ValueTask<string?> GetSecretAsync(string name, CancellationToken cancellationToken = default) =>
+            ValueTask.FromResult<string?>("test-provider-key");
     }
 }
 

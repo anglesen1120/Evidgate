@@ -1447,3 +1447,11 @@ target)` and `session_revoke_audit_append(org, actor, object_type, object_id, me
 - Resolver: `evidgate_resolve.resolve_report_share(text)` returns `(org_id, project_id, share_id)` only; revocation, expiry and a deleted project or organization are judged in the tenant-scoped read, before the HMAC is checked.
 - Purge order (owner erasure): delete `test_report_share` rows before the `test_report` rows they name (`23503` otherwise).
 - Locks: new table only; `lock_timeout` is 5 s. Numbering: the migrator refuses a gap, so apply only on a tree that holds `0143`. Rollback: stop the writer, then drop the resolver, the table and `evidgate.test_report_share_guard()`.
+
+## Notes on AI spend control (`0147`)
+
+- `0147` adds `public.ai_spend_global` (platform table: micro-credit held or spent per UTC day and the alert claim), `public.ai_credit_open_reserve` (one row per unsettled reserve), `public.ai_transfer_intent` (written before a send, resolved once), `ai_credit_account.period_cap_micro`, `period_start`, `period_spent_micro`, `healing_llm_call.cost_micro` and `unavailable_reason`.
+- Guard: the `AFTER INSERT` definer `evidgate.ai_credit_entry_spend()` on `ai_credit_entry` is the only writer of the counters and refuses a reserve with SQLSTATE `EG001` (platform day, ceiling read from the transaction setting `evidgate.ai_spend_cap_micro`) or `EG002` (tenant month). `evidgate.ai_transfer_intent_transition` allows one resolution (`23514`).
+- Grants: the application role cannot touch `ai_spend_global`, only reads `ai_credit_open_reserve`, and on `ai_transfer_intent` holds SELECT, column-scoped INSERT and UPDATE on `call_id, resolved_at`. `evidgate_worker_sched` executes `stale_ai_credit_reserves` (now reading the open table) and `stale_ai_transfer_intents`.
+- Purge order (owner erasure): delete `ai_transfer_intent` before the `healing_llm_call` and `healing_optin` rows it names; open reserves go with their entry (cascade).
+- Locks: new tables plus nullable or defaulted columns; the backfill reads the whole credit history once; `lock_timeout` is 5 s. Numbering: the migrator refuses a gap, so apply only on a tree that holds `0146`. Rollback: drop the spend trigger and function, restore the `0141` reaper function and its index, drop the three tables and the added columns.

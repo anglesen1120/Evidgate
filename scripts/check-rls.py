@@ -91,6 +91,14 @@ DEFINER_AUDIT_EXEMPT = {
         "created 0141_ai_credit_consumption.sql (timestamptz, integer): read-only reaper scan of unsettled AI credit "
         "reserves across orgs; it writes nothing, and the refund it leads to appends its own credit ledger entry"
     ),
+    "evidgate.ai_credit_entry_spend": (
+        "created 0147_ai_spend_global.sql (): trigger body of the credit entry insert — it moves the spend counters "
+        "of the entry whose own audit row the writer appends in the same transaction"
+    ),
+    "evidgate.stale_ai_transfer_intents": (
+        "created 0147_ai_spend_global.sql (timestamptz, integer): read-only reaper scan of unrecorded sends across "
+        "orgs; it writes nothing, and the record it leads to is the healing call row with its own audit entries"
+    ),
     "evidgate.reconcile_overdue_runs": (
         "re-created 0058_reconcile_overdue_running.sql:65 (uuid, uuid, integer; first created "
         "0056_reconcile_missing_result.sql:132): read-only sweep scan — the "

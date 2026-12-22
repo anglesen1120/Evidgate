@@ -1,5 +1,8 @@
+using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.Modules.Healing.Contracts;
 using Evidgate.Modules.Healing.Domain;
+using Microsoft.Extensions.Logging;
+using Npgsql;
 
 namespace Evidgate.Modules.Healing.Application;
 
@@ -46,6 +49,12 @@ internal sealed partial class HealingLlmGateway
         /// <summary>The credit call id; the row reporting the outcome takes it as its <c>healing_llm_call.id</c>.</summary>
         internal Guid CallId { get; }
 
+        /// <summary>The unresolved transfer record of the attempt being made, resolved by the row that reports it.</summary>
+        internal Guid? PendingIntent { get; set; }
+
+        /// <summary>What the provider reported the attempt being recorded cost, or null when it reported nothing.</summary>
+        internal long? MeteredMicro { get; set; }
+
         /// <summary>The whole reserve taken in the first transaction. Every settlement is capped at it.</summary>
         internal long ReservedMicro { get; set; }
 
@@ -74,6 +83,36 @@ internal sealed partial class HealingLlmGateway
         }
     }
 
+    /// <summary>The errcodes the reserve trigger refuses with (migration 0147).</summary>
+    private const string GlobalCapState = "EG001";
+
+    private const string TenantCapState = "EG002";
+
+    /// <summary>How long a slow alert sink may delay the call that crossed the threshold.</summary>
+    private static readonly TimeSpan AlertTimeout = TimeSpan.FromSeconds(5);
+
+    /// <summary>The day's claim is already committed, so a failing sink is logged and never fails or repeats the call.</summary>
+    private async Task NotifySpendAsync(SpendThresholdAlert alert)
+    {
+        try
+        {
+            await alerts.NotifyAsync(alert, CancellationToken.None)
+                .AsTask()
+                .WaitAsync(AlertTimeout, CancellationToken.None)
+                .ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            LogAlertFailed(exception.GetType().Name);
+        }
+    }
+
+    [LoggerMessage(
+        EventId = 8630,
+        Level = LogLevel.Error,
+        Message = "The AI spend alert sink failed ({ExceptionType}); the day's counter is the record")]
+    private partial void LogAlertFailed(string exceptionType);
+
     /// <summary>The per-attempt estimate the budget and the credit hold, in micro-credit.</summary>
     private long EstimateMicro(HealingLlmReservation? reservation) =>
         Math.Max(1, CreditMath.ToMicro(reservation?.Cost ?? llmOptions.Value.ReservedCostPerCall));
@@ -89,7 +128,7 @@ internal sealed partial class HealingLlmGateway
     /// <summary>
     /// Reserves the budget hold and the call's credit together, in the first attempt's short transaction. A refused
     /// budget takes no credit; a refused credit gives the budget hold back in the same transaction, so a refusal
-    /// spends nothing. A credit that somehow returned no outcome is refused the same way.
+    /// spends nothing. A hold that does not fit the platform's or the tenant's ceiling rolls the whole transaction back.
     /// </summary>
     private async Task<(HealingLlmReservation? Reservation, string? Refusal)> ReserveAsync(
         Guid orgId,
@@ -97,7 +136,11 @@ internal sealed partial class HealingLlmGateway
         CallCredit credit,
         CancellationToken cancellationToken)
     {
-        return await transactions
+        SpendThresholdAlert? alert = null;
+        (HealingLlmReservation? Reservation, string? Refusal) reserved;
+        try
+        {
+            reserved = await transactions
             .RunAsync(
                 orgId,
                 request.ProjectId,
@@ -123,6 +166,7 @@ internal sealed partial class HealingLlmGateway
                     }
 
                     var amount = ReserveMicro();
+                    await spendCap.ArmAsync(ct).ConfigureAwait(false);
                     var appended = await meter
                         .ReserveAsync(orgId, request.ProjectId, credit.CallId, amount, ct)
                         .ConfigureAwait(false);
@@ -137,10 +181,25 @@ internal sealed partial class HealingLlmGateway
                     }
 
                     credit.ReservedMicro = amount;
+                    alert = await spendCap.ClaimedAlertAsync(ct).ConfigureAwait(false);
                     return (reservation, (string?)null);
                 },
                 cancellationToken)
             .ConfigureAwait(false);
+        }
+        catch (PostgresException refused) when (refused.SqlState is GlobalCapState or TenantCapState)
+        {
+            return (null, refused.SqlState == GlobalCapState
+                ? HealingLlmRefusals.AiSpendCapReached
+                : HealingLlmRefusals.AiCreditExhausted);
+        }
+
+        if (alert is not null)
+        {
+            await NotifySpendAsync(alert).ConfigureAwait(false);
+        }
+
+        return reserved;
     }
 
     /// <summary>
@@ -187,7 +246,7 @@ internal sealed partial class HealingLlmGateway
                     // no budget row (and therefore no reservation) backs the call.
                     if (rowId is null && (credit.ConsumedMicro > 0 || proof is not null))
                     {
-                        await recorder
+                        var recorded = await recorder
                             .RecordAsync(
                                 request,
                                 credit.CallId,
@@ -200,6 +259,7 @@ internal sealed partial class HealingLlmGateway
                                 proof,
                                 ct)
                             .ConfigureAwait(false);
+                        await ResolveIntentAsync(credit, recorded, ct).ConfigureAwait(false);
                     }
 
                     await SettleCreditAsync(credit, rowId ?? credit.CallId, ct).ConfigureAwait(false);
