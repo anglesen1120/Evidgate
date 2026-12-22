@@ -64,8 +64,9 @@ public sealed class RoleProfileQuotaTests : IClassFixture<TenancyHostPool>
 
         RoleProfileCalls.ShouldRefuse(refused, "/content", "profile_quota_exceeded");
         await RoleProfileCalls.AssertUnchangedAsync(_fixture, world, before);
+        var stored = await RoleProfileCalls.StoredAsync(_fixture, world, ids[1], 1);
         var noop = await RoleProfileCalls.SaveAsync(
-            world, ids[1], RoleProfileCalls.SaveBody(RoleProfileCalls.Document(), retired: false), RoleProfileCalls.Tag(1));
+            world, ids[1], RoleProfileCalls.SaveBody(stored.Content, retired: false), RoleProfileCalls.Tag(1));
         noop.Status.ShouldBe(HttpStatusCode.OK, "an existing profile's unchanged save still answers 200");
     }
 

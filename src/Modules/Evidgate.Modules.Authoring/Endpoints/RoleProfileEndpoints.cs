@@ -39,15 +39,18 @@ internal static class RoleProfileEndpoints
             .Produces(StatusCodes.Status422UnprocessableEntity)
             .WithSummary("Keyset page of the project's custom role profiles, newest first");
 
+        // The bodiless `.Produces(200)` replaces the response ASP.NET infers from the `Result<T>` return type, so the
+        // wrapper's schemas never reach the served OpenAPI document.
         profiles.MapPost(string.Empty, CreateAsync)
             .Produces<RoleProfileReceipt>(StatusCodes.Status201Created)
+            .Produces(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status404NotFound)
             .Produces(StatusCodes.Status413PayloadTooLarge)
             .Produces(StatusCodes.Status422UnprocessableEntity)
             .WithSummary("Create a custom role profile from content or a seed clone");
 
         profiles.MapGet("/{id:guid}", GetAsync)
-            .Produces<RoleProfileView>(StatusCodes.Status200OK)
+            .Produces<RoleProfile>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status404NotFound)
             .Produces(StatusCodes.Status422UnprocessableEntity)
             .WithSummary("One role profile version, or the head, with its version ETag");
@@ -126,7 +129,7 @@ internal static class RoleProfileEndpoints
         return result;
     }
 
-    private static async Task<Result<RoleProfileView>> GetAsync(
+    private static async Task<Result<RoleProfile>> GetAsync(
         Guid p,
         Guid id,
         HttpContext context,

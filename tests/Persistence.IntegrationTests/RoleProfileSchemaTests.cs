@@ -181,6 +181,54 @@ public sealed class RoleProfileSchemaTests
         crossOrgUse.ConstraintName.ShouldBe("role_profile_use_version_fk");
     }
 
+    /// <summary>Catalogue provenance is capped at 500 characters and the cap is exact; 500 is the positive control.</summary>
+    [Fact]
+    public async Task TemplateProvenance_Over500_IsRefused()
+    {
+        await using var connection = await OpenOwnerAsync();
+        await SeedWorldAsync(connection);
+        var refused = await Should.ThrowAsync<PostgresException>(() => InsertTemplateAsync(connection, provenance: new string('p', 501)));
+        refused.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
+        refused.ConstraintName.ShouldBe("role_prompt_template_provenance_check");
+        (await InsertTemplateAsync(connection, provenance: new string('p', 500))).ShouldBe(1, "500 characters is the positive control");
+    }
+
+    /// <summary>Catalogue body is capped at 16384 characters and the cap is exact; 16384 is the positive control.</summary>
+    [Fact]
+    public async Task TemplateBody_Over16384_IsRefused()
+    {
+        await using var connection = await OpenOwnerAsync();
+        await SeedWorldAsync(connection);
+        var refused = await Should.ThrowAsync<PostgresException>(() => InsertTemplateAsync(connection, body: new string('b', 16385)));
+        refused.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
+        refused.ConstraintName.ShouldBe("role_prompt_template_body_check");
+        (await InsertTemplateAsync(connection, body: new string('b', 16384))).ShouldBe(1, "16384 characters is the positive control");
+    }
+
+    /// <summary>A use row's note hash must be a sha256 content address; a valid hash is the positive control.</summary>
+    [Fact]
+    public async Task UseRunNoteHash_NotSha256_IsRefused()
+    {
+        await using var connection = await OpenOwnerAsync();
+        var world = await SeedWorldAsync(connection);
+        await InsertVersionAsync(connection, world.OrgA, world.ProjectA1, world.ProfileA1, 1, world.MemberA);
+        (await CountUseAsync(connection, await InsertUseAsync(connection, world.OrgA, world.ProjectA1, world.ProfileA1, 1))).ShouldBe(1, "a valid sha256 run_note_hash is the positive control");
+        var refused = await Should.ThrowAsync<PostgresException>(() => ExecuteAsync(
+            connection,
+            """
+            insert into public.role_profile_use
+                (id, org_id, project_id, ai_run_id, profile_id, version_no, content_hash, source,
+                 custom_profile_id, run_note_hash)
+            values (@id, @org_id, @project_id, @ai_run_id, @profile_id, 1, @content_hash, 'custom',
+                    @profile_id, @run_note_hash)
+            """,
+            ("id", Guid.CreateVersion7()), ("org_id", world.OrgA), ("project_id", world.ProjectA1),
+            ("ai_run_id", Guid.CreateVersion7()), ("profile_id", world.ProfileA1),
+            ("content_hash", Hash('a')), ("run_note_hash", "sha256:not-a-hash")));
+        refused.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
+        refused.ConstraintName.ShouldBe("role_profile_use_note_hash_check");
+    }
+
     /// <summary>The seed-copy key is MATCH FULL, the use row requires exactly one backing key, and a seed-pinned use row is accepted.</summary>
     [Fact]
     public async Task SeedCopyAndSourceChecks_AreEnforced()
@@ -318,6 +366,18 @@ public sealed class RoleProfileSchemaTests
 
         return new World(orgA, orgB, projectA1, projectA2, projectB1, memberA, memberB, seedId, seedCode, seedHash, profileA1, profileB1);
     }
+
+    private static Task<int> InsertTemplateAsync(
+        NpgsqlConnection connection, string? body = null, string? provenance = null) =>
+        ExecuteAsync(
+            connection,
+            """
+            insert into public.role_prompt_template
+                (id, seed_code, seed_version, output_kind, locale, body, profile_defaults, content_hash, provenance)
+            values (@id, @seed_code, 1, 'checklist', 'en', @body, '{}'::jsonb, @content_hash, @provenance)
+            """,
+            ("id", Guid.CreateVersion7()), ("seed_code", "bounds-" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture)[..12]),
+            ("body", body ?? "seed body"), ("content_hash", Hash('b')), ("provenance", provenance ?? "probe source"));
 
     private static async Task SeedOrgProjectAsync(NpgsqlConnection connection, Guid org, params Guid[] projects)
     {

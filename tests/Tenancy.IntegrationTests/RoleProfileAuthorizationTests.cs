@@ -65,9 +65,9 @@ public sealed class RoleProfileAuthorizationTests : IClassFixture<TenancyHostPoo
         founderSave.Status.ShouldBe(HttpStatusCode.Created, "the founder's save is the control");
     }
 
-    /// <summary>A project-scoped credential for another project is refused 403 on all six routes.</summary>
+    /// <summary>A service principal scoped to another project is refused by the permission ceiling on all six routes.</summary>
     [Fact]
-    public async Task ProjectScopedCredential_ForAnotherProject_Is403()
+    public async Task ServicePrincipal_ForAnotherProject_IsRefusedByPermissionCeiling()
     {
         await using var world = await RoleProfileCalls.StartAsync(_fixture, hosts: _hosts);
         var sibling = await RoleProfileCalls.SiblingProjectAsync(world);
@@ -108,9 +108,58 @@ public sealed class RoleProfileAuthorizationTests : IClassFixture<TenancyHostPoo
         ownCreate.Status.ShouldBe(HttpStatusCode.Created, "the founder creates in their project");
     }
 
-    /// <summary>A service principal carrying the member permission claims is refused every role-profile route.</summary>
+    /// <summary>A member-narrowed caller is refused with <c>project_scope_mismatch</c> on the project routes; the same caller in scope succeeds.</summary>
     [Fact]
-    public async Task ServicePrincipal_WithMemberClaims_Is403()
+    public async Task ProjectNarrowedCaller_ForeignProject_IsProjectScopeMismatch()
+    {
+        await using var database = await _fixture.CreateDedicatedDatabaseAsync();
+        var seed = await RoleProfileCalls.SeedTemplateAsync(_fixture, database.Name, "zeta-scope");
+        await using var world = await RoleProfileCalls.StartAsync(_fixture, hosts: _hosts, database: database.Name);
+        var sibling = await RoleProfileCalls.SiblingProjectAsync(world);
+        var id = await RoleProfileCalls.CreatedAsync(world);
+        var narrowed = TenancyApiFactory.Caller(org: world.Org, user: world.User, project: sibling);
+        var inScope = TenancyApiFactory.Caller(org: world.Org, user: world.User, project: world.Project);
+        var before = await RoleProfileCalls.CountsAsync(_fixture, world);
+
+        foreach (var url in new[] { world.Profiles, world.ProfileUrl(id), world.VersionsUrl(id) })
+        {
+            var mismatch = await RoleProfileCalls.GetAsync(world, url, narrowed);
+            mismatch.Status.ShouldBe(HttpStatusCode.Forbidden, $"a caller narrowed to another project may not read {url}");
+            mismatch.ErrorCode.ShouldBe("project_scope_mismatch");
+
+            var allowed = await RoleProfileCalls.GetAsync(world, url, inScope);
+            allowed.Status.ShouldBe(HttpStatusCode.OK, $"the project-scoped founder reads {url}");
+        }
+
+        var refusedCreate = await RoleProfileCalls.CreateAsync(
+            world, RoleProfileCalls.CreateBody(RoleProfileCalls.Document()), caller: narrowed);
+        refusedCreate.Status.ShouldBe(HttpStatusCode.Forbidden, "a caller narrowed to another project may not create");
+        refusedCreate.ErrorCode.ShouldBe("project_scope_mismatch");
+
+        var refusedClone = await RoleProfileCalls.CreateAsync(
+            world, RoleProfileCalls.CloneBody(Guid.CreateVersion7()), caller: narrowed);
+        refusedClone.Status.ShouldBe(HttpStatusCode.Forbidden, "a caller narrowed to another project may not clone");
+        refusedClone.ErrorCode.ShouldBe("project_scope_mismatch");
+
+        var refusedSave = await RoleProfileCalls.SaveAsync(
+            world, id, RoleProfileCalls.SaveBody(RoleProfileCalls.Document(name: "Scoped")), RoleProfileCalls.Tag(1), caller: narrowed);
+        refusedSave.Status.ShouldBe(HttpStatusCode.Forbidden, "a caller narrowed to another project may not save");
+        refusedSave.ErrorCode.ShouldBe("project_scope_mismatch");
+        await RoleProfileCalls.AssertUnchangedAsync(_fixture, world, before);
+
+        var created = await RoleProfileCalls.CreateAsync(
+            world, RoleProfileCalls.CreateBody(RoleProfileCalls.Document()), caller: inScope);
+        created.Status.ShouldBe(HttpStatusCode.Created, "the in-scope control creates");
+        var cloned = await RoleProfileCalls.CreateAsync(world, RoleProfileCalls.CloneBody(seed), caller: inScope);
+        cloned.Status.ShouldBe(HttpStatusCode.Created, "the in-scope control clones");
+        var saved = await RoleProfileCalls.SaveAsync(
+            world, id, RoleProfileCalls.SaveBody(RoleProfileCalls.Document(name: "In scope")), RoleProfileCalls.Tag(1), caller: inScope);
+        saved.Status.ShouldBe(HttpStatusCode.Created, "the in-scope control saves");
+    }
+
+    /// <summary>A service principal carrying the member permission claims is refused by the permission ceiling on every route.</summary>
+    [Fact]
+    public async Task ServicePrincipal_WithMemberClaims_IsRefusedByPermissionCeiling()
     {
         await using var world = await RoleProfileCalls.StartAsync(_fixture, hosts: _hosts);
         var id = await RoleProfileCalls.CreatedAsync(world);

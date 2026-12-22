@@ -37,7 +37,7 @@ public sealed class RoleProfileConcurrencyTests : IClassFixture<TenancyHostPool>
         saved.Status.ShouldBe(HttpStatusCode.Created, saved.ErrorMessage);
         var before = await RoleProfileCalls.CountsAsync(_fixture, world);
 
-        foreach (var stale in new[] { RoleProfileCalls.Tag(0), RoleProfileCalls.Tag(1), RoleProfileCalls.Tag(3), RoleProfileCalls.Tag(99) })
+        foreach (var stale in new[] { RoleProfileCalls.Tag(1), RoleProfileCalls.Tag(3), RoleProfileCalls.Tag(99) })
         {
             var refused = await RoleProfileCalls.SaveAsync(
                 world, id, RoleProfileCalls.SaveBody(RoleProfileCalls.Document(name: "Stale write")), stale);

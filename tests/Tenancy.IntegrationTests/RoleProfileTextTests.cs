@@ -143,7 +143,7 @@ public sealed class RoleProfileTextTests : IClassFixture<TenancyHostPool>
         var stored = await RoleProfileCalls.StoredAsync(_fixture, world, accepted.Id(), 1);
         stored.Content["description"]!.GetValue<string>().ShouldBe("line one\nline two\r\nline three\ttabbed");
         stored.Content["style_instructions"]!.GetValue<string>().ShouldBe("step one\nstep two\ttabbed");
-        stored.Reason.ShouldBe("reason\nwith\ttabs\r");
+        stored.Reason.ShouldBe("reason\nwith\ttabs");
     }
 
     /// <summary>A secret-shaped value in any create member or reason is refused, not stored and not echoed.</summary>
@@ -208,6 +208,50 @@ public sealed class RoleProfileTextTests : IClassFixture<TenancyHostPool>
         var accepted = await RoleProfileCalls.SaveAsync(
             world, id, RoleProfileCalls.SaveWith("style_instructions", "Retired guidance", retired: true), RoleProfileCalls.Tag(1));
         accepted.Status.ShouldBe(HttpStatusCode.Created, accepted.ErrorMessage);
+    }
+
+    /// <summary>A secret inside a longer prose value in any create member or reason is refused, not stored and not echoed.</summary>
+    [Theory]
+    [InlineData("name", "mid_sentence")]
+    [InlineData("description", "second_line")]
+    [InlineData("style_instructions", "markdown")]
+    [InlineData("reason", "mid_sentence")]
+    [InlineData("description", "url_credentials")]
+    public async Task ProseSecret_InCreateMember_IsRefusedNotStoredNotEchoed(string member, string form)
+    {
+        await using var world = await RoleProfileCalls.StartAsync(_fixture, hosts: _hosts);
+        var secret = form == "url_credentials" ? "postgres://user:" + "hunter2@db.example.test/app" : SecretOf("github");
+        var value = form switch
+        {
+            "second_line" => $"line one\n{secret}\nline three",
+            "markdown" => $"Run it: `{secret}` now.",
+            "url_credentials" => $"Run curl {secret} now.",
+            _ => $"Log in with {secret} first.",
+        };
+        var before = await RoleProfileCalls.CountsAsync(_fixture, world);
+
+        var refused = await RoleProfileCalls.CreateAsync(world, RoleProfileCalls.CreateWith(member, value));
+
+        RoleProfileCalls.ShouldRefuse(refused, RoleProfileCalls.ErrorPath(member), "secret_value_detected");
+        refused.Body.GetRawText().ShouldNotContain(secret);
+        await RoleProfileCalls.AssertUnchangedAsync(_fixture, world, before);
+    }
+
+    /// <summary>Ordinary prose that mentions a token, a password or Basic QA is accepted, not mistaken for a secret.</summary>
+    [Theory]
+    [InlineData("name", "Basic QA")]
+    [InlineData("description", "token is expired")]
+    [InlineData("style_instructions", "Verify the CSRF token is rejected after logout.")]
+    [InlineData("reason", "Verify the CSRF token is rejected after logout.")]
+    public async Task PlainProse_InCreateMember_IsAccepted(string member, string value)
+    {
+        await using var world = await RoleProfileCalls.StartAsync(_fixture, hosts: _hosts);
+
+        var accepted = await RoleProfileCalls.CreateAsync(world, RoleProfileCalls.CreateWith(member, value));
+
+        accepted.Status.ShouldBe(HttpStatusCode.Created, accepted.ErrorMessage);
+        var stored = await RoleProfileCalls.StoredAsync(_fixture, world, accepted.Id(), 1);
+        RoleProfileCalls.StoredValue(stored, member).ShouldBe(value);
     }
 
     private static string SecretOf(string shape) => shape switch

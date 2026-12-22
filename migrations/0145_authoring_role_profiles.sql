@@ -65,12 +65,12 @@ create table if not exists public.role_prompt_template (
   constraint role_prompt_template_version_check check (seed_version >= 1),
   constraint role_prompt_template_kind_check check (output_kind in ('checklist', 'test_case')),
   constraint role_prompt_template_locale_check check (locale in ('vi', 'en')),
-  constraint role_prompt_template_body_check check (char_length(body) >= 1),
+  constraint role_prompt_template_body_check check (char_length(body) between 1 and 16384),
   -- A clone copies `profile_defaults` into version 1 of a profile, so it is capped like a version.
   constraint role_prompt_template_defaults_check
     check (jsonb_typeof(profile_defaults) = 'object' and octet_length(profile_defaults::text) <= 16384),
   constraint role_prompt_template_hash_check check (content_hash ~ '^sha256:[0-9a-f]{64}$'),
-  constraint role_prompt_template_provenance_check check (char_length(provenance) >= 1)
+  constraint role_prompt_template_provenance_check check (char_length(provenance) between 1 and 500)
 );
 
 create table if not exists public.role_profile (
@@ -148,6 +148,8 @@ create table if not exists public.role_profile_use (
   constraint role_profile_use_hash_check check (content_hash ~ '^sha256:[0-9a-f]{64}$'),
   constraint role_profile_use_source_check check (source in ('seed', 'custom')),
   constraint role_profile_use_note_check check (run_note is null or char_length(run_note) <= 500),
+  -- `run_note_hash` is the sha256 content address of `run_note`, never an arbitrary token.
+  constraint role_profile_use_note_hash_check check (run_note_hash ~ '^sha256:[0-9a-f]{64}$'),
   -- Exactly one backing key, and it is the externally visible `profile_id`. `is not null` is load-bearing:
   -- without it a null member yields UNKNOWN and PostgreSQL accepts UNKNOWN.
   constraint role_profile_use_source_target_check check (

@@ -154,6 +154,37 @@ public sealed class RoleProfileQueryTests : IClassFixture<TenancyHostPool>
         accepted.Status.ShouldBe(HttpStatusCode.OK, accepted.ErrorMessage);
     }
 
+    /// <summary>A version cursor from another profile or from the profile list is 422; the profile's own cursor is accepted.</summary>
+    [Fact]
+    public async Task Versions_ForeignCursor_Is422()
+    {
+        await using var world = await RoleProfileCalls.StartAsync(_fixture, hosts: _hosts);
+        var first = await SeedProfileWithVersionsAsync(world, 3);
+        var second = await SeedProfileWithVersionsAsync(world, 3);
+
+        var foreignPage = await RoleProfileCalls.GetAsync(world, world.VersionsUrl(first) + "?limit=1");
+        var foreignHistory = RoleProfileCalls.NextCursor(foreignPage);
+        foreignHistory.ShouldNotBeNullOrWhiteSpace("the first profile hands out a history cursor");
+        var listPage = await RoleProfileCalls.GetAsync(world, world.Profiles + "?limit=1");
+        var listCursor = RoleProfileCalls.NextCursor(listPage);
+        listCursor.ShouldNotBeNullOrWhiteSpace("the profile list hands out a cursor");
+
+        foreach (var cursor in new[] { foreignHistory!, listCursor! })
+        {
+            var refused = await RoleProfileCalls.GetAsync(
+                world, world.VersionsUrl(second) + "?cursor=" + Uri.EscapeDataString(cursor));
+            ShouldRefuseQuery(refused, "cursor");
+        }
+
+        var ownPage = await RoleProfileCalls.GetAsync(world, world.VersionsUrl(second) + "?limit=1");
+        var ownCursor = RoleProfileCalls.NextCursor(ownPage);
+        ownCursor.ShouldNotBeNullOrWhiteSpace();
+        var accepted = await RoleProfileCalls.GetAsync(
+            world, world.VersionsUrl(second) + "?cursor=" + Uri.EscapeDataString(ownCursor!));
+        accepted.Status.ShouldBe(HttpStatusCode.OK, accepted.ErrorMessage);
+        RoleProfileCalls.Items(accepted).Select(item => item.GetProperty("version_no").GetInt32()).ShouldBe([2, 1]);
+    }
+
     /// <summary>An invalid <c>version_no</c> on the profile GET is 422; a known version is 200.</summary>
     [Theory]
     [InlineData("0")]

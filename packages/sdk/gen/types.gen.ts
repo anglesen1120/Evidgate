@@ -4719,7 +4719,7 @@ export type RoleProfileV1 = {
      */
     description: string;
     /**
-     * The output language of text written under this profile. Closed to the two G1 locales: widening the set needs a migration, because the table's CHECK carries the same pair.
+     * The output language of text written under this profile. Closed to the two G1 locales: the application validator enforces the pair on every profile document, and only the seed catalogue's locale column carries the same pair as a table CHECK.
      */
     language: 'vi' | 'en';
     /**

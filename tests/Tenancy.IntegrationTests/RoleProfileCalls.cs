@@ -433,6 +433,9 @@ internal static class RoleProfileCalls
         var document = Document();
         if (member == "reason")
         {
+            // The content must differ from the stored one, or the server answers a 200 no-op and the reason is never judged or stored.
+            document["description"] = "Reviews release checklists and their evidence";
+
             return SaveBody(document, retired, value);
         }
 

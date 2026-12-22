@@ -150,9 +150,9 @@ public sealed class RolePromptTemplateTests : IClassFixture<TenancyHostPool>
         head.Body.GetProperty("seed").GetProperty("code").GetString().ShouldBe("zeta-clone", "the seed provenance stays on the edited profile");
     }
 
-    /// <summary>An unknown template id, a missing seed version or invalid defaults are refused, and a valid clone succeeds.</summary>
+    /// <summary>An unknown template id or a wrong seed version is 422, invalid defaults are a server fault, and a valid clone succeeds.</summary>
     [Fact]
-    public async Task Clone_UnknownSeedOrVersionOrInvalidDefaults_IsRefused()
+    public async Task Clone_UnknownSeedOrVersion_IsRefused_AndInvalidDefaultsIsServerFault()
     {
         await using var database = await _fixture.CreateDedicatedDatabaseAsync();
         await using var world = await RoleProfileCalls.StartAsync(_fixture, hosts: _hosts, database: database.Name);
@@ -169,9 +169,10 @@ public sealed class RolePromptTemplateTests : IClassFixture<TenancyHostPool>
         ShouldRefuseSeed(wrongVersion, "not_allowed_value");
 
         var badDefaults = await RoleProfileCalls.CreateAsync(world, RoleProfileCalls.CloneBody(invalid, 1));
-        badDefaults.Status.ShouldBe(HttpStatusCode.UnprocessableEntity, badDefaults.ErrorMessage);
-        badDefaults.ErrorCode.ShouldBe("request_invalid");
-        RoleProfileCalls.Details(badDefaults).ShouldNotBeEmpty("invalid defaults are refused by the profile validator");
+        badDefaults.Status.ShouldBe(HttpStatusCode.InternalServerError, "the stored seed defaults are not the caller's fault");
+        badDefaults.ErrorCode.ShouldBe("internal_error");
+        badDefaults.ErrorMessage.ShouldBe("internal error");
+        badDefaults.Body.GetRawText().ShouldNotContain(new string('a', 81), Case.Sensitive, "the response echoes no seed text");
         await RoleProfileCalls.AssertUnchangedAsync(_fixture, world, before);
 
         var accepted = await RoleProfileCalls.CreateAsync(world, RoleProfileCalls.CloneBody(good, 1));

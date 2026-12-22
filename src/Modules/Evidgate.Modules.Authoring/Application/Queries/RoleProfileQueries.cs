@@ -86,24 +86,13 @@ internal sealed class ListRoleProfilesQueryHandler(
             {
                 org_id = orgId,
                 project_id = query.ProjectId,
-                take = query.Limit + 1,
+                take = RoleProfilePage.Take(query.Limit),
                 cursor_created_at = cursorCreatedAt,
                 cursor_id = cursorId,
             },
             cancellationToken).ConfigureAwait(false);
 
-        var hasMore = rows.Count > query.Limit;
-        var size = hasMore ? query.Limit : rows.Count;
-        var items = new List<RoleProfileSummary>(size);
-
-        for (var index = 0; index < size; index++)
-        {
-            items.Add(RoleProfileModels.Summary(rows[index]));
-        }
-
-        var nextCursor = hasMore
-            ? KeysetCursor.EncodeDescending(rows[size - 1].CreatedAt, rows[size - 1].Id)
-            : null;
+        var (items, nextCursor) = RoleProfilePage.Descending(rows, query.Limit, RoleProfileModels.Summary);
 
         return Result.Success(new RoleProfileListResponse(items, nextCursor));
     }
@@ -118,7 +107,7 @@ internal sealed record GetRoleProfileQuery(
     Guid ProjectId,
     Guid ProfileId,
     int? VersionNo,
-    Error? RequestError = null) : IQuery<Result<RoleProfileView>>;
+    Error? RequestError = null) : IQuery<Result<RoleProfile>>;
 
 /// <summary>
 /// Handler of <see cref="GetRoleProfileQuery"/>: one statement carrying the project's liveness, so a foreign
@@ -133,10 +122,10 @@ internal sealed class GetRoleProfileQueryHandler(
     ITenantDb db,
     ITenantScopeAccessor scopes,
     IRequestPrincipalAccessor principals,
-    IRequestTenantContextAccessor tenant) : IQueryHandler<GetRoleProfileQuery, Result<RoleProfileView>>
+    IRequestTenantContextAccessor tenant) : IQueryHandler<GetRoleProfileQuery, Result<RoleProfile>>
 {
     /// <inheritdoc />
-    public async ValueTask<Result<RoleProfileView>> Handle(
+    public async ValueTask<Result<RoleProfile>> Handle(
         GetRoleProfileQuery query,
         CancellationToken cancellationToken)
     {
@@ -146,12 +135,12 @@ internal sealed class GetRoleProfileQueryHandler(
 
         if (AuthoringRules.Project(query.ProjectId, principals, tenant) is { } scopeError)
         {
-            return Result.Failure<RoleProfileView>(scopeError);
+            return Result.Failure<RoleProfile>(scopeError);
         }
 
         if (query.RequestError is { } requestError)
         {
-            return Result.Failure<RoleProfileView>(requestError);
+            return Result.Failure<RoleProfile>(requestError);
         }
 
         var statement = query.VersionNo is null ? RoleProfileSql.Head : RoleProfileSql.VersionByNo;
@@ -167,7 +156,7 @@ internal sealed class GetRoleProfileQueryHandler(
             cancellationToken).ConfigureAwait(false);
 
         return row is null
-            ? Result.Failure<RoleProfileView>(RoleProfileQueryErrors.ProfileNotFound)
+            ? Result.Failure<RoleProfile>(RoleProfileQueryErrors.ProfileNotFound)
             : Result.Success(RoleProfileModels.Profile(row));
     }
 }
@@ -234,12 +223,9 @@ internal sealed class ListRoleProfileVersionsQueryHandler(
 
         var orgId = scopes.Require().OrgId;
 
-        if (await db.ScalarAsync<int?>(
-                RoleProfileSql.ProfileExists,
-                new { org_id = orgId, project_id = query.ProjectId, profile_id = query.ProfileId },
-                cancellationToken).ConfigureAwait(false) is null)
+        if (await ProbeAsync(orgId, query, hasCursor, cursorId, cancellationToken).ConfigureAwait(false) is { } probeError)
         {
-            return Result.Failure<RoleProfileVersionListResponse>(RoleProfileQueryErrors.ProfileNotFound);
+            return Result.Failure<RoleProfileVersionListResponse>(probeError);
         }
 
         var rows = await db.QueryAsync<RoleProfileSql.VersionRow>(
@@ -249,25 +235,42 @@ internal sealed class ListRoleProfileVersionsQueryHandler(
                 org_id = orgId,
                 project_id = query.ProjectId,
                 profile_id = query.ProfileId,
-                take = query.Limit + 1,
+                take = RoleProfilePage.Take(query.Limit),
                 cursor_id = cursorId,
             },
             cancellationToken).ConfigureAwait(false);
 
-        var hasMore = rows.Count > query.Limit;
-        var size = hasMore ? query.Limit : rows.Count;
-        var items = new List<RoleProfileVersionSummary>(size);
-
-        for (var index = 0; index < size; index++)
-        {
-            items.Add(RoleProfileModels.Version(rows[index]));
-        }
-
-        var nextCursor = hasMore
-            ? KeysetCursor.EncodeDescending(rows[size - 1].CreatedAt, rows[size - 1].Id)
-            : null;
+        var (items, nextCursor) = RoleProfilePage.Descending(rows, query.Limit, RoleProfileModels.Version);
 
         return Result.Success(new RoleProfileVersionListResponse(items, nextCursor));
+    }
+
+    private async ValueTask<Error?> ProbeAsync(
+        Guid orgId,
+        ListRoleProfileVersionsQuery query,
+        bool hasCursor,
+        Guid cursorId,
+        CancellationToken cancellationToken)
+    {
+        if (await db.ScalarAsync<int?>(
+                RoleProfileSql.ProfileExists,
+                new { org_id = orgId, project_id = query.ProjectId, profile_id = query.ProfileId },
+                cancellationToken).ConfigureAwait(false) is null)
+        {
+            return RoleProfileQueryErrors.ProfileNotFound;
+        }
+
+        if (!hasCursor)
+        {
+            return null;
+        }
+
+        return await db.ScalarAsync<int?>(
+                RoleProfileSql.VersionCursorExists,
+                new { org_id = orgId, project_id = query.ProjectId, profile_id = query.ProfileId, cursor_id = cursorId },
+                cancellationToken).ConfigureAwait(false) is null
+            ? RoleProfileQueryErrors.InvalidCursor
+            : null;
     }
 }
 

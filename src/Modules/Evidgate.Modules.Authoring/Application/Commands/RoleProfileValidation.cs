@@ -179,7 +179,7 @@ internal static class RoleProfileValidation
         {
             details.Add("/reason", "invalid_text");
         }
-        else if (SecretShape.ValueLooksSecret(prepared))
+        else if (SecretShape.ProseLooksSecret(prepared))
         {
             details.Add("/reason", "secret_value_detected");
         }

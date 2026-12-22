@@ -117,6 +117,16 @@ internal static class RoleProfileSql
                           and pr.status <> 'deleted')
         """;
 
+    /// <summary>Whether the version cursor row belongs to the addressed profile.</summary>
+    internal const string VersionCursorExists = """
+        select 1
+          from public.role_profile_version v
+         where v.org_id = @org_id
+           and v.project_id = @project_id
+           and v.profile_id = @profile_id
+           and v.id = @cursor_id
+        """;
+
     /// <summary>Whether a profile identity is visible in the addressed project.</summary>
     internal const string ProfileExists = """
         select 1
@@ -304,8 +314,18 @@ internal static class RoleProfileSql
         public string? SeedLocale { get; init; }
     }
 
+    /// <summary>The keyset tie-breaker columns shared by the paged row types.</summary>
+    internal interface IKeysetRow
+    {
+        /// <summary>The row id.</summary>
+        Guid Id { get; }
+
+        /// <summary>When the row was created.</summary>
+        DateTimeOffset CreatedAt { get; }
+    }
+
     /// <summary>One project profile list row: the identity plus its head version.</summary>
-    internal sealed class ProfileListRow
+    internal sealed class ProfileListRow : IKeysetRow
     {
         /// <summary>The profile id.</summary>
         public Guid Id { get; init; }
@@ -342,7 +362,7 @@ internal static class RoleProfileSql
     }
 
     /// <summary>One version timeline row.</summary>
-    internal sealed class VersionRow
+    internal sealed class VersionRow : IKeysetRow
     {
         /// <summary>The version row's id, the keyset tie-breaker.</summary>
         public Guid Id { get; init; }

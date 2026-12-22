@@ -4,7 +4,6 @@ using Evidgate.BuildingBlocks.Persistence.Audit;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
-using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Messaging;
 using Evidgate.BuildingBlocks.SharedKernel.Modules;
@@ -84,21 +83,13 @@ internal sealed class CreateRoleProfileCommandHandler(
             return Result.Failure<RoleProfileReceipt>(AuthoringRules.ProjectNotFound);
         }
 
-        var resolved = document;
-        RoleProfileSeed? seed = null;
+        var (resolved, seed, cloneRefusal) = cloning
+            ? await ResolveCloneAsync(command, cancellationToken).ConfigureAwait(false)
+            : (document, (RoleProfileSeed?)null, (Error?)null);
 
-        if (cloning)
+        if (cloneRefusal is not null)
         {
-            var (cloned, templateSeed, templateError) = await ResolveCloneAsync(command, cancellationToken)
-                .ConfigureAwait(false);
-
-            if (templateError is not null || cloned is null || templateSeed is null)
-            {
-                return Result.Failure<RoleProfileReceipt>(templateError!);
-            }
-
-            resolved = cloned;
-            seed = templateSeed;
+            return Result.Failure<RoleProfileReceipt>(cloneRefusal);
         }
 
         if (resolved is null)
@@ -134,28 +125,16 @@ internal sealed class CreateRoleProfileCommandHandler(
             return (null, null, RoleProfileValidation.UnknownSeed);
         }
 
-        try
+        using var document = JsonDocument.Parse(template.ProfileDefaults);
+        var (defaults, _) = RoleProfileDocument.Parse(document.RootElement, "/clone_seed");
+
+        if (defaults is null)
         {
-            using var document = JsonDocument.Parse(template.ProfileDefaults);
-            var (defaults, details) = RoleProfileDocument.Parse(document.RootElement, "/clone_seed");
-
-            if (defaults is null)
-            {
-                var reason = details.Count > 0 ? details[0].Reason : "invalid";
-
-                return (null, null, Error.Invalid(
-                    "the seed template defaults are not a valid role profile document",
-                    [new ErrorDetail("/clone_seed", reason)]));
-            }
-
-            return (defaults, new RoleProfileSeed(template.SeedCode, template.SeedVersion, template.OutputKind, template.Locale), null);
+            throw new InvalidOperationException(
+                $"role prompt template seed {template.SeedCode} version {template.SeedVersion} has invalid profile defaults");
         }
-        catch (JsonException)
-        {
-            return (null, null, Error.Invalid(
-                "the seed template defaults are not valid JSON",
-                [new ErrorDetail("/clone_seed", "invalid")]));
-        }
+
+        return (defaults, new RoleProfileSeed(template.SeedCode, template.SeedVersion, template.OutputKind, template.Locale), null);
     }
 
     private async ValueTask<Result<RoleProfileReceipt>> WriteAsync(
@@ -187,19 +166,7 @@ internal sealed class CreateRoleProfileCommandHandler(
             var profileId = Guid.CreateVersion7();
             var contentHash = document.ContentHash(retired: false);
 
-            await db.ExecuteAsync(
-                RoleProfileSql.InsertProfile,
-                new
-                {
-                    id = profileId,
-                    org_id = orgId,
-                    project_id = projectId,
-                    seed_code = seed?.Code,
-                    seed_version = seed?.Version,
-                    seed_output_kind = seed?.OutputKind,
-                    seed_locale = seed?.Locale,
-                },
-                cancellationToken).ConfigureAwait(false);
+            await InsertIdentityAsync(profileId, projectId, orgId, seed, cancellationToken).ConfigureAwait(false);
 
             await InsertVersionAsync(profileId, projectId, orgId, 1, document, retired: false, contentHash, author, reason, cancellationToken)
                 .ConfigureAwait(false);
@@ -220,6 +187,26 @@ internal sealed class CreateRoleProfileCommandHandler(
             return Result.Failure<RoleProfileReceipt>(AuthoringErrors.Unavailable());
         }
     }
+
+    private async ValueTask InsertIdentityAsync(
+        Guid profileId,
+        Guid projectId,
+        Guid orgId,
+        RoleProfileSeed? seed,
+        CancellationToken cancellationToken) =>
+        await db.ExecuteAsync(
+            RoleProfileSql.InsertProfile,
+            new
+            {
+                id = profileId,
+                org_id = orgId,
+                project_id = projectId,
+                seed_code = seed?.Code,
+                seed_version = seed?.Version,
+                seed_output_kind = seed?.OutputKind,
+                seed_locale = seed?.Locale,
+            },
+            cancellationToken).ConfigureAwait(false);
 
     private async ValueTask<Error?> QuotaAsync(
         Guid projectId,

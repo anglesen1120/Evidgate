@@ -186,7 +186,7 @@ internal sealed record RoleProfileDocument(
             return null;
         }
 
-        if (SecretShape.ValueLooksSecret(text))
+        if (SecretShape.ProseLooksSecret(text))
         {
             details.Add(path, "secret_value_detected");
 

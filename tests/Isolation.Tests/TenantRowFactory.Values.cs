@@ -249,6 +249,7 @@ internal sealed partial class TenantRowFactory
             ("public.role_prompt_template", "content_hash") => "sha256:" + new string('a', 64),
             ("public.role_profile_version", "content_hash") => "sha256:" + new string('e', 64),
             ("public.role_profile_use", "source") => "custom",
+            ("public.role_profile_use", "run_note_hash") => "sha256:" + new string('f', 64),
             // masking_event (0066) closes `pattern_class` to the scanner's three classes and `action` to the scan's
             // two decisions, so the generic text candidate satisfies neither CHECK; `hit_count`'s generic 1 already
             // satisfies `hit_count > 0`. The composite FK fills `artifact_id` from the parent's tenant.

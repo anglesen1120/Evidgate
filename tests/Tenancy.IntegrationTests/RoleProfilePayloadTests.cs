@@ -384,7 +384,7 @@ public sealed class RoleProfilePayloadTests : IClassFixture<TenancyHostPool>
         var refused = await RoleProfileCalls.SaveAsync(
             world, id, RoleProfileCalls.SaveBody(RoleProfileCalls.Document("Changed")), null);
 
-        RoleProfileCalls.ShouldRefuse(refused, "If-Match", "required");
+        RoleProfileCalls.ShouldRefuse(refused, "/If-Match", "required");
         await RoleProfileCalls.AssertUnchangedAsync(_fixture, world, before);
 
         var accepted = await RoleProfileCalls.SaveAsync(
@@ -408,7 +408,7 @@ public sealed class RoleProfilePayloadTests : IClassFixture<TenancyHostPool>
         var refused = await RoleProfileCalls.SaveAsync(
             world, id, RoleProfileCalls.SaveBody(RoleProfileCalls.Document("Changed")), header);
 
-        RoleProfileCalls.ShouldRefuse(refused, "If-Match", reason);
+        RoleProfileCalls.ShouldRefuse(refused, "/If-Match", reason);
         await RoleProfileCalls.AssertUnchangedAsync(_fixture, world, before);
 
         var accepted = await RoleProfileCalls.SaveAsync(

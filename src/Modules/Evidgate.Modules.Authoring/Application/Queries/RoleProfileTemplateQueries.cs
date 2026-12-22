@@ -74,7 +74,7 @@ internal sealed class ListRolePromptTemplatesQueryHandler(
 
         var hasMore = rows.Count > query.Limit;
         var size = hasMore ? query.Limit : rows.Count;
-        var items = new List<RolePromptTemplateView>(size);
+        var items = new List<RolePromptTemplate>(size);
 
         for (var index = 0; index < size; index++)
         {

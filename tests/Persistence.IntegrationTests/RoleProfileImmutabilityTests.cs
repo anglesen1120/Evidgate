@@ -53,7 +53,9 @@ public sealed class RoleProfileImmutabilityTests
         var world = await SeedWorldAsync(owner);
 
         (await AppCountAsync(world.Org, "select count(*) from public.role_profile"))
-            .ShouldBe(1, "the app role reads its own identity — the positive control");
+            .ShouldBe(2, "the app role reads both seeded identities — the positive control");
+        (await AppCountAsync(world.Org, "select count(*) from public.role_profile_use"))
+            .ShouldBe(1, "the app role reads the seeded use row — the positive control");
 
         var statements = new (string Table, Guid Id)[]
         {

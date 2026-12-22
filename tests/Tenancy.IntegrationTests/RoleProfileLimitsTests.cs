@@ -45,6 +45,7 @@ public sealed class RoleProfileLimitsTests : IClassFixture<TenancyHostPool>
         var refused = await RoleProfileCalls.CreateAsync(world, RoleProfileCalls.CreateWith(member, Text(cap + 1)));
 
         RoleProfileCalls.ShouldRefuse(refused, RoleProfileCalls.ErrorPath(member), "too_long");
+        refused.Body.GetRawText().ShouldNotContain(Text(cap + 1));
         await RoleProfileCalls.AssertUnchangedAsync(_fixture, world, before);
 
         var accepted = await RoleProfileCalls.CreateAsync(world, RoleProfileCalls.CreateWith(member, Text(cap)));
@@ -65,6 +66,7 @@ public sealed class RoleProfileLimitsTests : IClassFixture<TenancyHostPool>
         var refused = await RoleProfileCalls.CreateAsync(world, RoleProfileCalls.CreateWith(member, Emoji(cap + 1)));
 
         RoleProfileCalls.ShouldRefuse(refused, RoleProfileCalls.ErrorPath(member), "too_long");
+        refused.Body.GetRawText().ShouldNotContain(Emoji(cap + 1));
         await RoleProfileCalls.AssertUnchangedAsync(_fixture, world, before);
 
         var accepted = await RoleProfileCalls.CreateAsync(world, RoleProfileCalls.CreateWith(member, Emoji(cap)));
@@ -102,6 +104,7 @@ public sealed class RoleProfileLimitsTests : IClassFixture<TenancyHostPool>
             world, id, RoleProfileCalls.SaveWith(member, Text(cap + 1)), RoleProfileCalls.Tag(1));
 
         RoleProfileCalls.ShouldRefuse(refused, RoleProfileCalls.ErrorPath(member), "too_long");
+        refused.Body.GetRawText().ShouldNotContain(Text(cap + 1));
         await RoleProfileCalls.AssertUnchangedAsync(_fixture, world, before);
 
         var accepted = await RoleProfileCalls.SaveAsync(
