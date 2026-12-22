@@ -29,6 +29,7 @@ create table if not exists public.authoring_generation_cache (
   created_at timestamptz not null default now(),
   last_hit_at timestamptz,
   constraint authoring_generation_cache_pk primary key (id),
+  constraint authoring_generation_cache_org_id_uq unique (org_id, id),
   constraint authoring_generation_cache_project_fk foreign key (org_id, project_id)
     references public.project (org_id, id),
   constraint authoring_generation_cache_producer_fk foreign key (org_id, project_id, producer_generation_id)
