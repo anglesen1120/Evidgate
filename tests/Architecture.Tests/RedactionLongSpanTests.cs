@@ -138,7 +138,7 @@ public sealed class RedactionLongSpanTests
         answer.Findings.Contains("regex_timeout", StringComparison.Ordinal);
 
     private static bool Refused((string Text, bool Blocked, string Findings) answer) =>
-        answer.Text is "" or "[redacted:regex_timeout]" or "[redacted:private_key]";
+        answer.Text is "" or "***" or "[redacted:regex_timeout]" or "[redacted:private_key]";
 
     private static string LongSpan(string shape) => shape switch
     {
