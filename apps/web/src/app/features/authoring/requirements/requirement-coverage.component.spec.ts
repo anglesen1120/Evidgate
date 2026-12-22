@@ -6,6 +6,9 @@ import type { RequirementCoverageCaseDto, RequirementCoverageResponse } from '@e
 import { RequirementCoverageComponent } from './requirement-coverage.component';
 import { REQUIREMENT_COVERAGE_COPY as copy } from './requirement-coverage.copy';
 import { RequirementCoverageStore } from './requirement-coverage.store';
+import { provideLayoutTestStubs } from '../../../shared/testing/layout.testing';
+
+provideLayoutTestStubs();
 
 class CoverageHarness extends ComponentHarness {
   static hostSelector = 'app-requirement-coverage';
@@ -109,7 +112,7 @@ async function mount(store: CoverageStoreMock): Promise<CoverageHarness> {
   const fixture = TestBed.createComponent(RequirementCoverageComponent);
   fixture.detectChanges();
   await fixture.whenStable();
-  return TestbedHarnessEnvironment.loader(fixture).getHarness(CoverageHarness);
+  return TestbedHarnessEnvironment.harnessForFixture(fixture, CoverageHarness);
 }
 
 describe('RequirementCoverageComponent', () => {

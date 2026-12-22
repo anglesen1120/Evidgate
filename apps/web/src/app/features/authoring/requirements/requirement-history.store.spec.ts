@@ -129,16 +129,18 @@ describe('RequirementHistoryStore', () => {
   });
 
   it('starts over for another requirement instead of appending to the first', async () => {
-    const { fixture, store } = await mount();
+    const { store } = await mount();
+    expect(store.versions()).toHaveLength(2);
     listRequirementVersions.mockImplementation(() => new Promise(() => undefined));
     route.requirementId.set('r2');
-    await fixture.whenStable();
+    TestBed.tick();
     expect(store.versions()).toEqual([]);
     expect(store.status()).toBe('loading');
   });
 
   it('keeps the versions and marks them stale when a refresh fails', async () => {
     const { fixture, store } = await mount();
+    expect(store.versions()).toHaveLength(2);
     listRequirementVersions.mockRejectedValue(failure('unavailable'));
     store.reload();
     await fixture.whenStable();

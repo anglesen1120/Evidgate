@@ -197,15 +197,14 @@
   </app-request-state>
 
   @if (editor.conflict(); as conflict) {
-    <hlm-dialog [state]="'open'" [autoFocus]="true" [restoreFocus]="false">
-      <hlm-dialog-content
-        *hlmDialogPortal
-        [showCloseButton]="false"
-        role="alertdialog"
-        aria-modal="true"
-        [attr.aria-labelledby]="conflictTitleId"
-        (keydown.escape)="keepDraft()"
-      >
+    <hlm-dialog
+      [state]="'open'"
+      [role]="'alertdialog'"
+      [aria-labelledby]="conflictTitleId"
+      [autoFocus]="true"
+      [restoreFocus]="false"
+    >
+      <hlm-dialog-content *hlmDialogPortal [showCloseButton]="false" (keydown.escape)="keepDraft()">
         <h3 hlmDialogTitle [id]="conflictTitleId">{{ copy.conflictTitle }}</h3>
         <p>{{ copy.conflictBody }}</p>
         <div class="requirement-editor__actions">

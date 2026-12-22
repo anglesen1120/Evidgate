@@ -199,6 +199,7 @@ describe('RequirementEditorStore', () => {
 
   it('keeps the head on screen when a refresh fails', async () => {
     const { fixture, store } = await mount();
+    expect(store.base()?.etag).toBe('"5"');
     getRequirement.mockRejectedValue(failure('unavailable'));
     store.head.reload();
     await fixture.whenStable();
@@ -216,10 +217,11 @@ describe('RequirementEditorStore', () => {
   });
 
   it('drops the head of the previous requirement when another is opened', async () => {
-    const { fixture, store } = await mount();
+    const { store } = await mount();
+    expect(store.base()?.view.requirement_id).toBe('r1');
     getRequirement.mockImplementation(() => new Promise(() => undefined));
     route.requirementId.set('r2');
-    await fixture.whenStable();
+    TestBed.tick();
     expect(store.base()).toBeUndefined();
     expect(store.status()).toBe('loading');
   });

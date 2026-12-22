@@ -112,6 +112,7 @@ describe('RequirementsStore', () => {
 
   it('keeps the rows on screen when a refresh fails', async () => {
     const { fixture, store } = await mount();
+    expect(store.rows()).toHaveLength(2);
     listRequirements.mockRejectedValue(failure('unavailable'));
     store.reload();
     await fixture.whenStable();
@@ -129,10 +130,11 @@ describe('RequirementsStore', () => {
   });
 
   it('starts empty for another project instead of showing the first one', async () => {
-    const { fixture, store } = await mount();
+    const { store } = await mount();
+    expect(store.rows()).toHaveLength(2);
     listRequirements.mockImplementation(() => new Promise(() => undefined));
     route.scope.set({ orgId: 'o1', projectId: 'p2' });
-    await fixture.whenStable();
+    TestBed.tick();
     expect(store.rows()).toEqual([]);
     expect(store.status()).toBe('loading');
   });

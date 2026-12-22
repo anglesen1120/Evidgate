@@ -9,6 +9,9 @@ import { RequirementsDataService } from '../../../core/data/requirements-data.se
 import { RequirementsRoute } from './requirements-route';
 import { RequirementsStore } from './requirements.store';
 import { failure, fakeRoute, headOf, NARROW_ALLOWED, versionRow } from './requirements.testing';
+import { provideLayoutTestStubs } from '../../../shared/testing/layout.testing';
+
+provideLayoutTestStubs();
 
 // Pager button label from shared/ui/data-table/data-table-pager.component.ts.
 const NEXT_PAGE = 'Next page';
@@ -67,6 +70,7 @@ describe('RequirementHistoryComponent', () => {
 
   beforeEach(() => {
     route.canWrite.set(true);
+    route.panel.set('history');
     data.listRequirementVersions
       .mockReset()
       .mockResolvedValue({ items: versions, next_cursor: null });
@@ -118,6 +122,7 @@ describe('RequirementHistoryComponent', () => {
   it('does not offer a next page when the server returns no cursor', async () => {
     const fixture = await mount();
     await settle(fixture);
+    expect(button(copy.viewNamed(2))).toBeDefined();
     expect(button(NEXT_PAGE)?.disabled ?? true).toBe(true);
   });
 

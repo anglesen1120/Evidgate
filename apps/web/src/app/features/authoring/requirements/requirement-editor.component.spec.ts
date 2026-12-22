@@ -1,6 +1,7 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ComponentHarness } from '@angular/cdk/testing';
+import { Router } from '@angular/router';
+import { ComponentHarness, type TestElement } from '@angular/cdk/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow';
@@ -14,6 +15,9 @@ import { REQUIREMENTS_EDITOR_COPY as copy } from './requirements-editor.copy';
 import { RequirementsRoute } from './requirements-route';
 import { RequirementsStore } from './requirements.store';
 import { NARROW_ALLOWED, failure, fakeRoute, headOf } from './requirements.testing';
+import { provideLayoutTestStubs } from '../../../shared/testing/layout.testing';
+
+provideLayoutTestStubs();
 
 class EditorHarness extends ComponentHarness {
   static hostSelector = 'app-requirement-editor';
@@ -23,7 +27,19 @@ class EditorHarness extends ComponentHarness {
   readonly reasonInput = this.locatorFor('[formControlName="reason"]');
   readonly saveButton = this.locatorForOptional('button[type="submit"]');
   readonly readOnlyNote = this.locatorForOptional('.requirement-editor__readonly');
-  readonly conflictDialog = this.locatorForOptional('[role="alertdialog"]');
+}
+
+async function fill(field: TestElement, value: string): Promise<void> {
+  await field.setInputValue(value);
+  await field.dispatchEvent('input');
+  await field.dispatchEvent('blur');
+}
+
+class ConflictHarness extends ComponentHarness {
+  static hostSelector = '[role="alertdialog"]';
+  async text(): Promise<string> {
+    return (await this.host()).text();
+  }
 }
 
 function firstCall(mock: { mock: { calls: unknown[][] } }): unknown[] {
@@ -84,6 +100,7 @@ describe('RequirementEditorComponent', () => {
         { provide: RequirementsDataService, useValue: data },
         { provide: RequirementsStore, useValue: list },
         { provide: NarrowMutationPolicy, useValue: NARROW_ALLOWED },
+        { provide: Router, useValue: { navigate: vi.fn().mockResolvedValue(true) } },
         RequirementEditorStore,
       ],
     });
@@ -105,7 +122,7 @@ describe('RequirementEditorComponent', () => {
     it('creates once with the typed title and one idempotency key', async () => {
       newMode();
       const { harness } = await mount(null);
-      await (await harness.titleInput()).setInputValue('Login flow');
+      await fill(await harness.titleInput(), 'Login flow');
 
       await clickSave(harness);
 
@@ -118,8 +135,8 @@ describe('RequirementEditorComponent', () => {
     it('rejects a reference with characters outside the allowed set', async () => {
       newMode();
       const { harness } = await mount(null);
-      await (await harness.titleInput()).setInputValue('Login flow');
-      await (await harness.referenceInput()).setInputValue('bad ref!');
+      await fill(await harness.titleInput(), 'Login flow');
+      await fill(await harness.referenceInput(), 'bad ref!');
 
       await clickSave(harness);
 
@@ -130,8 +147,8 @@ describe('RequirementEditorComponent', () => {
     it('accepts a reference made only of allowed characters', async () => {
       newMode();
       const { harness } = await mount(null);
-      await (await harness.titleInput()).setInputValue('Login flow');
-      await (await harness.referenceInput()).setInputValue('REQ-1.a:b/c#d');
+      await fill(await harness.titleInput(), 'Login flow');
+      await fill(await harness.referenceInput(), 'REQ-1.a:b/c#d');
 
       await clickSave(harness);
 
@@ -141,8 +158,8 @@ describe('RequirementEditorComponent', () => {
     it('counts the body in code points, so 20000 emoji fit the limit', async () => {
       newMode();
       const { harness } = await mount(null);
-      await (await harness.titleInput()).setInputValue('Login flow');
-      await (await harness.bodyInput()).setInputValue('\u{1F600}'.repeat(20000));
+      await fill(await harness.titleInput(), 'Login flow');
+      await fill(await harness.bodyInput(), '\u{1F600}'.repeat(20000));
 
       expect(await (await harness.host()).text()).toContain(copy.bodyCount(20000));
       expect(await (await harness.host()).text()).not.toContain(copy.errorBodyLimit);
@@ -155,8 +172,8 @@ describe('RequirementEditorComponent', () => {
     it('rejects a body of 20001 code points with the length error', async () => {
       newMode();
       const { harness } = await mount(null);
-      await (await harness.titleInput()).setInputValue('Login flow');
-      await (await harness.bodyInput()).setInputValue('a'.repeat(20001));
+      await fill(await harness.titleInput(), 'Login flow');
+      await fill(await harness.bodyInput(), 'a'.repeat(20001));
 
       await clickSave(harness);
 
@@ -169,7 +186,7 @@ describe('RequirementEditorComponent', () => {
     it('sends the loaded etag as If-Match with the edited title', async () => {
       editMode();
       const { harness } = await mount('r1');
-      await (await harness.titleInput()).setInputValue('Changed title');
+      await fill(await harness.titleInput(), 'Changed title');
 
       await clickSave(harness);
 
@@ -189,14 +206,15 @@ describe('RequirementEditorComponent', () => {
           headOf({ title: 'Latest title' }, '"8"'),
         ),
       );
-      const { harness } = await mount('r1');
-      await (await harness.titleInput()).setInputValue('Changed title');
-      await (await harness.reasonInput()).setInputValue('Fixing wording');
+      const { fixture, harness } = await mount('r1');
+      await fill(await harness.titleInput(), 'Changed title');
+      await fill(await harness.reasonInput(), 'Fixing wording');
 
       await clickSave(harness);
 
-      expect(await harness.conflictDialog()).not.toBeNull();
-      expect(await (await harness.host()).text()).toContain(copy.conflictTitle);
+      const dialog =
+        await TestbedHarnessEnvironment.documentRootLoader(fixture).getHarness(ConflictHarness);
+      expect(await dialog.text()).toContain(copy.conflictTitle);
       expect(await (await harness.titleInput()).getProperty<string>('value')).toBe('Changed title');
       expect(await (await harness.reasonInput()).getProperty<string>('value')).toBe(
         'Fixing wording',
@@ -207,7 +225,7 @@ describe('RequirementEditorComponent', () => {
       editMode();
       data.updateRequirement.mockReturnValue(new Promise(() => undefined));
       const { harness } = await mount('r1');
-      await (await harness.titleInput()).setInputValue('Changed title');
+      await fill(await harness.titleInput(), 'Changed title');
 
       await clickSave(harness);
       const button = await harness.saveButton();

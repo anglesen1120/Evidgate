@@ -10,6 +10,9 @@ import { RequirementLinksComponent } from './requirement-links.component';
 import { REQUIREMENT_LINKS_COPY as copy } from './requirement-links.copy';
 import { RequirementsRoute } from './requirements-route';
 import { fakeRoute, headOf, NARROW_ALLOWED } from './requirements.testing';
+import { provideLayoutTestStubs } from '../../../shared/testing/layout.testing';
+
+provideLayoutTestStubs();
 
 class LinksHarness extends ComponentHarness {
   static hostSelector = 'app-requirement-links';
@@ -147,7 +150,7 @@ async function mount(store: ReturnType<typeof coverageStore>): Promise<LinksHarn
   fixture.detectChanges();
   await fixture.whenStable();
   rootLoader = TestbedHarnessEnvironment.documentRootLoader(fixture);
-  return TestbedHarnessEnvironment.loader(fixture).getHarness(LinksHarness);
+  return TestbedHarnessEnvironment.harnessForFixture(fixture, LinksHarness);
 }
 
 describe('RequirementLinksComponent', () => {

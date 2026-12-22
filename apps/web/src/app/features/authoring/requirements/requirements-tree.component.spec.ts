@@ -9,6 +9,9 @@ import { RequirementsRoute } from './requirements-route';
 import { RequirementsTreeComponent } from './requirements-tree.component';
 import { RequirementsStore } from './requirements.store';
 import { fakeRoute, listRow } from './requirements.testing';
+import { provideLayoutTestStubs } from '../../../shared/testing/layout.testing';
+
+provideLayoutTestStubs();
 
 class TreeHarness extends ComponentHarness {
   static hostSelector = 'app-requirements-tree';
@@ -97,7 +100,7 @@ describe('RequirementsTreeComponent', () => {
     fixture.componentRef.setInput('selectedId', selectedId);
     fixture.detectChanges();
     await fixture.whenStable();
-    return TestbedHarnessEnvironment.loader(fixture).getHarness(TreeHarness);
+    return TestbedHarnessEnvironment.harnessForFixture(fixture, TreeHarness);
   }
 
   it('renders the loaded hierarchy with semantic levels and expansion state', async () => {

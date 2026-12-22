@@ -151,6 +151,7 @@ describe('RequirementCoverageStore', () => {
 
   it('keeps the last accepted coverage when a refresh fails, and says it may be stale', async () => {
     const { fixture, store } = await mount();
+    expect(store.view()?.link_count).toBe(2);
     getRequirementCoverage.mockRejectedValue(failure('unavailable'));
     store.reload();
     await fixture.whenStable();
@@ -160,10 +161,11 @@ describe('RequirementCoverageStore', () => {
   });
 
   it('drops the coverage of the previous requirement when another is opened', async () => {
-    const { fixture, store } = await mount();
+    const { store } = await mount();
+    expect(store.view()?.requirement_id).toBe('r1');
     getRequirementCoverage.mockImplementation(() => new Promise(() => undefined));
     route.requirementId.set('r2');
-    await fixture.whenStable();
+    TestBed.tick();
     expect(store.view()).toBeUndefined();
     expect(store.status()).toBe('loading');
   });
