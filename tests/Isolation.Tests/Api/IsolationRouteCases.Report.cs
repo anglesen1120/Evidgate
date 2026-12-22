@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Http;
 
 namespace Isolation.Tests.Api;
 
@@ -41,5 +42,50 @@ public static partial class IsolationRouteCases
         yield return ObjectCaseWith("GET", "/v1/projects/{p}/authoring/reports/jobs/{j}", p => [("report job", p.ReportJobId)],
             (id, p) => new(HttpMethod.Get, $"/v1/projects/{p.Id}/authoring/reports/jobs/{id}"), (_, _) => [],
             own: p => new(HttpMethod.Get, $"/v1/projects/{p.Id}/authoring/reports/jobs/{p.ReportJobId}"));
+
+        yield return ObjectCaseWith("GET", "/v1/projects/{p}/authoring/reports/{r}/shares", p => [("report", p.ReportId)],
+            (id, p) => new(HttpMethod.Get, $"/v1/projects/{p.Id}/authoring/reports/{id}/shares"), (_, _) => [],
+            own: p => new(HttpMethod.Get, $"/v1/projects/{p.Id}/authoring/reports/{p.ReportId}/shares"));
+
+        yield return ObjectCaseWith("POST", "/v1/projects/{p}/authoring/reports/{r}/shares", p => [("report", p.ReportId)],
+            (id, p) => new(HttpMethod.Post, $"/v1/projects/{p.Id}/authoring/reports/{id}/shares",
+                new JsonObject { ["expires_in_days"] = 30 }), (_, _) => [],
+            own: p => new(HttpMethod.Post, $"/v1/projects/{p.Id}/authoring/reports/{p.ReportId}/shares",
+                new JsonObject { ["expires_in_days"] = 30 }),
+            ownStatus: 201);
+
+        // A random link id answers 404 whatever the lookup does, so the probes name persisted links and org B's own
+        // control removes its own second link.
+        yield return ObjectCaseWith("DELETE", "/v1/projects/{p}/authoring/reports/{r}/shares/{s}", p => [("report share", p.ReportShareId)],
+            (id, p) => new(HttpMethod.Delete, $"/v1/projects/{p.Id}/authoring/reports/{p.ReportId}/shares/{id}"),
+            ForeignShareUnderOwnReport,
+            own: p => new(HttpMethod.Delete, $"/v1/projects/{p.Id}/authoring/reports/{p.ReportId}/shares/{p.ReportDisposableShareId}"),
+            ownStatus: 204);
+
+        yield return Case("GET", "/v1/shared-report", (route, w) =>
+        [
+            new(route, "shared report stays pre-tenant: org B's member headers cannot select a tenant",
+                runner => runner.PreTenantAnswerAsync(
+                    route,
+                    "shared report stays pre-tenant: org B's member headers cannot select a tenant",
+                    w,
+                    new ProbeRequest(HttpMethod.Get, "/v1/shared-report"),
+                    StatusCodes.Status404NotFound,
+                    "not_found")),
+        ]);
+    }
+
+    private static IEnumerable<RouteProbe> ForeignShareUnderOwnReport(ApiRoute route, IsolationWorld w)
+    {
+        var own = w.Acme2.Projects[0];
+        ProbeRequest Revoke(Guid share) => new(HttpMethod.Delete, $"/v1/projects/{own.Id}/authoring/reports/{own.ReportId}/shares/{share}");
+
+        return
+        [
+            Pair(route, "org A link under org B's own report", ProbeExpect.NotFound, OrgBAdmin(w),
+                Revoke(w.Acme.Projects[0].ReportShareId), Revoke(Guid.CreateVersion7())),
+            Pair(route, "org B sibling project's link under this report", ProbeExpect.NotFound, OrgBAdmin(w),
+                Revoke(w.Acme2.Projects[1].ReportShareId), Revoke(Guid.CreateVersion7())),
+        ];
     }
 }

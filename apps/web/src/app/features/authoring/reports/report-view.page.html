@@ -57,6 +57,13 @@
           </div>
         </dl>
         <app-report-download-notice />
+        @if (view.canShare() && view.scope(); as scope) {
+          <app-report-share
+            [projectId]="scope.projectId"
+            [reportId]="report.report_id"
+            [language]="report.language"
+          />
+        }
         @if (view.document(); as document) {
           <app-report-document-view [document]="document" />
         } @else {

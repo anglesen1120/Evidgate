@@ -95,6 +95,7 @@ import { RequirementsFixtureScenario } from './fixture-requirements';
 import { RequirementCoverageFixtureScenario } from './fixture-requirement-coverage';
 import { ReportsFixtureScenario } from './fixture-reports';
 import { TrackerFixtureScenario } from './fixture-tracker';
+import { ReportSharesFixtureScenario } from './fixture-report-shares';
 
 import {
   FIXTURE_CORPUS_HINT,
@@ -145,6 +146,9 @@ export class FixtureHttpBackend implements HttpBackend {
   );
   private readonly reports = new ReportsFixtureScenario();
   private readonly tracker = new TrackerFixtureScenario();
+  private readonly reportShares = new ReportSharesFixtureScenario((project, report) =>
+    this.reports.detail(project, report),
+  );
   private readonly cursorPaging = new CursorPagingFixtureScenario();
 
   handle(request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> {
@@ -249,6 +253,10 @@ export class FixtureHttpBackend implements HttpBackend {
       this.toggles.variantFor(operation),
     );
     if (tracker !== undefined) return tracker;
+    const share = this.reportShares.entry(request, relativePath, (operation) =>
+      this.toggles.variantFor(operation),
+    );
+    if (share !== undefined) return share;
     const cancellation = this.runCancellation.entry(
       request,
       relativePath,

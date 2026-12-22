@@ -10207,6 +10207,164 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '503':
           $ref: '#/components/responses/Unavailable'
+  /projects/{p}/authoring/reports/{r}/shares:
+    post:
+      operationId: createTestReportShare
+      tags: [authoring]
+      summary: Issue a read-only share link for one report; the token is returned once
+      description: >-
+        `project:write`. Nothing is shared until this is called. The link expires after `expires_in_days`
+        (default 30, 1..90, counted on the database clock) and can be revoked alone; it is never edited.
+        The platform keeps a lookup prefix, an `HMAC-SHA256(pepper_vN, secret)` and the pepper version,
+        never the token, so no later call can return it. The response carries a one-time secret and is
+        never replayed, so this route takes no `Idempotency-Key`: a retried create mints a second link.
+        A report of another project or tenant, or an unknown id, is 404 `not_found` with the same body.
+        Without configured key material the answer is 503 `unavailable`.
+      x-permission: project:write
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/AuthoringReportId'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTestReportShareRequest'
+      responses:
+        '201':
+          description: The link with its token, shown only here
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestReportShareCreatedDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    get:
+      operationId: listTestReportShares
+      tags: [authoring]
+      summary: Cursor page of one report's share links, metadata only
+      description: >-
+        `project:write`. Links in `(created_at, id)` descending order with their derived `status`
+        (`active`, `expired` or `revoked`, revoked winning) and timestamps, never the token or its hash.
+        A report of another project or tenant, or an unknown id, is 404 `not_found`.
+      x-permission: project:write
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/AuthoringReportId'
+        - $ref: '#/components/parameters/AuthoringCursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Page of links
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestReportShareListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /projects/{p}/authoring/reports/{r}/shares/{s}:
+    delete:
+      operationId: revokeTestReportShare
+      tags: [authoring]
+      summary: Revoke one share link
+      description: >-
+        `project:write`. Sets `revoked_at`; the next read with that token is refused, with no cache to wait
+        out. A repeat answers the same 204 and writes no second audit entry, so the route takes no
+        `Idempotency-Key`. A link of another report, project or tenant, or an unknown id, is 404.
+      x-permission: project:write
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/AuthoringReportId'
+        - $ref: '#/components/parameters/AuthoringReportShareId'
+        - $ref: '#/components/parameters/XsrfToken'
+      responses:
+        '204':
+          description: Link revoked (or already revoked)
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /shared-report:
+    get:
+      operationId: getSharedTestReport
+      tags: [authoring]
+      summary: Read the one report a share token points at, with no session
+      description: >-
+        Anonymous. The token travels in `X-Evidgate-Share-Token`, never in the path or query; a session
+        cookie or `Authorization` header changes nothing. A malformed, unknown, expired or revoked token
+        all answer the same 404 `not_found`. The body is a projection of the frozen snapshot without
+        tenant, project, report or job ids. Every answer carries `Cache-Control: no-store`,
+        `X-Robots-Tag: noindex` and `Referrer-Policy: no-referrer`. Attempts are rate limited per client
+        address.
+      x-permission: none
+      x-auth: share_token
+      x-version: v1
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/ShareToken'
+      responses:
+        '200':
+          description: The shared report
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SharedTestReportDto'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /projects/{p}/authoring/reports/jobs/{j}:
     get:
       operationId: getTestReportJob
@@ -11743,6 +11901,22 @@ components:
       schema:
         type: string
         format: uuid
+    AuthoringReportShareId:
+      name: s
+      in: path
+      required: true
+      description: Share link id.
+      schema:
+        type: string
+        format: uuid
+    ShareToken:
+      name: X-Evidgate-Share-Token
+      in: header
+      required: true
+      description: The token of a report share link.
+      schema:
+        type: string
+        maxLength: 128
     AuthoringReportJobId:
       name: j
       in: path
@@ -16998,6 +17172,56 @@ components:
         selected_ids:
           type: array
           items: { type: string, format: uuid }
+        sections:
+          type: array
+          items: { type: string, enum: [test_plan, test_cases, traceability, execution] }
+        payload:
+          type: object
+          additionalProperties: true
+    CreateTestReportShareRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        expires_in_days: { type: integer, minimum: 1, maximum: 90, default: 30 }
+    TestReportShareCreatedDto:
+      type: object
+      description: A new share link; `token` is returned by this answer only.
+      required: [share_id, token, created_at, expires_at]
+      properties:
+        share_id: { type: string, format: uuid }
+        token: { type: string }
+        created_at: { type: string, format: date-time }
+        expires_at: { type: string, format: date-time }
+    TestReportShareDto:
+      type: object
+      required: [share_id, status, created_at, expires_at, revoked_at]
+      properties:
+        share_id: { type: string, format: uuid }
+        status: { type: string, enum: [active, expired, revoked] }
+        created_at: { type: string, format: date-time }
+        expires_at: { type: string, format: date-time }
+        revoked_at: { type: [string, 'null'], format: date-time }
+    TestReportShareListResponse:
+      type: object
+      description: 00 §9.1 keyset page of `TestReportShareDto`, newest first.
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TestReportShareDto'
+        next_cursor: { type: [string, 'null'] }
+    SharedTestReportDto:
+      type: object
+      description: >-
+        What a share token reads: the frozen snapshot without ids of the tenant, project, report or job.
+      required: [scope_kind, language, created_at, expires_at, schema_version, sections, payload]
+      properties:
+        scope_kind: { type: string, enum: [feature_nodes, requirements, manual_run, release] }
+        language: { type: string, enum: [vi, en] }
+        created_at: { type: string, format: date-time }
+        expires_at: { type: string, format: date-time }
+        schema_version: { type: integer, minimum: 1 }
         sections:
           type: array
           items: { type: string, enum: [test_plan, test_cases, traceability, execution] }

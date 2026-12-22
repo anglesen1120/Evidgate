@@ -1,19 +1,29 @@
-// The five test-report routes. A download needs the response headers as well as the bytes, so the
-// fixed-filename check lives here and the presentation layer never sees a server-chosen name.
+// The test-report routes, the share links of a report and the anonymous read of a shared one. A
+// download needs the response headers as well as the bytes, so the fixed-filename check lives here
+// and the presentation layer never sees a server-chosen name.
 import { inject, Injectable } from '@angular/core';
 import {
   createTestReport,
+  createTestReportShare,
   downloadTestReport,
+  getSharedTestReport,
   getTestReport,
   getTestReportJob,
   listTestReports,
+  listTestReportShares,
+  revokeTestReportShare,
   type CreateTestReportRequest,
+  type CreateTestReportShareRequest,
   type ListTestReportsData,
+  type ListTestReportSharesData,
   type ReportFormat,
+  type SharedTestReportDto,
   type TestReportDetailDto,
   type TestReportJobAcceptedDto,
   type TestReportJobDto,
   type TestReportListResponse,
+  type TestReportShareCreatedDto,
+  type TestReportShareListResponse,
 } from '@evidgate/sdk';
 import { ApiGateway } from '../http/api-gateway';
 import { ApiRequestError, type ApiError } from '../http/api-error';
@@ -26,6 +36,7 @@ import {
 export type { ReportFormat };
 
 export type ReportsQuery = NonNullable<ListTestReportsData['query']>;
+export type ReportSharesQuery = NonNullable<ListTestReportSharesData['query']>;
 
 /** One downloaded report file: the bytes the server sent and the fixed name it chose for them. */
 export interface ReportFile {
@@ -134,6 +145,65 @@ export class ReportsDataService {
   ): Promise<TestReportDetailDto> {
     return this.gateway.call((client) =>
       getTestReport({ client, path: { p: projectId, r: reportId }, ...withSignal(signal) }),
+    );
+  }
+
+  listShares(
+    projectId: string,
+    reportId: string,
+    query: ReportSharesQuery = {},
+    signal?: AbortSignal,
+  ): Promise<TestReportShareListResponse> {
+    return this.gateway.call((client) =>
+      listTestReportShares({
+        client,
+        path: { p: projectId, r: reportId },
+        query,
+        ...withSignal(signal),
+      }),
+    );
+  }
+
+  /** The answer carries the only copy of the token; the caller must not store it. */
+  createShare(
+    projectId: string,
+    reportId: string,
+    body: CreateTestReportShareRequest,
+    signal?: AbortSignal,
+  ): Promise<TestReportShareCreatedDto> {
+    return this.gateway.call((client) =>
+      createTestReportShare({
+        client,
+        path: { p: projectId, r: reportId },
+        body,
+        ...withSignal(signal),
+      }),
+    );
+  }
+
+  async revokeShare(
+    projectId: string,
+    reportId: string,
+    shareId: string,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    await this.gateway.call((client) =>
+      revokeTestReportShare({
+        client,
+        path: { p: projectId, r: reportId, s: shareId },
+        ...withSignal(signal),
+      }),
+    );
+  }
+
+  /** Anonymous: the token travels in a header, never in the URL. */
+  readShared(token: string, signal?: AbortSignal): Promise<SharedTestReportDto> {
+    return this.gateway.call((client) =>
+      getSharedTestReport({
+        client,
+        headers: { 'X-Evidgate-Share-Token': token },
+        ...withSignal(signal),
+      }),
     );
   }
 

@@ -2,6 +2,7 @@ using Evidgate.BuildingBlocks.Persistence.Secrets;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
+using Evidgate.BuildingBlocks.SharedKernel.Security;
 using Evidgate.Modules.Identity.Application;
 using Evidgate.Modules.Identity.Application.Commands;
 using Evidgate.Modules.Identity.Authorization;
@@ -16,6 +17,7 @@ using Evidgate.Modules.Identity.Login.Google;
 using Evidgate.Modules.Identity.Options;
 using Evidgate.Modules.Identity.Sessions;
 using Evidgate.Modules.Identity.Sessions.Http;
+using Evidgate.Modules.Identity.Tokens;
 using FluentValidation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -244,6 +246,7 @@ internal static class IdentityModule
 
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<CiSecrets>();
+        services.TryAddSingleton<IShareTokens, ShareTokens>();
         services.TryAddSingleton<CiProducerTokens>();
         services.TryAddSingleton<ExchangeRateLimiter>();
         services.TryAddSingleton<ICiResolver, NpgsqlCiResolver>();

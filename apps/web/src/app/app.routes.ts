@@ -170,6 +170,14 @@ export const routes: Routes = [
   ...AUTH_ROUTES,
   ...TRACKER_PUBLIC_ROUTES,
 
+  // The reader of a share link has no account, so it sits outside the shell and its guards.
+  {
+    path: 'shared/report',
+    title: $localize`:@@authoring.reports.public.page-title:Shared test report · Evidgate`,
+    loadComponent: () =>
+      import('./features/shared-report/shared-report.page').then((m) => m.SharedReportPage),
+  },
+
   {
     path: '',
     loadComponent: () => import('./shell/layout/shell.component').then((m) => m.ShellComponent),

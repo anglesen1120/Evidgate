@@ -184,6 +184,22 @@ export const FIXTURE_ROUTES: readonly FixtureRoute[] = [
     method: 'GET',
     path: '/projects/{p}/authoring/reports/{r}/download',
   },
+  {
+    operationId: 'createTestReportShare',
+    method: 'POST',
+    path: '/projects/{p}/authoring/reports/{r}/shares',
+  },
+  {
+    operationId: 'listTestReportShares',
+    method: 'GET',
+    path: '/projects/{p}/authoring/reports/{r}/shares',
+  },
+  {
+    operationId: 'revokeTestReportShare',
+    method: 'DELETE',
+    path: '/projects/{p}/authoring/reports/{r}/shares/{s}',
+  },
+  { operationId: 'getSharedTestReport', method: 'GET', path: '/shared-report' },
   // The requirement workspace. One path serves read, edit and remove (method separates them);
   // the requirement scenarios answer the stateful reads, the corpus holds every refusal.
   { operationId: 'listRequirements', method: 'GET', path: '/projects/{p}/authoring/requirements' },
