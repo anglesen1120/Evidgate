@@ -1,0 +1,27 @@
+{
+  "operation_id": "getTrackerSyncStatus",
+  "variant": "ok",
+  "status": 200,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000000013a8"
+  },
+  "latency_ms": 0,
+  "body": {
+    "state": "idle",
+    "trigger": null,
+    "next_sync_at": "2026-11-21T09:00:00.000Z",
+    "last_finished_at": "2026-11-20T08:00:00.000Z",
+    "last_completed_at": "2026-11-20T08:00:00.000Z",
+    "last_outcome": "completed",
+    "last_reason": null,
+    "last_counts": {
+      "read": 12,
+      "created": 5,
+      "updated": 2,
+      "unchanged": 4,
+      "items_only": 1,
+      "skipped": 0,
+      "removed": 0
+    }
+  }
+}

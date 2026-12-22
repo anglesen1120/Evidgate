@@ -35,6 +35,7 @@ import type { Route, Routes } from '@angular/router';
 
 import { devRoutes } from './core/dev-routes/dev-routes';
 import { AUTH_ROUTES } from './features/auth/auth.routes';
+import { TRACKER_PUBLIC_ROUTES } from './features/integrations/tracker-public.routes';
 import {
   authGuard,
   landingRedirectGuard,
@@ -59,6 +60,7 @@ const AREA_ROUTES: Readonly<Record<string, () => Promise<Routes>>> = {
   catalog: () => import('./features/catalog/catalog.routes').then((m) => m.routes),
   deploy: () => import('./features/deploy/deploy.routes').then((m) => m.routes),
   failures: () => import('./features/failures/failures.routes').then((m) => m.routes),
+  integrations: () => import('./features/integrations/integrations.routes').then((m) => m.routes),
   knowledge: () => import('./features/knowledge/knowledge.routes').then((m) => m.routes),
   mapping: () => import('./features/mapping/mapping.routes').then((m) => m.routes),
   onboarding: () => import('./features/onboarding/onboarding.routes').then((m) => m.routes),
@@ -166,6 +168,7 @@ export const routes: Routes = [
   // 09.1.1-T5.1 replaced the T4 placeholder with the real flow: `/login` (provider buttons, the
   // validated `returnUrl`, the reason notice) and `/auth/callback` (the post-login landing).
   ...AUTH_ROUTES,
+  ...TRACKER_PUBLIC_ROUTES,
 
   // The reader of a share link has no account, so it sits outside the shell and its guards.
   {

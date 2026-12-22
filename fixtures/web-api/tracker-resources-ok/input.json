@@ -1,0 +1,21 @@
+{
+  "operation_id": "listTrackerImportResources",
+  "variant": "ok",
+  "status": 200,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000000013a4"
+  },
+  "latency_ms": 0,
+  "body": {
+    "resources": [
+      {
+        "id": "jira-site-1",
+        "name": "Công ty Cổ phần Thương mại Điện tử Minh Châu — Kênh bán hàng"
+      },
+      {
+        "id": "jira-site-2",
+        "name": "Trung tâm Nghiên cứu và Phát triển Sản phẩm Hà Nội"
+      }
+    ]
+  }
+}
