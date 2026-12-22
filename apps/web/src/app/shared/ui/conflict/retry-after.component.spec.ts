@@ -45,7 +45,11 @@ describe('RetryAfterComponent', () => {
     await TestBed.configureTestingModule({
       imports: [RetryAfterComponent],
       providers: [provideZonelessChangeDetection()],
-    }).compileComponents();
+    })
+      // A compiled view keeps the messages of its first render, which another spec file sharing
+      // this worker may already have made in English. The empty override forces a new one.
+      .overrideComponent(RetryAfterComponent, {})
+      .compileComponents();
   });
 
   afterEach(() => {
