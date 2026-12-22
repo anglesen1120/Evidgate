@@ -216,9 +216,9 @@ public sealed class TrackerItemLinkTests
         var badUrl = Guid.CreateVersion7();
         var story = Guid.CreateVersion7();
         await world.Fixture.ExecuteAsync(world.Database, $"""
-            insert into public.tracker_connection (id, org_id, project_id, provider, state) values
-                ('{connection:D}', '{world.Org:D}', '{world.Project:D}', 'jira_cloud', 'needs_reauth'),
-                ('{Guid.CreateVersion7():D}', '{world.Org:D}', '{world.Project:D}', 'linear', 'needs_reauth');
+            insert into public.tracker_connection (id, org_id, project_id, provider, access_token_cipher) values
+                ('{connection:D}', '{world.Org:D}', '{world.Project:D}', 'jira_cloud', 'probe-cipher'),
+                ('{Guid.CreateVersion7():D}', '{world.Org:D}', '{world.Project:D}', 'linear', 'probe-cipher');
             insert into public.tracker_item
                 (id, org_id, project_id, connection_id, provider_id, provider_key, kind, title, url, is_open, content_hash, removed_at)
             values

@@ -78,8 +78,8 @@ public sealed class ReportOpenBugsTests(PostgresTenancyFixture fixture)
         var tree = await SeedTreeAsync(world);
         var connection = Guid.CreateVersion7();
         await world.Fixture.ExecuteAsync(world.Database, $"""
-            insert into public.tracker_connection (id, org_id, project_id, provider, state)
-            values ('{connection:D}', '{world.Org:D}', '{world.Project:D}', 'jira_cloud', 'needs_reauth');
+            insert into public.tracker_connection (id, org_id, project_id, provider, access_token_cipher)
+            values ('{connection:D}', '{world.Org:D}', '{world.Project:D}', 'jira_cloud', 'probe-cipher');
             with seeded as (
                 insert into public.tracker_item
                     (id, org_id, project_id, connection_id, provider_id, provider_key, kind, title, is_open, content_hash)
@@ -126,9 +126,9 @@ public sealed class ReportOpenBugsTests(PostgresTenancyFixture fixture)
         var closedJira = Guid.CreateVersion7();
         var story = Guid.CreateVersion7();
         await world.Fixture.ExecuteAsync(world.Database, $"""
-            insert into public.tracker_connection (id, org_id, project_id, provider, state) values
-                ('{linear:D}', '{world.Org:D}', '{world.Project:D}', 'linear', 'needs_reauth'),
-                ('{jira:D}', '{world.Org:D}', '{world.Project:D}', 'jira_cloud', 'needs_reauth');
+            insert into public.tracker_connection (id, org_id, project_id, provider, access_token_cipher) values
+                ('{linear:D}', '{world.Org:D}', '{world.Project:D}', 'linear', 'probe-cipher'),
+                ('{jira:D}', '{world.Org:D}', '{world.Project:D}', 'jira_cloud', 'probe-cipher');
             insert into public.tracker_item
                 (id, org_id, project_id, connection_id, provider_id, provider_key, kind, title, url, is_open, content_hash)
             values
