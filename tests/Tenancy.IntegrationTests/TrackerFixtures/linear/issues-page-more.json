@@ -9,11 +9,11 @@
           "description": "Broken.",
           "url": "https://linear.app/evidgate/issue/PLAT-9/defect",
           "parent": null,
-          "labels": {"nodes": [{"name": "Defect"}]},
-          "children": {"nodes": []}
+          "labels": { "nodes": [{ "name": "Defect" }] },
+          "children": { "nodes": [] }
         }
       ],
-      "pageInfo": {"hasNextPage": true, "endCursor": "cursor-page-2"}
+      "pageInfo": { "hasNextPage": true, "endCursor": "cursor-page-2" }
     }
   }
 }

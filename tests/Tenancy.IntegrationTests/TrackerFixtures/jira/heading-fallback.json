@@ -2,30 +2,53 @@
   "isLast": true,
   "issues": [
     {
-      "id": "301", "key": "DEMO-31",
+      "id": "301",
+      "key": "DEMO-31",
       "fields": {
-        "summary": "Bold line heading", "issuetype": { "name": "Story" },
-        "description": { "type": "doc", "version": 1, "content": [
-          { "type": "paragraph", "content": [ { "type": "text", "text": "Before" } ] },
-          { "type": "paragraph", "content": [ { "type": "text", "text": "Acceptance Criteria:", "marks": [ { "type": "strong" } ] } ] },
-          { "type": "paragraph", "content": [ { "type": "text", "text": "Criterion as paragraph" } ] },
-          { "type": "paragraph", "content": [ { "type": "text", "text": "Second paragraph" } ] },
-          { "type": "paragraph", "content": [ { "type": "text", "text": "Out of scope", "marks": [ { "type": "strong" } ] } ] },
-          { "type": "paragraph", "content": [ { "type": "text", "text": "After" } ] }
-        ] }
+        "summary": "Bold line heading",
+        "issuetype": { "name": "Story" },
+        "description": {
+          "type": "doc",
+          "version": 1,
+          "content": [
+            { "type": "paragraph", "content": [{ "type": "text", "text": "Before" }] },
+            {
+              "type": "paragraph",
+              "content": [
+                { "type": "text", "text": "Acceptance Criteria:", "marks": [{ "type": "strong" }] }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "content": [{ "type": "text", "text": "Criterion as paragraph" }]
+            },
+            { "type": "paragraph", "content": [{ "type": "text", "text": "Second paragraph" }] },
+            {
+              "type": "paragraph",
+              "content": [
+                { "type": "text", "text": "Out of scope", "marks": [{ "type": "strong" }] }
+              ]
+            },
+            { "type": "paragraph", "content": [{ "type": "text", "text": "After" }] }
+          ]
+        }
       }
     },
     {
-      "id": "302", "key": "DEMO-32",
+      "id": "302",
+      "key": "DEMO-32",
       "fields": {
-        "summary": "Markdown string heading", "issuetype": { "name": "Story" },
+        "summary": "Markdown string heading",
+        "issuetype": { "name": "Story" },
         "description": "Intro line\n\n**Acceptance criteria**\n- Alpha\n- Beta\n\n## Notes\nTail"
       }
     },
     {
-      "id": "303", "key": "DEMO-33",
+      "id": "303",
+      "key": "DEMO-33",
       "fields": {
-        "summary": "No section", "issuetype": { "name": "Story" },
+        "summary": "No section",
+        "issuetype": { "name": "Story" },
         "description": "Only a body"
       }
     }

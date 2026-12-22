@@ -8,9 +8,17 @@
           "title": "Sign in with a work email",
           "description": "As a tester I sign in.\n\n## Acceptance criteria\n- Login works with a valid email\n- Logout ends the session\n  and clears the cookie\n- [ ] Locked accounts are refused\n\n## Notes\nSee the design.",
           "url": "https://linear.app/evidgate/issue/PLAT-1/sign-in",
-          "parent": {"id": "iss-epic"},
-          "labels": {"nodes": [{"name": "Story"}, {"name": "web"}]},
-          "children": {"nodes": [{"id": "iss-ac", "title": "Rate limit applies", "description": "After five failed tries."}]}
+          "parent": { "id": "iss-epic" },
+          "labels": { "nodes": [{ "name": "Story" }, { "name": "web" }] },
+          "children": {
+            "nodes": [
+              {
+                "id": "iss-ac",
+                "title": "Rate limit applies",
+                "description": "After five failed tries."
+              }
+            ]
+          }
         },
         {
           "id": "iss-epic",
@@ -19,8 +27,8 @@
           "description": "Everything about signing in.",
           "url": "https://linear.app/evidgate/issue/PLAT-2/authentication",
           "parent": null,
-          "labels": {"nodes": [{"name": "EPIC"}]},
-          "children": {"nodes": []}
+          "labels": { "nodes": [{ "name": "EPIC" }] },
+          "children": { "nodes": [] }
         },
         {
           "id": "iss-bug",
@@ -29,8 +37,8 @@
           "description": "Steps to reproduce.",
           "url": "https://linear.app/evidgate/issue/PLAT-3/crash",
           "parent": null,
-          "labels": {"nodes": [{"name": "Bug"}]},
-          "children": {"nodes": []}
+          "labels": { "nodes": [{ "name": "Bug" }] },
+          "children": { "nodes": [] }
         },
         {
           "id": "iss-chore",
@@ -39,8 +47,8 @@
           "description": "<script>alert(1)</script>Cleanup ![diagram](https://evil.test/p.png) done.",
           "url": "https://evil.test/redirect/PLAT-4",
           "parent": null,
-          "labels": {"nodes": [{"name": "Chore"}]},
-          "children": {"nodes": []}
+          "labels": { "nodes": [{ "name": "Chore" }] },
+          "children": { "nodes": [] }
         },
         {
           "id": "iss-ac",
@@ -48,12 +56,12 @@
           "title": "Rate limit applies",
           "description": "After five failed tries.",
           "url": "https://linear.app/evidgate/issue/PLAT-5/rate-limit",
-          "parent": {"id": "iss-story"},
-          "labels": {"nodes": [{"name": "Acceptance Criteria"}]},
-          "children": {"nodes": []}
+          "parent": { "id": "iss-story" },
+          "labels": { "nodes": [{ "name": "Acceptance Criteria" }] },
+          "children": { "nodes": [] }
         }
       ],
-      "pageInfo": {"hasNextPage": false, "endCursor": "cursor-end"}
+      "pageInfo": { "hasNextPage": false, "endCursor": "cursor-end" }
     }
   }
 }
