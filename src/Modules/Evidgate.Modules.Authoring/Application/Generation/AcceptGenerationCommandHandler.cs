@@ -19,8 +19,8 @@ namespace Evidgate.Modules.Authoring.Application.Generation;
 
 /// <summary>
 /// Handler of <see cref="AcceptGenerationCommand"/>: locks the generation row, checks the caller's <c>If-Match</c>
-/// and the run's state, locks the named drafts in id order, then publishes them <c>draft → active</c> in one batch and
-/// records what it published on the generation row.
+/// and the run's state, locks the named drafts in id order, then publishes them in one batch (an item becomes
+/// <c>active</c>, a test case <c>approved</c>) and records what it published on the generation row.
 /// </summary>
 /// <remarks>
 /// A failed <see cref="Result{T}"/> makes the transaction behaviour dispose the scope uncommitted, so every refusal
@@ -202,33 +202,29 @@ internal sealed class AcceptGenerationCommandHandler(
         return (pending, null);
     }
 
-    private async ValueTask<(Dictionary<Guid, ChecklistItemDto> Items, Error? Error)> LockDraftsAsync(
+    private async ValueTask<(Dictionary<Guid, AcceptGenerationDrafts.LockedDraft> Drafts, Error? Error)> LockDraftsAsync(
         Guid orgId,
         Guid projectId,
         IReadOnlyList<PendingRef> pending,
         CancellationToken cancellationToken)
     {
-        var parameters = new
-        {
-            org_id = orgId,
-            project_id = projectId,
-            ids = pending.Select(entry => entry.Ref.EntityId).ToArray(),
-        };
         try
         {
-            // The lock_timeout of the generation row lock still holds for both.
-            await db.QueryAsync<Guid>(AuthoringGenerationAcceptSql.LockDraftParents, parameters, cancellationToken)
-                .ConfigureAwait(false);
-            var rows = await db
-                .QueryAsync<ChecklistItemDto>(AuthoringGenerationAcceptSql.LockDrafts, parameters, cancellationToken)
-                .ConfigureAwait(false);
-            var items = rows.ToDictionary(row => row.ItemId);
+            // The lock_timeout of the generation row lock still holds here. One generation makes drafts of one kind,
+            // and every pending reference was matched against what it produced.
+            var drafts = await AcceptGenerationDrafts.LockAsync(
+                db,
+                pending[0].Ref.EntityKind,
+                orgId,
+                projectId,
+                pending.Select(entry => entry.Ref.EntityId).ToArray(),
+                cancellationToken).ConfigureAwait(false);
 
             // A draft deleted after the run produced it is no longer a draft to publish.
             var gone = pending.OrderBy(entry => entry.Ref.EntityId)
-                .FirstOrDefault(entry => !items.ContainsKey(entry.Ref.EntityId));
+                .FirstOrDefault(entry => !drafts.ContainsKey(entry.Ref.EntityId));
 
-            return (items, gone is null ? null : AcceptGenerationErrors.DraftNotPublishable(gone.Index));
+            return (drafts, gone is null ? null : AcceptGenerationErrors.DraftNotPublishable(gone.Index));
         }
         catch (PostgresException exception) when (AuthoringLockGuard.IsContention(exception))
         {
@@ -238,13 +234,13 @@ internal sealed class AcceptGenerationCommandHandler(
 
     private static Error? CheckDrafts(
         IReadOnlyList<PendingRef> pending,
-        Dictionary<Guid, ChecklistItemDto> locked,
+        Dictionary<Guid, AcceptGenerationDrafts.LockedDraft> locked,
         int generationVersion)
     {
         foreach (var entry in pending)
         {
-            var item = locked[entry.Ref.EntityId];
-            if (!string.Equals(item.State, ChecklistItemStateMachine.Draft, StringComparison.Ordinal))
+            // Items and cases name the unreviewed state alike.
+            if (!string.Equals(locked[entry.Ref.EntityId].State, ChecklistItemStateMachine.Draft, StringComparison.Ordinal))
             {
                 return AcceptGenerationErrors.DraftNotPublishable(entry.Index);
             }
@@ -253,10 +249,10 @@ internal sealed class AcceptGenerationCommandHandler(
         var stale = new List<(int Index, int CurrentVersion)>();
         foreach (var entry in pending)
         {
-            var item = locked[entry.Ref.EntityId];
-            if (item.Version != entry.Ref.VersionNo)
+            var draft = locked[entry.Ref.EntityId];
+            if (draft.Version != entry.Ref.VersionNo)
             {
-                stale.Add((entry.Index, item.Version));
+                stale.Add((entry.Index, draft.Version));
             }
         }
 
@@ -267,20 +263,12 @@ internal sealed class AcceptGenerationCommandHandler(
         Guid orgId,
         Guid projectId,
         IReadOnlyList<PendingRef> pending,
-        Dictionary<Guid, ChecklistItemDto> locked,
+        Dictionary<Guid, AcceptGenerationDrafts.LockedDraft> locked,
         AcceptGenerationRequest request,
         Guid? actor,
         CancellationToken cancellationToken)
     {
-        var changes = new List<EntityChange>(pending.Count);
-        foreach (var entry in pending)
-        {
-            var item = locked[entry.Ref.EntityId];
-            changes.Add(EntityChange.Update(
-                AuthoringEntityKind.ChecklistItem,
-                item.ItemId,
-                ChecklistItemFields.Content(item with { State = ChecklistItemStateMachine.Active })));
-        }
+        var changes = pending.Select(entry => locked[entry.Ref.EntityId].Publish).ToList();
 
         var context = request.Reason is null ? null : new AuthoringAppendContext { Reason = request.Reason };
         var appended = await writer.AppendAsync(

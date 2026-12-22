@@ -15,6 +15,18 @@ public interface IAuthoringLlmGateway
     /// <summary>True when the organization can cover what one call reserves. Run inside the caller's tenant scope.</summary>
     ValueTask<bool> HasCreditAsync(Guid orgId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The credit a new hold could take now: the balance, narrowed by what the period ceiling still leaves. Null
+    /// when the organization has no credit account. Run inside the caller's tenant scope.
+    /// </summary>
+    ValueTask<long?> AvailableCreditMicroAsync(Guid orgId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// True when a consent request covering the project waits for its second administrator. Run inside the
+    /// caller's tenant scope.
+    /// </summary>
+    ValueTask<bool> HasPendingOptInAsync(Guid projectId, CancellationToken cancellationToken);
+
     /// <summary>The credit one call holds before it is sent: the most that call can cost the organization.</summary>
     long CallReserveMicro();
 
@@ -32,6 +44,7 @@ public interface IAuthoringLlmGateway
 public enum AuthoringOutputSchema
 {
     ChecklistV1,
+    TestCasesV1,
 }
 
 /// <summary>Why the gateway placed no answer.</summary>

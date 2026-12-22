@@ -26,8 +26,7 @@ internal sealed partial class GenerationRunStore
     /// <param name="orgId">The organization from the task envelope.</param>
     /// <param name="projectId">The project of the stored row.</param>
     /// <param name="generationId">The generation row, which is also its call id.</param>
-    /// <param name="reply">The gateway reply, or null when the call threw.</param>
-    /// <param name="failureToken">The short failure token when the call threw or the envelope was refused.</param>
+    /// <param name="answer">The reply, the failure or the stored answer of the run.</param>
     /// <param name="lastAttempt">True when a contended draft write must end the row instead of being retried.</param>
     /// <param name="cancellationToken">Cancellation.</param>
     /// <returns>How the attempt ended; <see cref="SettleResult.Retry"/> means nothing was written.</returns>
@@ -35,8 +34,7 @@ internal sealed partial class GenerationRunStore
         Guid orgId,
         Guid projectId,
         Guid generationId,
-        AuthoringLlmReply? reply,
-        string? failureToken,
+        RunAnswer answer,
         bool lastAttempt,
         CancellationToken cancellationToken)
     {
@@ -64,10 +62,10 @@ internal sealed partial class GenerationRunStore
                 var call = await gateway.FindCallAsync(orgId, generationId, cancellationToken).ConfigureAwait(false);
                 if (call.Pending)
                 {
-                    return await DeferPendingAsync(scope, orgId, row, reply, failureToken, call, generationId, cancellationToken).ConfigureAwait(false);
+                    return await DeferPendingAsync(scope, orgId, row, answer, call, generationId, cancellationToken).ConfigureAwait(false);
                 }
 
-                var plan = await DecideAsync(orgId, projectId, row, reply, failureToken, call, generationId, cancellationToken).ConfigureAwait(false);
+                var plan = await DecideAsync(orgId, projectId, row, answer, call, generationId, cancellationToken).ConfigureAwait(false);
                 if (plan.Rollback)
                 {
                     await scope.DisposeAsync().ConfigureAwait(false);
@@ -98,13 +96,12 @@ internal sealed partial class GenerationRunStore
         ITenantScope scope,
         Guid orgId,
         AuthoringGenerationSql.RunRow row,
-        AuthoringLlmReply? reply,
-        string? failureToken,
+        RunAnswer answer,
         AuthoringLlmCallRecord call,
         Guid generationId,
         CancellationToken cancellationToken)
     {
-        var early = EarlyTerminal(reply, failureToken);
+        var early = EarlyTerminal(answer);
         if (early is null || !string.Equals(early.State, "failed", StringComparison.Ordinal))
         {
             return SettleResult.Deferred;
@@ -140,23 +137,24 @@ internal sealed partial class GenerationRunStore
         Guid orgId,
         Guid projectId,
         AuthoringGenerationSql.RunRow row,
-        AuthoringLlmReply? reply,
-        string? failureToken,
+        RunAnswer answer,
         AuthoringLlmCallRecord call,
         Guid generationId,
         CancellationToken cancellationToken)
     {
-        if (EarlyTerminal(reply, failureToken) is { } early)
+        var cached = answer.CachedContent;
+        if (cached is null && EarlyTerminal(answer) is { } early)
         {
             return Plain(early);
         }
 
+        // Asked again for a stored answer too: consent or the kill switch may have changed since the claim.
         if (await gateway.CheckAccessAsync(projectId, cancellationToken).ConfigureAwait(false) is { } access)
         {
             return Plain(GenerationRunMapping.FromPostCallAccess(access));
         }
 
-        if (!call.Exists)
+        if (cached is null && !call.Exists)
         {
             return Plain(GenerationRunMapping.FromValidationFailure(
                 "llm_call_missing", GenerationRunMapping.ValidateStage));
@@ -169,14 +167,26 @@ internal sealed partial class GenerationRunStore
                 "input_unavailable", GenerationRunMapping.ValidateStage));
         }
 
-        var items = ChecklistGenerationOutput.Parse(schemas.Value, reply!.Content, criteria);
-        if (items is null)
+        var content = cached ?? answer.Reply!.Content;
+        var output = GenerationOutput.Parse(
+            row.Action, schemas.Value, content, ParseInputRefs(row.InputRefs).ItemIds, criteria);
+        if (output is null)
         {
             return Plain(new GenerationTerminal(
                 "failed", "llm_schema_violation", GenerationRunMapping.ValidateStage, "llm_schema_violation", false, null, null));
         }
 
-        var written = await WriteDraftsAsync(orgId, projectId, row, items, generationId, cancellationToken).ConfigureAwait(false);
+        // The writer accepts drafts without a call only for a row already marked as served from the cache.
+        if (cached is not null)
+        {
+            await db.ExecuteAsync(
+                AuthoringGenerationSql.MarkCacheHit,
+                new { org_id = orgId, id = row.Id },
+                cancellationToken).ConfigureAwait(false);
+        }
+
+        var written = await WriteDraftsAsync(orgId, projectId, row, output, cached is not null, cancellationToken)
+            .ConfigureAwait(false);
         if (!written.Ok)
         {
             return new SettlePlan(
@@ -189,16 +199,52 @@ internal sealed partial class GenerationRunStore
                 written.Retryable);
         }
 
-        return new SettlePlan(
-            GenerationRunMapping.Succeeded(), written.OutputRefsJson, items.Count, Rollback: false, string.Empty, false);
+        await RememberAsync(orgId, row, content!, cached is not null, cancellationToken).ConfigureAwait(false);
+        var terminal = cached is null ? GenerationRunMapping.Succeeded() : GenerationRunMapping.ServedFromCache();
+        return new SettlePlan(terminal, written.OutputRefsJson, output.Count, Rollback: false, string.Empty, false);
+    }
+
+    // Inside the draft transaction: an answer is stored only when its drafts are, and a hit counts only when it wrote.
+    private async Task RememberAsync(
+        Guid orgId,
+        AuthoringGenerationSql.RunRow row,
+        string content,
+        bool hit,
+        CancellationToken cancellationToken)
+    {
+        if (hit)
+        {
+            await cache.CountHitAsync(orgId, row.ProjectId, row.CacheKey, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        // A row queued under an older prompt or schema was answered by today's instructions: not worth keeping.
+        var spec = GenerationActionSpec.For(row.Action);
+        if (spec is null
+            || !string.Equals(spec.PromptVersion, row.PromptVersion, StringComparison.Ordinal)
+            || !string.Equals(spec.OutputSchemaVersion, row.OutputSchemaVersion, StringComparison.Ordinal)
+            || SettingsPin.Parse(row.AiSettingsRef) is not { } settings
+            || RoleProfilePin.Parse(row.RoleProfileRef) is not { } profile)
+        {
+            return;
+        }
+
+        await cache.StoreAsync(orgId, row, settings.ContentHash, profile.ContentHash, content, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     // Maps the outcomes that do not depend on validating the answer; null means the reply asks for a real answer.
-    private static GenerationTerminal? EarlyTerminal(AuthoringLlmReply? reply, string? failureToken)
+    private static GenerationTerminal? EarlyTerminal(RunAnswer answer)
     {
+        var (reply, failureToken, _) = answer;
         if (failureToken is not null)
         {
             return GenerationRunMapping.FromFailureToken(failureToken);
+        }
+
+        if (answer.CachedContent is not null)
+        {
+            return null;
         }
 
         if (reply is null)

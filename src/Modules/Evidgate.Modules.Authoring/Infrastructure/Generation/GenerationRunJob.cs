@@ -7,8 +7,9 @@ using Npgsql;
 namespace Evidgate.Modules.Authoring.Infrastructure.Generation;
 
 /// <summary>
-/// Runs one queued generation: claims it in its first transaction, places exactly one call with no tenant scope open,
-/// then settles the row and its drafts in a second transaction. A live lease defers the task instead of calling twice.
+/// Runs one queued generation: claims it in its first transaction, places at most one call with no tenant scope open
+/// (none when a stored answer serves it), then settles the row and its drafts in a second transaction. A live lease
+/// defers the task instead of calling twice.
 /// </summary>
 internal sealed class GenerationRunJob(
     GenerationRunStore store,
@@ -40,14 +41,16 @@ internal sealed class GenerationRunJob(
         }
 
         var work = claim.Work!;
-        var (reply, failureToken) = await PlaceCallAsync(orgId, generationId, work, cancellationToken).ConfigureAwait(false);
-        await SettleAsync(orgId, work.Row.ProjectId, generationId, reply, failureToken).ConfigureAwait(false);
+        var answer = work.CachedContent is { } cached
+            ? new RunAnswer(null, null, cached)
+            : await PlaceCallAsync(orgId, generationId, work, cancellationToken).ConfigureAwait(false);
+        await SettleAsync(orgId, work.Row.ProjectId, generationId, answer).ConfigureAwait(false);
     }
 
-    // The answer exists only in memory and its credit is spent, so the write does not follow the task's token and
+    // A paid answer exists only in memory and its credit is spent, so the write does not follow the task's token and
     // is retried on contention. It is safe to repeat: only a running row is settled. A settlement that still faults
     // ends the paid run as failed at once, with the ledger's figures.
-    private async Task SettleAsync(Guid orgId, Guid projectId, Guid generationId, AuthoringLlmReply? reply, string? failureToken)
+    private async Task SettleAsync(Guid orgId, Guid projectId, Guid generationId, RunAnswer answer)
     {
         using var budget = new CancellationTokenSource(SettleBudget);
         var attempt = 0;
@@ -60,7 +63,7 @@ internal sealed class GenerationRunJob(
                 try
                 {
                     result = await store
-                        .SettleAsync(orgId, projectId, generationId, reply, failureToken, attempt == SettleAttempts, budget.Token)
+                        .SettleAsync(orgId, projectId, generationId, answer, attempt == SettleAttempts, budget.Token)
                         .ConfigureAwait(false);
                 }
                 catch (Exception exception) when (attempt < SettleAttempts
@@ -98,21 +101,16 @@ internal sealed class GenerationRunJob(
         }
     }
 
-    private async Task<(AuthoringLlmReply? Reply, string? FailureToken)> PlaceCallAsync(
+    private async Task<RunAnswer> PlaceCallAsync(
         Guid orgId,
         Guid generationId,
         RunWork work,
         CancellationToken cancellationToken)
     {
-        var envelope = GenerationEnvelopeBuilder.Build(
-            work.IntakeId,
-            work.RequirementText,
-            work.SettingsText,
-            work.ProfileText,
-            work.NodeTitle);
+        var envelope = GenerationEnvelopeBuilder.Build(work.Source, work.SettingsText, work.ProfileText);
         if (!GenerationEnvelopeBuilder.Fits(envelope))
         {
-            return (null, "input_too_large");
+            return new RunAnswer(null, "input_too_large", null);
         }
 
         // The generation id is the call id, so a call whose answer is lost can still be found in the ledger.
@@ -120,16 +118,16 @@ internal sealed class GenerationRunJob(
             work.Row.ProjectId,
             work.Row.Model,
             work.Row.PromptVersion,
-            GenerationRunTask.ChecklistInstructions,
+            work.Spec.Instructions,
             envelope.Inputs,
-            AuthoringOutputSchema.ChecklistV1)
+            work.Spec.Schema)
         {
             CallId = generationId,
         };
 
         try
         {
-            return (await gateway.InvokeAsync(orgId, call, cancellationToken).ConfigureAwait(false), null);
+            return new RunAnswer(await gateway.InvokeAsync(orgId, call, cancellationToken).ConfigureAwait(false), null, null);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -138,7 +136,7 @@ internal sealed class GenerationRunJob(
         catch (Exception)
         {
             // The token is fixed: exception messages could carry tenant data and are never logged or stored.
-            return (null, "llm_call_failed");
+            return new RunAnswer(null, "llm_call_failed", null);
         }
     }
 }

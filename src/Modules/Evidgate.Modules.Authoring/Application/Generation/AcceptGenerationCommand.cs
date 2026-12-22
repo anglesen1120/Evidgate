@@ -11,7 +11,8 @@ namespace Evidgate.Modules.Authoring.Application.Generation;
 
 /// <summary>
 /// Accept the drafts one succeeded generation produced (<c>POST …/authoring/generations/{g}/accept</c>): each chosen
-/// draft moves <c>draft → active</c> in one batch, and the generation records what it published.
+/// draft moves out of <c>draft</c> in one batch (an item to <c>active</c>, a test case to <c>approved</c>), and the
+/// generation records what it published.
 /// </summary>
 /// <param name="ProjectId">The project from the route.</param>
 /// <param name="GenerationId">The generation from the route.</param>
@@ -27,7 +28,7 @@ internal sealed record AcceptGenerationCommand(
     : ICommand<Result<AcceptGenerationResponse>>, IIdempotentCommand;
 
 /// <summary>One draft version an accept published.</summary>
-/// <param name="EntityKind">The entity kind, <c>checklist_item</c>.</param>
+/// <param name="EntityKind">The entity kind, <c>checklist_item</c> or <c>manual_test_case</c>.</param>
 /// <param name="EntityId">The entity the version belongs to.</param>
 /// <param name="VersionId">The published <c>authoring_version.id</c>.</param>
 /// <param name="VersionNo">The version number the publication produced.</param>
@@ -53,8 +54,8 @@ internal sealed record AcceptGenerationRequest(IReadOnlyList<AcceptGenerationRef
 internal static class AcceptGenerationRequestReader
 {
     /// <summary>
-    /// The most drafts one generation can hold: the checklist output schema's <c>items.maxItems</c>. A larger
-    /// reference list cannot name anything the generation produced.
+    /// The most drafts one generation can hold: the output schemas' <c>maxItems</c>. A larger reference list cannot
+    /// name anything the generation produced.
     /// </summary>
     internal const int MaxRefs = 100;
 
@@ -124,11 +125,11 @@ internal static class AcceptGenerationRequestReader
             return;
         }
 
-        var checklistKind = AuthoringWireValues.EntityKindName(AuthoringEntityKind.ChecklistItem);
         var kind = element.TryGetProperty("entity_kind", out var kindElement) && kindElement.ValueKind == JsonValueKind.String
             ? kindElement.GetString()
             : null;
-        if (!string.Equals(kind, checklistKind, StringComparison.Ordinal))
+        if (!string.Equals(kind, AuthoringWireValues.EntityKindName(AuthoringEntityKind.ChecklistItem), StringComparison.Ordinal)
+            && !string.Equals(kind, AuthoringWireValues.EntityKindName(AuthoringEntityKind.ManualTestCase), StringComparison.Ordinal))
         {
             problems.Add(new ErrorDetail(path + "/entity_kind", "invalid"));
         }

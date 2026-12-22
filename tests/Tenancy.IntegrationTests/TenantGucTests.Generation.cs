@@ -3,12 +3,13 @@ namespace Tenancy.IntegrationTests;
 public sealed partial class TenantGucTests
 {
     /// <summary>
-    /// One queued authoring generation (migration 0148), written as the owner so the fail-closed-zero and
-    /// own-tenant-only reads have a row in the table to hide or show.
+    /// One queued authoring generation (migration 0148) and one stored answer it produced (0156), written as the owner
+    /// so the fail-closed-zero and own-tenant-only reads have a row in each table to hide or show.
     /// </summary>
     private static async Task SeedGenerationAsync(TenantScope scope, Guid orgId, Guid projectId)
     {
         var hash = "sha256:" + new string('a', 64);
+        var generationId = Guid.CreateVersion7();
         await scope.ExecuteAsync(
             """
             insert into public.authoring_generation
@@ -18,9 +19,23 @@ public sealed partial class TenantGucTests
             values (@id, @org_id, @project_id, 'checklist', '[]'::jsonb, '{}'::jsonb, '{}'::jsonb, '{}'::jsonb,
                     'checklist', 'v1', 'v1', 'small', 'model-a', @hash, @hash, 'probe', @hash)
             """,
-            ("id", Guid.CreateVersion7()),
+            ("id", generationId),
             ("org_id", orgId),
             ("project_id", projectId),
             ("hash", hash));
+        await scope.ExecuteAsync(
+            """
+            insert into public.authoring_generation_cache
+                (id, org_id, project_id, cache_key, action, output_kind, output_schema_version, prompt_version, model,
+                 input_hash, ai_settings_content_hash, role_profile_content_hash, run_note_hash, output, output_hash,
+                 producer_generation_id)
+            values (@id, @org_id, @project_id, @hash, 'checklist', 'checklist', 'v1', 'v1', 'model-a',
+                    @hash, @hash, @hash, @hash, '{}'::jsonb, @hash, @generation_id)
+            """,
+            ("id", Guid.CreateVersion7()),
+            ("org_id", orgId),
+            ("project_id", projectId),
+            ("hash", hash),
+            ("generation_id", generationId));
     }
 }

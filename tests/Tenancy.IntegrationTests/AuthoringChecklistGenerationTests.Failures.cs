@@ -51,7 +51,7 @@ public sealed partial class AuthoringChecklistGenerationTests
             world.Spy.OnInvoke = async _ =>
             {
                 // Hold the target node past the writer's 5 s lock timeout, so the first draft write rolls back.
-                blocker = new NpgsqlConnection(fixture.OwnerConnectionString(world.Database));
+                blocker = new NpgsqlConnection(Fixture.OwnerConnectionString(world.Database));
                 await blocker.OpenAsync(Token);
                 lockTransaction = await blocker.BeginTransactionAsync(Token);
                 await using (var lockCommand = new NpgsqlCommand(
@@ -104,7 +104,7 @@ public sealed partial class AuthoringChecklistGenerationTests
         try
         {
             var started = await StartAsync(world);
-            await fixture.ExecuteAsync(
+            await Fixture.ExecuteAsync(
                 world.Database,
                 $"update public.authoring_generation set state = 'running', started_at = now() - interval '11 minutes' where id = '{started.Value!.GenerationId:D}'");
 
@@ -166,7 +166,7 @@ public sealed partial class AuthoringChecklistGenerationTests
             {
                 // Take the org's audit chain on a second connection for longer than the writer's 2 s lock timeout:
                 // the first settlement attempt fails busy and the retry waits out the remaining hold.
-                blocker = new NpgsqlConnection(fixture.OwnerConnectionString(world.Database));
+                blocker = new NpgsqlConnection(Fixture.OwnerConnectionString(world.Database));
                 await blocker.OpenAsync(Token);
                 lockTransaction = await blocker.BeginTransactionAsync(Token);
                 await using (var lockCommand = new NpgsqlCommand(

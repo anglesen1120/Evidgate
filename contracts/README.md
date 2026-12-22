@@ -258,6 +258,9 @@ is `503 unavailable`. The catalogue never serves the prompt body.
   (06.2.2): a list replaces the kind's declared set, `[]` clears it and an
   omitted member leaves it untouched, so a replay stores the same set and the
   rules never accumulate.
+- `POST /v1/projects/{p}/authoring/generations/estimate` — a read expressed as
+  `POST` because it takes the create body: nothing is stored, held or sent, so a
+  replay can change nothing (13.3.1).
 - `POST /v1/projects/{p}/tracker-connections/{provider}/authorize` — no
   connection is created: the route draws a one-time consent `state` (only its
   SHA-256 is stored, bound to the caller, org and project for ten minutes) and
