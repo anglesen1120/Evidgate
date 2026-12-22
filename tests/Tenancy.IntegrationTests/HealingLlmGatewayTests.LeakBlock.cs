@@ -120,7 +120,7 @@ public sealed partial class HealingLlmGatewayTests
         var provider = new StubProvider(_ => new HealingLlmResult(HealingLlmStatuses.Ok, "{}", 12, 0.01m));
         var report = new RedactionReport(RedactionRules.Version, [new("residual_credentials", "segment:1", 1)]);
         var audit = Substitute.For<IAuditTrail>();
-        audit.When(trail => trail.Record(Arg.Any<string>(), Arg.Any<AuditActor>()))
+        audit.When(trail => trail.Record(Arg.Is<string>(action => action != AiCreditWriter.Action), Arg.Any<AuditActor>()))
             .Do(_ => throw new InvalidOperationException("audit refused"));
         await using var world = await StartAsync(services =>
         {
@@ -136,6 +136,31 @@ public sealed partial class HealingLlmGatewayTests
         (await CountAsync(world, "healing_redaction_report")).ShouldBe(0, "the report rolls back with the row");
     }
 
+    // The release of a call that never left appends a refund, and that append audits: a busy audit chain must not
+    // replace the fault the caller is owed.
+    [Fact]
+    public async Task InvokeHealingLlm_ReleaseFindsTheAuditChainBusy_SurfacesTheOriginalFault()
+    {
+        var provider = new StubProvider(_ => new HealingLlmResult(HealingLlmStatuses.Ok, "{}", 12, 0.01m));
+        var busy = false;
+        var audit = Substitute.For<IAuditTrail>();
+        audit.FlushAsync(Arg.Any<Guid>(), Arg.Any<ITenantDb>(), Arg.Any<CancellationToken>())
+            .Returns(_ => busy
+                ? Task.FromException<int>(new AuditBusyException(new TimeoutException()))
+                : Task.FromResult(0));
+        await using var world = await StartAsync(services =>
+        {
+            services.Replace(ServiceDescriptor.Singleton<IHealingLlmProvider>(provider));
+            services.Replace(ServiceDescriptor.Singleton<IRedactionPipeline>(new FaultingPipeline(() => busy = true)));
+            services.Replace(ServiceDescriptor.Singleton(audit));
+        });
+
+        var thrown = await Should.ThrowAsync<InvalidOperationException>(() => InvokeAsync(world, AuthoringRequest(world.Project)));
+
+        thrown.Message.ShouldBe("mask fault");
+        provider.Calls.ShouldBe(0);
+    }
+
     // The hold is committed before the mask runs, so an audit write that fails after a refusal rolls the settlement back
     // and would leave the hold charged although nothing was sent: it must be given back and the failure must surface.
     [Theory]
@@ -147,14 +172,19 @@ public sealed partial class HealingLlmGatewayTests
         var report = new RedactionReport(RedactionRules.Version, [new("residual_credentials", "segment:1", 1)]);
         var failure = new IOException("audit write failed");
         var audit = Substitute.For<IAuditTrail>();
+        // The credit entries audit themselves through the same trail, so only the other actions fail.
         if (failsInFlush)
         {
+            string? recorded = null;
+            audit.When(trail => trail.Record(Arg.Any<string>(), Arg.Any<AuditActor>()))
+                .Do(call => recorded = call.ArgAt<string>(0));
             audit.FlushAsync(Arg.Any<Guid>(), Arg.Any<ITenantDb>(), Arg.Any<CancellationToken>())
-                .Returns(Task.FromException<int>(failure));
+                .Returns(_ => recorded == AiCreditWriter.Action ? Task.FromResult(0) : Task.FromException<int>(failure));
         }
         else
         {
-            audit.When(trail => trail.Record(Arg.Any<string>(), Arg.Any<AuditActor>())).Do(_ => throw failure);
+            audit.When(trail => trail.Record(Arg.Is<string>(action => action != AiCreditWriter.Action), Arg.Any<AuditActor>()))
+                .Do(_ => throw failure);
         }
 
         await using var world = await StartAsync(services =>
@@ -231,6 +261,15 @@ public sealed partial class HealingLlmGatewayTests
     private sealed class InjectedLeakPipeline(RedactionReport report, bool blocked) : IRedactionPipeline
     {
         public RedactionOutcome Redact(string payload) => new(blocked ? string.Empty : payload, report, blocked);
+    }
+
+    private sealed class FaultingPipeline(Action onFault) : IRedactionPipeline
+    {
+        public RedactionOutcome Redact(string payload)
+        {
+            onFault();
+            throw new InvalidOperationException("mask fault");
+        }
     }
 
     private sealed class CapturingLogger : ILogger<HealingLlmGateway>

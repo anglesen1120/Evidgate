@@ -5,6 +5,7 @@ using Evidgate.Modules.Usage.Contracts;
 using Evidgate.Modules.Usage.Domain;
 using Evidgate.Modules.Usage.Infrastructure.Parsing;
 using Evidgate.Modules.Usage.Infrastructure.Persistence;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Shouldly;
 using Xunit;
@@ -107,6 +108,21 @@ public sealed class AiCreditUsageMetricTests
              where org_id = '{org:D}' and metric = 'results'
             """);
         rollup.ShouldBe("2|4|USD|1|false");
+
+        // A credit row is neither priced nor rolled up, so the billing reads leave it out instead of reporting a gap.
+        await using var services = new ServiceCollection().AddSingleton(app).AddEvidgateTenancy().BuildServiceProvider();
+        await using var request = services.CreateAsyncScope();
+        var requestScopes = request.ServiceProvider.GetRequiredService<ITenantScopeFactory>();
+        await using (await requestScopes.BeginAsync(org, null, true, Token))
+        {
+            var reads = new UsageReadStore(request.ServiceProvider.GetRequiredService<ITenantDb>());
+            (await reads.ReadReconciliationAsync(org, "2026-02", 10, Token))
+                .Select(row => row.Metric)
+                .ShouldBe(["results"]);
+            (await reads.ReadWorksheetLinesAsync(org, "2026-02", 10, Token))
+                .Select(row => row.Metric)
+                .ShouldBe(["results"]);
+        }
     }
 
     private static byte[] Card(string metric) => Encoding.UTF8.GetBytes(

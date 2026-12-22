@@ -52,7 +52,7 @@ public sealed class AiCreditMeterTests
         (await world.AccountIsFoldAsync()).ShouldBe("800|0");
         var rows = await _fixture.ScalarAsync<string>(
             world.Database,
-            $"select string_agg(kind || '|' || amount_micro || '|' || released_micro, ';' order by kind) from public.ai_credit_entry where org_id = '{world.Org:D}' and call_id = '{call:D}'");
+            $"select string_agg(kind || '|' || amount_micro || '|' || coalesce(released_micro::text, 'null'), ';' order by kind) from public.ai_credit_entry where org_id = '{world.Org:D}' and call_id = '{call:D}'");
         rows.ShouldBe("consume|200|300;reserve|300|null");
 
         (await world.MeterScopeAsync((meter, ct) => meter.SettleAsync(world.Org, call, 300, 200, ct))).ShouldBeTrue();
@@ -117,7 +117,7 @@ public sealed class AiCreditMeterTests
     public async Task ReserveRefundedByTheReaper_SettleReturnsFalseWithoutWriting()
     {
         await using var world = await AiCreditTestWorld.StartAsync(_fixture);
-        var call = Guid.CreateVersion7();
+        var call = await world.SeedCallAsync();
         var project = world.Project;
         await world.AppendedAsync(CallLess(CreditEntryKind.Grant, 1_000));
         (await world.MeterScopeAsync((meter, ct) => meter.ReserveAsync(world.Org, project, call, 150, ct))).IsSuccess.ShouldBeTrue();

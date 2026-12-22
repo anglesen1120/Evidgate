@@ -1,4 +1,5 @@
 using System.Data.Common;
+using Evidgate.BuildingBlocks.Persistence.Audit;
 using Evidgate.Modules.Healing.Contracts;
 
 namespace Evidgate.Modules.Healing.Application;
@@ -103,7 +104,7 @@ internal sealed partial class HealingLlmGateway
             await ReleaseAsync(request, attempt, reservation, credit, report).ConfigureAwait(false);
             throw;
         }
-        catch (Exception exception) when (exception is DbException or IOException)
+        catch (Exception exception) when (exception is DbException or IOException or AuditBusyException)
         {
             // The provider answered, so its usage is owed whether or not the ledger took it. The hold stays as the charge:
             // releasing after a refused or lost settlement would refund billed spend (or subtract it twice), so the
@@ -134,7 +135,7 @@ internal sealed partial class HealingLlmGateway
             {
                 // The hold is settled first, so a refused retry is measured against real usage and makes this row final.
                 var (verdict, reserved) = await ledger
-                    .ReserveAsync(request.ProjectId, EstimatedTokens(request), llmOptions.Value.ReservedCostPerCall, ct)
+                    .ReserveInSavepointAsync(request.ProjectId, EstimatedTokens(request), llmOptions.Value.ReservedCostPerCall, ct)
                     .ConfigureAwait(false);
                 state.RetryRefusal = BudgetRefusal(verdict);
                 state.RetryPlanned = state.RetryRefusal is null;

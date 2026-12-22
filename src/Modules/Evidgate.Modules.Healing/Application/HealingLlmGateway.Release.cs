@@ -1,4 +1,5 @@
 using System.Data.Common;
+using Evidgate.BuildingBlocks.Persistence.Audit;
 using Evidgate.Modules.Healing.Contracts;
 
 namespace Evidgate.Modules.Healing.Application;
@@ -77,7 +78,7 @@ internal sealed partial class HealingLlmGateway
                     CancellationToken.None)
                 .ConfigureAwait(false);
         }
-        catch (Exception exception) when (exception is DbException or InvalidOperationException)
+        catch (Exception exception) when (exception is DbException or InvalidOperationException or AuditBusyException)
         {
             LogReleaseFailed(exception, request.ProjectId);
         }

@@ -303,7 +303,9 @@ public sealed partial class HealingLlmGatewayTests
             HealingLlmStatuses.Ok, """{"checklist":"not-an-array"}""", 12, 0.01m));
         await using var world = await StartAsync(services => services.Replace(
             ServiceDescriptor.Singleton<IHealingLlmProvider>(provider)));
-        await SeedBudgetAsync(world, capCost: 100m, capTokens: 1045, usedCost: 0m, usedTokens: 0);
+        // Room for the first hold and not for a second one once the first attempt's 12 tokens are counted.
+        var holdTokens = ((Payload.Length + ChecklistSchema.Length) / 4) + 1 + new HealingLlmOptions().ReservedOutputTokens;
+        await SeedBudgetAsync(world, capCost: 100m, capTokens: holdTokens + 5, usedCost: 0m, usedTokens: 0);
 
         var result = await InvokeRawAsync(world, AuthoringRequest(world.Project, ChecklistSchema), TestContext.Current.CancellationToken);
 
@@ -317,6 +319,43 @@ public sealed partial class HealingLlmGatewayTests
         var consume = snapshot.Entries.Single(entry => entry.Kind == "consume");
         consume.AmountMicro.ShouldBe(CreditMath.ToMicro(0.01m));
         consume.CallId.ShouldBe(result.Value.CallId);
+        AssertAccountIsFold(snapshot);
+    }
+
+    /// <summary>
+    /// The retry's hold fails in the database after the first attempt was paid: the attempt row, its usage and its
+    /// consume still commit, and no second provider call is placed.
+    /// </summary>
+    [Fact]
+    public async Task InvokeHealingLlm_RetryHoldStatementFails_FirstAttemptStillCommits()
+    {
+        var provider = new StubProvider(_ => new HealingLlmResult(
+            HealingLlmStatuses.Ok, """{"checklist":"not-an-array"}""", 12, 0.01m));
+        await using var world = await StartAsync(services => services.Replace(
+            ServiceDescriptor.Singleton<IHealingLlmProvider>(provider)));
+        await SeedBudgetAsync(world, capCost: 100m, capTokens: 100_000, usedCost: 0m, usedTokens: 0);
+        var database = await _fixture.SharedDatabaseAsync();
+
+        // Only a hold on a row that already counts usage raises: the first hold and both settlements pass.
+        var name = $"fail_retry_hold_{world.Org:N}";
+        await _fixture.ExecuteAsync(
+            database,
+            $"""
+            create function public.{name}() returns trigger language plpgsql as
+              $$ begin raise exception 'retry hold refused by the test'; end $$;
+            create trigger {name} before update on public.healing_llm_budget
+              for each row when (new.org_id = '{world.Org:D}' and old.used_tokens > 0 and new.used_tokens > old.used_tokens)
+              execute function public.{name}();
+            """);
+
+        var result = await InvokeRawAsync(world, AuthoringRequest(world.Project, ChecklistSchema), TestContext.Current.CancellationToken);
+
+        result.IsSuccess.ShouldBeTrue(result.Error?.Message);
+        result.Value!.Result.Status.ShouldBe(HealingLlmStatuses.SchemaViolation);
+        provider.Calls.ShouldBe(1);
+        (await ReadCallsAsync(world)).ShouldHaveSingleItem().Id.ShouldBe(result.Value.CallId);
+        var snapshot = await ReadCreditSnapshotAsync(world);
+        snapshot.Entries.Single(entry => entry.Kind == "consume").AmountMicro.ShouldBe(CreditMath.ToMicro(0.01m));
         AssertAccountIsFold(snapshot);
     }
 

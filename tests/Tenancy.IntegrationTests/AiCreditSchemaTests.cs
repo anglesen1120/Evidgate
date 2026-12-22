@@ -96,6 +96,11 @@ public sealed class AiCreditSchemaTests
         {
             (await scope.CaptureErrorAsync($"update public.ai_credit_account set balance_micro = balance_micro + 1 where org_id = '{world.Org:D}'"))
                 .SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
+        }
+
+        // A refused statement aborts its transaction, so each refusal has its own scope.
+        await using (var scope = await TenantScope.BeginAsync(_fixture.AppConnectionString(world.Database), world.Org))
+        {
             (await scope.CaptureErrorAsync($"update public.ai_credit_account set reserved_micro = reserved_micro + 1 where org_id = '{world.Org:D}'"))
                 .SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
         }
