@@ -65,4 +65,17 @@ export const REQUIREMENT_LINKS_COPY = {
   linkDone: $localize`:@@authoring.requirements.links.link-done:Link added.`,
   previousPage: $localize`:@@authoring.requirements.links.previous-page:Previous page`,
   nextPage: $localize`:@@authoring.requirements.links.next-page:Next page`,
+  needsReview: $localize`:@@authoring.requirements.links.needs-review:Needs review`,
+  relink: $localize`:@@authoring.requirements.links.relink:Relink to current version`,
+  relinkNamed: (target: string) =>
+    $localize`:@@authoring.requirements.links.relink-named:Relink to current version: ${target}:target:`,
+  dismiss: $localize`:@@authoring.requirements.links.dismiss:Dismiss…`,
+  dismissNamed: (target: string) =>
+    $localize`:@@authoring.requirements.links.dismiss-named:Dismiss…: ${target}:target:`,
+  reviewedFor: (version: number) =>
+    $localize`:@@authoring.requirements.links.reviewed-for:Reviewed for current version v${version}:version:`,
+  staleCounts: (stale: number, reviewed: number) =>
+    $localize`:@@authoring.requirements.links.stale-counts:Stale: ${stale}:stale:. Reviewed for current version: ${reviewed}:reviewed:.`,
+  relinkDone: $localize`:@@authoring.requirements.links.relink-done:Link now pins the current version.`,
+  dismissDone: $localize`:@@authoring.requirements.links.dismiss-done:Change marked as reviewed.`,
 };

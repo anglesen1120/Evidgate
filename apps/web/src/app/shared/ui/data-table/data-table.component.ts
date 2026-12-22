@@ -171,6 +171,8 @@ export class DataTableComponent<T> {
   });
   protected readonly cellClasses =
     'box-border min-w-0 h-[var(--eg-table-row)] px-[var(--eg-space-4)] py-[var(--eg-table-inset)] whitespace-normal [overflow-wrap:anywhere] border-b border-border [&.numeric]:text-end [&.numeric]:tabular-nums';
+  /** The wrap utilities above beat table.css, which would otherwise keep this header whole. */
+  protected readonly headerCellClasses = `${this.cellClasses} [&[data-column-role=actions]]:whitespace-nowrap`;
   protected readonly bodyCellClasses = computed(() =>
     hlm(this.cellClasses, this.virtual() ? 'py-0 border-b-0 shadow-sm' : ''),
   );

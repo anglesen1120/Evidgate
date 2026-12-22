@@ -6,8 +6,8 @@
 //
 // The state is per project and seeded on first use (`fixture-requirement-seed.ts`). A
 // `?fixture.variant.<operationId>=<variant>` toggle always wins: a name the corpus holds answers
-// that refusal, and the generated states below (`empty`, `page-2`, `retention-cap`, ...) are
-// built here from the seed so they cannot drift from it.
+// that refusal, and the generated states (`empty`, `page-2`, `retention-cap`, ...) are built from
+// the seed, here or in `fixture-requirements-history.ts`, so they cannot drift from it.
 //
 // Dev-only, like the rest of `core/dev-fixtures`: see the module comment of `fixture-toggles.ts`.
 
@@ -25,6 +25,7 @@ import {
   HTML_LOOKING_BODY,
   HTML_LOOKING_TITLE,
   LONG_VI_TITLE,
+  SMALL_PAGE,
   answer,
   bodyDigest,
   generatedRows,
@@ -37,15 +38,13 @@ import {
   versionRow,
   type RequirementState,
 } from './fixture-requirement-seed';
+import { requirementHistory } from './fixture-requirements-history';
 
 type VariantFor = (operation: string) => string;
 
 const ROUTE =
   /^\/projects\/([^/]+)\/authoring\/requirements(?:\/([^/]+))?(?:\/(versions|restore))?$/;
 const DEFAULT_LIST_PAGE = 20;
-const DEFAULT_HISTORY_PAGE = 50;
-/** Pages of the "refused to finish" history: small enough to need a second request. */
-const SMALL_PAGE = 2;
 const KINDS = ['user_story', 'acceptance_criterion', 'epic', 'spec_section', 'other'] as const;
 
 export function objectBody(request: HttpRequest<unknown>): Record<string, unknown> {
@@ -80,6 +79,7 @@ export class RequirementsFixtureScenario {
   private readonly projects = new Map<string, Map<string, RequirementState>>();
   private appended = 0;
   private refreshReads = 0;
+  private versionReads = 0;
 
   /** The stored head of a requirement, for the coverage scenario's pin. */
   head(project: string, id: string): RequirementDetailDto | undefined {
@@ -101,7 +101,14 @@ export class RequirementsFixtureScenario {
       return request.method === 'POST' ? this.create(request, project, variantFor) : undefined;
     }
     if (tail === 'versions') {
-      return request.method === 'GET' ? this.versions(request, project, id, variantFor) : undefined;
+      return request.method === 'GET'
+        ? requirementHistory(
+            request,
+            this.requirements(project).get(id),
+            variantFor('listRequirementVersions'),
+            () => this.versionReads++ === 0,
+          )
+        : undefined;
     }
     if (tail === 'restore') {
       return request.method === 'POST' ? this.restore(request, project, id, variantFor) : undefined;
@@ -149,6 +156,13 @@ export class RequirementsFixtureScenario {
         );
       case 'retention-cap':
         return answer('listRequirements', this.endlessPage(limit, cursor));
+      case 'load-more-error':
+        return cursor === null
+          ? answer(
+              'listRequirements',
+              pageOf(rows, (row) => row.requirement_id, SMALL_PAGE + 1, cursor),
+            )
+          : findFixtureEntry('listRequirements', 'error');
       case 'long-vi':
         return answer('listRequirements', {
           items: rows.map((row) => ({ ...row, title: LONG_VI_TITLE })),
@@ -330,71 +344,6 @@ export class RequirementsFixtureScenario {
       version: state.head.version + 1,
     };
     return answer('deleteRequirement', undefined, { status: 204 });
-  }
-
-  private versions(
-    request: HttpRequest<unknown>,
-    project: string,
-    id: string,
-    variantFor: VariantFor,
-  ): FixtureEntry | undefined {
-    const variant = variantFor('listRequirementVersions');
-    const limit =
-      Number(queryParameter(request.urlWithParams, 'limit') ?? '') || DEFAULT_HISTORY_PAGE;
-    const cursor = queryParameter(request.urlWithParams, 'cursor');
-    const state = this.requirements(project).get(id);
-    const page = (rows: RequirementVersionDto[], size = limit) =>
-      pageOf(rows, (row) => row.version_id, size, cursor);
-    switch (variant) {
-      case 'ok':
-        return state
-          ? answer('listRequirementVersions', page(state.versions))
-          : findFixtureEntry('listRequirementVersions', 'not-found');
-      case 'three-versions-restored-v1':
-        return answer('listRequirementVersions', page(this.restoredHistory()));
-      case 'source-author-reason':
-        return answer('listRequirementVersions', page(this.attributedHistory(true)));
-      case 'null-author-reason':
-        return answer('listRequirementVersions', page(this.attributedHistory(false)));
-      case 'byte-limited-page':
-        return answer('listRequirementVersions', page(this.bulkyHistory(), SMALL_PAGE));
-      case 'history-page-2':
-        return answer('listRequirementVersions', page(this.plainHistory(), SMALL_PAGE));
-      case 'partial-error':
-        return cursor === null
-          ? answer('listRequirementVersions', page(this.plainHistory(), SMALL_PAGE))
-          : findFixtureEntry('listRequirementVersions', 'error');
-      default:
-        return findFixtureEntry('listRequirementVersions', variant);
-    }
-  }
-
-  private restoredHistory(): RequirementVersionDto[] {
-    const first = 'Draft one.';
-    const restored = versionRow(9, 3, first, {
-      reason: 'Back to the agreed wording.',
-      author_membership_id: newUuid(),
-    });
-    return [restored, versionRow(9, 2, 'Draft two, reworded.'), versionRow(9, 1, first)];
-  }
-
-  private attributedHistory(attributed: boolean): RequirementVersionDto[] {
-    const sources = ['ai', 'tracker', 'import', 'manual'] as const;
-    return sources.map((source, index) =>
-      versionRow(9, sources.length - index, 'Body from ' + source + '.', {
-        source,
-        author_membership_id: attributed ? newUuid() : null,
-        reason: attributed ? 'Change via ' + source : null,
-      }),
-    );
-  }
-
-  private bulkyHistory(): RequirementVersionDto[] {
-    return [5, 4, 3, 2, 1].map((no) => versionRow(9, no, unicodeBody() + ' #' + no));
-  }
-
-  private plainHistory(): RequirementVersionDto[] {
-    return [5, 4, 3, 2, 1].map((no) => versionRow(9, no, 'Revision ' + no + '.'));
   }
 
   private restore(

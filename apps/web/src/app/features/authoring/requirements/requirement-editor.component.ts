@@ -118,6 +118,7 @@ export class RequirementEditorComponent {
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
   private readonly saveButton = viewChild<ElementRef<HTMLButtonElement>>('saveButton');
   private readonly refusal = viewChild<ElementRef<HTMLElement>>('refusal');
+  private readonly savedNotice = viewChild<ElementRef<HTMLElement>>('savedNotice');
 
   protected readonly form = createRequirementForm(requirementDraft());
   protected readonly feedback = createFormFeedback([
@@ -161,6 +162,8 @@ export class RequirementEditorComponent {
   protected readonly confirmOpen = signal(false);
   /** Save sent nothing, so there is no new version to announce; say why. */
   protected readonly unchanged = signal(false);
+  /** This form saved an existing requirement; a creation is confirmed on the page it opens. */
+  protected readonly savedInPlace = signal(false);
 
   protected readonly parents = computed(() =>
     parentChoices(this.list.rows(), this.requirementId()),
@@ -222,8 +225,16 @@ export class RequirementEditorComponent {
     this.feedback.submit();
     if (this.form.invalid) return;
     this.unchanged.set(false);
+    this.savedInPlace.set(this.requirementId() !== null);
     const result = await this.editor.save();
     this.unchanged.set(result.kind === 'unchanged');
+    if (result.kind === 'saved') {
+      // Enter in a field near the top submits too, with the confirmation still below the fold.
+      afterNextRender(
+        () => this.savedNotice()?.nativeElement.scrollIntoView?.({ block: 'nearest' }),
+        { injector: this.injector },
+      );
+    }
     if (result.kind === 'created' || result.kind === 'saved') {
       void this.announcer.announce(copy.saved(result.versionNo));
     }

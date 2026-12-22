@@ -1,0 +1,107 @@
+<header hlmDialogHeader class="grid gap-1">
+  <h2 hlmDialogTitle tabindex="-1">
+    {{ mode() === 'relink' ? copy.relinkTitle : copy.dismissTitle }}
+  </h2>
+  <p hlmDialogDescription>
+    {{ mode() === 'relink' ? copy.relinkIntro : copy.dismissIntro }}
+  </p>
+</header>
+
+@if (target(); as link) {
+  @if (stale()) {
+    <p class="review-versions" data-review-versions>
+      {{ copy.versions(link.version_no, headNo() ?? link.version_no) }}
+    </p>
+    <app-requirement-link-compare [target]="link" [headNo]="headNo()" />
+
+    @if (reviewed()) {
+      <p class="review-note" role="status" data-already-reviewed>{{ copy.alreadyReviewed }}</p>
+    } @else if (mode() === 'dismiss') {
+      <app-form-error-summary [summaryId]="'requirement-dismiss-errors'" [feedback]="feedback" />
+      <app-form-required-note />
+      @for (field of feedback.fields; track field.id) {
+        <div class="review-field">
+          <label hlmLabel [for]="reasonId" class="flex items-center gap-1">
+            {{ copy.reason }}
+            <app-field-requirement [required]="true" />
+          </label>
+          <p class="review-note" [id]="field.hintId">{{ field.hint }}</p>
+          <textarea
+            hlmInput
+            #reasonInput
+            rows="3"
+            maxlength="500"
+            class="min-h-20 w-full"
+            aria-required="true"
+            data-dismiss-reason
+            [id]="reasonId"
+            [value]="reason()"
+            [aria-describedby]="field.describedBy()"
+            [attr.aria-invalid]="field.ariaInvalid()"
+            (input)="onReason(reasonInput.value)"
+          ></textarea>
+          <app-field-feedback [field]="field" />
+        </div>
+      }
+    }
+  } @else {
+    <p class="review-note" role="status" data-already-current>{{ copy.alreadyCurrent }}</p>
+  }
+} @else {
+  <p class="review-note" role="status" data-link-gone>{{ copy.gone }}</p>
+}
+
+@if (needsReview()) {
+  <div class="review-changed" data-review-changed>
+    <p role="alert">{{ copy.changed }}</p>
+    <button
+      hlmBtn
+      type="button"
+      [variant]="'outline'"
+      data-review-again
+      class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+      (click)="reviewAgain()"
+    >
+      {{ copy.review }}
+    </button>
+  </div>
+}
+@if (failureText(); as text) {
+  <p class="review-error" role="alert" data-review-failure>{{ text }}</p>
+}
+@if (blocked() === 'permission') {
+  <p class="review-note" data-review-blocked>{{ copy.forbidden }}</p>
+} @else if (blocked() === 'desktop') {
+  <app-desktop-required-notice data-review-blocked />
+}
+
+<footer hlmDialogFooter>
+  <button
+    hlmBtn
+    type="button"
+    [variant]="'outline'"
+    class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+    hlmDialogClose
+  >
+    {{ copy.cancel }}
+  </button>
+  @if (actionable()) {
+    <!-- aria-disabled while saving keeps focus on the button; a disabled button drops it. -->
+    <button
+      hlmBtn
+      type="button"
+      data-review-confirm
+      class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+      [disabled]="!canConfirm() && !busy()"
+      [attr.aria-disabled]="busy() || null"
+      [attr.aria-busy]="busy() || null"
+      (click)="confirm()"
+    >
+      @if (busy()) {
+        {{ copy.saving }}
+      } @else {
+        {{ mode() === 'relink' ? copy.confirmRelink : copy.confirmDismiss }}
+      }
+    </button>
+  }
+</footer>

@@ -42,131 +42,184 @@
   }
   <app-desktop-required-notice class="empty:hidden" />
   <app-authoring-section-nav [current]="'requirements'" [base]="route.commands()" />
-  <!-- Browsing narrows the tree so the list is wide enough to stay a table. -->
+  @if (route.mode() === 'browse') {
+    <div
+      role="group"
+      data-view-switch
+      [attr.aria-label]="copy.view"
+      class="flex w-fit min-w-0 overflow-hidden rounded-(--eg-radius-md) border border-border"
+    >
+      @for (option of views; track option.value) {
+        <button
+          hlmBtn
+          type="button"
+          [variant]="'ghost'"
+          [attr.data-view]="option.value"
+          [attr.aria-pressed]="requirements.view() === option.value"
+          class="min-h-(--eg-control-touch) rounded-none aria-pressed:bg-(--eg-accent-soft) aria-pressed:font-semibold"
+          (click)="requirements.setView(option.value)"
+        >
+          {{ option.label }}
+        </button>
+      }
+    </div>
+  }
+  <!-- One tree instance serves the browse tree and the selected rail, so it keeps its focus. -->
   <div
-    class="grid min-w-0 items-start gap-(--eg-space-5)"
-    [class]="
-      route.mode() === 'browse'
-        ? 'lg:grid-cols-[minmax(12rem,15rem)_minmax(0,1fr)]'
-        : 'lg:grid-cols-[minmax(15rem,22rem)_minmax(0,1fr)]'
-    "
+    class="grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-(--eg-space-5)"
+    [class]="route.mode() === 'browse' ? '' : 'xl:grid-cols-[minmax(15rem,22rem)_minmax(0,1fr)]'"
   >
-    <section [attr.aria-label]="copy.hierarchy" class="grid min-w-0 gap-(--eg-space-3)">
-      <app-requirements-tree [selectedId]="route.requirementId()" />
-    </section>
-    <section [attr.aria-label]="copy.workspace" class="grid min-w-0 gap-(--eg-space-4)">
-      @switch (route.mode()) {
-        @case ('browse') {
-          <app-requirements-list [selectedId]="route.requirementId()" />
+    @if (route.mode() !== 'browse' || requirements.view() === 'tree') {
+      <section
+        #disclosure
+        [attr.aria-label]="copy.hierarchy"
+        class="grid min-w-0 gap-(--eg-space-3)"
+      >
+        @if (route.mode() !== 'browse') {
+          <button
+            #browseToggle
+            hlmBtn
+            type="button"
+            data-browse-toggle
+            [variant]="'outline'"
+            [attr.aria-controls]="'requirements-hierarchy'"
+            [attr.aria-expanded]="browsing()"
+            class="min-h-(--eg-control-touch) w-fit whitespace-normal xl:hidden"
+            (click)="browsing.set(!browsing())"
+          >
+            <hlm-icon
+              aria-hidden="true"
+              class="size-4"
+              [name]="browsing() ? 'lucideChevronDown' : 'lucideChevronRight'"
+            />
+            {{ copy.browse }}
+          </button>
         }
-        @case ('new') {
-          <app-requirement-editor [requirementId]="null" />
-        }
-        @default {
-          <div class="flex min-w-0 flex-wrap items-center gap-(--eg-space-3)">
-            <!-- The editor panel heads itself with the title; a second one would repeat it. -->
-            @if (route.panel() !== 'editor') {
-              <app-section-header
-                data-selected-title
-                class="min-w-0"
-                [title]="editor.base()?.view.title ?? copy.untitled"
-              />
-            }
-            <div class="ms-auto flex min-w-0 flex-wrap items-center gap-(--eg-space-2)">
-              @if (route.canWrite() && editor.base() && !editor.removed()) {
-                @if (route.commands('requirements', 'new'); as childLink) {
+        <div
+          #hierarchy
+          id="requirements-hierarchy"
+          class="min-w-0"
+          [class]="route.mode() !== 'browse' && !browsing() ? 'max-xl:hidden' : ''"
+        >
+          <app-requirements-tree [selectedId]="route.requirementId()" />
+        </div>
+      </section>
+    }
+    @if (route.mode() !== 'browse' || requirements.view() === 'list') {
+      <section [attr.aria-label]="copy.workspace" class="grid min-w-0 gap-(--eg-space-4)">
+        @switch (route.mode()) {
+          @case ('browse') {
+            <app-requirements-list [selectedId]="route.requirementId()" />
+          }
+          @case ('new') {
+            <app-requirement-editor [requirementId]="null" />
+          }
+          @default {
+            <div class="flex min-w-0 flex-wrap items-center gap-(--eg-space-3)">
+              <!-- The editor panel heads itself with the title; a second one would repeat it. -->
+              @if (route.panel() !== 'editor') {
+                <app-section-header
+                  data-selected-title
+                  class="min-w-0"
+                  [title]="editor.base()?.view.title ?? copy.untitled"
+                />
+              }
+              <div class="ms-auto flex min-w-0 flex-wrap items-center gap-(--eg-space-2)">
+                @if (route.canWrite() && editor.base() && !editor.removed()) {
+                  @if (route.commands('requirements', 'new'); as childLink) {
+                    <a
+                      *appDesktopMutation
+                      hlmBtn
+                      data-add-child
+                      [variant]="'outline'"
+                      [routerLink]="childLink"
+                      [queryParams]="{ parent: route.requirementId() }"
+                      class="whitespace-normal max-xl:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+                      >{{ copy.addChild }}</a
+                    >
+                  }
+                }
+                @if (route.commands('requirements'); as listLink) {
                   <a
-                    *appDesktopMutation
                     hlmBtn
-                    data-add-child
                     [variant]="'outline'"
-                    [routerLink]="childLink"
-                    [queryParams]="{ parent: route.requirementId() }"
+                    [routerLink]="listLink"
                     class="whitespace-normal max-xl:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
-                    >{{ copy.addChild }}</a
+                    >{{ copy.back }}</a
                   >
                 }
-              }
-              @if (route.commands('requirements'); as listLink) {
-                <a
-                  hlmBtn
-                  [variant]="'outline'"
-                  [routerLink]="listLink"
-                  class="whitespace-normal max-xl:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
-                  >{{ copy.back }}</a
-                >
-              }
+              </div>
             </div>
-          </div>
-          @if (editor.removed()) {
-            <app-inline-feedback [tone]="'warning'" [title]="copy.removed" />
-          }
-          <div
-            hlmTabs
-            [tab]="route.panel()"
-            (tabActivated)="selectPanel($event)"
-            class="min-w-0 gap-(--eg-space-5)"
-          >
+            @if (editor.removed()) {
+              <app-inline-feedback [tone]="'warning'" [title]="copy.removed" />
+            }
             <div
-              hlmTabsList
-              [variant]="'line'"
-              [attr.aria-label]="copy.panels"
-              class="h-auto w-fit min-w-0 max-w-full flex-nowrap justify-start overflow-x-auto overscroll-x-contain p-(--eg-space-2)"
+              hlmTabs
+              [tab]="route.panel()"
+              (tabActivated)="selectPanel($event)"
+              class="min-w-0 gap-(--eg-space-5)"
             >
-              <button
-                type="button"
-                [hlmTabsTrigger]="'editor'"
-                class="min-h-(--eg-control-touch) flex-none whitespace-nowrap"
+              <div
+                hlmTabsList
+                [variant]="'line'"
+                [attr.aria-label]="copy.panels"
+                class="h-auto w-fit min-w-0 max-w-full flex-nowrap justify-start overflow-x-auto overscroll-x-contain p-(--eg-space-2)"
               >
-                {{ copy.editor }}
-              </button>
-              <button
-                type="button"
-                [hlmTabsTrigger]="'history'"
-                class="min-h-(--eg-control-touch) flex-none whitespace-nowrap"
-              >
-                {{ copy.history }}
-              </button>
-              <button
-                type="button"
-                [hlmTabsTrigger]="'links'"
-                class="min-h-(--eg-control-touch) flex-none whitespace-nowrap"
-              >
-                {{ copy.links }}
-              </button>
-              <button
-                type="button"
-                [hlmTabsTrigger]="'coverage'"
-                class="min-h-(--eg-control-touch) flex-none whitespace-nowrap"
-              >
-                {{ copy.coverage }}
-              </button>
+                <button
+                  type="button"
+                  [hlmTabsTrigger]="'editor'"
+                  class="min-h-(--eg-control-touch) flex-none whitespace-nowrap"
+                >
+                  {{ copy.editor }}
+                </button>
+                <button
+                  type="button"
+                  [hlmTabsTrigger]="'history'"
+                  class="min-h-(--eg-control-touch) flex-none whitespace-nowrap"
+                >
+                  {{ copy.history }}
+                </button>
+                <button
+                  type="button"
+                  [hlmTabsTrigger]="'links'"
+                  class="min-h-(--eg-control-touch) flex-none whitespace-nowrap"
+                >
+                  {{ copy.links }}
+                </button>
+                <button
+                  type="button"
+                  [hlmTabsTrigger]="'coverage'"
+                  class="min-h-(--eg-control-touch) flex-none whitespace-nowrap"
+                >
+                  {{ copy.coverage }}
+                </button>
+              </div>
+              <div [hlmTabsContent]="'editor'" class="min-w-0">
+                @if (route.panel() === 'editor') {
+                  <app-requirement-editor [requirementId]="route.requirementId()" />
+                }
+              </div>
+              <div [hlmTabsContent]="'history'" class="min-w-0">
+                @if (route.panel() === 'history') {
+                  <app-requirement-history [requirementId]="route.requirementId()" />
+                }
+              </div>
+              <div [hlmTabsContent]="'links'" class="min-w-0">
+                @if (route.panel() === 'links') {
+                  <app-requirement-links [requirementId]="route.requirementId()" />
+                }
+              </div>
+              <div [hlmTabsContent]="'coverage'" class="min-w-0">
+                @if (route.panel() === 'coverage') {
+                  <app-requirement-coverage [requirementId]="route.requirementId()" />
+                }
+              </div>
             </div>
-            <div [hlmTabsContent]="'editor'" class="min-w-0">
-              @if (route.panel() === 'editor') {
-                <app-requirement-editor [requirementId]="route.requirementId()" />
-              }
-            </div>
-            <div [hlmTabsContent]="'history'" class="min-w-0">
-              @if (route.panel() === 'history') {
-                <app-requirement-history [requirementId]="route.requirementId()" />
-              }
-            </div>
-            <div [hlmTabsContent]="'links'" class="min-w-0">
-              @if (route.panel() === 'links') {
-                <app-requirement-links [requirementId]="route.requirementId()" />
-              }
-            </div>
-            <div [hlmTabsContent]="'coverage'" class="min-w-0">
-              @if (route.panel() === 'coverage') {
-                <app-requirement-coverage [requirementId]="route.requirementId()" />
-              }
-            </div>
-          </div>
+          }
         }
-      }
-    </section>
+      </section>
+    }
   </div>
 } @else {
-  <app-inline-feedback [title]="copy.forbidden" [tone]="'warning'" />
+  <app-forbidden-pattern />
 }
