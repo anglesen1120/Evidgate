@@ -338,4 +338,27 @@ internal sealed partial class TenantRowFactory
             ? storeType
             : (storeType[..open] + storeType[(close + 1)..]).Trim();
     }
+
+    /// <summary>The parent row for <paramref name="org"/>: the generated one, or (when allowed) a freshly created and inserted one.</summary>
+    private async Task<GeneratedRow> ResolveParentAsync(
+        string table,
+        Guid org,
+        Guid? forcedId,
+        bool createMissingParents,
+        CancellationToken cancellationToken)
+    {
+        if (_created.TryGetValue((table, org), out var existing))
+        {
+            return existing;
+        }
+
+        if (!createMissingParents)
+        {
+            throw new InvalidOperationException(
+                $"no {table} row was generated for org {org}: the corrupt row's parents must already exist "
+                + "(create the valid row for both orgs before asking for the corruption)");
+        }
+
+        return await CreateAsync(table, org, forcedId, cancellationToken);
+    }
 }
