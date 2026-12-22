@@ -239,7 +239,7 @@ internal static class RateLimitGate
     }
 
     /// <summary>
-    /// One outage answer for all four surfaces: 503 <c>unavailable</c>, retryable. The body names no store, host or
+    /// One outage answer for all surfaces: 503 <c>unavailable</c>, retryable. The body names no store, host or
     /// SQL, because the reason a window could not be counted is an operator's concern, never a client's.
     /// </summary>
     private static readonly Error StoreUnavailable = new(

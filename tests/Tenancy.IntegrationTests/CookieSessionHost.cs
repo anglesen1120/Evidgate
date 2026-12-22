@@ -35,16 +35,20 @@ internal sealed class CookieSessionHost : WebApplicationFactory<Program>
     internal const string XsrfHeader = "X-XSRF-TOKEN";
 
     private readonly string _connectionString;
+    private readonly IReadOnlyDictionary<string, string?> _extra;
 
-    private CookieSessionHost(string connectionString)
+    private CookieSessionHost(string connectionString, IReadOnlyDictionary<string, string?>? extra)
     {
         _connectionString = connectionString;
+        _extra = extra ?? new Dictionary<string, string?>(StringComparer.Ordinal);
         Secret = Guid.NewGuid().ToString("N");
     }
 
     internal string Secret { get; }
 
-    internal static CookieSessionHost Start(string connectionString) => new(connectionString);
+    internal static CookieSessionHost Start(
+        string connectionString,
+        IReadOnlyDictionary<string, string?>? extra = null) => new(connectionString, extra);
 
     internal HttpClient CreateSessionClient() =>
         CreateClient(new WebApplicationFactoryClientOptions
@@ -119,6 +123,6 @@ internal sealed class CookieSessionHost : WebApplicationFactory<Program>
                 ["EVIDGATE:Session:Pepper"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)),
                 ["EVIDGATE:DevLogin:Enabled"] = "true",
                 ["EVIDGATE:DevLogin:Secret"] = Secret,
-            }));
+            }).AddInMemoryCollection(_extra));
     }
 }

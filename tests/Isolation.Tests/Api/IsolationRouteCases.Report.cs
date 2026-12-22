@@ -54,9 +54,13 @@ public static partial class IsolationRouteCases
                 new JsonObject { ["expires_in_days"] = 30 }),
             ownStatus: 201);
 
-        yield return ObjectCaseWith("DELETE", "/v1/projects/{p}/authoring/reports/{r}/shares/{s}", p => [("report", p.ReportId)],
-            (id, p) => new(HttpMethod.Delete, $"/v1/projects/{p.Id}/authoring/reports/{id}/shares/{Guid.CreateVersion7()}"),
-            (_, _) => []);
+        // A random link id answers 404 whatever the lookup does, so the probes name persisted links and org B's own
+        // control removes its own second link.
+        yield return ObjectCaseWith("DELETE", "/v1/projects/{p}/authoring/reports/{r}/shares/{s}", p => [("report share", p.ReportShareId)],
+            (id, p) => new(HttpMethod.Delete, $"/v1/projects/{p.Id}/authoring/reports/{p.ReportId}/shares/{id}"),
+            ForeignShareUnderOwnReport,
+            own: p => new(HttpMethod.Delete, $"/v1/projects/{p.Id}/authoring/reports/{p.ReportId}/shares/{p.ReportDisposableShareId}"),
+            ownStatus: 204);
 
         yield return Case("GET", "/v1/shared-report", (route, w) =>
         [
@@ -69,5 +73,19 @@ public static partial class IsolationRouteCases
                     StatusCodes.Status404NotFound,
                     "not_found")),
         ]);
+    }
+
+    private static IEnumerable<RouteProbe> ForeignShareUnderOwnReport(ApiRoute route, IsolationWorld w)
+    {
+        var own = w.Acme2.Projects[0];
+        ProbeRequest Revoke(Guid share) => new(HttpMethod.Delete, $"/v1/projects/{own.Id}/authoring/reports/{own.ReportId}/shares/{share}");
+
+        return
+        [
+            Pair(route, "org A link under org B's own report", ProbeExpect.NotFound, OrgBAdmin(w),
+                Revoke(w.Acme.Projects[0].ReportShareId), Revoke(Guid.CreateVersion7())),
+            Pair(route, "org B sibling project's link under this report", ProbeExpect.NotFound, OrgBAdmin(w),
+                Revoke(w.Acme2.Projects[1].ReportShareId), Revoke(Guid.CreateVersion7())),
+        ];
     }
 }

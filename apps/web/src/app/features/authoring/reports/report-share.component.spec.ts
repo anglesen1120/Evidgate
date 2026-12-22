@@ -192,6 +192,47 @@ describe('ReportShareComponent', () => {
     );
   });
 
+  it('Create_ShortestLifetime_IsSent', async () => {
+    await render();
+    await press('[data-share-new]');
+
+    await setDays('1');
+    await press('[data-share-submit]');
+
+    expect(createShare).toHaveBeenCalledWith('p1', 'r1', { expires_in_days: 1 }, expect.anything());
+  });
+
+  it('Panel_SecondPage_NextAndPreviousWalkTheCursor', async () => {
+    listShares
+      .mockResolvedValueOnce({ items: [row('s1')], next_cursor: 'c1' })
+      .mockResolvedValueOnce({ items: [row('s2')], next_cursor: null })
+      .mockResolvedValueOnce({ items: [row('s1')], next_cursor: 'c1' });
+    await render();
+
+    await press('[data-page="next"]');
+
+    expect(listShares).toHaveBeenLastCalledWith(
+      'p1',
+      'r1',
+      { limit: 20, cursor: 'c1' },
+      expect.anything(),
+    );
+    expect(
+      [...document.body.querySelectorAll<HTMLElement>('[data-share-row]')].map(
+        (cell) => cell.dataset['shareRow'],
+      ),
+    ).toEqual(['s2']);
+
+    await press('[data-page="previous"]');
+
+    expect(listShares).toHaveBeenLastCalledWith('p1', 'r1', { limit: 20 }, expect.anything());
+    expect(
+      [...document.body.querySelectorAll<HTMLElement>('[data-share-row]')].map(
+        (cell) => cell.dataset['shareRow'],
+      ),
+    ).toEqual(['s1']);
+  });
+
   it('Create_PressedTwice_SendsOneRequest', async () => {
     createShare.mockReturnValue(new Promise(() => undefined));
     await render();
@@ -263,6 +304,8 @@ describe('ReportShareComponent', () => {
 
     expect(text('[data-share-revoke-error]')).toContain('no longer exists');
     expect(find('[data-share-revoke-dialog]')).not.toBeNull();
+    // The row on screen is stale, so the list is read again.
+    expect(listShares).toHaveBeenCalledTimes(2);
   });
 
   it('Panel_ExpiredAndRevokedLinks_OfferNoRevoke', async () => {
@@ -291,5 +334,67 @@ describe('ReportShareComponent', () => {
     expect(find('[data-share-new]')).toBeNull();
     expect(find('[data-share-revoke]')).toBeNull();
     expect(document.body.querySelectorAll('[data-share-row]').length).toBeGreaterThan(0);
+  });
+
+  it('Create_Disclosure_NamesEveryPublicCategory', async () => {
+    await render();
+
+    await press('[data-share-new]');
+
+    const disclosure = text('[data-share-disclosure]').replace(/\s+/g, ' ');
+    for (const category of [
+      'strategy and environment text',
+      'picked for the scope',
+      'Requirement references and titles',
+      'Feature names',
+      'codes, titles, descriptions, preconditions',
+      'data and expected result of each step',
+      'checklist items',
+      'release decision with its reasons',
+      'counts of manual results',
+    ]) {
+      expect(disclosure).toContain(category);
+    }
+  });
+
+  it('Create_TypingAfterAnUnknownOutcome_CannotIssueASecondLink', async () => {
+    createShare.mockRejectedValue(failure('timeout', 0));
+    await render();
+    await press('[data-share-new]');
+    await press('[data-share-submit]');
+
+    await setDays('10');
+    await press('[data-share-submit]');
+
+    expect(find<HTMLInputElement>('#report-share-days')?.readOnly).toBe(true);
+    expect(text('[data-share-create-error]')).toContain('not known whether');
+    expect(createShare).toHaveBeenCalledTimes(1);
+  });
+
+  it('Panel_ListHeaders_NameTheTimeZone', async () => {
+    await render();
+
+    const table = text('app-data-table');
+    expect(table).toContain('Created (UTC)');
+    expect(table).toContain('Expires (UTC)');
+  });
+
+  it('Create_CopyFails_SaysHowToCopyByHand', async () => {
+    const clipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: () => Promise.reject(new Error('denied')) },
+    });
+    await render();
+    await press('[data-share-new]');
+    await press('[data-share-submit]');
+
+    await press('[data-testid="reveal-copy"]');
+
+    expect(text('[data-testid="reveal-copy-status"]')).toContain(
+      'select and copy the link manually',
+    );
+    if (clipboard) Object.defineProperty(navigator, 'clipboard', clipboard);
+    else Reflect.deleteProperty(navigator, 'clipboard');
   });
 });

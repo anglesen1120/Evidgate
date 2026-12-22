@@ -18,9 +18,11 @@ namespace Tenancy.IntegrationTests;
 /// and the DB guard on immutable columns.
 /// </summary>
 [Trait("Category", "Docker")]
-public sealed class ReportShareTests(PostgresTenancyFixture fixture)
+public sealed partial class ReportShareTests(PostgresTenancyFixture fixture)
 {
     private const string ShareHeader = "X-Evidgate-Share-Token";
+
+    private int _seedNumber;
 
     [Fact]
     public async Task Share_NoLinkByDefault_ThenIssueReadRevoke_ThenNotFound()
@@ -93,31 +95,18 @@ public sealed class ReportShareTests(PostgresTenancyFixture fixture)
         var issued = await IssueAsync(world, seed.Report);
         issued.Status.ShouldBe(HttpStatusCode.Created, issued.ErrorMessage);
         var token = issued.Text("token")!;
-        var secret = token[(token.LastIndexOf('_') + 1)..];
-        var hmacHex = await Scalar<string>(
-            world,
-            $"select encode(token_hmac, 'hex') from public.test_report_share where org_id = '{world.Org:D}' and project_id = '{world.Project:D}'");
-        var pepperVersion = await Scalar<int>(
-            world,
-            $"select pepper_version from public.test_report_share where org_id = '{world.Org:D}' and project_id = '{world.Project:D}'");
+        // Positive control: a link seeded the same way but not yet expired reads.
+        var unexpired = await SeedExpiredAsync(world, seed.Report, token, "LivingPfx003", "now() + interval '1 minute'");
+        (await ReadSharedAsync(world.Client, unexpired)).Status.ShouldBe(HttpStatusCode.OK);
 
-        // The guard refuses changing expires_at on a row, so an expired link is seeded as a new row holding the same
-        // secret's hash under a fresh prefix; the HMAC covers the secret only, so the token still matches.
         foreach (var (prefix, expiresSql) in new[]
                  {
                      ("ExpiredPfx01", "now() - interval '1 day'"),
                      ("ExactlyPfx02", "now()"),
                  })
         {
-            await fixture.ExecuteAsync(world.Database, $"""
-                insert into public.test_report_share
-                    (id, org_id, project_id, report_id, prefix, token_hmac, pepper_version, expires_at, created_at)
-                values
-                    (gen_random_uuid(), '{world.Org:D}', '{world.Project:D}', '{seed.Report:D}', '{prefix}',
-                     decode('{hmacHex}', 'hex'), {pepperVersion}, {expiresSql}, now() - interval '10 days');
-                """);
-
-            var answer = await ReadSharedAsync(world.Client, $"evg_share_{prefix}_{secret}");
+            var expired = await SeedExpiredAsync(world, seed.Report, token, prefix, expiresSql);
+            var answer = await ReadSharedAsync(world.Client, expired);
             answer.Status.ShouldBe(HttpStatusCode.NotFound);
             answer.ErrorCode.ShouldBe("not_found");
         }
@@ -128,9 +117,6 @@ public sealed class ReportShareTests(PostgresTenancyFixture fixture)
     {
         await using var world = await StartWorldAsync(fixture);
         var seed = await SeedReportAsync(world);
-        var targets = await RequirementLinkTestData.SeedAsync(world);
-        var node = await Scalar<Guid>(world, $"select feature_node_id from public.checklist_item where id = '{targets.Item:D}'");
-
         // Positive control: the qa_engineer member holds authoring:write and can create a report.
         var qaUser = await AddMemberAsync(fixture, world.Database, world.Org, "qa_engineer");
         var qa = TenancyApiFactory.Resolved(user: qaUser, orgHeader: world.Org);
@@ -138,12 +124,14 @@ public sealed class ReportShareTests(PostgresTenancyFixture fixture)
             HttpMethod.Post,
             ReportPath(world.Project),
             qa,
-            new { scope_kind = "feature_nodes", selected_ids = new[] { node }, sections = new[] { TestReportSectionBuilder.Id }, language = "vi" },
+            new { scope_kind = "feature_nodes", selected_ids = new[] { seed.Node }, sections = new[] { TestReportSectionBuilder.Id }, language = "vi" },
             NewKey());
         created.Status.ShouldBe(HttpStatusCode.Accepted, created.ErrorMessage);
 
         var deniedIssue = await IssueAsync(world, seed.Report, caller: qa);
         deniedIssue.Status.ShouldBe(HttpStatusCode.Forbidden);
+        var deniedList = await world.Client.SendAsync(HttpMethod.Get, SharePath(world.Project, seed.Report), qa);
+        deniedList.Status.ShouldBe(HttpStatusCode.Forbidden);
 
         var issued = await IssueAsync(world, seed.Report);
         issued.Status.ShouldBe(HttpStatusCode.Created, issued.ErrorMessage);
@@ -177,7 +165,7 @@ public sealed class ReportShareTests(PostgresTenancyFixture fixture)
         foreach (var answer in new[] { foreignReport, foreignProject })
         {
             answer.Status.ShouldBe(missing.Status);
-            answer.Body.GetRawText().ShouldBe(missing.Body.GetRawText());
+            Refusal(answer).ShouldBe(Refusal(missing));
         }
 
         var issued = await IssueAsync(world, seed.Report);
@@ -189,109 +177,6 @@ public sealed class ReportShareTests(PostgresTenancyFixture fixture)
         foreignRevoke.Status.ShouldBe(HttpStatusCode.NotFound);
         var foreignList = await world.Client.SendAsync(HttpMethod.Get, SharePath(world.OtherProject, seed.Report), Caller(world));
         foreignList.Status.ShouldBe(HttpStatusCode.NotFound);
-    }
-
-    [Fact]
-    public async Task Share_BadTokens_GiveIdenticalNotFound_WithShareHeadersOnEveryAnswer()
-    {
-        await using var world = await StartWorldAsync(fixture);
-        var seed = await SeedReportAsync(world);
-        var issued = await IssueAsync(world, seed.Report);
-        issued.Status.ShouldBe(HttpStatusCode.Created, issued.ErrorMessage);
-        var token = issued.Text("token")!;
-        var shareId = issued.Id("share_id");
-        var revokedToken = (await IssueAsync(world, seed.Report)).Text("token")!;
-        var revokedId = await Scalar<Guid>(
-            world,
-            $"select id from public.test_report_share where org_id = '{world.Org:D}' and revoked_at is null and id <> '{shareId:D}'");
-        (await world.Client.SendAsync(HttpMethod.Delete, SharePath(world.Project, seed.Report) + $"/{revokedId:D}", Caller(world)))
-            .Status.ShouldBe(HttpStatusCode.NoContent);
-
-        var control = await ReadSharedAsync(world.Client, token);
-        control.Status.ShouldBe(HttpStatusCode.OK, control.ErrorMessage);
-
-        var bad = new List<ApiAnswer>
-        {
-            await ReadSharedAsync(world.Client, null),
-            await ReadSharedAsync(world.Client, "not-a-token"),
-            await ReadSharedAsync(world.Client, "evg_share_UnknownPfx1_" + new string('A', 43)),
-            await ReadSharedAsync(world.Client, revokedToken),
-        };
-
-        foreach (var answer in bad)
-        {
-            answer.Status.ShouldBe(HttpStatusCode.NotFound);
-            answer.Body.GetRawText().ShouldBe(bad[0].Body.GetRawText());
-            answer.Headers.GetValues("Cache-Control").ShouldContain("no-store");
-            answer.Headers.GetValues("X-Robots-Tag").ShouldContain("noindex");
-            answer.Headers.GetValues("Referrer-Policy").ShouldContain("no-referrer");
-            answer.Headers.Contains("Set-Cookie").ShouldBeFalse();
-        }
-    }
-
-    [Fact]
-    public async Task Share_TokenReadsOnlyItsReport_AndIsRefusedAsBearerAndFromPrivateRoutes()
-    {
-        await using var world = await StartWorldAsync(fixture);
-        var first = await SeedReportAsync(world);
-        var second = await SeedReportAsync(world);
-        var issued = await IssueAsync(world, first.Report);
-        issued.Status.ShouldBe(HttpStatusCode.Created, issued.ErrorMessage);
-        var token = issued.Text("token")!;
-
-        var own = await ReadSharedAsync(world.Client, token);
-        own.Status.ShouldBe(HttpStatusCode.OK, own.ErrorMessage);
-        own.Body.GetProperty("payload").GetProperty("sections")[0].GetProperty("data")
-            .GetProperty("nodes").EnumerateArray().Select(n => n.GetGuid()).ShouldContain(first.Node);
-        own.Body.GetProperty("payload").GetProperty("sections")[0].GetProperty("data")
-            .GetProperty("nodes").EnumerateArray().Select(n => n.GetGuid()).ShouldNotContain(second.Node);
-
-        // A share token is not a bearer credential on the private report routes.
-        var asBearer = await world.Client.SendAsync(
-            HttpMethod.Get, ReportPath(world.Project, $"/{first.Report:D}"), headers => headers.Authorization = new AuthenticationHeaderValue("Bearer", token));
-        asBearer.Status.ShouldBe(HttpStatusCode.Unauthorized);
-
-        // A session cookie changes nothing on the public route, and no Set-Cookie comes back.
-        var withSession = await ReadSharedAsync(world.Client, token, headers => headers.TryAddWithoutValidation("Cookie", "evg_session=fake"));
-        withSession.Status.ShouldBe(own.Status);
-        withSession.Body.GetRawText().ShouldBe(own.Body.GetRawText());
-        withSession.Headers.Contains("Set-Cookie").ShouldBeFalse();
-
-        // A cookie with a bad token is still the same 404.
-        var badWithSession = await ReadSharedAsync(world.Client, "bogus", headers => headers.TryAddWithoutValidation("Cookie", "evg_session=fake"));
-        badWithSession.Status.ShouldBe(HttpStatusCode.NotFound);
-        badWithSession.Headers.Contains("Set-Cookie").ShouldBeFalse();
-    }
-
-    [Fact]
-    public async Task Share_SecretIsAbsentFromTableRow_AuditAndErrorBodies()
-    {
-        await using var world = await StartWorldAsync(fixture);
-        var seed = await SeedReportAsync(world);
-        var issued = await IssueAsync(world, seed.Report);
-        issued.Status.ShouldBe(HttpStatusCode.Created, issued.ErrorMessage);
-        var token = issued.Text("token")!;
-        var secret = token[(token.LastIndexOf('_') + 1)..];
-
-        var row = await Scalar<string>(
-            world,
-            $"select row_to_json(s)::text from public.test_report_share s where org_id = '{world.Org:D}'");
-        var audit = await Scalar<string>(
-            world,
-            $"""
-            select json_agg(json_build_object('action', action, 'object', object_id, 'metadata', metadata))::text
-              from public.audit_log where org_id = '{world.Org:D}' and action like 'authoring.report.share.%'
-            """);
-        row.ShouldNotContain(token);
-        row.ShouldNotContain(secret);
-        audit.ShouldNotContain(token);
-        audit.ShouldNotContain(secret);
-
-        var wrong = token[..^1] + (token[^1] == 'A' ? 'B' : 'A');
-        var refused = await ReadSharedAsync(world.Client, wrong);
-        refused.Status.ShouldBe(HttpStatusCode.NotFound);
-        refused.Body.GetRawText().ShouldNotContain(token);
-        refused.Body.GetRawText().ShouldNotContain(secret);
     }
 
     [Fact]
@@ -320,60 +205,40 @@ public sealed class ReportShareTests(PostgresTenancyFixture fixture)
             world.Database, $"update public.test_report_share set revoked_at = null {where}"));
     }
 
-    [Fact]
-    public async Task Share_OverBudget_AllTokensGetTheSame429_KeyedByClientAddressNotToken()
+    private sealed record Seed(Guid Node, Guid Report);
+
+    // The error envelope without its per-request trace id.
+    private static string Refusal(ApiAnswer answer)
     {
-        var configuration = new Dictionary<string, string?>(TenancyApiFactory.Keys.Configuration, StringComparer.Ordinal)
-        {
-            ["EVIDGATE:Identity:RateLimits:ReportShareLimit"] = "2",
-            ["EVIDGATE:Identity:RateLimits:ReportShareWindowSeconds"] = "60",
-        };
-        await using var world = await StartWorldAsync(fixture, configuration);
-        var seed = await SeedReportAsync(world);
-
-        var active = await IssueAsync(world, seed.Report);
-        active.Status.ShouldBe(HttpStatusCode.Created, active.ErrorMessage);
-        var activeToken = active.Text("token")!;
-        var revoked = await IssueAsync(world, seed.Report);
-        revoked.Status.ShouldBe(HttpStatusCode.Created, revoked.ErrorMessage);
-        var revokedToken = revoked.Text("token")!;
-        var revokedId = revoked.Id("share_id");
-        (await world.Client.SendAsync(
-            HttpMethod.Delete, SharePath(world.Project, seed.Report) + $"/{revokedId:D}", Caller(world)))
-            .Status.ShouldBe(HttpStatusCode.NoContent);
-
-        // Two units of the budget: one good token and one unknown token both spend from the same address bucket.
-        var first = await ReadSharedAsync(world.Client, activeToken);
-        first.Status.ShouldBe(HttpStatusCode.OK, first.ErrorMessage);
-        var second = await ReadSharedAsync(world.Client, "evg_share_UnknownPfx1_" + new string('A', 43));
-        second.Status.ShouldBe(HttpStatusCode.NotFound);
-
-        var limited = new List<ApiAnswer>
-        {
-            await ReadSharedAsync(world.Client, activeToken),
-            await ReadSharedAsync(world.Client, "evg_share_UnknownPfx1_" + new string('A', 43)),
-            await ReadSharedAsync(world.Client, revokedToken),
-            await ReadSharedAsync(world.Client, "not-a-token"),
-        };
-
-        foreach (var answer in limited)
-        {
-            answer.Status.ShouldBe(HttpStatusCode.TooManyRequests);
-            answer.ErrorCode.ShouldBe("rate_limited");
-            answer.Body.GetRawText().ShouldBe(limited[0].Body.GetRawText());
-            answer.Headers.GetValues("Cache-Control").ShouldContain("no-store");
-            answer.Headers.GetValues("X-Robots-Tag").ShouldContain("noindex");
-            answer.Headers.GetValues("Referrer-Policy").ShouldContain("no-referrer");
-            answer.Headers.Contains("Set-Cookie").ShouldBeFalse();
-            answer.Headers.RetryAfter.ShouldNotBeNull();
-        }
+        var error = answer.Body.GetProperty("error");
+        return $"{error.GetProperty("code")}|{error.GetProperty("message")}|{error.GetProperty("details").GetRawText()}";
     }
 
-    private sealed record Seed(Guid Node, Guid Report);
+    // The guard refuses changing expires_at on a row, so an expired link is a new row holding the same secret's hash
+    // under a fresh prefix; the HMAC covers the secret only, so the returned token still matches it.
+    private async Task<string> SeedExpiredAsync(
+        RequirementTestWorld world,
+        Guid report,
+        string liveToken,
+        string prefix,
+        string expiresSql)
+    {
+        var livePrefix = liveToken.Split('_')[2];
+        await fixture.ExecuteAsync(world.Database, $"""
+            insert into public.test_report_share
+                (id, org_id, project_id, report_id, prefix, token_hmac, pepper_version, expires_at, created_at)
+            select gen_random_uuid(), org_id, project_id, '{report:D}', '{prefix}', token_hmac, pepper_version,
+                   {expiresSql}, now() - interval '10 days'
+              from public.test_report_share where prefix = '{livePrefix}';
+            """);
+
+        return $"evg_share_{prefix}_{liveToken[(liveToken.LastIndexOf('_') + 1)..]}";
+    }
 
     private static async Task<RequirementTestWorld> StartWorldAsync(
         PostgresTenancyFixture fixture,
-        IReadOnlyDictionary<string, string?>? configuration = null)
+        IReadOnlyDictionary<string, string?>? configuration = null,
+        Action<IServiceCollection>? extraServices = null)
     {
         var database = await fixture.SharedDatabaseAsync();
         var api = TenancyApiFactory.RealResolver(
@@ -384,6 +249,7 @@ public sealed class ReportShareTests(PostgresTenancyFixture fixture)
                 services.RemoveAll<IReportSectionBuilder>();
                 services.AddSingleton<IReportSectionBuilder, TestReportSectionBuilder>();
                 services.AddScoped<TestReportBuildJob>();
+                extraServices?.Invoke(services);
             });
         var client = api.CreateClient();
         var user = Guid.CreateVersion7();
@@ -420,7 +286,9 @@ public sealed class ReportShareTests(PostgresTenancyFixture fixture)
 
     private async Task<Seed> SeedReportAsync(RequirementTestWorld world, Guid? project = null)
     {
-        var targets = await RequirementLinkTestData.SeedAsync(world, project);
+        // A test seeds several reports into one project, so each takes its own tree positions and case codes.
+        _seedNumber += 10;
+        var targets = await RequirementLinkTestData.SeedAsync(world, project, _seedNumber);
         var node = await Scalar<Guid>(
             world,
             $"select feature_node_id from public.checklist_item where id = '{targets.Item:D}'");

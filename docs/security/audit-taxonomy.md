@@ -171,6 +171,8 @@ The module totals below are the `4d1a7aa` snapshot without the four retired acti
 | 72 | `authoring.requirement_link.create` | `src/Modules/Evidgate.Modules.Authoring/Application/Commands/RequirementLinkCommands.cs:43` | Authoring | `LinkRequirementCommand` | user | `requirement_link` / its id; metadata ids only, never title or body | — |
 | 73 | `authoring.requirement_link.remove` | `src/Modules/Evidgate.Modules.Authoring/Application/Commands/RequirementLinkCommands.cs:130` | Authoring | `UnlinkRequirementCommand` | user | `requirement_link` / its id; metadata ids only, never title or body | — |
 | 74 | `authoring.report.create` | `src/Modules/Evidgate.Modules.Authoring/Application/Reports/CreateTestReportCommand.cs:38` | Authoring | `CreateTestReportCommand` | user | `test_report` / the reserved job id; metadata ids, scope kind and sections only, never title or body | — |
+| 75 | `authoring.report.share.create` | `src/Modules/Evidgate.Modules.Authoring/Application/Reports/TestReportShareCommands.cs:38` | Authoring | `CreateTestReportShareCommand` | user | `test_report` / the report id; metadata `resource_id` (the share id), never the token, its prefix or hash | — |
+| 76 | `authoring.report.share.revoke` | `src/Modules/Evidgate.Modules.Authoring/Application/Reports/TestReportShareCommands.cs:174` | Authoring | `RevokeTestReportShareCommand` | user | `test_report` / the report id; metadata `resource_id` (the share id) | a repeat revoke writes no row |
 
 Notes on the rows that are easy to misread:
 

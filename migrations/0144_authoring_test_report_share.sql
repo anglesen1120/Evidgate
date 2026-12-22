@@ -17,8 +17,8 @@
 -- Guard: evidgate.test_report_share_guard refuses, for every role, any change of the credential identity, the report,
 --   the expiry or the creation columns, any second write of revoked_at (a re-revoke or an un-revoke), and any DELETE
 --   except by evidgate_owner.
--- Resolver: returns ids only (no status, no hash); revocation and expiry are judged once, in the tenant scope, by the
---   read query, after the HMAC is proven.
+-- Resolver: returns ids only (no status, no hash); revocation, expiry and a deleted project or organization are
+--   judged once, in the tenant scope, by the read query, before the HMAC is checked.
 -- Order: after 0143; the migrator refuses a gap. Additive for every reader, so migrate before the API that serves it.
 -- Lock: new table only; the lock_timeout below makes a blocked migration fail instead of queueing.
 -- Purge order for the owner erasure path: delete test_report_share rows before the test_report rows they name (23503

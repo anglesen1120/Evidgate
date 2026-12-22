@@ -114,8 +114,8 @@ internal sealed record ReadSharedTestReportQuery(Guid ProjectId, Guid ShareId, s
 
 /// <summary>
 /// Handler of <see cref="ReadSharedTestReportQuery"/>: the tenant-scoped read is the one authoritative revoke and
-/// expiry check, then the HMAC is proven, then the snapshot is projected without the selected ids. Every refusal is
-/// the same 404 error instance.
+/// expiry check, then the HMAC is proven, then the snapshot is projected without <c>scope.selected_ids</c> (section
+/// data keeps its own entity ids). Every refusal is the same 404 error instance.
 /// </summary>
 /// <param name="scopes">The open tenant scope.</param>
 /// <param name="principals">The service principal the route published for this share.</param>

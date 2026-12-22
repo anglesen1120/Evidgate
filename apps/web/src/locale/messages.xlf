@@ -5631,15 +5631,15 @@
           <context context-type="linenumber">13</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="authoring.reports.share.created" datatype="html">
-        <source>Created</source>
+      <trans-unit id="authoring.reports.share.created-utc" datatype="html">
+        <source>Created (UTC)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
           <context context-type="linenumber">14</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="authoring.reports.share.expires" datatype="html">
-        <source>Expires</source>
+      <trans-unit id="authoring.reports.share.expires-utc" datatype="html">
+        <source>Expires (UTC)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
           <context context-type="linenumber">15</context>
@@ -5705,231 +5705,287 @@
         <source>Active</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
-          <context context-type="linenumber">30</context>
+          <context context-type="linenumber">33</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.share.status-expired" datatype="html">
         <source>Expired</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
-          <context context-type="linenumber">31</context>
+          <context context-type="linenumber">34</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.share.status-revoked" datatype="html">
         <source>Revoked</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
-          <context context-type="linenumber">32</context>
+          <context context-type="linenumber">35</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.share.create-title" datatype="html">
         <source>Create a share link</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
-          <context context-type="linenumber">36</context>
+          <context context-type="linenumber">39</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.share.intro" datatype="html">
         <source>Before you create a link, know what becomes public:</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
-          <context context-type="linenumber">37</context>
+          <context context-type="linenumber">40</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.share.public-anyone" datatype="html">
         <source>Anyone who has the link can read this report without signing in, until the link expires or you revoke it.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
-          <context context-type="linenumber">38</context>
+          <context context-type="linenumber">41</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="authoring.reports.share.public-contents" datatype="html">
-        <source>The report includes its strategy and environment text, and the titles and steps of its requirements and test cases.</source>
+      <trans-unit id="authoring.reports.share.public-sections" datatype="html">
+        <source>Depending on the sections in this report, readers see:</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
-          <context context-type="linenumber">39</context>
+          <context context-type="linenumber">42</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.public-plan" datatype="html">
+        <source>The strategy and environment text, and the names of what was picked for the scope.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">44</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.public-requirements" datatype="html">
+        <source>Requirement references and titles.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">45</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.public-cases" datatype="html">
+        <source>Feature names, and test case codes, titles, descriptions, preconditions, priorities and states.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">46</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.public-steps" datatype="html">
+        <source>The action, data and expected result of each step.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">47</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.public-checklist" datatype="html">
+        <source>Titles of checklist items linked to requirements.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">48</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.public-results" datatype="html">
+        <source>The release decision with its reasons, and counts of manual results.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">49</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.share.public-frozen" datatype="html">
         <source>The link shows this report as it is now. Later changes to the project do not change it.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
-          <context context-type="linenumber">40</context>
+          <context context-type="linenumber">51</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.share.days" datatype="html">
         <source>Expires after (days)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
-          <context context-type="linenumber">41</context>
+          <context context-type="linenumber">52</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.share.days-hint" datatype="html">
         <source>From 1 to 90 days.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
-          <context context-type="linenumber">42</context>
+          <context context-type="linenumber">53</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.share.days-invalid" datatype="html">
         <source>Enter a whole number of days from 1 to 90.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
-          <context context-type="linenumber">43</context>
+          <context context-type="linenumber">54</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.share.cancel" datatype="html">
         <source>Cancel</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
-          <context context-type="linenumber">44</context>
+          <context context-type="linenumber">55</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.share.submit" datatype="html">
         <source>Create link</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
-          <context context-type="linenumber">45</context>
+          <context context-type="linenumber">56</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.share.submitting" datatype="html">
         <source>Creating link…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
-          <context context-type="linenumber">46</context>
+          <context context-type="linenumber">57</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.share.create-failed" datatype="html">
         <source>Could not create the link</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
-          <context context-type="linenumber">47</context>
+          <context context-type="linenumber">58</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.share.create-uncertain" datatype="html">
         <source>It is not known whether the link was created. Close this dialog and check the list before creating another.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
-          <context context-type="linenumber">48</context>
+          <context context-type="linenumber">59</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.share.close" datatype="html">
         <source>Close</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
-          <context context-type="linenumber">49</context>
+          <context context-type="linenumber">60</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.share.reveal-title" datatype="html">
         <source>Share link created</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
-          <context context-type="linenumber">50</context>
+          <context context-type="linenumber">61</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.share.reveal-warning" datatype="html">
-        <source>Copy the link now. It is shown only once and cannot be shown again.</source>
+        <source>Copy the link now. It is shown only once and cannot be shown again. If copying fails, select and copy the link manually.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
-          <context context-type="linenumber">51</context>
+          <context context-type="linenumber">62</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.share.copy" datatype="html">
         <source>Copy link</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
-          <context context-type="linenumber">52</context>
+          <context context-type="linenumber">63</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.share.copied" datatype="html">
         <source>Link copied</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
-          <context context-type="linenumber">53</context>
+          <context context-type="linenumber">64</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.share.done" datatype="html">
         <source>Done</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
-          <context context-type="linenumber">54</context>
+          <context context-type="linenumber">65</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.created" datatype="html">
+        <source>Created</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">70</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.share.expires" datatype="html">
+        <source>Expires</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
+          <context context-type="linenumber">71</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.share.revoke-title" datatype="html">
         <source>Revoke this link?</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
-          <context context-type="linenumber">58</context>
+          <context context-type="linenumber">72</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.share.revoke-warning" datatype="html">
         <source>People who have this link lose access right away. This cannot be undone.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
-          <context context-type="linenumber">59</context>
+          <context context-type="linenumber">73</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.share.revoke-cancel" datatype="html">
         <source>Keep link</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
-          <context context-type="linenumber">60</context>
+          <context context-type="linenumber">74</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.share.revoke-confirm" datatype="html">
         <source>Revoke link</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
-          <context context-type="linenumber">61</context>
+          <context context-type="linenumber">75</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.share.revoking" datatype="html">
         <source>Revoking…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
-          <context context-type="linenumber">62</context>
+          <context context-type="linenumber">76</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.share.revoke-failed" datatype="html">
         <source>Could not revoke the link</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
-          <context context-type="linenumber">63</context>
+          <context context-type="linenumber">77</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.share.forbidden" datatype="html">
         <source>You no longer have permission to manage share links.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
-          <context context-type="linenumber">68</context>
+          <context context-type="linenumber">82</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.share.gone" datatype="html">
         <source>This report or link no longer exists.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
-          <context context-type="linenumber">69</context>
+          <context context-type="linenumber">83</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.share.csrf" datatype="html">
         <source>Your session token changed. Try again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
-          <context context-type="linenumber">70</context>
+          <context context-type="linenumber">84</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.share.network" datatype="html">
         <source>The connection failed. Try again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
-          <context context-type="linenumber">71</context>
+          <context context-type="linenumber">85</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.share.timeout" datatype="html">
         <source>The request took too long. Try again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
-          <context context-type="linenumber">72</context>
+          <context context-type="linenumber">86</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.view.title" datatype="html">
@@ -37386,7 +37442,7 @@
         <source>EN</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/layout/locale-switcher.component.ts</context>
-          <context context-type="linenumber">36,38</context>
+          <context context-type="linenumber">40,42</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/layout/shell-account.component.ts</context>
@@ -37397,7 +37453,7 @@
         <source>VI</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/layout/locale-switcher.component.ts</context>
-          <context context-type="linenumber">38,43</context>
+          <context context-type="linenumber">42,47</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/layout/shell-account.component.ts</context>
@@ -37408,7 +37464,7 @@
         <source>EN / VI: Switch language between English and Vietnamese</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/layout/locale-switcher.component.ts</context>
-          <context context-type="linenumber">45</context>
+          <context context-type="linenumber">49</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.layout.primary-navigation" datatype="html">

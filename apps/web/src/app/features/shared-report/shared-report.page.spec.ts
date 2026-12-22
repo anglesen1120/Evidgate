@@ -109,6 +109,20 @@ describe('SharedReportPage', () => {
     expect(metaContent('referrer')).toBeNull();
   });
 
+  it('Theme_Toggled_SwapsTheIconLikeTheAppShell', async () => {
+    await open('/shared/report#abc_123');
+    const toggle = page.querySelector<HTMLButtonElement>('button[data-shared-theme]');
+    const before = { icon: toggle?.innerHTML, pressed: toggle?.getAttribute('aria-pressed') };
+
+    toggle?.click();
+    await settle();
+
+    expect(toggle?.getAttribute('aria-pressed')).not.toBe(before.pressed);
+    expect(toggle?.innerHTML).not.toBe(before.icon);
+    expect(toggle?.classList).toContain('aria-pressed:bg-secondary');
+    toggle?.click();
+  });
+
   it.each([
     ['a refused token', '/shared/report#abc_123', 1],
     ['no token', '/shared/report', 0],
@@ -165,5 +179,44 @@ describe('SharedReportPage', () => {
 
     expect(document.activeElement?.tagName).toBe('H2');
     expect(readShared).toHaveBeenCalledTimes(1);
+  });
+
+  it('Open_TextThatLooksLikeMarkup_IsShownAsText', async () => {
+    const built = buildPublishedReport({
+      reportId: reportId(2),
+      jobId: 'job-1',
+      scopeKind: 'feature_nodes',
+      language: 'en',
+      selectedIds: REPORT_FEATURE_NODE_IDS.slice(0, 2),
+      sections: REPORT_SECTION_IDS,
+      strategy: 'Smoke checkout <b>only</b>',
+      environment: '<img src=x onerror="window.__xss=1">',
+      createdAt: '2026-11-20T08:00:00Z',
+    });
+    readShared.mockResolvedValue(sharedReport({ payload: built.payload }));
+
+    await open('/shared/report#abc_123');
+
+    const body = page.querySelector('[data-report-body]');
+    expect(body?.textContent).toContain('Smoke checkout <b>only</b>');
+    expect(body?.querySelector('b, img')).toBeNull();
+  });
+
+  it('Open_TokenAtTheHeaderLimit_IsRead', async () => {
+    const token = 'a'.repeat(512);
+
+    await open('/shared/report#' + token);
+
+    expect(readShared).toHaveBeenCalledWith(token, expect.anything());
+    expect(page.querySelector('[data-report-body]')).not.toBeNull();
+  });
+
+  it('Open_TokenOverTheHeaderLimit_SendsNothing', async () => {
+    readShared.mockRejectedValue(failure('not_found', 404));
+
+    await open('/shared/report#' + 'a'.repeat(513));
+
+    expect(readShared).not.toHaveBeenCalled();
+    expect(main()).toContain('This report is not available');
   });
 });

@@ -10,7 +10,7 @@ internal sealed record ReportShareResolution(Guid OrgId, Guid ProjectId, Guid Sh
 
 /// <summary>
 /// Resolves a public share-token prefix through the pre-tenant definer, without reading a tenant's RLS table. The
-/// definer returns ids only: revocation and expiry are judged later, inside the tenant scope, after the HMAC is proven.
+/// definer returns ids only: revocation and expiry are judged later, inside the tenant scope, before the HMAC check.
 /// </summary>
 /// <param name="dataSource">The application connection pool.</param>
 internal sealed class ReportShareResolver(NpgsqlDataSource dataSource)

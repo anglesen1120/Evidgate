@@ -58,7 +58,8 @@ internal static class TestReportShareSql
 
     /// <summary>
     /// The one authoritative revoke/expiry check of a public read: the share must be unrevoked and strictly before its
-    /// expiry (exactly at expiry is refused), and it must belong to the resolved organization and project.
+    /// expiry (exactly at expiry is refused), and it must belong to the resolved organization and project. A deleted
+    /// project or organization ends its links, as it ends the private report routes.
     /// </summary>
     internal const string ReadShared = """
         select s.token_hmac, s.pepper_version, s.expires_at,
@@ -67,6 +68,10 @@ internal static class TestReportShareSql
           from public.test_report_share s
           join public.test_report r
             on r.org_id = s.org_id and r.project_id = s.project_id and r.id = s.report_id
+          join public.project p
+            on p.org_id = s.org_id and p.id = s.project_id and p.status <> 'deleted'
+          join public.organization o
+            on o.id = s.org_id and o.status <> 'deleted'
          where s.org_id = @org_id and s.project_id = @project_id and s.id = @id
            and s.revoked_at is null
            and s.expires_at > now()

@@ -15,11 +15,7 @@ import { SessionStore } from '../../../core/session/session.store';
 import { AbsoluteTimeComponent } from '../../../shared/time/absolute-time.component';
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow/narrow-mutation-policy';
 import { InlineFeedbackComponent } from '../../../shared/ui/states/inline-feedback.component';
-import {
-  REPORT_SHARE_COPY,
-  REPORT_SHARE_REFUSALS,
-  REPORT_SHARE_REVOKE_COPY,
-} from './report-share.copy';
+import { REPORT_SHARE_REFUSALS, REPORT_SHARE_REVOKE_COPY } from './report-share.copy';
 import { ReportShareStore } from './report-share.store';
 
 /** Confirms one revocation; `closed` carries whether the link is now revoked. */
@@ -50,9 +46,9 @@ import { ReportShareStore } from './report-share.store';
         </header>
         <p hlmDialogDescription>{{ copy.warning }}</p>
         <dl class="m-0 grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-(--eg-space-4) text-sm">
-          <dt class="text-muted-foreground">{{ columns.created }}</dt>
+          <dt class="text-muted-foreground">{{ copy.created }}</dt>
           <dd class="m-0"><app-absolute-time [value]="row().created_at" /></dd>
-          <dt class="text-muted-foreground">{{ columns.expires }}</dt>
+          <dt class="text-muted-foreground">{{ copy.expires }}</dt>
           <dd class="m-0"><app-absolute-time [value]="row().expires_at" /></dd>
         </dl>
         @if (refusal(); as message) {
@@ -99,7 +95,6 @@ export class ReportShareRevokeDialogComponent {
   readonly closed = output<boolean>();
 
   protected readonly copy = REPORT_SHARE_REVOKE_COPY;
-  protected readonly columns = REPORT_SHARE_COPY;
   protected readonly opened = signal(true);
   protected done = false;
   protected readonly blocked = computed(

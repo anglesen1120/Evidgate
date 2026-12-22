@@ -855,6 +855,7 @@ public sealed partial class TenantGucTests
             ("requirement_id", requirementId),
             ("requirement_version_id", requirementVersionId),
             ("checklist_item_id", checklistItemId));
+        var reportId = Guid.CreateVersion7();
         await scope.ExecuteAsync(
             """
             insert into public.test_report
@@ -864,12 +865,24 @@ public sealed partial class TenantGucTests
                 jsonb_build_array(@requirement_id::text), '["test_plan"]'::jsonb, 'en',
                 1, '{}'::jsonb, '{}'::jsonb, @content_hash)
             """,
-            ("id", Guid.CreateVersion7()),
+            ("id", reportId),
             ("org_id", orgId),
             ("project_id", projectId),
             ("job_id", Guid.CreateVersion7()),
             ("requirement_id", requirementId),
             ("content_hash", "sha256:" + new string('a', 64)));
+        await scope.ExecuteAsync(
+            """
+            insert into public.test_report_share
+                (id, org_id, project_id, report_id, prefix, token_hmac, pepper_version, expires_at)
+            values (@id, @org_id, @project_id, @report_id, @prefix, decode(repeat('00', 32), 'hex'), 1,
+                now() + interval '1 day')
+            """,
+            ("id", Guid.CreateVersion7()),
+            ("org_id", orgId),
+            ("project_id", projectId),
+            ("report_id", reportId),
+            ("prefix", Guid.NewGuid().ToString("N")[..12]));
         await scope.ExecuteAsync(
             """
             insert into public.usage_ledger_entry (id, org_id, project_id, metric, quantity, unit, period, billing_key, occurred_at)
