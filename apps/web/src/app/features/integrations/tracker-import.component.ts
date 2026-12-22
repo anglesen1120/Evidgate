@@ -85,7 +85,7 @@ let nextFormId = 0;
           [announcement]="'off'"
           [actionLabel]="copy.sync.retry"
           [actionDisabled]="store.waiting()"
-          (action)="store.retryResources()"
+          (action)="retryResources()"
         />
       }
       @if (store.resources(); as resources) {
@@ -332,6 +332,13 @@ export class TrackerImportComponent {
   protected requestPreview(event: Event): void {
     event.preventDefault();
     if (this.policy.allowsMutation()) void this.store.requestPreview();
+  }
+
+  protected retryResources(): void {
+    if (!this.policy.allowsMutation()) return;
+    // The error panel leaves while the list loads; the heading stays, so focus moves there.
+    this.heading().nativeElement.focus();
+    this.store.retryResources();
   }
 
   protected retry(): void {

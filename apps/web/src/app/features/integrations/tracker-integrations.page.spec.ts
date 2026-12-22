@@ -417,6 +417,27 @@ describe('TrackerIntegrationsPage disconnect', () => {
     expect(document.activeElement?.getAttribute('data-tracker-card')).toBe('linear');
   });
 
+  it('moves focus to the Disconnect button when a throttled disconnect retries', async () => {
+    const { harness, disconnect } = await setup({ lists: [connected, gone] });
+    disconnect
+      .mockRejectedValueOnce(failure('rate_limited', 'rate_limited'))
+      .mockReturnValueOnce(new Promise<void>(() => undefined));
+
+    await click(await harness.within('linear', '[data-tracker-disconnect]'));
+    await click(await harness.dialogConfirm());
+    const retry = document.querySelector<HTMLButtonElement>(
+      '[data-tracker-dialog] app-retry-after button',
+    );
+    expect(retry).not.toBeNull();
+    retry?.focus();
+    expect(document.activeElement).toBe(retry);
+
+    retry?.click();
+    const confirm = await harness.dialogConfirm();
+    expect(await confirm.isFocused()).toBe(true);
+    expect(document.activeElement).not.toBe(document.body);
+  });
+
   it('keeps the dialog after a failure and retries with the same idempotency key', async () => {
     const { harness, disconnect } = await setup({ lists: [connected, gone] });
     disconnect

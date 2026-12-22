@@ -58,14 +58,17 @@ export interface TrackerAuthorization {
 type Signalled = { readonly signal?: AbortSignal };
 const withSignal = (signal?: AbortSignal): Signalled => (signal ? { signal } : {});
 
-/** The server reads up to 45 s per import page; the shared 30 s deadline would drop that answer. */
-const IMPORT_DEADLINE_MS = 55_000;
+/**
+ * The server may take up to 45 s to list resources or read an import page; the shared 30 s
+ * deadline would drop either answer.
+ */
+const TRACKER_CALL_DEADLINE_MS = 55_000;
 
 @Injectable({ providedIn: 'root' })
 export class TrackerDataService {
   private readonly gateway = inject(ApiGateway);
-  private readonly importFetch = createHttpClientFetch(inject(HttpClient), {
-    timeoutMs: IMPORT_DEADLINE_MS,
+  private readonly slowFetch = createHttpClientFetch(inject(HttpClient), {
+    timeoutMs: TRACKER_CALL_DEADLINE_MS,
   });
 
   async listConnections(
@@ -132,6 +135,7 @@ export class TrackerDataService {
       this.gateway.call((client) =>
         listTrackerImportResources({
           client,
+          fetch: this.slowFetch,
           path: { p: projectId, c: connectionId },
           ...withSignal(signal),
         }),
@@ -149,7 +153,7 @@ export class TrackerDataService {
       this.gateway.call((client) =>
         previewTrackerImport({
           client,
-          fetch: this.importFetch,
+          fetch: this.slowFetch,
           path: { p: projectId, c: connectionId },
           body,
           ...withSignal(signal),
@@ -168,7 +172,7 @@ export class TrackerDataService {
       this.gateway.call((client) =>
         importTrackerIssues({
           client,
-          fetch: this.importFetch,
+          fetch: this.slowFetch,
           path: { p: projectId, c: connectionId },
           body,
           ...withSignal(signal),

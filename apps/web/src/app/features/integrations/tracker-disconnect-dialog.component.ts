@@ -4,10 +4,12 @@ import {
   Component,
   computed,
   DestroyRef,
+  ElementRef,
   inject,
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { HlmButton } from '@evidgate/ui/button';
 import { HlmDialogImports } from '@evidgate/ui/dialog';
@@ -56,7 +58,7 @@ import { TRACKER_PROVIDER_NAMES } from './tracker-work.copy';
               [retryAfterSeconds]="failure.retryAfterSeconds"
               [retryEligible]="store.disconnectRetryReady()"
               [busy]="store.disconnecting()"
-              (retry)="submit()"
+              (retry)="retry()"
             />
           } @else {
             <app-inline-feedback
@@ -79,6 +81,7 @@ import { TRACKER_PROVIDER_NAMES } from './tracker-work.copy';
             {{ copy.cancel }}
           </button>
           <button
+            #confirmButton
             hlmBtn
             type="button"
             data-tracker-confirm
@@ -101,6 +104,7 @@ export class TrackerDisconnectDialogComponent {
   protected readonly viewport = inject(NarrowMutationPolicy);
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly confirmButton = viewChild<ElementRef<HTMLButtonElement>>('confirmButton');
 
   readonly provider = input.required<TrackerProviderId>();
   /** True when the connection is gone, so the caller moves focus to the card. */
@@ -115,6 +119,12 @@ export class TrackerDisconnectDialogComponent {
   private done = false;
   private readonly opener =
     this.document.activeElement instanceof HTMLElement ? this.document.activeElement : null;
+
+  /** The retry panel unmounts while the retry runs; the Disconnect button stays, so focus moves there. */
+  protected retry(): void {
+    this.confirmButton()?.nativeElement.focus();
+    void this.submit();
+  }
 
   protected async submit(): Promise<void> {
     if (!this.opened() || !(await this.store.confirmDisconnect())) return;

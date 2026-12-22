@@ -408,4 +408,31 @@ describe('tracker import', () => {
     await advance();
     expect(await work.exists('[data-preview]')).toBe(true);
   });
+
+  it.each(['network', 'rate_limited'] as const)(
+    'moves focus to the heading when the sites retry starts after a %s failure',
+    async (kind) => {
+      const { work, data, fixture, advance } = await setupTrackerWork();
+      data.listResources.mockRejectedValueOnce(
+        kind === 'rate_limited'
+          ? refused({ kind: 'rate_limited', status: 429, retryAfterSeconds: 20 })
+          : refused({ kind: 'network', status: 0 }),
+      );
+      await work.click('[data-open-import]');
+      await advance(kind === 'rate_limited' ? 20_000 : 0);
+      const host = fixture.nativeElement as HTMLElement;
+      const retry = host.querySelector<HTMLButtonElement>('[data-resources-error] button');
+      expect(retry).not.toBeNull();
+      retry?.focus();
+      expect(document.activeElement).toBe(retry);
+
+      await work.click('[data-resources-error] button');
+      await advance();
+
+      expect(await work.exists('[data-resources-error]')).toBe(false);
+      expect(await work.exists('[data-preview]')).toBe(true);
+      expect(document.activeElement).toBe(host.querySelector('app-tracker-import [tabindex="-1"]'));
+      expect(document.activeElement).not.toBe(document.body);
+    },
+  );
 });

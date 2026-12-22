@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  input,
+  viewChild,
+} from '@angular/core';
 import { HlmButton } from '@evidgate/ui/button';
 import { AbsoluteTimeComponent } from '../../shared/time/absolute-time.component';
 import { StatusPillComponent } from '../../shared/ui/chips/status-pill.component';
@@ -23,7 +31,9 @@ import { TrackerSyncStore } from './tracker-sync.store';
   host: { class: 'grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--eg-space-3)' },
   template: `
     @let copy = store.copy().sync;
-    <app-section-header [title]="copy.title" [headingLevel]="3" [size]="'subsection'" />
+    <div #heading tabindex="-1">
+      <app-section-header [title]="copy.title" [headingLevel]="3" [size]="'subsection'" />
+    </div>
     @if (store.line(); as line) {
       <div class="flex min-w-0 flex-wrap items-center gap-(--eg-space-3)" data-sync-line>
         <app-status-pill [tone]="line.tone" [label]="line.label" />
@@ -40,7 +50,7 @@ import { TrackerSyncStore } from './tracker-sync.store';
         [announcement]="'off'"
         [actionLabel]="copy.retry"
         [actionDisabled]="store.waiting()"
-        (action)="store.reload()"
+        (action)="retry()"
       />
     }
     @if (store.status(); as status) {
@@ -103,6 +113,7 @@ import { TrackerSyncStore } from './tracker-sync.store';
 export class TrackerSyncStatusComponent {
   private readonly policy = inject(NarrowMutationPolicy);
   protected readonly store = inject(TrackerSyncStore);
+  private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
 
   /** Writer on a live connection. */
   readonly canSync = input.required<boolean>();
@@ -129,6 +140,12 @@ export class TrackerSyncStatusComponent {
       { id: 'removed', label: copy.removed, value: removed },
     ];
   });
+
+  /** The error panel leaves while the status loads; the heading stays, so focus moves there. */
+  protected retry(): void {
+    this.heading().nativeElement.focus();
+    this.store.reload();
+  }
 
   protected syncNow(): void {
     if (this.canSync() && this.policy.allowsMutation()) void this.store.syncNow();

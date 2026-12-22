@@ -68,6 +68,29 @@ describe('TrackerIntegrationsPage on project switch and return', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
+  it('aborts both pending connects when the page is destroyed and never navigates', async () => {
+    const { router, harness, authorize, navigate } = await pageSetup();
+    const first = deferred<TrackerAuthorization>();
+    const second = deferred<TrackerAuthorization>();
+    authorize.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+
+    await pageClick(await harness.within('jira_cloud', '[data-tracker-connect]'));
+    await pageClick(await harness.within('linear', '[data-tracker-connect]'));
+    const signals = authorize.mock.calls.map((call) => call[2]);
+    expect(signals[0]?.aborted).toBe(false);
+    expect(signals[1]?.aborted).toBe(false);
+
+    router.fixture.destroy();
+    expect(signals[0]?.aborted).toBe(true);
+    expect(signals[1]?.aborted).toBe(true);
+    first.resolve({ authorizationUrl: 'https://auth.atlassian.com/a', expiresAt: '' });
+    second.resolve({ authorizationUrl: 'https://linear.app/a', expiresAt: '' });
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
   it('aborts a pending connect on a project switch and never navigates when the project returns', async () => {
     const { harness, authorize, navigate, project, settle } = await pageSetup();
     const pending = deferred<TrackerAuthorization>();
@@ -87,6 +110,64 @@ describe('TrackerIntegrationsPage on project switch and return', () => {
     await settle();
 
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('ignores a disconnect throttled refusal that arrives after a project switch back', async () => {
+    const connected = [pageConnection('linear', 'active')];
+    const { harness, disconnect, project, settle } = await pageSetup({
+      lists: [connected, [], connected],
+    });
+    let reject!: (reason: unknown) => void;
+    const pending = new Promise<void>((_, fail) => {
+      reject = fail;
+    });
+    disconnect.mockReturnValueOnce(pending);
+
+    await pageClick(await harness.within('linear', '[data-tracker-disconnect]'));
+    await pageClick(await harness.dialogConfirm());
+    project.set({ id: 'p2' });
+    await settle();
+    project.set({ id: 'p1' });
+    await settle();
+
+    reject(pageFailure('rate_limited', 'rate_limited', 30));
+    await settle();
+
+    await pageClick(await harness.within('linear', '[data-tracker-disconnect]'));
+    const confirm = await harness.dialogConfirm();
+    expect(await confirm.getAttribute('aria-disabled')).toBe('false');
+    expect(await harness.dialogError()).toBeNull();
+  });
+
+  it('ignores a disconnect answer from before a project switch back', async () => {
+    const connected = [pageConnection('linear', 'active')];
+    const { harness, disconnect, list, project, settle } = await pageSetup({
+      lists: [connected, [], connected, [pageConnection('linear', 'disconnected')]],
+    });
+    const stale = deferred<void>();
+    const fresh = deferred<void>();
+    disconnect.mockReturnValueOnce(stale.promise).mockReturnValueOnce(fresh.promise);
+
+    await pageClick(await harness.within('linear', '[data-tracker-disconnect]'));
+    await pageClick(await harness.dialogConfirm());
+    project.set({ id: 'p2' });
+    await settle();
+    project.set({ id: 'p1' });
+    await settle();
+
+    await pageClick(await harness.within('linear', '[data-tracker-disconnect]'));
+    await pageClick(await harness.dialogConfirm());
+    const listCalls = list.mock.calls.length;
+    expect(await (await harness.dialogConfirm()).getAttribute('aria-disabled')).toBe('true');
+
+    stale.resolve();
+    await settle();
+    expect(await (await harness.dialogConfirm()).getAttribute('aria-disabled')).toBe('true');
+    expect(list.mock.calls.length).toBe(listCalls);
+
+    fresh.resolve();
+    await settle();
+    expect(await harness.dialog()).toBeNull();
   });
 
   it('shows the import permission sentence when connect is forbidden', async () => {

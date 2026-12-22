@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import type { TrackerSyncStatusDto } from '@evidgate/sdk';
 import { provideLayoutTestStubs } from '../../shared/testing/layout.testing';
-import { deferred, refused, setupTrackerWork, sync } from './tracker-work.testing';
+import { COUNTS, deferred, refused, setupTrackerWork, sync } from './tracker-work.testing';
 
 const PILL = '[data-sync-line] .status-pill';
 const SENTENCE = '[data-sync-line] p';
@@ -216,6 +216,87 @@ describe('tracker sync status', () => {
     expect(keys[1]).not.toBe(keys[0]);
   });
 
+  it('keeps the failure notice and key when the re-read is an older unrelated result', async () => {
+    const { work, data, advance } = await setupTrackerWork();
+    data.requestSync.mockRejectedValueOnce(
+      refused({ kind: 'network', status: 0, retryable: true }),
+    );
+    await advance();
+    data.getSyncStatus.mockResolvedValueOnce(
+      sync({ last_counts: { ...COUNTS, created: 9 }, last_finished_at: '2026-12-01T07:00:00Z' }),
+    );
+
+    await work.click('[data-sync-now]');
+    await advance();
+
+    expect(await work.text('[data-sync-notice]')).toBe('Could not start sync. Try again.');
+    await work.click('[data-sync-now]');
+    await advance();
+    const keys = data.requestSync.mock.calls.map((call) => call[2]);
+    expect(keys[1]).toBe(keys[0]);
+  });
+
+  it('drops the failure notice and key when the re-read shows a run finished near the request', async () => {
+    vi.setSystemTime(new Date('2026-12-22T10:00:00Z'));
+    const { work, data, advance } = await setupTrackerWork();
+    data.requestSync.mockRejectedValueOnce(
+      refused({ kind: 'network', status: 0, retryable: true }),
+    );
+    await advance();
+    data.getSyncStatus.mockResolvedValueOnce(
+      sync({ last_finished_at: '2026-12-22T09:59:58Z', last_completed_at: '2026-12-22T09:59:58Z' }),
+    );
+
+    await work.click('[data-sync-now]');
+    await advance();
+
+    expect(await work.exists('[data-sync-notice]')).toBe(false);
+    await work.click('[data-sync-now]');
+    await advance();
+    const keys = data.requestSync.mock.calls.map((call) => call[2]);
+    expect(keys[1]).not.toBe(keys[0]);
+  });
+
+  it('does not re-read the status after a throttled sync refusal', async () => {
+    const { work, data, advance } = await setupTrackerWork();
+    data.requestSync.mockRejectedValueOnce(
+      refused({ kind: 'rate_limited', status: 429, retryAfterSeconds: 15 }),
+    );
+    await advance();
+    expect(data.getSyncStatus).toHaveBeenCalledTimes(1);
+
+    await work.click('[data-sync-now]');
+    await advance();
+
+    expect(data.getSyncStatus).toHaveBeenCalledTimes(1);
+    expect(await work.text('[data-sync-notice]')).toBe('Could not start sync. Try again.');
+    expect(await work.attribute('[data-sync-now]', 'aria-disabled')).toBe('true');
+  });
+
+  it('keeps the sync failure wait and message when the follow-up read fails', async () => {
+    const { work, data, advance, announced } = await setupTrackerWork();
+    data.requestSync.mockRejectedValueOnce(
+      refused({ kind: 'unavailable', status: 503, retryable: true, retryAfterSeconds: 30 }),
+    );
+    await advance();
+    data.getSyncStatus.mockRejectedValueOnce(
+      refused({ kind: 'network', status: 0, retryable: true }),
+    );
+
+    await work.click('[data-sync-now]');
+    await advance();
+
+    expect(await work.text('[data-sync-notice]')).toBe('Could not start sync. Try again.');
+    expect(await announced()).toBe('Could not start sync. Try again.');
+    expect(await work.exists('[data-sync-error]')).toBe(false);
+    expect(await work.attribute('[data-sync-now]', 'aria-disabled')).toBe('true');
+
+    await advance(10_000);
+    await work.click('[data-sync-now]');
+    await advance();
+    expect(data.requestSync).toHaveBeenCalledTimes(1);
+  });
+
   it('reports a spent grant once, however often the server repeats it', async () => {
     const { work, data, stale, advance } = await setupTrackerWork({
       syncs: [sync({ last_outcome: 'failed', last_reason: 'needs_reauth' })],
@@ -274,6 +355,27 @@ describe('tracker sync status', () => {
     await advance();
     expect(await work.exists('[data-sync-error]')).toBe(false);
     expect(await work.text(PILL)).toContain('Up to date');
+  });
+
+  it('moves focus to the section heading when the status retry loads again', async () => {
+    const { work, data, fixture, advance } = await setupTrackerWork();
+    data.getSyncStatus.mockRejectedValueOnce(refused({ kind: 'unexpected', status: 500 }));
+    fixture.componentRef.setInput('connectionId', 'c2');
+    await advance();
+    const host = fixture.nativeElement as HTMLElement;
+    const retry = host.querySelector<HTMLButtonElement>('[data-sync-error] button');
+    expect(retry).not.toBeNull();
+    retry?.focus();
+    expect(document.activeElement).toBe(retry);
+
+    await work.click('[data-sync-error] button');
+    await advance();
+
+    expect(await work.exists('[data-sync-error]')).toBe(false);
+    expect(document.activeElement).toBe(
+      host.querySelector('app-tracker-sync-status [tabindex="-1"]'),
+    );
+    expect(document.activeElement).not.toBe(document.body);
   });
 
   it('drops the answer of the connection shown before', async () => {

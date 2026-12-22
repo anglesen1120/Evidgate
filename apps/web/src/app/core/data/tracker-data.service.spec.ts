@@ -166,7 +166,7 @@ describe('TrackerDataService', () => {
     expect(await imported).toEqual(result);
   });
 
-  it('keeps preview and import open past the 30 s transport deadline', async () => {
+  it('keeps resource listing, preview and import open past the 30 s transport deadline', async () => {
     async function nextRequest(urlPart: string) {
       for (let attempt = 0; attempt < 50; attempt += 1) {
         const [request] = http.match(at(urlPart));
@@ -177,6 +177,13 @@ describe('TrackerDataService', () => {
     }
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
+      const resources = service.listResources('p1', connectionId);
+      const resourcesRequest = await nextRequest(connectionUrl + '/resources');
+      await vi.advanceTimersByTimeAsync(31_000);
+      const offered = { resources: [{ id: 'jira-site-1', name: 'Site' }] };
+      resourcesRequest.flush(JSON.stringify(offered), { headers: JSON_HEADERS });
+      expect(await resources).toEqual(offered);
+
       const preview = service.previewImport('p1', connectionId, IMPORT_BODY);
       const previewRequest = await nextRequest(connectionUrl + '/import-preview');
       await vi.advanceTimersByTimeAsync(31_000);

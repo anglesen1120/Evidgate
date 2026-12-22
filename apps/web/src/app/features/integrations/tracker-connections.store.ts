@@ -210,8 +210,12 @@ export const TrackerConnectionsStore = signalStore(
     _readWait: createRetryAfterWait(),
     _connectWaits: { jira_cloud: createRetryAfterWait(), linear: createRetryAfterWait() },
     _disconnectWait: createRetryAfterWait(),
-    _disconnect: { intent: null as Intent | null },
-    _connect: { controller: null as AbortController | null },
+    _disconnect: { intent: null as Intent | null, attempt: 0 },
+    // One aborter per provider: a second Connect must not drop the first request's abort.
+    _connect: {
+      jira_cloud: null as AbortController | null,
+      linear: null as AbortController | null,
+    },
   })),
   withComputed((store) => ({
     canRead: computed(() => store._session.has(PROJECT_READ)),
@@ -321,9 +325,12 @@ export const TrackerConnectionsStore = signalStore(
     },
     /** Another project: nothing of the last one may come back when the user returns to it. */
     resetForProject(): void {
-      store._connect.controller?.abort();
-      store._connect.controller = null;
+      for (const provider of TRACKER_PROVIDERS) {
+        store._connect[provider]?.abort();
+        store._connect[provider] = null;
+      }
       store._disconnect.intent = null;
+      store._disconnect.attempt += 1;
       for (const wait of [...Object.values(store._connectWaits), store._disconnectWait])
         wait.clear();
       patchState(store, {
@@ -354,7 +361,7 @@ export const TrackerConnectionsStore = signalStore(
       // Leaving the page or the project aborts the request: a late answer must not navigate.
       const controller = new AbortController();
       const { signal } = controller;
-      store._connect.controller = controller;
+      store._connect[provider] = controller;
       setAction(store, provider, { projectId, busy: true, failure: null });
       patchState(store, { arrival: null, spoken: null });
       try {
@@ -377,7 +384,7 @@ export const TrackerConnectionsStore = signalStore(
         fail(outcome.failure, outcome.text);
         if (refusal.kind === 'connection_exists') store.refresh();
       } finally {
-        if (store._connect.controller === controller) store._connect.controller = null;
+        if (store._connect[provider] === controller) store._connect[provider] = null;
       }
     },
   })),
@@ -408,10 +415,13 @@ export const TrackerConnectionsStore = signalStore(
         return false;
       if (!store.canWrite() || !store._policy.allowsMutation()) return false;
       const { projectId, provider, connectionId } = target;
+      const attempt = ++store._disconnect.attempt;
       patchState(store, { disconnecting: true, disconnectFailure: null });
       try {
         await store._data.disconnect(projectId, connectionId, intent.idempotencyKey);
       } catch (cause) {
+        // A project switch or a newer attempt owns the dialog now; this answer writes nothing.
+        if (attempt !== store._disconnect.attempt) return false;
         const refusal = trackerRefusalOf(cause);
         if (!refusal || !isApiRequestError(cause)) throw cause;
         if (store.projectId() !== projectId) return false;
@@ -430,9 +440,9 @@ export const TrackerConnectionsStore = signalStore(
         } else patchState(store, { disconnectFailure: { kind: 'failed' } });
         return false;
       } finally {
-        patchState(store, { disconnecting: false });
+        if (attempt === store._disconnect.attempt) patchState(store, { disconnecting: false });
       }
-      if (store.projectId() !== projectId) return false;
+      if (attempt !== store._disconnect.attempt || store.projectId() !== projectId) return false;
       const text = TRACKER_DISCONNECT_COPY.done(TRACKER_PROVIDER_NAMES[provider]);
       patchState(store, { spoken: { projectId, text } });
       store.refresh();
@@ -458,7 +468,8 @@ export const TrackerConnectionsStore = signalStore(
       },
       onDestroy: () => {
         view?.removeEventListener('pageshow', onPageShow);
-        store._connect.controller?.abort();
+        store._connect.jira_cloud?.abort();
+        store._connect.linear?.abort();
         store._readWait.clear();
         store._connectWaits.jira_cloud.clear();
         store._connectWaits.linear.clear();

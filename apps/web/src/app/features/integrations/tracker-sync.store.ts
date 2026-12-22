@@ -25,6 +25,8 @@ import { trackerWorkCopy, type TrackerWorkCopy } from './tracker-work.copy';
 export const SYNC_FAST_POLL_MS = 2_000;
 export const SYNC_SLOW_POLL_MS = 10_000;
 export const SYNC_SLOW_AFTER_MS = 30_000;
+/** The server's clock may trail ours: a finish this much before the send still counts as after it. */
+const SENT_SKEW_MS = 5_000;
 
 /** What the two stores of one card need from their host; the host owns outputs and live text. */
 export interface TrackerWorkLink {
@@ -135,8 +137,8 @@ export const TrackerSyncStore = signalStore(
       timer: undefined as ReturnType<typeof setTimeout> | undefined,
       startedAt: 0,
       intent: null as Intent | null,
-      /** The status shown before a sync request whose answer was lost, while it is kept. */
-      attempt: null as TrackerSyncStatusDto | null,
+      /** When the request was sent, while a refused or lost one keeps its notice and key. */
+      attempt: null as number | null,
     },
   })),
   withComputed((store) => {
@@ -171,20 +173,17 @@ export const TrackerSyncStore = signalStore(
       );
     }
 
-    /** A status newer than a lost sync request proves the run was queued: drop the kept key. */
+    /** Whether a status shows the run of the request sent at `sentAt`, not an older one. */
+    function showsRequest(status: TrackerSyncStatusDto, sentAt: number): boolean {
+      if (isBusy(status)) return true;
+      const finished = status.last_finished_at ? Date.parse(status.last_finished_at) : Number.NaN;
+      return finished >= sentAt - SENT_SKEW_MS;
+    }
+
+    /** Only a status that shows this request proves the run was queued: then drop the kept key. */
     function observeAttempt(status: TrackerSyncStatusDto): void {
-      const baseline = store.io.attempt;
-      if (baseline === null) return;
-      const unchanged =
-        baseline.state === status.state &&
-        baseline.trigger === status.trigger &&
-        baseline.next_sync_at === status.next_sync_at &&
-        baseline.last_finished_at === status.last_finished_at &&
-        baseline.last_completed_at === status.last_completed_at &&
-        baseline.last_outcome === status.last_outcome &&
-        baseline.last_reason === status.last_reason &&
-        JSON.stringify(baseline.last_counts) === JSON.stringify(status.last_counts);
-      if (unchanged) return;
+      const sentAt = store.io.attempt;
+      if (sentAt === null || !showsRequest(status, sentAt)) return;
       store.io.attempt = null;
       store.io.intent = null;
       if (store.notice() !== null) patchState(store, { notice: null });
@@ -223,7 +222,8 @@ export const TrackerSyncStore = signalStore(
       }
     }
 
-    async function read(quiet = false): Promise<void> {
+    /** `afterRefusal` is the check that follows a refused sync: it never talks over that failure. */
+    async function read(quiet = false, afterRefusal = false): Promise<void> {
       const link = store.io.link;
       if (!link) return;
       cancelRead();
@@ -231,13 +231,16 @@ export const TrackerSyncStore = signalStore(
       try {
         const status = await store.data.getSyncStatus(link.projectId, link.connectionId, signal);
         if (signal.aborted) return;
-        apply(status, quiet);
+        const sentAt = store.io.attempt;
+        const unrelated = afterRefusal && (sentAt === null || !showsRequest(status, sentAt));
+        apply(status, quiet || unrelated);
         if (isBusy(status)) schedule();
       } catch (error: unknown) {
         if (signal.aborted) return;
         const refusal = trackerRefusalOf(error);
         if (!refusal) throw error;
-        readFailed(refusal);
+        if (afterRefusal) patchState(store, { loading: false });
+        else readFailed(refusal);
       }
     }
 
@@ -292,6 +295,7 @@ export const TrackerSyncStore = signalStore(
         cancelRead();
         const { signal } = store.io.write;
         store.io.intent ??= createIntent();
+        const sentAt = Date.now();
         link.announce('');
         patchState(store, { requesting: true, notice: null });
         try {
@@ -322,11 +326,11 @@ export const TrackerSyncStore = signalStore(
             store.io.intent = null;
             store.io.attempt = null;
           } else {
-            store.io.attempt = store.status();
+            store.io.attempt = sentAt;
           }
           requestFailed(refusal);
-          // The lost answer may still have queued the run; a newer status replaces the failure.
-          if (retryable) void load();
+          // A lost answer may still have queued the run; a throttled one was refused outright.
+          if (retryable && refusal.kind !== 'throttled') void read(false, true);
         }
       },
     };
