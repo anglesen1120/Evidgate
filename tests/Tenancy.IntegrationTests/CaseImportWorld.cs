@@ -353,7 +353,10 @@ internal sealed class CaseImportWorld : IAsyncDisposable
         return (connection, transaction, (int)(await pid.ExecuteScalarAsync(Token))!);
     }
 
-    /// <summary>Polls until <paramref name="expected"/> backends are observably waiting on a lock held by <paramref name="holder"/>.</summary>
+    /// <summary>
+    /// Polls until <paramref name="expected"/> backends are queued behind <paramref name="holder"/>. A second waiter
+    /// on one row parks behind the first waiter, not behind the holder, so the whole chain is counted.
+    /// </summary>
     internal async Task WaitForWaitersAsync(int holder, int expected)
     {
         var deadline = DateTime.UtcNow.AddSeconds(30);
@@ -361,7 +364,14 @@ internal sealed class CaseImportWorld : IAsyncDisposable
         {
             var waiting = await Fixture.ScalarAsync<long>(
                 Database,
-                $"select count(*) from pg_stat_activity where datname = current_database() and {holder} = any(pg_blocking_pids(pid))");
+                $"""
+                with recursive queued(pid) as (
+                    select pid from pg_stat_activity where datname = current_database() and {holder} = any(pg_blocking_pids(pid))
+                    union
+                    select a.pid from pg_stat_activity a join queued q on q.pid = any(pg_blocking_pids(a.pid))
+                )
+                select count(*) from queued
+                """);
             if (waiting >= expected)
             {
                 return;
