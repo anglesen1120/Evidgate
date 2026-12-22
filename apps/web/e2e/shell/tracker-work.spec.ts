@@ -115,14 +115,14 @@ test('Sync now shows queued, running, then the completed run', async ({ page }) 
   await expect(jira.locator('[data-sync-now]')).toBeVisible();
 
   await jira.locator('[data-sync-now]').click();
-  await expect(line, { timeout: 5_000 }).toContainText('Queued');
+  await expect(line).toContainText('Queued', { timeout: 5_000 });
   await expect(line).toContainText('Sync is waiting to start.');
   await expect(jira.locator('[data-sync-now]')).toHaveText('Sync in progress');
   await expect(jira.locator('[data-sync-now]')).toHaveAttribute('aria-disabled', 'true');
 
-  await expect(line, { timeout: 15_000 }).toContainText('Syncing');
+  await expect(line).toContainText('Syncing', { timeout: 15_000 });
   await expect(line).toContainText('Reading from Jira Cloud.');
-  await expect(line, { timeout: 15_000 }).toContainText('Up to date');
+  await expect(line).toContainText('Up to date', { timeout: 15_000 });
   await expect(line).toContainText('The last sync finished.');
   await expect(jira.locator('[data-sync-now]')).toHaveText('Sync now');
   await expect(jira.locator('[data-sync-counts] [data-count="created"] dd')).toHaveText('5');
@@ -139,9 +139,9 @@ test('Sync now shows a partial run with its reason', async ({ page }) => {
   );
 
   await jira.locator('[data-sync-now]').click();
-  await expect(line, { timeout: 5_000 }).toContainText('Queued');
-  await expect(line, { timeout: 15_000 }).toContainText('Syncing');
-  await expect(line, { timeout: 15_000 }).toContainText('Partly synced');
+  await expect(line).toContainText('Queued', { timeout: 5_000 });
+  await expect(line).toContainText('Syncing', { timeout: 15_000 });
+  await expect(line).toContainText('Partly synced', { timeout: 15_000 });
   await expect(line).toContainText(
     'The run ran out of time. What was not read was left unchanged.',
   );
@@ -156,9 +156,9 @@ test('Sync now shows a failed run with its reason', async ({ page }) => {
   await expect(line).toContainText('Jira Cloud could not be reached.');
 
   await jira.locator('[data-sync-now]').click();
-  await expect(line, { timeout: 5_000 }).toContainText('Queued');
-  await expect(line, { timeout: 15_000 }).toContainText('Syncing');
-  await expect(line, { timeout: 15_000 }).toContainText('Sync failed');
+  await expect(line).toContainText('Queued', { timeout: 5_000 });
+  await expect(line).toContainText('Syncing', { timeout: 15_000 });
+  await expect(line).toContainText('Sync failed', { timeout: 15_000 });
   await expect(line).toContainText('Jira Cloud could not be reached.');
   await expectNoA11yViolations(page, 'Sync now failed');
 });
