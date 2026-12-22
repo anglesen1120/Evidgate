@@ -194,7 +194,7 @@ internal sealed class CaseImportWorld : IAsyncDisposable
     /// <summary>Registers cases in another tenant or project of the same host (for foreign-project and foreign-org cases).</summary>
     internal async Task<Guid[]> RegisterCasesInAsync(Guid org, Guid project, params (string Path, string Name)[] cases)
     {
-        var ids = cases.Select(_ => Guid.CreateVersion7()).ToArray();
+        var annotations = cases.Select(_ => Guid.CreateVersion7()).ToArray();
         var files = new List<SourceFile>();
         foreach (var group in cases.Select((item, index) => (item, index)).GroupBy(entry => DirectoryOf(entry.item.Path)))
         {
@@ -202,7 +202,7 @@ internal sealed class CaseImportWorld : IAsyncDisposable
             foreach (var (item, index) in group)
             {
                 yaml.Append("  - file: ").Append(item.Path[(group.Key.Length == 0 ? 0 : group.Key.Length + 1)..]).Append('\n')
-                    .Append("    evidgate.id: ").Append(ids[index]).Append('\n')
+                    .Append("    evidgate.id: ").Append(annotations[index]).Append('\n')
                     .Append("    name: ").Append(item.Name).Append('\n');
                 files.Add(new SourceFile(item.Path, "test('x')", "playwright", "typescript"));
             }
@@ -217,6 +217,13 @@ internal sealed class CaseImportWorld : IAsyncDisposable
             .RegisterDiscoveredAsync(project, Commit, files, Token);
         outcome.Succeeded.ShouldBeTrue(outcome.Failure);
         await scope.CommitAsync(Token);
+
+        // The declared id is the case's annotation id; the case row has its own.
+        var ids = new Guid[annotations.Length];
+        for (var index = 0; index < annotations.Length; index++)
+        {
+            ids[index] = await Fixture.ScalarAsync<Guid>(Database, $"select id from public.test_case where annotation_id = '{annotations[index]:D}'");
+        }
 
         return ids;
     }
