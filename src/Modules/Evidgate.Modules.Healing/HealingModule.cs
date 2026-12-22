@@ -74,6 +74,7 @@ internal static class HealingModule
         services.AddTaskHandler<RecordIncidentsPayload, RecordIncidentsTaskHandler>();
 
         services.AddEvidgateSecrets(configuration);
+        services.TryAddScoped<IAuthoringLlmGateway, AuthoringLlmGateway>();
         AddHealingLlmGateway(services, configuration, environment);
 
         return services;

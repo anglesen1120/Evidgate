@@ -112,6 +112,15 @@ internal sealed partial class TenantRowFactory
             ("public.authoring_intake", "kind") => "text",
             ("public.authoring_intake", "media_type") => "text/plain",
             ("public.authoring_intake_slot", "slot") => Interlocked.Increment(ref _intakeSlot) % 64,
+            // authoring_generation (0148) closes action, output_kind and model_tier to token lists, holds the
+            // intake ids as a JSON array and the content addresses in the sha256 grammar; the rest are generic
+            // or defaulted, and the nullable AI run and accept columns stay unset.
+            ("public.authoring_generation", "action") => "checklist",
+            ("public.authoring_generation", "output_kind") => "checklist",
+            ("public.authoring_generation", "model_tier") => "small",
+            ("public.authoring_generation", "intake_ids") => "[]",
+            ("public.authoring_generation", "input_hash" or "cache_key" or "request_hash") =>
+                "sha256:" + new string('a', 64),
             // test_report closes scope_kind, language and the content address in CHECKs, and wants non-empty
             // selected_ids and sections arrays, so the generic text and '{}' candidates are rejected first.
             ("public.test_report", "scope_kind") => "requirements",

@@ -73,6 +73,15 @@ public sealed class CompositeFkTests : HarnessTest
     private static readonly HashSet<(string Table, string Constraint)> GuardedCatalogueNotGeneratable =
         [("public.raw_report", "raw_report_parser_fk"), ("public.raw_report_reprocess", "raw_report_reprocess_parser_fk")];
 
+    /// <summary>
+    /// Composite foreign keys the corrupt-row insert cannot reach: the row guard (0148) refuses a non-null
+    /// <c>ai_run_id</c> and <c>accepted_by</c> on insert, and the app role holds no INSERT grant on
+    /// <c>accepted_by</c>; those keys are exercised by the owning module's schema tests instead.
+    /// </summary>
+    private static readonly HashSet<(string Table, string Constraint)> InsertGuardedNotGeneratable =
+        [("public.authoring_generation", "authoring_generation_ai_run_fk"),
+         ("public.authoring_generation", "authoring_generation_accepted_by_fk")];
+
     private readonly ITestOutputHelper _output;
 
     /// <summary>Binds the test to the shared harness fixture (container, migrations, Respawn).</summary>
@@ -153,6 +162,7 @@ public sealed class CompositeFkTests : HarnessTest
                 .Where(foreignKey => scan.TenantTables.Contains(foreignKey.PrincipalTable)
                     || (TenantFkScan.HasCrossOrgGuard(table, foreignKey.Name)
                         && !GuardedCatalogueNotGeneratable.Contains((table, foreignKey.Name))))
+                .Where(foreignKey => !InsertGuardedNotGeneratable.Contains((table, foreignKey.Name)))
                 // A key carried by a generated column cannot be written by the corrupt-row builder (PostgreSQL refuses
                 // a value for it); its composite shape is still checked above, and the generated columns themselves
                 // are exercised by the owning module's integration tests.

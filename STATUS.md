@@ -317,6 +317,7 @@ The 45 table rows above (13.2.2-T1 and 08.5.5-T2 are the ones added after the S6
 | 13.10.4 | 13.10.4-T7, T8.1 | #1528 | Optional onboarding paths (documents only, Jira, Linear; CI skippable) and bug links from tracker items to manual and automated cases, shown on case views and new reports; four carried tracker defects. Migration `0149`. No upstream write; open items are carried rows marked S726 |
 | 08.5.5 | 08.5.5-T3 (T3.1, T3.2) | #1526 | Provider key read per call, global daily and tenant monthly caps in the reserve trigger (migration `0147`), 80 % alert, pre-send transfer intent, connection-level address check; no real provider call; open items are carried rows (S725) |
 | 08.5.5 | 08.5.5-T5 PARTIAL (T5.2 landed; T5.1 open; no parent credit) | #1526 | `GET /v1/orgs/{o}/ai-credit` (`usage:read`), unmetered cost is `null` with a reason; carried rows (S725) |
+| 13.3.1 | 13.3.1-T2 PARTIAL (T2.1–T2.4 landed; T2.5 routes and T2.6 accept open; no parent credit) | #1527 | Migration `0148` (`authoring_generation`, transition guard, composite tenant keys, FORCE RLS), model routing and cache key, start and run path through the one LLM gateway, closed checklist schema, draft writer and audit. No route or UI; spy/mock providers only; open items are carried rows (S724) |
 
 ## 3-4. Delivered waves
 
