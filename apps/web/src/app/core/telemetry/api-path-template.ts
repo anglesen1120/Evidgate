@@ -55,6 +55,7 @@ export const KNOWN_API_SEGMENTS: ReadonlySet<string> = new Set<string>([
   'dev',
   'diff',
   'discard',
+  'download',
   'download-url',
   'drafts',
   'dry-run',

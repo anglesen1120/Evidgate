@@ -34,6 +34,10 @@ public static partial class IsolationRouteCases
             (id, p) => new(HttpMethod.Get, $"/v1/projects/{p.Id}/authoring/reports/{id}"), (_, _) => [],
             own: p => new(HttpMethod.Get, $"/v1/projects/{p.Id}/authoring/reports/{p.ReportId}"));
 
+        yield return ObjectCaseWith("GET", "/v1/projects/{p}/authoring/reports/{r}/download", p => [("report", p.ReportId)],
+            (id, p) => new(HttpMethod.Get, $"/v1/projects/{p.Id}/authoring/reports/{id}/download?format=xlsx"), (_, _) => [],
+            own: p => new(HttpMethod.Get, $"/v1/projects/{p.Id}/authoring/reports/{p.ReportId}/download?format=xlsx"));
+
         yield return ObjectCaseWith("GET", "/v1/projects/{p}/authoring/reports/jobs/{j}", p => [("report job", p.ReportJobId)],
             (id, p) => new(HttpMethod.Get, $"/v1/projects/{p.Id}/authoring/reports/jobs/{id}"), (_, _) => [],
             own: p => new(HttpMethod.Get, $"/v1/projects/{p.Id}/authoring/reports/jobs/{p.ReportJobId}"));
