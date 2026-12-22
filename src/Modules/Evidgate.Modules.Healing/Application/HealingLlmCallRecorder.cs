@@ -38,6 +38,18 @@ internal sealed record HealingLlmSendProof(Guid OptinId, string RequestHash, str
 /// </remarks>
 internal sealed class HealingLlmCallRecorder(ITenantDb db, ITenantScopeAccessor scopes, IAuditTrail audit)
 {
+    /// <summary>Whether the organization already has a call row under <paramref name="id"/>.</summary>
+    /// <param name="id">The call row id to look for.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    internal Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var orgId = scopes.Require().OrgId;
+        return db.ScalarAsync<bool>(
+            "select exists(select 1 from public.healing_llm_call where org_id = @org_id and id = @id)",
+            new { org_id = orgId, id },
+            cancellationToken);
+    }
+
     /// <summary>Records one attempt and returns the row id (the value a generation stores as its <c>ai_run_id</c>).</summary>
     /// <param name="request">The call the attempt belongs to; its attribution columns are copied verbatim.</param>
     /// <param name="id">The row id, or null to mint a fresh one.</param>

@@ -1,4 +1,5 @@
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
+using Evidgate.BuildingBlocks.SharedKernel.Secrets;
 using Evidgate.Modules.Healing;
 using Evidgate.Modules.Healing.Application;
 using Evidgate.Modules.Healing.Contracts;
@@ -38,13 +39,16 @@ public sealed class AuthoringGenerationGatewayTests
         reply.RefusalReason.ShouldBeNull();
         spy.Calls.ShouldBe(1);
         reply.CallId.ShouldNotBeNull();
-        reply.CostMicro.ShouldBe(10_000);
 
         var row = await world.FindCallAsync(reply.CallId!.Value);
         row.ShouldNotBeNull();
         row.Status.ShouldBe(HealingLlmStatuses.Ok);
         row.Purpose.ShouldBe(HealingLlmPurposes.AuthoringGeneration);
         row.ProjectId.ShouldBe(world.Project);
+        var record = await world.FindCallRecordAsync(reply.CallId.Value);
+        record.Exists.ShouldBeTrue();
+        record.Pending.ShouldBeFalse();
+        record.ConsumedMicro.ShouldBe(10_000);
 
         spy.Payloads.ShouldHaveSingleItem().ShouldContain("Open the cart");
     }
@@ -74,7 +78,6 @@ public sealed class AuthoringGenerationGatewayTests
         reply.Refusal.ShouldBe(AuthoringLlmRefusal.NotOptedIn);
         reply.RefusalReason.ShouldBe(HealingLlmRefusals.ProviderNotApproved);
         reply.CallId.ShouldBeNull();
-        reply.CostMicro.ShouldBe(0);
     }
 
     [Fact]
@@ -122,7 +125,6 @@ public sealed class AuthoringGenerationGatewayTests
         reply.Refusal.ShouldBe(AuthoringLlmRefusal.CreditExhausted);
         reply.RefusalReason.ShouldBe(HealingLlmRefusals.AiCreditExhausted);
         reply.CallId.ShouldBeNull();
-        reply.CostMicro.ShouldBe(0);
         (await world.ReadCallsAsync()).ShouldBeEmpty();
     }
 
@@ -190,25 +192,24 @@ public sealed class AuthoringGenerationGatewayTests
         reply.Content.ShouldBeNull();
         reply.Refusal.ShouldBeNull();
         reply.CallId.ShouldNotBeNull();
-        reply.CostMicro.ShouldBe(20_000);
 
         var rows = await world.ReadCallsAsync();
         rows.Count.ShouldBe(2);
         rows.ShouldAllBe(row => row.Status == HealingLlmStatuses.SchemaViolation);
         rows.ShouldContain(row => row.Id == reply.CallId);
 
-        // The owner decision keeps gateway billing: both attempts fold into one consume of the reserve, with no
-        // refund and no hold left open.
+        // A schema violation is not an answer, on either attempt: the whole hold goes back and no consume is written.
         var entries = await world.ReadCreditEntriesAsync();
-        var consumes = entries.Where(entry => entry.Kind == "consume").ToList();
-        consumes.Count.ShouldBe(1);
-        consumes[0].CallId.ShouldBe(reply.CallId);
-        consumes[0].AmountMicro.ShouldBe(reply.CostMicro);
-        entries.ShouldNotContain(entry => entry.Kind == "refund");
+        entries.ShouldNotContain(entry => entry.Kind == "consume");
+        var refund = entries.Single(entry => entry.Kind == "refund");
+        refund.CallId.ShouldBe(reply.CallId);
+        refund.AmountMicro.ShouldBe(world.CallReserveMicro());
         entries.Count(entry => entry.Kind == "reserve").ShouldBe(1);
-        var settled = entries.Where(entry => entry.Kind is "consume" or "refund").Select(entry => entry.CallId).ToHashSet();
-        entries.Where(entry => entry.Kind == "reserve").ShouldAllBe(entry => entry.CallId.HasValue && settled.Contains(entry.CallId.Value));
         (await world.ReservedMicroAsync()).ShouldBe(0);
+        var record = await world.FindCallRecordAsync(reply.CallId!.Value);
+        record.Pending.ShouldBeFalse();
+        record.Exists.ShouldBeTrue();
+        record.ConsumedMicro.ShouldBe(0);
     }
 
     [Fact]
@@ -223,8 +224,8 @@ public sealed class AuthoringGenerationGatewayTests
         reply.Status.ShouldBe(HealingLlmStatuses.Timeout);
         reply.Content.ShouldBeNull();
         reply.CallId.ShouldNotBeNull();
-        reply.CostMicro.ShouldBe(0);
         (await world.FindCallAsync(reply.CallId!.Value)).ShouldNotBeNull().Status.ShouldBe(HealingLlmStatuses.Timeout);
+        (await world.FindCallRecordAsync(reply.CallId.Value)).ConsumedMicro.ShouldBe(0);
     }
 
     [Fact]
@@ -253,10 +254,82 @@ public sealed class AuthoringGenerationGatewayTests
         reply.Status.ShouldBe(HealingLlmStatuses.BlockedNoOptin);
         reply.Content.ShouldBeNull();
         reply.CallId.ShouldNotBeNull();
-        reply.CostMicro.ShouldBe(10_000);
         var rows = await world.ReadCallsAsync();
         rows.Count.ShouldBe(2);
         rows.ShouldContain(row => row.Id == reply.CallId && row.Attempt == 2);
+        // The first attempt's schema violation charged nothing and the second was refused before the send.
+        (await world.FindCallRecordAsync(reply.CallId!.Value)).ConsumedMicro.ShouldBe(0);
+        (await world.ReadCreditEntriesAsync()).ShouldNotContain(entry => entry.Kind == "consume");
+        (await world.ReservedMicroAsync()).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task InvokeAsync_CallerChosenCallId_BlockedNoOptinRowTakesIt()
+    {
+        var chosen = Guid.CreateVersion7();
+        var spy = new AuthoringSpyProvider();
+        await using var world = await AuthoringSeamWorld.StartAsync(_fixture, spy);
+        await world.RevokeOptInAsync();
+
+        var reply = await world.InvokeAsync(
+            AuthoringSeamWorld.ChecklistCall(world.Project, "Open the cart") with { CallId = chosen });
+
+        spy.Calls.ShouldBe(0);
+        reply.Refusal.ShouldBe(AuthoringLlmRefusal.NotOptedIn);
+        reply.RefusalReason.ShouldBe(HealingLlmRefusals.ProviderNotApproved);
+        var row = (await world.ReadCallsAsync()).ShouldHaveSingleItem();
+        row.Id.ShouldBe(chosen);
+        row.Status.ShouldBe(HealingLlmStatuses.BlockedNoOptin);
+        (await world.ReservedMicroAsync()).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task InvokeAsync_SpendCapReached_MapsToSpendCapReached()
+    {
+        var spy = new AuthoringSpyProvider();
+        await using var world = await AuthoringSeamWorld.StartAsync(
+            _fixture,
+            spy,
+            configure: services => services.PostConfigure<HealingProviderOptions>(
+                options => options.GlobalDailyCapMicro = "1"));
+
+        var reply = await world.InvokeAsync(AuthoringSeamWorld.ChecklistCall(world.Project, "Open the cart"));
+
+        spy.Calls.ShouldBe(0);
+        reply.Refusal.ShouldBe(AuthoringLlmRefusal.SpendCapReached);
+        reply.RefusalReason.ShouldBe(HealingLlmRefusals.AiSpendCapReached);
+        reply.CallId.ShouldBeNull();
+        (await world.ReadCallsAsync()).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task InvokeAsync_ProviderKeyUnavailable_MapsToProviderKeyUnavailable()
+    {
+        var spy = new AuthoringSpyProvider();
+        await using var world = await AuthoringSeamWorld.StartAsync(
+            _fixture,
+            spy,
+            provider: HealingProviderSelection.Http,
+            environmentName: Environments.Production,
+            baseAddress: "https://llm.example.test/",
+            configure: services =>
+            {
+                services.RemoveAll<ISecretProvider>();
+                services.AddSingleton<ISecretProvider>(new MissingKey());
+            });
+
+        var reply = await world.InvokeAsync(AuthoringSeamWorld.ChecklistCall(world.Project, "Open the cart"));
+
+        spy.Calls.ShouldBe(0);
+        reply.Refusal.ShouldBe(AuthoringLlmRefusal.ProviderKeyUnavailable);
+        reply.RefusalReason.ShouldBe(HealingLlmRefusals.HealingUnavailable);
+        reply.CallId.ShouldBeNull();
+    }
+
+    private sealed class MissingKey : ISecretProvider
+    {
+        public ValueTask<string?> GetSecretAsync(string name, CancellationToken cancellationToken = default) =>
+            ValueTask.FromResult<string?>(null);
     }
 
     [Fact]

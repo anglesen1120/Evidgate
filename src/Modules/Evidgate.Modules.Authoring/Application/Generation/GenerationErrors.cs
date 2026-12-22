@@ -46,6 +46,41 @@ internal static class GenerationErrors
         Retryable: false,
         Details: [new ErrorDetail("/routing", reason)]);
 
+    /// <summary>The actions the contract names but this release does not serve yet.</summary>
+    private static readonly string[] UnservedActions = ["test_case", "rebuild", "translate"];
+
+    /// <summary>The refusal of the <c>action</c> member: absent, outside the closed set, or a named action not served yet.</summary>
+    /// <param name="action">The requested action, or null when absent.</param>
+    internal static Error? ActionError(string? action)
+    {
+        if (string.IsNullOrWhiteSpace(action))
+        {
+            return Invalid("/action", "required", "an action is required");
+        }
+
+        if (string.Equals(action, GenerationRunTask.ChecklistAction, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        return UnservedActions.Contains(action, StringComparer.Ordinal)
+            ? Invalid("/action", "action_not_available", "only the checklist action is served by this route")
+            : Invalid("/action", "invalid", "the action is not one this route knows");
+    }
+
+    /// <summary>The refusal when the resolved profile's source is not the source the caller named.</summary>
+    /// <param name="requested">The source the caller sent, or null when the route did not read one.</param>
+    /// <param name="profile">The profile the id resolved to, or null when resolution failed (its own refusal wins).</param>
+    internal static Error? ProfileSourceMismatch(string? requested, RoleProfilePin? profile)
+    {
+        if (profile is null || requested is null || string.Equals(requested, profile.Source, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        return Invalid("/role_profile_ref", "profile_not_found", "no role profile with that id and source is visible in this project");
+    }
+
     /// <summary>422 <c>request_invalid</c> with one reason at a member path.</summary>
     /// <param name="path">The offending member.</param>
     /// <param name="reason">The stable machine reason.</param>

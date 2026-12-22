@@ -185,7 +185,7 @@ public sealed partial class AuthoringChecklistGenerationTests
 
             world.Spy.InvokeCalls.ShouldBe(1);
             (await ItemsAsync(world)).ShouldBe(2);
-            (await CountAsync(world, $"select count(*)::int from public.authoring_generation where org_id = '{world.Org:D}' and state = 'succeeded' and outcome_code = 'ok' and ai_run_id = '{world.CallId:D}' and cost_micro = 500")).ShouldBe(1);
+            (await CountAsync(world, $"select count(*)::int from public.authoring_generation where org_id = '{world.Org:D}' and state = 'succeeded' and outcome_code = 'ok' and ai_run_id = '{started.Value!.GenerationId:D}' and cost_micro = 500")).ShouldBe(1);
             (await AuditAsync(world)).ShouldBe(1);
         }
         finally

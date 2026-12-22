@@ -121,14 +121,17 @@ internal static class AuthoringGenerationSql
            and state = 'running'
         """;
 
-    /// <summary>The one late write a canceled row accepts: the call that was still in flight and what it cost.</summary>
+    /// <summary>
+    /// The one late write a finished row accepts: a run that started and ends with its cost still unknown gets the call
+    /// that was in flight and what the ledger says it cost. The call id, when already set, is kept.
+    /// </summary>
     internal const string RecordLateCall = """
         update public.authoring_generation
-           set ai_run_id = @ai_run_id, cost_micro = @cost_micro
+           set ai_run_id = coalesce(ai_run_id, cast(@ai_run_id as uuid)), cost_micro = @cost_micro
          where org_id = @org_id
            and id = @id
-           and state = 'canceled'
-           and ai_run_id is null
+           and state in ('failed', 'canceled')
+           and started_at is not null
            and cost_micro is null
         """;
 

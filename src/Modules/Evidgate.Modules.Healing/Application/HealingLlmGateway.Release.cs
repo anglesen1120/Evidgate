@@ -55,24 +55,6 @@ internal sealed partial class HealingLlmGateway
                     {
                         await SettleBudgetAsync(request.ProjectId, reservation, 0, 0m, ct).ConfigureAwait(false);
 
-                        if (credit.ConsumedMicro > 0)
-                        {
-                            // The call id row is what a consume points at; earlier attempts left only their own rows.
-                            await recorder
-                                .RecordAsync(
-                                    request,
-                                    credit.CallId,
-                                    attempt,
-                                    HealingLlmStatuses.Error,
-                                    0,
-                                    0m,
-                                    report ?? new RedactionReport(RedactionRules.Version, []),
-                                    ProviderName,
-                                    null,
-                                    ct)
-                                .ConfigureAwait(false);
-                        }
-
                         await SettleCreditAsync(credit, credit.CallId, ct).ConfigureAwait(false);
                         return true;
                     },
