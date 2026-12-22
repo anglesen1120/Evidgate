@@ -1,8 +1,10 @@
 import { HttpRequest } from '@angular/common/http';
 import {
   createRequirementLink,
+  dismissRequirementLink,
   getRequirement,
   getRequirementCoverage,
+  relinkRequirementLink,
   listChecklistItems,
   listManualCases,
   type ManualCaseListItemDto,
@@ -163,5 +165,96 @@ describe('requirement link fixtures', () => {
       expect(cause.error.status).toBe(422);
       expect(cause.error.code).toBe('request_invalid');
     }
+  });
+
+  /** The seeded story: requirement 2 pins one link at version 1. */
+  async function staleLink() {
+    const r = requirementId(2);
+    const view = await gateway.call((client) =>
+      getRequirementCoverage({ client, path: { p: PROJECT, r } }),
+    );
+    const [stale] = view.targets.filter((row) => row.stale);
+    const path = { p: PROJECT, r, l: stale!.link_id };
+    const versions = {
+      pinned_version_id: stale!.version_id,
+      expected_version_id: view.head_version_id,
+    };
+    return { r, path, versions, view };
+  }
+
+  async function statusOf(call: Promise<unknown>) {
+    const cause = await rejectionOf(call);
+    return isApiRequestError(cause) ? [cause.error.status, cause.error.details] : cause;
+  }
+
+  it('records a dismissal for the head, once, and counts it apart from stale', async () => {
+    const { r, path, versions, view } = await staleLink();
+    expect([view.stale_link_count, view.reviewed_stale_link_count]).toEqual([1, 0]);
+    const dismiss = (reason: string, suffix: string) =>
+      gateway.call((client) =>
+        dismissRequirementLink({
+          client,
+          path,
+          headers: { 'Idempotency-Key': linkKey(suffix) },
+          body: { ...versions, reason },
+        }),
+      );
+
+    expect(await dismiss(' Wording only. ', 'dismiss')).toMatchObject({ changed: true });
+    expect(await dismiss('Wording only.', 'dismiss-again')).toMatchObject({ changed: false });
+    expect(await statusOf(dismiss('Another reason.', 'dismiss-other'))).toEqual([409, []]);
+    const after = await gateway.call((client) =>
+      getRequirementCoverage({ client, path: { p: PROJECT, r } }),
+    );
+    expect([after.stale_link_count, after.reviewed_stale_link_count]).toEqual([1, 1]);
+    expect(after.targets.find((row) => row.stale)?.review?.reason).toBe('Wording only.');
+    expect(VALIDATOR.validateResponse('getRequirementCoverage', 200, after).errors).toEqual([]);
+  });
+
+  it('refuses a secret-shaped or over-long reason on /reason and accepts 500 characters', async () => {
+    const { path, versions } = await staleLink();
+    const dismiss = (reason: string, suffix: string) =>
+      gateway.call((client) =>
+        dismissRequirementLink({
+          client,
+          path,
+          headers: { 'Idempotency-Key': linkKey(suffix) },
+          body: { ...versions, reason },
+        }),
+      );
+    const planted = 'ghp_' + 'a'.repeat(36);
+
+    expect(await statusOf(dismiss(planted, 'planted'))).toEqual([
+      422,
+      [{ path: '/reason', reason: 'secret_value_detected' }],
+    ]);
+    expect(await statusOf(dismiss('a'.repeat(501), 'long'))).toEqual([
+      422,
+      [{ path: '/reason', reason: 'too_long' }],
+    ]);
+    expect(await dismiss('a'.repeat(500), 'limit')).toMatchObject({ changed: true });
+  });
+
+  it('relinks under the same link id and refuses the replay with 412', async () => {
+    const { r, path, versions } = await staleLink();
+    const relink = (suffix: string) =>
+      gateway.call((client) =>
+        relinkRequirementLink({
+          client,
+          path,
+          headers: { 'Idempotency-Key': linkKey(suffix) },
+          body: versions,
+        }),
+      );
+
+    const moved = await relink('relink');
+    expect(moved).toMatchObject({ link_id: path.l, version_id: versions.expected_version_id });
+    expect(VALIDATOR.validateResponse('relinkRequirementLink', 200, moved).errors).toEqual([]);
+    const replay = await rejectionOf(relink('relink-again'));
+    expect(isApiRequestError(replay) && replay.error.status).toBe(412);
+    const after = await gateway.call((client) =>
+      getRequirementCoverage({ client, path: { p: PROJECT, r } }),
+    );
+    expect(after.stale_link_count).toBe(0);
   });
 });

@@ -203,6 +203,16 @@ describe('DataTableComponent', () => {
     );
   });
 
+  it('lets only the actions header override the shared wrap utilities', () => {
+    const nowrap = '[&[data-column-role=actions]]:whitespace-nowrap';
+    const header = root.querySelector('th[data-column-role="actions"]');
+    expect(header?.classList.contains(nowrap)).toBe(true);
+    expect(root.querySelectorAll('td.cell')).not.toHaveLength(0);
+    expect([...root.querySelectorAll('td')].some((cell) => cell.classList.contains(nowrap))).toBe(
+      false,
+    );
+  });
+
   it('R6: renders all 150 records through the plain CDK table', async () => {
     fixture.componentRef.setInput('rows', dataTableFixtureRows(150));
     await fixture.whenStable();

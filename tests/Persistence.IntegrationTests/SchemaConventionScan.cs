@@ -233,6 +233,10 @@ internal static class SchemaConventionScan
             "public.role_profile_use",
             SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
             "Append-only pinned profile uses (migration 0145): the app role holds SELECT only, UPDATE/DELETE are revoked and the `role_profile_immutable` trigger refuses UPDATE for every role and DELETE for every role but `evidgate_owner`, so a pin is written once and keeps created_at only — no updated_at/version and no version trigger. Its tenant key, composite FKs and RLS are NOT exempt."),
+        new SchemaExemption(
+            "public.requirement_link_review",
+            SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
+            "Append-only link reviews (migration 0146): the app role holds SELECT + INSERT, UPDATE/DELETE/TRUNCATE are revoked and `requirement_link_review_immutable` refuses UPDATE for every role and DELETE for every role but `evidgate_owner`, so a row keeps reviewed_at only — no created_at/updated_at/version and no version trigger. Its tenant key, composite FKs (project, requirement, both versions, membership) and RLS are NOT exempt."),
     ];
 
     /// <summary>

@@ -17,6 +17,7 @@ import { advanceWindow, keysetWindow } from './requirements-window';
 import {
   REQUIREMENTS_PAGE_SIZE,
   REQUIREMENTS_PAGE_SIZES,
+  type RequirementBrowseView,
   type RequirementKind,
 } from './requirements.model';
 
@@ -32,6 +33,8 @@ export const RequirementsStore = signalStore(
     loadingMore: false,
     moreError: null as ApiError | null,
   }),
+  // Kept with the filters so coming back to the list keeps the chosen view.
+  withState<{ view: RequirementBrowseView }>({ view: 'list' }),
   withProps(() => ({
     data: inject(RequirementsDataService),
     route: inject(RequirementsRoute),
@@ -104,6 +107,9 @@ export const RequirementsStore = signalStore(
     },
     setKindFilter(kindFilter: RequirementKind | 'all'): void {
       patchState(store, { kindFilter });
+    },
+    setView(view: RequirementBrowseView): void {
+      patchState(store, { view });
     },
     toggleExpanded(id: string): void {
       const open = store.expanded();

@@ -47,6 +47,9 @@ export interface RequirementState {
   versions: RequirementVersionDto[];
 }
 
+/** A generated page small enough that the client has to ask for a second one. */
+export const SMALL_PAGE = 2;
+
 const BASE_TIME = Date.UTC(2026, 10, 20, 9, 0, 0);
 
 /** An instant `minutes` after the seed epoch; later rows sort later. */

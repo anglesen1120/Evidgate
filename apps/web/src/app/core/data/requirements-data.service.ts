@@ -4,14 +4,18 @@ import {
   createRequirementLink,
   deleteRequirement,
   deleteRequirementLink,
+  dismissRequirementLink,
   getRequirement,
   getRequirementCoverage,
   listRequirements,
   listRequirementVersions,
+  relinkRequirementLink,
   restoreRequirement,
   updateRequirement,
   type CreateRequirementLinkRequest,
   type CreateRequirementRequest,
+  type DismissRequirementLinkRequest,
+  type RelinkRequirementLinkRequest,
   type GetRequirementCoverageData,
   type ListRequirementsData,
   type ListRequirementVersionsData,
@@ -227,6 +231,44 @@ export class RequirementsDataService {
       deleteRequirementLink({
         client,
         path: { p: projectId, r: requirementId, l: linkId },
+        headers: { 'Idempotency-Key': key },
+        ...withSignal(signal),
+      }),
+    );
+  }
+
+  relinkRequirementLink(
+    projectId: string,
+    requirementId: string,
+    linkId: string,
+    body: RelinkRequirementLinkRequest,
+    key: string,
+    signal?: AbortSignal,
+  ) {
+    return this.gateway.call((client) =>
+      relinkRequirementLink({
+        client,
+        path: { p: projectId, r: requirementId, l: linkId },
+        body,
+        headers: { 'Idempotency-Key': key },
+        ...withSignal(signal),
+      }),
+    );
+  }
+
+  dismissRequirementLink(
+    projectId: string,
+    requirementId: string,
+    linkId: string,
+    body: DismissRequirementLinkRequest,
+    key: string,
+    signal?: AbortSignal,
+  ) {
+    return this.gateway.call((client) =>
+      dismissRequirementLink({
+        client,
+        path: { p: projectId, r: requirementId, l: linkId },
+        body,
         headers: { 'Idempotency-Key': key },
         ...withSignal(signal),
       }),

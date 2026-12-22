@@ -6677,6 +6677,14 @@
           <context context-type="linenumber">7</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="authoring.requirements.coverage.reviewed-stale-links" datatype="html">
+        <source>Stale pins reviewed for current version</source>
+        <target>Ghim cũ đã duyệt cho phiên bản hiện tại</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
+          <context context-type="linenumber">8</context>
+        </context-group>
+      </trans-unit>
 <trans-unit id="authoring.requirements.coverage.counts-note" datatype="html">
         <source>Server totals across all links. The case table in Links may show one page only.</source>
         <target>Tổng số từ máy chủ trên mọi liên kết. Bảng ca kiểm thử trong Liên kết có thể chỉ hiển thị một trang.</target>
@@ -7365,6 +7373,190 @@
           <context context-type="linenumber">20</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.relink-title" datatype="html">
+        <source>Relink to current version</source>
+        <target>Liên kết lại với phiên bản hiện tại</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">2</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.dismiss-title" datatype="html">
+        <source>Dismiss this change</source>
+        <target>Bỏ qua thay đổi này</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">3</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.relink-intro" datatype="html">
+        <source>The link moves from the pinned version to the current one. Read both texts first.</source>
+        <target>Liên kết chuyển từ phiên bản đã ghim sang phiên bản hiện tại. Hãy đọc cả hai nội dung trước.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">4</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.dismiss-intro" datatype="html">
+        <source>The link keeps its old pin and stays stale. It is marked reviewed for the current version only; a newer version asks again.</source>
+        <target>Liên kết giữ ghim cũ và vẫn bị coi là cũ. Nó chỉ được đánh dấu đã duyệt cho phiên bản hiện tại; phiên bản mới hơn sẽ hỏi lại.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">5</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.versions" datatype="html">
+        <source>Pinned v<x id="pinned" equiv-text="pinned"/> · Current v<x id="current" equiv-text="current"/></source>
+        <target>Đã ghim v<x id="pinned" equiv-text="pinned"/> · Hiện tại v<x id="current" equiv-text="current"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">7</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.reason" datatype="html">
+        <source>Reason</source>
+        <target>Lý do</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">8</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.reason-hint" datatype="html">
+        <source>Why this change does not affect the test. Up to 500 characters. Do not include secrets.</source>
+        <target>Vì sao thay đổi này không ảnh hưởng đến kiểm thử. Tối đa 500 ký tự. Không đưa bí mật vào.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">9</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.reason-required" datatype="html">
+        <source>Enter a reason.</source>
+        <target>Nhập lý do.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">10</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.reason-too-long" datatype="html">
+        <source>Use 500 characters or fewer.</source>
+        <target>Dùng tối đa 500 ký tự.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">11</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.reason-secret" datatype="html">
+        <source>The reason looks like it contains a secret or token. Remove it and try again.</source>
+        <target>Lý do có vẻ chứa bí mật hoặc token. Hãy xóa phần đó rồi thử lại.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">12</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.reason-invalid" datatype="html">
+        <source>The reason contains text that is not allowed.</source>
+        <target>Lý do chứa văn bản không được phép.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">13</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.changed" datatype="html">
+        <source>The requirement or this link changed. Nothing was saved. Review the current version before you confirm.</source>
+        <target>Yêu cầu hoặc liên kết này đã thay đổi. Chưa lưu gì. Hãy xem lại phiên bản hiện tại trước khi xác nhận.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">14</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.review" datatype="html">
+        <source>Review current version</source>
+        <target>Xem lại phiên bản hiện tại</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.gone" datatype="html">
+        <source>This link no longer exists.</source>
+        <target>Liên kết này không còn tồn tại.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.already-current" datatype="html">
+        <source>This link already pins the current version.</source>
+        <target>Liên kết này đã ghim phiên bản hiện tại.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">17</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.already-reviewed" datatype="html">
+        <source>This change is already reviewed for the current version.</source>
+        <target>Thay đổi này đã được duyệt cho phiên bản hiện tại.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">18</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.target-gone" datatype="html">
+        <source>The linked item is no longer available, so it cannot be relinked. Unlink it instead.</source>
+        <target>Mục được liên kết không còn khả dụng nên không thể liên kết lại. Hãy gỡ liên kết.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">19</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.forbidden" datatype="html">
+        <source>You need authoring write access to do this.</source>
+        <target>Bạn cần quyền ghi phần soạn thảo để thực hiện việc này.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">20</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.failed" datatype="html">
+        <source>The change was not saved. Try again.</source>
+        <target>Chưa lưu thay đổi. Hãy thử lại.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">21</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.confirm-relink" datatype="html">
+        <source>Relink to current version</source>
+        <target>Liên kết lại với phiên bản hiện tại</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">22</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.confirm-dismiss" datatype="html">
+        <source>Dismiss change</source>
+        <target>Bỏ qua thay đổi</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">23</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.saving" datatype="html">
+        <source>Saving…</source>
+        <target>Đang lưu…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">24</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.cancel" datatype="html">
+        <source>Cancel</source>
+        <target>Hủy</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">25</context>
+        </context-group>
+      </trans-unit>
 <trans-unit id="authoring.requirements.links.targets-title" datatype="html">
         <source>Linked targets</source>
         <target>Đích đã liên kết</target>
@@ -7861,6 +8053,78 @@
           <context context-type="linenumber">57</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="authoring.requirements.links.needs-review" datatype="html">
+        <source>Needs review</source>
+        <target>Cần xem lại</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
+          <context context-type="linenumber">68</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.links.relink" datatype="html">
+        <source>Relink to current version</source>
+        <target>Liên kết lại với phiên bản hiện tại</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
+          <context context-type="linenumber">69</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.links.relink-named" datatype="html">
+        <source>Relink to current version: <x id="target" equiv-text="target"/></source>
+        <target>Liên kết lại với phiên bản hiện tại: <x id="target" equiv-text="target"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
+          <context context-type="linenumber">71</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.links.dismiss" datatype="html">
+        <source>Dismiss…</source>
+        <target>Bỏ qua…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
+          <context context-type="linenumber">72</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.links.dismiss-named" datatype="html">
+        <source>Dismiss…: <x id="target" equiv-text="target"/></source>
+        <target>Bỏ qua…: <x id="target" equiv-text="target"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
+          <context context-type="linenumber">74</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.links.reviewed-for" datatype="html">
+        <source>Reviewed for current version v<x id="version" equiv-text="version"/></source>
+        <target>Đã duyệt cho phiên bản hiện tại v<x id="version" equiv-text="version"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
+          <context context-type="linenumber">76</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.links.stale-counts" datatype="html">
+        <source>Stale: <x id="stale" equiv-text="stale"/>. Reviewed for current version: <x id="reviewed" equiv-text="reviewed"/>.</source>
+        <target>Ghim cũ: <x id="stale" equiv-text="stale"/>. Đã duyệt cho phiên bản hiện tại: <x id="reviewed" equiv-text="reviewed"/>.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
+          <context context-type="linenumber">78</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.links.relink-done" datatype="html">
+        <source>Link now pins the current version.</source>
+        <target>Liên kết giờ ghim phiên bản hiện tại.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
+          <context context-type="linenumber">79</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.links.dismiss-done" datatype="html">
+        <source>Change marked as reviewed.</source>
+        <target>Đã đánh dấu thay đổi là đã duyệt.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
+          <context context-type="linenumber">80</context>
+        </context-group>
+      </trans-unit>
 <trans-unit id="authoring.requirements.target-dialog.title" datatype="html">
         <source>Link target</source>
         <target>Đích liên kết</target>
@@ -7939,6 +8203,14 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-target-dialog.copy.ts</context>
           <context context-type="linenumber">11</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.target-dialog.status-unknown" datatype="html">
+        <source>Needs review</source>
+        <target>Cần xem lại</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-target-dialog.copy.ts</context>
+          <context context-type="linenumber">12</context>
         </context-group>
       </trans-unit>
 <trans-unit id="authoring.requirements.target-dialog.read-only-note" datatype="html">
@@ -8781,6 +9053,14 @@
           <context context-type="linenumber">25</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="authoring.requirements.list.column.parent" datatype="html">
+        <source>Parent requirement</source>
+        <target>Yêu cầu cha</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
+          <context context-type="linenumber">30</context>
+        </context-group>
+      </trans-unit>
 <trans-unit id="authoring.requirements.list.column.updated" datatype="html">
         <source>Updated</source>
         <target>Cập nhật</target>
@@ -8803,6 +9083,14 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
           <context context-type="linenumber">29</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.list.not-set" datatype="html">
+        <source>Not set</source>
+        <target>Chưa đặt</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
+          <context context-type="linenumber">35</context>
         </context-group>
       </trans-unit>
 <trans-unit id="authoring.requirements.list.shown" datatype="html">
@@ -9053,12 +9341,28 @@
           <context context-type="linenumber">14</context>
         </context-group>
       </trans-unit>
-<trans-unit id="authoring.requirements.state.forbidden" datatype="html">
-        <source>Authoring read access is required to view requirements.</source>
-        <target>Cần quyền đọc biên soạn để xem các yêu cầu.</target>
+      <trans-unit id="authoring.requirements.page.view" datatype="html">
+        <source>Requirement view</source>
+        <target>Cách hiển thị yêu cầu</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirements.copy.ts</context>
+          <context context-type="linenumber">14</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.page.view-list" datatype="html">
+        <source>List</source>
+        <target>Danh sách</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements.copy.ts</context>
           <context context-type="linenumber">15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.page.view-tree" datatype="html">
+        <source>Tree</source>
+        <target>Cây</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirements.copy.ts</context>
+          <context context-type="linenumber">16</context>
         </context-group>
       </trans-unit>
 <trans-unit id="authoring.requirements.a11y.workspace" datatype="html">

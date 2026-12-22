@@ -18,11 +18,8 @@
   <dd data-target-current>{{ currentNo() ?? '' }}</dd>
 
   <dt>{{ copy.status }}</dt>
-  <dd>
-    <app-status-pill
-      [tone]="target().stale ? 'warning' : 'success'"
-      [label]="target().stale ? copy.statusStale : copy.statusCurrent"
-    />
+  <dd data-target-status>
+    <app-status-pill [tone]="status().tone" [label]="status().label" />
   </dd>
 </dl>
 
@@ -31,83 +28,5 @@
 }
 
 @if (target().stale) {
-  <section class="target-compare" aria-labelledby="target-compare-title">
-    <h3 id="target-compare-title" class="target-compare-title">{{ copy.compareTitle }}</h3>
-
-    <h4 #earlierHeading id="target-earlier" class="target-compare-label" tabindex="-1">
-      {{ copy.earlier(target().version_no) }}
-    </h4>
-    @if (pinned.isLoading()) {
-      <p class="target-note" role="status">{{ copy.loading }}</p>
-    } @else if (pinned.error()) {
-      <div class="target-failure" role="alert" data-pinned-failed>
-        <p>{{ copy.failed }}</p>
-        <button
-          hlmBtn
-          type="button"
-          [variant]="'outline'"
-          class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
-          (click)="pinned.reload()"
-        >
-          {{ copy.retry }}
-        </button>
-      </div>
-    } @else if (pinned.hasValue()) {
-      @if (pinned.value().version; as version) {
-        <div
-          class="target-body"
-          role="region"
-          tabindex="0"
-          aria-labelledby="target-earlier"
-          data-pinned-body
-          [textContent]="version.body || copy.emptyBody"
-        ></div>
-      } @else if (pinned.value().nextCursor; as next) {
-        <p class="target-note">{{ copy.notLoaded }}</p>
-        <button
-          hlmBtn
-          type="button"
-          [variant]="'outline'"
-          data-load-older
-          class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
-          (click)="loadOlder(next)"
-        >
-          {{ copy.older }}
-        </button>
-      } @else {
-        <p class="target-note" data-pinned-unavailable>{{ copy.unavailable }}</p>
-      }
-    }
-
-    <h4 id="target-current" class="target-compare-label">
-      {{
-        current.hasValue() ? copy.later(current.value().view.head_version_no) : copy.laterPending
-      }}
-    </h4>
-    @if (current.isLoading()) {
-      <p class="target-note" role="status">{{ copy.loading }}</p>
-    } @else if (current.error()) {
-      <div class="target-failure" role="alert" data-current-failed>
-        <p>{{ copy.failed }}</p>
-        <button
-          hlmBtn
-          type="button"
-          [variant]="'outline'"
-          class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
-          (click)="current.reload()"
-        >
-          {{ copy.retry }}
-        </button>
-      </div>
-    } @else if (current.hasValue()) {
-      <div
-        class="target-body"
-        role="region"
-        tabindex="0"
-        aria-labelledby="target-current"
-        data-current-body
-        [textContent]="current.value().view.body || copy.emptyBody"
-      ></div>
-    }
-  </section>
+  <app-requirement-link-compare class="target-compare" [target]="target()" [headNo]="currentNo()" />
 }

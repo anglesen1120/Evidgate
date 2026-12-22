@@ -27,10 +27,12 @@ export const REQUIREMENTS_LIST_COPY = {
     kind: $localize`:@@authoring.requirements.list.column.kind:Kind`,
     version: $localize`:@@authoring.requirements.list.column.version:Version`,
     externalRef: $localize`:@@authoring.requirements.list.column.external-ref:External reference`,
+    parent: $localize`:@@authoring.requirements.list.column.parent:Parent requirement`,
     updated: $localize`:@@authoring.requirements.list.column.updated:Updated`,
     actions: $localize`:@@authoring.requirements.list.column.actions:Actions`,
   },
   view: $localize`:@@authoring.requirements.list.view:View`,
+  notSet: $localize`:@@authoring.requirements.list.not-set:Not set`,
   shown: (shown: number, loaded: number) =>
     $localize`:@@authoring.requirements.list.shown:${shown}:shown: of ${loaded}:loaded: loaded requirements shown`,
   loadedCaption: (loaded: number) =>

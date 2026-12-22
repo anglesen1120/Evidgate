@@ -28,11 +28,12 @@
       [retryEligible]="true"
       (retry)="history.reload()"
     >
+      <!-- Full bleed: the card padding alone pushes the table below its records breakpoint. -->
       <div
         role="region"
         tabindex="0"
         [attr.aria-label]="copy.caption"
-        class="min-w-0 max-w-full overflow-x-auto focus-visible:outline-ring"
+        class="-mx-4 min-w-0 overflow-x-auto focus-visible:outline-ring focus-visible:-outline-offset-2"
       >
         <app-data-table
           [busy]="fetching()"

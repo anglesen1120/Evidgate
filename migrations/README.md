@@ -1457,6 +1457,14 @@ target)` and `session_revoke_audit_append(org, actor, object_type, object_id, me
 - Purge order (owner erasure): `role_profile_use`, then `role_profile_version`, then `role_profile`; never a shared `role_prompt_template` row a profile or a run still names (`23503`).
 - Locks: new tables only; `lock_timeout` is 5 s. Numbering: the migrator refuses a gap, so apply only on a tree that holds the preceding migration. Rollback: stop the writer, then drop the four tables and `evidgate.role_profile_immutable()`.
 
+## Notes on requirement link review (`0146`)
+
+- `0146` adds `public.requirement_link_review`: one append-only row per (link, pinned version, reviewed head version), holding the normalised `reason`, nullable `reviewed_by_membership_id` and `reviewed_at`. `link_id` has no foreign key on purpose: a review outlives an unlink and a relink reuses the link id with a new pin. Keys: composite `(org_id, project_id)` to `project`, `(org_id, project_id, requirement_id)` to `requirement`, `(org_id, requirement_id, pinned_version_id)` and `(org_id, requirement_id, reviewed_version_id)` to `requirement_version`, and `(org_id, reviewed_by_membership_id)` to `membership`; `unique (org_id, id)` and `unique (org_id, requirement_id, link_id, pinned_version_id, reviewed_version_id)`.
+- Guards (SQLSTATE `23514`): `requirement_link_review_reason_check` (1..500 characters, non-blank) and `requirement_link_review_distinct_check` (`pinned_version_id <> reviewed_version_id`). `evidgate.requirement_link_review_immutable` refuses UPDATE for every role and DELETE for every role but `evidgate_owner` (the erasure path reads `current_user`). RLS is FORCE with `TO evidgate_app` (`requirement_link_review_tenant`) and `TO evidgate_owner` (`requirement_link_review_owner_backfill`) policies.
+- Grants: `evidgate_app` holds SELECT and INSERT only (UPDATE, DELETE and TRUNCATE revoked); `evidgate_operator` and `evidgate_worker_sched` hold nothing.
+- Purge order (owner erasure): delete `requirement_link_review` rows before the `requirement_link`, `requirement_version`, `requirement`, `membership` and `project` rows they name (`23503` otherwise).
+- Locks: new table only; `lock_timeout` is 5 s. Numbering: the migrator refuses a gap, so apply only on a tree that holds every number up to `0145`. Rollback: drop the trigger and `evidgate.requirement_link_review_immutable()`, then the table.
+
 ## Notes on tracker bug links (`0149`)
 
 - `0149` adds `public.tracker_item_link` (one bug item to exactly one manual or automated test case of the same project), plus `tracker_item.title` (NFC, 1..200 code points) and `tracker_item.is_open` (null until a sync reads the provider status; `false` when closed, `true` when open).

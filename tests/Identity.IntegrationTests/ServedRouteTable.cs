@@ -1047,6 +1047,10 @@ internal static class RouteRequests
             new JsonObject { ["checklist_item_id"] = ctx.ItemId.ToString() }, IdempotencyKey: Key()));
         Add("DELETE", "/v1/projects/{p}/authoring/requirements/{r}/links/{l}", ctx => new(HttpMethod.Delete, $"/v1/projects/{ctx.ProjectId}/authoring/requirements/{ctx.RequirementId}/links/{ctx.AuthoringVersionId}",
             IdempotencyKey: Key()));
+        Add("POST", "/v1/projects/{p}/authoring/requirements/{r}/links/{l}/relink", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/authoring/requirements/{ctx.RequirementId}/links/{ctx.AuthoringVersionId}/relink",
+            new JsonObject { ["pinned_version_id"] = ctx.AuthoringVersionId.ToString(), ["expected_version_id"] = ctx.AuthoringVersionId.ToString() }, IdempotencyKey: Key()));
+        Add("POST", "/v1/projects/{p}/authoring/requirements/{r}/links/{l}/dismiss", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/authoring/requirements/{ctx.RequirementId}/links/{ctx.AuthoringVersionId}/dismiss",
+            new JsonObject { ["pinned_version_id"] = ctx.AuthoringVersionId.ToString(), ["expected_version_id"] = ctx.AuthoringVersionId.ToString(), ["reason"] = "probe review" }, IdempotencyKey: Key()));
         Add("GET", "/v1/projects/{p}/authoring/reports", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/authoring/reports"));
         Add("POST", "/v1/projects/{p}/authoring/reports", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/authoring/reports",
             new JsonObject

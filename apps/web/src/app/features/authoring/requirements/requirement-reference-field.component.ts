@@ -39,7 +39,12 @@ const OTHER = 'other';
         >
           <hlm-select-value />
         </hlm-select-trigger>
-        <hlm-select-content *hlmSelectPortal [aria-label]="label()">
+        <!-- The listbox scrolls, not the popup: focus stays on the trigger, which controls it. -->
+        <hlm-select-content
+          *hlmSelectPortal
+          class="overflow-y-hidden [&>[role=listbox]]:min-h-0 [&>[role=listbox]]:overflow-y-auto"
+          [aria-label]="label()"
+        >
           <hlm-select-item [value]="none">{{ copy.choiceNone }}</hlm-select-item>
           @for (choice of choices(); track choice.id) {
             <hlm-select-item [value]="choice.id">{{ choice.label }}</hlm-select-item>

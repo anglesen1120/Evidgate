@@ -49,6 +49,8 @@ public sealed partial class AuthoringGuardFirstBoundaryTests
         "AuthoringRequirementEndpoints.CreateLinkAsync",
         "AuthoringRequirementEndpoints.DeleteAsync",
         "AuthoringRequirementEndpoints.DeleteLinkAsync",
+        "AuthoringRequirementEndpoints.DismissLinkAsync",
+        "AuthoringRequirementEndpoints.RelinkLinkAsync",
         "AuthoringRequirementEndpoints.PatchAsync",
         "AuthoringRequirementEndpoints.RestoreAsync",
         "AuthoringRestoreEndpoints.RestoreNodeAsync",
