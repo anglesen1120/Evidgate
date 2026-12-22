@@ -36,10 +36,11 @@ public sealed partial class HealingOptInSchemaTests
         var approver = Guid.CreateVersion7();
         var boundaryId = Guid.CreateVersion7();
 
-        await using (var app = await TenantScope.BeginAsync(App(world), world.OrgA))
+        // requested_at has no app-role grant, so the window rows are the owner's; the trigger applies to the owner too.
+        await using (var owner = await TenantScope.BeginAsync(Owner(world)))
         {
             // now() is the transaction timestamp, so requested_expires_at = now() is exactly the window boundary.
-            await app.ExecuteAsync(
+            await owner.ExecuteAsync(
                 """
                 insert into public.healing_optin
                     (id, org_id, provider, scope, requested_by, requested_at, requested_expires_at)
@@ -47,16 +48,14 @@ public sealed partial class HealingOptInSchemaTests
                         now() - interval '30 days', now())
                 """,
                 ("id", boundaryId), ("org_id", world.OrgA), ("requested_by", requester));
-            (await app.ScalarAsync<long>(
-                "select count(*) from public.healing_optin where id = @id", ("id", boundaryId))).ShouldBe(1);
-            var boundary = await Should.ThrowAsync<PostgresException>(() => ApproveRowAsync(app, boundaryId, approver));
+            var boundary = await Should.ThrowAsync<PostgresException>(() => ApproveRowAsync(owner, boundaryId, approver));
             boundary.SqlState.ShouldBe("23514");
         }
 
         var beforeId = Guid.CreateVersion7();
-        await using (var app = await TenantScope.BeginAsync(App(world), world.OrgA))
+        await using (var owner = await TenantScope.BeginAsync(Owner(world)))
         {
-            await app.ExecuteAsync(
+            await owner.ExecuteAsync(
                 """
                 insert into public.healing_optin
                     (id, org_id, provider, scope, requested_by, requested_at, requested_expires_at)
@@ -64,8 +63,8 @@ public sealed partial class HealingOptInSchemaTests
                         now() - interval '30 days', now() + interval '1 second')
                 """,
                 ("id", beforeId), ("org_id", world.OrgA), ("requested_by", requester));
-            (await ApproveRowAsync(app, beforeId, approver)).ShouldBe(1);
-            await app.CommitAsync();
+            (await ApproveRowAsync(owner, beforeId, approver)).ShouldBe(1);
+            await owner.CommitAsync();
         }
 
         var noAckId = Guid.CreateVersion7();

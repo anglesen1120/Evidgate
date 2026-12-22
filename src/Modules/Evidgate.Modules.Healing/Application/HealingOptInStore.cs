@@ -45,7 +45,8 @@ internal sealed class HealingOptInStore(ITenantDb db, ITenantScopeAccessor scope
         approved_at, test_data_only_acknowledged, closed_by, closed_at, close_reason, revoked_by, revoked_at, revoke_reason
         """;
 
-    // A request past its window is closed before any command reads the live set; GET never writes.
+    // A new request closes the ones past their window before it claims the provider; GET never writes, and a refused
+    // approve or reject rolls back, so neither persists an expiry.
     private const string ExpireStaleSql = """
         update public.healing_optin
            set state = 'expired', closed_at = now(), close_reason = 'request window passed'

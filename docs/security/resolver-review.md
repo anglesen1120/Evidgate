@@ -416,4 +416,4 @@ Both functions are owner-owned, pin `search_path = ''` and revoke `PUBLIC` execu
 
 | Function | Final definition | `search_path = ''` | Returns | EXECUTE (revoke / grant) | Audit per call | Verdict |
 |---|---|---|---|---|---|---|
-| `evidgate.stale_ai_credit_reserves(timestamptz, integer)` | `0141` | yes; `public.ai_credit_entry` qualified; `stable` | `(org_id, project_id, call_id, amount_micro)` of unsettled reserves older than the cutoff, at most 1000 | PUBLIC revoked / `evidgate_worker_sched` | exempt, inline `-- lint: audit-deferred`: read only across orgs; the refund it leads to writes the ledger entry | OK |
+| `evidgate.stale_ai_credit_reserves(timestamptz, integer)` | `0141` | yes; `public.ai_credit_entry` qualified; `stable` | `(org_id, project_id, call_id, amount_micro)` of unsettled reserves older than the cutoff, at most 1000 | PUBLIC revoked / `evidgate_worker_sched` | exempt (`DEFINER_AUDIT_EXEMPT`): read only across orgs; the refund it leads to writes the ledger entry | OK |

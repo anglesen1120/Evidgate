@@ -35,8 +35,8 @@ internal sealed record RejectHealingOptInCommand(
 }
 
 /// <summary>
-/// Handler of <see cref="RejectHealingOptInCommand"/>: a storable reason is required, stale requests are closed
-/// first, and only a pending request is rejected; the conditional update settles concurrent decisions.
+/// Handler of <see cref="RejectHealingOptInCommand"/>: a storable reason is required and only an unexpired pending
+/// request is rejected; the conditional update settles concurrent decisions.
 /// </summary>
 [AuditedAction("healing.optin.reject")]
 [Permission(Permissions.Healing.Configure)]

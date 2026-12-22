@@ -248,6 +248,11 @@ public sealed partial class HealingOptInSchemaTests : IAsyncLifetime
             (await Should.ThrowAsync<PostgresException>(() => app.ExecuteAsync(
                 "update public.cross_border_transfer_evidence set provider = 'other' where id = @id", ("id", evidenceId))))
                 .SqlState.ShouldBe("42501");
+        }
+
+        // A refused statement aborts its transaction, so the delete needs one of its own.
+        await using (var app = await TenantScope.BeginAsync(App(world), world.OrgA))
+        {
             (await Should.ThrowAsync<PostgresException>(() => app.ExecuteAsync(
                 "delete from public.cross_border_transfer_evidence where id = @id", ("id", evidenceId))))
                 .SqlState.ShouldBe("42501");

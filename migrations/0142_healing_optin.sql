@@ -1,6 +1,6 @@
 -- 0142_healing_optin.sql
--- Why: no healing payload may reach an AI provider without the consent of two tenant admins, and every payload that did
---   leave must be provable against that consent.
+-- Why: no healing payload may reach an AI provider without the consent of two tenant admins, and a settled send is
+--   recorded against that consent (the record is written after the send, not before it).
 -- What: public.healing_optin (requested -> active | rejected | expired, active -> revoked),
 --   public.cross_border_transfer_evidence (append-only, one row per sent attempt), healing_llm_call.optin_id and
 --   request_hash, and the `blocked_no_optin` status.

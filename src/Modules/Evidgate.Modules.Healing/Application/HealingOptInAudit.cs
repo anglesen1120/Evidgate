@@ -18,7 +18,8 @@ internal static class HealingOptInAudit
 
     /// <summary>
     /// The destination as audit metadata. A configured host can carry a label long enough to read as a credential,
-    /// which the writer refuses; the entry then names only its object, whose row still holds the provider.
+    /// which the writer refuses. The entry then omits it: a consent's row still holds the provider, and a refused
+    /// call was bound for the configured one.
     /// </summary>
     internal static Dictionary<string, string> Metadata(string provider)
     {

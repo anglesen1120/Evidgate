@@ -246,9 +246,6 @@ as $$
    limit greatest(1, least(coalesce(p_limit, 1), 1000))
 $$;
 
--- lint: audit-deferred ai-credit-reaper-read evidgate.stale_ai_credit_reserves
--- Read only, ids and amounts, worker role only, across orgs, so no tenant owns a per-call row; the refund it
--- leads to writes its own ledger entry.
 revoke all on function evidgate.stale_ai_credit_reserves(timestamptz, integer) from public;
 grant execute on function evidgate.stale_ai_credit_reserves(timestamptz, integer) to evidgate_worker_sched;
 

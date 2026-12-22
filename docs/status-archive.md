@@ -2167,6 +2167,8 @@ D-LEAN-RECORDS: the section 1 "Resume here" text below was stale (develop `2aa4f
 
 ## Carried rows closed by S718 (moved verbatim from docs/status-carried.md)
 
+The `Wave gate S715` row below was closed by #1519 and is moved here on the coordinator's word.
+
 | Item | Blocker | Owner |
 |---|---|---|
 | Healing provider interface is public (S367) | `IHealingLlmProvider` is a public contract and `HealingModule` registers the chosen adapter as a plain DI service, so a future consumer could resolve it and call the provider without the gateway's switch and budget guards (security review F3, Low); no architecture test forbids it | receiver: 08.5.1-T1.4 or the first second consumer of the provider: make the adapter internal behind the gateway, or add an architecture test that only the gateway resolves it |

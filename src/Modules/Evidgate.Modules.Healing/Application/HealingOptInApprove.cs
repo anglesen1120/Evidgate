@@ -36,9 +36,9 @@ internal sealed record ApproveHealingOptInCommand(
 }
 
 /// <summary>
-/// Handler of <see cref="ApproveHealingOptInCommand"/>: the body must acknowledge the test-data-only term, stale
-/// requests are closed first, the consent must be an unexpired request of another member, and the conditional
-/// update keeps two concurrent approvals from both succeeding.
+/// Handler of <see cref="ApproveHealingOptInCommand"/>: the body must acknowledge the test-data-only term, the consent
+/// must be an unexpired request of another member, and the conditional update keeps two concurrent approvals from
+/// both succeeding.
 /// </summary>
 [AuditedAction("healing.optin.approve")]
 [Permission(Permissions.Healing.Configure)]
