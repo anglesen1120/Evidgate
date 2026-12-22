@@ -212,6 +212,10 @@ class DefinerRules(unittest.TestCase):
         sql = GOOD_DEFINER + "grant execute on function evidgate_resolve.lookup(text) to somebody;"
         self.assertEqual(rules(run(sql)), {"definer_grantee"})
 
+    def test_the_operator_auth_role_is_an_accepted_grantee(self):
+        sql = GOOD_DEFINER + "grant execute on function evidgate_resolve.lookup(text) to evidgate_operator_auth;"
+        self.assertEqual(run(sql), [])
+
     def test_unqualified_relation(self):
         findings = run(GOOD_DEFINER.replace("from public.membership m", "from membership m"))
         self.assertEqual(rules(findings), {"definer_unqualified"})
@@ -404,6 +408,16 @@ class AuditExemptions(unittest.TestCase):
         self.assertIn("public.platform_operator_audit", reason)
         self.assertIn("evidgate_platform_operator", reason)
         self.assertIn("evidgate_app", reason)
+
+    def test_the_session_use_exemption_names_the_per_request_shape(self):
+        """`0154`: the per-request check slides the idle end and writes no row of its own."""
+        reason = check_rls.DEFINER_AUDIT_EXEMPT["evidgate.operator_session_use"]
+        self.assertIn("0154_operator_identity.sql", reason)
+        self.assertIn("per-request", reason)
+        self.assertEqual(run(EXEMPT_DEFINER.format(name="evidgate.operator_session_use")), [])
+        self.assertEqual(
+            rules(run(EXEMPT_DEFINER.format(name="public.operator_session_use"))), {"definer_audit"}
+        )
 
     def test_no_exemption_still_claims_the_security_event_table_is_missing(self):
         """11.5.1-T5/`0053`: `security_event` exists, so a reason must not deny it.

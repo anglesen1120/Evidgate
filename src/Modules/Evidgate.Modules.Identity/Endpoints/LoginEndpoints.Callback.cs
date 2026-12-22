@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using Evidgate.BuildingBlocks.Observability;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
@@ -51,7 +49,7 @@ public static partial class LoginEndpoints
         // The staged invite token is a bearer secret (Q1), so it leaves the browser on the first
         // callback that sees it, whether that callback succeeds, is refused or never reads it.
         var presented = context.Request.Cookies[LoginStateCookie.Name];
-        LoginStateCookie.Delete(context);
+        cookie.Delete(context);
         var stagedInvite = context.Request.Cookies[InviteTokenCookie.Name];
         InviteTokenCookie.Delete(context);
 
@@ -151,7 +149,7 @@ public static partial class LoginEndpoints
             return LoginErrors.Invalid(selected.Name);
         }
 
-        if (!FixedTimeEquals(pending.State, context.Request.Query["state"].ToString()))
+        if (!LoginAttemptSecrets.FixedTimeEquals(pending.State, context.Request.Query["state"].ToString()))
         {
             return LoginErrors.Invalid(selected.Name);
         }
@@ -337,8 +335,4 @@ public static partial class LoginEndpoints
 
         return char.IsHighSurrogate(truncated[^1]) ? truncated[..^1] : truncated;
     }
-
-    /// <summary>Constant-time comparison of the stored and presented <c>state</c> (never a plain string equality).</summary>
-    private static bool FixedTimeEquals(string expected, string presented) =>
-        CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(expected), Encoding.UTF8.GetBytes(presented));
 }

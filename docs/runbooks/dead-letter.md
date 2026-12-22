@@ -11,7 +11,7 @@ Purpose: let the **second on-call operator** (someone who did not build 01.5.1) 
 Audience: the on-call operator on duty. Prerequisites:
 
 - read access to the `task` and `outbox` tables with `evidgate_worker` — the queue service role explicitly granted the raw reads by `0104_platform_worker_role` — plus that session set read only before its first statement (§3.1 gives the statements and guard; this role also holds `update`/`delete` on `public.task`). The request path (`evidgate_app`) holds `insert` only on the raw tables; the table owner is an emergency migration credential, not the on-call path;
-- the operator credential for the API, once the real operator gate assigned to **02.8.1-T1** is registered (today `OperatorEndpoints.AddOperatorEndpoints` registers `DenyAllOperatorGate`) ⚠️;
+- a staff session on the operator origin, and the route's own access class opened: today `StaffSessionOperatorGate` (behind `OperatorIngressMiddleware`) admits only the staff-session class, so the tenant-scoped replay/list routes answer 401 without a staff session and 403 with one until **02.8.1-T2.1** grants them a scope (and a non-operator host or an unset `EVIDGATE__OPERATOR__ORIGIN` answers 404) ⚠️;
 - a way to notice the row: today only the sink log line (§2). The dead-letter-depth rule, its pager and its alert-file link are **not possible yet** (10.3.1-T5.1–T5.3); the `dead_letter` row itself is the record ⚠️.
 
 Rules:
@@ -179,14 +179,14 @@ If none match, keep the row: it is the evidence. Classification is recorded in t
 | What the org reaches | the route opens that org's tenant transaction; the definer function reads `evidgate.current_org_id()` and sees nothing beyond it | `ListDeadLetterTasksQuery.ExecuteAsync`, `ReplayDeadLetterTask.ExecuteAsync`, `0104_platform_worker_role` |
 | Credential | neither route needs the worker connection string: they run on the app role and reach the queue only through the definer functions | `0104_platform_worker_role` (the EXECUTE grants to `evidgate_app`) |
 | Mount / visibility | group `/internal/operator/tasks`, `ExcludeFromDescription()`, **no `/v1` mount** | `MapOperatorEndpoints` (`MapGroup("/internal/operator/tasks")` with the two endpoint filters) |
-| Auth ingress | `RequireOperatorFilter` → `IOperatorGate.IsOperatorAsync`; denial is 401 `unauthenticated` without a principal, 403 `forbidden` with one | `RequireOperatorFilter` in `OperatorGate`; the group filters in `MapOperatorEndpoints` |
-| Gate implementation today | `DenyAllOperatorGate` — **every real call is denied until 02.x authentication lands**; only test hosts substitute a permitting gate | `AddOperatorEndpoints` (registers `DenyAllOperatorGate`), `DenyAllOperatorGate`, `PermitAllOperatorGate` in `OperatorDeadLetterEndpointTests` |
+| Auth ingress | `OperatorIngressMiddleware` (host must be `EVIDGATE__OPERATOR__ORIGIN`, else 404) → the endpoint's `OperatorAccessMetadata` → `IOperatorGate.IsOperatorAsync`; denial is 401 `unauthenticated` without an authenticated principal, 403 `forbidden` with one | `OperatorIngressMiddleware`, `StaffSessionOperatorGate` in `src/Evidgate.Api/OperatorIngress/`, `RequireOperatorAccess(OperatorAccess.TenantScoped)` in `MapOperatorEndpoints` |
+| Gate implementation today | `StaffSessionOperatorGate` admits only the `OperatorAccess.Session` class (sign-in entry routes excepted); the tenant-scoped dead-letter routes get 401 without a staff session and 403 with one, and stay closed until **02.8.1-T2.1** supplies the grant-scoped path; only test hosts substitute a permitting `IOperatorGate` | `AddOperatorEndpoints` / `StaffSessionOperatorGate`; test hosts in `DeadLetterChainTests` |
 | Request body | none (the id is the path, the org is the query parameter) | the `ReplayDeadLetterAsync` signature |
 | Replay actor | the authenticated principal's user id (`NameIdentifier` / `sub`), which becomes the audit row's actor; unauthenticated → 401, authenticated without a usable id → 403 | `ReplayDeadLetterAsync` (the principal and `sub` checks) |
 | 200 response | `{ id, state: "queued", attempts: 0, available_at }` | `ReplayDeadLetterAsync` success branch; `ReplayDeadLetterTaskResponse` |
 | 404 / 409 | `task_not_found` / `task_not_dead_letter` | `ReplayDeadLetterAsync` outcome switch (`ReplayDeadLetterOutcome`) |
 
-⚠️ **Blocked on a real host today:** with `DenyAllOperatorGate` registered, the route answers 401 for anyone (`DenyAllOperatorGate.IsOperatorAsync`, and `RequireOperatorFilter`'s 401/403 branch). Until 02.x lands, the on-call operator cannot replay over HTTP in staging or production, and the drill T1.2 cannot be executed against a real host — the path is proven only by the integration hosts that install `PermitAllOperatorGate` (`DeadLetterChainTests`). Escalate rather than hand-writing the update (§1).
+⚠️ **Blocked on a real host today:** `StaffSessionOperatorGate` admits only the staff-session class, so the replay route answers 401 without a staff session and 403 with one (and 404 off the operator origin or while `EVIDGATE__OPERATOR__ORIGIN` is unset); only a host that substitutes a permitting `IOperatorGate` runs it. Until **02.8.1-T2.1** opens the tenant-scoped class with its grant check, the on-call operator cannot replay over HTTP in staging or production, and the drill T1.2 cannot be executed against a real host. Escalate rather than hand-writing the update (§1).
 
 ### 5.2 What the replay does to the row
 
@@ -273,7 +273,7 @@ The operator is involved only after the third attempt: event `2427` names how ma
     where t.idempotency_key = 'outbox:' || '<outbox id>';
    ```
 
-3. Replay that task id through §5 (§5.1's ⚠️ applies: 401 until 02.x). The replay re-runs that reconcile attempt: with the run still past `collection_deadline_at` in `queued` or `running` (or `collecting`), the attempt decides it and the run reaches its verdict in the finisher (`ReconcileRunTask`, the finisher dispatch). Replaying the third attempt does not buy a fourth: the sweep stops at `RunReconcileContract.DeadlineMaxAttempts = 3`, so a run still overdue after it needs step 5.
+3. Replay that task id through §5 (§5.1's ⚠️ applies: 401 without a staff session and 403 with one on a real host until 02.8.1-T2.1 opens the tenant-scoped class). The replay re-runs that reconcile attempt: with the run still past `collection_deadline_at` in `queued` or `running` (or `collecting`), the attempt decides it and the run reaches its verdict in the finisher (`ReconcileRunTask`, the finisher dispatch). Replaying the third attempt does not buy a fourth: the sweep stops at `RunReconcileContract.DeadlineMaxAttempts = 3`, so a run still overdue after it needs step 5.
 4. Verify. Re-run Q4 in the tenant scope, and re-run the sweep's own predicate to see whether the run is still overdue:
 
    ```sql
@@ -289,8 +289,8 @@ The operator is involved only after the third attempt: event `2427` names how ma
 
 ### 7.2 Other gaps this runbook states plainly
 
-- **No operator authentication** — `DenyAllOperatorGate` denies every real caller, so §5 is not executable on a real host today; the target is 02.x.
-- **The replay actor is only as good as the principal** (§5.4): a real host refuses every caller until 02.x, so no replay has been attributed to a person yet.
+- **No tenant-scoped operator access** — `StaffSessionOperatorGate` admits only the staff-session class: without a staff session the replay route is 401, with one 403, so §5 is not executable on a real host today; the target is the grant-scoped path of **02.8.1-T2.1**.
+- **The replay actor is only as good as the principal** (§5.4): a real host refuses the tenant-scoped replay route (401/403) until 02.8.1-T2.1, so no replay has been attributed to a person yet.
 - **No dead-letter-depth alert rule, no pager, no runbook link in an alert file** — the rule set is 10.3.1-T5.1–T5.3 (`plans/features/10-operations/10.3.1-telemetry-and-alerting.md`, §10.3.1-T5); this file is the link target when it lands.
 - **Alert delivery is at-most-once and non-durable**; a lost alert is recovered by Q1 (`ITaskAlertSink`, the remarks on delivery).
 - **30-day retention** removes the row (`EvidgateSweeps.TerminalRetentionDays`, `TaskSweepTaskHandler.SweepSql`); after that a dead letter is only reconstructable from `outbox` (which is never deleted: no application role holds `delete`, `0006_platform_outbox` and `0009_platform_outbox_dispatch`) and from logs.
@@ -298,7 +298,7 @@ The operator is involved only after the third attempt: event `2427` names how ma
 
 ## 8. Drill status
 
-`T1.2` (dead-letter drill) and `T2.2` (stuck-run drill) are **not executed**: no staging incident has been induced, no non-author has run this file, and — as §5.1/§7.2 record — a real staging host cannot replay at all until 02.x lands. AC2 and AC3 are open (`plans/features/10-operations/10.7.1-operable-by-a-second-person.md`, §2 acceptance criteria). The drill, when it can run, must be done on a host with a substituting `IOperatorGate` in a staging profile and with fixture tenants only.
+`T1.2` (dead-letter drill) and `T2.2` (stuck-run drill) are **not executed**: no staging incident has been induced, no non-author has run this file, and — as §5.1/§7.2 record — a real staging host cannot replay at all until 02.8.1-T2.1 opens the tenant-scoped operator class. AC2 and AC3 are open (`plans/features/10-operations/10.7.1-operable-by-a-second-person.md`, §2 acceptance criteria). The drill, when it can run, must be done on a host with a substituting `IOperatorGate` in a staging profile and with fixture tenants only.
 
 ## Evidence table
 

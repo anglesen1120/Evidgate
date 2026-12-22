@@ -25,6 +25,9 @@ internal sealed partial class UsageQuotaWorld : IAsyncDisposable
     /// <summary>The platform operator every audit row of the operator route must name.</summary>
     internal static readonly Guid OperatorId = Guid.CreateVersion7();
 
+    /// <summary>The operator origin the test host serves.</summary>
+    internal const string OperatorOrigin = "https://operator.evidgate.test";
+
     private readonly PostgresTenancyFixture _fixture;
 
     private UsageQuotaWorld(
@@ -87,9 +90,16 @@ internal sealed partial class UsageQuotaWorld : IAsyncDisposable
             _ => null,
         };
 
-        var api = hosts?.RealResolver(database, configuration, services)
-            ?? TenancyApiFactory.RealResolver(connectionString, configuration, services);
+        // Operator routes answer only on the configured operator origin.
+        var hosted = new Dictionary<string, string?>(configuration ?? new Dictionary<string, string?>(), StringComparer.Ordinal)
+        {
+            ["EVIDGATE:Operator:Origin"] = OperatorOrigin,
+        };
+        // Only a caller with no settings of its own shares the pooled host.
+        var pooled = configuration is null && services is null ? hosts?.RealResolverConfigured(database, hosted) : null;
+        var api = pooled ?? TenancyApiFactory.RealResolver(connectionString, hosted, services);
         var client = api.CreateClient();
+        client.BaseAddress = new Uri(OperatorOrigin);
         var user = Guid.CreateVersion7();
         var org = await CreateOrgAsync(client, user, Unique.Slug("quota"));
         var project = await CreateProjectAsync(client, user, org, Unique.Slug("meter"));

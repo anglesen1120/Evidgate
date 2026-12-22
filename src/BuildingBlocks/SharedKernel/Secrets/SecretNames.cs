@@ -88,6 +88,12 @@ public static class SecretNames
     /// </summary>
     public const string DevLoginSecret = "EVIDGATE__DEVLOGIN__SECRET";
 
+    /// <summary>Client secret of the platform staff sign-in client; never the customer login client's secret.</summary>
+    public const string OperatorClientSecret = "EVIDGATE__OPERATOR__CLIENTSECRET";
+
+    /// <summary>Connection string of <c>evidgate_operator_auth</c>, the role behind staff sign-in and sessions.</summary>
+    public const string OperatorConnectionString = "EVIDGATE__OPERATOR__CONNECTIONSTRING";
+
     private static readonly string[] Names =
     [
         DatabaseConnectionString,
@@ -108,6 +114,8 @@ public static class SecretNames
         SessionPreviousPepper,
         InvitePepper,
         DevLoginSecret,
+        OperatorClientSecret,
+        OperatorConnectionString,
     ];
 
     /// <summary>Every known secret name; a name outside this list is rejected by the provider.</summary>

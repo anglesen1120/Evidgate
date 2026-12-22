@@ -23,7 +23,7 @@ Legend as in [`../../AGENTS.md`](../../AGENTS.md): ✅ verified with a link · �
 - Define the `psql` variables `org_id` and `run_id` as valid UUIDs before using the SQL. `:'org_id'` and `:'run_id'` are `psql` interpolation, not server-side parameter syntax. Never paste customer names, URLs or repository names into a ticket.
 - The detection half does not need the product API or CLI. It does need the approved database roles above; credential availability and actual results remain drill-pending.
 
-**Roles.** Six database roles exist after `0104_platform_worker_role` and `0105_platform_operator_role`: the four original roles plus `evidgate_worker` and `evidgate_platform_operator`. For this runbook:
+**Roles.** Seven database roles exist after `0104_platform_worker_role`, `0105_platform_operator_role` and `0154_operator_identity`: the four original roles plus `evidgate_worker`, `evidgate_platform_operator` and `evidgate_operator_auth` (the Api's staff-session functions, no table privilege). For this runbook:
 
 | Role | What it can read here | Use it for |
 |---|---|---|
@@ -221,7 +221,7 @@ This is the recovery-relevant surface, not an exhaustive endpoint catalogue. “
 | `orchestrator.run.reconcile` | automated tenant-bound task, not a manual HTTP action | `RunReconcileTaskHandler` |
 | `orchestrator.run.reconcile.deadline` | scheduled worker task | `ReconcileDeadlineSweepTask` |
 | Evidence finisher | internal comparison settlement, not a manual verdict command | `ReconcileFinisher` |
-| `GET /internal/operator/tasks/dead-letter`, `POST /internal/operator/tasks/dead-letter/{id}/replay` | registered but blocked by the default gate | `OperatorEndpoints`, `DenyAllOperatorGate`; §7 |
+| `GET /internal/operator/tasks/dead-letter`, `POST /internal/operator/tasks/dead-letter/{id}/replay` | registered as `TenantScoped`; 401 without a staff session, 403 with one, 404 off the operator origin | `OperatorEndpoints`, `OperatorIngressMiddleware`, `StaffSessionOperatorGate`; §7 |
 | `POST /v1/runs/{r}/reprocess` | stored-report reprocessing, not a stuck-run recovery instruction | `EvidenceEndpoints`; do not use it to manufacture a verdict |
 
 Ordinary producer event/finalize actions can move a run forward; member cancel records canceled but proves no executor termination (§5.3). Reprocess is a separate surface. There is no human “set verdict” action: verify automation or escalate.
@@ -277,7 +277,7 @@ Cancel already computes the windows and queues `orchestrator.run.cancel.kill` at
 
 ⚠️ **Drill pending:** cancellation is a proposed way to observe AC3's canceled settlement: confirm canceled state, one request row and caller-credited `run.state_changed` audit. Actual drill results remain unverified. Never infer executor termination from those rows.
 
-`OperatorEndpoints` also registers dead-letter list/replay, the healing switch and usage-operator reads (`MapUsageOperatorEndpoints`), not just the first two. `DenyAllOperatorGate` still blocks the composed operator HTTP surface; it is not a usable emergency route (§7).
+`OperatorEndpoints` also registers dead-letter list/replay, the healing switch and usage-operator reads (`MapUsageOperatorEndpoints`), not just the first two. `StaffSessionOperatorGate` admits only the staff-session class, so the tenant-scoped, billing and platform-command routes answer 401 without a staff session and 403 with one; they are not usable emergency routes (§7).
 
 ## 6. Never produce evidence or fabricate a result (AC3)
 
@@ -285,7 +285,7 @@ Cancel already computes the windows and queues `orchestrator.run.cancel.kill` at
 
 - **No hand INSERT into evidence_revision.** `0049_orchestration_evidence_revision` enforces gap-free numbering, not provenance. A fabricated row using the expected next number could pass that sequence guard; it remains fabricated evidence.
 - **No hand UPDATE public.run.** The database state guard still applies, but manual writes miss the application's expected-version check and canonical audit/outbox work (`TransitionRunStateCommandHandler`).
-- **No settling by editing task rows.** A permitted replay would rerun the handler, not assign a verdict; default HTTP replay is currently blocked.
+- **No settling by editing task rows.** A permitted replay would rerun the handler, not assign a verdict; HTTP replay is currently refused (401/403).
 - **No duplicate finalize to force a verdict.** `FinalizeShardCommandHandler` returns a no-op for an already closed slot, with no second enqueue.
 - **A missing verdict stays missing.** Incomplete with a reason is a platform-produced result; no revision is not permission to manufacture one.
 
@@ -297,7 +297,7 @@ Escalate any outcome the platform cannot honestly produce.
 
 **Not possible yet:**
 
-- **Audited on-call run reader / operator HTTP replay.** `DenyAllOperatorGate` blocks operator HTTP; run/evidence still have no operator read policy. `plans/features/02-identity-tenancy/02.8.1-time-boxed-operator-access.md`, **02.8.1-T1** handover requires the real operator gate; **02.8.1-T2.1** supplies the grant-scoped connection/context/audit path. Do not substitute a raw service credential. Until the intended reader is implemented, §3.2 is explicitly an owner-role emergency action, not ordinary operator access.
+- **Audited on-call run reader / operator HTTP replay.** `StaffSessionOperatorGate` refuses tenant-scoped operator routes (401/403; only the staff-session class is open); run/evidence still have no operator read policy. `plans/features/02-identity-tenancy/02.8.1-time-boxed-operator-access.md`, **02.8.1-T1** handover requires the tenant-scoped operator path; **02.8.1-T2.1** supplies the grant-scoped connection/context/audit path. Do not substitute a raw service credential. Until the intended reader is implemented, §3.2 is explicitly an owner-role emergency action, not ordinary operator access.
 - **Runner job lease/epoch inspection.** No job/job_lease migration exists. `plans/features/05-runs-orchestration/05.7.2-leasing-with-epoch-fencing.md`, **05.7.2-T1.1–T1.3**, supplies the tables, claims and heartbeat endpoints. Inspect only task leases today (§4).
 - **Physical executor stop from cancel.** The request and killed-stage task exist, but no job-killing channel connects them to execution. The remaining execution-side portion of **05.4.1-T2.1** in `plans/features/05-runs-orchestration/05.4.1-durable-cancel.md` and process-group kill/abort integration in **05.7.4-T2.3** of `plans/features/05-runs-orchestration/05.7.4-evidgate-agent-executor.md` are required; bookkeeping is not termination proof.
 - **Follow a deployed stuck-run/incomplete-rate alert link.** `infra/alerts/` is absent. `plans/features/10-operations/10.3.1-telemetry-and-alerting.md`, **10.3.1-T5.1/T5.2**, creates rules and runbook links; **10.7.1-T2.1** in `plans/features/10-operations/10.7.1-operable-by-a-second-person.md` remains partial until linked. The existing `evidgate_run_incomplete_total` instrument (`EvidgateTelemetry.RunIncompleteMetricName`) is not an alert rule.

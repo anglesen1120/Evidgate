@@ -77,6 +77,12 @@ from rls_policy_lint import Finding, collect, lint_embedded, lint_policies, lint
 # a per-call row — `evidgate_resolve.session_revoke_one`, the administrative revoke — is
 # deliberately absent: 0050 has it append its own chain row, and 0051 keeps that.
 DEFINER_AUDIT_EXEMPT = {
+    "evidgate.operator_session_use": (
+        "created 0154_operator_identity.sql (bytea[]): the per-request staff-session check — it reads "
+        "one live session, slides its idle end and returns it; only a state change writes an audit row "
+        "(`operator.sign_in` / `operator.sign_out` / `operator.session.ended_disabled`), so the request path "
+        "that merely proves a session stays live writes nothing; the operator gate is the audit row of each act"
+    ),
     "evidgate.purge_expired_idempotency": "T80 sweep: bounded cross-tenant delete of expired rows; the function writes no audit row itself, the caller IdempotencyPurgeTaskHandler records the removed total of each task fire through evidgate.record_sweep_audit",
     "evidgate.purge_expired_ci_token_issue": "Historical 0019 purger, dropped by 0134; lint checks each CREATE independently of later DROP statements",
     "evidgate.purge_expired_authoring_changes": (
@@ -214,7 +220,15 @@ DEFINER_AUDIT_EXEMPT = {
 # Roles a definer function may be granted EXECUTE to. `evidgate_platform_operator` (0105) is the
 # operator-only login for the platform healing switch: it holds USAGE on `evidgate` and EXECUTE on
 # that one definer, no table privilege, and the Api never receives its connection string.
-ALLOWED_GRANTEES = {"evidgate_app", "evidgate_worker_sched", "evidgate_operator", "evidgate_platform_operator"}
+# `evidgate_operator_auth` (0154) is the narrow staff-session login: it holds EXECUTE on the four
+# operator-session functions and no table privilege.
+ALLOWED_GRANTEES = {
+    "evidgate_app",
+    "evidgate_worker_sched",
+    "evidgate_operator",
+    "evidgate_platform_operator",
+    "evidgate_operator_auth",
+}
 
 # Tenant policies that shipped without a `TO` clause and were replaced later. The key is the
 # EXACT statement (file, policy, table) and it counts only while a later statement re-creates the
