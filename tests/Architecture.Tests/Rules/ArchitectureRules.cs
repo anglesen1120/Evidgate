@@ -143,8 +143,8 @@ public static class ArchitectureRules
         // it resolved (pre-tenant resolution, TL T1).
         "Evidgate.Modules.Identity.Endpoints.CiTokenEndpoints",
 
-        // 13.10.3: the anonymous shared-report read resolves its tenant from the opaque share-token prefix,
-        // then publishes the resolved org and project (pre-tenant resolution, TL T1).
+        // The anonymous shared-report read resolves its tenant from the opaque share-token prefix,
+        // then publishes the resolved org and project.
         "Evidgate.Api.Endpoints.SharedReportEndpoints",
     };
 
