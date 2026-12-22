@@ -33,7 +33,8 @@ public sealed partial class HealingOptInEndpointTests
         Guid Org,
         Guid Project,
         Guid OtherOrg,
-        Guid OtherProject)
+        Guid OtherProject,
+        Guid OtherTriage)
         : IAsyncDisposable
     {
         public async ValueTask DisposeAsync()
@@ -77,7 +78,9 @@ public sealed partial class HealingOptInEndpointTests
             var otherProject = await CreateProjectAsync(client, requester, otherOrg, "optin-other-project");
             var approver = await SeedMemberAsync(database, org, "tenant_admin");
             var triage = await SeedMemberAsync(database, org, "qa_engineer");
-            return new World(api, host, client, database, requester, approver, triage, org, project, otherOrg, otherProject);
+            var otherTriage = await SeedMemberAsync(database, otherOrg, "qa_engineer");
+            return new World(
+                api, host, client, database, requester, approver, triage, org, project, otherOrg, otherProject, otherTriage);
         });
 
     private async Task<Guid> SeedMemberAsync(string database, Guid org, string role)
@@ -134,7 +137,7 @@ public sealed partial class HealingOptInEndpointTests
 
     private static Task<ApiAnswer> ListAsync(World world, Action<HttpRequestHeaders>? caller = null, Guid? org = null) =>
         world.Client.SendAsync(HttpMethod.Get, Url(world, org) + "?limit=200",
-            caller ?? As(world.Org == (org ?? world.Org) ? world.Triage : world.Requester, org ?? world.Org));
+            caller ?? As(world.Org == (org ?? world.Org) ? world.Triage : world.OtherTriage, org ?? world.Org));
 
     private async Task<Guid> SeedStaleRequestAsync(World world, string provider)
     {
@@ -198,10 +201,11 @@ public sealed partial class HealingOptInEndpointTests
         var approve = await ApproveAsync(world, staleId, true);
         approve.Status.ShouldBe(HttpStatusCode.Conflict);
         approve.ErrorCode.ShouldBe("optin_not_requested");
-        (await StateAsync(world, staleId)).ShouldBe("expired");
+        (await StateAsync(world, staleId)).ShouldBe("requested", "a refused command commits nothing");
 
         var created = await RequestAsync(world);
         created.Status.ShouldBe(HttpStatusCode.Created, created.ErrorMessage);
+        (await StateAsync(world, staleId)).ShouldBe("expired");
     }
 
     [Fact]
@@ -314,7 +318,7 @@ public sealed partial class HealingOptInEndpointTests
         ownList.Status.ShouldBe(HttpStatusCode.OK, ownList.ErrorMessage);
         ownList.Body.GetProperty("items").GetArrayLength().ShouldBe(0);
 
-        var otherList = await ListAsync(world, As(world.Requester, world.OtherOrg), world.OtherOrg);
+        var otherList = await ListAsync(world, org: world.OtherOrg);
         otherList.Status.ShouldBe(HttpStatusCode.OK, otherList.ErrorMessage);
         otherList.Body.GetProperty("items").GetArrayLength().ShouldBe(1);
 

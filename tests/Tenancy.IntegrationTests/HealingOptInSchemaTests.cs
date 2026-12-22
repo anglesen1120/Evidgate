@@ -58,21 +58,15 @@ public sealed partial class HealingOptInSchemaTests : IAsyncLifetime
         Guid id,
         Guid requester,
         string provider,
-        string scopeJson = "{\"all\": true}",
-        DateTimeOffset? requestedAt = null,
-        DateTimeOffset? expiresAt = null)
-    {
-        var now = DateTimeOffset.UtcNow;
-        return scope.ExecuteAsync(
+        string scopeJson = "{\"all\": true}") =>
+        scope.ExecuteAsync(
             """
             insert into public.healing_optin
-                (id, org_id, provider, scope, requested_by, requested_at, requested_expires_at)
-            values (@id, @org_id, @provider, @scope::jsonb, @requested_by, @requested_at, @expires_at)
+                (id, org_id, provider, scope, requested_by, requested_expires_at)
+            values (@id, @org_id, @provider, @scope::jsonb, @requested_by, now() + interval '1 hour')
             """,
             ("id", id), ("org_id", org), ("provider", provider), ("scope", scopeJson),
-            ("requested_by", requester), ("requested_at", requestedAt ?? now),
-            ("expires_at", expiresAt ?? now.AddHours(1)));
-    }
+            ("requested_by", requester));
 
     private static Task<int> ApproveRowAsync(TenantScope scope, Guid id, Guid approver) =>
         scope.ExecuteAsync(
@@ -144,14 +138,20 @@ public sealed partial class HealingOptInSchemaTests : IAsyncLifetime
         var world = await SeedAsync();
         var id = Guid.CreateVersion7();
         var requester = Guid.CreateVersion7();
-        var now = DateTimeOffset.UtcNow;
         var approver = Guid.CreateVersion7();
 
-        await using (var app = await TenantScope.BeginAsync(App(world), world.OrgA))
+        // The app role cannot choose requested_at, so the aged row is seeded by the owner.
+        await using (var owner = await TenantScope.BeginAsync(Owner(world)))
         {
-            await InsertRequestAsync(app, world.OrgA, id, requester, "mock-aged",
-                requestedAt: now.AddHours(-2), expiresAt: now.AddHours(-1));
-            await app.CommitAsync();
+            await owner.ExecuteAsync(
+                """
+                insert into public.healing_optin
+                    (id, org_id, provider, scope, requested_by, requested_at, requested_expires_at)
+                values (@id, @org_id, 'mock-aged', '{"all": true}'::jsonb, @requested_by,
+                        now() - interval '2 hours', now() - interval '1 hour')
+                """,
+                ("id", id), ("org_id", world.OrgA), ("requested_by", requester));
+            await owner.CommitAsync();
         }
 
         await using var updater = await TenantScope.BeginAsync(App(world), world.OrgA);
@@ -204,8 +204,12 @@ public sealed partial class HealingOptInSchemaTests : IAsyncLifetime
         }
 
         var callId = Guid.CreateVersion7();
+        var otherProject = Guid.CreateVersion7();
         await using (var owner = await TenantScope.BeginAsync(Owner(world)))
         {
+            await owner.ExecuteAsync(
+                "insert into public.project (id, org_id, name, slug) values (@id, @org_id, 'optin-a2', 'optin-a2')",
+                ("id", otherProject), ("org_id", world.OrgA));
             await owner.ExecuteAsync(
                 """
                 insert into public.healing_llm_call (id, org_id, project_id, purpose, model, prompt_version, status)
@@ -216,16 +220,26 @@ public sealed partial class HealingOptInSchemaTests : IAsyncLifetime
         }
 
         var evidenceId = Guid.CreateVersion7();
+        const string InsertEvidence = """
+            insert into public.cross_border_transfer_evidence
+                (id, org_id, project_id, provider, optin_id, call_id, redaction_report_hash, data_categories)
+            values (@id, @org_id, @project_id, 'mock-evidence', @optin_id, @call_id, @hash, array['prompt'])
+            """;
+        (string, object)[] Evidence(Guid project) =>
+        [
+            ("id", evidenceId), ("org_id", world.OrgA), ("project_id", project),
+            ("optin_id", optinId), ("call_id", callId), ("hash", "sha256:" + new string('a', 64)),
+        ];
+
         await using (var app = await TenantScope.BeginAsync(App(world), world.OrgA))
         {
-            await app.ExecuteAsync(
-                """
-                insert into public.cross_border_transfer_evidence
-                    (id, org_id, project_id, provider, optin_id, call_id, redaction_report_hash, data_categories)
-                values (@id, @org_id, @project_id, 'mock-evidence', @optin_id, @call_id, @hash, array['prompt'])
-                """,
-                ("id", evidenceId), ("org_id", world.OrgA), ("project_id", world.ProjectA),
-                ("optin_id", optinId), ("call_id", callId), ("hash", "sha256:" + new string('a', 64)));
+            (await Should.ThrowAsync<PostgresException>(() => app.ExecuteAsync(InsertEvidence, Evidence(otherProject))))
+                .SqlState.ShouldBe("23503", "the evidence names the project of its call");
+        }
+
+        await using (var app = await TenantScope.BeginAsync(App(world), world.OrgA))
+        {
+            await app.ExecuteAsync(InsertEvidence, Evidence(world.ProjectA));
             await app.CommitAsync();
         }
 

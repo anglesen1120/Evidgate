@@ -174,6 +174,10 @@ alter table public.healing_llm_call validate constraint healing_llm_call_no_opti
 
 grant insert (optin_id, request_hash) on public.healing_llm_call to evidgate_app;
 
+-- The evidence names the project of its call, not merely a project of the same org.
+create unique index if not exists healing_llm_call_org_project_id_uq
+  on public.healing_llm_call (org_id, project_id, id);
+
 create table if not exists public.cross_border_transfer_evidence (
   id uuid not null,
   org_id uuid not null,
@@ -195,7 +199,7 @@ create table if not exists public.cross_border_transfer_evidence (
   constraint cross_border_transfer_evidence_optin_fk
     foreign key (org_id, optin_id) references public.healing_optin (org_id, id),
   constraint cross_border_transfer_evidence_call_fk
-    foreign key (org_id, call_id) references public.healing_llm_call (org_id, id),
+    foreign key (org_id, project_id, call_id) references public.healing_llm_call (org_id, project_id, id),
   constraint cross_border_transfer_evidence_provider_check check (char_length(provider) between 1 and 253),
   constraint cross_border_transfer_evidence_hash_check check (redaction_report_hash ~ '^sha256:[0-9a-f]{64}$'),
   constraint cross_border_transfer_evidence_categories_check check (cardinality(data_categories) between 1 and 8),

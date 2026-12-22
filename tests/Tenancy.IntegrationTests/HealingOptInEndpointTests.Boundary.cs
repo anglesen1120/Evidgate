@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Text;
 using System.Text.Json;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Shouldly;
@@ -412,16 +413,34 @@ public sealed partial class HealingOptInEndpointTests
         var approve = await ApproveAsync(world, boundaryId, true);
         approve.Status.ShouldBe(HttpStatusCode.Conflict);
         approve.ErrorCode.ShouldBe("optin_not_requested");
-        (await StateAsync(world, boundaryId)).ShouldBe("expired");
+        (await StateAsync(world, boundaryId)).ShouldBe("requested", "a refused command commits nothing");
 
-        var staleId = await SeedBoundaryRequestAsync(world, "mock", "now() - interval '2 hours'", "now() - interval '1 hour'");
+        var staleId = await SeedBoundaryRequestAsync(world, "mock-stale", "now() - interval '2 hours'", "now() - interval '1 hour'");
         var reject = await RejectAsync(world, staleId, "stale");
         reject.Status.ShouldBe(HttpStatusCode.Conflict);
         reject.ErrorCode.ShouldBe("optin_not_requested");
-        (await StateAsync(world, staleId)).ShouldBe("expired");
 
         var fresh = await RequestAsync(world);
         fresh.Status.ShouldBe(HttpStatusCode.Created, fresh.ErrorMessage);
+        (await StateAsync(world, boundaryId)).ShouldBe("expired");
+        (await StateAsync(world, staleId)).ShouldBe("expired");
+    }
+
+    [Fact]
+    public async Task A_Body_With_An_Unpaired_Surrogate_Is_Refused_And_Writes_Nothing()
+    {
+        await using var world = await StartAsync();
+
+        // JsonContent would replace a lone surrogate, so the escape is sent as raw JSON.
+        using var request = new HttpRequestMessage(HttpMethod.Post, Url(world));
+        As(world.Requester, world.Org)(request.Headers);
+        request.Headers.Add("Idempotency-Key", NewKey());
+        request.Content = new StringContent(
+            """{"provider":"\ud800","scope":{"all":true}}""", Encoding.UTF8, "application/json");
+        using var response = await world.Client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        (await ListAsync(world)).Body.GetProperty("items").GetArrayLength().ShouldBe(0);
     }
 
     [Fact]

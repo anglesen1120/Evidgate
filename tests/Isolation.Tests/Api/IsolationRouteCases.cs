@@ -242,8 +242,9 @@ public static partial class IsolationRouteCases
             new(Get("/v1/orgs/{o}/audit"), "org B's audit events", bAdmin, $"/v1/orgs/{b.Id}/audit?limit=2", "id",
                 runner => runner.OwnerIdsAsync("select id::text from public.audit_log where org_id = @org", b.Id),
                 aAdmin, $"/v1/orgs/{a.Id}/audit?limit=1"),
-            new(Get("/v1/orgs/{o}/healing/optin-requests"), "org B's AI opt-in requests (none seeded)", bAdmin,
-                $"/v1/orgs/{b.Id}/healing/optin-requests?limit=1", "id", Fixed([]), aAdmin,
+            new(Get("/v1/orgs/{o}/healing/optin-requests"), "org B's AI opt-in requests (none seeded)",
+                HealingTriageCaller(world), $"/v1/orgs/{b.Id}/healing/optin-requests?limit=1", "id", Fixed([]),
+                TriageCallerOf(a, "A"),
                 $"/v1/orgs/{a.Id}/healing/optin-requests?limit=1"),
             // 11.5.1-T5.2: the world seeds three security events per org, so limit=1 pages three times and org A's
             // first page carries a next_cursor for the cross-org cursor step below.
@@ -2285,8 +2286,9 @@ public static partial class IsolationRouteCases
             _ => new JsonObject { ["provider"] = "mock", ["scope"] = new JsonObject { ["all"] = true } },
         };
 
-        yield return OrgCase("GET", "/v1/orgs/{o}/healing/optin-requests",
-            o => new(HttpMethod.Get, $"/v1/orgs/{o}/healing/optin-requests?limit=1"), ownControl: true);
+        static ProbeRequest Read(Guid o) => new(HttpMethod.Get, $"/v1/orgs/{o}/healing/optin-requests?limit=1");
+        yield return OrgCase("GET", "/v1/orgs/{o}/healing/optin-requests", Read,
+            extra: (route, w) => [OwnObject(route, "own org answers 200", HealingTriageCaller(w), Read(w.Acme2.Id))]);
         yield return OrgCase("POST", "/v1/orgs/{o}/healing/optin-requests",
             o => new(HttpMethod.Post, $"/v1/orgs/{o}/healing/optin-requests", Body("request")));
         foreach (var action in new[] { "approve", "reject", "revoke" })

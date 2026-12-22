@@ -88,7 +88,7 @@ public sealed partial class HealingLlmOptInGateTests
         after.ReservedMicro.ShouldBe(0);
         after.Entries.Count.ShouldBe(before.Entries.Count);
         after.Entries.ShouldAllBe(entry => entry.Kind == "grant");
-        after.Ledger.ShouldBeEmpty();
+        after.Ledger.ShouldHaveSingleItem().Unit.ShouldBe("micro_credit_grant");
         var audit = (await ReadOptInAuditsAsync(world)).ShouldHaveSingleItem();
         audit.Action.ShouldBe("healing_llm.blocked_no_optin");
         audit.ActorType.ShouldBe(AuditActorTypes.System);
@@ -199,7 +199,8 @@ public sealed partial class HealingLlmOptInGateTests
         credit.BalanceMicro.ShouldBe(HealingLlmCreditTestSupport.DefaultGrantMicro);
         credit.ReservedMicro.ShouldBe(0);
         credit.Entries.ShouldNotContain(entry => entry.Kind == "consume");
-        credit.Ledger.ShouldBeEmpty();
+        credit.Ledger.Select(entry => entry.Unit)
+            .ShouldBe(["micro_credit_grant", "micro_credit_reserve", "micro_credit_refund"]);
         var row = (await ReadCallsAsync(world)).ShouldHaveSingleItem();
         row.Status.ShouldBe(HealingLlmStatuses.BlockedNoOptin);
         row.Tokens.ShouldBe(0);
@@ -258,7 +259,8 @@ public sealed partial class HealingLlmOptInGateTests
         credit.BalanceMicro.ShouldBe(HealingLlmCreditTestSupport.DefaultGrantMicro);
         credit.ReservedMicro.ShouldBe(0);
         credit.Entries.ShouldNotContain(entry => entry.Kind == "consume");
-        credit.Ledger.ShouldBeEmpty();
+        credit.Ledger.Select(entry => entry.Unit)
+            .ShouldBe(["micro_credit_grant", "micro_credit_reserve", "micro_credit_refund"]);
         (await ReadCallsAsync(world)).ShouldBeEmpty();
         (await ReadEvidenceAsync(world)).ShouldBeEmpty();
     }

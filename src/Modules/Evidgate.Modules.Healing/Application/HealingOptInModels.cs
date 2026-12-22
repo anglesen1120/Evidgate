@@ -7,6 +7,7 @@ using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
+using Evidgate.BuildingBlocks.SharedKernel.Serialization;
 
 namespace Evidgate.Modules.Healing.Application;
 
@@ -118,11 +119,8 @@ internal static class HealingOptInGuard
     /// <summary>Names the consent a command changed on its audit entry.</summary>
     internal static void Describe(IAuditTrail audit, HealingOptInRow row, string? reason = null)
     {
-        var metadata = new Dictionary<string, string>(StringComparer.Ordinal)
-        {
-            ["provider"] = row.Provider,
-            ["status"] = row.State,
-        };
+        var metadata = HealingOptInAudit.Metadata(row.Provider);
+        metadata["status"] = row.State;
         if (reason is not null)
         {
             metadata["reason"] = reason;
@@ -171,23 +169,34 @@ internal static class HealingOptInGuard
         ContractSchemaSet schemas,
         string schemaKey)
     {
-        var validation = schemas.Validate(schemaKey, body);
-        if (!validation.IsValid)
-        {
-            return (null, Error.Invalid(
-                $"the request body does not match {schemaKey}",
-                [.. validation.Errors.Select(error => new ErrorDetail(error.Path, error.Reason, error.Index))]));
-        }
-
+        var mismatch = $"the request body does not match {schemaKey}";
+        JsonDocument document;
         try
         {
-            return (JsonDocument.Parse(body), null);
+            document = JsonDocument.Parse(body);
         }
         catch (JsonException)
         {
-            // The schema already validated a JSON document; a second parse can only fail on duplicate names it allows.
-            return (null, Error.Invalid($"the request body does not match {schemaKey}"));
+            return (null, Error.Invalid(mismatch));
         }
+
+        // Screened before validation, which reads every string and cannot read an unpaired surrogate.
+        if (UnstorableJsonText.HasUnstorableText(document.RootElement))
+        {
+            document.Dispose();
+            return (null, Error.Invalid("the request body carries text that cannot be stored"));
+        }
+
+        var validation = schemas.Validate(schemaKey, body);
+        if (!validation.IsValid)
+        {
+            document.Dispose();
+            return (null, Error.Invalid(
+                mismatch,
+                [.. validation.Errors.Select(error => new ErrorDetail(error.Path, error.Reason, error.Index))]));
+        }
+
+        return (document, null);
     }
 
     /// <summary>The reason of a close body, or a 422 <c>optin_invalid</c> when missing, out of range or unstorable.</summary>

@@ -16,6 +16,21 @@ internal static class HealingOptInAudit
     /// <summary>The object kind: the <c>healing_llm_call</c> row that records the refusal.</summary>
     internal const string ObjectType = "healing_llm_call";
 
+    /// <summary>
+    /// The destination as audit metadata. A configured host can carry a label long enough to read as a credential,
+    /// which the writer refuses; the entry then names only its object, whose row still holds the provider.
+    /// </summary>
+    internal static Dictionary<string, string> Metadata(string provider)
+    {
+        var metadata = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (AuditMetadata.ValueOutcome(provider) == AuditMetadata.MetadataValueOutcome.Accepted)
+        {
+            metadata["provider"] = provider;
+        }
+
+        return metadata;
+    }
+
     /// <summary>Appends the entry to the org's chain inside the open tenant transaction of <paramref name="db"/>.</summary>
     /// <param name="audit">The audit buffer.</param>
     /// <param name="db">The tenant database of the transaction that records the call.</param>
@@ -37,7 +52,7 @@ internal static class HealingOptInAudit
         ArgumentNullException.ThrowIfNull(db);
         ArgumentNullException.ThrowIfNull(provider);
 
-        var metadata = new Dictionary<string, string>(StringComparer.Ordinal) { ["provider"] = provider };
+        var metadata = Metadata(provider);
 
         // BeginUnit joins an open unit rather than opening a second, and the flush clears the buffer: the entry is
         // appended exactly once whichever caller opened the unit.

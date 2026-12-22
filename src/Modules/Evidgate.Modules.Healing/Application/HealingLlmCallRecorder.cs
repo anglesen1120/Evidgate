@@ -49,6 +49,9 @@ internal sealed class HealingLlmCallRecorder(ITenantDb db, ITenantScopeAccessor 
     /// <param name="provider">The destination the consent was read for; named by a refusal's audit entry.</param>
     /// <param name="proof">The consent and payload digest of a sent attempt, or null when nothing left the process.</param>
     /// <param name="cancellationToken">Cancellation.</param>
+    /// <param name="settleRow">
+    /// Runs once the row exists and before any audit entry, so a credit account is locked ahead of the audit chain.
+    /// </param>
     internal async Task<Guid> RecordAsync(
         HealingLlmRequest request,
         Guid? id,
@@ -59,7 +62,8 @@ internal sealed class HealingLlmCallRecorder(ITenantDb db, ITenantScopeAccessor 
         RedactionReport? redaction,
         string provider,
         HealingLlmSendProof? proof,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Func<Guid, Task>? settleRow = null)
     {
         ArgumentNullException.ThrowIfNull(provider);
         var rowId = id ?? Guid.CreateVersion7();
@@ -92,6 +96,11 @@ internal sealed class HealingLlmCallRecorder(ITenantDb db, ITenantScopeAccessor 
                 },
                 cancellationToken)
             .ConfigureAwait(false);
+
+        if (settleRow is not null)
+        {
+            await settleRow(rowId).ConfigureAwait(false);
+        }
 
         await WriteBesideRowAsync(orgId, rowId, request, status, redaction, reportHash, provider, proof, cancellationToken)
             .ConfigureAwait(false);

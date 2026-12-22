@@ -207,16 +207,11 @@ internal sealed partial class HealingLlmGateway
             }
 
             Guid? rowId = state.RetryPlanned ? null : credit.CallId;
-            var id = await recorder
-                .RecordAsync(request, rowId, attempt, status, result.Tokens, result.Cost, report, ProviderName, proof, ct)
+            Func<Guid, Task>? consume = refunds || state.RetryPlanned ? null : id => SettleCreditAsync(credit, id, ct);
+            return await recorder
+                .RecordAsync(
+                    request, rowId, attempt, status, result.Tokens, result.Cost, report, ProviderName, proof, ct, consume)
                 .ConfigureAwait(false);
-
-            if (!refunds && !state.RetryPlanned)
-            {
-                await SettleCreditAsync(credit, id, ct).ConfigureAwait(false);
-            }
-
-            return id;
         }
         catch
         {

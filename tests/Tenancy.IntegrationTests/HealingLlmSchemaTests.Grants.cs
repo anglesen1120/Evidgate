@@ -28,7 +28,7 @@ public sealed partial class HealingLlmSchemaTests
         foreach (var column in new[]
         {
             "id", "org_id", "project_id", "incident_id", "candidate_id", "purpose", "model",
-            "prompt_version", "tokens", "cost", "status", "attempt", "redaction_report_hash",
+            "prompt_version", "tokens", "cost", "status", "attempt", "redaction_report_hash", "optin_id", "request_hash",
         })
         {
             (await _fixture.ScalarAsync<bool>(

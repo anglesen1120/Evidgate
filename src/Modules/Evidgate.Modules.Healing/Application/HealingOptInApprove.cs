@@ -73,7 +73,6 @@ internal sealed class ApproveHealingOptInCommandHandler(
                 return Result.Failure<HealingOptInView>(ackError);
             }
 
-            await store.ExpireStaleAsync(cancellationToken).ConfigureAwait(false);
             var row = await store.FindAsync(command.Id, cancellationToken).ConfigureAwait(false);
             if (row is null)
             {

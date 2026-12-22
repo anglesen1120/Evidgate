@@ -38,6 +38,8 @@ internal static class HealingOptInEndpoints
         group.MapPost("/orgs/{o}/healing/optin-requests", RequestAsync)
             .WithContractBodyLimit(ContractSchemaKeys.HealingOptInRequest)
             .Produces<HealingOptInView>(StatusCodes.Status201Created)
+            // The bodiless 200 replaces the response ASP.NET would infer from the Result wrapper.
+            .Produces(StatusCodes.Status200OK)
             .WithSummary("Request tenant consent to send healing context to the configured provider");
 
         group.MapPost("/orgs/{o}/healing/optin-requests/{id}/approve", ApproveAsync)
