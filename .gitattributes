@@ -1,2 +1,2 @@
-# Parallel lanes append carried rows at the end of this file; keep both sides.
+# Parallel lanes append carried rows at the end of this file; keep both sides. Union merge can silently keep both versions when two branches edit an existing row: check the file after every merge.
 docs/status-carried.md merge=union
