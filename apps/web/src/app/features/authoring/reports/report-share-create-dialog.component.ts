@@ -117,7 +117,8 @@ export class ReportShareCreateDialogComponent {
   }
 
   protected typed(event: Event): void {
-    if (!(event.target instanceof HTMLInputElement)) return;
+    // After an unknown outcome the error stays: clearing it would allow a second live link.
+    if (!(event.target instanceof HTMLInputElement) || this.uncertain()) return;
     this.days.set(event.target.value);
     this.store.resetCreate();
   }

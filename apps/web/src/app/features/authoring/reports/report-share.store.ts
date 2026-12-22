@@ -103,6 +103,8 @@ export const ReportShareStore = signalStore(
         if (!isApiRequestError(error)) throw error;
         store._revokeWait.start(error.error.retryAfterSeconds);
         patchState(store, { revokeError: error.error });
+        // Someone else removed the link or the report: the row on screen is stale.
+        if (error.error.kind === 'not_found') void store.reloadCurrent();
         return false;
       } finally {
         if (!signal.aborted) patchState(store, { revoking: false });

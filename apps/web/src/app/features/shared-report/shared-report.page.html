@@ -18,13 +18,13 @@
     data-shared-theme
     [variant]="'ghost'"
     [size]="'icon'"
-    class="size-(--eg-control-touch) aria-pressed:bg-accent aria-pressed:text-accent-foreground"
+    class="size-(--eg-control-touch) text-muted-foreground aria-pressed:bg-secondary aria-pressed:text-foreground"
     [attr.aria-label]="darkLabel"
     [hlmTooltip]="darkLabel"
     [attr.aria-pressed]="isDark()"
     (click)="toggleTheme()"
   >
-    <app-shell-icon [name]="'moon'" />
+    <app-shell-icon [name]="isDark() ? 'moon' : 'sun'" />
   </button>
 </header>
 <main

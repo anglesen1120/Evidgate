@@ -346,6 +346,7 @@ describe('ReportShareComponent', () => {
       'strategy and environment text',
       'picked for the scope',
       'Requirement references and titles',
+      'which test cases cover them',
       'Feature names',
       'codes, titles, descriptions, preconditions',
       'data and expected result of each step',

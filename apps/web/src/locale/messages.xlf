@@ -5758,7 +5758,7 @@
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.share.public-requirements" datatype="html">
-        <source>Requirement references and titles.</source>
+        <source>Requirement references and titles, and which test cases cover them.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-share.copy.ts</context>
           <context context-type="linenumber">45</context>

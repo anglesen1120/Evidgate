@@ -42,7 +42,7 @@ export const REPORT_SHARE_CREATE_COPY = {
   contents: $localize`:@@authoring.reports.share.public-sections:Depending on the sections in this report, readers see:`,
   categories: [
     $localize`:@@authoring.reports.share.public-plan:The strategy and environment text, and the names of what was picked for the scope.`,
-    $localize`:@@authoring.reports.share.public-requirements:Requirement references and titles.`,
+    $localize`:@@authoring.reports.share.public-requirements:Requirement references and titles, and which test cases cover them.`,
     $localize`:@@authoring.reports.share.public-cases:Feature names, and test case codes, titles, descriptions, preconditions, priorities and states.`,
     $localize`:@@authoring.reports.share.public-steps:The action, data and expected result of each step.`,
     $localize`:@@authoring.reports.share.public-checklist:Titles of checklist items linked to requirements.`,

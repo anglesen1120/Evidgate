@@ -33,7 +33,14 @@
         <p class="m-0 font-medium text-foreground">{{ copy.intro }}</p>
         <ul class="m-0 grid min-w-0 gap-(--eg-space-2) ps-(--eg-space-5)">
           <li class="list-disc">{{ copy.anyone }}</li>
-          <li class="list-disc">{{ copy.contents }}</li>
+          <li class="list-disc">
+            {{ copy.contents }}
+            <ul class="m-0 mt-(--eg-space-2) grid min-w-0 gap-(--eg-space-1) ps-(--eg-space-5)">
+              @for (category of copy.categories; track category) {
+                <li class="list-[circle]">{{ category }}</li>
+              }
+            </ul>
+          </li>
           <li class="list-disc">{{ copy.frozen }}</li>
         </ul>
       </div>
@@ -56,7 +63,7 @@
             [id]="daysId"
             [attr.max]="maxDays"
             [value]="days()"
-            [readOnly]="store.creating()"
+            [readOnly]="store.creating() || uncertain()"
             [forceInvalid]="daysField.invalid()"
             [attr.aria-invalid]="daysField.ariaInvalid()"
             [aria-describedby]="daysField.describedBy()"
