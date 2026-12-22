@@ -14,7 +14,7 @@ internal static class RedactionRules
     /// <summary>
     /// Changes whenever a rule is added, removed or changed, so a stored report says which catalogue produced it.
     /// </summary>
-    internal const string Version = "evg-redact-v1";
+    internal const string Version = "evg-redact-v2";
 
     private static readonly TimeSpan MatchTimeout = TimeSpan.FromMilliseconds(250);
 
@@ -65,17 +65,25 @@ internal static class RedactionRules
     private const string KeysCall = @"\.(?:sendKeys|send_keys|setValue)\(";
 
     // No rule uses the non-backtracking engine: an instance of it that has once matched a long span can answer wrong
-    // later (dotnet/runtime#138791). Every rule carries a match timeout, and a timeout masks the whole window. The
-    // first four are written so that backtracking stays linear; the worst-case corpus test holds them to it.
+    // later (dotnet/runtime#138791). Every rule carries a match timeout, and a timeout masks the whole window.
+    // private_key, api_key_shape, bearer_token and email are written so that backtracking stays linear; the
+    // worst-case corpus test holds them to it.
     // An input value is left alone only when it is exactly the generated marker (an unquoted one also needs a closing
     // delimiter after it: whitespace, > or />); any other text, including a marker prefix, a marker followed by a tail
     // or a different marker, is masked. Names are matched without case; a two-argument call is masked before
     // the one-argument form so the selector of fill('#sel', 'x') is never taken for the value.
     // A private key is masked up to its END line; with none, up to the closing quote of the string it sits in, or the
     // end of the window. Text after a closing quote is out of reach, so a surviving END line is refused by pass two.
+    // Its rule runs before the assignment pass: an assignment on the BEGIN line is masked to the end of that line,
+    // which would take the header and leave the key body. A quoted value that the mask would cut from its name goes
+    // with it, because the assignment pass can no longer see the name.
+    private static readonly Rule PrivateKey = new(
+        "private_key",
+        @"-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----(?:[^""'`]*?-----END [A-Z ]*PRIVATE KEY(?: BLOCK)?-----|[^""'`]*(?:(?<=[=:(,]\s{0,8}\\?)(?:""[^""]*""|'[^']*'|`[^`]*`))?)",
+        Prefilter: "PRIVATE KEY");
+
     private static readonly Rule[] Catalogue =
     [
-        new("private_key", @"-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----(?:[^""'`]*?-----END [A-Z ]*PRIVATE KEY(?: BLOCK)?-----|[^""'`]*)", Prefilter: "PRIVATE KEY"),
         new("api_key_shape", @"\b(?:(?:AKIA|ASIA)[0-9A-Z]{16}|sk-[A-Za-z0-9_\-]{20,}|xox[baprs]-[A-Za-z0-9\-]{10,}|AIza[0-9A-Za-z_\-]{35})"),
         new("bearer_token", @"\bbearer\s+[A-Za-z0-9._~+/=\-]{8,}", Replacement: "Bearer [redacted:bearer_token]", Prefilter: "earer"),
         new("email", @"[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)+", Prefilter: "@"),
@@ -91,7 +99,8 @@ internal static class RedactionRules
         new("input_value", "(" + KeysCall + @"(?>\s*))(?:" + ValueLiteral + ")" + ArgumentTail, Replacement: "$1\"[redacted:input_value]\"", Prefilter: "("),
     ];
 
-    // A BEGIN line is masked above; an END line or a PGP block label that survives means a key was cut from its start.
+    // A BEGIN line is masked by PrivateKey; an END line or a PGP block label that survives means a key was cut from
+    // its start.
     private static readonly Regex ResidualPrivateKey = new(
         @"-----END [A-Z ]*PRIVATE KEY|PRIVATE KEY BLOCK",
         RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase,
@@ -112,11 +121,7 @@ internal static class RedactionRules
     static RedactionRules()
     {
         var discarded = new Dictionary<string, int>();
-        foreach (var rule in Catalogue)
-        {
-            rule.Apply(WarmUpText, discarded);
-        }
-
+        _ = Apply(WarmUpText, discarded);
         _ = HasResidualPrivateKey(WarmUpText);
     }
 
@@ -138,7 +143,7 @@ internal static class RedactionRules
     /// <param name="counts">Receives the replacements per rule id.</param>
     internal static string Apply(string text, Dictionary<string, int> counts)
     {
-        var masked = Secrets.RedactTextCounted(text, counts, int.MaxValue);
+        var masked = Secrets.RedactTextCounted(PrivateKey.Apply(text, counts), counts, int.MaxValue);
         foreach (var rule in Catalogue)
         {
             masked = rule.Apply(masked, counts);
