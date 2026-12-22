@@ -72,6 +72,7 @@ internal static class UsageReadStoreSql
               from public.usage_ledger_entry
              where org_id = @org_id
                and period = @period
+               and metric <> 'ai_credit'
              group by project_id, metric
         ), rollup as (
             select project_id,
@@ -142,6 +143,7 @@ internal static class UsageReadStoreSql
           from public.usage_ledger_entry
          where org_id = @org_id
            and period = @period
+           and metric <> 'ai_credit'
          order by metric, project_id nulls first, occurred_at, id
          limit @limit
         """;

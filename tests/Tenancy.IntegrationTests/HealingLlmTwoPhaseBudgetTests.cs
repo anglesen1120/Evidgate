@@ -459,12 +459,14 @@ public sealed class HealingLlmTwoPhaseBudgetTests
             var services = new ServiceCollection();
             services.AddSingleton(dataSource);
             services.AddEvidgateTenancy();
+            services.AddHealingCreditSupport();
             services.AddHealingModule(
                 HealingLlmTestConfiguration.Build(HealingProviderSelection.Mock),
                 HealingLlmTestConfiguration.Host(Environments.Development));
             services.Replace(ServiceDescriptor.Singleton<IHealingLlmProvider>(provider));
 
             var built = services.BuildServiceProvider();
+            await HealingLlmCreditTestSupport.GrantAsync(built, org, project);
             var world = new World(
                 org,
                 project,

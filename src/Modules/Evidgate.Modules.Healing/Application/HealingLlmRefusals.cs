@@ -25,9 +25,12 @@ internal static class HealingLlmRefusals
     /// <summary>The budget read itself failed; the call is refused rather than placed unmeasured.</summary>
     internal const string BudgetUnreadable = "budget_unreadable";
 
+    /// <summary>The organization's AI credit does not cover the call's reserve (or it has no credit account at all).</summary>
+    internal const string AiCreditExhausted = AiCreditWriter.ExhaustedCode;
+
     /// <summary>Every reason a call may be refused with, in the order the gateway checks them.</summary>
     internal static IReadOnlyList<string> Reasons { get; } =
-        [ProviderDisabled, HealingDisabled, BudgetExceeded, BudgetNotProvisioned, BudgetUnreadable];
+        [ProviderDisabled, HealingDisabled, BudgetExceeded, BudgetNotProvisioned, BudgetUnreadable, AiCreditExhausted];
 
     /// <summary>The failure of an invocation refused for <paramref name="reason"/>.</summary>
     /// <param name="reason">One of the constants of this class.</param>
@@ -74,6 +77,14 @@ internal static class HealingLlmRefusals
             "the project's healing LLM budget could not be read",
             503,
             Retryable: true,
+            Details: Detail(reason)),
+
+        // Credit is bought or granted, not windowed: waiting does not help, so the call is not marked retryable.
+        AiCreditExhausted => new Error(
+            ApiErrorCode.QuotaExceeded,
+            "this organization has no AI credit left for a healing LLM call",
+            429,
+            Retryable: false,
             Details: Detail(reason)),
 
         _ => throw new ArgumentOutOfRangeException(

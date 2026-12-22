@@ -232,7 +232,7 @@ internal sealed partial class TenantRowFactory
 
         foreach (var column in _schema.ColumnsOf(table))
         {
-            if (values.ContainsKey(column.Name) || !column.NotNull || column.HasDefault)
+            if (values.ContainsKey(column.Name) || !column.NotNull || column.HasDefault || column.IsGenerated)
             {
                 continue;
             }

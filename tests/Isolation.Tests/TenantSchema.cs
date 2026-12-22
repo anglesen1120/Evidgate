@@ -11,7 +11,7 @@ internal sealed record ScannedTable(string Name, bool HasOrgId);
 /// (a default or an identity clause) — a NOT NULL column without a default is the
 /// one the generator must produce a value for.
 /// </summary>
-internal sealed record ScannedColumn(string Table, string Name, string StoreType, bool NotNull, bool HasDefault);
+internal sealed record ScannedColumn(string Table, string Name, string StoreType, bool NotNull, bool HasDefault, bool IsGenerated = false);
 
 /// <summary>
 /// One foreign key of the live catalogue: the dependent table and columns and the
@@ -105,7 +105,8 @@ internal sealed class TenantSchema
                    a.attname,
                    pg_catalog.format_type(a.atttypid, a.atttypmod),
                    a.attnotnull,
-                   a.atthasdef
+                   a.atthasdef,
+                   a.attgenerated <> ''
               from pg_attribute a
               join pg_class c on c.oid = a.attrelid
               join pg_namespace n on n.oid = c.relnamespace
@@ -168,7 +169,7 @@ internal sealed class TenantSchema
         var columns = new List<ScannedColumn>();
         foreach (var row in await QueryAsync(connection, columnsSql, transaction, cancellationToken))
         {
-            columns.Add(new ScannedColumn((string)row[0]!, (string)row[1]!, (string)row[2]!, (bool)row[3]!, (bool)row[4]!));
+            columns.Add(new ScannedColumn((string)row[0]!, (string)row[1]!, (string)row[2]!, (bool)row[3]!, (bool)row[4]!, (bool)row[5]!));
         }
 
         var foreignKeys = new List<ScannedForeignKey>();

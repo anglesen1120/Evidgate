@@ -1,0 +1,242 @@
+using System.Data.Common;
+using Evidgate.BuildingBlocks.Persistence.Audit;
+using Evidgate.Modules.Healing.Contracts;
+
+namespace Evidgate.Modules.Healing.Application;
+
+internal sealed partial class HealingLlmGateway
+{
+    /// <summary>Mask, then send the masked text, or send nothing when the mask could not be trusted (NotSent: it never left).</summary>
+    private async Task<(HealingLlmResult Result, RedactionOutcome Outcome, bool NotSent)> SendAsync(
+        Guid orgId,
+        HealingLlmRequest request,
+        int attempt,
+        HealingLlmReservation? reservation,
+        CallCredit credit,
+        RedactedPayload redacted,
+        CancellationToken cancellationToken)
+    {
+        // Nothing has left the process yet, so nothing can have been billed: a cancel here gives the hold back whole.
+        await ReleaseIfCancelledAsync(request, attempt, reservation, credit, redacted, cancellationToken).ConfigureAwait(false);
+
+        // After every admission guard and the budget hold, before the first byte can leave: the one place the payload
+        // is masked (once per call; a retry sends the same masked text), outside any transaction.
+        RedactionOutcome outcome;
+        try
+        {
+            outcome = redacted.Outcome ??= redaction.Redact(request.Payload);
+        }
+        catch
+        {
+            // A pipeline fault sends nothing, so the hold goes back whole and the fault is the caller's to see.
+            await ReleaseAsync(request, attempt, reservation, credit, redacted.Outcome?.Report).ConfigureAwait(false);
+            throw;
+        }
+
+        if (outcome.Blocked)
+        {
+            // A secret-shaped value survived masking: no provider is reached, nothing is billed, the row says why.
+            LogLeakBlocked(request.ProjectId, outcome.Report.Findings.Count);
+            return (new HealingLlmResult(HealingLlmStatuses.BlockedLeak, null, 0, 0m), outcome, true);
+        }
+
+        // The mask runs synchronously and can outlive the caller's patience: a cancel seen now still sends nothing.
+        await ReleaseIfCancelledAsync(request, attempt, reservation, credit, redacted, cancellationToken).ConfigureAwait(false);
+
+        try
+        {
+            // Bring the provider's numbers inside the row's bounds before recording, so an unknown status or impossible cost cannot fail the INSERT.
+            var answer = HealingLlmResultRules.Recordable(
+                await provider.InvokeAsync(request with { Payload = outcome.Text }, cancellationToken).ConfigureAwait(false));
+            return (answer, outcome, false);
+        }
+        catch (HealingLlmNotSentException)
+        {
+            // A handler refused before the send, so nothing can have been billed: settling zero usage records the
+            // error row and returns the whole hold, unlike the unknown-outcome failures below that keep it charged.
+            return (new HealingLlmResult(HealingLlmStatuses.Error, null, 0, 0m), outcome, true);
+        }
+        catch
+        {
+            // The request may have left the process, so the provider may bill it whatever the outcome was: the hold
+            // stays as the charge (an over-count at worst) and an error row records it. Refunding here would let
+            // repeated failing calls drain the budget past its cap.
+            await ChargeEstimateAsync(orgId, request, attempt, reservation, credit, outcome.Report, cancellationToken)
+                .ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Commits the attempt row and the usage together. A settlement that fails keeps the hold (see the catches), except
+    /// for a refused call: nothing was sent, so a settlement that rolls back gives the hold back. A schema violation with
+    /// an attempt left plans the retry's budget hold inside this transaction; a refused retry settles the call here.
+    /// </summary>
+    private async Task<SettledAttempt> SettleAttemptAsync(
+        Guid orgId,
+        HealingLlmRequest request,
+        int attempt,
+        string status,
+        HealingLlmResult result,
+        HealingLlmReservation? reservation,
+        bool planRetry,
+        CallCredit credit,
+        RedactionReport report)
+    {
+        var state = new SettleState { RetryPlanned = planRetry };
+        try
+        {
+            // The provider was paid whether or not the caller is still listening, so the settlement ignores cancellation.
+            var callId = await transactions
+                .RunAsync(
+                    orgId,
+                    request.ProjectId,
+                    ct => SettleRunAsync(request, attempt, status, result, reservation, planRetry, credit, report, state, ct),
+                    CancellationToken.None)
+                .ConfigureAwait(false);
+
+            return new SettledAttempt(callId, state.RetryPlanned, state.RetryReservation, state.RetryRefusal);
+        }
+        catch when (state.RolledBack && status == HealingLlmStatuses.BlockedLeak)
+        {
+            // The hold was committed before the mask ran and the rollback took the row, its report and the audit entry
+            // with it. Nothing left the process, so the hold goes back in a fresh scope and the failure still surfaces.
+            await ReleaseAsync(request, attempt, reservation, credit, report).ConfigureAwait(false);
+            throw;
+        }
+        catch (Exception exception) when (exception is DbException or IOException or AuditBusyException)
+        {
+            // The provider answered, so its usage is owed whether or not the ledger took it. The hold stays as the charge:
+            // releasing after a refused or lost settlement would refund billed spend (or subtract it twice), so the
+            // counters can only over-count until the period resets.
+            LogSettlementUnknown(exception, request.ProjectId);
+            throw;
+        }
+    }
+
+    private async Task<Guid> SettleRunAsync(
+        HealingLlmRequest request,
+        int attempt,
+        string status,
+        HealingLlmResult result,
+        HealingLlmReservation? reservation,
+        bool planRetry,
+        CallCredit credit,
+        RedactionReport report,
+        SettleState state,
+        CancellationToken ct)
+    {
+        try
+        {
+            // Lock order in every gateway transaction is budget, credit account, then the org's audit chain. A refund
+            // needs no call row, so it goes before a record that can append an audit entry (a blocked leak).
+            await SettleBudgetAsync(request.ProjectId, reservation, result.Tokens, result.Cost, ct).ConfigureAwait(false);
+            if (planRetry)
+            {
+                // The hold is settled first, so a refused retry is measured against real usage and makes this row final.
+                var (verdict, reserved) = await ledger
+                    .ReserveInSavepointAsync(request.ProjectId, EstimatedTokens(request), llmOptions.Value.ReservedCostPerCall, ct)
+                    .ConfigureAwait(false);
+                state.RetryRefusal = BudgetRefusal(verdict);
+                state.RetryPlanned = state.RetryRefusal is null;
+                state.RetryReservation = state.RetryPlanned ? reserved : null;
+            }
+
+            var refunds = !state.RetryPlanned && credit.ConsumedMicro == 0;
+            if (refunds)
+            {
+                await SettleCreditAsync(credit, credit.CallId, ct).ConfigureAwait(false);
+            }
+
+            var id = await recorder
+                .RecordAsync(request, state.RetryPlanned ? null : credit.CallId, attempt, status, result.Tokens, result.Cost, report, ct)
+                .ConfigureAwait(false);
+
+            if (!refunds && !state.RetryPlanned)
+            {
+                await SettleCreditAsync(credit, id, ct).ConfigureAwait(false);
+            }
+
+            return id;
+        }
+        catch
+        {
+            state.RolledBack = true;
+            throw;
+        }
+    }
+
+    /// <summary>Replaces the budget hold with the attempt's usage, when a hold was taken.</summary>
+    private async Task SettleBudgetAsync(
+        Guid projectId,
+        HealingLlmReservation? reservation,
+        int tokens,
+        decimal cost,
+        CancellationToken cancellationToken)
+    {
+        if (reservation is not null)
+        {
+            await ledger.SettleAsync(projectId, reservation, tokens, cost, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// Records a call whose outcome is unknown as an error row at the held estimate and settles the hold to exactly that,
+    /// so the counters keep the charge. Faults here are logged: the hold stays either way and must not mask the failure.
+    /// </summary>
+    private async Task ChargeEstimateAsync(
+        Guid orgId,
+        HealingLlmRequest request,
+        int attempt,
+        HealingLlmReservation? reservation,
+        CallCredit credit,
+        RedactionReport report,
+        CancellationToken cancellationToken)
+    {
+        if (cancellationToken.IsCancellationRequested)
+        {
+            credit.Add(EstimateMicro(reservation));
+        }
+
+        var tokens = reservation?.Tokens ?? 0;
+        var cost = reservation?.Cost ?? 0m;
+        try
+        {
+            if (reservation is not null)
+            {
+                _ = await SettleAttemptAsync(
+                        orgId,
+                        request,
+                        attempt,
+                        HealingLlmStatuses.Error,
+                        new HealingLlmResult(HealingLlmStatuses.Error, null, tokens, cost),
+                        reservation,
+                        false,
+                        credit,
+                        report)
+                    .ConfigureAwait(false);
+            }
+            else
+            {
+                await FinishCreditAsync(request, attempt, report, credit, null, CancellationToken.None)
+                    .ConfigureAwait(false);
+            }
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            LogSettlementUnknown(exception, request.ProjectId);
+        }
+    }
+
+    /// <summary>Mutable facts of one attempt settlement, shared with the transaction body.</summary>
+    private sealed class SettleState
+    {
+        internal bool RolledBack { get; set; }
+
+        internal bool RetryPlanned { get; set; }
+
+        internal HealingLlmReservation? RetryReservation { get; set; }
+
+        internal string? RetryRefusal { get; set; }
+    }
+}

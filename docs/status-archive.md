@@ -2128,3 +2128,13 @@ The S599 recount (base 240 / 240.0 at `41edd414`, through #1206) adds 05.2.2-T3 
 | TOTAL | 248 | 4 | 75 | 131 | 37 | 1 | 246.5 |
 
 (archive: S372 item 3) The S369 recount adds 04.1.2-T2 (G2, S, #736), 06.1.3-T1 (G2, S, #729), 09.3.1-T6 (G2, M, #568, #642, #703, #715) and 10.3.1-T3 (G1, M, #732) for 240 / 240.0. 10.3.1-T2 (#722), 10.3.2-T1 (#465, #713) and 11.2.1-T2 (#726) are not credited: their plan Done-whens record an open part (see §1 Resume). The per-phase and per-area splits below add the four tasks to the S317 tables (G1 +1 / +1.0, G2 +3 / +2.0; areas 04, 06, 09, 10 +1 each). (archive: S372 item 4) Parents credited by the S299 recount:
+
+## Carried rows closed by S716 (moved verbatim from docs/status-carried.md)
+
+| Item | Detail | Receiver |
+|---|---|---|
+| AI credit balance guard and concurrency test (S702 F2) | No DB-level guard that `ai_credit_account` balance equals the fold of its entries (the app role holds column UPDATE; only the writer keeps them equal), and no same-key concurrency test of `AiCreditWriter`. | receiver: 08.5.5-T2 |
+| `ai_credit` in price-card, quota and rollup (S702 F5) | `ai_credit` is a legal metric in the usage price, quota and rollup checks but nothing refuses it there, so a price card or quota row could attach mixed semantics to it. | receiver: 08.5.5-T2 |
+| AI credit invalid ProjectId and ledger period guard (S702) | An invalid ProjectId on a call-less entry throws ArgumentException from the usage ledger (a 500, not a refusal); there is no real ledger period-guard test (`LedgerNoOpenPeriodException`); the `ai:` billing-key prefix must not collide with the T2 `ai_tokens` keys; comments in `UsageMetricAvailability.cs`, `UsagePriceCardRules.cs` and `UsagePriceViolation.cs` still say seven metrics. | receiver: 08.5.5-T2 |
+|Private key check after an assignment is incomplete (S712)|Some malformed key blocks that follow an assignment on one line are still not masked or blocked by evg-redact-v2; wave head 499d4b278 passes them too. Status: must be closed before the caller below merges. Receiver: the first change that gives HealingLlmGateway a production caller.|owner|
+|Typed input after a key with no END line (S712)|A key block with no END line can leave a typed input value that follows it unmasked (from review by reading; present on 499d4b278). Status: must be closed before the caller below merges. Receiver: the first change that gives HealingLlmGateway a production caller.|owner|
