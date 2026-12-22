@@ -3306,6 +3306,26 @@
       "note": "True by default; false stops the retention job before any storage call."
     },
     {
+      "key": "EVIDGATE__STORAGEUSAGE__ENABLED",
+      "scope": "runtime",
+      "consumers": ["worker"],
+      "type": "boolean",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "True by default; false stops the daily storage usage roll-up scan before it enqueues any tenant task."
+    },
+    {
       "key": "EVIDGATE__RETENTION__DRYRUN",
       "scope": "runtime",
       "consumers": ["api", "worker"],

@@ -214,6 +214,10 @@ internal sealed class MetricCatalogueHarness : IAsyncDisposable
             EvidgateTelemetry.RecordRetentionDeleted(1);
             EvidgateTelemetry.RecordRetentionFailure("delete");
             EvidgateTelemetry.RecordSweepRepair("orphan_object", 1);
+            EvidgateTelemetry.RecordRetentionBacklog(1);
+            EvidgateTelemetry.RecordSweepOpenOrphans(1);
+            EvidgateTelemetry.RecordStorageUsage(1, 1);
+            EvidgateTelemetry.RecordStorageRollupFailure();
             SecretShapeMetrics.RecordTimeout(SecretPattern.Jwt);
 
             // The classes that own the remaining instruments create them in a static constructor.
