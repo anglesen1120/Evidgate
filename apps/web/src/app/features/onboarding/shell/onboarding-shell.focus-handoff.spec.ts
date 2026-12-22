@@ -27,7 +27,12 @@ import { ConnectCiPage } from '../steps/connect-ci.page';
 import { CreateProjectPage } from '../steps/create-project.page';
 import { EnableCollectionPage } from '../steps/enable-collection.page';
 import { OnboardingShellComponent } from './onboarding-shell.component';
-import { shellStore, type ShellStore, type StubScope } from './onboarding-shell.spec-support';
+import {
+  NO_TRACKER_CONNECTIONS,
+  shellStore,
+  type ShellStore,
+  type StubScope,
+} from './onboarding-shell.spec-support';
 
 /** The pages are asserted elsewhere; here the step renders, and these keep their stores out. */
 @Component({ selector: 'app-onboarding-create-project', template: '' })
@@ -148,6 +153,7 @@ describe('OnboardingShellComponent focus handoff', () => {
       imports: [ShellHostComponent],
       providers: [
         provideZonelessChangeDetection(),
+        NO_TRACKER_CONNECTIONS,
         { provide: OnboardingStore, useValue: store },
         { provide: Router, useValue: router },
         {

@@ -10,8 +10,9 @@
 // 2. A superseded load never publishes. Two `load`s can overlap (a route change while a read is
 //    still in flight); the newer one increments the sequence, and the older answer — success or
 //    failure — is dropped, because it describes a project nobody is looking at any more.
-// 3. Step navigation is gated by server-confirmed resources. A confirmed policy activation updates
-//    its done-condition without changing the viewed step; later loads re-derive the whole journey.
+// 3. Done marks come from server-confirmed resources; every step opens once the project exists.
+//    Next needs a done step, and steps 3 and 4 can be skipped without marking them done. A
+//    confirmed activation updates its done-condition without changing the viewed step.
 // 4. This store is a route-level singleton, not a per-activation one: the route's `providers`
 //    keep one instance for the app's lifetime, so a state that is still `ready` says nothing
 //    about the activation on screen. The only thing reusable across activations is the one-shot
@@ -37,6 +38,7 @@ import {
 import {
   NO_STEPS_DONE,
   STEP_NUMBERS,
+  canSelectStep,
   deriveCurrentStep,
   viewStepFor,
   type StepNumber,
@@ -97,6 +99,12 @@ export const OnboardingStore = signalStore(
       return done !== undefined && step < 5 && (step === 2 ? done[1] : done[step]);
     }),
     canGoBack: computed<boolean>(() => viewStep() > 1),
+    /** True on an unfinished run or comparison step, which may be left without completing it. */
+    canSkip: computed<boolean>(() => {
+      const step = viewStep();
+      const done = progress()?.done;
+      return done !== undefined && done[1] && (step === 3 || step === 4) && !done[step];
+    }),
   })),
   withMethods((store) => {
     const progressService = inject(OnboardingProgressService);
@@ -159,6 +167,13 @@ export const OnboardingStore = signalStore(
       });
     }
 
+    function showFollowingStep(): void {
+      const following = STEP_NUMBERS[STEP_NUMBERS.indexOf(store.viewStep()) + 1];
+      if (following !== undefined) {
+        showStep(following);
+      }
+    }
+
     return {
       /**
        * Resumes the wizard for `orgId` and the route's optional `projectId`: publishes the
@@ -208,10 +223,9 @@ export const OnboardingStore = signalStore(
         return store.status() === 'ready' && store.progress() !== null;
       },
 
-      /** Opens a step the server has already reached; a not-yet-reached step is ignored. */
+      /** Opens a reachable step; before the project exists only the first one is. */
       selectStep(step: StepNumber): void {
-        const current = store.currentStep();
-        if (current !== 'enabled' && step > current) {
+        if (!canSelectStep(store.done(), step)) {
           return;
         }
         showStep(step);
@@ -219,12 +233,15 @@ export const OnboardingStore = signalStore(
 
       /** Moves to the next step when the viewed one is done; a no-op otherwise. */
       next(): void {
-        if (!store.canGoNext()) {
-          return;
+        if (store.canGoNext()) {
+          showFollowingStep();
         }
-        const following = STEP_NUMBERS[STEP_NUMBERS.indexOf(store.viewStep()) + 1];
-        if (following !== undefined) {
-          showStep(following);
+      },
+
+      /** Leaves an unfinished optional-to-pass step without marking anything done. */
+      skip(): void {
+        if (store.canSkip()) {
+          showFollowingStep();
         }
       },
 
@@ -241,9 +258,9 @@ export const OnboardingStore = signalStore(
 
       /**
        * Adopts the project step 1 just created — the shell's project cache must hold it, so no
-       * navigation re-reads the list (T4 delta N2) — and reloads the derivation for it, which
-       * resumes on the first required step. A failed reload lands in `status: 'error'`; the successful create is
-       * never retried because of a read that came after it.
+       * navigation re-reads the list — reloads the derivation for it and opens step 2. A failed
+       * reload lands in `status: 'error'`; the successful create is never retried because of a
+       * read that came after it.
        */
       async projectCreated(project: ProjectDto): Promise<void> {
         session.adoptCreatedProject(project);
@@ -254,7 +271,7 @@ export const OnboardingStore = signalStore(
           // behalf, so it cues a focus move even though the component that URL change activates
           // is constructed after this patch (S71 F2).
           createdScope = { orgId: project.org_id, projectId: project.id };
-          patchState(store, { focusToken: store.focusToken() + 1 });
+          patchState(store, { viewStep: 2, focusToken: store.focusToken() + 1 });
         }
       },
     };

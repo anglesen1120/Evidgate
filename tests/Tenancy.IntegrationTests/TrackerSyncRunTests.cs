@@ -105,6 +105,39 @@ public sealed class TrackerSyncRunTests
     }
 
     [Fact]
+    public async Task CompleteScan_QueryWithOwnOrderBy_NeverMarksItemsRemoved_AndOneWithoutMarksAgain()
+    {
+        var ordered = new TrackerImportFilter(
+            "cloud-1", "project = EVG ORDER BY updated DESC", null, null, null, null, null);
+        var source = new SyncFakeSource(TrackerProvider.JiraCloud);
+        await using (var world = await TrackerSyncWorld.StartAsync(_fixture, source, provider: TrackerProvider.JiraCloud))
+        {
+            await world.SelectAsync(ordered);
+            source.Pages[Start] = PageOf(null, Issue("B1", TrackerItemKind.Bug), Issue("B2", TrackerItemKind.Bug));
+            await world.SyncAsync();
+            source.Pages[Start] = PageOf(null, Issue("B1", TrackerItemKind.Bug));
+            await world.SyncAsync();
+
+            (await world.IsRemovedAsync("B1")).ShouldBeFalse();
+            (await world.IsRemovedAsync("B2")).ShouldBeFalse();
+            (await world.ColumnTextAsync("last_outcome")).ShouldBe("completed");
+            (await world.ColumnTextAsync("last_reason")).ShouldBe("");
+            (await world.CountsAsync("last_counts")).GetProperty("removed").GetInt32().ShouldBe(0);
+        }
+
+        var plain = new SyncFakeSource(TrackerProvider.JiraCloud);
+        await using var control = await TrackerSyncWorld.StartAsync(_fixture, plain, provider: TrackerProvider.JiraCloud);
+        await control.SelectAsync(ordered with { Query = "project = EVG" });
+        plain.Pages[Start] = PageOf(null, Issue("C1", TrackerItemKind.Bug), Issue("C2", TrackerItemKind.Bug));
+        await control.SyncAsync();
+        plain.Pages[Start] = PageOf(null, Issue("C1", TrackerItemKind.Bug));
+        await control.SyncAsync();
+
+        (await control.IsRemovedAsync("C2")).ShouldBeTrue();
+        (await control.CountsAsync("last_counts")).GetProperty("removed").GetInt32().ShouldBe(1);
+    }
+
+    [Fact]
     public async Task CompleteScan_UnderAnotherSelection_NeverMarksItemsOfTheFirstSelection()
     {
         var source = new SyncFakeSource();

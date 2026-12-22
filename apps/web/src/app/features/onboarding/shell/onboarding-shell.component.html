@@ -251,12 +251,19 @@
         <div hlmCardContent class="min-w-0 p-(--eg-space-5) md:p-(--eg-space-6)">
           @if (store.project(); as project) {
             <div [hidden]="store.viewStep() !== 2">
-              <app-onboarding-connect-ci
+              <app-onboarding-tracker-step
+                #trackerStep
                 [orgId]="orgId()"
                 [projectId]="project.id"
                 [active]="store.viewStep() === 2"
-                (viewRecord)="recordDialog.open($event)"
-              />
+              >
+                <app-onboarding-connect-ci
+                  [orgId]="orgId()"
+                  [projectId]="project.id"
+                  [active]="store.viewStep() === 2 && trackerStep.ciOpen()"
+                  (viewRecord)="recordDialog.open($event)"
+                />
+              </app-onboarding-tracker-step>
             </div>
           }
           @if (store.viewStep() === 1) {
@@ -295,7 +302,13 @@
               id="onboarding-next-reason"
               class="m-0 max-w-[65ch] text-sm text-muted-foreground sm:me-auto"
             >
-              {{ store.viewStep() === 5 ? finalReason : gatedReason }}
+              {{
+                store.viewStep() === 5
+                  ? finalReason
+                  : store.canSkip()
+                    ? skippableReason
+                    : gatedReason
+              }}
             </p>
           }
           <div class="flex flex-wrap justify-end gap-(--eg-space-3)">
@@ -310,6 +323,18 @@
             >
               {{ backLabel }}
             </button>
+            @if (store.canSkip()) {
+              <button
+                type="button"
+                hlmBtn
+                [variant]="outlineVariant"
+                class="max-w-full whitespace-normal"
+                data-testid="onboarding-skip"
+                (click)="store.skip()"
+              >
+                {{ skipLabel }}
+              </button>
+            }
             @if (completionLink(); as link) {
               <a
                 hlmBtn

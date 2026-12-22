@@ -35,7 +35,7 @@ test.describe('W4 — resume at step 3, Back into step 2, health panel and quick
     await expect(shell(page)).toBeVisible();
     await expectCurrentStep(page, 3);
 
-    // All five steps are discoverable; the last two announce their unmet prerequisite.
+    // All five steps are discoverable and, once the project exists, openable.
     await enterMainByKeyboard(page);
     await pressTab(page);
     await expectKeyboardFocus(
@@ -47,8 +47,8 @@ test.describe('W4 — resume at step 3, Back into step 2, health panel and quick
     await expectKeyboardFocus(page, stepButton(page, 3), 'the current step');
     for (const step of [4, 5] as const) {
       await pressTab(page);
-      await expectKeyboardFocus(page, stepButton(page, step), `blocked step ${step}`);
-      await expect(stepButton(page, step)).toHaveAttribute('aria-disabled', 'true');
+      await expectKeyboardFocus(page, stepButton(page, step), `later step ${step}`);
+      await expect(stepButton(page, step)).not.toHaveAttribute('aria-disabled', 'true');
     }
     await pressTab(page);
     await expectKeyboardFocus(page, backButton(page), 'Back after the step-3 placeholder');
@@ -57,6 +57,19 @@ test.describe('W4 — resume at step 3, Back into step 2, health panel and quick
     await page.keyboard.press('Enter');
     await expectKeyboardFocus(page, page.locator(STEP_TITLE), 'the step-2 heading after Back');
     await expectCurrentStep(page, 2);
+
+    // The choice group is one stop, then the collapsed CI section opens on Enter.
+    await pressTab(page);
+    await expectKeyboardFocus(
+      page,
+      page.getByTestId('onboarding-source-documents'),
+      'the preselected work source',
+    );
+    const ciToggle = page.getByTestId('onboarding-ci-toggle');
+    await pressTab(page);
+    await expectKeyboardFocus(page, ciToggle, 'the CI section');
+    await page.keyboard.press('Enter');
+    await expect(ciToggle).toHaveAttribute('aria-expanded', 'true');
 
     // 3. The row's named View is the only health stop; the table and its panel are not stops.
     const health = page.locator('[data-testid="connection-health"]');
@@ -71,15 +84,11 @@ test.describe('W4 — resume at step 3, Back into step 2, health panel and quick
       health.locator('button, a[href], input, textarea, select, [tabindex]:not([tabindex="-1"])'),
     ).toHaveCount(1);
     await pressTab(page);
-    await expectKeyboardFocus(page, healthView, 'the health row View after the step-2 heading');
+    await expectKeyboardFocus(page, healthView, 'the health row View after the CI section toggle');
     await page.keyboard.press('Shift+Tab');
-    await expectKeyboardFocus(
-      page,
-      stepButton(page, 5),
-      'the last step before the health row View',
-    );
+    await expectKeyboardFocus(page, ciToggle, 'the section toggle before the health row View');
     await pressTab(page);
-    await expectKeyboardFocus(page, healthView, 'the sole health stop after the stepper');
+    await expectKeyboardFocus(page, healthView, 'the sole health stop after the toggle');
 
     // 4. Its rows are the server's metadata: the token name, its status pill and the recorded use.
     const credentialRow = health.locator('[data-testid="connection-health-credential"]');

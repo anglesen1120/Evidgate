@@ -9,7 +9,7 @@ export interface OnboardingStep {
 /** The five documented steps of the wizard, in order (plan 09.2.1 §10 T1, decision (c)). */
 export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
   { number: 1, label: $localize`:@@onboarding.step.project:Create project` },
-  { number: 2, label: $localize`:@@onboarding.step.ci:Connect CI` },
+  { number: 2, label: $localize`:@@onboarding.step.source:Tracker or documents` },
   { number: 3, label: $localize`:@@onboarding.step.sample:Sample run` },
   { number: 4, label: $localize`:@@onboarding.step.compare:Compare reports` },
   { number: 5, label: $localize`:@@onboarding.step.enable:Enable collection` },
@@ -42,18 +42,22 @@ export function viewedSummary(steps: readonly OnboardingStep[], viewed: StepNumb
 }
 
 /**
- * The step the server-confirmed derivation says is next, or the all-complete sentence. A sentence
+ * The step the server-confirmed derivation says is next, or the terminal sentence. A sentence
  * of its own: it closes with a period, so it never reads as one phrase with the project context
  * that follows it.
  */
 export function nextSummary(
   steps: readonly OnboardingStep[],
   current: StepNumber | 'enabled',
+  completed: number,
 ): string {
   const total = steps.length;
   if (current === 'enabled') {
     const required = REQUIRED_STEPS.length;
-    return $localize`:@@onboarding.shell.all-complete:All ${required}:TOTAL: steps complete.`;
+    // Collection can be enabled with steps skipped; only a full count is "all complete".
+    return completed === required
+      ? $localize`:@@onboarding.shell.all-complete:All ${required}:TOTAL: steps complete.`
+      : $localize`:@@onboarding.shell.collection-enabled:Evidence collection is enabled.`;
   }
   const label = steps[current - 1]?.label ?? '';
   return $localize`:@@onboarding.shell.next-summary:Next required ${current}:NUMBER: of ${total}:TOTAL:: ${label}:LABEL:.`;

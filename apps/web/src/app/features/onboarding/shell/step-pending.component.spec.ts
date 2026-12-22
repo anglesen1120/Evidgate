@@ -70,6 +70,23 @@ describe('StepPendingComponent', () => {
     expect(root.querySelector('a')).not.toBeNull();
   });
 
+  it('does not tell the compare step to start a run when CI was skipped', async () => {
+    const { fixture, root } = await recorded();
+    fixture.componentRef.setInput('step', 4);
+    fixture.componentRef.setInput('progress', {
+      project: PROJECT,
+      sampleRun: null,
+      activation: { kind: 'none' },
+      done: { 1: true, 2: false, 3: false, 4: false, 5: false },
+      currentStep: 4,
+    } satisfies OnboardingProgress);
+    await fixture.whenStable();
+    expect(root.textContent).toContain('no reports to compare');
+    expect(root.textContent).toContain('you can finish setup without it');
+    expect(root.textContent).not.toContain('sample run');
+    expect(root.querySelector('a, button')).toBeNull();
+  });
+
   it('gives a useful next action without a Runs link when no run was recorded', async () => {
     const { fixture, root } = await recorded();
     fixture.componentRef.setInput('progress', {

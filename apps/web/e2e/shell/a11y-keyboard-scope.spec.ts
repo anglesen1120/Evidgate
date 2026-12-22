@@ -143,7 +143,7 @@ test.describe('scope flow: keyboard order (AC2, F-SWITCH-01)', () => {
 
     // 3. Every sidebar row, in document order: the walk neither skips one nor repeats one.
     const navLinks = page.locator('app-shell-nav nav a');
-    const sidebarNames = ['Overview', 'Feature tree', 'Settings'];
+    const sidebarNames = ['Overview', 'Feature tree', 'Integrations', 'Settings'];
     await expect(navLinks).toHaveCount(sidebarNames.length);
     for (const [index, name] of sidebarNames.entries()) {
       const link = navLinks.nth(index);

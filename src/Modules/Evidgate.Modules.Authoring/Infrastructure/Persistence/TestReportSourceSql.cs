@@ -157,6 +157,37 @@ internal static class TestReportSourceSql
                order by v.version_no desc limit 1
             ) av on true
         ),
+        -- Open bugs of a case: linked to it directly or to an automated test the case is linked to. The union keeps one
+        -- row per (case, item); a closed, removed or non-bug item is not shown. Cut per case, then once over the row cap.
+        bug_pairs as (
+          select c.id as case_id, k.tracker_item_id
+            from pinned c
+            join public.tracker_item_link k
+              on k.org_id = @org_id and k.project_id = @project_id and k.manual_test_case_id = c.id
+          union
+          select c.id, k.tracker_item_id
+            from pinned c
+            join public.manual_case_link m
+              on m.org_id = @org_id and m.project_id = @project_id and m.manual_test_case_id = c.id
+            join public.tracker_item_link k
+              on k.org_id = @org_id and k.project_id = @project_id and k.test_case_id = m.test_case_id
+        ),
+        bug_ranked as (
+          select p.case_id, i.id as item_id, cn.provider, i.provider_key, i.title, i.url, i.is_open,
+                 row_number() over (partition by p.case_id order by i.provider_key, i.id) as rank_in_case
+            from bug_pairs p
+            join public.tracker_item i
+              on i.org_id = @org_id and i.project_id = @project_id and i.id = p.tracker_item_id
+            join public.tracker_connection cn
+              on cn.org_id = i.org_id and cn.project_id = i.project_id and cn.id = i.connection_id
+           where i.kind = 'bug' and i.removed_at is null and i.is_open is distinct from false
+        ),
+        bugs as (
+          select r.case_id, r.item_id, r.provider, r.provider_key, r.title, r.url, r.is_open
+            from bug_ranked r
+           where r.rank_in_case <= @max_case_bugs
+           order by r.case_id, r.provider_key, r.item_id limit @max_rows + 1
+        ),
         -- Uncompressed size of what the arrays below will carry, summed before any JSON is built (pg_column_size would
         -- count a compressed value at its stored size). Each row adds 160 bytes for its ids and keys.
         sizes as (
@@ -166,7 +197,9 @@ internal static class TestReportSourceSql
                                       + coalesce(octet_length(x.precondition), 0) + octet_length(x.steps::text)), 0) from pinned x)
                + (select coalesce(sum(160 + octet_length(x.title) + octet_length(x.body)
                                       + coalesce(octet_length(x.external_ref), 0)), 0) from reqs x)
-               + (select count(*) * 160 from links x) as bytes
+               + (select count(*) * 160 from links x)
+               + (select coalesce(sum(160 + octet_length(x.provider) + octet_length(x.provider_key)
+                                      + coalesce(octet_length(x.title), 0) + coalesce(octet_length(x.url), 0)), 0) from bugs x) as bytes
         )
         select
           (select bytes from sizes)::bigint as bytes,
@@ -189,6 +222,9 @@ internal static class TestReportSourceSql
           case when (select bytes from sizes) > @max_bytes then '[]' else (select coalesce(jsonb_agg(jsonb_build_object(
               'id', l.id, 'requirement_id', l.requirement_id, 'requirement_version_id', l.requirement_version_id,
               'requirement_version_no', l.version_no, 'checklist_item_id', l.checklist_item_id,
-              'manual_test_case_id', l.manual_test_case_id) order by l.id), '[]'::jsonb)::text from links l) end as links
+              'manual_test_case_id', l.manual_test_case_id) order by l.id), '[]'::jsonb)::text from links l) end as links,
+          case when (select bytes from sizes) > @max_bytes then '[]' else (select coalesce(jsonb_agg(jsonb_build_object(
+              'case_id', b.case_id, 'item_id', b.item_id, 'provider', b.provider, 'key', b.provider_key,
+              'title', b.title, 'url', b.url, 'is_open', b.is_open) order by b.case_id, b.provider_key, b.item_id), '[]'::jsonb)::text from bugs b) end as bugs
         """;
 }

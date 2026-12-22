@@ -78,20 +78,63 @@ describe('OnboardingStore (09.2.1-T1.1/T2)', () => {
     expect(store.viewStep()).toBe(3);
   });
 
-  it('cannot select a step past the derived current one', async () => {
-    data.projects = [PROJECT];
+  it('opens only step 1 before the project exists and every step after', async () => {
+    await store.load('o-1', null);
+    store.selectStep(5);
+    expect(store.viewStep()).toBe(1);
 
+    data.projects = [PROJECT];
     await store.load('o-1', 'p-1');
     expect(store.currentStep()).toBe(3);
 
     store.selectStep(5);
-    expect(store.viewStep()).toBe(3);
+    expect(store.viewStep()).toBe(5);
+    expect(store.done()[5]).toBe(false);
     store.selectStep(2);
     expect(store.viewStep()).toBe(2);
     // Back is a no-op on step 1.
     store.selectStep(1);
     store.back();
     expect(store.viewStep()).toBe(1);
+  });
+
+  it('skips the unfinished run and comparison steps without marking them done', async () => {
+    data.projects = [PROJECT];
+    await store.load('o-1', 'p-1');
+    expect(store.viewStep()).toBe(3);
+    expect(store.canSkip()).toBe(true);
+
+    store.skip();
+    expect(store.viewStep()).toBe(4);
+    expect(store.canSkip()).toBe(true);
+    store.skip();
+    expect(store.viewStep()).toBe(5);
+    expect(store.canSkip()).toBe(false);
+    store.skip();
+    expect(store.viewStep()).toBe(5);
+    expect(store.done()).toEqual({ 1: true, 2: false, 3: false, 4: false, 5: false });
+
+    // A skipped step stays reachable and is still offered as skippable.
+    store.selectStep(3);
+    expect(store.viewStep()).toBe(3);
+    expect(store.canSkip()).toBe(true);
+    expect(data.mutations).toEqual([]);
+  });
+
+  it('offers no skip on a done step, on step 2 or before the project exists', async () => {
+    await store.load('o-1', null);
+    expect(store.canSkip()).toBe(false);
+
+    data.projects = [PROJECT];
+    data.runs = [runSummary('r-1', 'complete')];
+    data.runStates.set('r-1', runState('r-1', null));
+    await store.load('o-1', 'p-1');
+    store.selectStep(2);
+    expect(store.canSkip()).toBe(false);
+    store.selectStep(3);
+    expect(store.canSkip()).toBe(false);
+    store.skip();
+    expect(store.viewStep()).toBe(3);
   });
 
   it('keeps the optional credential step selectable without making it a prerequisite', async () => {
@@ -127,7 +170,8 @@ describe('OnboardingStore (09.2.1-T1.1/T2)', () => {
     store.back();
     expect(store.focusToken()).toBe(3);
     // A refused move is no move.
-    store.selectStep(5);
+    store.skip();
+    expect(store.viewStep()).toBe(2);
     expect(store.focusToken()).toBe(3);
   });
 });

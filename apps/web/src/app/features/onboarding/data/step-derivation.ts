@@ -5,8 +5,8 @@
 export type StepNumber = 1 | 2 | 3 | 4 | 5;
 
 /**
- * Where the wizard is: the first step that is not done, or `'enabled'` once all required steps are — the
- * terminal "project enabled and collecting" screen (plan §6).
+ * Where the wizard is: the first step that is not done, or `'enabled'` once collection is on — the
+ * terminal "project enabled and collecting" screen.
  */
 export type WizardStep = StepNumber | 'enabled';
 
@@ -20,14 +20,20 @@ export type StepsDone = Readonly<Record<StepNumber, boolean>>;
 /** The frozen "nothing done" record: a fresh reader of an org with no project yet. */
 export const NO_STEPS_DONE: StepsDone = { 1: false, 2: false, 3: false, 4: false, 5: false };
 
-/** Resume at the first unmet requirement, irrespective of optional credentials. */
+/**
+ * Enabled collection is terminal even without a CI run, which a project working from documents
+ * never has. Otherwise resume at the first unmet requirement.
+ */
 export function deriveCurrentStep(done: StepsDone): WizardStep {
-  for (const step of REQUIRED_STEPS) {
-    if (!done[step]) {
-      return step;
-    }
+  if (done[1] && done[5]) {
+    return 'enabled';
   }
-  return 'enabled';
+  return REQUIRED_STEPS.find((step) => !done[step]) ?? 'enabled';
+}
+
+/** Once the project exists every step can be opened; opening one never marks it done. */
+export function canSelectStep(done: StepsDone, step: StepNumber): boolean {
+  return step === 1 || done[1];
 }
 
 /**

@@ -62,3 +62,43 @@ public sealed record TrackerSyncStatusDto(
     string? LastOutcome,
     string? LastReason,
     TrackerSyncCountsDto LastCounts);
+
+/// <summary>One stored bug item; the title is untrusted tracker text and the url is already display-filtered.</summary>
+/// <param name="TrackerItemId">The stored item.</param>
+/// <param name="Provider">One of <c>jira_cloud</c>, <c>linear</c>.</param>
+/// <param name="Key">The provider key or identifier.</param>
+/// <param name="Title">The stored title, or null.</param>
+/// <param name="Url">An https link on the provider's own host, or null.</param>
+/// <param name="IsOpen">Whether the last sync read the item as open; null until a status was read.</param>
+public sealed record TrackerBugDto(
+    Guid TrackerItemId,
+    string Provider,
+    string Key,
+    string? Title,
+    string? Url,
+    bool? IsOpen);
+
+/// <summary>One keyset page of a project's live bug items (<c>GET .../tracker-bugs</c>).</summary>
+/// <param name="Items">The items of this page.</param>
+/// <param name="NextCursor">The cursor of the next page, or null on the last page.</param>
+public sealed record TrackerBugListResponse(IReadOnlyList<TrackerBugDto> Items, string? NextCursor);
+
+/// <summary>One link of an open bug to a test case.</summary>
+/// <param name="LinkId">The link row.</param>
+/// <param name="Bug">The bug item.</param>
+public sealed record TrackerItemLinkDto(Guid LinkId, TrackerBugDto Bug);
+
+/// <summary>The open bugs linked to one case (<c>GET .../tracker-item-links</c>).</summary>
+/// <param name="Items">At most 200 links.</param>
+/// <param name="HasMore">Whether more links exist.</param>
+public sealed record TrackerItemLinkListResponse(IReadOnlyList<TrackerItemLinkDto> Items, bool HasMore);
+
+/// <summary>The body of <c>POST .../tracker-item-links</c>: one bug and exactly one target case.</summary>
+/// <param name="TrackerItemId">The bug item.</param>
+/// <param name="ManualTestCaseId">The manual test case, when this is the target.</param>
+/// <param name="TestCaseId">The catalog test case, when this is the target.</param>
+public sealed record CreateTrackerItemLinkRequest(Guid TrackerItemId, Guid? ManualTestCaseId, Guid? TestCaseId);
+
+/// <summary>The answer of <c>POST .../tracker-item-links</c>.</summary>
+/// <param name="LinkId">The created link row.</param>
+public sealed record CreateTrackerItemLinkResponse(Guid LinkId);
