@@ -26,6 +26,7 @@ public sealed class AiCreditWriterTests
         outcome.Replayed.ShouldBeFalse();
         outcome.AvailableMicro.ShouldBe(1_000_000);
         (await world.CountAsync("ai_credit_entry")).ShouldBe(1);
+        (await world.AccountIsFoldAsync()).ShouldBe("1000000|0");
         var ledger = await _fixture.ScalarAsync<string>(
             world.Database,
             $"select metric || '|' || quantity::text || '|' || unit || '|' || billing_key from public.usage_ledger_entry where org_id = '{world.Org:D}'");
@@ -42,40 +43,33 @@ public sealed class AiCreditWriterTests
     public async Task EverySequenceOfKinds_LeavesTheAccountEqualToTheEntrySum_AndOneLedgerRowPerEntry()
     {
         await using var world = await AiCreditTestWorld.StartAsync(_fixture);
-        var call = await world.SeedCallAsync();
+        var callA = await world.SeedCallAsync();
+        var callB = await world.SeedCallAsync();
 
         await world.AppendedAsync(CallLess(CreditEntryKind.Grant, 1_000));
-        await world.AppendedAsync(ForCall(CreditEntryKind.Reserve, 400, call));
-        await world.AppendedAsync(ForCall(CreditEntryKind.Consume, 300, call));
-        await world.AppendedAsync(ForCall(CreditEntryKind.Refund, 100, call));
+        await world.AppendedAsync(world.ReserveFor(callA, 400));
+        await world.AppendedAsync(ForCall(CreditEntryKind.Consume, 250, callA));
+        await world.AppendedAsync(world.ReserveFor(callB, 300));
+        await world.AppendedAsync(ForCall(CreditEntryKind.Refund, 300, callB));
         await world.AppendedAsync(CallLess(CreditEntryKind.Expire, 50));
         var last = await world.AppendedAsync(CallLess(CreditEntryKind.Adjust, -20, reason: "correction"));
 
-        // available: +1000 -400 +100 -50 -20; reserved: +400 -300 -100.
-        (last.AvailableMicro, last.ReservedMicro).ShouldBe((630L, 0L));
-        var stored = await _fixture.ScalarAsync<string>(
-            world.Database,
-            $"select balance_micro || '|' || reserved_micro from public.ai_credit_account where org_id = '{world.Org:D}'");
-        stored.ShouldBe("630|0");
+        // available: +1000 -400 +150 -300 +300 -50 -20; reserved: +400 -400 +300 -300.
+        (last.AvailableMicro, last.ReservedMicro).ShouldBe((680L, 0L));
+        (await world.AccountIsFoldAsync()).ShouldBe("680|0");
 
-        var summed = await _fixture.ScalarAsync<string>(
+        var consumed = await _fixture.ScalarAsync<string>(
             world.Database,
-            $"""
-            select coalesce(sum(case kind when 'grant' then amount_micro when 'refund' then amount_micro when 'adjust' then amount_micro
-                                          when 'reserve' then -amount_micro when 'expire' then -amount_micro else 0 end), 0)
-                   || '|' ||
-                   coalesce(sum(case kind when 'reserve' then amount_micro when 'consume' then -amount_micro when 'refund' then -amount_micro else 0 end), 0)
-              from public.ai_credit_entry where org_id = '{world.Org:D}'
-            """);
-        summed.ShouldBe(stored);
+            $"select kind || '|' || amount_micro || '|' || released_micro || '|' || project_id from public.ai_credit_entry where org_id = '{world.Org:D}' and call_id = '{callA:D}' and kind = 'consume'");
+        consumed.ShouldBe($"consume|250|400|{world.Project:D}");
 
-        (await world.CountAsync("ai_credit_entry")).ShouldBe(6);
+        (await world.CountAsync("ai_credit_entry")).ShouldBe(7);
         (await _fixture.ScalarAsync<long>(
             world.Database,
-            $"select count(*) from public.usage_ledger_entry l join public.ai_credit_entry e on e.org_id = l.org_id and e.billing_key = l.billing_key where l.org_id = '{world.Org:D}' and l.metric = 'ai_credit'")).ShouldBe(6);
+            $"select count(*) from public.usage_ledger_entry l join public.ai_credit_entry e on e.org_id = l.org_id and e.billing_key = l.billing_key where l.org_id = '{world.Org:D}' and l.metric = 'ai_credit'")).ShouldBe(7);
         (await _fixture.ScalarAsync<long>(
             world.Database,
-            $"select count(*) from public.usage_ledger_entry where org_id = '{world.Org:D}' and metric = 'ai_credit' and (quantity < 0 or project_id is distinct from '{world.Project:D}'::uuid) and billing_key like 'ai:{call:D}:%'")).ShouldBe(0);
+            $"select count(*) from public.usage_ledger_entry where org_id = '{world.Org:D}' and metric = 'ai_credit' and (quantity < 0 or project_id is distinct from '{world.Project:D}'::uuid) and billing_key like 'ai:{callA:D}:%'")).ShouldBe(0);
     }
 
     [Fact]
@@ -85,12 +79,13 @@ public sealed class AiCreditWriterTests
         var call = await world.SeedCallAsync();
         await world.AppendedAsync(CallLess(CreditEntryKind.Grant, 100));
 
-        var refused = await world.AppendAsync(ForCall(CreditEntryKind.Reserve, 101, call));
+        var refused = await world.AppendAsync(world.ReserveFor(call, 101));
 
         refused.IsSuccess.ShouldBeFalse();
         refused.Error!.Code.ShouldBe(AiCreditWriter.ExhaustedCode);
         (await world.CountAsync("ai_credit_entry")).ShouldBe(1);
         (await world.CountAsync("usage_ledger_entry")).ShouldBe(1);
+        (await world.AccountIsFoldAsync()).ShouldBe("100|0");
     }
 
     [Fact]
@@ -99,10 +94,11 @@ public sealed class AiCreditWriterTests
         await using var world = await AiCreditTestWorld.StartAsync(_fixture);
         var call = await world.SeedCallAsync();
 
-        var refused = await world.AppendAsync(ForCall(CreditEntryKind.Reserve, 1, call));
+        var refused = await world.AppendAsync(world.ReserveFor(call, 1));
 
         refused.Error!.Code.ShouldBe(AiCreditWriter.ExhaustedCode);
         (await world.CountAsync("ai_credit_account")).ShouldBe(0);
+        (await world.AccountAsync()).ShouldBe("none");
     }
 
     [Fact]
@@ -111,9 +107,9 @@ public sealed class AiCreditWriterTests
         await using var world = await AiCreditTestWorld.StartAsync(_fixture);
         var call = await world.SeedCallAsync();
         await world.AppendedAsync(CallLess(CreditEntryKind.Grant, 500, "g"));
-        var first = await world.AppendedAsync(ForCall(CreditEntryKind.Reserve, 200, call));
+        var first = await world.AppendedAsync(world.ReserveFor(call, 200));
 
-        var replay = await world.AppendedAsync(ForCall(CreditEntryKind.Reserve, 200, call));
+        var replay = await world.AppendedAsync(world.ReserveFor(call, 200));
         var grantReplay = await world.AppendedAsync(CallLess(CreditEntryKind.Grant, 500, "g"));
 
         replay.Replayed.ShouldBeTrue();
@@ -122,6 +118,7 @@ public sealed class AiCreditWriterTests
         grantReplay.Replayed.ShouldBeTrue();
         (await world.CountAsync("ai_credit_entry")).ShouldBe(2);
         (await world.CountAsync("usage_ledger_entry")).ShouldBe(2);
+        (await world.AccountIsFoldAsync()).ShouldBe("300|200");
     }
 
     [Fact]
@@ -130,16 +127,14 @@ public sealed class AiCreditWriterTests
         await using var world = await AiCreditTestWorld.StartAsync(_fixture);
         var call = await world.SeedCallAsync();
         await world.AppendedAsync(CallLess(CreditEntryKind.Grant, 500, "g"));
-        await world.AppendedAsync(ForCall(CreditEntryKind.Reserve, 200, call));
+        await world.AppendedAsync(world.ReserveFor(call, 200));
 
-        var otherAmount = await world.AppendAsync(ForCall(CreditEntryKind.Reserve, 250, call));
+        var otherAmount = await world.AppendAsync(world.ReserveFor(call, 250));
         var otherGrant = await world.AppendAsync(CallLess(CreditEntryKind.Grant, 501, "g"));
 
         otherAmount.Error!.Code.ShouldBe(AiCreditWriter.KeyConflictCode);
         otherGrant.Error!.Code.ShouldBe(AiCreditWriter.KeyConflictCode);
-        (await _fixture.ScalarAsync<string>(
-            world.Database,
-            $"select balance_micro || '|' || reserved_micro from public.ai_credit_account where org_id = '{world.Org:D}'")).ShouldBe("300|200");
+        (await world.AccountIsFoldAsync()).ShouldBe("300|200");
         (await world.CountAsync("ai_credit_entry")).ShouldBe(2);
     }
 
@@ -169,9 +164,7 @@ public sealed class AiCreditWriterTests
 
         thrown.Message.ShouldContain("no open period");
         (await world.CountAsync("ai_credit_entry")).ShouldBe(1);
-        (await _fixture.ScalarAsync<long>(
-            world.Database,
-            $"select balance_micro from public.ai_credit_account where org_id = '{world.Org:D}'")).ShouldBe(100);
+        (await world.AccountIsFoldAsync()).ShouldBe("100|0");
     }
 
     [Fact]
@@ -191,17 +184,22 @@ public sealed class AiCreditWriterTests
     }
 
     [Fact]
-    public async Task ACallOfAnotherTenant_IsNotFound()
+    public async Task Settlement_OfAnotherTenantsCall_IsNotFound()
     {
         await using var world = await AiCreditTestWorld.StartAsync(_fixture);
         await using var other = await AiCreditTestWorld.StartAsync(_fixture);
         var foreign = await other.SeedCallAsync();
-        await world.AppendedAsync(CallLess(CreditEntryKind.Grant, 10));
+        await other.AppendedAsync(CallLess(CreditEntryKind.Grant, 500));
+        await other.AppendedAsync(other.ReserveFor(foreign, 100));
+        await world.AppendedAsync(CallLess(CreditEntryKind.Grant, 500));
 
-        var refused = await world.AppendAsync(ForCall(CreditEntryKind.Reserve, 1, foreign));
+        var consume = await world.AppendAsync(ForCall(CreditEntryKind.Consume, 10, foreign));
+        var refund = await world.AppendAsync(ForCall(CreditEntryKind.Refund, 100, foreign));
 
-        refused.Error!.Status.ShouldBe(404);
+        consume.Error!.Status.ShouldBe(404);
+        refund.Error!.Status.ShouldBe(404);
         (await world.CountAsync("ai_credit_entry")).ShouldBe(1);
+        (await world.AccountIsFoldAsync()).ShouldBe("500|0");
     }
 
     [Theory]
@@ -226,15 +224,44 @@ public sealed class AiCreditWriterTests
     }
 
     [Fact]
-    public async Task CallBinding_IsEnforced_BothWays()
+    public async Task InvalidProject_IsRefusedWithNoWrite_ForCallLessAndReserveEntries()
+    {
+        await using var fresh = await AiCreditTestWorld.StartAsync(_fixture);
+        await using var other = await AiCreditTestWorld.StartAsync(_fixture);
+
+        // A bad project on a brand-new tenant is refused before the account or any entry exists.
+        var refused = await fresh.AppendAsync(new CreditEntryRequest(CreditEntryKind.Grant, 10, null, "p", null, other.Project));
+        refused.Error!.Code.ShouldBe("request_invalid");
+        (await fresh.CountAsync("ai_credit_account")).ShouldBe(0);
+        (await fresh.CountAsync("ai_credit_entry")).ShouldBe(0);
+        (await fresh.CountAsync("usage_ledger_entry")).ShouldBe(0);
+
+        await using var world = await AiCreditTestWorld.StartAsync(_fixture);
+        await world.AppendedAsync(CallLess(CreditEntryKind.Grant, 100));
+        var call = await world.SeedCallAsync();
+
+        var callLess = await world.AppendAsync(new CreditEntryRequest(CreditEntryKind.Grant, 10, null, "q", null, other.Project));
+        var reserve = await world.AppendAsync(world.ReserveFor(call, 10, other.Project));
+
+        callLess.Error!.Code.ShouldBe("request_invalid");
+        reserve.Error!.Code.ShouldBe("request_invalid");
+        (await world.CountAsync("ai_credit_entry")).ShouldBe(1);
+        (await world.CountAsync("usage_ledger_entry")).ShouldBe(1);
+        (await world.AccountIsFoldAsync()).ShouldBe("100|0");
+    }
+
+    [Fact]
+    public async Task CallBinding_IsEnforced_BothWays_AndAReserveNamesItsProject()
     {
         await using var world = await AiCreditTestWorld.StartAsync(_fixture);
         var call = await world.SeedCallAsync();
 
-        (await world.AppendAsync(new CreditEntryRequest(CreditEntryKind.Reserve, 1, null, "k", null))).Error!.Status.ShouldBe(422);
+        (await world.AppendAsync(new CreditEntryRequest(CreditEntryKind.Reserve, 1, null, "k", null, world.Project))).Error!.Status.ShouldBe(422);
         (await world.AppendAsync(new CreditEntryRequest(CreditEntryKind.Grant, 1, call, null, null))).Error!.Status.ShouldBe(422);
-        (await world.AppendAsync(new CreditEntryRequest(CreditEntryKind.Reserve, 1, call, "k", null))).Error!.Status.ShouldBe(422);
-        (await world.AppendAsync(new CreditEntryRequest(CreditEntryKind.Reserve, 1, null, null, null))).Error!.Status.ShouldBe(422);
+        (await world.AppendAsync(new CreditEntryRequest(CreditEntryKind.Reserve, 1, call, "k", null, world.Project))).Error!.Status.ShouldBe(422);
+        (await world.AppendAsync(new CreditEntryRequest(CreditEntryKind.Reserve, 1, null, null, null, world.Project))).Error!.Status.ShouldBe(422);
+        (await world.AppendAsync(new CreditEntryRequest(CreditEntryKind.Reserve, 1, call, null, null))).Error!.Status.ShouldBe(422);
+        (await world.AppendAsync(new CreditEntryRequest(CreditEntryKind.Reserve, 1, call, null, null, Guid.Empty))).Error!.Status.ShouldBe(422);
     }
 
     [Fact]
@@ -248,14 +275,30 @@ public sealed class AiCreditWriterTests
             calls.Add(await world.SeedCallAsync());
         }
 
-        var results = await Task.WhenAll(calls.Select(call => world.AppendAsync(ForCall(CreditEntryKind.Reserve, 10, call))));
+        var results = await Task.WhenAll(calls.Select(call => world.AppendAsync(world.ReserveFor(call, 10))));
 
         results.Count(result => result.IsSuccess).ShouldBe(10);
         results.Where(result => !result.IsSuccess).ShouldAllBe(result => result.Error!.Code == AiCreditWriter.ExhaustedCode);
-        (await _fixture.ScalarAsync<string>(
-            world.Database,
-            $"select balance_micro || '|' || reserved_micro from public.ai_credit_account where org_id = '{world.Org:D}'")).ShouldBe("0|100");
+        (await world.AccountIsFoldAsync()).ShouldBe("0|100");
         (await world.CountAsync("ai_credit_entry")).ShouldBe(11);
+    }
+
+    [Fact]
+    public async Task ConcurrentSameKeyReserves_YieldOneEntryAndOneReplay()
+    {
+        await using var world = await AiCreditTestWorld.StartAsync(_fixture);
+        await world.AppendedAsync(CallLess(CreditEntryKind.Grant, 500));
+        var call = await world.SeedCallAsync();
+        var request = world.ReserveFor(call, 200);
+
+        var results = await Task.WhenAll(world.AppendAsync(request), world.AppendAsync(request));
+
+        results.ShouldAllBe(result => result.IsSuccess);
+        results.Count(result => result.Value.Replayed).ShouldBe(1);
+        results[0].Value.EntryId.ShouldBe(results[1].Value.EntryId);
+        (await world.CountAsync("ai_credit_entry")).ShouldBe(2);
+        (await world.CountAsync("usage_ledger_entry")).ShouldBe(2);
+        (await world.AccountIsFoldAsync()).ShouldBe("300|200");
     }
 
     [Fact]
@@ -268,28 +311,51 @@ public sealed class AiCreditWriterTests
 
         refused.IsSuccess.ShouldBeFalse();
         (await world.CountAsync("ai_credit_entry")).ShouldBe(1);
+        (await world.AccountIsFoldAsync()).ShouldBe($"{long.MaxValue}|0");
     }
 
     [Fact]
-    public async Task Consume_AndRefund_CanOnlyDrawOnTheirOwnCallsReserve()
+    public async Task Consume_ReleasesTheWholeHold_AndLeavesUnusedCreditAvailable()
     {
         await using var world = await AiCreditTestWorld.StartAsync(_fixture);
         var a = await world.SeedCallAsync();
         var b = await world.SeedCallAsync();
+        var noReserve = await world.SeedCallAsync();
         await world.AppendedAsync(CallLess(CreditEntryKind.Grant, 1_000));
-        await world.AppendedAsync(ForCall(CreditEntryKind.Reserve, 100, a));
-        await world.AppendedAsync(ForCall(CreditEntryKind.Reserve, 100, b));
+        await world.AppendedAsync(world.ReserveFor(a, 100));
+        await world.AppendedAsync(world.ReserveFor(b, 100));
 
-        // Call b holds reserve too, so the account-wide reserved total would cover all of these; its own reserve must not.
-        (await world.AppendAsync(ForCall(CreditEntryKind.Consume, 101, a))).IsSuccess.ShouldBeFalse();
-        (await world.AppendAsync(ForCall(CreditEntryKind.Consume, 60, a))).IsSuccess.ShouldBeTrue();
-        (await world.AppendAsync(ForCall(CreditEntryKind.Refund, 41, a))).IsSuccess.ShouldBeFalse();
-        (await world.AppendAsync(ForCall(CreditEntryKind.Refund, 40, a))).IsSuccess.ShouldBeTrue();
-        (await world.AppendAsync(ForCall(CreditEntryKind.Consume, 1, await world.SeedCallAsync()))).IsSuccess.ShouldBeFalse();
+        // Call b holds a reserve too, so the account-wide reserved total cannot stand in for a's own reserve.
+        (await world.AppendAsync(ForCall(CreditEntryKind.Consume, 101, a))).Error!.Status.ShouldBe(422);
+        var consumed = await world.AppendedAsync(ForCall(CreditEntryKind.Consume, 60, a));
+        (consumed.AvailableMicro, consumed.ReservedMicro).ShouldBe((840L, 100L));
 
-        (await _fixture.ScalarAsync<string>(
-            world.Database,
-            $"select balance_micro || '|' || reserved_micro from public.ai_credit_account where org_id = '{world.Org:D}'")).ShouldBe("840|100");
+        var replay = await world.AppendedAsync(ForCall(CreditEntryKind.Consume, 60, a));
+        replay.Replayed.ShouldBeTrue();
+        (await world.AppendAsync(ForCall(CreditEntryKind.Consume, 50, a))).Error!.Code.ShouldBe(AiCreditWriter.KeyConflictCode);
+        (await world.AppendAsync(ForCall(CreditEntryKind.Refund, 100, a))).Error!.Code.ShouldBe(AiCreditWriter.AlreadySettledCode);
+        (await world.AppendAsync(ForCall(CreditEntryKind.Consume, 1, noReserve))).Error!.Status.ShouldBe(404);
+
+        (await world.AccountIsFoldAsync()).ShouldBe("840|100");
+        (await world.CountAsync("ai_credit_entry")).ShouldBe(4);
+    }
+
+    [Fact]
+    public async Task Refund_ReleasesTheWholeHold_AndBlocksAConsume()
+    {
+        await using var world = await AiCreditTestWorld.StartAsync(_fixture);
+        var a = await world.SeedCallAsync();
+        await world.AppendedAsync(CallLess(CreditEntryKind.Grant, 1_000));
+        await world.AppendedAsync(world.ReserveFor(a, 100));
+
+        (await world.AppendAsync(ForCall(CreditEntryKind.Refund, 99, a))).Error!.Status.ShouldBe(422);
+        var refunded = await world.AppendedAsync(ForCall(CreditEntryKind.Refund, 100, a));
+        (refunded.AvailableMicro, refunded.ReservedMicro).ShouldBe((1_000L, 0L));
+        (await world.AppendedAsync(ForCall(CreditEntryKind.Refund, 100, a))).Replayed.ShouldBeTrue();
+        (await world.AppendAsync(ForCall(CreditEntryKind.Consume, 10, a))).Error!.Code.ShouldBe(AiCreditWriter.AlreadySettledCode);
+
+        (await world.AccountIsFoldAsync()).ShouldBe("1000|0");
+        (await world.CountAsync("ai_credit_entry")).ShouldBe(3);
     }
 
     [Fact]
@@ -313,6 +379,7 @@ public sealed class AiCreditWriterTests
         var fits = new string('a', 250) + string.Concat(Enumerable.Repeat("\U0001F600", 250));
         (await world.AppendAsync(CallLess(CreditEntryKind.Grant, 1, reason: fits))).IsSuccess.ShouldBeTrue();
         (await world.AppendAsync(CallLess(CreditEntryKind.Grant, 1, reason: fits + "a"))).IsSuccess.ShouldBeFalse();
+        (await world.AccountIsFoldAsync()).ShouldBe("1|0");
     }
 
     private sealed class ThrowingLedger : IUsageLedger

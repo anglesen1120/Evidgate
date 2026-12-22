@@ -145,6 +145,7 @@ public sealed class HealingLlmGatewayRefusalTests
             new HealingLlmCallRecorder(db, scopes, new AuditTrail()),
             Availability(),
             new HealingLlmBudgetLedger(db, scopes),
+            new HealingLlmFakeCreditMeter(),
             new HealingLlmTransactions((ITenantScopeFactory)scopes),
             Options.Create(new HealingProviderOptions { Kind = kind, Provider = kind.ToString().ToLowerInvariant() }),
             Options.Create(new HealingLlmOptions()),

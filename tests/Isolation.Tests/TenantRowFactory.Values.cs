@@ -92,6 +92,8 @@ internal sealed partial class TenantRowFactory
             ("public.requirement", "kind") => "epic",
             ("public.requirement_version", "source") => "manual",
             ("public.requirement_version", "content_hash") => "sha256:" + new string('e', 64),
+            // An account is born empty (0141 guard): credit reaches it only through an entry.
+            ("public.ai_credit_account", "balance_micro") => 0L,
             // ai_credit_entry (0135) closes kind to six tokens and payload_hash to the content address; a grant
             // is the one kind that needs no call, so the nullable call_id stays unset.
             ("public.ai_credit_entry", "kind") => "grant",

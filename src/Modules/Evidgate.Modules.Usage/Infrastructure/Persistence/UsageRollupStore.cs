@@ -54,9 +54,11 @@ internal static class UsageRollupStore
                 case when count(*) = count(l.amount) and count(distinct l.currency) = 1
                      then min(l.currency) end as currency,
                 count(*)::integer as row_count
-            from public.usage_ledger_entry l
-            where l.org_id = @org_id
-            group by l.project_id, l.period, l.metric
+              from public.usage_ledger_entry l
+              where l.org_id = @org_id
+                -- Credit entries (reserve, consume, refund) are not summable usage and the table's check refuses the metric.
+                and l.metric <> 'ai_credit'
+              group by l.project_id, l.period, l.metric
         ) as totals
         where true
         on conflict (org_id, coalesce(project_id, '00000000-0000-0000-0000-000000000000'::uuid), period, metric)

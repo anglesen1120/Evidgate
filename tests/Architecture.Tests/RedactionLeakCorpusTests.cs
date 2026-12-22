@@ -157,6 +157,7 @@ public sealed partial class RedactionLeakCorpusTests
     [InlineData("api key near misses")]
     [InlineData("private key header near misses")]
     [InlineData("private key end near misses")]
+    [InlineData("disguised private key header after assignment")]
     public void Redact_WorstCase64KiB_StaysLinearAndFinishes(string shape)
     {
         var payload = WorstCase(shape);
@@ -205,6 +206,7 @@ public sealed partial class RedactionLeakCorpusTests
             "api key near misses" => "sk-" + new string('a', 19) + " ",
             "private key header near misses" => "-----" + "BEGIN " + new string('A', 1000) + " ",
             "private key end near misses" => PemHeader("BEGIN") + string.Concat(Enumerable.Repeat("-----END AAAA ", 200)) + "\"",
+            "disguised private key header after assignment" => "pass" + "word=abc -----" + "BEGIN" + new string(' ', 45) + "PRIVATE KEY-----\nMIIEvQIBADANBg\n",
             _ => Key + "=" + new string(' ', 65_000) + "x",
         };
         var repeated = string.Concat(Enumerable.Repeat(unit, (65536 / unit.Length) + 1));

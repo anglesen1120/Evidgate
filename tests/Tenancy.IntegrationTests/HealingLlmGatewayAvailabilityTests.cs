@@ -86,6 +86,7 @@ public sealed class HealingLlmGatewayAvailabilityTests
             new HealingLlmCallRecorder(db, scopes, new AuditTrail()),
             new FixedAvailability(availability),
             new HealingLlmBudgetLedger(db, scopes),
+            new HealingLlmFakeCreditMeter(),
             new HealingLlmTransactions((ITenantScopeFactory)scopes),
             Options.Create(new HealingProviderOptions { Kind = HealingProviderKind.Mock, Provider = "mock" }),
             Options.Create(new HealingLlmOptions()),

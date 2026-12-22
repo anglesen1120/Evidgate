@@ -217,7 +217,7 @@ public sealed partial class TenantGucTests
         // One credit account and the grant entry that built its balance (migration 0135), owner-written like the rows above.
         var creditAccountId = Guid.CreateVersion7();
         await scope.ExecuteAsync(
-            "insert into public.ai_credit_account (id, org_id, balance_micro) values (@id, @org_id, 1000)",
+            "insert into public.ai_credit_account (id, org_id, balance_micro) values (@id, @org_id, 0)",
             ("id", creditAccountId),
             ("org_id", orgId));
         await scope.ExecuteAsync(

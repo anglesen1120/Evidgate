@@ -30,7 +30,7 @@ internal static class UsagePriceRefusalReasons
     /// <summary>The body is not a JSON document the card profile accepts.</summary>
     internal const string InvalidJson = "invalid_json";
 
-    /// <summary>A metric is not one of the seven the ledger stores.</summary>
+    /// <summary>A metric is not one of the seven a price row or quota limit may name (<c>ai_credit</c> is refused).</summary>
     internal const string UnknownMetric = "unknown_metric";
 
     /// <summary>An amount is negative, exponent-form, not a plain decimal token, or out of the storable bounds.</summary>
