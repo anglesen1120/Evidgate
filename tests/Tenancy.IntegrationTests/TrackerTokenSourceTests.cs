@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Evidgate.BuildingBlocks.Persistence.Audit;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.Modules.Authoring.Trackers.Application;
@@ -45,10 +46,41 @@ public sealed class TrackerTokenSourceTests
             },
         };
 
+        // Each caller is "decided" once it either tried the claim or came back for a second lock after finding it busy,
+        // so every caller has reached the claim path before the provider is released.
+        var decided = new ConcurrentDictionary<int, bool>();
+        var allDecided = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var callerId = new AsyncLocal<int>();
+        void Decide(int id)
+        {
+            decided[id] = true;
+            if (decided.Count == 5)
+            {
+                allDecided.TrySetResult();
+            }
+        }
+
         var calls = Enumerable.Range(0, 5)
-            .Select(_ => Task.Run(() => GetAsync(world, provider, clock, connection.Id, rejectedToken: null, ct), ct))
+            .Select(index => Task.Run(
+                () =>
+                {
+                    callerId.Value = index;
+                    return GetAsync(
+                        world,
+                        provider,
+                        clock,
+                        connection.Id,
+                        rejectedToken: null,
+                        ct,
+                        wrap: inner => new ObservedTokenStore(
+                            inner,
+                            onSecondLock: () => Decide(callerId.Value),
+                            onClaimTry: () => Decide(callerId.Value)));
+                },
+                ct))
             .ToArray();
         await entered.Task.WaitAsync(TimeSpan.FromSeconds(10), ct);
+        await allDecided.Task.WaitAsync(TimeSpan.FromSeconds(10), ct);
         release.TrySetResult();
 
         var results = await Task.WhenAll(calls).WaitAsync(TimeSpan.FromSeconds(20), ct);
@@ -211,7 +243,7 @@ public sealed class TrackerTokenSourceTests
                 new TrackerToken("access-new", "refresh-new", clock.GetUtcNow() + TimeSpan.FromHours(1), Scopes))),
         };
 
-        var farResult = await GetAsync(world, provider, clock, far.Id, rejectedToken: null, ct);
+        var farResult = await GetAsync(world, provider, clock, far.Id, rejectedToken: null, ct, project: world.OtherProject);
         var nearResult = await GetAsync(world, provider, clock, near.Id, rejectedToken: null, ct);
 
         farResult.ShouldBeOfType<TrackerTokenResult.Usable>().AccessToken.ShouldBe("access-far");
@@ -241,20 +273,26 @@ public sealed class TrackerTokenSourceTests
     }
 
     [Fact]
-    public async Task Get_CancelledDuringTheProviderCall_ClearsTheClaimAndPropagates()
+    public async Task Get_CancelledDuringTheProviderCall_StoresTheRotatedPairThenPropagates()
     {
         await using var world = await RequirementTestWorld.StartAsync(_fixture);
         var ct = TestContext.Current.CancellationToken;
         var clock = Clock();
         var connection = await world.CreatedAsync(clock, Expired(world, clock));
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var providerToken = new CancellationToken(canceled: true);
         var provider = new FakeRefreshProvider
         {
             OnRefresh = async (_, _, token) =>
             {
+                providerToken = token;
                 entered.TrySetResult();
-                await Task.Delay(Timeout.InfiniteTimeSpan, token);
-                return new TrackerRefreshResult.Unavailable();
+
+                // The provider call ignores the caller's cancellation, so only the release answers it.
+                await release.Task.WaitAsync(TimeSpan.FromSeconds(10), CancellationToken.None);
+                return new TrackerRefreshResult.Refreshed(new TrackerToken(
+                    "access-new", "refresh-new", clock.GetUtcNow() + TimeSpan.FromHours(1), Scopes));
             },
         };
         using var caller = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -262,8 +300,16 @@ public sealed class TrackerTokenSourceTests
         var call = Task.Run(() => GetAsync(world, provider, clock, connection.Id, rejectedToken: null, caller.Token), ct);
         await entered.Task.WaitAsync(TimeSpan.FromSeconds(10), ct);
         await caller.CancelAsync();
+        release.TrySetResult();
 
         await Should.ThrowAsync<OperationCanceledException>(() => call.WaitAsync(TimeSpan.FromSeconds(10), ct));
+        providerToken.CanBeCanceled.ShouldBeFalse();
+        provider.Calls.ShouldBe(1);
+        var protector = Protector(world);
+        protector.UnprotectToken(TrackerProvider.JiraCloud, await Column(world, connection.Id, "access_token_cipher"))
+            .ShouldBe("access-new");
+        protector.UnprotectToken(TrackerProvider.JiraCloud, await Column(world, connection.Id, "refresh_token_cipher"))
+            .ShouldBe("refresh-new");
         (await _fixture.ScalarAsync<bool>(
             world.Database,
             $"select refresh_claim_id is null and refresh_claim_until is null and state = 'active' from public.tracker_connection where id = '{connection.Id:D}'"))
@@ -286,15 +332,17 @@ public sealed class TrackerTokenSourceTests
 
     private static async Task<TrackerTokenResult> GetAsync(
         RequirementTestWorld world, FakeRefreshProvider provider, FakeTimeProvider clock,
-        Guid connectionId, string? rejectedToken, CancellationToken ct)
+        Guid connectionId, string? rejectedToken, CancellationToken ct,
+        Guid? project = null, Func<ITrackerTokenStore, ITrackerTokenStore>? wrap = null)
     {
         await using var services = world.Api.Services.CreateAsyncScope();
         var sp = services.ServiceProvider;
-        var store = new TrackerConnectionStore(
+        ITrackerTokenStore store = new TrackerConnectionStore(
             sp.GetRequiredService<ITenantDb>(),
             sp.GetRequiredService<ITenantScopeAccessor>(),
             new TrackerTokenProtector(sp.GetRequiredService<IDataProtectionProvider>()),
             clock);
+        store = wrap is null ? store : wrap(store);
         var source = new TrackerTokenSource(
             store,
             provider,
@@ -302,7 +350,44 @@ public sealed class TrackerTokenSourceTests
             sp.GetRequiredService<ITenantDb>(),
             sp.GetRequiredService<IAuditTrail>(),
             clock);
-        return await source.GetAsync(world.Org, world.Project, connectionId, rejectedToken, ct);
+        return await source.GetAsync(world.Org, project ?? world.Project, connectionId, rejectedToken, ct);
+    }
+
+    /// <summary>Wraps the real token store so the test sees which callers reached the refresh claim and when.</summary>
+    private sealed class ObservedTokenStore(ITrackerTokenStore inner, Action onSecondLock, Action onClaimTry) : ITrackerTokenStore
+    {
+        private int _locks;
+
+        public async Task<TrackerTokenRow?> LockForRefreshAsync(Guid projectId, Guid connectionId, CancellationToken ct)
+        {
+            var row = await inner.LockForRefreshAsync(projectId, connectionId, ct).ConfigureAwait(false);
+            if (Interlocked.Increment(ref _locks) >= 2)
+            {
+                // A second lock means the first one found the claim held, so this caller went through the busy wait.
+                onSecondLock();
+            }
+
+            return row;
+        }
+
+        public Task<bool> TryClaimRefreshAsync(
+            Guid projectId, Guid connectionId, Guid claimId, DateTimeOffset now, DateTimeOffset until, CancellationToken ct)
+        {
+            onClaimTry();
+            return inner.TryClaimRefreshAsync(projectId, connectionId, claimId, now, until, ct);
+        }
+
+        public Task<bool> StoreRefreshedAsync(
+            Guid projectId, Guid connectionId, TrackerProvider provider, Guid claimId,
+            string accessToken, string refreshToken, DateTimeOffset? expiresAt, IReadOnlyList<string> grantedScopes,
+            CancellationToken ct) =>
+            inner.StoreRefreshedAsync(projectId, connectionId, provider, claimId, accessToken, refreshToken, expiresAt, grantedScopes, ct);
+
+        public Task<bool> MarkNeedsReauthAsync(Guid projectId, Guid connectionId, Guid? claimId, CancellationToken ct) =>
+            inner.MarkNeedsReauthAsync(projectId, connectionId, claimId, ct);
+
+        public Task ClearRefreshClaimAsync(Guid projectId, Guid connectionId, Guid claimId, CancellationToken ct) =>
+            inner.ClearRefreshClaimAsync(projectId, connectionId, claimId, ct);
     }
 
     private Task<string> Column(RequirementTestWorld world, Guid id, string column) =>

@@ -59,7 +59,6 @@ internal static class AuthoringTrackerEndpoints
         // Worker, so the request only claims and queues and answers the same status body either way.
         v1.MapPost("/projects/{p}/tracker-connections/{c}/sync", SyncAsync)
             .Produces<TrackerSyncStatusDto>(StatusCodes.Status202Accepted)
-            .Produces(StatusCodes.Status200OK)
             .WithSummary("Queue a sync of the connection's stored selection; coalesces while one is queued or running");
 
         v1.MapGet("/projects/{p}/tracker-connections/{c}/sync", SyncStatusAsync)

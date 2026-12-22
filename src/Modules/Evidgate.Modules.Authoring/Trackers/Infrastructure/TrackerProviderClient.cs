@@ -178,7 +178,7 @@ internal sealed class TrackerProviderClient(
                     : new TrackerRefreshResult.Refreshed(token);
             }
         }
-        catch (HttpRequestException)
+        catch (Exception exception) when (exception is HttpRequestException or IOException)
         {
             return new TrackerRefreshResult.Unavailable();
         }

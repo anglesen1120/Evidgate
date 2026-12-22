@@ -236,7 +236,8 @@ artifact kinds also extend the artifact-kind enum (`CaptureOptionsView.kinds` no
 - `POST /v1/projects/{p}/tracker-connections/{c}/sync` — claims the connection's one
   running sync and writes the outbox task in the same transaction, answering 202
   with the status. A request while a run is queued or running (or its lease has not
-  run out) queues nothing and answers the same status; an expired lease lets the
+  run out), or inside the wait a throttling provider asked for, queues nothing and
+  answers the current status; an expired lease lets the
   next request claim again, so there is one run at a time per connection and the
   request repeats to one task. `GET` on the same path (`project:read`) reports the
   state, times, outcome and counts; no selection text and no token (13.10.4).

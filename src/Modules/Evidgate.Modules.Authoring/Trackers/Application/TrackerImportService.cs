@@ -214,7 +214,7 @@ internal sealed class TrackerImportService(
     {
         ImportPageResult.Throttled => "throttled",
         ImportPageResult.Failed { Category: "deadline" } => "deadline",
-        ImportPageResult.Failed { Category: "unauthorized" } => "unauthorized",
+        ImportPageResult.Failed { Category: "unauthorized" or "forbidden" } => "unauthorized",
         _ => "unavailable",
     };
 
@@ -257,7 +257,7 @@ internal sealed class TrackerImportService(
     // The category is a fixed vocabulary; neither a body nor a token ever reaches the error.
     private static Error Refusal(ImportPageResult result) => result switch
     {
-        ImportPageResult.Failed { Category: "unauthorized" } => TrackerErrors.ReauthRequired,
+        ImportPageResult.Failed { Category: "unauthorized" or "forbidden" } => TrackerErrors.ReauthRequired,
         ImportPageResult.Failed { Category: "resource_not_offered" } => ResourceNotOffered(),
         ImportPageResult.Failed { Category: "invalid_filter" } => AuthoringErrors.Invalid(
             "/query", "invalid_filter", "the provider does not accept this filter"),

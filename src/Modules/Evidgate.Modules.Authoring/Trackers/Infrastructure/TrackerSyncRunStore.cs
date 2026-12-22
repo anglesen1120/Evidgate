@@ -42,6 +42,14 @@ internal sealed class TrackerSyncRunStore(ITenantDb db)
             new { org_id = orgId, project_id = projectId, connection_id = connectionId },
             cancellationToken);
 
+    /// <summary>Puts this claim's run back to queued; a claim that no longer holds the row changes nothing.</summary>
+    internal async Task ReleaseAsync(
+        Guid orgId, Guid projectId, Guid connectionId, Guid runId, DateTimeOffset leaseUntil, CancellationToken cancellationToken) =>
+        await db.ExecuteAsync(
+            TrackerSyncRunSql.Release,
+            new { org_id = orgId, project_id = projectId, connection_id = connectionId, run_id = runId, lease_until = leaseUntil },
+            cancellationToken).ConfigureAwait(false);
+
     /// <summary>Stores the checkpoint in the transaction of the page it describes; false when the run no longer holds the row.</summary>
     internal async Task<bool> SaveCheckpointAsync(
         Guid orgId, Guid projectId, Guid connectionId, Guid runId,

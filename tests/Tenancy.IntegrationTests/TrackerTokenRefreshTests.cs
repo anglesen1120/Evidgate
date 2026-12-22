@@ -159,11 +159,57 @@ public sealed class TrackerTokenRefreshTests
         stream.ReadToken.IsCancellationRequested.ShouldBeTrue();
     }
 
+    [Fact]
+    public async Task Refresh_BodyCutMidRead_IsUnavailableNeverRevoked()
+    {
+        using var stream = new CutBodyStream();
+        using var handler = new RefreshStubHandler(responseStream: stream);
+        using var client = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
+        using var caller = new CancellationTokenSource();
+
+        var result = await Provider(client).RefreshAsync(TrackerProvider.Linear, "refresh-old", caller.Token);
+
+        result.ShouldBeOfType<TrackerRefreshResult.Unavailable>();
+        handler.Calls.ShouldBe(1);
+        stream.ReadAttempted.ShouldBeTrue();
+        caller.IsCancellationRequested.ShouldBeFalse();
+    }
+
     private static TrackerProviderClient Provider(HttpClient client, TimeProvider? clock = null) => new(
         client,
         Options.Create(new JiraCloudTrackerOptions { ClientId = "client", ClientSecret = "client-secret", RedirectUri = "https://evidgate.test/v1/tracker-connections/jira_cloud/callback" }),
         Options.Create(new LinearTrackerOptions { ClientId = "client", ClientSecret = "client-secret", RedirectUri = "https://evidgate.test/v1/tracker-connections/linear/callback" }),
         clock ?? TimeProvider.System);
+
+    /// <summary>Yields a partial body and then drops the connection mid-read.</summary>
+    private sealed class CutBodyStream : MemoryStream
+    {
+        private bool _first = true;
+
+        public bool ReadAttempted { get; private set; }
+
+        public override bool CanSeek => false;
+
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            ReadAttempted = true;
+            if (_first)
+            {
+                _first = false;
+                var partial = "{\"access_token\":\"access-cut"u8;
+                partial.CopyTo(buffer.Span);
+                return partial.Length;
+            }
+
+            await Task.Yield();
+            throw new IOException("connection reset mid-body");
+        }
+
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+            ReadAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
+
+        public override int Read(byte[] buffer, int offset, int count) => throw new IOException("connection reset mid-body");
+    }
 
     private sealed class RefreshStallingStream : MemoryStream
     {

@@ -210,7 +210,7 @@ public sealed partial class TrackerJiraImportTests
 
     [Theory]
     [InlineData(HttpStatusCode.Unauthorized, "unauthorized")]
-    [InlineData(HttpStatusCode.Forbidden, "unauthorized")]
+    [InlineData(HttpStatusCode.Forbidden, "forbidden")]
     [InlineData(HttpStatusCode.InternalServerError, "unavailable")]
     [InlineData(HttpStatusCode.Redirect, "unavailable")]
     public async Task FetchPage_SearchAnswersWithAStatus_ReturnsASafeCategory(HttpStatusCode status, string category)

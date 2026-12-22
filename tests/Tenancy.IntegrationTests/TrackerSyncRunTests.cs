@@ -1,3 +1,4 @@
+using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.Modules.Authoring.Trackers.Application;
 using Shouldly;
 using Xunit;
@@ -86,7 +87,6 @@ public sealed class TrackerSyncRunTests
         (await world.IsRemovedAsync("B2")).ShouldBeFalse();
         (await world.IsRemovedAsync("B3")).ShouldBeFalse();
 
-        await Task.Delay(30, TestContext.Current.CancellationToken);
         source.Pages[Start] = PageOf(null, Issue("B1", TrackerItemKind.Bug));
         await world.SyncAsync();
 
@@ -96,7 +96,6 @@ public sealed class TrackerSyncRunTests
         (await world.ColumnTextAsync("last_outcome")).ShouldBe("completed");
         (await world.CountsAsync("last_counts")).GetProperty("removed").GetInt32().ShouldBe(2);
 
-        await Task.Delay(30, TestContext.Current.CancellationToken);
         source.Pages[Start] = PageOf(null, Issue("B1", TrackerItemKind.Bug), Issue("B2", TrackerItemKind.Bug));
         await world.SyncAsync();
 
@@ -114,7 +113,6 @@ public sealed class TrackerSyncRunTests
         source.Pages[Start] = PageOf(null, Issue("B1", TrackerItemKind.Bug), Issue("B2", TrackerItemKind.Bug));
         await world.SyncAsync();
 
-        await Task.Delay(30, TestContext.Current.CancellationToken);
         await world.SelectAsync(Filter("team-2"));
         source.Pages[Start] = PageOf(null, Issue("B3", TrackerItemKind.Bug));
         await world.SyncAsync();
@@ -126,9 +124,10 @@ public sealed class TrackerSyncRunTests
     }
 
     [Fact]
-    public async Task TwoTaskDeliveries_OnOneConnection_RunOnce_WithNoDuplicateVersion()
+    public async Task SecondDeliveryOfTheRunningRun_IsDeferredUntilTheLeaseEnds_AndWritesNothing()
     {
-        // Removing the claim condition lets the second delivery fetch and scan too, so source.Calls grows past one.
+        // Removing the claim condition lets the second delivery fetch and scan too, so source.Calls grows past one;
+        // answering success instead of deferring would drop the run if the first attempt crashed.
         var source = new SyncFakeSource();
         var entered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -146,10 +145,19 @@ public sealed class TrackerSyncRunTests
         source.Pages[Start] = PageOf(null, Issue("S1", TrackerItemKind.Story, null, "Pays by card."));
         var runId = await world.QueueAsync();
 
-        var first = world.DeliverAsync(runId);
+        var first = world.DeliverAsync(runId, TestContext.Current.CancellationToken);
         await entered.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
-        var second = world.DeliverAsync(runId);
-        await second.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+        var lease = await world.ColumnTextAsync("lease_until");
+
+        var deferred = await Should.ThrowAsync<TaskDeferredException>(() => world.DeliverAsync(runId, TestContext.Current.CancellationToken));
+
+        deferred.Delay.ShouldBeGreaterThan(TimeSpan.FromMinutes(3));
+        deferred.Delay.ShouldBeLessThan(TimeSpan.FromMinutes(6));
+        source.Calls.Count.ShouldBe(1);
+        (await world.CountAsync("tracker_item")).ShouldBe(0);
+        (await world.ColumnTextAsync("run_state")).ShouldBe("running");
+        (await world.ColumnTextAsync("lease_until")).ShouldBe(lease);
+
         release.SetResult(true);
         await first.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
@@ -161,7 +169,7 @@ public sealed class TrackerSyncRunTests
     }
 
     [Fact]
-    public async Task TokenSourceNeedsReauth_FailsTheRun_LeavesNeedsReauth_AndMakesZeroProviderCalls()
+    public async Task TokenSourceNeedsReauth_FailsTheRun_AndMakesZeroProviderCalls()
     {
         var source = new SyncFakeSource();
         var tokens = new FakeTokenSource { Provider = TrackerProvider.Linear };
@@ -176,7 +184,6 @@ public sealed class TrackerSyncRunTests
         tokens.Calls[0].Rejected.ShouldBeNull();
         (await world.ColumnTextAsync("last_outcome")).ShouldBe("failed");
         (await world.ColumnTextAsync("last_reason")).ShouldBe("needs_reauth");
-        (await world.ConnectionStateAsync()).ShouldBe("needs_reauth");
         (await world.ColumnTextAsync("run_state")).ShouldBe("idle");
     }
 
@@ -202,7 +209,6 @@ public sealed class TrackerSyncRunTests
         tokens.Calls[1].Rejected.ShouldBe("token-1");
         (await world.ColumnTextAsync("last_outcome")).ShouldBe("failed");
         (await world.ColumnTextAsync("last_reason")).ShouldBe("needs_reauth");
-        (await world.ConnectionStateAsync()).ShouldBe("needs_reauth");
         (await world.ColumnTextAsync("run_state")).ShouldBe("idle");
     }
 

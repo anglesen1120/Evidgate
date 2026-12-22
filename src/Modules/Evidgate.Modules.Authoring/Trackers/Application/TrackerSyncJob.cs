@@ -1,5 +1,6 @@
 using Evidgate.BuildingBlocks.Observability;
 using Evidgate.BuildingBlocks.Persistence.Audit;
+using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Modules;
 using Evidgate.Modules.Authoring.Trackers.Infrastructure;
@@ -26,11 +27,16 @@ internal sealed partial class TrackerSyncJob(
     ILogger<TrackerSyncJob> logger,
     TrackerImportLimits? limits = null)
 {
+    private static readonly TimeSpan FinishRetryDelay = TimeSpan.FromSeconds(30);
+
     private static readonly AuditActor SystemActor = new(AuditActorTypes.System, "system");
 
     private readonly TrackerImportLimits bounds = limits ?? new TrackerImportLimits { Deadline = TimeSpan.FromSeconds(240) };
 
-    /// <summary>Runs one task delivery; a run another worker already claimed is a silent no-op.</summary>
+    /// <summary>
+    /// Runs one task delivery. A run that is finished or superseded is a silent no-op; the same run still under a live
+    /// lease defers the delivery, and a run that is cancelled or fails goes back to queued for the redelivery.
+    /// </summary>
     internal async Task RunAsync(TrackerSyncPayload payload, CancellationToken cancellationToken)
     {
         using var activity = EvidgateTelemetry.StartModuleActivity(ModuleName.Authoring, nameof(TrackerSyncJob));
@@ -43,13 +49,30 @@ internal sealed partial class TrackerSyncJob(
             return;
         }
 
-        var run = new SyncRun(payload, payload.RunId, claim.Selection, claim.Cursor, claim.Pending, claim.Counts, time.GetTimestamp());
+        var run = new SyncRun(payload, payload.RunId, claim.Selection, claim.Cursor, claim.Pending, claim.Counts, time.GetTimestamp())
+        {
+            LeaseUntil = claim.LeaseUntil,
+        };
+        try
+        {
+            await ExecuteAsync(run, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception)
+        {
+            await ReleaseBestEffortAsync(run).ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    private async Task ExecuteAsync(SyncRun run, CancellationToken cancellationToken)
+    {
+        var payload = run.Payload;
 
         var connection = await ConnectionStateAsync(payload, cancellationToken).ConfigureAwait(false);
         if (connection != TrackerConnectionState.Active)
         {
             var needsReauth = connection == TrackerConnectionState.NeedsReauth;
-            await FinishAsync(run, needsReauth ? "needs_reauth" : "disconnected", needsReauth, cancellationToken).ConfigureAwait(false);
+            await FinishAsync(run, needsReauth ? "needs_reauth" : "disconnected", cancellationToken).ConfigureAwait(false);
             return;
         }
 
@@ -61,13 +84,13 @@ internal sealed partial class TrackerSyncJob(
                 await ScanAsync(run, usable.AccessToken, cancellationToken).ConfigureAwait(false);
                 return;
             case TrackerTokenResult.NeedsReauth:
-                await FinishAsync(run, "needs_reauth", markNeedsReauth: true, cancellationToken).ConfigureAwait(false);
+                await FinishAsync(run, "needs_reauth", cancellationToken).ConfigureAwait(false);
                 return;
             case TrackerTokenResult.Gone:
-                await FinishAsync(run, "disconnected", markNeedsReauth: false, cancellationToken).ConfigureAwait(false);
+                await FinishAsync(run, "disconnected", cancellationToken).ConfigureAwait(false);
                 return;
             default:
-                await FinishAsync(run, "unavailable", markNeedsReauth: false, cancellationToken).ConfigureAwait(false);
+                await FinishAsync(run, "unavailable", cancellationToken).ConfigureAwait(false);
                 return;
         }
     }
@@ -84,14 +107,22 @@ internal sealed partial class TrackerSyncJob(
             .ConfigureAwait(false);
         if (row is null)
         {
-            return null;
+            // This same run under a live lease is a redelivery after an interrupted attempt that could not release it:
+            // answering success would drop the run, so the delivery waits for the lease to end.
+            var held = await store.FenceAsync(payload.OrgId, payload.ProjectId, payload.ConnectionId, cancellationToken).ConfigureAwait(false);
+            return held is { RunState: "running", LeaseLive: true, LeaseUntil: { } until } && held.RunId == payload.RunId
+                ? throw new TaskDeferredException(until - time.GetUtcNow() + TimeSpan.FromSeconds(1))
+                : null;
         }
 
         var selection = TrackerSelection.FromStored(row.Selection, row.SelectionHash);
         var stored = row.ScanFresh ? SyncRunCounts.Parse(row.ScanCounts) : null;
 
-        // Only a fresh checkpoint of the same selection is resumed; a changed filter or a stale scan reads from the top.
-        var resume = stored is not null && string.Equals(stored.SelectionHash, row.SelectionHash, StringComparison.Ordinal);
+        // Only a fresh mid-scan checkpoint of the same selection is resumed; a changed filter, a stale scan or a scan
+        // with no next page reads from the top.
+        var resume = stored is not null
+            && row.ScanCursor is not null
+            && string.Equals(stored.SelectionHash, row.SelectionHash, StringComparison.Ordinal);
         if (!resume)
         {
             var fresh = new SyncRunCounts { SelectionHash = row.SelectionHash };
@@ -99,11 +130,11 @@ internal sealed partial class TrackerSyncJob(
                 .StartScanAsync(payload.OrgId, payload.ProjectId, payload.ConnectionId, payload.RunId, fresh.ScanJson(), cancellationToken)
                 .ConfigureAwait(false);
             await scope.CommitAsync(cancellationToken).ConfigureAwait(false);
-            return new SyncRunClaim(selection, null, [], fresh);
+            return new SyncRunClaim(selection, row.LeaseUntil, null, [], fresh);
         }
 
         await scope.CommitAsync(cancellationToken).ConfigureAwait(false);
-        return new SyncRunClaim(selection, row.ScanCursor, SyncPendingJson.Parse(row.ScanPending), stored!);
+        return new SyncRunClaim(selection, row.LeaseUntil, row.ScanCursor, SyncPendingJson.Parse(row.ScanPending), stored!);
     }
 
     /// <summary>Locks the connection row in a short unit to learn whether the run may still read from it.</summary>
@@ -126,7 +157,7 @@ internal sealed partial class TrackerSyncJob(
         var source = sources.FirstOrDefault(candidate => candidate.Provider == run.Provider);
         if (source is null)
         {
-            await FinishAsync(run, "failed", markNeedsReauth: false, cancellationToken).ConfigureAwait(false);
+            await FinishAsync(run, "failed", cancellationToken).ConfigureAwait(false);
             return;
         }
 
@@ -137,7 +168,7 @@ internal sealed partial class TrackerSyncJob(
             var remaining = bounds.Deadline - time.GetElapsedTime(run.StartedAt);
             if (remaining <= TimeSpan.Zero)
             {
-                await FinishAsync(run, "deadline", markNeedsReauth: false, cancellationToken).ConfigureAwait(false);
+                await FinishAsync(run, "deadline", cancellationToken).ConfigureAwait(false);
                 return;
             }
 
@@ -152,13 +183,13 @@ internal sealed partial class TrackerSyncJob(
             var stop = StopOf(run, end);
             if (stop != "unauthorized")
             {
-                await FinishAsync(run, stop, markNeedsReauth: stop == "needs_reauth", cancellationToken).ConfigureAwait(false);
+                await FinishAsync(run, stop, cancellationToken).ConfigureAwait(false);
                 return;
             }
 
             if (refreshed)
             {
-                await FinishAsync(run, "unauthorized", markNeedsReauth: true, cancellationToken).ConfigureAwait(false);
+                await FinishAsync(run, "unauthorized", cancellationToken, refusedToken: current).ConfigureAwait(false);
                 return;
             }
 
@@ -179,7 +210,8 @@ internal sealed partial class TrackerSyncJob(
                 TrackerTokenResult.Unavailable => "unavailable",
                 _ => "unauthorized",
             };
-            await FinishAsync(run, reason, markNeedsReauth: reason is "needs_reauth" or "unauthorized", cancellationToken).ConfigureAwait(false);
+            await FinishAsync(run, reason, cancellationToken, refusedToken: reason == "unauthorized" ? current : null)
+                .ConfigureAwait(false);
             return;
         }
     }

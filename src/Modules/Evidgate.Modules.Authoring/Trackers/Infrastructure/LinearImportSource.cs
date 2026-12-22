@@ -287,7 +287,7 @@ internal sealed class LinearImportSource(HttpClient http, TimeProvider clock) : 
     {
         if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
         {
-            return (null, new ImportPageResult.Failed("unauthorized"));
+            return (null, new ImportPageResult.Failed(response.StatusCode == HttpStatusCode.Unauthorized ? "unauthorized" : "forbidden"));
         }
 
         if (response.StatusCode == HttpStatusCode.TooManyRequests)
@@ -327,6 +327,7 @@ internal sealed class LinearImportSource(HttpClient http, TimeProvider clock) : 
         }
 
         var unauthorized = false;
+        var forbidden = false;
         if (errors.ValueKind == JsonValueKind.Array)
         {
             foreach (var error in errors.EnumerateArray())
@@ -335,14 +336,17 @@ internal sealed class LinearImportSource(HttpClient http, TimeProvider clock) : 
                 {
                     case "RATELIMITED":
                         return Throttled(response);
-                    case "AUTHENTICATION_ERROR" or "FORBIDDEN":
+                    case "AUTHENTICATION_ERROR":
                         unauthorized = true;
+                        break;
+                    case "FORBIDDEN":
+                        forbidden = true;
                         break;
                 }
             }
         }
 
-        return new ImportPageResult.Failed(unauthorized ? "unauthorized" : "invalid_response");
+        return new ImportPageResult.Failed(unauthorized ? "unauthorized" : forbidden ? "forbidden" : "invalid_response");
     }
 
     private static string? ErrorCode(JsonElement error) =>

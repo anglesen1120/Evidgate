@@ -205,29 +205,18 @@ internal sealed class TrackerSyncWorld : IAsyncDisposable
         return runId;
     }
 
-    internal async Task DeliverAsync(Guid runId)
+    internal async Task DeliverAsync(Guid runId, CancellationToken cancellationToken)
     {
         var handler = World.Api.Services.GetRequiredService<TrackerSyncTaskHandler>();
         await handler.HandleAsync(
-            new TrackerSyncPayload(Org, Project, Connection, runId), Org, TestContext.Current.CancellationToken);
+            new TrackerSyncPayload(Org, Project, Connection, runId), Org, cancellationToken);
     }
 
     internal async Task<Guid> SyncAsync()
     {
         var runId = await QueueAsync();
-        await DeliverAsync(runId);
+        await DeliverAsync(runId, TestContext.Current.CancellationToken);
         return runId;
-    }
-
-    /// <summary>Expires the crashed run's lease and delivers the same task again, as a queue retry would.</summary>
-    internal async Task RedeliverInterruptedAsync(Guid runId)
-    {
-        await Fixture.ExecuteAsync(Database, $"""
-            update public.tracker_sync set lease_until = now() - interval '1 minute'
-             where org_id = '{Org:D}' and connection_id = '{Connection:D}'
-               and run_id = '{runId:D}' and run_state = 'running'
-            """);
-        await DeliverAsync(runId);
     }
 
     internal Task DisconnectAsync() => Fixture.ExecuteAsync(Database, $"""

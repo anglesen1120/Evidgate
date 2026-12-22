@@ -38,7 +38,6 @@ public sealed class TrackerSyncRunPartialScanTests
         world.Holder.Value = world.Holder.Value with { MaxItems = 1 };
         source.Pages[Start] = PageOf("page-2", Issue("B1", TrackerItemKind.Bug));
         source.Pages["page-2"] = PageOf(null, Issue("B2", TrackerItemKind.Bug));
-        await Task.Delay(30, TestContext.Current.CancellationToken);
 
         var before = source.Calls.Count;
         await world.SyncAsync();
@@ -59,7 +58,6 @@ public sealed class TrackerSyncRunPartialScanTests
         await using var world = await SeedTwoBugsAsync(source);
         source.Pages[Start] = PageOf("page-2", Issue("B1", TrackerItemKind.Bug));
         source.Pages["page-2"] = new ImportPageResult.Throttled(TimeSpan.FromMinutes(20));
-        await Task.Delay(30, TestContext.Current.CancellationToken);
 
         var beforeCalls = source.Calls.Count;
         var before = DateTimeOffset.UtcNow;
@@ -96,20 +94,22 @@ public sealed class TrackerSyncRunPartialScanTests
 
             return Task.CompletedTask;
         };
-        await Task.Delay(30, TestContext.Current.CancellationToken);
-
         var runId = await world.QueueAsync();
-        await Should.ThrowAsync<InvalidOperationException>(() => world.DeliverAsync(runId));
+        var interrupted = await Should.ThrowAsync<InvalidOperationException>(() => world.DeliverAsync(runId, TestContext.Current.CancellationToken));
 
-        (await world.ColumnTextAsync("run_state")).ShouldBe("running");
+        interrupted.Message.ShouldBe("provider transport dropped");
+        (await world.ColumnTextAsync("run_state")).ShouldBe("queued");
+        (await world.ColumnTextAsync("run_id")).ShouldBe(runId.ToString("D"));
         (await world.ColumnTextAsync("scan_cursor")).ShouldBe("page-2");
         (await world.ColumnTextAsync("scan_started_at")).ShouldNotBe("");
         (await world.IsRemovedAsync("B1")).ShouldBeFalse();
         (await world.IsRemovedAsync("B2")).ShouldBeFalse();
-        (await world.CountAsync("tracker_item", "provider_id = 'B2'")).ShouldBe(0);
+        (await world.CountsAsync("scan_counts")).GetProperty("read").GetInt32().ShouldBe(1);
+        (await world.ColumnTextAsync("last_outcome")).ShouldBe("");
 
+        // The redelivery takes the released run at once, with no lease edit.
         var callsBeforeRetry = source.Calls.Count;
-        await world.RedeliverInterruptedAsync(runId);
+        await world.DeliverAsync(runId, TestContext.Current.CancellationToken);
 
         source.Calls.Skip(callsBeforeRetry).Select(call => call.Cursor).ShouldBe(["page-2"]);
         (await world.ColumnTextAsync("last_outcome")).ShouldBe("completed");
@@ -126,7 +126,6 @@ public sealed class TrackerSyncRunPartialScanTests
         var source = new SyncFakeSource();
         await using var world = await SeedTwoBugsAsync(source);
         source.Pages[Start] = new ImportPageResult.Page([Issue("B1", TrackerItemKind.Bug)], null, Skipped: 1);
-        await Task.Delay(30, TestContext.Current.CancellationToken);
 
         await world.SyncAsync();
 

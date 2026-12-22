@@ -1,4 +1,8 @@
+using System.Net;
 using Evidgate.Modules.Authoring.Trackers.Application;
+using Evidgate.Modules.Authoring.Trackers.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Http;
 using Shouldly;
 using Xunit;
 using static Tenancy.IntegrationTests.LinearTestSupport;
@@ -66,5 +70,91 @@ public sealed class TrackerSyncRunProviderTests
         row.ShouldNotContain(TokenCanary, Case.Insensitive);
         row.ShouldNotContain(BodyCanary, Case.Insensitive);
         row.ShouldNotContain(FilterCanary, Case.Insensitive);
+    }
+
+    [Fact]
+    public async Task LinearSync_RealRedirectToAnotherHost_IsNeverFollowedByTheRegisteredClient()
+    {
+        // The stub answers a real 302 whose Location names another host; the catch-all transport mirrors the configured
+        // SocketsHttpHandler.AllowAutoRedirect, so following the redirect would show the other host as requested.
+        var host = Host(_ =>
+        {
+            var redirect = new HttpResponseMessage(HttpStatusCode.Redirect);
+            redirect.Headers.Location = new Uri("https://evil.test/collect");
+            return redirect;
+        });
+        HttpMessageHandler? transport = null;
+        var services = new ServiceCollection();
+        services.AddLinearImportClient();
+        services.Configure<HttpClientFactoryOptions>(nameof(LinearImportSource), options =>
+            options.HttpMessageHandlerBuilderActions.Add(builder =>
+            {
+                var configured = builder.PrimaryHandler.ShouldBeOfType<SocketsHttpHandler>();
+                transport = new RedirectProbe(host, configured.AllowAutoRedirect);
+                builder.PrimaryHandler = transport;
+            }));
+        await using var provider = services.BuildServiceProvider();
+        var source = provider.GetRequiredService<LinearImportSource>();
+        var tokens = new FakeTokenSource { Provider = TrackerProvider.Linear, Token = TokenCanary };
+        await using var world = await TrackerSyncWorld.StartAsync(_fixture, source, tokens);
+        await world.SelectAsync(new TrackerImportFilter("team-1", null, null, null, null, null, null));
+
+        await world.SyncAsync();
+
+        var probe = transport.ShouldBeOfType<RedirectProbe>();
+        probe.Requested.ShouldNotBeEmpty();
+        probe.Requested.ShouldAllBe(uri => uri.Host == "api.linear.app");
+        host.Requests.ShouldAllBe(request => request.Uri!.Host == "api.linear.app");
+        (await world.ColumnTextAsync("last_outcome")).ShouldBe("failed");
+        (await world.ColumnTextAsync("last_reason")).ShouldBe("unavailable");
+        (await world.ColumnTextAsync("run_state")).ShouldBe("idle");
+    }
+
+    [Fact]
+    public async Task LinearSync_ForbiddenAnswer_FailsTheRunWithForbiddenAndKeepsTheConnectionActive()
+    {
+        var host = Host(_ => Json("{\"errors\":[]}", HttpStatusCode.Forbidden));
+        var tokens = new FakeTokenSource { Provider = TrackerProvider.Linear, Token = TokenCanary };
+        await using var world = await TrackerSyncWorld.StartAsync(_fixture, Source(host), tokens);
+        await world.SelectAsync(new TrackerImportFilter("team-1", null, null, null, null, null, null));
+
+        await world.SyncAsync();
+
+        host.IssueRequests.Count().ShouldBeGreaterThanOrEqualTo(1);
+        (await world.ColumnTextAsync("last_outcome")).ShouldBe("failed");
+        (await world.ColumnTextAsync("last_reason")).ShouldBe("forbidden");
+        (await world.ConnectionStateAsync()).ShouldBe("active");
+        var stored = await world.Fixture.ScalarAsync<bool>(
+            world.Database,
+            $"""
+             select state = 'active' and access_token_cipher is not null and refresh_token_cipher is not null
+               from public.tracker_connection
+              where org_id = '{world.Org:D}' and id = '{world.Connection:D}'
+             """);
+        stored.ShouldBeTrue();
+        (await world.AuditTextAsync()).ShouldAllBe(row => !row.Contains("needs_reauth", StringComparison.Ordinal));
+    }
+
+    /// <summary>Mirrors the configured redirect setting over the fake host and records every URI a request reached.</summary>
+    private sealed class RedirectProbe(HttpMessageHandler inner, bool followRedirects) : DelegatingHandler(inner)
+    {
+        public List<Uri> Requested { get; } = [];
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Requested.Add(request.RequestUri!);
+            var response = await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            var location = response.Headers.Location;
+            if (!followRedirects || location is null
+                || (int)response.StatusCode is < 300 or >= 400)
+            {
+                return response;
+            }
+
+            var next = new Uri(request.RequestUri!, location);
+            Requested.Add(next);
+            using var followed = new HttpRequestMessage(request.Method, next);
+            return await base.SendAsync(followed, cancellationToken).ConfigureAwait(false);
+        }
     }
 }

@@ -116,22 +116,18 @@ internal sealed class TrackerTokenSource(
         && !string.Equals(row.AccessToken, rejectedToken, StringComparison.Ordinal)
         && (row.ExpiresAt is null || row.ExpiresAt > now + ExpirySkew);
 
-    /// <summary>The provider call runs here, outside any transaction; a cancelled caller drops its claim so no one waits long.</summary>
+    /// <summary>
+    /// The provider call runs here, outside any transaction, and ignores the caller's cancellation: the provider may
+    /// rotate the pair before the answer arrives, and the client bounds the call with its own deadline.
+    /// </summary>
     private async Task<TrackerTokenResult> RefreshAsync(
         Guid orgId, Guid projectId, Guid connectionId, Guid claimId, TrackerTokenRow claimed, CancellationToken ct)
     {
-        try
-        {
-            var result = await providers.RefreshAsync(claimed.Provider, claimed.RefreshToken!, ct).ConfigureAwait(false);
-            // The provider may already have rotated the pair: a cancelled caller must not lose the only copy.
-            return await ApplyRefreshAsync(orgId, projectId, connectionId, claimId, claimed, result, CancellationToken.None)
-                .ConfigureAwait(false);
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            await ClearClaimBestEffortAsync(orgId, projectId, connectionId, claimId).ConfigureAwait(false);
-            throw;
-        }
+        var result = await providers.RefreshAsync(claimed.Provider, claimed.RefreshToken!, CancellationToken.None).ConfigureAwait(false);
+        var applied = await ApplyRefreshAsync(orgId, projectId, connectionId, claimId, claimed, result, CancellationToken.None)
+            .ConfigureAwait(false);
+        ct.ThrowIfCancellationRequested();
+        return applied;
     }
 
     /// <summary>
@@ -215,25 +211,6 @@ internal sealed class TrackerTokenSource(
         audit.Record("tracker.connection.needs_reauth", SystemActor);
         await audit.FlushAsync(orgId, db, ct).ConfigureAwait(false);
         return true;
-    }
-
-    /// <summary>
-    /// Clears our claim after a cancelled provider call. A cleanup failure is swallowed: the claim lapses on its own
-    /// after <see cref="ClaimLength"/>, and the caller's cancellation is the outcome that must propagate.
-    /// </summary>
-    private async Task ClearClaimBestEffortAsync(Guid orgId, Guid projectId, Guid connectionId, Guid claimId)
-    {
-        try
-        {
-            await using var scope = await scopes.BeginAsync(orgId, projectId, readOnlyTransaction: false, cancellationToken: CancellationToken.None)
-                .ConfigureAwait(false);
-            await store.ClearRefreshClaimAsync(projectId, connectionId, claimId, CancellationToken.None).ConfigureAwait(false);
-            await scope.CommitAsync(CancellationToken.None).ConfigureAwait(false);
-        }
-        catch (Exception)
-        {
-            // Best effort only; the 60 s claim expiry is the backstop.
-        }
     }
 
     private abstract record UnitA

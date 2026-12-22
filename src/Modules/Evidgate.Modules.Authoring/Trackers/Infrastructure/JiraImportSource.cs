@@ -397,7 +397,8 @@ internal sealed class JiraImportSource(HttpClient http, TimeProvider clock) : IT
     private ImportPageResult? Refusal(HttpResponseMessage response) => response.StatusCode switch
     {
         HttpStatusCode.TooManyRequests => new ImportPageResult.Throttled(TrackerImportHttp.RetryAfter(response.Headers, clock)),
-        HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => new ImportPageResult.Failed("unauthorized"),
+        HttpStatusCode.Unauthorized => new ImportPageResult.Failed("unauthorized"),
+        HttpStatusCode.Forbidden => new ImportPageResult.Failed("forbidden"),
         _ when !response.IsSuccessStatusCode => new ImportPageResult.Failed("unavailable"),
         _ => null,
     };

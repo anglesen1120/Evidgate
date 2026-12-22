@@ -1,7 +1,9 @@
 using System.Globalization;
 using Evidgate.BuildingBlocks.Persistence.Audit;
+using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Authoring.Application;
+using Evidgate.Modules.Authoring.Trackers.Infrastructure;
 using Microsoft.Extensions.Logging;
 using Npgsql;
 
@@ -105,25 +107,33 @@ internal sealed partial class TrackerSyncJob
         var fence = await store
             .FenceAsync(run.Payload.OrgId, run.Payload.ProjectId, run.Payload.ConnectionId, cancellationToken)
             .ConfigureAwait(false);
-        if (fence is null
-            || fence.RunId != run.RunId
-            || !string.Equals(fence.RunState, "running", StringComparison.Ordinal)
-            || !fence.LeaseLive)
+        if (fence is null || !Holds(run, fence))
         {
             return "superseded";
         }
 
-        return string.Equals(fence.SelectionHash, run.Selection.Hash, StringComparison.Ordinal) ? null : "selection_changed";
+        // A selection saved during the run closes the scan, also when the selection was changed back since.
+        return fence.ScanOpen && string.Equals(fence.SelectionHash, run.Selection.Hash, StringComparison.Ordinal)
+            ? null
+            : "selection_changed";
     }
+
+    // The lease stamp is the claim's generation: a redelivery that re-claimed this run id holds another one.
+    private static bool Holds(SyncRun run, TrackerSyncFenceRow fence) =>
+        fence.RunId == run.RunId
+        && string.Equals(fence.RunState, "running", StringComparison.Ordinal)
+        && fence.LeaseLive
+        && fence.LeaseUntil == run.LeaseUntil;
 
     /// <summary>
     /// Records the run's result in one short transaction, fenced on the run still holding a live claim. A superseded
-    /// run returns without writing; an unreleased access token moves the connection to needs_reauth and is audited once.
+    /// run returns without writing. A token the provider refused twice moves the connection to needs_reauth only while
+    /// it is still the stored one. A contended finish defers the delivery, so the result is never dropped.
     /// </summary>
-    private async Task FinishAsync(SyncRun run, string? stop, bool markNeedsReauth, CancellationToken cancellationToken)
+    private async Task FinishAsync(SyncRun run, string? stop, CancellationToken cancellationToken, string? refusedToken = null)
     {
         var now = time.GetUtcNow();
-        var decision = SyncRunRules.Decide(run, stop, now);
+        SyncRunDecision decision;
         var removed = 0;
         try
         {
@@ -142,13 +152,20 @@ internal sealed partial class TrackerSyncJob
                 return;
             }
 
-            if (markNeedsReauth
-                && await tokenStore
-                    .MarkNeedsReauthAsync(run.Payload.ProjectId, run.Payload.ConnectionId, claimId: null, cancellationToken)
-                    .ConfigureAwait(false))
+            if (refusedToken is not null)
             {
-                RecordNeedsReauth(run);
+                if (await MarkRefusedAsync(run, refusedToken, cancellationToken).ConfigureAwait(false))
+                {
+                    RecordNeedsReauth(run);
+                }
+                else
+                {
+                    // A reconnect or a refresh stored another pair meanwhile: the next run uses it.
+                    stop = "unavailable";
+                }
             }
+
+            decision = SyncRunRules.Decide(run, stop, now);
 
             if (decision.MarkRemoved)
             {
@@ -176,12 +193,12 @@ internal sealed partial class TrackerSyncJob
         catch (PostgresException exception) when (AuthoringLockGuard.IsContention(exception))
         {
             LogFinishContended(run.Payload.ConnectionId);
-            return;
+            throw new TaskDeferredException(FinishRetryDelay);
         }
         catch (AuditBusyException)
         {
             LogFinishContended(run.Payload.ConnectionId);
-            return;
+            throw new TaskDeferredException(FinishRetryDelay);
         }
 
         LogFinished(run.Payload.ConnectionId, decision.Outcome, decision.Reason, run.Counts.Read, run.Counts.Created, run.Counts.Updated, removed);
@@ -200,10 +217,40 @@ internal sealed partial class TrackerSyncJob
         var fence = await store
             .FenceAsync(run.Payload.OrgId, run.Payload.ProjectId, run.Payload.ConnectionId, cancellationToken)
             .ConfigureAwait(false);
-        return fence is not null
-            && fence.RunId == run.RunId
-            && string.Equals(fence.RunState, "running", StringComparison.Ordinal)
-            && fence.LeaseLive;
+        return fence is not null && Holds(run, fence);
+    }
+
+    private async Task<bool> MarkRefusedAsync(SyncRun run, string refusedToken, CancellationToken cancellationToken)
+    {
+        var row = await tokenStore
+            .LockForRefreshAsync(run.Payload.ProjectId, run.Payload.ConnectionId, cancellationToken)
+            .ConfigureAwait(false);
+        return row is not null
+            && string.Equals(row.AccessToken, refusedToken, StringComparison.Ordinal)
+            && await tokenStore
+                .MarkNeedsReauthAsync(run.Payload.ProjectId, run.Payload.ConnectionId, claimId: null, cancellationToken)
+                .ConfigureAwait(false);
+    }
+
+    // An interrupted or failed run must not keep the row running until the lease ends. The caller's token may be the
+    // cancelled one, and a failure here leaves the lease as the backstop.
+    private async Task ReleaseBestEffortAsync(SyncRun run)
+    {
+        try
+        {
+            await using var scope = await scopes
+                .BeginAsync(run.Payload.OrgId, run.Payload.ProjectId, readOnlyTransaction: false, CancellationToken.None)
+                .ConfigureAwait(false);
+            await AuthoringLockGuard.SetLockTimeoutAsync(db, CancellationToken.None).ConfigureAwait(false);
+            await store
+                .ReleaseAsync(run.Payload.OrgId, run.Payload.ProjectId, run.Payload.ConnectionId, run.RunId, run.LeaseUntil, CancellationToken.None)
+                .ConfigureAwait(false);
+            await scope.CommitAsync(CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            LogReleaseFailed(run.Payload.ConnectionId, exception.GetType().Name);
+        }
     }
 
     private void RecordPage(SyncRun run, TrackerPageWrite write, ImportTally tally)
@@ -270,4 +317,7 @@ internal sealed partial class TrackerSyncJob
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Tracker sync of connection {ConnectionId} could not record its finish under contention")]
     private partial void LogFinishContended(Guid connectionId);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Tracker sync of connection {ConnectionId} could not release its interrupted run ({ErrorType})")]
+    private partial void LogReleaseFailed(Guid connectionId, string errorType);
 }

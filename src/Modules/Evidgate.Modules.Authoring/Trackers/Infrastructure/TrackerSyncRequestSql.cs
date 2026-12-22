@@ -29,7 +29,8 @@ internal static class TrackerSyncRequestSql
     /// <summary>
     /// The one conditional claim: a row is taken only while idle or past its lease, so two requesters cannot both win;
     /// the lease is the database clock's now, never a caller's. A scheduled claim also needs the row to be due, so the
-    /// sweep never steals a queued manual run that is not due yet.
+    /// sweep never steals a queued manual run that is not due yet. A manual claim runs ahead of the daily time, but not
+    /// inside the wait a throttling provider asked for.
     /// </summary>
     internal const string Claim = """
         update public.tracker_sync
@@ -41,7 +42,7 @@ internal static class TrackerSyncRequestSql
            and project_id = @project_id
            and connection_id = @connection_id
            and (run_state = 'idle' or lease_until <= now())
-           and (@run_trigger = 'manual' or next_sync_at <= now())
+           and (next_sync_at <= now() or (@run_trigger = 'manual' and last_reason is distinct from 'throttled'))
         returning connection_id
         """;
 

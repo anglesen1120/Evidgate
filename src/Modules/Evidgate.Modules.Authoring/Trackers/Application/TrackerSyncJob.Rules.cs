@@ -9,6 +9,9 @@ namespace Evidgate.Modules.Authoring.Trackers.Application;
 /// <summary>What one run holds in memory: the claim, the checkpoint and what it has committed so far.</summary>
 internal sealed class SyncRun
 {
+    /// <summary>The lease stamp this claim wrote; another claim of the same run id writes another one.</summary>
+    internal DateTimeOffset LeaseUntil { get; init; }
+
     internal SyncRun(TrackerSyncPayload payload, Guid runId, TrackerSelection selection, string? cursor, List<PendingParent> pending, SyncRunCounts counts, long startedAt)
     {
         Payload = payload;
@@ -45,7 +48,7 @@ internal sealed class SyncRun
 }
 
 /// <summary>What the claim returned, plus the checkpoint whether or not it is resumable.</summary>
-internal sealed record SyncRunClaim(TrackerSelection Selection, string? Cursor, List<PendingParent> Pending, SyncRunCounts Counts);
+internal sealed record SyncRunClaim(TrackerSelection Selection, DateTimeOffset LeaseUntil, string? Cursor, List<PendingParent> Pending, SyncRunCounts Counts);
 
 /// <summary>
 /// The scan counters stored in <c>scan_counts</c> and the last counts stored in <c>last_counts</c>. The selection hash
@@ -175,7 +178,7 @@ internal static class SyncRunRules
 
     private static readonly HashSet<string> StopReasons = new(StringComparer.Ordinal)
     {
-        "throttled", "deadline", "item_cap", "unavailable", "unauthorized", "needs_reauth", "disconnected",
+        "throttled", "deadline", "item_cap", "unavailable", "unauthorized", "forbidden", "needs_reauth", "disconnected",
         "selection_changed", "superseded", "conflict", "resource_not_offered", "invalid_filter", "invalid_cursor",
         "invalid_response", "parent_overflow", "failed",
     };

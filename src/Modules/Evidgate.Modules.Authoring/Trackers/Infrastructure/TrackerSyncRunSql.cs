@@ -21,6 +21,7 @@ internal static class TrackerSyncRunSql
            and (run_state = 'queued' or (run_state = 'running' and lease_until <= now()))
         returning selection::text as selection,
                   selection_hash,
+                  lease_until,
                   (scan_started_at is not null and scan_started_at > now() - interval '24 hours') as scan_fresh,
                   scan_cursor,
                   scan_pending::text as scan_pending,
@@ -42,14 +43,27 @@ internal static class TrackerSyncRunSql
         """;
 
     /// <summary>
-    /// Locks the sync row and answers who holds it, whether the lease is live and which selection it carries; the
-    /// caller decides, so a refusal can name its reason.
+    /// Locks the sync row and answers who holds it and under which lease, whether that lease is live, the selection and
+    /// whether the scan is still open; the caller decides, so a refusal can name its reason.
     /// </summary>
     internal const string Fence = """
-        select run_id, run_state, coalesce(lease_until > now(), false) as lease_live, selection_hash
+        select run_id, run_state, coalesce(lease_until > now(), false) as lease_live, lease_until, selection_hash,
+               scan_started_at is not null as scan_open
           from public.tracker_sync
          where org_id = @org_id and project_id = @project_id and connection_id = @connection_id
            for update
+        """;
+
+    /// <summary>
+    /// Puts an interrupted run back to queued so the queue's redelivery takes it at once; only the claim that still
+    /// holds the row does this, and the checkpoint stays.
+    /// </summary>
+    internal const string Release = """
+        update public.tracker_sync
+           set run_state = 'queued',
+               lease_until = now() + interval '15 minutes'
+         where org_id = @org_id and project_id = @project_id and connection_id = @connection_id
+           and run_id = @run_id and run_state = 'running' and lease_until = @lease_until
         """;
 
     /// <summary>The checkpoint a later run continues from; written in the same transaction as the page it describes.</summary>
@@ -113,6 +127,8 @@ internal sealed class TrackerSyncClaimRow
 
     public string SelectionHash { get; set; } = string.Empty;
 
+    public DateTimeOffset LeaseUntil { get; set; }
+
     public bool ScanFresh { get; set; }
 
     public string? ScanCursor { get; set; }
@@ -131,5 +147,9 @@ internal sealed class TrackerSyncFenceRow
 
     public bool LeaseLive { get; set; }
 
+    public DateTimeOffset? LeaseUntil { get; set; }
+
     public string SelectionHash { get; set; } = string.Empty;
+
+    public bool ScanOpen { get; set; }
 }
