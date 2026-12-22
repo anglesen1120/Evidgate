@@ -29,6 +29,10 @@ internal sealed partial class UsageReadsWorld : IAsyncDisposable
     /// <summary>The operator origin the test host serves.</summary>
     internal const string OperatorOrigin = "https://operator.evidgate.test";
 
+    /// <summary>The settings that make a test host serve <see cref="OperatorOrigin"/>.</summary>
+    internal static readonly Dictionary<string, string?> OperatorHost =
+        new(StringComparer.Ordinal) { ["EVIDGATE:Operator:Origin"] = OperatorOrigin };
+
     private readonly PostgresTenancyFixture _fixture;
 
     private UsageReadsWorld(

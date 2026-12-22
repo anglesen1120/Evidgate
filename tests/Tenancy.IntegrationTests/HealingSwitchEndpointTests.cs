@@ -101,12 +101,7 @@ public sealed class HealingSwitchEndpointTests
     private Task<World> StartAsync(bool applyEnabled = false, bool permittingOperator = false) =>
         _fixture.StartDedicatedAsync(async database =>
         {
-            var api = TenancyApiFactory.RealResolver(
-                _fixture.AppConnectionString(database),
-                configuration: new Dictionary<string, string?>(StringComparer.Ordinal)
-                {
-                    ["EVIDGATE:Operator:Origin"] = UsageReadsWorld.OperatorOrigin,
-                });
+            var api = TenancyApiFactory.RealResolver(_fixture.AppConnectionString(database), UsageReadsWorld.OperatorHost);
 
             WebApplicationFactory<Program> host = api;
             if (applyEnabled || permittingOperator)
