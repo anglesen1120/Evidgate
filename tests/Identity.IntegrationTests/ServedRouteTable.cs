@@ -1037,6 +1037,7 @@ internal static class RouteRequests
                 ["language"] = "en",
             }, IdempotencyKey: Key()));
         Add("GET", "/v1/projects/{p}/authoring/reports/{r}", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/authoring/reports/{ctx.AuthoringVersionId}"));
+        Add("GET", "/v1/projects/{p}/authoring/reports/{r}/download", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/authoring/reports/{ctx.AuthoringVersionId}/download?format=xlsx"));
         Add("GET", "/v1/projects/{p}/authoring/reports/jobs/{j}", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/authoring/reports/jobs/{ctx.AuthoringVersionId}"));
         // 13.1.1-T3: the version timeline (routes 22, 23) and the four restore routes (6, 11, 18, 24). The version id is
         // fresh, so a granted call answers 404 like the entity ids above; the restore routes carry If-Match exactly as

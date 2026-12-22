@@ -13,6 +13,7 @@ public sealed class ReportPermissionTests
     [InlineData(typeof(ListTestReportsQueryHandler), "authoring:read")]
     [InlineData(typeof(GetTestReportQueryHandler), "authoring:read")]
     [InlineData(typeof(GetTestReportJobQueryHandler), "authoring:read")]
+    [InlineData(typeof(DownloadTestReportQueryHandler), "authoring:read")]
     [InlineData(typeof(CreateTestReportCommandHandler), "authoring:write")]
     public void Handler_DemandsExactlyTheDocumentedPermission(Type handler, string expected)
     {
