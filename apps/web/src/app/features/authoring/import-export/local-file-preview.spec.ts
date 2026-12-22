@@ -81,4 +81,10 @@ describe('local file preview (display only)', () => {
     expect(result.rows).toHaveLength(5000);
     expect(result.issue).toBe('display-cap');
   });
+  it('never reads a Markdown outline in the browser', () => {
+    expect(parseLocalPreview('# Story\n- Criterion', 'markdown')).toEqual({
+      rows: [],
+      issue: 'markdown',
+    });
+  });
 });

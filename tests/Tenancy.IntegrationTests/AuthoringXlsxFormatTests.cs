@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Security.Cryptography;
 using System.Text;
 using Evidgate.Modules.Authoring.Application.Import;
 using Evidgate.Modules.Authoring.Application.Import.Formats;
@@ -246,6 +247,25 @@ public sealed partial class AuthoringXlsxFormatTests
         var second = await WriteAsync(rows);
 
         second.SequenceEqual(first).ShouldBeTrue("two exports of one unchanged tree are byte-identical");
+    }
+
+    [Fact]
+    public async Task Xlsx_Export_PartsAreUnchangedByReportStyling()
+    {
+        var bytes = await WriteAsync([Row(1, ImportRowKind.Node, "n1", nodeKind: "module", title: "Root")]);
+
+        using var archive = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
+        var parts = new StringBuilder();
+        foreach (var entry in archive.Entries)
+        {
+            using var reader = new StreamReader(await entry.OpenAsync(TestContext.Current.CancellationToken));
+            parts.Append(entry.FullName).Append('\n')
+                .Append(await reader.ReadToEndAsync(TestContext.Current.CancellationToken)).Append('\n');
+        }
+
+        // The XML of the flat export as it was before the report workbook gained styles; compressed bytes vary by platform.
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(parts.ToString())))
+            .ShouldBe("254B7FA2B6191DD9789313F5A6BAD43F89BBE599734289C6779E5E6E8A15FED4");
     }
 
     [Fact]

@@ -1,0 +1,92 @@
+<section class="min-w-0" [attr.aria-label]="copy.tree.label">
+  <app-request-state
+    [status]="state()"
+    [loadingLabel]="stateCopy.loading"
+    [error]="requirements.error()"
+    [retryEligible]="true"
+    (retry)="requirements.reload()"
+    [empty]="requirements.rows().length === 0 && !requirements.hasMore()"
+    [emptyIcon]="'navTree'"
+    [emptyTitle]="stateCopy.empty"
+    [emptyDescription]="
+      route.canWrite() ? stateCopy.emptyDescriptionWrite : stateCopy.emptyDescription
+    "
+  >
+    <div class="flex min-w-0 flex-col gap-2">
+      @if (requirements.hasMore() || requirements.capped()) {
+        <p class="text-sm text-muted-foreground" role="status">{{ copy.tree.incomplete }}</p>
+      }
+      @if (windowNotice(); as notice) {
+        <p class="text-sm text-muted-foreground" role="status" data-tree-window>{{ notice }}</p>
+      }
+      <ul role="tree" [attr.aria-label]="copy.tree.label" class="flex min-w-0 flex-col">
+        @for (item of items(); track item.entry.row.requirement_id) {
+          @if (item.groupStart) {
+            <li role="none" class="px-2 pt-2 text-xs text-muted-foreground">
+              {{ copy.tree.outsideGroup }}
+            </li>
+          }
+          <li
+            role="treeitem"
+            class="flex min-w-0 cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+            [class.bg-accent]="selectedId() === item.entry.row.requirement_id"
+            [style.padding-inline-start.rem]="item.indent"
+            [attr.data-requirement-id]="item.entry.row.requirement_id"
+            [attr.aria-level]="item.entry.depth + 1"
+            [attr.aria-selected]="selectedId() === item.entry.row.requirement_id"
+            [attr.aria-expanded]="
+              item.entry.hasChildren ? isExpanded(item.entry.row.requirement_id) : null
+            "
+            [attr.tabindex]="item.entry.row.requirement_id === tabStopId() ? 0 : -1"
+            (keydown)="keydown($event, item.entry)"
+            (focus)="focusedId.set(item.entry.row.requirement_id)"
+            (click)="activate($event, item.entry.row.requirement_id)"
+          >
+            @if (item.entry.hasChildren) {
+              <span
+                aria-hidden="true"
+                class="grid size-6 shrink-0 place-items-center rounded-sm hover:bg-muted max-lg:size-(--eg-control-touch) pointer-coarse:size-(--eg-control-touch)"
+                [attr.data-disclosure]="item.entry.row.requirement_id"
+              >
+                <hlm-icon
+                  class="size-4"
+                  [name]="
+                    isExpanded(item.entry.row.requirement_id)
+                      ? 'lucideChevronDown'
+                      : 'lucideChevronRight'
+                  "
+                />
+              </span>
+            } @else {
+              <span
+                aria-hidden="true"
+                class="size-6 shrink-0 max-lg:w-(--eg-control-touch) pointer-coarse:w-(--eg-control-touch)"
+              ></span>
+            }
+            <span class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
+              <span class="min-w-0 flex-1 basis-24 wrap-anywhere">{{ item.entry.row.title }}</span>
+              <span class="text-xs text-muted-foreground">{{
+                kindLabels[item.entry.row.kind]
+              }}</span>
+            </span>
+          </li>
+        }
+      </ul>
+      @if (requirements.hasMore()) {
+        <button
+          hlmBtn
+          [variant]="'outline'"
+          type="button"
+          class="self-start max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+          [disabled]="requirements.loadingMore()"
+          (click)="requirements.loadMore()"
+        >
+          {{ requirements.loadingMore() ? copy.tree.loadingMore : copy.tree.loadMore }}
+        </button>
+      }
+      @if (requirements.moreError()) {
+        <p class="text-sm text-destructive" role="alert">{{ copy.tree.loadMoreError }}</p>
+      }
+    </div>
+  </app-request-state>
+</section>

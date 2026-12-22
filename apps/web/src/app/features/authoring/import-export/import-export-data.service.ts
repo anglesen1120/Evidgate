@@ -18,16 +18,31 @@ import {
   BINARY_TRANSPORT_HEADER,
   binaryTransport,
 } from '../../../core/http/binary-transport';
-import { IMPORT_BYTE_CAP, type AuthoringFormat } from './local-file-preview';
+import { IMPORT_BYTE_CAP, type ImportFormat } from './local-file-preview';
 import { IMPEX_COPY, importSizeError } from './import-export.copy';
 
 export type ExportQuery = ExportAuthoringData['query'];
 export type AuthoringDownload = AuthoringExportFile;
-const MEDIA_TYPE: Readonly<Record<AuthoringFormat, string>> = {
+const MEDIA_TYPE: Readonly<Record<ImportFormat, string>> = {
   csv: 'text/csv',
   json: 'application/json',
   xlsx: AUTHORING_XLSX_MEDIA_TYPE,
+  markdown: 'text/markdown; charset=utf-8',
 };
+
+/** The refusal the server gives a file sent under the wrong format, raised before any bytes leave. */
+function formatMismatch(code: string, message: string): ApiRequestError {
+  return new ApiRequestError({
+    kind: 'validation',
+    status: 422,
+    code,
+    message,
+    requestId: null,
+    retryable: false,
+    retryAfterSeconds: null,
+    details: [{ path: '/format', reason: 'unsupported_format' }],
+  });
+}
 
 async function assertCsvEncoding(file: File, signal?: AbortSignal): Promise<void> {
   const bytes = await file.arrayBuffer();
@@ -61,22 +76,16 @@ export class ImportExportDataService {
   async importFile(
     project: string,
     file: File,
-    format: AuthoringFormat,
+    format: ImportFormat,
     dryRun: boolean,
     key: string,
     signal?: AbortSignal,
   ) {
-    if (format !== 'xlsx' && file.name.toLowerCase().endsWith('.xlsx'))
-      throw new ApiRequestError({
-        kind: 'validation',
-        status: 422,
-        code: 'format_mismatch',
-        message: IMPEX_COPY.formatMismatch,
-        requestId: null,
-        retryable: false,
-        retryAfterSeconds: null,
-        details: [{ path: '/format', reason: 'unsupported_format' }],
-      });
+    const name = file.name.toLowerCase();
+    if (format !== 'xlsx' && name.endsWith('.xlsx'))
+      throw formatMismatch('format_mismatch', IMPEX_COPY.formatMismatch);
+    if ((format === 'markdown') !== name.endsWith('.md'))
+      throw formatMismatch('markdown_mismatch', IMPEX_COPY.markdownMismatch);
     if (file.size > IMPORT_BYTE_CAP) throw new ApiRequestError(importSizeError(file, format));
     signal?.throwIfAborted();
     if (format === 'csv') await assertCsvEncoding(file, signal);

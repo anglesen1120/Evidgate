@@ -71,6 +71,8 @@ NuGet packages (Central Package Management, `Directory.Packages.props`):
 | OpenTelemetry.Exporter.Prometheus.AspNetCore | 1.19.1-beta.1 | nuspec dep groups incl. net10.0 | Apache-2.0 | https://api.nuget.org/v3-flatcontainer/opentelemetry.exporter.prometheus.aspnetcore/1.19.1-beta.1/opentelemetry.exporter.prometheus.aspnetcore.nuspec — `GET /metrics` scrape endpoint (00 §9.1, 01.1.2 §5). [WARN] pre-release: no stable version exists on nuget.org (every listed version is `-beta`, checked 2026-09-26); revisit when a stable release ships or if plan 10 drops `/metrics` for OTLP-only |
 | OpenTelemetry.Exporter.InMemory | 1.19.1 | nuspec dep groups incl. net10.0 | Apache-2.0 | https://api.nuget.org/v3-flatcontainer/opentelemetry.exporter.inmemory/1.19.1/opentelemetry.exporter.inmemory.nuspec — test-only span capture (01.1.2 AC6) |
 | PdfPig | 0.1.16 | net9.0 assembly, no net9.0 dependencies | Apache-2.0 | https://api.nuget.org/v3-flatcontainer/pdfpig/0.1.16/pdfpig.nuspec — in-memory requirement PDF text extraction |
+| PDFsharp-MigraDoc | 6.2.4 | nuspec dep groups net8.0, net9.0, net10.0, .NETStandard2.0 | MIT | https://api.nuget.org/v3-flatcontainer/pdfsharp-migradoc/6.2.4/pdfsharp-migradoc.nuspec — report PDF rendering (13.10.3-T4); brings PDFsharp (MIT) transitively |
+| System.Security.Cryptography.Pkcs | 10.0.13 | nuspec dep groups net8.0, net9.0, net10.0, .NETStandard2.0, .NETStandard2.1, .NETFramework4.6.2 | MIT | https://api.nuget.org/v3-flatcontainer/system.security.cryptography.pkcs/10.0.13/system.security.cryptography.pkcs.nuspec — central pin above the 8.0.1 that PDFsharp-MigraDoc pulls for net8/net9 (GHSA-846f-f764-76mx; see Directory.Packages.props) |
 
 npm packages (direct dependencies/devDependencies, root + workspaces):
 

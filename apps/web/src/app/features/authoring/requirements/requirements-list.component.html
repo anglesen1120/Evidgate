@@ -1,0 +1,170 @@
+<section hlmCard class="grid gap-4 p-4" [attr.aria-labelledby]="'requirements-list-filters'">
+  <h2 hlmCardTitle id="requirements-list-filters" class="text-base">{{ copy.filters }}</h2>
+  <p class="text-muted-foreground text-sm">
+    {{ store.capped() ? copy.searchHintCapped : copy.searchHint }}
+  </p>
+
+  <div class="grid gap-3 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_auto] md:items-end">
+    <div class="grid gap-1.5">
+      <label hlmLabel for="requirements-search">{{ copy.search }}</label>
+      <input
+        hlmInput
+        #search
+        id="requirements-search"
+        class="max-xl:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+        type="search"
+        autocomplete="off"
+        [value]="searchValue()"
+        (input)="onSearch(search.value)"
+      />
+    </div>
+    <div class="grid gap-1.5">
+      <label hlmLabel for="requirements-kind-filter">{{ copy.kind }}</label>
+      <hlm-select
+        name="kind"
+        [ngModel]="store.kindFilter()"
+        (ngModelChange)="onKind($event)"
+        [itemToString]="kindOptionLabel"
+      >
+        <hlm-select-trigger
+          class="w-full max-xl:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+          [buttonId]="'requirements-kind-filter'"
+        >
+          <hlm-select-value [placeholder]="copy.allKinds" />
+        </hlm-select-trigger>
+        <hlm-select-content *hlmSelectPortal class="min-w-56" [aria-label]="copy.kindFilter">
+          @for (kind of kinds; track kind) {
+            <hlm-select-item [value]="kind">{{ kindOptionLabel(kind) }}</hlm-select-item>
+          }
+        </hlm-select-content>
+      </hlm-select>
+    </div>
+    <button
+      hlmBtn
+      [variant]="'outline'"
+      type="button"
+      class="max-xl:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+      [disabled]="!filtersActive() && !searchValue()"
+      (click)="clearFilters()"
+    >
+      {{ copy.clearFilters }}
+    </button>
+  </div>
+
+  <p class="sr-only" role="status" [attr.aria-live]="'polite'">{{ shownCaption() }}</p>
+  @if (shownCaption()) {
+    <p class="text-muted-foreground text-sm">{{ shownCaption() }}</p>
+  }
+
+  @if (store.readStale()) {
+    <app-inline-feedback [tone]="'warning'" [title]="copy.stale">
+      <!-- The alert leaves while the reload runs, so focus moves to a control that stays. -->
+      <button
+        feedbackAction
+        hlmBtn
+        data-reload
+        [variant]="'outline'"
+        type="button"
+        class="max-xl:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+        (click)="store.reload(); search.focus()"
+      >
+        {{ copy.reload }}
+      </button>
+    </app-inline-feedback>
+  }
+  @if (store.capped()) {
+    <p hlmAlert class="text-sm" role="status">{{ copy.capped }}</p>
+  }
+
+  @if (store.status() === 'ready' && store.rows().length === 0) {
+    <app-request-state
+      [status]="'ready'"
+      [empty]="true"
+      [emptyIcon]="'navList'"
+      [emptyTitle]="copy.empty"
+      [emptyDescription]="route.canWrite() ? copy.emptyDescriptionWrite : copy.emptyDescription"
+    />
+  } @else if (noMatch()) {
+    <app-request-state
+      [status]="'ready'"
+      [empty]="true"
+      [emptyIcon]="'navList'"
+      [emptyTitle]="copy.noMatch"
+      [emptyDescription]="store.capped() ? copy.noMatchDescriptionCapped : copy.noMatchDescription"
+      [emptyActionLabel]="copy.clearFilters"
+      (emptyAction)="clearFilters()"
+    />
+  } @else {
+    <app-request-state
+      [status]="stateStatus()"
+      [tableLoading]="fetching()"
+      [loadingLabel]="copy.loading"
+      [error]="store.error()"
+      [retryEligible]="true"
+      (retry)="store.reload()"
+    >
+      <div
+        role="region"
+        tabindex="0"
+        [attr.aria-label]="copy.caption"
+        class="min-w-0 max-w-full overflow-x-auto focus-visible:outline-ring"
+      >
+        <app-data-table
+          [busy]="fetching()"
+          [progressAtPager]="true"
+          [rowHeight]="'default'"
+          [columns]="columns()"
+          [rows]="rows()"
+          [rowId]="rowId"
+          [caption]="copy.caption"
+          [fixedHeightCells]="true"
+        />
+      </div>
+      @if (store.status() === 'ready') {
+        <app-data-table-pager
+          [pageSize]="store.pageSize()"
+          [count]="rows().length"
+          [hasNext]="store.hasMore()"
+          [busy]="store.loadingMore()"
+          [fetching]="fetching()"
+          [loadedCaption]="loadedCaption()"
+          (next)="store.loadMore()"
+          (pageSizeChange)="store.setPageSize($event)"
+        />
+      }
+      @if (store.moreError()) {
+        <p hlmAlert class="text-sm" role="alert">{{ copy.loadMoreError }}</p>
+      }
+    </app-request-state>
+  }
+</section>
+
+<ng-template #titleCell let-row let-value="value">
+  <a
+    class="font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-ring max-xl:inline-flex max-xl:items-center pointer-coarse:inline-flex pointer-coarse:items-center max-xl:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+    [routerLink]="route.commands('requirements', row.requirement_id)"
+    [attr.aria-current]="isSelected(row) ? 'page' : null"
+    >{{ value || sharedCopy.untitled }}</a
+  >
+</ng-template>
+
+<ng-template #updatedCell let-row>
+  <app-absolute-time [value]="row.updated_at" />
+</ng-template>
+
+<ng-template #viewCell let-row>
+  <button
+    appRowAction
+    class="max-xl:size-(--eg-control-touch)"
+    [label]="viewName(row)"
+    [attr.aria-label]="viewName(row)"
+    [attr.aria-haspopup]="'dialog'"
+    (click)="view(row)"
+  >
+    {{ copy.view }}
+  </button>
+</ng-template>
+
+@if (viewedId(); as id) {
+  <app-requirement-view-dialog [requirementId]="id" (closed)="closeView()" />
+}

@@ -85,11 +85,14 @@ import { findBrowseCapFixture } from './fixture-browse-cap';
 import { CursorPagingFixtureScenario } from './fixture-cursor-paging';
 import { AuthoringTreeFixtureScenario } from './fixture-authoring-tree';
 import { AuthoringCasesFixtureScenario } from './fixture-authoring-cases';
+import { AuthoringItemsFixtureScenario } from './fixture-authoring-items';
 import { AiSettingsFixtureScenario, aiSettingsPermissions } from './fixture-ai-settings';
 import {
   AuthoringEditorFixtureScenario,
   authoringEditorPermissions,
 } from './fixture-authoring-editor';
+import { RequirementsFixtureScenario } from './fixture-requirements';
+import { RequirementCoverageFixtureScenario } from './fixture-requirement-coverage';
 
 import {
   FIXTURE_CORPUS_HINT,
@@ -130,9 +133,14 @@ export class FixtureHttpBackend implements HttpBackend {
   private readonly runCancellation = new RunCancelFixtureScenario();
   private readonly authoring = new AuthoringTreeFixtureScenario();
   private readonly authoringCases = new AuthoringCasesFixtureScenario();
+  private readonly authoringItems = new AuthoringItemsFixtureScenario();
   private readonly aiSettings = new AiSettingsFixtureScenario();
   private readonly authoringPending = new AuthoringPendingFixtureScenario();
   private readonly authoringEditor = new AuthoringEditorFixtureScenario();
+  private readonly requirements = new RequirementsFixtureScenario();
+  private readonly requirementCoverage = new RequirementCoverageFixtureScenario((project, id) =>
+    this.requirements.head(project, id),
+  );
   private readonly cursorPaging = new CursorPagingFixtureScenario();
 
   handle(request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> {
@@ -168,6 +176,9 @@ export class FixtureHttpBackend implements HttpBackend {
     }
     if (/^\/projects\/[^/]+\/authoring\/manual-cases$/.test(path)) {
       return this.authoringCases.entry(request, this.toggles.variantFor('listManualCases'));
+    }
+    if (/^\/projects\/[^/]+\/authoring\/checklist-items$/.test(path)) {
+      return this.authoringItems.entry(request, this.toggles.variantFor('listChecklistItems'));
     }
     return undefined;
   }
@@ -218,6 +229,14 @@ export class FixtureHttpBackend implements HttpBackend {
       this.toggles.variantFor(operation),
     );
     if (editor !== undefined) return editor;
+    const requirement = this.requirements.entry(request, relativePath, (operation) =>
+      this.toggles.variantFor(operation),
+    );
+    if (requirement !== undefined) return requirement;
+    const requirementLinks = this.requirementCoverage.entry(request, relativePath, (operation) =>
+      this.toggles.variantFor(operation),
+    );
+    if (requirementLinks !== undefined) return requirementLinks;
     const cancellation = this.runCancellation.entry(
       request,
       relativePath,
