@@ -223,8 +223,8 @@ then come from `/manifests/<digest>` and `/blobs/<config digest>`):
 | Role                           | Tag + digest (the Dockerfile's `FROM`)                                                                                                 | Per-platform manifests (amd64 / arm64)  |
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
 | Builder                        | `mcr.microsoft.com/dotnet/sdk:10.0.100@sha256:c7445f141c04f1a6b454181bd098dcfa606c61ba0bd213d0a702489e5bd4cd71`                        | `sha256:b84b696e…` / `sha256:4c85fffe…` |
-| Runtime (`api`, `worker`, ICU) | `mcr.microsoft.com/dotnet/aspnet:10.0.12-noble-chiseled-extra@sha256:00e0ad6a7ef8c0c1391b87f05c7ac757a15740455688f2bfcd146a3f4b987efd` | `sha256:69c87e30…` / `sha256:c4b3500d…` |
-| Runtime (`migrator`, plain)    | `mcr.microsoft.com/dotnet/aspnet:10.0.12-noble-chiseled@sha256:9651fa59abcdf177c30392cb44a820605ca5d618429ab37acbf6e7c644510b02`       | `sha256:0053105f…` / `sha256:46587ed1…` |
+| Runtime (`api`, `worker`, ICU) | `mcr.microsoft.com/dotnet/aspnet:10.0.16-noble-chiseled-extra@sha256:d423e62cc92855b5bfcd0ddde7d03d11731d5e689ec82f7e93a1756302a400a8` | `sha256:a3d37161…` / `sha256:6e4f3b2d…` |
+| Runtime (`migrator`, plain)    | `mcr.microsoft.com/dotnet/aspnet:10.0.16-noble-chiseled@sha256:b0d2fb5222beaf8dd6501192a8cafbef42a04fcfcc72602ecd4c4e756aacc2fb`       | `sha256:3c19f5c6…` / `sha256:cf94e489…` |
 
 - The builder tag equals `global.json`'s `sdk.version` — the SDK CI installs — so
   the image and the test build compile with one toolchain. `--check-pins` fails
@@ -267,12 +267,12 @@ then come from `/manifests/<digest>` and `/blobs/<config digest>`):
   states `License: MIT`, © 1991-2022 Unicode, Inc.; [upstream `LICENSE`][unicode-licence])
   and **tzdata** in the public domain (`License: public-domain`, © IANA,
   `https://www.iana.org/time-zones`).
-- `10.0.12-noble-chiseled` and (at resolution time) `10.0-noble-chiseled`
-  resolved to the same digest `sha256:9651fa59…`; the versioned form is pinned so
+- `10.0.16-noble-chiseled` and (at resolution time) `10.0-noble-chiseled`
+  resolved to the same digest `sha256:b0d2fb52…`; the versioned form is pinned so
   a runtime patch bump is a deliberate edit. The `-extra` pin follows the same
-  rule: `10.0.12-noble-chiseled-extra` is pinned by its index digest
-  `sha256:00e0ad6a…` (amd64 `sha256:69c87e30…`, arm64 `sha256:c4b3500d…`,
-  arm/v7 `sha256:330dedb6…`), and a bump moves both bases together.
+  rule: `10.0.16-noble-chiseled-extra` is pinned by its index digest
+  `sha256:d423e62c…` (amd64 `sha256:a3d37161…`, arm64 `sha256:6e4f3b2d…`,
+  arm/v7 `sha256:ea7d7f42…`), and a bump moves both bases together.
 
 [dotnet/dotnet-docker `LICENSE`]: https://github.com/dotnet/dotnet-docker/blob/main/LICENSE
 [License section]: https://github.com/dotnet/dotnet-docker/blob/main/README.md#license
