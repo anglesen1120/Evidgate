@@ -24,6 +24,9 @@ internal static class TestReportLimits
     /// <summary>Requirement links of one report.</summary>
     internal const int MaxLinks = 20000;
 
+    /// <summary>Open bugs one case shows; the same bound the tracker bug list route keeps.</summary>
+    internal const int MaxBugsPerCase = 200;
+
     /// <summary>Requirement-to-case rows a traceability matrix may expand to; counted before any row is allocated.</summary>
     internal const int MaxTraceRows = 100_000;
 

@@ -182,10 +182,9 @@ for (const locale of LOCALES) {
       await page.keyboard.press('Tab');
       await expect(page.getByTestId('onboarding-select-step-1')).toBeFocused();
       await page.keyboard.press('End');
-      const blocked = page.getByTestId('onboarding-select-step-5');
-      await expect(blocked).toBeFocused();
-      await expect(blocked).toHaveAttribute('aria-disabled', 'true');
-      await page.keyboard.press('Space');
+      const last = page.getByTestId('onboarding-select-step-5');
+      await expect(last).toBeFocused();
+      await expect(last).not.toHaveAttribute('aria-disabled', 'true');
       await expectCurrentStep(page, 3);
       await expect(toggle).toHaveAttribute('aria-expanded', 'true');
       await page.keyboard.press('Escape');
@@ -298,7 +297,7 @@ for (const locale of LOCALES) {
     const first = page.getByTestId('onboarding-select-step-1');
     const second = page.getByTestId('onboarding-select-step-2');
     const third = page.getByTestId('onboarding-select-step-3');
-    const blocked = page.getByTestId('onboarding-select-step-4');
+    const fourth = page.getByTestId('onboarding-select-step-4');
     await first.focus();
     await page.keyboard.press('ArrowRight');
     await expect(second).toBeFocused();
@@ -306,15 +305,8 @@ for (const locale of LOCALES) {
     await expect(third).toBeFocused();
     await expect(third).not.toHaveAttribute('aria-disabled', 'true');
     await page.keyboard.press('ArrowRight');
-    await expect(blocked).toBeFocused();
-    await expect(blocked).toHaveAttribute('aria-disabled', 'true');
-    await expect(blocked).toHaveAttribute('aria-describedby', 'onboarding-locked-reason');
-    await expect(page.locator('#onboarding-locked-reason')).toBeVisible();
-    for (const key of ['Enter', 'Space']) {
-      await page.keyboard.press(key);
-      await expectCurrentStep(page, 3);
-      await expect(blocked).toBeFocused();
-    }
+    await expect(fourth).toBeFocused();
+    await expect(fourth).not.toHaveAttribute('aria-disabled', 'true');
     await page.keyboard.press('Home');
     await expect(first).toBeFocused();
     await expectCurrentStep(page, 3);
@@ -330,6 +322,21 @@ for (const locale of LOCALES) {
     await expect(stepItem(page, 2)).toHaveAttribute('data-done', 'false');
     await expect(stepItem(page, 3)).toHaveAttribute('data-done', 'false');
   });
+
+  test(`later steps stay blocked until the project exists — ${locale}`, async ({ page }) => {
+    await page.goto(onboardingUrl(locale, 'onboarding-empty'));
+    await expectCurrentStep(page, 1);
+    const blocked = page.getByTestId('onboarding-select-step-2');
+    await expect(blocked).toHaveAttribute('aria-disabled', 'true');
+    await expect(blocked).toHaveAttribute('aria-describedby', 'onboarding-locked-reason');
+    await expect(page.locator('#onboarding-locked-reason')).toBeVisible();
+    await blocked.focus();
+    for (const key of ['Enter', 'Space']) {
+      await page.keyboard.press(key);
+      await expectCurrentStep(page, 1);
+      await expect(blocked).toBeFocused();
+    }
+  });
 }
 
 for (const theme of THEMES) {
@@ -341,6 +348,8 @@ for (const theme of THEMES) {
     await page.goto(onboardingUrl('vi', 'onboarding-project'));
     await expectCurrentStep(page, 3);
     await page.getByTestId('onboarding-step-toggle').click();
+    // Rendering follows the click a frame later; a hidden list measures as zero wide.
+    await expect(page.getByTestId('onboarding-stepper')).toBeVisible();
     await page.getByTestId('onboarding-stepper').evaluate((list) => {
       const text = Array.from(list.querySelectorAll<HTMLElement>('span')).map((element) => ({
         element,

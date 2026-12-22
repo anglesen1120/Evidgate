@@ -51,6 +51,7 @@ public static class AuthoringEndpoints
         AiSettingsEndpoints.MapAiSettingsEndpoints(group);
         RoleProfileEndpoints.MapRoleProfileEndpoints(group);
         AuthoringTrackerEndpoints.MapAuthoringTrackerEndpoints(group);
+        AuthoringTrackerLinkEndpoints.MapAuthoringTrackerLinkEndpoints(group);
 
         AuthoringNodeEndpoints.MapAuthoringNodeEndpoints(authoring);
         AuthoringChecklistEndpoints.MapAuthoringChecklistEndpoints(authoring);

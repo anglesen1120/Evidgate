@@ -57,6 +57,7 @@ describe('Onboarding narrow horizontal stepper boundaries', () => {
 
   it('changes the viewed aria-current marker without claiming completion', async () => {
     const { fixture, store } = await mountShell();
+    store.done.update((done) => ({ ...done, 1: true }));
     const ui = await TestbedHarnessEnvironment.harnessForFixture(fixture, StepperHarness);
     await (await ui.second()).click();
     expect(await ui.current()).toHaveLength(1);

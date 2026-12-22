@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Evidgate.Modules.Authoring.Trackers.Application;
 
 namespace Evidgate.Modules.Authoring.Application.Reports.Sections;
 
@@ -14,7 +15,7 @@ internal sealed class TestCasesSectionBuilder : IReportSectionBuilder
     {
         ArgumentNullException.ThrowIfNull(source);
 
-        var labels = ReportLabels.For(source.Request.Language);
+        var reportLabels = ReportLabels.For(source.Request.Language);
         var matrix = TraceabilityMatrix.For(source);
         var features = new FeatureTree(source.Nodes);
         var featureOfItem = source.Items.ToDictionary(item => item.Id, item => item.FeatureNodeId);
@@ -24,34 +25,86 @@ internal sealed class TestCasesSectionBuilder : IReportSectionBuilder
             .OrderBy(group => group.Key == Guid.Empty)
             .ThenBy(group => features.Path(group.Key), StringComparer.Ordinal)
             .ThenBy(group => group.Key)
-            .Select(group => (JsonNode?)Group(group.Key, group, features, matrix, labels));
+            .ToList();
+        var bugs = BugsOf(source);
+
+        var labels = new JsonObject
+        {
+            ["precondition"] = reportLabels.Precondition,
+            ["step"] = reportLabels.Step,
+            ["action"] = reportLabels.Action,
+            ["data"] = reportLabels.Data,
+            ["expected"] = reportLabels.Expected,
+            ["linked_requirements"] = reportLabels.LinkedRequirements,
+            ["stale_requirements"] = reportLabels.StaleRequirements,
+        };
+        if (groups.Any(group => group.Any(testCase => bugs.ContainsKey(testCase.Id))))
+        {
+            // Emitted only when some case shows a bug, so a report with no linked bug keeps its earlier bytes.
+            labels["open_bugs"] = reportLabels.OpenBugs;
+            if (bugs.Values.Any(list => list.Any(bug => bug.ContainsKey("status_unknown"))))
+            {
+                labels["bug_status_unknown"] = reportLabels.BugStatusUnknown;
+            }
+        }
 
         return new JsonObject
         {
-            ["title"] = labels.CasesTitle,
-            ["labels"] = new JsonObject
-            {
-                ["precondition"] = labels.Precondition,
-                ["step"] = labels.Step,
-                ["action"] = labels.Action,
-                ["data"] = labels.Data,
-                ["expected"] = labels.Expected,
-                ["linked_requirements"] = labels.LinkedRequirements,
-                ["stale_requirements"] = labels.StaleRequirements,
-            },
-            ["groups"] = ReportJson.Array(groups),
+            ["title"] = reportLabels.CasesTitle,
+            ["labels"] = labels,
+            ["groups"] = ReportJson.Array(groups.Select(group => (JsonNode?)Group(group.Key, group, features, matrix, reportLabels, bugs))),
         };
     }
 
-    private static JsonObject Group(Guid feature, IEnumerable<ReportCase> cases, FeatureTree features, TraceabilityMatrix matrix, ReportLabels labels) => new()
+    // One entry per (case, item), ordered as read; a duplicate id or a case outside the report is dropped here too.
+    private static Dictionary<Guid, List<JsonObject>> BugsOf(ReportSource source)
     {
-        ["feature_id"] = feature == Guid.Empty ? null : feature.ToString("D"),
-        ["feature_title"] = feature == Guid.Empty ? labels.NoFeature : features.Title(feature),
-        ["feature_path"] = feature == Guid.Empty ? null : features.Path(feature),
-        ["cases"] = ReportJson.Array(cases.Select(testCase => (JsonNode?)Case(testCase, matrix))),
-    };
+        var byCase = new Dictionary<Guid, List<JsonObject>>();
+        var seen = new HashSet<(Guid Case, Guid Item)>();
+        foreach (var bug in source.Bugs)
+        {
+            if (!seen.Add((bug.CaseId, bug.ItemId)))
+            {
+                continue;
+            }
 
-    private static JsonObject Case(ReportCase testCase, TraceabilityMatrix matrix)
+            if (!byCase.TryGetValue(bug.CaseId, out var list))
+            {
+                byCase[bug.CaseId] = list = [];
+            }
+
+            var entry = new JsonObject
+            {
+                ["key"] = bug.Key,
+                ["title"] = bug.Title ?? bug.Key,
+                ["url"] = TrackerDisplayUrl.For(bug.Provider, bug.Url),
+            };
+            if (bug.IsOpen is null)
+            {
+                entry["status_unknown"] = true;
+            }
+
+            list.Add(entry);
+        }
+
+        return byCase;
+    }
+
+    private static JsonObject Group(
+        Guid feature,
+        IEnumerable<ReportCase> cases,
+        FeatureTree features,
+        TraceabilityMatrix matrix,
+        ReportLabels labels,
+        Dictionary<Guid, List<JsonObject>> bugs) => new()
+        {
+            ["feature_id"] = feature == Guid.Empty ? null : feature.ToString("D"),
+            ["feature_title"] = feature == Guid.Empty ? labels.NoFeature : features.Title(feature),
+            ["feature_path"] = feature == Guid.Empty ? null : features.Path(feature),
+            ["cases"] = ReportJson.Array(cases.Select(testCase => (JsonNode?)Case(testCase, matrix, bugs))),
+        };
+
+    private static JsonObject Case(ReportCase testCase, TraceabilityMatrix matrix, Dictionary<Guid, List<JsonObject>> bugs)
     {
         var row = ReportJson.CaseRef(testCase);
         row["description"] = testCase.Description;
@@ -62,6 +115,12 @@ internal sealed class TestCasesSectionBuilder : IReportSectionBuilder
         row["steps"] = ReportJson.Steps(testCase.Steps);
         row["requirements"] = ReportJson.Array(matrix.RequirementsOf(testCase, stale: false).Select(requirement => (JsonNode?)ReportJson.RequirementRef(requirement)));
         row["stale_requirements"] = ReportJson.Array(matrix.RequirementsOf(testCase, stale: true).Select(requirement => (JsonNode?)ReportJson.RequirementRef(requirement)));
+        if (bugs.TryGetValue(testCase.Id, out var openBugs))
+        {
+            // The member stays absent without bugs: a report with no links must build the same bytes as before.
+            row["open_bugs"] = ReportJson.Array(openBugs.Select(bug => (JsonNode?)bug.DeepClone()));
+        }
+
         return row;
     }
 

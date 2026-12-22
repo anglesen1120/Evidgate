@@ -297,6 +297,91 @@ describe('tracker sync status', () => {
     expect(data.requestSync).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps the notice and key when the re-read shows the finish held at send', async () => {
+    vi.setSystemTime(new Date('2026-12-22T10:00:00Z'));
+    const finished = '2026-12-22T09:59:58Z';
+    const held = sync({ last_finished_at: finished, last_completed_at: finished });
+    const { work, data, advance } = await setupTrackerWork({ syncs: [held] });
+    await advance();
+    data.requestSync.mockRejectedValueOnce(
+      refused({ kind: 'network', status: 0, retryable: true }),
+    );
+    data.getSyncStatus.mockResolvedValueOnce(held);
+
+    await work.click('[data-sync-now]');
+    await advance();
+
+    expect(await work.text('[data-sync-notice]')).toBe('Could not start sync. Try again.');
+    await work.click('[data-sync-now]');
+    await advance();
+    const keys = data.requestSync.mock.calls.map((call) => call[2]);
+    expect(keys[1]).toBe(keys[0]);
+  });
+
+  it('keeps the first attempt for a reused key when a run finishes after it', async () => {
+    vi.setSystemTime(new Date('2026-12-22T10:00:00Z'));
+    const { work, data, advance } = await setupTrackerWork();
+    await advance();
+    data.requestSync.mockRejectedValue(refused({ kind: 'network', status: 0, retryable: true }));
+    data.getSyncStatus.mockRejectedValueOnce(
+      refused({ kind: 'network', status: 0, retryable: true }),
+    );
+
+    await work.click('[data-sync-now]');
+    await advance();
+    await advance(20_000);
+    const finished = '2026-12-22T10:00:02Z';
+    data.getSyncStatus.mockResolvedValueOnce(
+      sync({ last_finished_at: finished, last_completed_at: finished }),
+    );
+    await work.click('[data-sync-now]');
+    await advance();
+
+    expect(await work.exists('[data-sync-notice]')).toBe(false);
+    await work.click('[data-sync-now]');
+    await advance();
+    const keys = data.requestSync.mock.calls.map((call) => call[2]);
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).not.toBe(keys[1]);
+  });
+
+  it('polls fast again after the follow-up read of a refused sync', async () => {
+    const { work, data, advance } = await setupTrackerWork();
+    await advance();
+    await advance(31_000);
+    data.requestSync.mockRejectedValueOnce(
+      refused({ kind: 'network', status: 0, retryable: true }),
+    );
+    data.getSyncStatus.mockResolvedValueOnce(sync({ state: 'queued', trigger: 'manual' }));
+
+    await work.click('[data-sync-now]');
+    await advance();
+    const calls = data.getSyncStatus.mock.calls.length;
+    await advance(2_000);
+
+    expect(data.getSyncStatus.mock.calls.length).toBe(calls + 1);
+  });
+
+  it('keeps a running sync wait when a later status read fails without Retry-After', async () => {
+    const { work, data, advance } = await setupTrackerWork({
+      syncs: [sync(), sync({ state: 'queued' }), sync()],
+    });
+    await advance();
+    data.requestSync.mockRejectedValueOnce(
+      refused({ kind: 'unavailable', status: 503, retryable: true, retryAfterSeconds: 30 }),
+    );
+    await work.click('[data-sync-now]');
+    await advance();
+    data.getSyncStatus.mockRejectedValueOnce(
+      refused({ kind: 'network', status: 0, retryable: true }),
+    );
+    await advance(2_000);
+    await advance(2_000);
+
+    expect(await work.text(PILL)).toContain('Up to date');
+    expect(await work.attribute('[data-sync-now]', 'aria-disabled')).toBe('true');
+  });
+
   it('reports a spent grant once, however often the server repeats it', async () => {
     const { work, data, stale, advance } = await setupTrackerWork({
       syncs: [sync({ last_outcome: 'failed', last_reason: 'needs_reauth' })],

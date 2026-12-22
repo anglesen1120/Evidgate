@@ -105,6 +105,12 @@ export function syncLine(
   return line('warning', states.partial, partial);
 }
 
+/** One `Sync now` send and the finish time shown when it went out. */
+interface SyncAttempt {
+  readonly sentAt: number;
+  readonly finishedAt: string | null;
+}
+
 interface SyncState {
   readonly provider: TrackerProviderId;
   readonly status: TrackerSyncStatusDto | null;
@@ -137,8 +143,8 @@ export const TrackerSyncStore = signalStore(
       timer: undefined as ReturnType<typeof setTimeout> | undefined,
       startedAt: 0,
       intent: null as Intent | null,
-      /** When the request was sent, while a refused or lost one keeps its notice and key. */
-      attempt: null as number | null,
+      /** The first send of the kept request, while a refused or lost one keeps its notice and key. */
+      attempt: null as SyncAttempt | null,
     },
   })),
   withComputed((store) => {
@@ -173,17 +179,19 @@ export const TrackerSyncStore = signalStore(
       );
     }
 
-    /** Whether a status shows the run of the request sent at `sentAt`, not an older one. */
-    function showsRequest(status: TrackerSyncStatusDto, sentAt: number): boolean {
+    /** Whether a status shows the run of this request, not an older one or the one before it. */
+    function showsRequest(status: TrackerSyncStatusDto, attempt: SyncAttempt): boolean {
       if (isBusy(status)) return true;
-      const finished = status.last_finished_at ? Date.parse(status.last_finished_at) : Number.NaN;
-      return finished >= sentAt - SENT_SKEW_MS;
+      const finishedAt = status.last_finished_at ?? null;
+      if (finishedAt === attempt.finishedAt) return false;
+      const finished = finishedAt ? Date.parse(finishedAt) : Number.NaN;
+      return finished >= attempt.sentAt - SENT_SKEW_MS;
     }
 
     /** Only a status that shows this request proves the run was queued: then drop the kept key. */
     function observeAttempt(status: TrackerSyncStatusDto): void {
-      const sentAt = store.io.attempt;
-      if (sentAt === null || !showsRequest(status, sentAt)) return;
+      const attempt = store.io.attempt;
+      if (attempt === null || !showsRequest(status, attempt)) return;
       store.io.attempt = null;
       store.io.intent = null;
       if (store.notice() !== null) patchState(store, { notice: null });
@@ -215,7 +223,10 @@ export const TrackerSyncStore = signalStore(
         link?.stale();
         return;
       }
-      store.wait.start(refusal.retryAfterSeconds);
+      // A read without Retry-After must not end a wait a refused sync or earlier read started.
+      if (refusal.retryAfterSeconds !== null || store.wait.ready()) {
+        store.wait.start(refusal.retryAfterSeconds);
+      }
       const status = store.status();
       if (status && isBusy(status) && refusal.kind !== 'forbidden') {
         schedule((refusal.retryAfterSeconds ?? 0) * 1000);
@@ -226,13 +237,15 @@ export const TrackerSyncStore = signalStore(
     async function read(quiet = false, afterRefusal = false): Promise<void> {
       const link = store.io.link;
       if (!link) return;
+      // The check that follows a refused sync starts its own poll pace.
+      if (afterRefusal) store.io.startedAt = Date.now();
       cancelRead();
       const { signal } = store.io.read;
       try {
         const status = await store.data.getSyncStatus(link.projectId, link.connectionId, signal);
         if (signal.aborted) return;
-        const sentAt = store.io.attempt;
-        const unrelated = afterRefusal && (sentAt === null || !showsRequest(status, sentAt));
+        const attempt = store.io.attempt;
+        const unrelated = afterRefusal && (attempt === null || !showsRequest(status, attempt));
         apply(status, quiet || unrelated);
         if (isBusy(status)) schedule();
       } catch (error: unknown) {
@@ -295,7 +308,10 @@ export const TrackerSyncStore = signalStore(
         cancelRead();
         const { signal } = store.io.write;
         store.io.intent ??= createIntent();
-        const sentAt = Date.now();
+        const attempt: SyncAttempt = {
+          sentAt: Date.now(),
+          finishedAt: store.status()?.last_finished_at ?? null,
+        };
         link.announce('');
         patchState(store, { requesting: true, notice: null });
         try {
@@ -326,7 +342,8 @@ export const TrackerSyncStore = signalStore(
             store.io.intent = null;
             store.io.attempt = null;
           } else {
-            store.io.attempt = sentAt;
+            // A retry reuses the key, so it keeps the first send's attempt as the one to match.
+            store.io.attempt ??= attempt;
           }
           requestFailed(refusal);
           // A lost answer may still have queued the run; a throttled one was refused outright.

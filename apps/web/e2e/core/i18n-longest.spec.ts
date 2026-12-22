@@ -12,6 +12,7 @@ import {
   seedQueryWith,
   type OnboardingSeed,
   type StepNumber,
+  openCiSection,
 } from '../shell/onboarding-support';
 import {
   ANONYMOUS_SESSION,
@@ -104,6 +105,7 @@ const FLOWS: readonly CoreFlow[] = [
       await expect(page.locator('#onboarding-step-title')).toBeVisible();
       // The two steps whose body loads on its own, so the text probed below has arrived.
       if (step === 2) {
+        await openCiSection(page);
         await expect(page.locator('[data-testid="connect-ci-page"]')).toBeVisible();
       }
       if (step === 5) {

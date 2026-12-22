@@ -1482,6 +1482,15 @@ target)` and `session_revoke_audit_append(org, actor, object_type, object_id, me
 - Purge order (owner erasure): delete `authoring_generation` rows before the rows they name (`project`, `membership`, `healing_llm_call`).
 - Locks: new table only; `lock_timeout` is 5 s. Numbering: the migrator refuses a gap, so apply only on a tree that holds `0147`. Rollback: stop the writer, then drop the table and `evidgate.authoring_generation_guard()`.
 
+## Notes on tracker bug links (`0149`)
+
+- `0149` adds `public.tracker_item_link` (one bug item to exactly one manual or automated test case of the same project), plus `tracker_item.title` (NFC, 1..200 code points) and `tracker_item.is_open` (null until a sync reads the provider status; `false` when closed, `true` when open).
+- Keys: `tracker_item_link` carries `unique (org_id, id)`, `unique nulls not distinct (org_id, project_id, tracker_item_id, manual_test_case_id, test_case_id)` and the `one_target_check` on `num_nonnulls(manual_test_case_id, test_case_id) = 1`; composite FKs pin the project, the item and the manual case, the catalog key is `(org_id, test_case_id)` as in `0063`, and the membership key is nullable for service principals.
+- Guard (SQLSTATE `23514`): `evidgate.tracker_item_link_guard()` refuses a test case of another project and an item whose kind is not `bug`. RLS is ENABLE + FORCE with `TO evidgate_app` (tenant) and `TO evidgate_owner` (backfill) policies.
+- Grants: `evidgate_app` holds SELECT, INSERT and DELETE on `tracker_item_link` (never UPDATE) and gains column UPDATE of `tracker_item.title` and `tracker_item.is_open`; operator and sweep roles hold nothing on the link table.
+- Purge order (owner erasure): delete `tracker_item_link` rows before `tracker_item`, `manual_test_case`, `test_case` or `membership` rows they name (`23503` otherwise).
+- Locks: one new table and two nullable columns on `tracker_item`; `lock_timeout` is 5 s. Numbering: the migrator refuses a gap, so apply only on a tree that holds `0148` (0146-0148 land first). Rollback: drop `public.tracker_item_link` and `evidgate.tracker_item_link_guard()`, then drop the two columns and their check.
+
 ## Notes on the role prompt seed library (`0151`)
 
 - `0151` inserts version 1 of the platform seed catalogue into `public.role_prompt_template` (`0145`): eight rows, `ba` and `qa`, `checklist` and `test_case`, `vi` and `en`. It adds no table, column, grant or policy.

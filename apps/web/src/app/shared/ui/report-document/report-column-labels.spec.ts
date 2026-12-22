@@ -24,6 +24,7 @@ const HEADERS: readonly (readonly [ReportHeaderKey, string, string])[] = [
   ['item', 'Item', 'Hạng mục'],
   ['state', 'State', 'Tình trạng'],
   ['description', 'Description', 'Mô tả'],
+  ['url', 'URL', 'Đường dẫn'],
 ];
 
 const VALUES: readonly (readonly [ReportValueSet, string, string, string])[] = [

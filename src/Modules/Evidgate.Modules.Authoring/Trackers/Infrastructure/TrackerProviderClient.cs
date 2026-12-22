@@ -120,8 +120,9 @@ internal sealed class TrackerProviderClient(
                 return Parse(provider, body.Document!.RootElement);
             }
         }
-        catch (HttpRequestException)
+        catch (Exception exception) when (exception is HttpRequestException or IOException)
         {
+            // A reset in the middle of the body arrives as an IOException, after the one-time consent is spent.
             return null;
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)

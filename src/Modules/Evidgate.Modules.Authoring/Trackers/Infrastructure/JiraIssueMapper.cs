@@ -17,7 +17,7 @@ internal static class JiraIssueMapper
     /// <summary>The issue fields one search asks for; the acceptance field is added only when the caller chose one.</summary>
     /// <param name="acceptanceField">A validated custom field id, or null.</param>
     internal static string RequestedFields(string? acceptanceField) =>
-        acceptanceField is null ? "summary,issuetype,parent,description" : $"summary,issuetype,parent,description,{acceptanceField}";
+        acceptanceField is null ? "summary,issuetype,parent,description,status" : $"summary,issuetype,parent,description,status,{acceptanceField}";
 
     /// <summary>
     /// The mapped issue, or null when the hit lacks a well-formed id, key or fields object. Only a story carries
@@ -58,7 +58,26 @@ internal static class JiraIssueMapper
             TrackerImportText.Normalize(Render(body), MaxBodyCodePoints),
             browseBase is null ? null : $"{browseBase}/browse/{key}",
             kind == TrackerItemKind.Epic ? null : ParentId(fields),
-            criteria);
+            criteria,
+            OpenState(fields));
+    }
+
+    // A status category is a closed vocabulary: done is closed; new and indeterminate are open; anything else (or a
+    // missing status) leaves the status unknown.
+    private static bool? OpenState(JsonElement fields)
+    {
+        if (!fields.TryGetProperty("status", out var status) || status.ValueKind != JsonValueKind.Object
+            || !status.TryGetProperty("statusCategory", out var category) || category.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+
+        return Text(category, "key") switch
+        {
+            "done" => false,
+            "new" or "indeterminate" => true,
+            _ => null,
+        };
     }
 
     private static TrackerItemKind KindOf(JsonElement fields)

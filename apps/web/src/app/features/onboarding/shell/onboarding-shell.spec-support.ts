@@ -25,7 +25,8 @@ import { vi, type Mock } from 'vitest';
 import type { PolicyActivationStateDto } from '@evidgate/sdk';
 import { BehaviorSubject, Subject } from 'rxjs';
 
-import type { StepNumber } from '../data/step-derivation';
+import { TrackerDataService } from '../../../core/data/tracker-data.service';
+import { canSelectStep, type StepNumber } from '../data/step-derivation';
 import type { OnboardingProgress } from '../data/onboarding-progress.service';
 import { OnboardingViewport } from '../onboarding-viewport.testing';
 import { OnboardingStore } from '../onboarding.store';
@@ -63,13 +64,21 @@ export interface ShellStore {
   readonly focusToken: WritableSignal<number>;
   readonly canGoNext: Signal<boolean>;
   readonly canGoBack: Signal<boolean>;
+  readonly canSkip: Signal<boolean>;
   readonly load: Mock<(orgId: string, projectId: string | null) => Promise<void>>;
   readonly recordActivation: Mock<(orgId: string, activation: PolicyActivationStateDto) => void>;
   readonly consumeCreated: Mock<(orgId: string, projectId: string | null) => boolean>;
   readonly selectStep: Mock<(step: StepNumber) => void>;
   readonly next: Mock<() => void>;
   readonly back: Mock<() => void>;
+  readonly skip: Mock<() => void>;
 }
+
+/** The connection read step 2 makes, answered with no connection. */
+export const NO_TRACKER_CONNECTIONS = {
+  provide: TrackerDataService,
+  useValue: { listConnections: () => Promise.resolve({ items: [] }) },
+};
 
 const NOTHING_DONE: Readonly<Record<StepNumber, boolean>> = {
   1: false,
@@ -97,6 +106,9 @@ export function shellStore(options: ShellStoreOptions = {}): ShellStore {
   /** Mirrors the store: the optional credential step opens Next once the project exists. */
   const canAdvance = (): boolean =>
     viewStep() < 5 && (viewStep() === 2 ? done()[1] : done()[viewStep()]);
+  const canSkip = computed(
+    () => done()[1] && (viewStep() === 3 || viewStep() === 4) && !done()[viewStep()],
+  );
   return {
     status: signal<'loading' | 'ready' | 'error'>('ready'),
     failure: signal<'forbidden' | 'not-found' | 'unavailable' | null>(null),
@@ -112,6 +124,7 @@ export function shellStore(options: ShellStoreOptions = {}): ShellStore {
     focusToken,
     canGoNext: computed(() => canAdvance()),
     canGoBack: computed(() => viewStep() > 1),
+    canSkip,
     load: vi.fn<(orgId: string, projectId: string | null) => Promise<void>>(() =>
       Promise.resolve(),
     ),
@@ -120,8 +133,10 @@ export function shellStore(options: ShellStoreOptions = {}): ShellStore {
       return created !== null && created.orgId === orgId && created.projectId === projectId;
     }),
     selectStep: vi.fn((step: StepNumber) => {
-      const current = currentStep();
-      if (current === 'enabled' || step <= current) showStep(step);
+      if (canSelectStep(done(), step)) showStep(step);
+    }),
+    skip: vi.fn(() => {
+      if (canSkip()) showStep((viewStep() + 1) as StepNumber);
     }),
     next: vi.fn(() => {
       if (canAdvance()) showStep((viewStep() + 1) as StepNumber);
@@ -227,6 +242,7 @@ export async function mountShell(options: MountOptions = {}): Promise<MountedShe
     providers: [
       provideZonelessChangeDetection(),
       (options.viewport ?? new OnboardingViewport()).provider,
+      NO_TRACKER_CONNECTIONS,
       { provide: OnboardingStore, useValue: store },
       { provide: Router, useValue: finishedRouter() },
       {
