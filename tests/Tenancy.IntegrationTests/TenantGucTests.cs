@@ -229,6 +229,21 @@ public sealed partial class TenantGucTests
             ("org_id", orgId),
             ("account_id", creditAccountId),
             ("payload_hash", "sha256:" + new string('b', 64)));
+        // The open reserve of one hold (migration 0147): the reserve entry's trigger writes the
+        // ai_credit_open_reserve row, owner-seeded like the others so the fail-closed-zero read hides one.
+        await scope.ExecuteAsync(
+            """
+            insert into public.ai_credit_entry
+                (id, org_id, account_id, project_id, kind, amount_micro, call_id, billing_key, payload_hash, actor)
+            values (@id, @org_id, @account_id, @project_id, 'reserve', 2000, @call_id, 'ai:reserve:probe',
+                    @payload_hash, 'system')
+            """,
+            ("id", Guid.CreateVersion7()),
+            ("org_id", orgId),
+            ("account_id", creditAccountId),
+            ("project_id", projectId),
+            ("call_id", Guid.CreateVersion7()),
+            ("payload_hash", "sha256:" + new string('c', 64)));
         // A platform identity parent for the tracker consent below.
         var installer = Guid.CreateVersion7();
         await scope.ExecuteAsync(
@@ -995,6 +1010,20 @@ public sealed partial class TenantGucTests
             ("id", optinId),
             ("org_id", orgId),
             ("requested_by", Guid.CreateVersion7()));
+        // The transfer intent of one unsent attempt (migration 0147), naming the consent above and the project.
+        await scope.ExecuteAsync(
+            """
+            insert into public.ai_transfer_intent
+                (id, org_id, project_id, purpose, model, prompt_version, attempt, provider, optin_id,
+                 request_hash, redaction_report, tokens, cost)
+            values (@id, @org_id, @project_id, 'authoring_generation', 'probe-model', 'v1', 1, 'mock', @optin_id,
+                    @hash, '{}'::jsonb, 0, 0)
+            """,
+            ("id", Guid.CreateVersion7()),
+            ("org_id", orgId),
+            ("project_id", projectId),
+            ("optin_id", optinId),
+            ("hash", "sha256:" + new string('d', 64)));
         await scope.ExecuteAsync(
             """
             insert into public.cross_border_transfer_evidence

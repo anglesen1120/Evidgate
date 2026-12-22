@@ -22,7 +22,7 @@ public sealed partial class HealingLlmSchemaTests
         // grant case): required on every table, outside every app-role grant, inert on an append-only row.
         ColumnNames(await _fixture.ColumnsAsync(database, CallTable)).ShouldBe(
             "id,org_id,project_id,incident_id,candidate_id,purpose,model,prompt_version,tokens,cost,status,attempt,"
-            + "redaction_report_hash,created_at,updated_at,version,optin_id,request_hash",
+            + "redaction_report_hash,created_at,updated_at,version,optin_id,request_hash,cost_micro,unavailable_reason",
             "AC6: the call ledger's whole content is attribution, counts, two hashes, the consent and the audit columns");
 
         ColumnNames(await _fixture.ColumnsAsync(database, BudgetTable)).ShouldBe(

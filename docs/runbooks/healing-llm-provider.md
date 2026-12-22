@@ -37,11 +37,11 @@ Outside Development `BASEADDRESS` must also name a public host: a loopback, priv
 The key itself is never configuration. `APIKEYSECRET` holds the name of the provider key's secret — `EVIDGATE__HEALING__LLM__APIKEY`, the one name start-up accepts — and the adapter's request handler resolves that name through `ISecretProvider` on **every** call:
 
 - the options member that spells the name has an internal setter, so the binder never reads a value into it, and it stays null (a test asserts this);
-- nothing caches the key, so a rotated value is used by the next call;
+- nothing caches the key, so a value the configuration reloads is used by the next call;
 - the key reaches the provider in the `Authorization` header and nowhere else: not the request URI, not a log line, not an exception message, not the result the adapter returns;
 - a name that resolves to nothing, or a value carrying CR, LF or NUL, sends no request at all and returns an `error` result.
 
-The key's store, owner and rotation cadence are in `infra/secrets-inventory.json`. To rotate it, write the new value under the same secret name in the deployment's secret store; no restart is needed, because the handler reads it per call.
+The key's store, owner and rotation cadence are in `infra/secrets-inventory.json`. To rotate it, write the new value under the same secret name in the deployment's secret store. The handler reads it per call, so a source that reloads (a configuration file the host watches) takes effect on the next call with no restart; a process environment variable is read once at start, so rotating one needs a restart.
 
 Start-up judges the name and reads no value: an empty name, or one other than `EVIDGATE__HEALING__LLM__APIKEY`, fails the boot naming `EVIDGATE__HEALING__LLM__APIKEYSECRET` and never the value. A name whose value is missing or unreadable at call time sends no request and holds no budget or credit: the call is refused `healing_unavailable`, so a deployment may start before its secret store holds the key, and heals once it does.
 
@@ -53,9 +53,9 @@ Every reserve is checked in the reserving transaction, so concurrent calls canno
 - the tenant's month: `ai_credit_account.period_cap_micro` per UTC calendar month, empty for no ceiling beyond the balance and set by an operator on the database, refused `ai_credit_exhausted`;
 - the healing kill switch, which stops the next call and a pending retry.
 
-The first reserve of a day that reaches 80 % of the platform ceiling raises one operator alert carrying the day, the amounts and the threshold. The counter is `ai_spend_global`; a refund or a cheaper call returns the unused amount to the day it was taken.
+The first entry of a day that reaches 80 % of the platform ceiling raises one operator alert carrying the day, the amounts and the threshold. The counter is `ai_spend_global`, and it holds what the provider may have charged, not what the tenant pays: a cheaper answer or an unsent call returns the unused amount to the day it was taken, a sent call that timed out or failed keeps the per-attempt estimate, and a reported cost above the hold is added in full.
 
-Each send is preceded by a committed `ai_transfer_intent` row. One left unresolved (a crash or a failed settlement) is recorded by the reserve reaper as an `error` call row at the held estimate, while the hold itself is refunded, so the day's counter can undercount what the provider billed for such a call.
+Each send is preceded by a committed `ai_transfer_intent` row. One left unresolved (a crash or a failed settlement) is recorded by the reserve reaper as an `error` call row at the held estimate. The tenant's hold is refunded and the platform's day keeps it, so the counter can only over-count such a call.
 
 ## What the gateway does with a disabled provider
 

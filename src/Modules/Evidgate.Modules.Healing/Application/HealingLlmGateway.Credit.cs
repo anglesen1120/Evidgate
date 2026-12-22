@@ -34,6 +34,7 @@ internal sealed partial class HealingLlmGateway
     private sealed class CallCredit
     {
         private long _consumed;
+        private long _platform;
 
         internal CallCredit(Guid orgId, Guid projectId)
         {
@@ -61,6 +62,12 @@ internal sealed partial class HealingLlmGateway
         /// <summary>Billable micro-credit accumulated over the attempts so far, saturated at <see cref="ReservedMicro"/>.</summary>
         internal long ConsumedMicro => Math.Min(_consumed, ReservedMicro);
 
+        /// <summary>What the provider may have charged over the attempts so far, not capped at the hold.</summary>
+        internal long PlatformMicro => _platform;
+
+        /// <summary>The alert the last settling transaction claimed, delivered only once it committed.</summary>
+        internal SpendThresholdAlert? Alert { get; set; }
+
         /// <summary>What one attempt may cost: a reported cost, or the per-attempt estimate when none was reported.</summary>
         internal static long AmountMicro(HealingLlmResult result, bool notSent, long estimateMicro)
         {
@@ -72,15 +79,15 @@ internal sealed partial class HealingLlmGateway
             return result.Cost > 0m ? CreditMath.ToMicro(result.Cost) : estimateMicro;
         }
 
-        internal void Add(long amountMicro)
-        {
-            if (amountMicro <= 0)
-            {
-                return;
-            }
+        internal void Add(long amountMicro) => _consumed = Sum(_consumed, amountMicro);
 
-            _consumed = _consumed > long.MaxValue - amountMicro ? long.MaxValue : _consumed + amountMicro;
-        }
+        /// <summary>Counts a sent attempt for the platform, whether or not the tenant is charged for it.</summary>
+        internal void AddPlatform(long amountMicro) => _platform = Sum(_platform, amountMicro);
+
+        private static long Sum(long total, long amountMicro) =>
+            amountMicro <= 0 ? total
+            : total > long.MaxValue - amountMicro ? long.MaxValue
+            : total + amountMicro;
     }
 
     /// <summary>The errcodes the reserve trigger refuses with (migration 0147).</summary>
@@ -214,13 +221,41 @@ internal sealed partial class HealingLlmGateway
             return;
         }
 
+        await spendCap.ArmAsync(cancellationToken).ConfigureAwait(false);
         var settled = await meter
-            .SettleAsync(credit.OrgId, credit.CallId, credit.ReservedMicro, credit.ConsumedMicro, cancellationToken)
+            .SettleAsync(
+                credit.OrgId,
+                credit.CallId,
+                credit.ReservedMicro,
+                credit.ConsumedMicro,
+                credit.PlatformMicro,
+                cancellationToken)
             .ConfigureAwait(false);
         if (!settled)
         {
             LogCreditAlreadySettled(credit.ProjectId, rowId ?? credit.CallId);
+            return;
         }
+
+        credit.Alert = await spendCap.ClaimedAlertAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Runs a transaction that may settle the credit, then delivers the alert it claimed and committed.</summary>
+    private async Task<T> RunSettlingAsync<T>(
+        CallCredit credit,
+        Guid projectId,
+        Func<CancellationToken, Task<T>> work,
+        CancellationToken cancellationToken)
+    {
+        credit.Alert = null;
+        var result = await transactions.RunAsync(credit.OrgId, projectId, work, cancellationToken).ConfigureAwait(false);
+        if (credit.Alert is { } alert)
+        {
+            credit.Alert = null;
+            await NotifySpendAsync(alert).ConfigureAwait(false);
+        }
+
+        return result;
     }
 
     /// <summary>
@@ -236,9 +271,8 @@ internal sealed partial class HealingLlmGateway
         HealingLlmSendProof? proof,
         CancellationToken cancellationToken)
     {
-        await transactions
-            .RunAsync(
-                credit.OrgId,
+        await RunSettlingAsync(
+                credit,
                 request.ProjectId,
                 async ct =>
                 {

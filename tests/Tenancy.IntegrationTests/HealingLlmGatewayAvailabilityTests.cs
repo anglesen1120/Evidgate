@@ -68,8 +68,9 @@ public sealed class HealingLlmGatewayAvailabilityTests
 
         result.IsSuccess.ShouldBeTrue(result.Error?.Message);
         provider.Calls.ShouldBe(1);
-        // The attempt row, the settlement of the hold and the transfer evidence of the sent attempt.
-        await db.Received(3).ExecuteAsync(
+        // The transfer intent before the send, the budget settlement, the attempt row, the transfer evidence and the
+        // intent resolved by that row.
+        await db.Received(5).ExecuteAsync(
             Arg.Any<string>(),
             Arg.Any<object?>(),
             Arg.Any<CancellationToken>());

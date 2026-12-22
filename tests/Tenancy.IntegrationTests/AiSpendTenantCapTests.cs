@@ -56,6 +56,65 @@ public sealed class AiSpendTenantCapTests(PostgresTenancyFixture fixture)
         (await world.BudgetUsageAsync(tenantA.Project)).ShouldBe((0.001m, 20));
     }
 
+    /// <summary>A hold larger than the tenant's whole month ceiling is refused with no hold and no provider request.</summary>
+    [Fact]
+    public async Task InvokeAsync_HoldLargerThanTenantCap_RefusesWithoutProviderRequest()
+    {
+        var provider = new DelegateProvider((_, _, _) =>
+            Task.FromResult(new HealingLlmResult(HealingLlmStatuses.Ok, AiSpendTestWorld.Answer, 10, 0.0005m)));
+        await using var world = await AiSpendTestWorld.StartAsync(_fixture, adapter: provider);
+        var tenant = world.Primary;
+        var today = await world.TodayAsync();
+        var monthStart = new DateOnly(today.Year, today.Month, 1);
+        await world.UpdateAccountPeriodAsync(tenant.Org, 1_500, monthStart, 0);
+
+        var refused = await world.InvokeAsync(tenant, cancellationToken: TestContext.Current.CancellationToken);
+
+        AiSpendTestWorld.ReasonOf(refused).ShouldBe(HealingLlmRefusals.AiCreditExhausted);
+        provider.Calls.ShouldBe(0);
+        (await world.OpenReserveCountAsync()).ShouldBe(0);
+        (await world.AccountPeriodAsync(tenant.Org)).ShouldBe((1_500L, monthStart, 0L));
+        (await world.AccountAsync(tenant.Org)).ShouldBe((AiSpendTestWorld.DefaultGrantMicro, 0L));
+        (await world.CreditEntriesAsync(tenant.Org)).Select(entry => entry.Kind).ShouldBe(GrantOnlyKinds);
+        (await world.CallsAsync(tenant.Org)).ShouldBeEmpty();
+        (await world.BudgetUsageAsync(tenant.Project)).ShouldBe((0m, 0));
+        (await world.SpendMicroAsync(today)).ShouldBe(0);
+    }
+
+    /// <summary>
+    /// One tenant's month has room for three holds; eight concurrent calls reach the provider exactly three times and
+    /// the other five are refused with credit exhausted, leaving no open hold.
+    /// </summary>
+    [Fact]
+    public async Task InvokeAsync_ConcurrentCallsOverTenantCap_OnlyCallsThatFitReachProvider()
+    {
+        var gate = new GateProvider();
+        await using var world = await AiSpendTestWorld.StartAsync(_fixture, adapter: gate);
+        var tenant = world.Primary;
+        var today = await world.TodayAsync();
+        var monthStart = new DateOnly(today.Year, today.Month, 1);
+        await world.UpdateAccountPeriodAsync(tenant.Org, 3 * AiSpendTestWorld.DefaultHoldMicro, monthStart, 0);
+
+        var calls = Enumerable.Range(0, 8)
+            .Select(_ => world.InvokeAsync(tenant, cancellationToken: TestContext.Current.CancellationToken))
+            .ToList();
+        var settled = await AiSpendTestWorld.WaitUntilAsync(
+            () => calls.Count(call => call.IsCompleted) >= 5 && gate.Entered == 3,
+            TimeSpan.FromSeconds(20));
+        settled.ShouldBeTrue("the concurrent calls did not settle into three holds and five refusals");
+        gate.Release();
+        var results = await Task.WhenAll(calls);
+
+        gate.Entered.ShouldBe(3);
+        results.Count(result => result.IsSuccess).ShouldBe(3);
+        results.Where(result => !result.IsSuccess)
+            .ShouldAllBe(result => AiSpendTestWorld.ReasonOf(result) == HealingLlmRefusals.AiCreditExhausted);
+        (await world.OpenReserveCountAsync()).ShouldBe(0);
+        (await world.AccountPeriodAsync(tenant.Org)).ShouldBe((6_000L, monthStart, 3 * 500L));
+        (await world.AccountAsync(tenant.Org)).ShouldBe((AiSpendTestWorld.DefaultGrantMicro - 3 * 500, 0L));
+        (await world.SpendMicroAsync(today)).ShouldBe(3 * 500);
+    }
+
     /// <summary>A stored disabled switch refuses the next call with healing_disabled: no provider request, no hold.</summary>
     [Fact]
     public async Task InvokeAsync_KillSwitchDisabled_RefusesBeforeAnyProviderRequest()

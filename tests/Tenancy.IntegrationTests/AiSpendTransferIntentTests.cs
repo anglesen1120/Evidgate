@@ -15,6 +15,7 @@ namespace Tenancy.IntegrationTests;
 public sealed class AiSpendTransferIntentTests(PostgresTenancyFixture fixture)
 {
     private static readonly string[] RefundedKinds = { "grant", "refund", "reserve" };
+    private static readonly string[] GrantOnlyKinds = { "grant" };
     private readonly PostgresTenancyFixture _fixture = fixture;
 
     /// <summary>
@@ -102,7 +103,7 @@ public sealed class AiSpendTransferIntentTests(PostgresTenancyFixture fixture)
         resolved.CallId.ShouldBe(row.Id);
         (await world.OpenReserveCountAsync()).ShouldBe(0);
         (await world.AccountAsync(tenant.Org)).ShouldBe((AiSpendTestWorld.DefaultGrantMicro, 0L));
-        (await world.SpendMicroAsync(await world.TodayAsync())).ShouldBe(0);
+        (await world.SpendMicroAsync(await world.TodayAsync())).ShouldBe(2_000);
         (await world.CreditEntriesAsync(tenant.Org)).Select(entry => entry.Kind).OrderBy(kind => kind)
             .ShouldBe(RefundedKinds);
 
@@ -140,5 +141,62 @@ public sealed class AiSpendTransferIntentTests(PostgresTenancyFixture fixture)
         (await world.SpendMicroAsync(await world.TodayAsync())).ShouldBe(0);
         (await world.CreditEntriesAsync(tenant.Org)).Select(entry => entry.Kind).OrderBy(kind => kind)
             .ShouldBe(RefundedKinds);
+    }
+
+    /// <summary>Two concurrent reaper passes over one unresolved intent record one call row, one refund and leave no open reserve.</summary>
+    [Fact]
+    public async Task InvokeAsync_TwoConcurrentReaperPassesOverOneUnresolvedIntent_SettleOnce()
+    {
+        var provider = new DelegateProvider((_, _, _) =>
+            Task.FromResult(new HealingLlmResult(HealingLlmStatuses.Ok, AiSpendTestWorld.Answer, 10, 0.0005m)));
+        await using var world = await AiSpendTestWorld.StartAsync(_fixture, adapter: provider);
+        var tenant = world.Primary;
+        await world.FailInsertsAsync("healing_llm_call", "ai_spend_test_fail_call");
+
+        await Should.ThrowAsync<DbException>(async () =>
+            await world.InvokeAsync(tenant, cancellationToken: TestContext.Current.CancellationToken));
+
+        await world.DropTriggerAsync("healing_llm_call", "ai_spend_test_fail_call");
+        world.Clock.Now = DateTimeOffset.UtcNow.AddHours(1);
+        await Task.WhenAll(world.RunReaperAsync(), world.RunReaperAsync());
+
+        var row = (await world.CallsAsync(tenant.Org)).ShouldHaveSingleItem();
+        row.Status.ShouldBe(HealingLlmStatuses.Error);
+        var intent = (await world.IntentsAsync(tenant.Org)).ShouldHaveSingleItem();
+        intent.ResolvedAt.ShouldNotBeNull();
+        intent.CallId.ShouldBe(row.Id);
+        var entries = await world.CreditEntriesAsync(tenant.Org);
+        entries.Count(entry => entry.Kind == "refund").ShouldBe(1);
+        entries.Count.ShouldBe(3);
+        (await world.OpenReserveCountAsync()).ShouldBe(0);
+        (await world.AccountAsync(tenant.Org)).ShouldBe((AiSpendTestWorld.DefaultGrantMicro, 0L));
+        (await world.SpendMicroAsync(await world.TodayAsync())).ShouldBe(2_000);
+    }
+
+    /// <summary>An intent naming an incident that does not exist refuses before the send and leaves no hold.</summary>
+    [Fact]
+    public async Task InvokeAsync_UnknownIncidentId_RefusesBeforeSendAndLeavesNoHold()
+    {
+        var provider = new DelegateProvider((_, _, _) =>
+            Task.FromResult(new HealingLlmResult(HealingLlmStatuses.Ok, AiSpendTestWorld.Answer, 10, 0.0005m)));
+        await using var world = await AiSpendTestWorld.StartAsync(_fixture, adapter: provider);
+        var tenant = world.Primary;
+        var request = AiSpendTestWorld.Request(tenant.Project) with
+        {
+            Purpose = HealingLlmPurposes.TriageHypothesis,
+            IncidentId = Guid.CreateVersion7(),
+        };
+
+        await Should.ThrowAsync<DbException>(async () =>
+            await world.InvokeAsync(tenant, request, TestContext.Current.CancellationToken));
+
+        provider.Calls.ShouldBe(0);
+        (await world.IntentsAsync(tenant.Org)).ShouldBeEmpty();
+        (await world.CallsAsync(tenant.Org)).ShouldBeEmpty();
+        (await world.OpenReserveCountAsync()).ShouldBe(0);
+        (await world.AccountAsync(tenant.Org)).ShouldBe((AiSpendTestWorld.DefaultGrantMicro, 0L));
+        (await world.BudgetUsageAsync(tenant.Project)).ShouldBe((0m, 0));
+        (await world.SpendMicroAsync(await world.TodayAsync())).ShouldBe(0);
+        (await world.CreditEntriesAsync(tenant.Org)).Select(entry => entry.Kind).ShouldBe(GrantOnlyKinds);
     }
 }

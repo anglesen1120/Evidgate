@@ -56,8 +56,10 @@ internal static class AiCreditSql
     /// <summary>The append-only entry; the account trigger folds it into the balance.</summary>
     internal const string InsertEntry = """
         insert into public.ai_credit_entry
-          (id, org_id, account_id, project_id, kind, amount_micro, released_micro, call_id, billing_key, payload_hash, reason, actor)
+          (id, org_id, account_id, project_id, kind, amount_micro, released_micro, call_id, billing_key, payload_hash, reason, actor,
+           platform_micro)
         values
-          (@id, @org_id, @account_id, @project_id, @kind, @amount_micro, @released_micro, @call_id, @billing_key, @payload_hash, @reason, @actor)
+          (@id, @org_id, @account_id, @project_id, @kind, @amount_micro, @released_micro, @call_id, @billing_key, @payload_hash, @reason, @actor,
+           @platform_micro)
         """;
 }

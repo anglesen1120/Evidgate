@@ -115,11 +115,12 @@ internal sealed record HealingLlmInvocation(HealingLlmResult Result, Guid CallId
 /// </para>
 /// <para>
 /// A reservation is released in a fresh scope only for a failure before the request is sent. Once the provider call has
-/// started, a throw, a cancel, a timeout or a failed settlement keeps the estimate charged (an error row records it),
-/// because the provider may have billed the call. A hard process kill between the phases leaks the same way until the
-/// period resets; every such leak can only over-count,
-/// which makes the next reservation refuse sooner. Real usage above an estimate is charged at settlement, so a call can
-/// overshoot a cap by its excess until the provider enforces an output ceiling. The reset belongs to the reset schedule.
+/// started, a throw, a cancel, a timeout or a failed settlement keeps the estimate on the project's budget and on the
+/// platform's daily counter, because the provider may have billed the call. The tenant's AI credit pays only for an answer
+/// the provider returned, or for a call the caller cancelled after the send. A hard process kill between the phases
+/// leaks until the period resets; every such leak of a budget or platform counter can only over-count. Real usage above
+/// an estimate is charged at settlement (the tenant's credit stays capped at its hold), so a call can overshoot a cap by
+/// its excess until the provider enforces an output ceiling. The reset belongs to the reset schedule.
 /// </para>
 /// </remarks>
 internal sealed partial class HealingLlmGateway(
@@ -259,6 +260,12 @@ internal sealed partial class HealingLlmGateway(
             .ConfigureAwait(false);
         credit.MeteredMicro = ReportsUsage(result) && result.Cost > 0m ? CreditMath.ToMicro(result.Cost) : null;
         credit.Add(CallCredit.AmountMicro(result, notSent, EstimateMicro(reservation)));
+        if (!notSent)
+        {
+            // Whatever the status, a sent request may be billed: the platform counts it even when the tenant pays nothing.
+            credit.AddPlatform(result.Cost > 0m ? CreditMath.ToMicro(result.Cost) : EstimateMicro(reservation));
+        }
+
 
         if (reservation is not null && !notSent && !ReportsUsage(result))
         {

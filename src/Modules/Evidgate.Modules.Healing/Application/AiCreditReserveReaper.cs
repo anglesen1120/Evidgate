@@ -98,7 +98,8 @@ internal sealed partial class AiCreditReserveReaperTaskHandler(
                 var settled = await transactions.RunAsync(
                     reserve.OrgId,
                     reserve.ProjectId,
-                    ct => meter.SettleAsync(reserve.OrgId, reserve.CallId, reserve.AmountMicro, 0, ct).AsTask(),
+                    // The call may have reached the provider, so the platform keeps the whole hold on its day.
+                    ct => meter.SettleAsync(reserve.OrgId, reserve.CallId, reserve.AmountMicro, 0, reserve.AmountMicro, ct).AsTask(),
                     cancellationToken).ConfigureAwait(false);
 
                 if (settled)

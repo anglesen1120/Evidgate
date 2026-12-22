@@ -1,5 +1,6 @@
 using Evidgate.BuildingBlocks.Persistence.Idempotency;
 using Evidgate.BuildingBlocks.Persistence.Outbox;
+using Evidgate.BuildingBlocks.Persistence.Secrets;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Secrets;
@@ -72,6 +73,7 @@ internal static class HealingModule
         services.AddTaskHandler<EvidenceRevisionFrozenPayload, IncidentFreezeTaskHandler>();
         services.AddTaskHandler<RecordIncidentsPayload, RecordIncidentsTaskHandler>();
 
+        services.AddEvidgateSecrets(configuration);
         AddHealingLlmGateway(services, configuration, environment);
 
         return services;

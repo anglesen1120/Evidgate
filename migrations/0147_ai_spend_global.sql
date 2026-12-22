@@ -14,8 +14,11 @@
 --     month, and is refused with SQLSTATE `EG001` (day) or `EG002` (tenant month) when the hold does not fit; the
 --     day's ceiling is read from the transaction setting `evidgate.ai_spend_cap_micro` (unset: no ceiling). The check
 --     and the add are one statement, so concurrent reserves cannot pass it. A consume or refund gives the unused hold
---     back to the day and month the reserve was taken in. The reserve that first brings a day to 80 % of the ceiling
---     claims the alert and leaves `<day> <spent>` in `evidgate.ai_spend_alert`.
+--     back to the month of the reserve, and moves the day by what the provider may have charged (`platform_micro`,
+--     else the consumed amount) minus the hold, so an unknown outcome stays counted and a cost above the hold adds.
+--     The entry that first brings a day to 80 % of the ceiling claims the alert and leaves `<day> <spent>` in
+--     `evidgate.ai_spend_alert`.
+--   * `ai_credit_entry.platform_micro`: that platform amount, on a consume or refund only.
 --   * `ai_transfer_intent`: written and committed before a payload is handed to the provider; resolved once, by the
 --     `healing_llm_call` row that records the attempt.
 --   * `healing_llm_call.cost_micro` / `unavailable_reason`: the metered cost, or why there is none.
@@ -162,6 +165,13 @@ update public.ai_credit_account a
      group by org_id, account_id) m
  where a.org_id = m.org_id and a.id = m.account_id;
 
+alter table public.ai_credit_entry add column if not exists platform_micro bigint;
+
+alter table public.ai_credit_entry drop constraint if exists ai_credit_entry_platform_check;
+alter table public.ai_credit_entry add constraint ai_credit_entry_platform_check
+  check (platform_micro is null or (platform_micro >= 0 and kind in ('consume', 'refund'))) not valid;
+alter table public.ai_credit_entry validate constraint ai_credit_entry_platform_check;
+
 create or replace function evidgate.ai_credit_entry_spend() returns trigger
   language plpgsql
   security definer
@@ -173,12 +183,18 @@ create or replace function evidgate.ai_credit_entry_spend() returns trigger
     v_cap bigint;
     v_spent bigint;
     v_unused bigint;
+    v_delta bigint;
     v_reserved_at timestamptz;
   begin
+    -- A definer body: refuse to run for any table but the one it keeps the counters of.
+    if tg_relid <> 'public.ai_credit_entry'::regclass then
+      raise exception 'ai_credit_entry_spend: attached to the wrong table' using errcode = '42501';
+    end if;
+    v_cap := nullif(current_setting('evidgate.ai_spend_cap_micro', true), '')::bigint;
+
     if new.kind = 'reserve' then
       v_day := (new.created_at at time zone 'utc')::date;
       v_month := date_trunc('month', new.created_at at time zone 'utc')::date;
-      v_cap := nullif(current_setting('evidgate.ai_spend_cap_micro', true), '')::bigint;
 
       insert into public.ai_credit_open_reserve (id, org_id, project_id, call_id, amount_micro, reserved_at)
       values (new.id, new.org_id, new.project_id, new.call_id, new.amount_micro, new.created_at);
@@ -204,29 +220,44 @@ create or replace function evidgate.ai_credit_entry_spend() returns trigger
       if v_spent is null then
         raise exception 'ai_credit_entry_spend: the hold does not fit the daily ceiling' using errcode = 'EG001';
       end if;
-
-      if v_cap is not null then
-        update public.ai_spend_global
-           set alerted_at = now()
-         where day = v_day and alerted_at is null and spent_micro >= v_cap - v_cap / 5;
-        if found then
-          perform set_config('evidgate.ai_spend_alert', v_day::text || ' ' || v_spent::text, true);
-        end if;
-      end if;
     elsif new.kind in ('consume', 'refund') then
       delete from public.ai_credit_open_reserve r
        where r.org_id = new.org_id and r.call_id = new.call_id
       returning r.reserved_at into v_reserved_at;
 
-      v_unused := new.released_micro - case when new.kind = 'consume' then new.amount_micro else 0 end;
-      if v_reserved_at is not null and v_unused > 0 then
-        update public.ai_credit_account
-           set period_spent_micro = greatest(period_spent_micro - v_unused, 0)
-         where org_id = new.org_id and id = new.account_id
-           and period_start = date_trunc('month', v_reserved_at at time zone 'utc')::date;
-        update public.ai_spend_global
-           set spent_micro = greatest(spent_micro - v_unused, 0)
-         where day = (v_reserved_at at time zone 'utc')::date;
+      if v_reserved_at is not null then
+        v_unused := new.released_micro - case when new.kind = 'consume' then new.amount_micro else 0 end;
+        if v_unused > 0 then
+          update public.ai_credit_account
+             set period_spent_micro = greatest(period_spent_micro - v_unused, 0)
+           where org_id = new.org_id and id = new.account_id
+             and period_start = date_trunc('month', v_reserved_at at time zone 'utc')::date;
+        end if;
+
+        v_delta := coalesce(new.platform_micro, case when new.kind = 'consume' then new.amount_micro else 0 end)
+                   - new.released_micro;
+        if v_delta <> 0 then
+          v_day := (v_reserved_at at time zone 'utc')::date;
+          update public.ai_spend_global
+             set spent_micro =
+                   case when v_delta > 0 and spent_micro > 9223372036854775807 - v_delta then 9223372036854775807
+                        else greatest(spent_micro + v_delta, 0) end
+           where day = v_day
+          returning spent_micro into v_spent;
+          -- Only a cost above the hold can newly reach the alert line here.
+          if v_delta < 0 then
+            v_spent := null;
+          end if;
+        end if;
+      end if;
+    end if;
+
+    if v_cap is not null and v_spent is not null then
+      update public.ai_spend_global
+         set alerted_at = now()
+       where day = v_day and alerted_at is null and spent_micro >= v_cap - v_cap / 5;
+      if found then
+        perform set_config('evidgate.ai_spend_alert', v_day::text || ' ' || v_spent::text, true);
       end if;
     end if;
 
@@ -234,8 +265,8 @@ create or replace function evidgate.ai_credit_entry_spend() returns trigger
   end
   $$;
 
+-- Firing needs no EXECUTE; without it no role can attach this definer body to a table of its own.
 revoke all on function evidgate.ai_credit_entry_spend() from public;
-grant execute on function evidgate.ai_credit_entry_spend() to evidgate_app;
 
 drop trigger if exists ai_credit_entry_spend on public.ai_credit_entry;
 create trigger ai_credit_entry_spend
@@ -278,6 +309,10 @@ alter table public.healing_llm_call validate constraint healing_llm_call_cost_mi
 
 grant insert (cost_micro, unavailable_reason) on public.healing_llm_call to evidgate_app;
 
+-- The monthly usage read of one organization.
+create index if not exists healing_llm_call_org_created_idx
+  on public.healing_llm_call (org_id, created_at);
+
 -- ---------------------------------------------------------------------------------------------------------------
 -- (d) the record that precedes a send
 -- ---------------------------------------------------------------------------------------------------------------
@@ -311,6 +346,10 @@ create table if not exists public.ai_transfer_intent (
     references public.healing_optin (org_id, id),
   constraint ai_transfer_intent_call_fk foreign key (org_id, project_id, call_id)
     references public.healing_llm_call (org_id, project_id, id),
+  constraint ai_transfer_intent_incident_fk foreign key (org_id, incident_id)
+    references public.incident (org_id, id),
+  constraint ai_transfer_intent_purpose_check
+    check (purpose in ('authoring_generation', 'triage_hypothesis', 'candidate_generation')),
   constraint ai_transfer_intent_attempt_check check (attempt >= 1),
   constraint ai_transfer_intent_provider_check check (char_length(provider) between 1 and 253),
   constraint ai_transfer_intent_hash_check check (request_hash ~ '^sha256:[0-9a-f]{64}$'),
@@ -328,6 +367,8 @@ create index if not exists ai_transfer_intent_optin_idx
   on public.ai_transfer_intent (org_id, optin_id);
 create index if not exists ai_transfer_intent_call_idx
   on public.ai_transfer_intent (org_id, call_id) where call_id is not null;
+create index if not exists ai_transfer_intent_incident_idx
+  on public.ai_transfer_intent (org_id, incident_id) where incident_id is not null;
 
 drop trigger if exists ai_transfer_intent_set_updated_at_and_version on public.ai_transfer_intent;
 create trigger ai_transfer_intent_set_updated_at_and_version

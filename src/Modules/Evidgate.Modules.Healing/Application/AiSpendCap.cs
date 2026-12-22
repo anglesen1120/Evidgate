@@ -6,12 +6,12 @@ using Microsoft.Extensions.Options;
 namespace Evidgate.Modules.Healing.Application;
 
 /// <summary>
-/// The platform's daily ceiling as one reserving transaction sees it. The database holds the counter and does the
-/// check-and-add; this only states the ceiling before the reserve and reads whether the reserve claimed the day's alert.
+/// The platform's daily ceiling as one transaction sees it. The database holds the counter and does the check-and-add;
+/// this only states the ceiling before a reserve or settlement and reads whether that entry claimed the day's alert.
 /// </summary>
 internal sealed class AiSpendCap(ITenantDb db, IOptions<HealingProviderOptions> options)
 {
-    /// <summary>The share of the ceiling that alerts, as the reserve trigger applies it.</summary>
+    /// <summary>The share of the ceiling that alerts, as the entry trigger applies it.</summary>
     internal const int AlertPercent = 80;
 
     private const string Arm = "select set_config('evidgate.ai_spend_cap_micro', @cap, true)";
@@ -25,7 +25,7 @@ internal sealed class AiSpendCap(ITenantDb db, IOptions<HealingProviderOptions> 
     private long? Cap => options.Value.GlobalDailyCap
         ?? (options.Value.Kind == HealingProviderKind.Http ? 0 : null);
 
-    /// <summary>States the ceiling to the open transaction; a reserve made after it is checked against it.</summary>
+    /// <summary>States the ceiling to the open transaction, for the entries appended after it.</summary>
     internal Task ArmAsync(CancellationToken cancellationToken) =>
         db.ScalarAsync<string>(
             Arm,
@@ -33,7 +33,7 @@ internal sealed class AiSpendCap(ITenantDb db, IOptions<HealingProviderOptions> 
             cancellationToken);
 
     /// <summary>
-    /// The alert this transaction claimed, or null. At most one reserve per UTC day claims it; deliver it only after the
+    /// The alert this transaction claimed, or null. At most one entry per UTC day claims it; deliver it only after the
     /// transaction committed.
     /// </summary>
     internal async Task<SpendThresholdAlert?> ClaimedAlertAsync(CancellationToken cancellationToken)

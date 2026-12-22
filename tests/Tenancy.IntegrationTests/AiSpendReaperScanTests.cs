@@ -48,7 +48,7 @@ public sealed class AiSpendReaperScanTests(PostgresTenancyFixture fixture)
 
         stale.ShouldBe(new[] { (tenant.Org, tenant.Project, openCallId, 2_000L) });
         (await world.CallsAsync(tenant.Org)).Count.ShouldBe(2);
-        (await world.CreditEntriesAsync(tenant.Org)).Count.ShouldBe(5);
+        (await world.CreditEntriesAsync(tenant.Org)).Count.ShouldBe(6);
 
         for (var i = 0; i < 3; i++)
         {
@@ -57,7 +57,7 @@ public sealed class AiSpendReaperScanTests(PostgresTenancyFixture fixture)
         }
 
         (await world.CallsAsync(tenant.Org)).Count.ShouldBe(5);
-        (await world.CreditEntriesAsync(tenant.Org)).Count.ShouldBe(11);
+        (await world.CreditEntriesAsync(tenant.Org)).Count.ShouldBe(12);
         (await world.OpenReserveCountAsync()).ShouldBe(1);
         (await world.StaleReservesAsync(DateTimeOffset.UtcNow.AddHours(1), 1_000))
             .ShouldBe(new[] { (tenant.Org, tenant.Project, openCallId, 2_000L) });

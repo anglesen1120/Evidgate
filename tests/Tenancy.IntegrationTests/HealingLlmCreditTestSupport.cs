@@ -92,6 +92,7 @@ internal sealed class HealingLlmFakeCreditMeter : IAiCreditMeter
         Guid callId,
         long reservedMicro,
         long consumedMicro,
+        long platformMicro,
         CancellationToken ct)
     {
         Settlements.Add((orgId, callId, reservedMicro, consumedMicro));

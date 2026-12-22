@@ -30,7 +30,8 @@ internal static class AiCreditReadStore
          where org_id = @org_id::uuid
         """;
 
-    // The sum is shown only when every call of the group has a cost: a partial sum would read as the whole spend.
+    // A refused (blocked_*) row is not a call. The sum is shown only when every call of the group has a cost: a partial
+    // sum would read as the whole spend.
     private const string UsageSql = """
         select project_id,
                count(*) as calls,
@@ -39,6 +40,7 @@ internal static class AiCreditReadStore
          where org_id = @org_id::uuid
            and created_at >= @month_start
            and created_at < @month_end
+           and status not like 'blocked%'
          group by project_id
          order by project_id
         """;

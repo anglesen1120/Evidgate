@@ -191,7 +191,7 @@ internal sealed partial class TenantRowFactory
     /// refuses it rather than producing a misleading failure.
     /// </summary>
     internal static readonly IReadOnlySet<string> TriggerWrittenTables =
-        new HashSet<string>(StringComparer.Ordinal) { "public.run_state_event" };
+        new HashSet<string>(StringComparer.Ordinal) { "public.run_state_event", "public.ai_credit_open_reserve" };
 
     // The rows currently being built, outermost first: a foreign-key cycle that reaches the same
     // (table, org) twice must fail one test instead of recursing until the host's stack dies.

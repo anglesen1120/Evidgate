@@ -293,6 +293,18 @@ public sealed class AiCreditReaperTests
             (await update.ExecuteNonQueryAsync(Token)).ShouldBe(1, "the reserve under test was backdated");
         }
 
+        await using (var open = new NpgsqlCommand(
+            $"""
+            update public.ai_credit_open_reserve
+               set reserved_at = now() - interval '1 hour'
+             where org_id = '{org:D}' and call_id = '{callId:D}'
+            """,
+            connection,
+            transaction))
+        {
+            (await open.ExecuteNonQueryAsync(Token)).ShouldBe(1, "the open reserve under test was backdated");
+        }
+
         await transaction.CommitAsync(Token);
     }
 
@@ -326,7 +338,7 @@ public sealed class AiCreditReaperTests
         long consumedMicro) =>
         InTenantAsync(world, org, project, (provider, ct) =>
             provider.GetRequiredService<IAiCreditMeter>()
-                .SettleAsync(org, callId, reservedMicro, consumedMicro, ct).AsTask());
+                .SettleAsync(org, callId, reservedMicro, consumedMicro, consumedMicro, ct).AsTask());
 
     private static async Task RunReaperAsync(World world)
     {

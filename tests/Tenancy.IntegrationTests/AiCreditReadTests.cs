@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Shouldly;
 using Xunit;
 using static Tenancy.IntegrationTests.RegistryApi;
@@ -73,7 +74,7 @@ public sealed class AiCreditReadTests
     private static Task<ApiAnswer> GetAsync(World world, Guid org, Guid? user = null) =>
         world.Client.SendAsync(HttpMethod.Get, Url(org), As(user ?? world.User, org));
 
-    private Task SeedAccountAsync(
+    private async Task SeedAccountAsync(
         World world,
         Guid org,
         long balanceMicro = 5_000,
@@ -86,14 +87,23 @@ public sealed class AiCreditReadTests
             ? "(date_trunc('month', now() at time zone 'utc') - interval '1 month')::date"
             : "date_trunc('month', now() at time zone 'utc')::date";
 
-        return _fixture.ExecuteAsync(world.Database, $"""
+        // The account guard lets only the owner role seed a balance; a non-empty account starts through it.
+        await using var owner = await TenantScope.BeginAsync(_fixture.OwnerConnectionString(world.Database.Name));
+        await owner.ExecuteAsync($"""
             insert into public.ai_credit_account
                 (id, org_id, balance_micro, reserved_micro, period_cap_micro, period_start, period_spent_micro)
             values ('{Guid.CreateVersion7()}', '{org}', {balanceMicro}, {reservedMicro}, {cap}, {periodStart}, 700)
             """);
+        await owner.CommitAsync();
     }
 
-    private Task SeedCallAsync(World world, Guid org, Guid project, long? costMicro, bool previousMonth = false)
+    private Task SeedCallAsync(
+        World world,
+        Guid org,
+        Guid project,
+        long? costMicro,
+        bool previousMonth = false,
+        string status = "ok")
     {
         var cost = costMicro is { } value ? value.ToString(CultureInfo.InvariantCulture) : "null";
         var createdAt = previousMonth
@@ -103,7 +113,7 @@ public sealed class AiCreditReadTests
         return _fixture.ExecuteAsync(world.Database, $"""
             insert into public.healing_llm_call
                 (id, org_id, project_id, purpose, model, prompt_version, status, cost_micro, created_at)
-            values ('{Guid.CreateVersion7()}', '{org}', '{project}', 'authoring_generation', 'test-model', 'v1', 'ok',
+            values ('{Guid.CreateVersion7()}', '{org}', '{project}', 'authoring_generation', 'test-model', 'v1', '{status}',
                     {cost}, {createdAt})
             """);
     }
@@ -141,6 +151,8 @@ public sealed class AiCreditReadTests
         await SeedCallAsync(world, world.Org, meteredProject, costMicro: 50);
         await SeedCallAsync(world, world.Org, world.Project, costMicro: 100);
         await SeedCallAsync(world, world.Org, world.Project, costMicro: null);
+        // A refused call is not a call: it is counted neither as a call nor allowed to blank the group's cost.
+        await SeedCallAsync(world, world.Org, world.Project, costMicro: 777, status: "blocked_no_optin");
         await SeedCallAsync(world, world.Org, meteredProject, costMicro: 999, previousMonth: true);
 
         var answer = await GetAsync(world, world.Org);
@@ -206,10 +218,12 @@ public sealed class AiCreditReadTests
         await SeedAccountAsync(world, world.Org);
         await SeedAccountAsync(world, world.OtherOrg);
 
+        // The caller is a member of world.Org only, so the foreign org is not one of their memberships.
+        var orgMember = await AddMemberAsync(_fixture, world.Database.Name, world.Org, "tenant_admin");
         var foreign = await world.Client.SendAsync(
-            HttpMethod.Get, Url(world.OtherOrg), As(world.User, world.Org));
+            HttpMethod.Get, Url(world.OtherOrg), As(orgMember, world.Org));
         var missing = await world.Client.SendAsync(
-            HttpMethod.Get, Url(Guid.CreateVersion7()), As(world.User, world.Org));
+            HttpMethod.Get, Url(Guid.CreateVersion7()), As(orgMember, world.Org));
 
         foreign.Status.ShouldBe(HttpStatusCode.Forbidden);
         missing.Status.ShouldBe(HttpStatusCode.Forbidden);

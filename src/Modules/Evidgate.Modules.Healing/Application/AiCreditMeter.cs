@@ -23,8 +23,18 @@ internal interface IAiCreditMeter
     /// <param name="callId">The call whose reserve is settled.</param>
     /// <param name="reservedMicro">The size of the hold the caller placed.</param>
     /// <param name="consumedMicro">The actual cost, 0 to <paramref name="reservedMicro"/>; zero refunds the whole hold.</param>
+    /// <param name="platformMicro">
+    /// What the provider may have charged Evidgate for the call: not capped at the hold, and not zero just because the
+    /// tenant pays nothing. It is what stays on the platform's daily counter.
+    /// </param>
     /// <param name="ct">Cancellation.</param>
-    ValueTask<bool> SettleAsync(Guid orgId, Guid callId, long reservedMicro, long consumedMicro, CancellationToken ct);
+    ValueTask<bool> SettleAsync(
+        Guid orgId,
+        Guid callId,
+        long reservedMicro,
+        long consumedMicro,
+        long platformMicro,
+        CancellationToken ct);
 }
 
 /// <summary>
@@ -52,6 +62,7 @@ internal sealed class AiCreditMeter(AiCreditWriter writer) : IAiCreditMeter
         Guid callId,
         long reservedMicro,
         long consumedMicro,
+        long platformMicro,
         CancellationToken ct)
     {
         if (reservedMicro <= 0)
@@ -64,11 +75,13 @@ internal sealed class AiCreditMeter(AiCreditWriter writer) : IAiCreditMeter
             throw new ArgumentOutOfRangeException(nameof(consumedMicro), "a consumption lies between zero and the reserve");
         }
 
+        ArgumentOutOfRangeException.ThrowIfNegative(platformMicro);
+
         var kind = consumedMicro == 0 ? CreditEntryKind.Refund : CreditEntryKind.Consume;
         var amount = consumedMicro == 0 ? reservedMicro : consumedMicro;
         var result = await writer.AppendAsync(
             orgId,
-            new CreditEntryRequest(kind, amount, callId, null, null),
+            new CreditEntryRequest(kind, amount, callId, null, null, PlatformMicro: platformMicro),
             ct).ConfigureAwait(false);
 
         if (result.IsSuccess)

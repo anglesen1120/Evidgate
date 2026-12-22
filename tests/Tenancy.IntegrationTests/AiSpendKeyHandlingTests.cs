@@ -1,4 +1,8 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Diagnostics.Metrics;
 using System.Net;
+using System.Text;
 using Evidgate.BuildingBlocks.SharedKernel.Secrets;
 using Evidgate.Modules.Healing.Application;
 using Evidgate.Modules.Healing.Contracts;
@@ -103,9 +107,16 @@ public sealed class AiSpendKeyHandlingTests(PostgresTenancyFixture fixture)
         await using var world = await StartHttpWorldAsync(store, handler, TimeSpan.FromMilliseconds(200));
         var tenant = world.Primary;
 
+        using var telemetry = new TelemetryCapture();
         var success = await world.InvokeAsync(tenant, Request(tenant), TestContext.Current.CancellationToken);
         var failure = await world.InvokeAsync(tenant, Request(tenant), TestContext.Current.CancellationToken);
         var timeout = await world.InvokeAsync(tenant, Request(tenant), TestContext.Current.CancellationToken);
+        // A throwing store whose message carries the canary must refuse and keep the value out of logs and telemetry.
+        store.Throws = true;
+        var unavailable = await world.InvokeAsync(tenant, Request(tenant), TestContext.Current.CancellationToken);
+        AiSpendTestWorld.ReasonOf(unavailable).ShouldBe(HealingLlmRefusals.HealingUnavailable);
+        (unavailable.ToString() ?? string.Empty).ShouldNotContain(Canary);
+        (unavailable.Error?.Message ?? string.Empty).ShouldNotContain(Canary);
 
         success.IsSuccess.ShouldBeTrue();
         success.Value!.Result.Status.ShouldBe(HealingLlmStatuses.Ok);
@@ -125,6 +136,12 @@ public sealed class AiSpendKeyHandlingTests(PostgresTenancyFixture fixture)
 
         world.LogText().ShouldNotContain(Canary);
         (await world.DumpDatabaseTextAsync()).ShouldNotContain(Canary);
+        telemetry.Spans.ShouldBeGreaterThan(0, "the listener must have captured the call's spans");
+        telemetry.Measurements.ShouldBeGreaterThan(0, "the listener must have captured the refusal measurement");
+        foreach (var text in telemetry.Texts)
+        {
+            text.ShouldNotContain(Canary);
+        }
         var rows = await world.CallsAsync(tenant.Org);
         rows.Count.ShouldBe(3);
         rows[0].Status.ShouldBe(HealingLlmStatuses.Ok);
@@ -135,6 +152,81 @@ public sealed class AiSpendKeyHandlingTests(PostgresTenancyFixture fixture)
         rows[2].Status.ShouldBe(HealingLlmStatuses.Timeout);
         rows[2].CostMicro.ShouldBeNull();
         rows[2].UnavailableReason.ShouldBe("outcome_unknown");
+    }
+
+    /// <summary>Records every activity span and meter measurement started while the case runs, as tag-key=value text.</summary>
+    private sealed class TelemetryCapture : IDisposable
+    {
+        private readonly ActivityListener _activities;
+        private readonly MeterListener _metrics;
+        private readonly ConcurrentBag<string> _texts = new();
+        private int _spans;
+        private int _measurements;
+
+        internal TelemetryCapture()
+        {
+            _activities = new ActivityListener
+            {
+                ShouldListenTo = _ => true,
+                Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+                SampleUsingParentId = (ref ActivityCreationOptions<string> _) => ActivitySamplingResult.AllDataAndRecorded,
+                ActivityStopped = activity =>
+                {
+                    _ = Interlocked.Increment(ref _spans);
+                    var builder = new StringBuilder(activity.DisplayName).Append(' ');
+                    foreach (var tag in activity.TagObjects)
+                    {
+                        builder.Append(tag.Key).Append('=').Append(tag.Value).Append(' ');
+                    }
+
+                    foreach (var ev in activity.Events)
+                    {
+                        builder.Append("event ").Append(ev.Name).Append(' ');
+                        foreach (var tag in ev.Tags)
+                        {
+                            builder.Append(tag.Key).Append('=').Append(tag.Value).Append(' ');
+                        }
+                    }
+
+                    _texts.Add(builder.ToString());
+                },
+            };
+            ActivitySource.AddActivityListener(_activities);
+
+            _metrics = new MeterListener
+            {
+                InstrumentPublished = (instrument, listener) => listener.EnableMeasurementEvents(instrument),
+            };
+            _metrics.SetMeasurementEventCallback<long>((instrument, _, tags, _) => OnMeasurement(instrument.Name, tags));
+            _metrics.SetMeasurementEventCallback<double>((instrument, _, tags, _) => OnMeasurement(instrument.Name, tags));
+            _metrics.SetMeasurementEventCallback<float>((instrument, _, tags, _) => OnMeasurement(instrument.Name, tags));
+            _metrics.SetMeasurementEventCallback<int>((instrument, _, tags, _) => OnMeasurement(instrument.Name, tags));
+            _metrics.Start();
+        }
+
+        internal int Spans => Volatile.Read(ref _spans);
+
+        internal int Measurements => Volatile.Read(ref _measurements);
+
+        internal IReadOnlyCollection<string> Texts => _texts.ToArray();
+
+        public void Dispose()
+        {
+            _metrics.Dispose();
+            _activities.Dispose();
+        }
+
+        private void OnMeasurement(string name, ReadOnlySpan<KeyValuePair<string, object?>> tags)
+        {
+            _ = Interlocked.Increment(ref _measurements);
+            var builder = new StringBuilder(name).Append(' ');
+            foreach (var tag in tags)
+            {
+                builder.Append(tag.Key).Append('=').Append(tag.Value).Append(' ');
+            }
+
+            _texts.Add(builder.ToString());
+        }
     }
 
     private Task<AiSpendTestWorld> StartHttpWorldAsync(

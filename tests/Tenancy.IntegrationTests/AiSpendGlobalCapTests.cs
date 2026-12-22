@@ -67,6 +67,29 @@ public sealed class AiSpendGlobalCapTests(PostgresTenancyFixture fixture)
         (await world.SpendMicroAsync(await world.TodayAsync())).ShouldBe(3 * 500);
     }
 
+    /// <summary>A hold larger than the day's whole ceiling is refused with no hold, no provider request and no spend.</summary>
+    [Fact]
+    public async Task InvokeAsync_HoldLargerThanGlobalCap_RefusesWithoutProviderRequest()
+    {
+        var provider = new DelegateProvider((_, _, _) =>
+            Task.FromResult(new HealingLlmResult(HealingLlmStatuses.Ok, AiSpendTestWorld.Answer, 10, 0.0005m)));
+        await using var world = await AiSpendTestWorld.StartAsync(_fixture, adapter: provider, capMicro: 1_500);
+        var tenant = world.Primary;
+        var today = await world.TodayAsync();
+
+        var refused = await world.InvokeAsync(tenant, cancellationToken: TestContext.Current.CancellationToken);
+
+        AiSpendTestWorld.ReasonOf(refused).ShouldBe(HealingLlmRefusals.AiSpendCapReached);
+        provider.Calls.ShouldBe(0);
+        (await world.OpenReserveCountAsync()).ShouldBe(0);
+        (await world.AccountAsync(tenant.Org)).ShouldBe((AiSpendTestWorld.DefaultGrantMicro, 0L));
+        (await world.CreditEntriesAsync(tenant.Org)).Select(entry => entry.Kind).ShouldBe(GrantOnlyKinds);
+        (await world.CallsAsync(tenant.Org)).ShouldBeEmpty();
+        (await world.IntentsAsync(tenant.Org)).ShouldBeEmpty();
+        (await world.BudgetUsageAsync(tenant.Project)).ShouldBe((0m, 0));
+        (await world.SpendMicroAsync(today)).ShouldBe(0);
+    }
+
     /// <summary>
     /// A call that settles as not-sent gives the whole hold back to the UTC day the reserve was taken on, even when the
     /// settlement lands on another day, so the old day's counter does not keep the charge.

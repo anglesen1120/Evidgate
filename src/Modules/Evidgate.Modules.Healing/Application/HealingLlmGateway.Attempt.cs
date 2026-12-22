@@ -142,9 +142,9 @@ internal sealed partial class HealingLlmGateway
         }
         catch
         {
-            // The request may have left the process, so the provider may bill it whatever the outcome was: the hold
-            // stays as the charge (an over-count at worst) and an error row records it. Refunding here would let
-            // repeated failing calls drain the budget past its cap.
+            // The request may have left the process, so the provider may bill it whatever the outcome was: the budget and
+            // the platform's day keep the estimate (an over-count at worst) and an error row records it. Refunding them
+            // would let repeated failing calls drain past their caps.
             await ChargeEstimateAsync(orgId, request, attempt, reservation, credit, outcome.Report, proof, cancellationToken)
                 .ConfigureAwait(false);
             throw;
@@ -172,9 +172,8 @@ internal sealed partial class HealingLlmGateway
         try
         {
             // The provider was paid whether or not the caller is still listening, so the settlement ignores cancellation.
-            var callId = await transactions
-                .RunAsync(
-                    orgId,
+            var callId = await RunSettlingAsync(
+                    credit,
                     request.ProjectId,
                     ct => SettleRunAsync(request, attempt, status, result, reservation, planRetry, credit, report, proof, state, ct),
                     CancellationToken.None)
@@ -275,8 +274,9 @@ internal sealed partial class HealingLlmGateway
     }
 
     /// <summary>
-    /// Records a call whose outcome is unknown as an error row at the held estimate and settles the hold to exactly that,
-    /// so the counters keep the charge. Faults here are logged: the hold stays either way and must not mask the failure.
+    /// Records a call whose outcome is unknown as an error row at the held estimate and settles the budget hold to exactly
+    /// that; the platform's day keeps it too, and the tenant's credit pays it only for a cancelled call. Faults here are
+    /// logged: the hold stays either way and must not mask the failure.
     /// </summary>
     private async Task ChargeEstimateAsync(
         Guid orgId,
@@ -288,6 +288,7 @@ internal sealed partial class HealingLlmGateway
         HealingLlmSendProof proof,
         CancellationToken cancellationToken)
     {
+        credit.AddPlatform(EstimateMicro(reservation));
         if (cancellationToken.IsCancellationRequested)
         {
             credit.Add(EstimateMicro(reservation));

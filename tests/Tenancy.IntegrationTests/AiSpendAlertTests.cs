@@ -93,4 +93,43 @@ public sealed class AiSpendAlertTests(PostgresTenancyFixture fixture)
         (await world.AlertedAsync(await world.TodayAsync())).ShouldBeTrue();
         (await world.OpenReserveCountAsync()).ShouldBe(0);
     }
+
+    /// <summary>The alert is claimed per UTC day: after crossing eighty percent once, the next day may claim and deliver again.</summary>
+    [Fact]
+    public async Task InvokeAsync_NewUtcDay_ClaimsAndDeliversTheAlertAgain()
+    {
+        var sink = new RecordingAlertSink();
+        var provider = new DelegateProvider((_, _, _) =>
+            Task.FromResult(new HealingLlmResult(HealingLlmStatuses.Ok, AiSpendTestWorld.Answer, 10, 0.0005m)));
+        await using var world = await AiSpendTestWorld.StartAsync(
+            _fixture, adapter: provider, capMicro: 10_000, alerts: sink);
+        var tenant = world.Primary;
+        var today = await world.TodayAsync();
+        var yesterday = today.AddDays(-1);
+
+        for (var i = 0; i < 16; i++)
+        {
+            (await world.InvokeAsync(tenant, cancellationToken: TestContext.Current.CancellationToken)).IsSuccess.ShouldBeTrue();
+        }
+
+        await world.MoveTodaySpendToYesterdayAsync(tenant.Org);
+        for (var i = 0; i < 16; i++)
+        {
+            (await world.InvokeAsync(tenant, cancellationToken: TestContext.Current.CancellationToken)).IsSuccess.ShouldBeTrue();
+        }
+
+        sink.SpendCalls.ShouldBe(2);
+        var alerts = sink.Alerts.ToArray();
+        alerts.Length.ShouldBe(2);
+        alerts[0].Day.ShouldBe(yesterday);
+        alerts[0].SpentMicro.ShouldBe(8_000);
+        alerts[1].Day.ShouldBe(today);
+        alerts[1].SpentMicro.ShouldBe(8_000);
+        alerts.All(alert => alert.CapMicro == 10_000 && alert.ThresholdPercent == 80).ShouldBeTrue();
+        (await world.AlertedAsync(yesterday)).ShouldBeTrue();
+        (await world.AlertedAsync(today)).ShouldBeTrue();
+        (await world.SpendMicroAsync(yesterday)).ShouldBe(8_000);
+        (await world.SpendMicroAsync(today)).ShouldBe(8_000);
+        (await world.OpenReserveCountAsync()).ShouldBe(0);
+    }
 }
