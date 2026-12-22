@@ -48,9 +48,8 @@ internal sealed partial class HealingLlmGateway
     {
         try
         {
-            await transactions
-                .RunAsync(
-                    credit.OrgId,
+            await RunSettlingAsync(
+                    credit,
                     request.ProjectId,
                     async ct =>
                     {

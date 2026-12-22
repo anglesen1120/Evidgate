@@ -175,6 +175,7 @@ public sealed partial class HealingLlmApiKeyHandlerTests
             ["EVIDGATE:Healing:Llm:Provider"] = "http",
             ["EVIDGATE:Healing:Llm:BaseAddress"] = "https://provider.invalid/v1/",
             ["EVIDGATE:Healing:Llm:ApiKeySecret"] = SecretNames.HealingLlmApiKey,
+            ["EVIDGATE:Healing:Llm:GlobalDailyCapMicro"] = "1000000",
         };
 
         if (configuredKey is not null)

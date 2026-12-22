@@ -1,6 +1,9 @@
 using Evidgate.BuildingBlocks.Observability;
+using Evidgate.BuildingBlocks.Persistence.Tasks;
+using Evidgate.BuildingBlocks.SharedKernel.Secrets;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Healing.Contracts;
+using Evidgate.Modules.Healing.Domain;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -112,11 +115,13 @@ internal sealed record HealingLlmInvocation(HealingLlmResult Result, Guid CallId
 /// </para>
 /// <para>
 /// A reservation is released in a fresh scope only for a failure before the request is sent. Once the provider call has
-/// started, a throw, a cancel, a timeout or a failed settlement keeps the estimate charged (an error row records it),
-/// because the provider may have billed the call. A hard process kill between the phases leaks the same way until the
-/// period resets; every such leak can only over-count,
-/// which makes the next reservation refuse sooner. Real usage above an estimate is charged at settlement, so a call can
-/// overshoot a cap by its excess until the provider enforces an output ceiling. The reset belongs to the reset schedule.
+/// started, a throw, a cancel, a timeout or a failed settlement keeps the estimate on the project's budget and on the
+/// platform's daily counter, because the provider may have billed the call. The tenant's AI credit pays only for an answer
+/// the provider returned, or for a call the caller cancelled after the send. A hard process kill between the phases
+/// leaks until the period resets; such a leak over-counts, except that a cost above the hold that is never settled stays
+/// counted on the platform only as the hold. Real usage above
+/// an estimate is charged at settlement (the tenant's credit stays capped at its hold), so a call can overshoot a cap by
+/// its excess until the provider enforces an output ceiling. The reset belongs to the reset schedule.
 /// </para>
 /// </remarks>
 internal sealed partial class HealingLlmGateway(
@@ -126,7 +131,11 @@ internal sealed partial class HealingLlmGateway(
     IHealingAvailabilityResolver availability,
     HealingLlmBudgetLedger ledger,
     IAiCreditMeter meter,
+    AiSpendCap spendCap,
+    AiTransferIntentStore intents,
     HealingLlmTransactions transactions,
+    ISecretProvider secrets,
+    ITaskAlertSink alerts,
     IOptions<HealingProviderOptions> options,
     IOptions<HealingLlmOptions> llmOptions,
     IRedactionPipeline redaction,
@@ -250,7 +259,14 @@ internal sealed partial class HealingLlmGateway(
     {
         var (result, outcome, notSent, proof) = await SendAsync(orgId, request, attempt, reservation, credit, redacted, cancellationToken)
             .ConfigureAwait(false);
+        credit.MeteredMicro = ReportsUsage(result) && result.Cost > 0m ? CreditMath.ToMicro(result.Cost) : null;
         credit.Add(CallCredit.AmountMicro(result, notSent, EstimateMicro(reservation)));
+        if (!notSent)
+        {
+            // Whatever the status, a sent request may be billed: the platform counts it even when the tenant pays nothing.
+            credit.AddPlatform(result.Cost > 0m ? CreditMath.ToMicro(result.Cost) : EstimateMicro(reservation));
+        }
+
 
         if (reservation is not null && !notSent && !ReportsUsage(result))
         {
@@ -313,8 +329,8 @@ internal sealed partial class HealingLlmGateway(
     };
 
     /// <summary>
-    /// The guard the call stops at before any reservation, or null when it may proceed: no selected provider, or a switch
-    /// that forbids acting. Shadow and enabled both proceed — shadow healing still analyses.
+    /// The guard the call stops at before any reservation, or null when it may proceed: no selected provider, a switch
+    /// that forbids acting, or a key that cannot be read. Shadow and enabled both proceed — shadow healing still analyses.
     /// </summary>
     /// <param name="orgId">The tenant the call belongs to.</param>
     /// <param name="request">The call about to be placed.</param>
@@ -337,10 +353,23 @@ internal sealed partial class HealingLlmGateway(
                 cancellationToken)
             .ConfigureAwait(false);
 
-        return mode is HealingAvailability.Enabled or HealingAvailability.Shadow
-            ? null
-            : Refuse(HealingLlmRefusals.HealingDisabled);
+        if (!Acts(mode))
+        {
+            return Refuse(HealingLlmRefusals.HealingDisabled);
+        }
+
+        // Before any hold, so a missing key leaves nothing reserved; the handler reads it again at send time.
+        if (options.Value.Kind == HealingProviderKind.Http
+            && (await HealingLlmApiKeyHandler.ReadKeyAsync(secrets, options.Value, cancellationToken).ConfigureAwait(false)).Fault is not null)
+        {
+            return Refuse(HealingLlmRefusals.HealingUnavailable);
+        }
+
+        return null;
     }
+
+    private static bool Acts(HealingAvailability mode) =>
+        mode is HealingAvailability.Enabled or HealingAvailability.Shadow;
 
     /// <summary>The refusal of one call: counted once, then returned as the typed failure.</summary>
     /// <param name="reason">One of <see cref="HealingLlmRefusals"/>' constants.</param>
