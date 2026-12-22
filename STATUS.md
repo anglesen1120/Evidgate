@@ -323,6 +323,7 @@ The 45 table rows above (13.2.2-T1 and 08.5.5-T2 are the ones added after the S6
 | 13.2.2 | 13.2.2-T2 (T2.1, T2.2) and the rest of 13.2.2-T1; recount at the wave gate | #1529 | Migration `0151` installs eight platform seeds (`ba`, `qa`; checklist and test case; vi, en); the research memo test exists; the shared prose secret rule is hardened and AI settings use it. |
 | 06.4.2 | 06.4.2-T1 | #1535 | Retention deletion job (migration `0153`): mark, delete outside any transaction, confirm absent, then `deleted`; metadata purge through an owner function. Ships in dry run; open items are carried rows (S730) |
 | 06.4.3 | 06.4.3-T1 | #1535 | Orphan sweeper: stale uploads, unfinished deletions, orphan objects and `ready` rows whose object is missing twice; canary and listing probe. Ships in dry run; open items are carried rows (S730) |
+| 13.12.1 | 13.12.1-T2 (T2.1–T2.4) | #1533 | Migration `0154` (role `evidgate_operator_auth`, operator and staff-session tables, audited functions); separate Google Workspace sign-in with an explicit operator list and a dated 2-step attestation; host-only staff session with antiforgery, idle and absolute limits, disable ends all sessions; the deny-all operator gate admits session routes only, every existing operator route stays refused. Not proven against real Google Workspace (carried row) |
 
 ## 3-4. Delivered waves
 

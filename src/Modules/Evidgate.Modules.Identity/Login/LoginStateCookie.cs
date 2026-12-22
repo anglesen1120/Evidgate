@@ -50,7 +50,8 @@ internal sealed partial class LoginStateJsonContext : JsonSerializerContext
 
 /// <summary>
 /// The short-lived pending-login cookie of 02.3.1 §5 and §8 (T38): <c>__Host-evidgate_login</c>, written by
-/// <c>start</c> and consumed and deleted by <c>callback</c>.
+/// <c>start</c> and consumed and deleted by <c>callback</c>. Staff sign-in writes its own instance under
+/// another name and Data Protection purpose, so neither side can read the other's cookie.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -72,10 +73,7 @@ internal sealed partial class LoginStateJsonContext : JsonSerializerContext
 /// cookie minted by one replica is read by all of them: no sticky routing is needed.
 /// </para>
 /// </remarks>
-internal sealed class LoginStateCookie(
-    IDataProtectionProvider protection,
-    IOptions<LoginOptions> options,
-    TimeProvider clock)
+internal sealed class LoginStateCookie
 {
     /// <summary>Cookie name; the <c>__Host-</c> prefix is part of the contract (T38).</summary>
     internal const string Name = "__Host-evidgate_login";
@@ -100,10 +98,30 @@ internal sealed class LoginStateCookie(
     /// <summary>Tolerated clock difference for a payload stamped in the future.</summary>
     private static readonly TimeSpan FutureSkew = TimeSpan.FromSeconds(60);
 
-    private readonly IDataProtector _protector = protection.CreateProtector(ProtectorPurpose);
+    private readonly IDataProtector _protector;
+    private readonly TimeProvider _clock;
+    private readonly string _cookieName;
+    private readonly Func<TimeSpan> _lifetime;
+
+    /// <summary>The customer login cookie.</summary>
+    public LoginStateCookie(IDataProtectionProvider protection, IOptions<LoginOptions> options, TimeProvider clock)
+        : this(protection, clock, Name, ProtectorPurpose, () => options.Value.StateLifetime)
+    {
+    }
+
+    internal LoginStateCookie(
+        IDataProtectionProvider protection, TimeProvider clock, string cookieName, string purpose, Func<TimeSpan> lifetime)
+    {
+        ArgumentNullException.ThrowIfNull(protection);
+
+        _protector = protection.CreateProtector(purpose);
+        _clock = clock;
+        _cookieName = cookieName;
+        _lifetime = lifetime;
+    }
 
     /// <summary>Lifetime of a written cookie and of the attempt it carries.</summary>
-    public TimeSpan Lifetime => options.Value.StateLifetime;
+    public TimeSpan Lifetime => _lifetime();
 
     /// <summary>Writes the protected payload as the pending-login cookie of this response.</summary>
     /// <param name="context">The request the browser is answering.</param>
@@ -113,7 +131,7 @@ internal sealed class LoginStateCookie(
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(payload);
 
-        context.Response.Cookies.Append(Name, Protect(payload), Attributes(Lifetime));
+        context.Response.Cookies.Append(_cookieName, Protect(payload), Attributes(Lifetime));
     }
 
     /// <summary>
@@ -121,11 +139,11 @@ internal sealed class LoginStateCookie(
     /// it: an attempt is one use, and a client must not be able to replay a cookie the server already saw.
     /// </summary>
     /// <param name="context">The request the browser is answering.</param>
-    public static void Delete(HttpContext context)
+    public void Delete(HttpContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        context.Response.Cookies.Delete(Name, Attributes(maxAge: null));
+        context.Response.Cookies.Delete(_cookieName, Attributes(maxAge: null));
     }
 
     /// <summary>Protects a payload into a cookie value.</summary>
@@ -142,7 +160,7 @@ internal sealed class LoginStateCookie(
     /// unknown in version or in purpose, inconsistent with its own purpose, or outside its lifetime. Never
     /// throws for a client-supplied value.
     /// </summary>
-    /// <param name="value">The raw <c>__Host-evidgate_login</c> value, or null.</param>
+    /// <param name="value">The raw cookie value, or null.</param>
     public LoginStatePayload? Unprotect(string? value)
     {
         if (string.IsNullOrEmpty(value))
@@ -174,7 +192,7 @@ internal sealed class LoginStateCookie(
             return null;
         }
 
-        var age = clock.GetUtcNow() - payload.IssuedAt;
+        var age = _clock.GetUtcNow() - payload.IssuedAt;
 
         return age <= Lifetime && age >= -FutureSkew ? payload : null;
     }

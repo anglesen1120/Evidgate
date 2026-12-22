@@ -393,7 +393,7 @@ The platform operator crosses into tenant data over `/internal/operator/*` and `
 | TH-operator-3 | R | Support access is not visible to the tenant | Operator | Undisclosed access | control: a tenant-visible support banner and support-grant rows in the tenant audit feed (FR-11-8, D7) — 02.8.1-T2, 09.7.1-T10 [planned] |
 | TH-operator-4 | R | An operator action is not audited | Operator | Unprovable access | control: every operator read and write is audited with the grant id, and break-glass requires a written reason — 11.5.1-T2, 11.5.1-T4 [planned] |
 | TH-operator-5 | E | A support grant never expires | Operator | Standing access | control: scoped and expiring grants with expiry enforced without manual action, plus a quarterly operator-access review — 02.8.1-T1, 11.5.1-T4 [planned] |
-| TH-operator-6 | S | An unauthenticated caller reaches the operator ingress | Attacker | Privileged access | control: the fail-closed operator gate (deny-all default) on `/internal/operator/*` — 01.5.1-T4 [implemented: src/Evidgate.Api/OperatorIngress/OperatorGate.cs]; authentication as `platform_operator` is 02.8.1-T2, planned |
+| TH-operator-6 | S | An unauthenticated caller reaches the operator ingress | Attacker | Privileged access | control: the operator-only ingress gate on `/internal/operator/*` (operator host, declared access class), workforce sign-in and a server-side staff session; only the session routes are open, every other class waits for the grant check of 02.8.1-T2 — 01.5.1-T4, 13.12.1-T2 [implemented: src/Evidgate.Api/OperatorIngress/OperatorGate.cs, src/Modules/Evidgate.Modules.Identity/Operators/OperatorSessions.cs, migrations/0154_operator_identity.sql] |
 
 ## 5. Residual-risk register
 

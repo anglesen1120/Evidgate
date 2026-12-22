@@ -1,0 +1,39 @@
+using Evidgate.Modules.Identity.Login.Google;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
+
+namespace Evidgate.Modules.Identity.Operators;
+
+internal static class OperatorServiceCollectionExtensions
+{
+    /// <summary>
+    /// Registers platform staff sign-in and sessions. It builds on the Google login, session pepper and
+    /// antiforgery registrations, which the module adds first.
+    /// </summary>
+    internal static IServiceCollection AddOperatorSignIn(this IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        services
+            .AddOptions<OperatorAuthOptions>()
+            .Bind(configuration.GetSection(OperatorAuthOptions.SectionName))
+            .ValidateOnStart();
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IPostConfigureOptions<OperatorAuthOptions>, OperatorAuthOptionsSecretPostConfigure>());
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IValidateOptions<OperatorAuthOptions>, OperatorAuthOptionsValidator>());
+
+        services
+            .AddHttpClient(OperatorSignIn.HttpClientName)
+            .ConfigureGoogleTokenExchange();
+
+        services.TryAddSingleton<OperatorSessionStore>();
+        services.TryAddSingleton<OperatorSessions>();
+        services.TryAddSingleton<OperatorSignIn>();
+
+        return services;
+    }
+}

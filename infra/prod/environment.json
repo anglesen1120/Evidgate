@@ -59,6 +59,38 @@
       "origin": "secret-store",
       "from": "provider secret store (10.1.1-T3), injected as an environment variable at deploy and resolved through ISecretProvider by GoogleLoginOptionsSecretPostConfigure (SecretNames.OidcGoogleClientSecret, 02.3.1-T1.2); prod's own Google client, never staging's (AC4). Not required: until both halves are present the Google routes answer 503"
     },
+    "EVIDGATE__OPERATOR__ORIGIN": {
+      "origin": "environment",
+      "from": "the prod operator ingress origin (https, no path), injected at deploy; plain configuration. Not required: without it staff sign-in is off. See docs/runbooks/operator-sign-in.md"
+    },
+    "EVIDGATE__OPERATOR__CLIENTID": {
+      "origin": "environment",
+      "from": "the client id of prod's dedicated Google Workspace staff client, injected at deploy; plain configuration, never the customer login client. Not required: without it staff sign-in is off"
+    },
+    "EVIDGATE__OPERATOR__CLIENTSECRET": {
+      "origin": "secret-store",
+      "from": "provider secret store, injected as an environment variable at deploy and resolved through ISecretProvider (SecretNames.OperatorClientSecret); prod's own staff client, never the customer client's. Not required: without it staff sign-in is off"
+    },
+    "EVIDGATE__OPERATOR__HOSTEDDOMAIN": {
+      "origin": "environment",
+      "from": "the Workspace domain that prod's staff accounts belong to, injected at deploy; plain configuration. Not required: without it staff sign-in is off"
+    },
+    "EVIDGATE__OPERATOR__ASSURANCE__CHECKEDBY": {
+      "origin": "environment",
+      "from": "who confirmed that the Workspace enforces 2-step verification, injected at deploy; plain configuration. Not required: without the three attestation values every operator sign-in is refused"
+    },
+    "EVIDGATE__OPERATOR__ASSURANCE__CHECKEDON": {
+      "origin": "environment",
+      "from": "the day of that check (yyyy-MM-dd), injected at deploy; valid for 90 days, so it is renewed by a new deploy value. Not required: see CHECKEDBY"
+    },
+    "EVIDGATE__OPERATOR__ASSURANCE__EVIDENCE": {
+      "origin": "environment",
+      "from": "the ticket or document reference holding the proof of that check, injected at deploy; plain configuration. Not required: see CHECKEDBY"
+    },
+    "EVIDGATE__OPERATOR__CONNECTIONSTRING": {
+      "origin": "secret-store",
+      "from": "provider secret store: a prod-only evidgate_operator_auth credential, injected as an environment variable at deploy; only the Api resolves it and the role can execute the four operator-session functions and nothing else. Not required: without it staff sign-in is off"
+    },
     "EVIDGATE__OAUTH__GITHUB__CLIENTID": {
       "origin": "environment",
       "from": "the prod GitHub OAuth app client id injected at deploy (02.3.1-T1.3); plain configuration, never a secret. Not required: without it, or without the client secret, both GitHub routes answer 503 unavailable + Retry-After — no flag enables login"
@@ -230,6 +262,10 @@
     "EVIDGATE_PLATFORM_OPERATOR_PASSWORD": {
       "origin": "default",
       "from": "dev-stack only: prod holds the same role's password in the provider secret store for the operator who runs the kill-switch runbook; no process receives it, and there is no connection-string key for it"
+    },
+    "EVIDGATE_OPERATOR_AUTH_PASSWORD": {
+      "origin": "default",
+      "from": "dev-stack only; prod holds the same role's credential in the provider secret store, referenced by EVIDGATE__OPERATOR__CONNECTIONSTRING"
     },
     "EVIDGATE_S3_ACCESS_KEY": {
       "origin": "default",

@@ -29,11 +29,25 @@ public sealed class OperatorHealingSwitchEndpointTests
 {
     private static readonly Guid OperatorId = Guid.CreateVersion7();
 
+    private const string OperatorOrigin = "https://operator.evidgate.test";
+
     private readonly PostgresFixture _postgres;
 
     public OperatorHealingSwitchEndpointTests(PostgresFixture postgres) => _postgres = postgres;
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    private static Dictionary<string, string?> OperatorConfiguration => new(StringComparer.Ordinal)
+    {
+        ["EVIDGATE:Operator:Origin"] = OperatorOrigin,
+    };
+
+    private static HttpClient Client(EvidgateApiFactory factory)
+    {
+        var client = factory.CreateClient();
+        client.BaseAddress = new Uri(OperatorOrigin);
+        return client;
+    }
 
     /// <summary>A gate that permits and, when asked to, stamps the authenticated operator principal.</summary>
     private sealed class PermitGate(Guid? userId) : IOperatorGate
@@ -59,8 +73,8 @@ public sealed class OperatorHealingSwitchEndpointTests
     {
         await using var connectionString = await _postgres.CreateMigratedDatabaseAsync();
 
-        await using var factory = new EvidgateApiFactory(connectionString);
-        using var client = factory.CreateClient();
+        await using var factory = new EvidgateApiFactory(connectionString, extraConfiguration: OperatorConfiguration);
+        using var client = Client(factory);
 
         using var response = await client.PostAsJsonAsync(
             "/internal/operator/healing/switch", new { mode = "shadow" }, Token);
@@ -79,8 +93,8 @@ public sealed class OperatorHealingSwitchEndpointTests
     {
         await using var connectionString = await _postgres.CreateMigratedDatabaseAsync();
 
-        await using var factory = new EvidgateApiFactory(connectionString);
-        using var client = factory.CreateClient();
+        await using var factory = new EvidgateApiFactory(connectionString, extraConfiguration: OperatorConfiguration);
+        using var client = Client(factory);
 
         using var content = new StringContent("{not json at all", System.Text.Encoding.UTF8, "application/json");
         using var response = await client.PostAsync("/internal/operator/healing/switch", content, Token);
@@ -101,8 +115,9 @@ public sealed class OperatorHealingSwitchEndpointTests
 
         await using var factory = new EvidgateApiFactory(
             connectionString,
-            configureServices: services => services.AddSingleton<IOperatorGate>(new PermitGate(OperatorId)));
-        using var client = factory.CreateClient();
+            configureServices: services => services.AddSingleton<IOperatorGate>(new PermitGate(OperatorId)),
+            extraConfiguration: OperatorConfiguration);
+        using var client = Client(factory);
 
         using var response = await client.PostAsJsonAsync(
             "/internal/operator/healing/switch", new { mode = "shadow", reason = "V1 posture" }, Token);
@@ -125,8 +140,9 @@ public sealed class OperatorHealingSwitchEndpointTests
 
         await using var factory = new EvidgateApiFactory(
             connectionString,
-            configureServices: services => services.AddSingleton<IOperatorGate>(new PermitGate(OperatorId)));
-        using var client = factory.CreateClient();
+            configureServices: services => services.AddSingleton<IOperatorGate>(new PermitGate(OperatorId)),
+            extraConfiguration: OperatorConfiguration);
+        using var client = Client(factory);
 
         using var unavailable = await client.PostAsJsonAsync(
             "/internal/operator/healing/switch", new { mode = "unavailable" }, Token);
@@ -154,7 +170,8 @@ public sealed class OperatorHealingSwitchEndpointTests
 
         await using var factory = new EvidgateApiFactory(
             connectionString,
-            configureServices: services => services.AddSingleton<IOperatorGate>(new PermitGate(OperatorId)));
+            configureServices: services => services.AddSingleton<IOperatorGate>(new PermitGate(OperatorId)),
+            extraConfiguration: OperatorConfiguration);
         await using var host = factory.WithWebHostBuilder(builder =>
             builder.ConfigureAppConfiguration((_, configuration) =>
                 configuration.AddInMemoryCollection(new Dictionary<string, string?>(StringComparer.Ordinal)
@@ -162,6 +179,7 @@ public sealed class OperatorHealingSwitchEndpointTests
                     ["EVIDGATE:Healing:Apply"] = "true",
                 })));
         using var client = host.CreateClient();
+        client.BaseAddress = new Uri(OperatorOrigin);
 
         using var response = await client.PostAsJsonAsync(
             "/internal/operator/healing/switch", new { mode = "enabled", reason = "clamp on" }, Token);
@@ -182,8 +200,9 @@ public sealed class OperatorHealingSwitchEndpointTests
 
         await using var factory = new EvidgateApiFactory(
             connectionString,
-            configureServices: services => services.AddSingleton<IOperatorGate>(new PermitGate(userId: null)));
-        using var client = factory.CreateClient();
+            configureServices: services => services.AddSingleton<IOperatorGate>(new PermitGate(userId: null)),
+            extraConfiguration: OperatorConfiguration);
+        using var client = Client(factory);
 
         using var response = await client.PostAsJsonAsync(
             "/internal/operator/healing/switch", new { mode = "shadow" }, Token);

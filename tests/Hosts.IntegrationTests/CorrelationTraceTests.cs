@@ -41,6 +41,8 @@ public sealed class CorrelationTraceTests
     private const string RunIdTag = "evidgate.run_id";
     private const string JobIdTag = "evidgate.job_id";
 
+    private const string OperatorOrigin = "https://operator.evidgate.test";
+
     private readonly PostgresFixture _postgres;
 
     public CorrelationTraceTests(PostgresFixture postgres) => _postgres = postgres;
@@ -100,9 +102,14 @@ public sealed class CorrelationTraceTests
                 services.AddSingleton<IOperatorGate>(new PermitAllOperatorGate());
                 services.AddOpenTelemetry()
                     .WithTracing(tracing => tracing.AddInMemoryExporter(exported));
+            },
+            extraConfiguration: new Dictionary<string, string?>(StringComparer.Ordinal)
+            {
+                ["EVIDGATE:Operator:Origin"] = OperatorOrigin,
             });
 
         using var client = factory.CreateClient();
+        client.BaseAddress = new Uri(OperatorOrigin);
         client.DefaultRequestHeaders.TryAddWithoutValidation(RequestIdHeader, "req-correlation-db");
 
         using var response = await client.GetAsync(

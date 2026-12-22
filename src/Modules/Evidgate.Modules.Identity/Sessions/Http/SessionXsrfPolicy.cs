@@ -1,3 +1,4 @@
+using Evidgate.Modules.Identity.Operators;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -50,7 +51,9 @@ internal static class SessionXsrfPolicy
     {
         ArgumentNullException.ThrowIfNull(http);
 
+        // The operator ingress has its own cookie and proof; a tenant cookie on it carries no authority.
         return IsMutating(http.Request.Method)
+            && !http.Request.Path.StartsWithSegments(OperatorPaths.Prefix, StringComparison.OrdinalIgnoreCase)
             && !http.Request.Headers.ContainsKey(HeaderNames.Authorization)
             && !string.IsNullOrWhiteSpace(http.Request.Cookies[SessionCookieNames.Session])
             && !IsExempt(http);

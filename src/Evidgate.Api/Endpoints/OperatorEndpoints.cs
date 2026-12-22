@@ -34,12 +34,12 @@ public static class OperatorEndpoints
     {
         ArgumentNullException.ThrowIfNull(app);
 
-        // Group-level: RequireOperatorFilter runs first, then ResultEndpointFilter
+        // Group-level: the ingress middleware admits the caller, then ResultEndpointFilter
         // renders the outcome. ExcludeFromDescription on the group (mirroring the
         // InternalEndpoints posture) keeps every route off the served document.
         var group = app.MapGroup("/internal/operator/tasks")
             .ExcludeFromDescription()
-            .AddEndpointFilter<RequireOperatorFilter>()
+            .RequireOperatorAccess(OperatorAccess.TenantScoped)
             .AddEndpointFilter<ResultEndpointFilter>();
 
         group.MapGet("/dead-letter", ListDeadLetterAsync);
@@ -49,7 +49,7 @@ public static class OperatorEndpoints
         // routes, and the same ExcludeFromDescription posture: the operator surface is never in the served document.
         var healing = app.MapGroup("/internal/operator/healing")
             .ExcludeFromDescription()
-            .AddEndpointFilter<RequireOperatorFilter>()
+            .RequireOperatorAccess(OperatorAccess.PlatformCommand)
             .AddEndpointFilter<ResultEndpointFilter>();
 
         healing.MapPost("/switch", SetHealingSwitchSystemAsync);
@@ -61,19 +61,20 @@ public static class OperatorEndpoints
 
         // The dead-letter replay of outbound webhook deliveries, same gate and envelope.
         app.MapWebhookOperatorEndpoints();
+
+        app.MapOperatorSessionEndpoints();
     }
 
     /// <summary>
     /// Registers the operator surface: the two task services plus the
-    /// fail-closed <see cref="IOperatorGate"/> default a real host composition
-    /// must replace (the gate that actually checks the platform-operator
-    /// credential lands with the 02.x authentication story).
+    /// real staff-session <see cref="IOperatorGate"/>; tests substitute a
+    /// permitting double through the same seam.
     /// </summary>
     public static IServiceCollection AddOperatorEndpoints(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        services.TryAddSingleton<IOperatorGate, DenyAllOperatorGate>();
+        services.TryAddSingleton<IOperatorGate, StaffSessionOperatorGate>();
         services.AddSingleton<ListDeadLetterTasksQuery>();
         services.AddSingleton<ReplayDeadLetterTask>();
 
