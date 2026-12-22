@@ -79,18 +79,19 @@ internal static class CaseImportEndpoints
         IMediator mediator,
         CancellationToken cancellationToken)
     {
-        var (request, error) = await ReadAsync<CreateCaseImportMappingRequest>(context, principals, MaxCreateBodyBytes, CreateMembers, cancellationToken).ConfigureAwait(false);
+        var (body, readError) = await CatalogRequestRules.ReadAuthenticatedJsonAsync(context, principals, MaxCreateBodyBytes, cancellationToken).ConfigureAwait(false);
+        var (request, error) = Shape<CreateCaseImportMappingRequest>(body, readError, CreateMembers);
         if (error is not null)
         {
             return Result.Failure<CaseImportMappingDto>(error);
         }
 
-        var body = new CreateCaseImportMappingRequest(
+        var mapping = new CreateCaseImportMappingRequest(
             request!.ProducerId ?? string.Empty,
             request.SuiteKey ?? string.Empty,
             request.Name ?? string.Empty,
             request.CaseId);
-        return await mediator.Send(new CreateCaseImportMappingCommand(p, body, IdempotencyKey(context)), cancellationToken).ConfigureAwait(false);
+        return await mediator.Send(new CreateCaseImportMappingCommand(p, mapping, IdempotencyKey(context)), cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result<CaseImportMappingDto>> ResolveAsync(
@@ -100,7 +101,8 @@ internal static class CaseImportEndpoints
         IMediator mediator,
         CancellationToken cancellationToken)
     {
-        var (request, error) = await ReadAsync<ResolveCaseImportMappingRequest>(context, principals, MaxResolveBodyBytes, ResolveMembers, cancellationToken).ConfigureAwait(false);
+        var (body, readError) = await CatalogRequestRules.ReadAuthenticatedJsonAsync(context, principals, MaxResolveBodyBytes, cancellationToken).ConfigureAwait(false);
+        var (request, error) = Shape<ResolveCaseImportMappingRequest>(body, readError, ResolveMembers);
         if (error is not null)
         {
             return Result.Failure<CaseImportMappingDto>(error);
@@ -109,15 +111,9 @@ internal static class CaseImportEndpoints
         return await mediator.Send(new ResolveCaseImportMappingCommand(m, request!, IdempotencyKey(context)), cancellationToken).ConfigureAwait(false);
     }
 
-    private static async Task<(T? Request, Error? Error)> ReadAsync<T>(
-        HttpContext context,
-        IRequestPrincipalAccessor principals,
-        int limit,
-        string[] members,
-        CancellationToken cancellationToken)
+    private static (T? Request, Error? Error) Shape<T>(JsonElement body, Error? readError, string[] members)
         where T : class
     {
-        var (body, readError) = await CatalogRequestRules.ReadAuthenticatedJsonAsync(context, principals, limit, cancellationToken).ConfigureAwait(false);
         if ((readError ?? CatalogRequestRules.UnknownMember(body, members, "a case import mapping")) is { } error)
         {
             return (null, error);

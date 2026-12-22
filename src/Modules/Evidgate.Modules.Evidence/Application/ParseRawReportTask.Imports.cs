@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Evidgate.Modules.Catalog.Contracts;
 using Evidgate.Modules.Evidence.Infrastructure.Parsing.Junit;
 using Microsoft.Extensions.DependencyInjection;
@@ -42,8 +41,9 @@ internal sealed partial class ParseRawReportHandler
             return report;
         }
 
-        var codes = JsonSerializer.Deserialize<List<ReportedDiscrepancy>>(report.Discrepancies) ?? [];
-        codes.Add(new ReportedDiscrepancy(JUnitDiscrepancies.IdentityDropped, dropped));
-        return report with { Discrepancies = JsonSerializer.Serialize(codes) };
+        return report with
+        {
+            Discrepancies = [.. report.Discrepancies, new ReportedDiscrepancy(JUnitDiscrepancies.IdentityDropped, dropped)],
+        };
     }
 }
