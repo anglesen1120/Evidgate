@@ -61,8 +61,26 @@ internal static class LinearIssueMapper
             body = LinearMarkdown.Plain(description, LinearMarkdown.MaxBodyCodePoints);
         }
 
-        issue = new ImportedIssue(id, key, kind, title, body, DisplayUrl(node), parent, criteria);
+        issue = new ImportedIssue(id, key, kind, title, body, DisplayUrl(node), parent, criteria, OpenState(node));
         return true;
+    }
+
+    // A state type is a closed vocabulary: completed and canceled are closed; triage, backlog, unstarted and started
+    // are open; anything else (or a missing state) leaves the status unknown.
+    private static bool? OpenState(JsonElement node)
+    {
+        if (!node.TryGetProperty("state", out var state) || state.ValueKind != JsonValueKind.Object
+            || !state.TryGetProperty("type", out var type) || type.ValueKind != JsonValueKind.String)
+        {
+            return null;
+        }
+
+        return type.GetString() switch
+        {
+            "completed" or "canceled" => false,
+            "triage" or "backlog" or "unstarted" or "started" => true,
+            _ => null,
+        };
     }
 
     private static TrackerItemKind Classify(HashSet<string> labels, string? bugLabel)

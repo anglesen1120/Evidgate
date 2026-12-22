@@ -20,13 +20,15 @@ internal static class TrackerImportSql
                and connection_id = @connection_id and provider_id = @provider_id),
         up as (
             insert into public.tracker_item
-                (id, org_id, project_id, connection_id, provider_id, provider_key, kind, url, content_hash, selection_hash, last_seen_at)
+                (id, org_id, project_id, connection_id, provider_id, provider_key, kind, title, url, is_open, content_hash, selection_hash, last_seen_at)
             values
-                (@id, @org_id, @project_id, @connection_id, @provider_id, @provider_key, @kind, @url, @content_hash, @selection_hash, now())
+                (@id, @org_id, @project_id, @connection_id, @provider_id, @provider_key, @kind, @title, @url, @is_open, @content_hash, @selection_hash, now())
             on conflict (org_id, project_id, connection_id, provider_id) do update set
                 provider_key = excluded.provider_key,
                 kind = excluded.kind,
+                title = excluded.title,
                 url = excluded.url,
+                is_open = excluded.is_open,
                 content_hash = excluded.content_hash,
                 selection_hash = excluded.selection_hash,
                 last_seen_at = excluded.last_seen_at,

@@ -402,6 +402,15 @@ public static partial class IsolationRouteCases
         // `project_scope_mismatch` for a credential scoped to a sibling project of the same org (a hole RLS alone
         // does not close, because the authoring tables are org-scoped). Every mutation needs `Idempotency-Key`
         // and the PATCH/DELETE/reorder/state/item routes additionally carry `If-Match`.
+        ProjectCase("GET", "/v1/projects/{p}/tracker-bugs", p => new(HttpMethod.Get,
+            $"/v1/projects/{p}/tracker-bugs?limit=1"), list: true, ownControl: true),
+        ProjectCase("GET", "/v1/projects/{p}/tracker-item-links", p => new(HttpMethod.Get,
+            $"/v1/projects/{p}/tracker-item-links?manual_test_case_id={Guid.NewGuid()}"), list: true, ownControl: true),
+        ProjectCase("POST", "/v1/projects/{p}/tracker-item-links", p => new(HttpMethod.Post,
+            $"/v1/projects/{p}/tracker-item-links",
+            new JsonObject { ["tracker_item_id"] = Guid.NewGuid(), ["manual_test_case_id"] = Guid.NewGuid() })),
+        ProjectCase("DELETE", "/v1/projects/{p}/tracker-item-links/{l}", p => new(HttpMethod.Delete,
+            $"/v1/projects/{p}/tracker-item-links/{Guid.NewGuid()}")),
         ProjectCase("GET", "/v1/projects/{p}/authoring/tree", p => new(HttpMethod.Get, $"/v1/projects/{p}/authoring/tree?limit=1"),
             list: true, ownControl: true),
         ProjectCase("POST", "/v1/projects/{p}/authoring/nodes", p => new(HttpMethod.Post, $"/v1/projects/{p}/authoring/nodes",

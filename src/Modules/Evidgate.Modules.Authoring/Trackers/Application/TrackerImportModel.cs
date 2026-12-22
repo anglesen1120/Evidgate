@@ -41,6 +41,7 @@ internal sealed record TrackerImportFilter(
 /// <param name="Url">An https browse link on the provider's host, or null.</param>
 /// <param name="ParentProviderId">The provider id of the epic (or parent issue), or null.</param>
 /// <param name="AcceptanceCriteria">One entry per acceptance criterion, in order; empty for a bug or other item.</param>
+/// <param name="IsOpen">Whether the provider reported the issue open; null when the response carried no usable status.</param>
 internal sealed record ImportedIssue(
     string ProviderId,
     string Key,
@@ -49,7 +50,8 @@ internal sealed record ImportedIssue(
     string Body,
     string? Url,
     string? ParentProviderId,
-    IReadOnlyList<string> AcceptanceCriteria);
+    IReadOnlyList<string> AcceptanceCriteria,
+    bool? IsOpen = null);
 
 /// <summary>The outcome of reading one page.</summary>
 internal abstract record ImportPageResult

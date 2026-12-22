@@ -255,12 +255,13 @@ public sealed partial class TenantGucTests
             ("project_id", projectId),
             ("connection_id", trackerConnectionId),
             ("selection_hash", "sha256:" + new string('c', 64)));
+        var trackerBugId = Guid.CreateVersion7();
         await scope.ExecuteAsync(
             """
             insert into public.tracker_item (id, org_id, project_id, connection_id, provider_id, provider_key, kind, content_hash)
-            values (@id, @org_id, @project_id, @connection_id, '10001', 'PROBE-1', 'story', @content_hash)
+            values (@id, @org_id, @project_id, @connection_id, '10001', 'PROBE-1', 'bug', @content_hash)
             """,
-            ("id", Guid.CreateVersion7()),
+            ("id", trackerBugId),
             ("org_id", orgId),
             ("project_id", projectId),
             ("connection_id", trackerConnectionId),
@@ -864,6 +865,16 @@ public sealed partial class TenantGucTests
             ("requirement_id", requirementId),
             ("requirement_version_id", requirementVersionId),
             ("checklist_item_id", checklistItemId));
+        await scope.ExecuteAsync(
+            """
+            insert into public.tracker_item_link (id, org_id, project_id, tracker_item_id, manual_test_case_id)
+            values (@id, @org_id, @project_id, @tracker_item_id, @manual_test_case_id)
+            """,
+            ("id", Guid.CreateVersion7()),
+            ("org_id", orgId),
+            ("project_id", projectId),
+            ("tracker_item_id", trackerBugId),
+            ("manual_test_case_id", manualTestCaseId));
         var reportId = Guid.CreateVersion7();
         await scope.ExecuteAsync(
             """

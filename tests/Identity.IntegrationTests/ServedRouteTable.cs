@@ -1025,6 +1025,12 @@ internal static class RouteRequests
             new JsonObject { ["state"] = "approved" }, IfMatch: "\"1\"", IdempotencyKey: Key()));
         Add("POST", "/v1/projects/{p}/authoring/manual-cases/{m}/item", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/authoring/manual-cases/{ctx.ManualCaseId}/item",
             new JsonObject { ["checklist_item_id"] = ctx.ItemId.ToString() }, IfMatch: "\"1\"", IdempotencyKey: Key()));
+        Add("GET", "/v1/projects/{p}/tracker-bugs", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/tracker-bugs"));
+        Add("GET", "/v1/projects/{p}/tracker-item-links", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/tracker-item-links?manual_test_case_id={ctx.ManualCaseId}"));
+        Add("POST", "/v1/projects/{p}/tracker-item-links", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/tracker-item-links",
+            new JsonObject { ["tracker_item_id"] = Guid.NewGuid().ToString(), ["manual_test_case_id"] = ctx.ManualCaseId.ToString() }, IdempotencyKey: Key()));
+        Add("DELETE", "/v1/projects/{p}/tracker-item-links/{l}", ctx => new(HttpMethod.Delete, $"/v1/projects/{ctx.ProjectId}/tracker-item-links/{Guid.NewGuid():D}",
+            IdempotencyKey: Key()));
         Add("GET", "/v1/projects/{p}/authoring/requirements", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/authoring/requirements"));
         Add("POST", "/v1/projects/{p}/authoring/requirements", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/authoring/requirements",
             new JsonObject { ["kind"] = "user_story", ["title"] = "probe requirement" }, IdempotencyKey: Key()));
