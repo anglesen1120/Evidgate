@@ -1,5 +1,6 @@
 import { DOCUMENT } from '@angular/common';
-import { computed, inject, linkedSignal } from '@angular/core';
+import { computed, inject, signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { signalStore, withHooks, withMethods, withProps } from '@ngrx/signals';
 import type { ReportFormat } from '@evidgate/sdk';
 import { ReportsDataService } from '../../../core/data/reports-data.service';
@@ -49,22 +50,18 @@ export const ReportDownloadStore = signalStore(
     _document: inject(DOCUMENT),
     _announcer: inject(ReportViewAnnouncer),
     _view: inject(ReportViewStore),
+    _route: inject(ActivatedRoute),
     _lifetime: new AbortController(),
+    /** Replaced on each route change, so a request never outlives the visit that started it. */
+    _visit: { request: new AbortController() },
+    _state: signal<DownloadState>(IDLE),
     pdfWait: createRetryAfterWait(),
     retryWait: createRetryAfterWait(),
   })),
-  withProps((store) => {
-    // Starts over when another report is opened, so one report's refusal never shows on the next.
-    const state = linkedSignal<string | undefined, DownloadState>({
-      source: () => store._view.scope()?.reportId,
-      computation: () => IDLE,
-    });
-    return {
-      _state: state,
-      busy: computed(() => state().busy),
-      failure: computed(() => state().failure),
-    };
-  }),
+  withProps((store) => ({
+    busy: computed(() => store._state().busy),
+    failure: computed(() => store._state().failure),
+  })),
   withMethods((store) => {
     const guarded = (format: ReportFormat): boolean =>
       store.busy() !== null || (format === 'pdf' && !store.pdfWait.ready());
@@ -80,12 +77,21 @@ export const ReportDownloadStore = signalStore(
       store._state.set({ busy: null, failure: { format, error } });
     }
 
+    /** Drops the pending request, the refusal and both waits of the report left behind. */
+    function leaveVisit(): void {
+      store._visit.request.abort();
+      store._visit.request = new AbortController();
+      store.pdfWait.clear();
+      store.retryWait.clear();
+      store._state.set(IDLE);
+    }
+
     async function download(format: ReportFormat): Promise<void> {
       const scope = store._view.scope();
       if (!scope || !store._view.report() || guarded(format)) return;
-      const signal = store._lifetime.signal;
-      const current = (): boolean =>
-        !signal.aborted && store._view.scope()?.reportId === scope.reportId;
+      const lifetime = store._lifetime.signal;
+      const visit = store._visit.request.signal;
+      const current = (): boolean => !lifetime.aborted && !visit.aborted;
       const previous = store.failure();
       // The PDF button stays guarded during its wait, so its explanation stays with it.
       const kept = format !== 'pdf' && !store.pdfWait.ready() && isPdfWait(previous);
@@ -96,10 +102,10 @@ export const ReportDownloadStore = signalStore(
           scope.projectId,
           scope.reportId,
           format,
-          signal,
+          visit,
         );
         if (!current()) return;
-        downloadBlobFile(store._document, file, signal);
+        downloadBlobFile(store._document, file, lifetime);
         store._state.update((state) => ({ ...state, busy: null }));
         store._announcer.message.set(copy.started);
       } catch (cause) {
@@ -107,17 +113,26 @@ export const ReportDownloadStore = signalStore(
       }
     }
 
-    return { guarded, download };
+    return { guarded, download, leaveVisit };
   }),
   withHooks((store) => {
     let unsubscribe = (): void => undefined;
+    const end = (): void => {
+      store._lifetime.abort();
+      store._visit.request.abort();
+    };
     return {
       onInit: () => {
-        unsubscribe = store._session.onSessionEnd(() => store._lifetime.abort());
+        const stopSession = store._session.onSessionEnd(end);
+        const visits = store._route.paramMap.subscribe(() => store.leaveVisit());
+        unsubscribe = () => {
+          stopSession();
+          visits.unsubscribe();
+        };
       },
       onDestroy: () => {
         unsubscribe();
-        store._lifetime.abort();
+        end();
         store.pdfWait.clear();
         store.retryWait.clear();
       },

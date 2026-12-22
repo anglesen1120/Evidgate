@@ -66,7 +66,8 @@ export const ReportPickerStore = signalStore(
     nodeData: inject(AuthoringDataService),
     requirementData: inject(RequirementsDataService),
     cap: inject(RETAINED_ROWS_CAP),
-    io: { abort: new AbortController() },
+    // One controller per scope, so reloading one list never cancels the other's read.
+    io: { feature_nodes: new AbortController(), requirements: new AbortController() },
   })),
   withComputed((store) => {
     const nodeIds = computed(() => topMostNodes(store.branches(), store.nodeSelection()));
@@ -99,7 +100,7 @@ export const ReportPickerStore = signalStore(
       const projectId = store.projectId();
       const page = store.branches()[key] ?? EMPTY_NODE_PAGE;
       if (!projectId || page.status === 'loading' || page.status === 'capped') return;
-      const { signal } = store.io.abort;
+      const { signal } = store.io.feature_nodes;
       const cursor = page.items.length > 0 ? page.nextCursor : null;
       setBranch(key, branchPage(page, 'loading', null));
       try {
@@ -121,7 +122,7 @@ export const ReportPickerStore = signalStore(
     async function loadRequirements(): Promise<void> {
       const projectId = store.projectId();
       if (!projectId || store.requirementsStatus() === 'loading') return;
-      const { signal } = store.io.abort;
+      const { signal } = store.io.requirements;
       patchState(store, { requirementsStatus: 'loading' });
       try {
         const query = { limit: REQUIREMENT_PAGE };
@@ -143,7 +144,7 @@ export const ReportPickerStore = signalStore(
       const current = store.requirements();
       const cursor = current.nextCursor;
       if (!projectId || cursor === null || store.loadingMore()) return;
-      const { signal } = store.io.abort;
+      const { signal } = store.io.requirements;
       patchState(store, { loadingMore: true, moreError: false });
       try {
         const query = { cursor, limit: REQUIREMENT_PAGE };
@@ -161,9 +162,14 @@ export const ReportPickerStore = signalStore(
       }
     }
 
+    const cancel = (scope: BuilderScope): void => {
+      store.io[scope].abort();
+      store.io[scope] = new AbortController();
+    };
+
     const reset = (projectId: string | null): void => {
-      store.io.abort.abort();
-      store.io.abort = new AbortController();
+      cancel('feature_nodes');
+      cancel('requirements');
       patchState(store, { ...EMPTY_STATE, projectId });
     };
 
@@ -217,19 +223,28 @@ export const ReportPickerStore = signalStore(
       },
       /** The server no longer knows a selected item: drop the selection and read the list again. */
       reload(scope: BuilderScope): void {
+        cancel(scope);
         if (scope === 'requirements') {
-          patchState(store, { requirementSelection: [], requirementsStatus: 'idle' });
+          patchState(store, {
+            requirementSelection: [],
+            requirementsStatus: 'idle',
+            loadingMore: false,
+            moreError: false,
+          });
           void loadRequirements();
           return;
         }
-        store.io.abort.abort();
-        store.io.abort = new AbortController();
         patchState(store, { nodeSelection: [], branches: {}, expandedNodes: [] });
         void loadNodes(ROOT_BRANCH);
       },
     };
   }),
-  withHooks({ onDestroy: (store) => store.io.abort.abort() }),
+  withHooks({
+    onDestroy: (store) => {
+      store.io.feature_nodes.abort();
+      store.io.requirements.abort();
+    },
+  }),
 );
 
 /** Keeps the loaded rows and cursor while a branch is loading or has failed. */

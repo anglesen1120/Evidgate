@@ -1,5 +1,5 @@
 import { provideLayoutTestStubs } from '../../../shared/testing/layout.testing';
-import { job, refused, setupBuilder } from './report-builder.testing';
+import { deferred, job, refused, setupBuilder } from './report-builder.testing';
 
 describe('ReportBuilderPage', () => {
   provideLayoutTestStubs();
@@ -159,6 +159,43 @@ describe('ReportBuilderPage', () => {
     expect(await page.text('[data-selected-count]')).toContain('0 selected');
     expect(tree.listTree.mock.calls.length).toBe(reads + 1);
     expect(reports.createReport).toHaveBeenCalledTimes(1);
+  });
+
+  it('reloads the submitted scope after the scope changed during the request', async () => {
+    const { page, reports, tree, requirements, advance } = await setupBuilder();
+    const answer = deferred<{ job_id: string }>();
+    reports.createReport.mockReturnValueOnce(answer.promise);
+    await pickNode(page);
+    await page.click('[data-create]');
+    await page.chooseScope('requirements');
+    await advance(0);
+    await page.click('#report-pick-q2');
+    const reads = tree.listTree.mock.calls.length;
+    answer.reject(
+      refused({
+        kind: 'validation',
+        status: 422,
+        details: [{ path: '/selected_ids', reason: 'unknown_selection' }],
+      }),
+    );
+    await advance(0);
+
+    expect(tree.listTree.mock.calls.length).toBe(reads + 1);
+    expect(requirements.listRequirements).toHaveBeenCalledTimes(1);
+    expect(await page.text('[data-selected-count]')).toContain('1 selected');
+  });
+
+  it('explains a request the report queue cannot take, with nothing to press again', async () => {
+    const { page, reports, advance } = await setupBuilder();
+    reports.createReport.mockRejectedValueOnce(
+      refused({ kind: 'validation', status: 422, details: [{ path: '/', reason: 'too_large' }] }),
+    );
+    await pickNode(page);
+    await page.click('[data-create]');
+    await advance(0);
+
+    expect(await (await page.failure())!.text()).toContain('Request too large.');
+    expect(await page.exists('[data-submit-failure] button')).toBe(false);
   });
 
   it.each([

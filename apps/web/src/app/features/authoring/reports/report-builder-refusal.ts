@@ -40,11 +40,16 @@ export function refusalOf(error: ApiError): SubmitRefusal {
   return { fields, failure, reloadSelection };
 }
 
+/** A 413, or the 422 for a request the report queue cannot take. */
+const isTooLarge = (error: ApiError): boolean =>
+  error.kind === 'payload_too_large' ||
+  (error.kind === 'validation' &&
+    error.details.some((detail) => detail.path === '/' && detail.reason === 'too_large'));
+
 /** The sentence under the form-level failure title; retry waits are drawn by the retry panel. */
 export function failureMessage(error: ApiError): string {
+  if (isTooLarge(error)) return copy.requestTooLarge;
   switch (error.kind) {
-    case 'payload_too_large':
-      return copy.requestTooLarge;
     case 'idempotency_conflict':
       return copy.keyConflict;
     case 'csrf_failed':

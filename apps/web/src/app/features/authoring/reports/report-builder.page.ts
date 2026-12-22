@@ -96,15 +96,16 @@ export class ReportBuilderPage {
   }
 
   protected async create(): Promise<void> {
-    const jobId = await this.builder.submit();
-    if (jobId) await this.follow(jobId);
+    const outcome = await this.builder.submit();
+    if (typeof outcome === 'object') await this.follow(outcome.jobId);
   }
 
   /** A refused retry shows the form again, where the refusal is explained. */
   protected async retryDraft(): Promise<void> {
-    const jobId = await this.builder.submit();
-    if (jobId) await this.follow(jobId);
-    else await this.showJob(null);
+    if (!this.policy.allowsMutation()) return;
+    const outcome = await this.builder.submit();
+    if (outcome === 'refused') await this.showJob(null);
+    else if (outcome !== 'ignored') await this.follow(outcome.jobId);
   }
 
   protected async changeSelection(): Promise<void> {

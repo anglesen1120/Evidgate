@@ -471,13 +471,13 @@ function mapPayload(payload: unknown): ReportDocument {
     throw new ReportMalformedError('language');
   }
   const sections = objects(root, 'sections').map((section) => mapSection(section, language));
-  if (sections.length === 0) {
+  if (sections.length === 0 || new Set(sections.map(({ id }) => id)).size !== sections.length) {
     throw new ReportMalformedError('sections');
   }
   return { language, sections };
 }
 
-/** Maps a stored snapshot; null wherever the C# ReportDocumentMapper would throw. */
+/** Maps a stored snapshot; null where the C# mapper would throw or a section id repeats. */
 export function parseReportDocument(payload: unknown): ReportDocument | null {
   try {
     return mapPayload(payload);

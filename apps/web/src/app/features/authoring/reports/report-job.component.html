@@ -81,6 +81,8 @@
               type="button"
               data-try-again
               class="min-h-(--eg-control-touch)"
+              [attr.aria-busy]="retrying()"
+              [attr.aria-disabled]="retrying()"
               (click)="retryDraft.emit()"
             >
               {{ copy.tryAgain }}

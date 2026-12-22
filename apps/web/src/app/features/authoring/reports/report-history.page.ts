@@ -80,6 +80,10 @@ export class ReportHistoryPage {
   protected readonly copy = REPORT_HISTORY_COPY;
 
   protected readonly canRead = computed(() => this.session.has(AUTHORING_READ));
+  /** A list the server refuses has nothing to refresh or add to. */
+  protected readonly showActions = computed(
+    () => this.canRead() && this.store.loadError()?.kind !== 'forbidden',
+  );
   protected readonly canWrite = computed(() => this.session.has(AUTHORING_WRITE));
   private readonly projectId = computed(() => this.session.currentProject()?.id ?? null);
   protected readonly base = computed(() => {

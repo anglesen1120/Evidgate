@@ -81,6 +81,7 @@ export class ReportJobComponent {
     const job = this.store.job();
     return job?.state === 'failed' ? (job.failure_reason ?? 'build_failed') : null;
   });
+  protected readonly retrying = this.builder.pending;
   /** A retry needs the draft that created this very job; a reload has lost it. */
   protected readonly draftKept = computed(() => this.builder.createdJobId() === this.route.jobId());
   protected readonly errorDetail = computed(() => {

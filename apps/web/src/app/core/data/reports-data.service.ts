@@ -162,7 +162,8 @@ export class ReportsDataService {
     // actual value is narrowed instead of asserted.
     const blob: unknown = result.data;
     const filename = dispositionFilename(result.headers.get('Content-Disposition'));
-    if (!(blob instanceof Blob) || filename !== `test-report-${reportId}.${format}`)
+    // The id comes from the URL in either case; the server names the file in lower case.
+    if (!(blob instanceof Blob) || filename !== `test-report-${reportId.toLowerCase()}.${format}`)
       throw new Error('Report response is missing its file or fixed server filename');
     if (blob.type !== REPORT_MEDIA_TYPES[format])
       throw new Error('Report response has an unexpected media type');

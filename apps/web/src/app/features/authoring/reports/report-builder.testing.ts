@@ -50,6 +50,17 @@ export const job = (
   ...extra,
 });
 
+/** The project's TS lib predates `Promise.withResolvers`. */
+export function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (reason: unknown) => void;
+  const promise = new Promise<T>((done, fail) => {
+    resolve = done;
+    reject = fail;
+  });
+  return { promise, resolve, reject };
+}
+
 export const refused = (extra: Partial<ApiError>): ApiRequestError =>
   new ApiRequestError({
     kind: 'unexpected',

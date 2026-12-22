@@ -277,6 +277,14 @@ describe('ReportHistoryPage states and actions', () => {
     expect(list).not.toHaveBeenCalled();
   });
 
+  it('hides refresh and new report when the server forbids the list', async () => {
+    const { harness } = await setup([failure('forbidden', 403)]);
+
+    expect(await harness.forbidden()).not.toBeNull();
+    expect(await harness.refresh()).toBeNull();
+    expect(await harness.newReport()).toBeNull();
+  });
+
   it('shows the not-found state for a project the server does not know', async () => {
     const { harness } = await setup([failure('not_found', 404)]);
 

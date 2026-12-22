@@ -8,7 +8,7 @@
     </span>
     <app-page-header class="min-w-0" [title]="copy.title" [description]="copy.description" />
   </div>
-  @if (canRead()) {
+  @if (showActions()) {
     <div class="flex min-w-0 flex-wrap items-center gap-(--eg-space-2)">
       <button
         hlmBtn

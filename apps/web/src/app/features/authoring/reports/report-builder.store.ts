@@ -26,6 +26,9 @@ import { REPORT_BUILDER_COPY as copy } from './report-builder.copy';
 import { refusalOf, type FieldErrors } from './report-builder-refusal';
 import { blockedKind, ReportPickerStore, type BlockedKind } from './report-picker.store';
 
+/** `ignored`: one is already pending, or the answer no longer matters; nothing to react to. */
+export type SubmitOutcome = { readonly jobId: string } | 'refused' | 'ignored';
+
 interface BuilderState {
   readonly projectId: string | null;
   readonly draft: ReportDraft;
@@ -99,7 +102,7 @@ export const ReportBuilderStore = signalStore(
       patchState(store, { ...emptyState(store.locale), projectId });
     };
 
-    function refuse(error: ApiError): void {
+    function refuse(error: ApiError, submitted: ReportDraft['scopeKind']): void {
       // The next attempt may only reuse the key while the server might still hold this request.
       if (!error.retryable || error.kind === 'idempotency_conflict') store.io.intent = null;
       const denied = blockedKind(error);
@@ -111,7 +114,7 @@ export const ReportBuilderStore = signalStore(
       if (error.kind === 'unauthenticated') return;
       store.wait.start(error.retryAfterSeconds);
       const refusal = refusalOf(error);
-      if (refusal.reloadSelection) store.picker.reload(store.draft().scopeKind);
+      if (refusal.reloadSelection) store.picker.reload(submitted);
       patchState(store, {
         failure: refusal.failure,
         serverErrors: refusal.fields,
@@ -120,11 +123,12 @@ export const ReportBuilderStore = signalStore(
     }
 
     return {
-      /** Sends the draft once; resolves to the new job's id, or `null` when nothing was created. */
-      async submit(): Promise<string | null> {
+      /** Sends the draft once; `refused` means the form has something to explain. */
+      async submit(): Promise<SubmitOutcome> {
         const projectId = store.projectId();
-        if (!projectId || store.pending() || !store.wait.ready()) return null;
-        if (Object.keys(store.clientErrors()).length > 0) return null;
+        if (!projectId || store.pending()) return 'ignored';
+        if (!store.wait.ready() || Object.keys(store.clientErrors()).length > 0) return 'refused';
+        const { scopeKind } = store.draft();
         const body = createBody(store.draft(), store.selected());
         const signature = JSON.stringify(body);
         const intent =
@@ -140,15 +144,15 @@ export const ReportBuilderStore = signalStore(
             intent.idempotencyKey,
             signal,
           );
-          if (signal.aborted) return null;
+          if (signal.aborted) return 'ignored';
           store.io.intent = null;
           patchState(store, { createdJobId: accepted.job_id });
-          return accepted.job_id;
+          return { jobId: accepted.job_id };
         } catch (error) {
-          if (signal.aborted) return null;
+          if (signal.aborted) return 'ignored';
           if (!isApiRequestError(error)) throw error;
-          refuse(error.error);
-          return null;
+          refuse(error.error, scopeKind);
+          return 'refused';
         } finally {
           if (!signal.aborted) patchState(store, { pending: false });
         }

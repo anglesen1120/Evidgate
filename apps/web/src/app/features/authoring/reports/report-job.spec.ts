@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { NarrowMutationPolicy } from '../../../shared/ui/narrow/narrow-mutation-policy';
 import { provideLayoutTestStubs } from '../../../shared/testing/layout.testing';
-import { job, refused, setupBuilder } from './report-builder.testing';
+import { deferred, job, refused, setupBuilder } from './report-builder.testing';
 
 describe('report job progress', () => {
   provideLayoutTestStubs();
@@ -8,6 +10,62 @@ describe('report job progress', () => {
   afterEach(() => vi.useRealTimers());
 
   const following = { url: '/reports/new?job=j1' };
+
+  /** A failed job whose draft is kept, so its card offers "Try again". */
+  async function failedWithDraft() {
+    const built = await setupBuilder({
+      jobs: [job('failed', { failure_reason: 'build_failed' })],
+    });
+    await built.page.click('#report-pick-n3');
+    await built.page.click('[data-create]');
+    await built.advance(0);
+    return built;
+  }
+
+  it('stays on the card, marked busy, when Try again is pressed during a pending retry', async () => {
+    const { page, reports, advance } = await failedWithDraft();
+    reports.createReport.mockReturnValueOnce(deferred<{ job_id: string }>().promise);
+    await page.click('[data-try-again]');
+    await page.click('[data-try-again]');
+    await advance(0);
+
+    expect(reports.createReport).toHaveBeenCalledTimes(2);
+    expect(await page.form()).toBeNull();
+    expect(await page.attribute('[data-try-again]', 'aria-busy')).toBe('true');
+    expect(await page.attribute('[data-try-again]', 'aria-disabled')).toBe('true');
+  });
+
+  it('does not navigate when the page is left during a pending retry', async () => {
+    const { page, reports } = await failedWithDraft();
+    const answer = deferred<{ job_id: string }>();
+    reports.createReport.mockReturnValueOnce(answer.promise);
+    await page.click('[data-try-again]');
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
+    TestBed.resetTestingModule();
+    answer.resolve({ job_id: 'j2' });
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('shows the form with the refusal when a retry is refused', async () => {
+    const { page, reports, advance } = await failedWithDraft();
+    reports.createReport.mockRejectedValueOnce(refused({ kind: 'csrf_failed', status: 403 }));
+    await page.click('[data-try-again]');
+    await advance(0);
+
+    expect(await (await page.failure())!.text()).toContain('security check expired');
+  });
+
+  it('sends no retry when the viewport no longer allows a mutation', async () => {
+    const { page, reports, advance } = await failedWithDraft();
+    vi.spyOn(TestBed.inject(NarrowMutationPolicy), 'allowsMutation').mockReturnValue(false);
+    await page.click('[data-try-again]');
+    await advance(0);
+
+    expect(reports.createReport).toHaveBeenCalledTimes(1);
+    expect(await page.form()).toBeNull();
+  });
 
   it('polls every 2 s, every 10 s after 30 s, and stops after five minutes', async () => {
     const { page, reports, advance } = await setupBuilder({ ...following, jobs: [job('running')] });

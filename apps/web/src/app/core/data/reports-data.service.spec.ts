@@ -6,6 +6,7 @@ import { TestBed } from '@angular/core/testing';
 import type { CreateTestReportRequest } from '@evidgate/sdk';
 import { provideApi } from '../http/api-client';
 import { isApiRequestError } from '../http/api-error';
+import { ApiGateway } from '../http/api-gateway';
 import { API_BASE_PATH } from '../http/api-origin';
 import { BINARY_BODY_LIMIT_BYTES, BINARY_TRANSPORT_HEADER } from '../http/binary-transport';
 import { JSON_HEADERS, takeRequest } from '../../shared/testing/http-data.testing';
@@ -163,6 +164,37 @@ describe('ReportsDataService', () => {
     },
   );
 
+  it.each([
+    ['the report id as requested', reportId],
+    ['an upper-case report id in the URL', reportId.toUpperCase()],
+  ])(
+    'accepts the header ASP.NET SetHttpFileName emits for %s and keeps the server name',
+    async (_case, requested) => {
+      const name = `test-report-${reportId}.xlsx`;
+      const call = service.downloadReport('p1', requested, 'xlsx');
+      const request = await takeRequest(http, at(`${listUrl}/${requested}/download`));
+      request.flush(new Uint8Array([1]).buffer, {
+        headers: new HttpHeaders({
+          'Content-Type': mediaTypeFor('xlsx'),
+          'Content-Disposition': `attachment; filename=${name}; filename*=UTF-8''${name}`,
+        }),
+      });
+      expect((await call).filename).toBe(name);
+    },
+  );
+
+  it('refuses a download disposition with a second filename parameter', async () => {
+    const call = service.downloadReport('p1', reportId, 'xlsx');
+    const request = await takeRequest(http, at(downloadUrl));
+    request.flush(new Uint8Array([1]).buffer, {
+      headers: new HttpHeaders({
+        'Content-Type': mediaTypeFor('xlsx'),
+        'Content-Disposition': `attachment; filename="a.xlsx"; filename="test-report-${reportId}.xlsx"`,
+      }),
+    });
+    await expect(call).rejects.toThrow('fixed server filename');
+  });
+
   it('refuses a download with a server-chosen filename', async () => {
     const call = service.downloadReport('p1', reportId, 'xlsx');
     const request = await takeRequest(http, at(downloadUrl));
@@ -239,5 +271,24 @@ describe('ReportsDataService', () => {
       status: 0,
       retryable: false,
     });
+  });
+});
+
+// The browser transport never delivers a header holding a line break, so the gateway is stubbed.
+describe('ReportsDataService with a raw disposition header', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('refuses a disposition with a line break', async () => {
+    const disposition = `attachment; filename="test-report-${reportId}.xlsx"\r\nX-Injected: 1`;
+    const data = new Blob(['xlsx'], { type: REPORT_MEDIA_TYPES.xlsx });
+    const callWithResponse = vi
+      .fn()
+      .mockResolvedValue({ data, status: 200, headers: { get: () => disposition } });
+    TestBed.configureTestingModule({
+      providers: [{ provide: ApiGateway, useValue: { callWithResponse } }],
+    });
+    await expect(
+      TestBed.inject(ReportsDataService).downloadReport('p1', reportId, 'xlsx'),
+    ).rejects.toThrow('fixed server filename');
   });
 });
