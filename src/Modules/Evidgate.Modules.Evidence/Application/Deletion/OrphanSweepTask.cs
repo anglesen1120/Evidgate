@@ -30,6 +30,7 @@ internal sealed partial class OrphanSweepTaskHandler(
     IObjectStorageListing listing,
     ArtifactDeletion deletion,
     OrphanSweepPage pages,
+    ArtifactStoreCanary canary,
     ITaskQueueWriter tasks,
     IOptions<OrphanSweepOptions> options,
     TimeProvider clock,
@@ -51,13 +52,25 @@ internal sealed partial class OrphanSweepTaskHandler(
         var deadline = clock.GetUtcNow() + ArtifactSweeps.TimeBudget;
         var cursor = (payload.Staging, payload.After);
         var page = await ListAsync(orgId, cursor, cancellationToken).ConfigureAwait(false);
-        if (!await pages.PassesCanaryAsync(orgId, cancellationToken).ConfigureAwait(false))
+        if (!await canary.PassesAsync(orgId, cancellationToken).ConfigureAwait(false))
         {
             EvidgateTelemetry.RecordRetentionFailure("canary");
             LogCanaryFailed(orgId);
             return;
         }
 
+        await SweepAsync(orgId, payload, dryRun, deadline, cursor, page, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task SweepAsync(
+        Guid orgId,
+        OrphanSweepPayload payload,
+        bool dryRun,
+        DateTimeOffset deadline,
+        (bool Staging, string? After) cursor,
+        ObjectListPage page,
+        CancellationToken cancellationToken)
+    {
         if (payload.Part == 0)
         {
             await ExpireUploadsAsync(orgId, dryRun, deadline, cancellationToken).ConfigureAwait(false);
@@ -70,7 +83,19 @@ internal sealed partial class OrphanSweepTaskHandler(
         }
 
         var tally = new SweepTally();
-        var next = await WalkAsync(orgId, cursor, page, dryRun, deadline, tally, cancellationToken).ConfigureAwait(false);
+        (bool Staging, string? After)? next;
+        try
+        {
+            next = await WalkAsync(orgId, cursor, page, dryRun, deadline, tally, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            if (!dryRun)
+            {
+                EvidgateTelemetry.RecordSweepOpenOrphans(tally.OpenOrphans);
+            }
+        }
+
         await RejectMissingAsync(orgId, tally, dryRun, cancellationToken).ConfigureAwait(false);
         LogSwept(orgId, dryRun, tally.Orphans, tally.Missing.Count, tally.Unknown);
 
@@ -106,15 +131,31 @@ internal sealed partial class OrphanSweepTaskHandler(
     {
         for (var read = 1; ; read++)
         {
-            await pages.RemoveOrphansAsync(orgId, page, dryRun, deadline, tally, cancellationToken).ConfigureAwait(false);
+            var orphanStop = await pages
+                .RemoveOrphansAsync(orgId, page, dryRun, deadline, tally, cancellationToken)
+                .ConfigureAwait(false);
             var last = page.HasMore ? page.Objects[^1].Key : null;
+            string? readyStop = null;
             if (!cursor.Staging)
             {
-                // The range a page answers for: from the previous cursor to its last key, or to the prefix's end.
+                // The range a page answers for: from the previous cursor to its last key, or to the prefix's end;
+                // a page stopped early leaves the rest of its range for the resuming page.
                 var prefix = Prefix(orgId, staging: false);
-                await pages.CheckReadyRowsAsync(
-                    orgId, page, (cursor.After ?? prefix, last ?? prefix + "~"), dryRun, deadline, tally, cancellationToken)
+                var through = last ?? prefix + "~";
+                if (orphanStop is not null && string.CompareOrdinal(orphanStop, through) < 0)
+                {
+                    through = orphanStop;
+                }
+
+                readyStop = await pages
+                    .CheckReadyRowsAsync(orgId, page, (cursor.After ?? prefix, through), dryRun, deadline, tally, cancellationToken)
                     .ConfigureAwait(false);
+            }
+
+            var stop = Earliest(orphanStop, readyStop);
+            if (stop is not null)
+            {
+                return (cursor.Staging, stop);
             }
 
             if (last is null && cursor.Staging)
@@ -130,6 +171,22 @@ internal sealed partial class OrphanSweepTaskHandler(
 
             page = await ListAsync(orgId, cursor, cancellationToken).ConfigureAwait(false);
         }
+    }
+
+    /// <summary>The resume key that passes over neither page's unread work.</summary>
+    private static string? Earliest(string? first, string? second)
+    {
+        if (first is null)
+        {
+            return second;
+        }
+
+        if (second is null)
+        {
+            return first;
+        }
+
+        return string.CompareOrdinal(first, second) <= 0 ? first : second;
     }
 
     private async Task ExpireUploadsAsync(Guid orgId, bool dryRun, DateTimeOffset deadline, CancellationToken cancellationToken)

@@ -1,3 +1,4 @@
+using Evidgate.BuildingBlocks.Observability;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.Modules.Evidence.Application.Retention;
@@ -23,6 +24,7 @@ internal sealed partial class ArtifactRetentionTaskHandler(
     ITenantDb db,
     ArtifactDeletion deletion,
     ArtifactSweepStore store,
+    ArtifactStoreCanary canary,
     ITaskQueueWriter tasks,
     IOptions<RetentionJobOptions> options,
     IOptionsMonitor<RetentionLimits> limits,
@@ -48,6 +50,42 @@ internal sealed partial class ArtifactRetentionTaskHandler(
             return;
         }
 
+        if (!await canary.PassesAsync(orgId, cancellationToken).ConfigureAwait(false))
+        {
+            EvidgateTelemetry.RecordRetentionFailure("canary");
+            LogCanaryFailed(orgId);
+            await RecordBacklogAsync(orgId, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        bool continued;
+        try
+        {
+            continued = await WorkAsync(orgId, now, payload, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch
+        {
+            await TryRecordBacklogAsync(orgId).ConfigureAwait(false);
+            throw;
+        }
+
+        if (!continued)
+        {
+            await RecordBacklogAsync(orgId, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Does the run's work; answers true when a continuation task was enqueued.</summary>
+    private async Task<bool> WorkAsync(
+        Guid orgId,
+        DateTimeOffset now,
+        ArtifactRetentionPayload payload,
+        CancellationToken cancellationToken)
+    {
         var deadline = now + ArtifactSweeps.TimeBudget;
         var (marked, markedAll) = await MarkDueAsync(orgId, now, deadline, cancellationToken).ConfigureAwait(false);
         var pass = await deletion
@@ -58,13 +96,47 @@ internal sealed partial class ArtifactRetentionTaskHandler(
             : (new MetadataPurge(0, 0), false);
 
         LogDone(orgId, marked, pass.Deleted, purge.Removed, purge.Referenced);
-        if (!markedAll || pass.Cursor is not null || !purgedAll)
+        if (pass.Attempted > 0 && pass.Verified == 0)
         {
-            var next = payload.Part + 1;
-            await tasks.EnqueueAsync(
-                ArtifactTenantScan.TenantTask(
-                    TaskType, orgId, payload.Cycle, next, new { cycle = payload.Cycle, part = next, after = pass.Cursor }),
-                cancellationToken).ConfigureAwait(false);
+            // A store that refuses every delete leaves rows pending with warnings only; fail so the queue retries and an operator sees it.
+            throw new InvalidOperationException("retention attempted deletions and the store confirmed none of them gone");
+        }
+
+        if (markedAll && pass.Cursor is null && purgedAll)
+        {
+            return false;
+        }
+
+        var next = payload.Part + 1;
+        await tasks.EnqueueAsync(
+            ArtifactTenantScan.TenantTask(
+                TaskType, orgId, payload.Cycle, next, new { cycle = payload.Cycle, part = next, after = pass.Cursor }),
+            cancellationToken).ConfigureAwait(false);
+        return true;
+    }
+
+    private async Task RecordBacklogAsync(Guid orgId, CancellationToken cancellationToken)
+    {
+        await using var scope = await scopes
+            .BeginAsync(orgId, projectId: null, readOnlyTransaction: true, cancellationToken)
+            .ConfigureAwait(false);
+        var pending = await db.ScalarAsync<int>(
+            ArtifactSweepSql.CountPendingDelete,
+            new { org_id = orgId, limit = ArtifactSweeps.CountCap },
+            cancellationToken).ConfigureAwait(false);
+        EvidgateTelemetry.RecordRetentionBacklog(pending);
+    }
+
+    /// <summary>A failure path keeps the original exception even when the backlog read cannot run.</summary>
+    private async Task TryRecordBacklogAsync(Guid orgId)
+    {
+        try
+        {
+            await RecordBacklogAsync(orgId, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            LogBacklogFailed(orgId, exception.Message);
         }
     }
 
@@ -158,4 +230,10 @@ internal sealed partial class ArtifactRetentionTaskHandler(
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Retention dry run for org {Org}: {Due} due, {Pending} pending deletion, {Purgeable} rows purgeable, {Referenced} expired rows kept as referenced")]
     private partial void LogDryRun(Guid org, int due, int pending, int purgeable, int referenced);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Retention for org {Org} changed nothing: the store did not show its newest or oldest evidence. Check the bucket configuration")]
+    private partial void LogCanaryFailed(Guid org);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Retention for org {Org} could not record its pending-delete backlog: {Failure}")]
+    private partial void LogBacklogFailed(Guid org, string failure);
 }

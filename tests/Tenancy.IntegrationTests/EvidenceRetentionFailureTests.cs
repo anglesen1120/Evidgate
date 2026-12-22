@@ -23,7 +23,7 @@ public sealed class EvidenceRetentionFailureTests(PostgresTenancyFixture fixture
     [InlineData(RetentionFault.CrashBeforeDelete)]
     [InlineData(RetentionFault.DeleteThenFail)]
     [InlineData(RetentionFault.RefuseDelete)]
-    [InlineData(RetentionFault.FailHead)]
+    [InlineData(RetentionFault.FailHeadAfterDelete)]
     public async Task InjectedFailureAfterMark_LeavesPendingDelete_AndRetryConverges(RetentionFault fault)
     {
         await using var world = await EvidenceRetentionWorld.StartAsync(_fixture, _store);
@@ -86,7 +86,7 @@ public sealed class EvidenceRetentionFailureTests(PostgresTenancyFixture fixture
         var storage = new RetentionFaultStorage(world.Storage)
         {
             RefusesDelete = _ => true,
-            Fault = RetentionFault.FailHead,
+            Fault = RetentionFault.FailHeadAfterDelete,
         };
 
         await Should.ThrowAsync<InvalidOperationException>(
@@ -96,7 +96,7 @@ public sealed class EvidenceRetentionFailureTests(PostgresTenancyFixture fixture
     }
 
     [Fact]
-    public async Task NoOpDelete_HeadStillFindsObject_RowStaysPending_AndRetryConverges()
+    public async Task NoOpDelete_HeadStillFindsObject_TaskFails_RowStaysPending_AndRetryConverges()
     {
         // This test goes red if `deleted` is written without the HEAD check: the object is still there.
         await using var world = await EvidenceRetentionWorld.StartAsync(_fixture, _store);
@@ -105,7 +105,8 @@ public sealed class EvidenceRetentionFailureTests(PostgresTenancyFixture fixture
             tenant, new ArtifactSeed { CreatedAt = Now.AddDays(-15) }, Now);
         var storage = new RetentionFaultStorage(world.Storage) { Fault = RetentionFault.IgnoreDelete };
 
-        await world.RunRetentionAsync(tenant, Now, new RetentionRun { Storage = storage });
+        await Should.ThrowAsync<InvalidOperationException>(
+            () => world.RunRetentionAsync(tenant, Now, new RetentionRun { Storage = storage }));
 
         (await world.StateAsync(tenant, seeded.Id)).ShouldBe(
             "pending_delete", "the object store still reports the object, so the row is not deleted");
@@ -117,6 +118,32 @@ public sealed class EvidenceRetentionFailureTests(PostgresTenancyFixture fixture
         (await world.StateAsync(tenant, seeded.Id)).ShouldBe("deleted");
         (await world.ObjectExistsAsync(seeded.ObjectKey)).ShouldBeFalse();
         (await world.AuditCountAsync(tenant, ArtifactSweeps.ObjectDeletedAction, seeded.Id)).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task CanaryFails_WhenBucketHoldsNoneOfTheTenantsReadyEvidence_ChangesNothing()
+    {
+        // Removing the store check makes this test red: the due row would be marked and its absent object "deleted".
+        await using var world = await EvidenceRetentionWorld.StartAsync(_fixture, _store);
+        var tenant = await world.SeedTenantAsync();
+        var expired = await world.SeedArtifactAsync(
+            tenant, new ArtifactSeed { CreatedAt = Now.AddDays(-15), StoreObject = false }, Now);
+        var pending = await world.SeedArtifactAsync(
+            tenant,
+            new ArtifactSeed { State = "pending_delete", CreatedAt = Now, StoreObject = false },
+            Now);
+        var storage = new RetentionFaultStorage(world.Storage);
+
+        await world.RunRetentionAsync(tenant, Now, new RetentionRun { Storage = storage });
+
+        storage.Heads.ShouldBe(1, "the canary's newest set probed the tenant's only ready key and failed before the oldest set");
+        storage.Deletes.ShouldBe(0, "a failed canary deletes nothing");
+        (await world.StateAsync(tenant, expired.Id)).ShouldBe("ready", "the due row is not even marked");
+        (await world.StateAsync(tenant, pending.Id)).ShouldBe("pending_delete");
+        (await world.AuditCountAsync(tenant, ArtifactSweeps.ObjectDeletedAction)).ShouldBe(0);
+
+        await world.RunRetentionAsync(tenant, Now);
+        (await world.StateAsync(tenant, expired.Id)).ShouldBe("ready", "still absent: no healthy run may delete it");
     }
 
     [Fact]

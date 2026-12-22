@@ -246,14 +246,17 @@ internal sealed partial class EvidenceRetentionWorld
         var audit = _provider.GetRequiredService<IAuditTrail>();
         var tasks = _provider.GetRequiredService<ITaskQueueWriter>();
         var clock = settings.Clock ?? new FakeTimeProvider(now.ToUniversalTime());
+        var storage = settings.Storage ?? _inner;
         var deletion = new ArtifactDeletion(
-            scopes, db, audit, settings.Storage ?? _inner, clock, NullLogger<ArtifactDeletion>.Instance);
+            scopes, db, audit, storage, clock, NullLogger<ArtifactDeletion>.Instance);
+        var canary = new ArtifactStoreCanary(scopes, db, storage, NullLogger<ArtifactStoreCanary>.Instance);
         var store = new ArtifactSweepStore(SweepDataSource());
         var handler = new ArtifactRetentionTaskHandler(
             scopes,
             db,
             deletion,
             store,
+            canary,
             tasks,
             Options.Create(settings.Options),
             new FixedRetentionLimits(settings.Limits),
