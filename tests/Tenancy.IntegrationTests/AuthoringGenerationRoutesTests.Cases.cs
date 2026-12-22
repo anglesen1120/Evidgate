@@ -24,7 +24,7 @@ public sealed partial class AuthoringChecklistGenerationTests
     private async Task RunHandlerAsync(World world, Guid generationId)
     {
         const string runTask = "authoring_generation_run";
-        var payload = await fixture.ScalarAsync<string>(
+        var payload = await Fixture.ScalarAsync<string>(
             world.Database,
             $"select payload::text from public.outbox where org_id = '{world.Org:D}' and task_type = '{runTask}' and aggregate_id = '{generationId:D}'");
         var invoker = world.Api.Services.GetServices<ITaskHandlerInvoker>().Single(handler => handler.TaskType == runTask);
