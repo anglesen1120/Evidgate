@@ -127,7 +127,8 @@ internal static class TestCaseGenerationOutput
 
             var stored = new JsonObject
             {
-                ["no"] = step.GetProperty("no").GetInt32(),
+                // The schema counts 1.0 as an integer, which GetInt32 refuses by throwing.
+                ["no"] = decimal.ToInt32(step.GetProperty("no").GetDecimal()),
                 ["action"] = action,
                 ["expected"] = AuthoringText.Normalize(step.GetProperty("expected").GetString()),
             };

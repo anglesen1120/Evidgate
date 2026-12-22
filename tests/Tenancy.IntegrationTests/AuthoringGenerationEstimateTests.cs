@@ -60,6 +60,8 @@ public sealed class AuthoringGenerationEstimateTests(PostgresTenancyFixture data
             var before = await SnapshotAsync(world);
 
             (await EstimateAsync(world, client)).Body.GetProperty("cache_hit").GetBoolean().ShouldBeTrue();
+            (await SnapshotAsync(world)).ShouldBe(before);
+
             await SeedSettingsAsync(world, 1, "payment", "cart");
             before = await SnapshotAsync(world);
             (await EstimateAsync(world, client)).Body.GetProperty("cache_hit").GetBoolean().ShouldBeFalse();

@@ -20,7 +20,8 @@ public sealed class AuthoringTestCaseGenerationTests(PostgresTenancyFixture data
             var template = await SeedTestCaseTemplateAsync(world);
             var total = await SeedItemAsync(world, "Total matches cart");
             var badge = await SeedItemAsync(world, "Badge count", state: "draft");
-            world.Spy.Content = CaseAnswer(total, total, badge);
+            // A step number written with a decimal point is still the integer the schema asks for.
+            world.Spy.Content = CaseAnswer(total, total, badge).Replace("\"no\":1,", "\"no\":1.0,", StringComparison.Ordinal);
 
             var started = await StartCasesAsync(world, template, [total, badge], "key-1");
             started.IsSuccess.ShouldBeTrue();
@@ -161,6 +162,62 @@ public sealed class AuthoringTestCaseGenerationTests(PostgresTenancyFixture data
             (await CountAsync(world, $"select count(*)::int from public.authoring_version where org_id = '{world.Org:D}'")).ShouldBe(0);
             (await CountAsync(world, $"select count(*)::int from public.authoring_generation_cache where org_id = '{world.Org:D}'")).ShouldBe(0);
             (await CountAsync(world, $"select count(*)::int from public.authoring_generation where org_id = '{world.Org:D}' and state = 'failed' and outcome_code = 'llm_schema_violation'")).ShouldBe(1);
+        }
+        finally
+        {
+            await world.Api.DisposeAsync();
+        }
+    }
+
+    [Fact]
+    public async Task TenItemsAreTakenInOneBatch()
+    {
+        await using var world = await SeedWorldAsync();
+        try
+        {
+            var template = await SeedTestCaseTemplateAsync(world);
+            var items = new List<Guid>();
+            for (var index = 0; index < 10; index++)
+            {
+                items.Add(await SeedItemAsync(world, string.Create(CultureInfo.InvariantCulture, $"Item {index}")));
+            }
+
+            world.Spy.Content = CaseAnswer([.. items]);
+            var started = await StartCasesAsync(world, template, [.. items], "key-1");
+            await RunAsync(world, started.Value!.GenerationId);
+
+            (await CountAsync(world, $"select count(distinct checklist_item_id)::int from public.manual_test_case where org_id = '{world.Org:D}'")).ShouldBe(10);
+            (await CountAsync(world, $"select count(distinct batch_id)::int from public.authoring_version where org_id = '{world.Org:D}' and source = 'ai'")).ShouldBe(1);
+        }
+        finally
+        {
+            await world.Api.DisposeAsync();
+        }
+    }
+
+    [Fact]
+    public async Task QueuedHitAfterItsItemRetiredWritesNoCase()
+    {
+        await using var world = await SeedWorldAsync();
+        try
+        {
+            var template = await SeedTestCaseTemplateAsync(world);
+            var item = await SeedItemAsync(world, "One");
+            world.Spy.Content = CaseAnswer(item);
+            var first = await StartCasesAsync(world, template, [item], "key-1");
+            await RunAsync(world, first.Value!.GenerationId);
+            var second = await StartCasesAsync(world, template, [item], "key-2");
+            second.Value!.CacheHit.ShouldBeTrue();
+
+            await Fixture.ExecuteAsync(
+                world.Database,
+                $"update public.checklist_item set state = 'retired' where id = '{item:D}'");
+            await RunAsync(world, second.Value.GenerationId);
+
+            world.Spy.InvokeCalls.ShouldBe(1);
+            (await RunStateAsync(world, second.Value.GenerationId)).ShouldBe("failed error 0 false true");
+            (await CasesAsync(world)).ShouldBe(1);
+            (await CountAsync(world, $"select count(*)::int from public.authoring_generation_cache where org_id = '{world.Org:D}' and hits = 0")).ShouldBe(1);
         }
         finally
         {

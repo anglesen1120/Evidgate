@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using Evidgate.BuildingBlocks.Canonicalization;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
@@ -12,6 +13,9 @@ namespace Evidgate.Modules.Authoring.Infrastructure.Generation;
 /// </summary>
 internal sealed class GenerationCache(ITenantDb db, TimeProvider time)
 {
+    // Half the column's limit, because jsonb text is wider than a compact answer.
+    private const int MaxContentBytes = 512 * 1024;
+
     /// <summary>The stored answer of the key, or null when none is stored or the stored one is not usable.</summary>
     /// <param name="orgId">The organization of the open scope.</param>
     /// <param name="projectId">The project the run belongs to.</param>
@@ -43,8 +47,8 @@ internal sealed class GenerationCache(ITenantDb db, TimeProvider time)
     }
 
     /// <summary>
-    /// Stores a validated answer under the run's own key. An answer the database cannot hold as JSON is not stored; the
-    /// run that paid for it still keeps its drafts.
+    /// Stores a validated answer under the run's own key. An answer that is too large, or that the database cannot hold
+    /// as JSON, is not stored; the run that paid for it still keeps its drafts.
     /// </summary>
     /// <param name="orgId">The organization of the open scope.</param>
     /// <param name="run">The producing run.</param>
@@ -62,7 +66,9 @@ internal sealed class GenerationCache(ITenantDb db, TimeProvider time)
     {
         ArgumentNullException.ThrowIfNull(run);
 
-        if (!Storable(content) || Digest(content) is not { } digest)
+        if (Encoding.UTF8.GetByteCount(content) > MaxContentBytes
+            || !Storable(content)
+            || Digest(content) is not { } digest)
         {
             return;
         }

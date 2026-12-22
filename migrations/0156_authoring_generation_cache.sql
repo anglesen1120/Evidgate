@@ -48,7 +48,8 @@ create table if not exists public.authoring_generation_cache (
     role_profile_content_hash ~ '^sha256:[0-9a-f]{64}$'),
   constraint authoring_generation_cache_run_note_hash_check check (run_note_hash ~ '^sha256:[0-9a-f]{64}$'),
   constraint authoring_generation_cache_output_hash_check check (output_hash ~ '^sha256:[0-9a-f]{64}$'),
-  constraint authoring_generation_cache_output_check check (jsonb_typeof(output) = 'object'),
+  constraint authoring_generation_cache_output_check check (
+    jsonb_typeof(output) = 'object' and octet_length(output::text) <= 1048576),
   constraint authoring_generation_cache_hits_check check (hits >= 0)
 );
 

@@ -3,6 +3,7 @@ using System.Net;
 using Evidgate.Modules.Authoring.Application.Generation;
 using Evidgate.Modules.Authoring.Infrastructure.Generation;
 using Evidgate.Modules.Healing.Contracts;
+using Npgsql;
 using Shouldly;
 using Xunit;
 using static Tenancy.IntegrationTests.RegistryApi;
@@ -300,6 +301,35 @@ public sealed class AuthoringGenerationCacheTests(PostgresTenancyFixture databas
             world.Spy.InvokeCalls.ShouldBe(2);
             (await RunStateAsync(world, second.Value.GenerationId)).ShouldBe("succeeded ok 500 false false");
             (await CacheRowsAsync(world)).ShouldBe(1);
+        }
+        finally
+        {
+            await world.Api.DisposeAsync();
+        }
+    }
+
+    [Fact]
+    public async Task AnswerTooLargeToKeepStillWritesItsDrafts()
+    {
+        await using var world = await SeedWorldAsync();
+        try
+        {
+            var answer = world.Spy.Content!;
+            world.Spy.Content = answer + new string(' ', 600 * 1024);
+            var first = await RunNewAsync(world, "key-1");
+
+            (await RunStateAsync(world, first)).ShouldBe("succeeded ok 500 false false");
+            (await CacheRowsAsync(world)).ShouldBe(0);
+
+            world.Spy.Content = answer;
+            await RunNewAsync(world, "key-2");
+            var refused = await Should.ThrowAsync<PostgresException>(() => Fixture.ExecuteAsync(
+                world.Database,
+                $"""
+                alter table public.authoring_generation_cache disable trigger authoring_generation_cache_guard;
+                update public.authoring_generation_cache set output = jsonb_build_object('items', repeat('a', 1048576)) where org_id = '{world.Org:D}';
+                """));
+            refused.SqlState.ShouldBe("23514", refused.MessageText);
         }
         finally
         {
