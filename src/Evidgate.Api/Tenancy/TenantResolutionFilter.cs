@@ -40,28 +40,31 @@ public sealed class TenantResolutionFilter(
         }
 
         var http = context.HttpContext;
+        var browserCallback = IsBrowserCallback(http);
 
         // 02.3.2-T1 (D2): a credential the host RECOGNISES and refuses answers its own code — 401
         // session_expired / session_revoked, 403 account_disabled — instead of the generic 401 the pipeline
         // produces for a caller it never resolved. Asked before authentication, because authenticating would
-        // only say "no caller" and lose the reason.
+        // only say "no caller" and lose the reason. A tracker callback browser gets the one generic page.
         if (await RefusalAsync(http).ConfigureAwait(false) is { } refusal)
         {
-            return Result.Failure(refusal).ToHttpResult(http);
+            return browserCallback
+                ? AuthoringTrackerEndpoints.RedirectToIncompletePage(http)
+                : Result.Failure(refusal).ToHttpResult(http);
         }
 
         var caller = await AuthenticateAsync(http).ConfigureAwait(false);
 
         if (caller is null)
         {
-            return await next(context).ConfigureAwait(false);
+            return await ContinueAsync(http, context, next, browserCallback).ConfigureAwait(false);
         }
 
         using var principalScope = principalSetter.Publish(caller.Principal);
 
         if (http.GetEndpoint()?.Metadata.GetMetadata<TenantlessEndpointMetadata>() is not null)
         {
-            return await next(context).ConfigureAwait(false);
+            return await ContinueAsync(http, context, next, browserCallback).ConfigureAwait(false);
         }
 
         if (RequestedOrg(http, allowHeader: caller.Principal.Kind == PrincipalKind.Member) is not { } requested)
@@ -69,20 +72,48 @@ public sealed class TenantResolutionFilter(
             // No org named: the pipeline's own authorization stage refuses the request (fail-closed), so a route
             // that declares a permission answers 403 for a caller without it instead of a pre-tenant 400. A
             // callback whose state names no org therefore never reaches a handler, and nothing is consumed.
-            return await next(context).ConfigureAwait(false);
+            return await ContinueAsync(http, context, next, browserCallback).ConfigureAwait(false);
         }
 
         var resolved = await resolver.ResolveAsync(caller, requested.Org, http.RequestAborted).ConfigureAwait(false);
 
         if (!resolved.IsSuccess)
         {
-            return resolved.ToHttpResult(http);
+            return browserCallback
+                ? AuthoringTrackerEndpoints.RedirectToIncompletePage(http)
+                : resolved.ToHttpResult(http);
         }
 
         var tenant = (ResolvedTenant)resolved.SuccessValue!;
         using var tenantScope = tenantSetter.Publish(tenant.OrgId, tenant.ProjectId);
 
-        return await next(context).ConfigureAwait(false);
+        return await ContinueAsync(http, context, next, browserCallback).ConfigureAwait(false);
+    }
+
+    /// <summary>Only the tracker callback route, only GET, and only a browser navigation by Accept.</summary>
+    private static bool IsBrowserCallback(HttpContext http) =>
+        HttpMethods.IsGet(http.Request.Method)
+        && LoginTraceRedaction.IsTrackerCallbackRoute(http.Request.Path.Value)
+        && AuthoringTrackerEndpoints.IsBrowserNavigation(http.Request);
+
+    /// <summary>
+    /// Runs the next filter. A callback browser with no resolved tenant gets the generic page instead of the
+    /// missing-tenant exception's 401; every other route keeps the exception and its answer unchanged.
+    /// </summary>
+    private static async ValueTask<object?> ContinueAsync(
+        HttpContext http,
+        EndpointFilterInvocationContext context,
+        EndpointFilterDelegate next,
+        bool browserCallback)
+    {
+        try
+        {
+            return await next(context).ConfigureAwait(false);
+        }
+        catch (TenantContextMissingException) when (browserCallback)
+        {
+            return AuthoringTrackerEndpoints.RedirectToIncompletePage(http);
+        }
     }
 
     private async ValueTask<AuthenticatedCaller?> AuthenticateAsync(HttpContext http)

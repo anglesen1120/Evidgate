@@ -36,7 +36,7 @@ const PROJECT_AUTHORING_PATH = `/orgs/${ORG_ACME}/projects/${PROJECT_STOREFRONT}
 
 /** Settings links to the first permitted administration destination, not a fixed URL. */
 const DEFAULT_SESSION_SEGMENTS = ['audit', 'authoring', 'generation', 'pending-changes'];
-const LIMITED_SESSION_SEGMENTS = ['authoring', 'members', 'overview'];
+const LIMITED_SESSION_SEGMENTS = ['authoring', 'members', 'overview', 'trackers'];
 
 /**
  * The URL segment of every row of a phase the build has not reached (G2–G4,

@@ -88,6 +88,8 @@ export class RequirementHistoryComponent {
       id: 'source',
       header: this.copy.source,
       role: 'text',
+      // Short labels only: the role's 12ch floor pushes the table past a 1440px detail pane.
+      width: { min: '9ch' },
       priority: 'secondary',
       cell: (row) => requirementSourceLabel(row.source),
     },

@@ -94,6 +94,7 @@ import {
 import { RequirementsFixtureScenario } from './fixture-requirements';
 import { RequirementCoverageFixtureScenario } from './fixture-requirement-coverage';
 import { ReportsFixtureScenario } from './fixture-reports';
+import { TrackerFixtureScenario } from './fixture-tracker';
 import { ReportSharesFixtureScenario } from './fixture-report-shares';
 
 import {
@@ -144,6 +145,7 @@ export class FixtureHttpBackend implements HttpBackend {
     this.requirements.head(project, id),
   );
   private readonly reports = new ReportsFixtureScenario();
+  private readonly tracker = new TrackerFixtureScenario();
   private readonly reportShares = new ReportSharesFixtureScenario((project, report) =>
     this.reports.detail(project, report),
   );
@@ -247,6 +249,10 @@ export class FixtureHttpBackend implements HttpBackend {
       this.toggles.variantFor(operation),
     );
     if (report !== undefined) return report;
+    const tracker = this.tracker.entry(request, relativePath, (operation) =>
+      this.toggles.variantFor(operation),
+    );
+    if (tracker !== undefined) return tracker;
     const share = this.reportShares.entry(request, relativePath, (operation) =>
       this.toggles.variantFor(operation),
     );

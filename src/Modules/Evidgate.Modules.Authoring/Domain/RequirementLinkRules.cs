@@ -18,6 +18,16 @@ internal static class RequirementLinkRules
     /// </summary>
     internal const string ResultUnavailable = "unavailable";
 
+    /// <summary>The pin matches the requirement's head version.</summary>
+    internal const string StateCurrent = "current";
+
+    /// <summary>The pin is older than the head; derived from the versions, never stored.</summary>
+    internal const string StateRequirementChanged = "requirement_changed";
+
+    /// <summary>The state of a target: <c>requirement_changed</c> exactly when it is stale.</summary>
+    /// <param name="stale">The link's pin is older than the head.</param>
+    internal static string StateOf(bool stale) => stale ? StateRequirementChanged : StateCurrent;
+
     /// <summary>The most pinned targets one coverage answer lists; the counts always cover every link.</summary>
     internal const int MaximumListedTargets = 500;
 

@@ -24,22 +24,22 @@ import type { FixtureEntry } from './fixture-catalog-entries';
 import { findFixtureEntry } from './fixture-catalog';
 import { queryParameter } from './fixture-routes';
 import { objectBody } from './fixture-requirements';
+import {
+  RequirementReviewFixtures,
+  type ReviewAction,
+  type StoredLink as Link,
+} from './fixture-requirement-review';
 import { answer, requirementId, requirementVersionId } from './fixture-requirement-seed';
 
 type VariantFor = (operation: string) => string;
 type Head = (project: string, id: string) => RequirementDetailDto | undefined;
 
 const ROUTE =
-  /^\/projects\/([^/]+)\/authoring\/requirements\/([^/]+)\/(coverage|links)(?:\/([^/]+))?$/;
+  /^\/projects\/([^/]+)\/authoring\/requirements\/([^/]+)\/(coverage|links)(?:\/([^/]+)(?:\/(relink|dismiss))?)?$/;
 const DEFAULT_CASE_PAGE = 50;
 const CASE_PAGE_2 = 3;
 /** The server's target cap, small enough here to show the truncated state without a long list. */
 const TARGET_CAP = 25;
-
-type Link = Pick<
-  RequirementCoverageTargetDto,
-  'link_id' | 'version_id' | 'version_no' | 'checklist_item_id' | 'manual_test_case_id'
->;
 
 type CatalogCase = Pick<RequirementCoverageCaseDto, 'case_id' | 'code' | 'title' | 'state'> & {
   item: string;
@@ -97,14 +97,21 @@ const CATALOG: readonly CatalogCase[] = [
 /** Every checklist item the link dialog lists, so a link always names a selectable item. */
 const ITEMS = CHECKLIST_ITEMS.map((row) => row.item_id);
 
-function target(link: Link, headVersionId: string): RequirementCoverageTargetDto {
+function target(
+  link: Link,
+  headVersionId: string,
+  reviews: RequirementReviewFixtures,
+): RequirementCoverageTargetDto {
+  const stale = link.version_id !== headVersionId;
   return {
     link_id: link.link_id,
     version_id: link.version_id,
     version_no: link.version_no,
     checklist_item_id: link.checklist_item_id,
     manual_test_case_id: link.manual_test_case_id,
-    stale: link.version_id !== headVersionId,
+    stale,
+    state: stale ? 'requirement_changed' : 'current',
+    review: stale ? reviews.reviewOf(link, headVersionId) : null,
   };
 }
 
@@ -165,6 +172,7 @@ function linkAt(head: RequirementDetailDto, version: number, to: Partial<Link>):
 
 export class RequirementCoverageFixtureScenario {
   private readonly linked = new Map<string, Link[]>();
+  private readonly reviews = new RequirementReviewFixtures();
   private refreshReads = 0;
 
   private readonly head: Head;
@@ -194,7 +202,31 @@ export class RequirementCoverageFixtureScenario {
         ? this.create(request, project, id, head, variantFor)
         : undefined;
     }
+    const action = match?.[5] as ReviewAction | undefined;
+    if (action !== undefined) {
+      return request.method === 'POST' && head !== undefined
+        ? this.review(request, action, project, id, head, link, variantFor)
+        : undefined;
+    }
     return request.method === 'DELETE' ? this.unlink(project, id, link, variantFor) : undefined;
+  }
+
+  private review(
+    request: HttpRequest<unknown>,
+    action: ReviewAction,
+    project: string,
+    id: string,
+    head: RequirementDetailDto,
+    linkId: string,
+    variantFor: VariantFor,
+  ): FixtureEntry {
+    const context = {
+      head,
+      links: this.links(project, id, head),
+      save: (links: Link[]) => this.linked.set(this.key(project, id), links),
+    };
+    const operation = action === 'relink' ? 'relinkRequirementLink' : 'dismissRequirementLink';
+    return this.reviews.act(request, action, linkId, context, variantFor(operation));
   }
 
   private coverage(
@@ -236,6 +268,16 @@ export class RequirementCoverageFixtureScenario {
           linkAt(head, 1, { checklist_item_id: itemId(1) }),
           linkAt(head, 1, { manual_test_case_id: caseId(3) }),
         ]);
+      case 'reviewed-stale': {
+        const links = this.links(project, id, head);
+        const old = links.find((link) => link.version_id !== head.head_version_id);
+        if (old) {
+          this.reviews.record(old, head.head_version_id, 'Wording only, the steps are unchanged.');
+        }
+        return respond(links);
+      }
+      case 'unknown-state':
+        return this.unknownState(head, this.links(project, id, head));
       case 'targets-truncated':
         return this.truncated(head, after, limit);
       case 'case-page-2':
@@ -273,7 +315,7 @@ export class RequirementCoverageFixtureScenario {
     limit: number,
     cases: RequirementCoverageCaseDto[],
   ): RequirementCoverageResponse {
-    const targets = links.map((link) => target(link, head.head_version_id));
+    const targets = links.map((link) => target(link, head.head_version_id, this.reviews));
     const ordered = cases.filter((row) => after === null || row.code > after);
     const page = ordered.slice(0, limit);
     const last = page.at(-1);
@@ -285,6 +327,7 @@ export class RequirementCoverageFixtureScenario {
       approved_case_count: cases.filter((row) => row.state === 'approved').length,
       link_count: links.length,
       stale_link_count: targets.filter((row) => row.stale).length,
+      reviewed_stale_link_count: targets.filter((row) => row.review).length,
       result_source_available: false,
       targets,
       targets_truncated: false,
@@ -302,6 +345,15 @@ export class RequirementCoverageFixtureScenario {
       ...body,
       targets: body.targets.slice(0, TARGET_CAP),
       targets_truncated: true,
+    });
+  }
+
+  /** A target state this client has no name for; it must ask for review, never show current. */
+  private unknownState(head: RequirementDetailDto, links: Link[]): FixtureEntry {
+    const body = this.build(head, links, null, DEFAULT_CASE_PAGE, coverageCases(links));
+    return answer('getRequirementCoverage', {
+      ...body,
+      targets: body.targets.map((row) => ({ ...row, state: 'superseded' })),
     });
   }
 

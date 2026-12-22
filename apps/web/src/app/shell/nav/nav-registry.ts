@@ -1,5 +1,6 @@
 import type { NavEntry, NavGroupDef, SettingsGroupDef } from './nav.models';
 import { REPORT_NAV_DETAILS } from './report-nav-details';
+import { TRACKER_NAV_ENTRY } from './tracker-nav-entry';
 
 // The route table, sidebar, breadcrumbs and search share these rows; only presentation is grouped.
 // Segment, scope, permission and phase remain the contracts of the mounted routes.
@@ -290,6 +291,7 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
     area: 'suites',
     label: $localize`:@@shell.screen.suites:Suite composition`,
   },
+  TRACKER_NAV_ENTRY,
   {
     id: 'members',
     screenId: '28',

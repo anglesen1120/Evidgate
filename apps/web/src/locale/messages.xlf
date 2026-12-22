@@ -6,7 +6,7 @@
         <source>Shared test report · Evidgate</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">173</context>
+          <context context-type="linenumber">176</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.download.too-large" datatype="html">
@@ -20,7 +20,7 @@
         <source>The requirement response could not be used. Reload this view.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/data/requirements-data.service.ts</context>
-          <context context-type="linenumber">36</context>
+          <context context-type="linenumber">40</context>
         </context-group>
       </trans-unit>
       <trans-unit id="core.http.error.network" datatype="html">
@@ -6171,7 +6171,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">223</context>
+          <context context-type="linenumber">224</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.page.title" datatype="html">
@@ -6234,74 +6234,81 @@
           <context context-type="linenumber">7</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="authoring.requirements.coverage.reviewed-stale-links" datatype="html">
+        <source>Stale pins reviewed for current version</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
+          <context context-type="linenumber">8</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="authoring.requirements.coverage.counts-note" datatype="html">
         <source>Server totals across all links. The case table in Links may show one page only.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
-          <context context-type="linenumber">8</context>
+          <context context-type="linenumber">9</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.coverage.stale-notice" datatype="html">
         <source>Last loaded; refresh failed.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
-          <context context-type="linenumber">9</context>
+          <context context-type="linenumber">10</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.coverage.empty" datatype="html">
         <source>No tests linked to this requirement.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
-          <context context-type="linenumber">10</context>
+          <context context-type="linenumber">11</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.coverage.results-title" datatype="html">
         <source>Results not available</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
-          <context context-type="linenumber">11</context>
+          <context context-type="linenumber">12</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.coverage.results-body" datatype="html">
         <source>A manual-result source is not available for this view.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
-          <context context-type="linenumber">12</context>
+          <context context-type="linenumber">13</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.coverage.item-only-one" datatype="html">
         <source>1 linked item; no reachable manual cases.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
-          <context context-type="linenumber">13</context>
+          <context context-type="linenumber">14</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.coverage.item-only-many" datatype="html">
         <source><x id="count" equiv-text="count"/> linked items; no reachable manual cases.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
-          <context context-type="linenumber">15</context>
+          <context context-type="linenumber">16</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.coverage.unknown-title" datatype="html">
         <source>Unknown result state</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
-          <context context-type="linenumber">16</context>
+          <context context-type="linenumber">17</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.coverage.unknown-body" datatype="html">
         <source>This response has a result shape this view does not support. Counts are hidden until the view loads again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
-          <context context-type="linenumber">17</context>
+          <context context-type="linenumber">18</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.coverage.retry" datatype="html">
         <source>Retry</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
-          <context context-type="linenumber">18</context>
+          <context context-type="linenumber">19</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.history.title" datatype="html">
@@ -6847,6 +6854,167 @@
           <context context-type="linenumber">31</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.relink-title" datatype="html">
+        <source>Relink to current version</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">2</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.dismiss-title" datatype="html">
+        <source>Dismiss this change</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">3</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.relink-intro" datatype="html">
+        <source>The link moves from the pinned version to the current one. Read both texts first.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">4</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.dismiss-intro" datatype="html">
+        <source>The link keeps its old pin and stays stale. It is marked reviewed for the current version only; a newer version asks again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">5</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.versions" datatype="html">
+        <source>Pinned v<x id="pinned" equiv-text="pinned"/> · Current v<x id="current" equiv-text="current"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">7</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.reason" datatype="html">
+        <source>Reason</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">8</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.reason-hint" datatype="html">
+        <source>Why this change does not affect the test. Up to 500 characters. Do not include secrets.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">9</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.reason-required" datatype="html">
+        <source>Enter a reason.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">10</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.reason-too-long" datatype="html">
+        <source>Use 500 characters or fewer.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">11</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.reason-secret" datatype="html">
+        <source>The reason looks like it contains a secret or token. Remove it and try again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">12</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.reason-invalid" datatype="html">
+        <source>The reason contains text that is not allowed.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">13</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.changed" datatype="html">
+        <source>The requirement or this link changed. Nothing was saved. Review the current version before you confirm.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">14</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.review" datatype="html">
+        <source>Review current version</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.gone" datatype="html">
+        <source>This link no longer exists.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.already-current" datatype="html">
+        <source>This link already pins the current version.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">17</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.already-reviewed" datatype="html">
+        <source>This change is already reviewed for the current version.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">18</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.target-gone" datatype="html">
+        <source>The linked item is no longer available, so it cannot be relinked. Unlink it instead.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">19</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.forbidden" datatype="html">
+        <source>You need authoring write access to do this.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">20</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.failed" datatype="html">
+        <source>The change was not saved. Try again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">21</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.confirm-relink" datatype="html">
+        <source>Relink to current version</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">22</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.confirm-dismiss" datatype="html">
+        <source>Dismiss change</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">23</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.saving" datatype="html">
+        <source>Saving…</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">24</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.link-review.cancel" datatype="html">
+        <source>Cancel</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-link-review.copy.ts</context>
+          <context context-type="linenumber">25</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="authoring.requirements.links.targets-title" datatype="html">
         <source>Linked targets</source>
         <context-group purpose="location">
@@ -7281,6 +7449,69 @@
           <context context-type="linenumber">67</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="authoring.requirements.links.needs-review" datatype="html">
+        <source>Needs review</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
+          <context context-type="linenumber">68</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.links.relink" datatype="html">
+        <source>Relink to current version</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
+          <context context-type="linenumber">69</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.links.relink-named" datatype="html">
+        <source>Relink to current version: <x id="target" equiv-text="target"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
+          <context context-type="linenumber">71</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.links.dismiss" datatype="html">
+        <source>Dismiss…</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
+          <context context-type="linenumber">72</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.links.dismiss-named" datatype="html">
+        <source>Dismiss…: <x id="target" equiv-text="target"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
+          <context context-type="linenumber">74</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.links.reviewed-for" datatype="html">
+        <source>Reviewed for current version v<x id="version" equiv-text="version"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
+          <context context-type="linenumber">76</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.links.stale-counts" datatype="html">
+        <source>Stale: <x id="stale" equiv-text="stale"/>. Reviewed for current version: <x id="reviewed" equiv-text="reviewed"/>.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
+          <context context-type="linenumber">78</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.links.relink-done" datatype="html">
+        <source>Link now pins the current version.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
+          <context context-type="linenumber">79</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.links.dismiss-done" datatype="html">
+        <source>Change marked as reviewed.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
+          <context context-type="linenumber">80</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="authoring.requirements.target-dialog.title" datatype="html">
         <source>Link target</source>
         <context-group purpose="location">
@@ -7351,88 +7582,95 @@
           <context context-type="linenumber">11</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="authoring.requirements.target-dialog.status-unknown" datatype="html">
+        <source>Needs review</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-target-dialog.copy.ts</context>
+          <context context-type="linenumber">12</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="authoring.requirements.target-dialog.read-only-note" datatype="html">
         <source>This link is read only here. Change it from the links table.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-target-dialog.copy.ts</context>
-          <context context-type="linenumber">12</context>
+          <context context-type="linenumber">13</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.target-dialog.compare-title" datatype="html">
         <source>Requirement text: pinned and current</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-target-dialog.copy.ts</context>
-          <context context-type="linenumber">13</context>
+          <context context-type="linenumber">14</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.target-dialog.compare-earlier" datatype="html">
         <source>Earlier (pinned v<x id="version" equiv-text="version"/>)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-target-dialog.copy.ts</context>
-          <context context-type="linenumber">15</context>
+          <context context-type="linenumber">16</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.target-dialog.compare-current" datatype="html">
         <source>Current (v<x id="version" equiv-text="version"/>)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-target-dialog.copy.ts</context>
-          <context context-type="linenumber">17</context>
+          <context context-type="linenumber">18</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.target-dialog.compare-current-pending" datatype="html">
         <source>Current</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-target-dialog.copy.ts</context>
-          <context context-type="linenumber">18</context>
+          <context context-type="linenumber">19</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.target-dialog.compare-loading" datatype="html">
         <source>Loading requirement text…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-target-dialog.copy.ts</context>
-          <context context-type="linenumber">19</context>
+          <context context-type="linenumber">20</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.target-dialog.compare-failed" datatype="html">
         <source>The requirement text could not be loaded.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-target-dialog.copy.ts</context>
-          <context context-type="linenumber">20</context>
+          <context context-type="linenumber">21</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.target-dialog.compare-retry" datatype="html">
         <source>Retry</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-target-dialog.copy.ts</context>
-          <context context-type="linenumber">21</context>
+          <context context-type="linenumber">22</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.target-dialog.compare-older" datatype="html">
         <source>Load older versions</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-target-dialog.copy.ts</context>
-          <context context-type="linenumber">22</context>
+          <context context-type="linenumber">23</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.target-dialog.compare-not-loaded" datatype="html">
         <source>The pinned version is not among the versions loaded so far.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-target-dialog.copy.ts</context>
-          <context context-type="linenumber">23</context>
+          <context context-type="linenumber">24</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.target-dialog.compare-unavailable" datatype="html">
         <source>The pinned version is not in the version history, so it cannot be compared.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-target-dialog.copy.ts</context>
-          <context context-type="linenumber">24</context>
+          <context context-type="linenumber">25</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.target-dialog.compare-empty" datatype="html">
         <source>No text.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-target-dialog.copy.ts</context>
-          <context context-type="linenumber">25</context>
+          <context context-type="linenumber">26</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.view.open-workspace" datatype="html">
@@ -8086,144 +8324,158 @@
           <context context-type="linenumber">29</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="authoring.requirements.list.column.parent" datatype="html">
+        <source>Parent requirement</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
+          <context context-type="linenumber">30</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="authoring.requirements.list.column.updated" datatype="html">
         <source>Updated</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
-          <context context-type="linenumber">30</context>
+          <context context-type="linenumber">31</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.list.column.actions" datatype="html">
         <source>Actions</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
-          <context context-type="linenumber">31</context>
+          <context context-type="linenumber">32</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.list.view" datatype="html">
         <source>View</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
-          <context context-type="linenumber">33</context>
+          <context context-type="linenumber">34</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.list.not-set" datatype="html">
+        <source>Not set</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
+          <context context-type="linenumber">35</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.list.shown" datatype="html">
         <source><x id="shown" equiv-text="shown"/> of <x id="loaded" equiv-text="loaded"/> loaded requirements shown</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
-          <context context-type="linenumber">35</context>
+          <context context-type="linenumber">37</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.list.loaded-caption" datatype="html">
         <source><x id="loaded" equiv-text="loaded"/> loaded</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
-          <context context-type="linenumber">37</context>
+          <context context-type="linenumber">39</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.list.view-named" datatype="html">
         <source>View requirement <x id="title" equiv-text="title"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
-          <context context-type="linenumber">39</context>
+          <context context-type="linenumber">41</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.view.title" datatype="html">
         <source>Requirement</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
-          <context context-type="linenumber">41</context>
+          <context context-type="linenumber">43</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.view.description" datatype="html">
         <source>Read-only view of the current version.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
-          <context context-type="linenumber">42</context>
+          <context context-type="linenumber">44</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.view.close" datatype="html">
         <source>Close</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
-          <context context-type="linenumber">43</context>
+          <context context-type="linenumber">45</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.view.loading" datatype="html">
         <source>Loading requirement</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
-          <context context-type="linenumber">44</context>
+          <context context-type="linenumber">46</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.view.load-error" datatype="html">
         <source>This requirement could not be loaded.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
-          <context context-type="linenumber">45</context>
+          <context context-type="linenumber">47</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.view.body" datatype="html">
         <source>Body</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
-          <context context-type="linenumber">46</context>
+          <context context-type="linenumber">48</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.view.version" datatype="html">
         <source>Version</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
-          <context context-type="linenumber">47</context>
+          <context context-type="linenumber">49</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.view.parent" datatype="html">
         <source>Parent requirement ID</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
-          <context context-type="linenumber">48</context>
+          <context context-type="linenumber">50</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.view.parent-none" datatype="html">
         <source>No parent requirement</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
-          <context context-type="linenumber">49</context>
+          <context context-type="linenumber">51</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.view.id" datatype="html">
         <source>Requirement ID</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
-          <context context-type="linenumber">50</context>
+          <context context-type="linenumber">52</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.view.external-ref" datatype="html">
         <source>External reference</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
-          <context context-type="linenumber">51</context>
+          <context context-type="linenumber">53</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.view.no-ref" datatype="html">
         <source>No external reference</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
-          <context context-type="linenumber">52</context>
+          <context context-type="linenumber">54</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.view.updated" datatype="html">
         <source>Updated</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
-          <context context-type="linenumber">53</context>
+          <context context-type="linenumber">55</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.view.empty-body" datatype="html">
         <source>This requirement has no body text.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-list.copy.ts</context>
-          <context context-type="linenumber">54</context>
+          <context context-type="linenumber">56</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.tree.windowed" datatype="html">
@@ -8310,81 +8562,95 @@
           <context context-type="linenumber">13</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="authoring.requirements.state.forbidden" datatype="html">
-        <source>Authoring read access is required to view requirements.</source>
+      <trans-unit id="authoring.requirements.page.view" datatype="html">
+        <source>Requirement view</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements.copy.ts</context>
           <context context-type="linenumber">14</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.page.view-list" datatype="html">
+        <source>List</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirements.copy.ts</context>
+          <context context-type="linenumber">15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.page.view-tree" datatype="html">
+        <source>Tree</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirements.copy.ts</context>
+          <context context-type="linenumber">16</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.a11y.workspace" datatype="html">
         <source>Requirement workspace</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements.copy.ts</context>
-          <context context-type="linenumber">15</context>
+          <context context-type="linenumber">17</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.a11y.panels" datatype="html">
         <source>Requirement panels</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements.copy.ts</context>
-          <context context-type="linenumber">16</context>
+          <context context-type="linenumber">18</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.state.untitled" datatype="html">
         <source>Requirement</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements.copy.ts</context>
-          <context context-type="linenumber">17</context>
+          <context context-type="linenumber">19</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.state.read-only" datatype="html">
         <source>Read only: authoring write access is required.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements.copy.ts</context>
-          <context context-type="linenumber">18</context>
+          <context context-type="linenumber">20</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.state.removed" datatype="html">
         <source>Removed: history and pins remain available.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements.copy.ts</context>
-          <context context-type="linenumber">19</context>
+          <context context-type="linenumber">21</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.kind.user-story" datatype="html">
         <source>User story</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements.copy.ts</context>
-          <context context-type="linenumber">22</context>
+          <context context-type="linenumber">24</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.kind.acceptance-criterion" datatype="html">
         <source>Acceptance criterion</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements.copy.ts</context>
-          <context context-type="linenumber">23</context>
+          <context context-type="linenumber">25</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.kind.epic" datatype="html">
         <source>Epic</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements.copy.ts</context>
-          <context context-type="linenumber">24</context>
+          <context context-type="linenumber">26</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.kind.spec-section" datatype="html">
         <source>Spec section</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements.copy.ts</context>
-          <context context-type="linenumber">25</context>
+          <context context-type="linenumber">27</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.kind.other" datatype="html">
         <source>Other</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements.copy.ts</context>
-          <context context-type="linenumber">26</context>
+          <context context-type="linenumber">28</context>
         </context-group>
       </trans-unit>
       <trans-unit id="healingswitch.title" datatype="html">
@@ -13331,6 +13597,1105 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/failures/inbox/failure-inbox.copy.ts</context>
           <context context-type="linenumber">149</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.page.title" datatype="html">
+        <source>Integrations</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
+          <context context-type="linenumber">7</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.page.description" datatype="html">
+        <source>Optional. Connect Jira Cloud or Linear to import work as requirements. Evidgate works fully without them.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
+          <context context-type="linenumber">8</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.page.loading" datatype="html">
+        <source>Loading integrations</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
+          <context context-type="linenumber">9</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.page.read-only" datatype="html">
+        <source>You can see tracker status. Connecting and importing need permission to change this project.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
+          <context context-type="linenumber">10</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.card.status.none" datatype="html">
+        <source>Not connected</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
+          <context context-type="linenumber">11</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.card.status.active" datatype="html">
+        <source>Connected</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
+          <context context-type="linenumber">12</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.card.status.reauth" datatype="html">
+        <source>Reconnect needed</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
+          <context context-type="linenumber">13</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.card.status.disconnected" datatype="html">
+        <source>Disconnected</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
+          <context context-type="linenumber">14</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.card.disconnected" datatype="html">
+        <source>Disconnected. Imported requirements stay in this project.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
+          <context context-type="linenumber">15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.card.disconnect" datatype="html">
+        <source>Disconnect</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
+          <context context-type="linenumber">16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.card.not-connected" datatype="html">
+        <source>Optional. Import epics, stories and acceptance criteria from <x id="provider" equiv-text="provider"/>. Read access only.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
+          <context context-type="linenumber">18</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.card.connected-since" datatype="html">
+        <source>Connected on <x id="date" equiv-text="date"/>. Read only: Evidgate never writes to <x id="provider" equiv-text="provider"/>.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
+          <context context-type="linenumber">20</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.card.needs-reauth" datatype="html">
+        <source><x id="provider" equiv-text="provider"/> no longer accepts this connection. Reconnect to import and sync again. Imported requirements stay.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
+          <context context-type="linenumber">22</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.card.connect" datatype="html">
+        <source>Connect <x id="provider" equiv-text="provider"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
+          <context context-type="linenumber">23</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.card.reconnect" datatype="html">
+        <source>Reconnect <x id="provider" equiv-text="provider"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
+          <context context-type="linenumber">25</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.card.connect-again" datatype="html">
+        <source>Connect <x id="provider" equiv-text="provider"/> again</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
+          <context context-type="linenumber">27</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.card.opening" datatype="html">
+        <source>Opening <x id="provider" equiv-text="provider"/>…</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
+          <context context-type="linenumber">28</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.connect.not-set-up" datatype="html">
+        <source><x id="provider" equiv-text="provider"/> is not set up on this Evidgate installation. Ask your administrator.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
+          <context context-type="linenumber">30</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.connect.already-connected" datatype="html">
+        <source><x id="provider" equiv-text="provider"/> is already connected.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
+          <context context-type="linenumber">32</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.connect.failed" datatype="html">
+        <source>Could not open <x id="provider" equiv-text="provider"/>. Try again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
+          <context context-type="linenumber">34</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.disconnect.cancel" datatype="html">
+        <source>Cancel</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
+          <context context-type="linenumber">40</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.disconnect.confirm" datatype="html">
+        <source>Disconnect</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
+          <context context-type="linenumber">41</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.disconnect.busy" datatype="html">
+        <source>Disconnecting…</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
+          <context context-type="linenumber">42</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.disconnect.title" datatype="html">
+        <source>Disconnect <x id="provider" equiv-text="provider"/>?</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
+          <context context-type="linenumber">44</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.disconnect.body" datatype="html">
+        <source>Evidgate deletes its stored access and stops sync. Imported requirements stay. To revoke the app itself, remove it in your <x id="provider" equiv-text="provider"/> account settings.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
+          <context context-type="linenumber">46</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.disconnect.failed" datatype="html">
+        <source>Could not disconnect <x id="provider" equiv-text="provider"/>. Try again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
+          <context context-type="linenumber">48</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.disconnect.done" datatype="html">
+        <source><x id="provider" equiv-text="provider"/> disconnected</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
+          <context context-type="linenumber">50</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.consent.connected.title" datatype="html">
+        <source><x id="provider" equiv-text="provider"/> is connected.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
+          <context context-type="linenumber">56</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.consent.connected.description" datatype="html">
+        <source>Open Import on the <x id="provider" equiv-text="provider"/> card to choose what to bring in.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
+          <context context-type="linenumber">58</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.consent.unconfirmed.title" datatype="html">
+        <source>We could not confirm the <x id="provider" equiv-text="provider"/> connection.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
+          <context context-type="linenumber">62</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.consent.unconfirmed.description" datatype="html">
+        <source>Check the card below and try again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
+          <context context-type="linenumber">64</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.consent.cancelled.title" datatype="html">
+        <source><x id="provider" equiv-text="provider"/> connection cancelled.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
+          <context context-type="linenumber">68</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.consent.cancelled.description" datatype="html">
+        <source>Nothing was changed.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
+          <context context-type="linenumber">69</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.consent.failed.title" datatype="html">
+        <source>The <x id="provider" equiv-text="provider"/> connection was not completed.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
+          <context context-type="linenumber">73</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.consent.failed.description" datatype="html">
+        <source>Nothing was stored. Try connecting again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
+          <context context-type="linenumber">75</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.incomplete.heading" datatype="html">
+        <source>The connection was not completed</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
+          <context context-type="linenumber">80</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.incomplete.text" datatype="html">
+        <source>Nothing was connected. The request may have expired or been used already. Sign in if asked, open your project&apos;s Integrations page and try again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
+          <context context-type="linenumber">81</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.incomplete.link" datatype="html">
+        <source>Go to Evidgate</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-page.copy.ts</context>
+          <context context-type="linenumber">82</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.incomplete.page-title" datatype="html">
+        <source>Connection not completed · Evidgate</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-public.routes.ts</context>
+          <context context-type="linenumber">7</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.sync.title" datatype="html">
+        <source>Sync status</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">18</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.sync.loading" datatype="html">
+        <source>Loading sync status</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">19</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.sync.load-failed" datatype="html">
+        <source>Could not load sync status.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">20</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.retry" datatype="html">
+        <source>Retry</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">21</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.sync.now" datatype="html">
+        <source>Sync now</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">22</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.sync.in-progress" datatype="html">
+        <source>Sync in progress</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">23</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.sync.last-full" datatype="html">
+        <source>Last full sync</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">24</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.sync.next-sync" datatype="html">
+        <source>Next sync</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">25</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.sync.next-try" datatype="html">
+        <source>Next try</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">26</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.sync.counts" datatype="html">
+        <source>Last finished run</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">27</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.sync.selection-required" datatype="html">
+        <source>Import once first.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">28</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.sync.request-failed" datatype="html">
+        <source>Could not start sync. Try again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">29</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.sync.still-waiting" datatype="html">
+        <source>Still waiting for <x id="provider" equiv-text="provider"/>; nothing new was queued.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">30</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.sync.partial-suffix" datatype="html">
+        <source>What was not read was left unchanged.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">31</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.sync.queued" datatype="html">
+        <source>Queued</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">34</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.sync.queued-sentence" datatype="html">
+        <source>Sync is waiting to start.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">35</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.sync.running" datatype="html">
+        <source>Syncing</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">38</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.sync.running-sentence" datatype="html">
+        <source>Reading from <x id="provider" equiv-text="provider"/>.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">39</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.sync.never" datatype="html">
+        <source>Not synced yet</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">42</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.sync.never-sentence" datatype="html">
+        <source>Import once to choose what sync keeps up to date.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">43</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.sync.never-reconnect-sentence" datatype="html">
+        <source>Reconnect <x id="provider" equiv-text="provider"/> first. Then import once to choose what sync keeps up to date.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">44</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.sync.waiting" datatype="html">
+        <source>Waiting</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">47</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.sync.waiting-sentence" datatype="html">
+        <source><x id="provider" equiv-text="provider"/> asked us to wait.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">48</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.sync.up-to-date" datatype="html">
+        <source>Up to date</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">51</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.sync.up-to-date-sentence" datatype="html">
+        <source>The last sync finished.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">52</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.sync.skips" datatype="html">
+        <source>Completed with skips</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">55</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.sync.skips-sentence" datatype="html">
+        <source>Some issues were skipped.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">56</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.sync.partial" datatype="html">
+        <source>Partly synced</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">58</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.sync.failed" datatype="html">
+        <source>Sync failed</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">59</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.reason.reconnect" datatype="html">
+        <source><x id="provider" equiv-text="name"/> needs to be reconnected.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">68</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.reason.throttled" datatype="html">
+        <source><x id="provider" equiv-text="name"/> asked us to slow down.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">70</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.reason.deadline" datatype="html">
+        <source>The run ran out of time.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">71</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.reason.item-cap" datatype="html">
+        <source>The run reached its item limit.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">72</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.reason.unavailable" datatype="html">
+        <source><x id="provider" equiv-text="name"/> could not be reached.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">73</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.reason.forbidden" datatype="html">
+        <source><x id="provider" equiv-text="name"/> did not allow reading these items.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">76</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.reason.disconnected" datatype="html">
+        <source>The connection was removed during the run.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">77</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.reason.selection-changed" datatype="html">
+        <source>The import choice changed during the run.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">78</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.reason.superseded" datatype="html">
+        <source>A newer run replaced this one.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">79</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.reason.conflict" datatype="html">
+        <source>Changes happened at the same time.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">80</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.reason.site-not-offered" datatype="html">
+        <source>The chosen site is no longer available.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">83</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.reason.team-not-offered" datatype="html">
+        <source>The chosen team is no longer available.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">84</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.reason.invalid-filter" datatype="html">
+        <source><x id="provider" equiv-text="name"/> no longer accepts the saved filter. Import again with a new one.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">85</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.reason.invalid-cursor" datatype="html">
+        <source>The run could not resume where it stopped.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">86</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.reason.invalid-response" datatype="html">
+        <source><x id="provider" equiv-text="name"/> sent an answer we could not read.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">87</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.reason.parent-overflow" datatype="html">
+        <source>Too many items are waiting for their parent. Narrow the filter.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">88</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.reason.failed" datatype="html">
+        <source>The sync could not finish.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">89</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.import.loading-sites" datatype="html">
+        <source>Loading sites</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">97</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.import.loading-teams" datatype="html">
+        <source>Loading teams</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">98</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.import.no-sites" datatype="html">
+        <source>No site is available to this connection.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">100</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.import.no-teams" datatype="html">
+        <source>No team is available to this connection.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">101</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.import.site" datatype="html">
+        <source>Site</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">103</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.import.team" datatype="html">
+        <source>Team</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">104</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.import.choose-site" datatype="html">
+        <source>Choose a site.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">106</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.import.choose-team" datatype="html">
+        <source>Choose a team.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">107</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.import.select-site" datatype="html">
+        <source>Select a site</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">109</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.import.select-team" datatype="html">
+        <source>Select a team</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">110</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.import.site-not-offered" datatype="html">
+        <source>That site cannot be used here. A Jira connection stays on the first site it imported.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">112</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.import.team-not-offered" datatype="html">
+        <source>That team cannot be used here.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">113</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.import.optional" datatype="html">
+        <source>(optional)</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">114</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.import.project-key" datatype="html">
+        <source>Project key</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">116</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.import.project-id" datatype="html">
+        <source>Project id</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">117</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.import.epic-key" datatype="html">
+        <source>Epic key</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">118</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.import.jql" datatype="html">
+        <source>JQL</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">119</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.import.acceptance-field" datatype="html">
+        <source>Acceptance criteria field id</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">120</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.import.acceptance-hint" datatype="html">
+        <source>Empty: read the Acceptance criteria section of the description.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">121</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.import.cycle-id" datatype="html">
+        <source>Cycle id</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">122</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.import.bug-label" datatype="html">
+        <source>Bug label</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">123</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.import.bug-label-hint" datatype="html">
+        <source>Empty means “bug”.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">124</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.preview.action" datatype="html">
+        <source>Preview</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">130</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.preview.busy" datatype="html">
+        <source>Loading preview…</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">131</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.preview.title" datatype="html">
+        <source>Preview: nothing has been imported yet</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">132</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.preview.caption" datatype="html">
+        <source>Issues that would be imported</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">133</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.preview.key" datatype="html">
+        <source>Key</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">134</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.preview.kind" datatype="html">
+        <source>Kind</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">135</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.preview.title-column" datatype="html">
+        <source>Title</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">136</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.preview.criteria" datatype="html">
+        <source>AC</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">137</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.preview.becomes" datatype="html">
+        <source>Becomes</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">138</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.preview.kind-story" datatype="html">
+        <source>Story</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">140</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.preview.kind-epic" datatype="html">
+        <source>Epic</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">141</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.preview.kind-bug" datatype="html">
+        <source>Bug</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">142</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.preview.kind-other" datatype="html">
+        <source>Other</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">143</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.preview.requirement" datatype="html">
+        <source>Requirement</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">145</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.preview.tracker-item" datatype="html">
+        <source>Tracker item only</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">146</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.preview.show-more" datatype="html">
+        <source>Show more</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">147</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.preview.loading-more" datatype="html">
+        <source>Loading more…</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">148</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.preview.more-note" datatype="html">
+        <source>Import reads all matches, not only those shown.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">149</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.preview.empty" datatype="html">
+        <source>No issues match. Nothing to import.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">150</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.preview.import" datatype="html">
+        <source>Import matching issues</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">151</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.preview.importing" datatype="html">
+        <source>Importing… keep this page open.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">152</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.result.title" datatype="html">
+        <source>Import result</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">158</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.result.finished" datatype="html">
+        <source>Import finished</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">159</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.result.finished-skips" datatype="html">
+        <source>Import finished, but some issues were skipped</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">160</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.result.stopped" datatype="html">
+        <source>Import stopped early. Not everything was imported.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">161</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.result.continue" datatype="html">
+        <source>Continue import</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">162</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.result.start-again" datatype="html">
+        <source>Start again</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">163</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.result.read" datatype="html">
+        <source>Read</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">164</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.result.created" datatype="html">
+        <source>Created (criteria included)</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">165</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.result.updated" datatype="html">
+        <source>Updated</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">166</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.result.unchanged" datatype="html">
+        <source>Unchanged</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">167</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.result.skipped" datatype="html">
+        <source>Skipped</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">168</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.result.tracker-items" datatype="html">
+        <source>Tracker items only</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">169</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.result.removed" datatype="html">
+        <source>Removed</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">170</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.result.parents" datatype="html">
+        <source>Parent not found</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">171</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.stop.item-cap" datatype="html">
+        <source>It reached the limit for one run.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">173</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.stop.throttled" datatype="html">
+        <source><x id="provider" equiv-text="provider"/> asked us to slow down. Wait a little, then continue.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">174</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.stop.deadline" datatype="html">
+        <source>It ran out of time.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">175</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.stop.unavailable" datatype="html">
+        <source><x id="provider" equiv-text="provider"/> could not be reached.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">176</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.stop.unauthorized" datatype="html">
+        <source><x id="provider" equiv-text="provider"/> refused access. Reconnect, then import again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">177</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.stop.parent-overflow" datatype="html">
+        <source>Too many items are waiting for their parent. Narrow the filter or import the epics first.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">178</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.stop.other" datatype="html">
+        <source>It stopped before the end.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">180</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.error.unavailable" datatype="html">
+        <source><x id="provider" equiv-text="provider"/> could not be reached. Try again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">186</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.error.filter" datatype="html">
+        <source><x id="provider" equiv-text="provider"/> did not accept this filter. Check the values.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">187</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.error.not-set-up" datatype="html">
+        <source><x id="provider" equiv-text="provider"/> is not set up on this Evidgate installation. Ask your administrator.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">188</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.error.forbidden" datatype="html">
+        <source>You no longer have permission to change this project.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">189</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.error.throttled" datatype="html">
+        <source>Too many requests. Wait, then try again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">190</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.error.other" datatype="html">
+        <source>The request failed. Try again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">191</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.import.title" datatype="html">
+        <source>Import</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">197</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="tracker.work.import.from" datatype="html">
+        <source>Import from <x id="provider" equiv-text="name"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/integrations/tracker-work.copy.ts</context>
+          <context context-type="linenumber">208</context>
         </context-group>
       </trans-unit>
       <trans-unit id="knowledge.lineage.title" datatype="html">
@@ -37797,322 +39162,322 @@
         <source>Workspace</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">7</context>
+          <context context-type="linenumber">8</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.nav.group.quality" datatype="html">
         <source>Quality</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">8</context>
+          <context context-type="linenumber">9</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.nav.group.healing" datatype="html">
         <source>Healing</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">9</context>
+          <context context-type="linenumber">10</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.nav.group.authoring" datatype="html">
         <source>Authoring</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">10</context>
+          <context context-type="linenumber">11</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.nav.group.administration" datatype="html">
         <source>Administration</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">11</context>
+          <context context-type="linenumber">12</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.settings.group.workspace" datatype="html">
         <source>Workspace</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">16</context>
+          <context context-type="linenumber">17</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.settings.group.access" datatype="html">
         <source>Access &amp; Security</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">17</context>
+          <context context-type="linenumber">18</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.settings.group.automation" datatype="html">
         <source>CI &amp; Automation</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">18</context>
+          <context context-type="linenumber">19</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.settings.group.billing" datatype="html">
         <source>Billing &amp; Audit</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">19</context>
+          <context context-type="linenumber">20</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.nav.org-overview" datatype="html">
         <source>Organization overview</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">39</context>
+          <context context-type="linenumber">40</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.nav.overview" datatype="html">
         <source>Overview</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">52</context>
+          <context context-type="linenumber">53</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.onboarding" datatype="html">
         <source>Project onboarding</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">66</context>
+          <context context-type="linenumber">67</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.nav.catalog" datatype="html">
         <source>Test catalog</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">80</context>
+          <context context-type="linenumber">81</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.mapping" datatype="html">
         <source>Mapping resolution</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">94</context>
+          <context context-type="linenumber">95</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.run-detail" datatype="html">
         <source>Run detail</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">99</context>
+          <context context-type="linenumber">100</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.runs" datatype="html">
         <source>Test runs</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">108</context>
+          <context context-type="linenumber">109</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.failures" datatype="html">
         <source>Failure inbox</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">121</context>
+          <context context-type="linenumber">122</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.releases" datatype="html">
         <source>Release gates</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">134</context>
+          <context context-type="linenumber">135</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.quality" datatype="html">
         <source>Quality overview</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">147</context>
+          <context context-type="linenumber">148</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.repairs" datatype="html">
         <source>Review queue</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">160</context>
+          <context context-type="linenumber">161</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.nav.knowledge" datatype="html">
         <source>Knowledge lineage</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">173</context>
+          <context context-type="linenumber">174</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.availability" datatype="html">
         <source>Healing availability</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">187</context>
+          <context context-type="linenumber">188</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.case-editor" datatype="html">
         <source>Test case editor</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">195</context>
+          <context context-type="linenumber">196</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.import-export" datatype="html">
         <source>Import and export</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">199</context>
+          <context context-type="linenumber">200</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.requirements" datatype="html">
         <source>Requirements</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">203</context>
+          <context context-type="linenumber">204</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.requirement-new" datatype="html">
         <source>New requirement</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">207</context>
+          <context context-type="linenumber">208</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.requirement-detail" datatype="html">
         <source>Requirement</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">211</context>
+          <context context-type="linenumber">212</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.nav.pending-changes" datatype="html">
         <source>Pending changes</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">236</context>
+          <context context-type="linenumber">237</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.scripts" datatype="html">
         <source>Generated scripts</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">249</context>
+          <context context-type="linenumber">250</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.nav.generation" datatype="html">
         <source>Generate tests</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">263</context>
+          <context context-type="linenumber">264</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.studio" datatype="html">
         <source>Template gallery</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">277</context>
+          <context context-type="linenumber">278</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.suites" datatype="html">
         <source>Suite composition</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">291</context>
+          <context context-type="linenumber">292</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.members" datatype="html">
         <source>Members</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">306</context>
+          <context context-type="linenumber">308</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.settings" datatype="html">
         <source>Settings</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">319</context>
+          <context context-type="linenumber">321</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.nav.secrets" datatype="html">
         <source>Secret references</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">335</context>
+          <context context-type="linenumber">337</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.policies" datatype="html">
         <source>Release policy</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">351</context>
+          <context context-type="linenumber">353</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.quota" datatype="html">
         <source>Usage and AI credits</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">367</context>
+          <context context-type="linenumber">369</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.nav.quota-short" datatype="html">
         <source>AI credits</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">368</context>
+          <context context-type="linenumber">370</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.nav.audit" datatype="html">
         <source>Audit log</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">384</context>
+          <context context-type="linenumber">386</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.nav.security" datatype="html">
         <source>Security events</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">400</context>
+          <context context-type="linenumber">402</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.agents" datatype="html">
         <source>Agent pools</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">416</context>
+          <context context-type="linenumber">418</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.integrations" datatype="html">
         <source>Webhook integrations</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">432</context>
+          <context context-type="linenumber">434</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.nav.support" datatype="html">
         <source>Support access</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">447</context>
+          <context context-type="linenumber">449</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.nav.tokens" datatype="html">
         <source>API tokens</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">463</context>
+          <context context-type="linenumber">465</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.deploy" datatype="html">
         <source>Deploy targets</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">478</context>
+          <context context-type="linenumber">480</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.ai-settings" datatype="html">
         <source>Project AI settings</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">493</context>
+          <context context-type="linenumber">495</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.test-reports" datatype="html">
@@ -38133,6 +39498,13 @@
         <source>Report</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/report-nav-details.ts</context>
+          <context context-type="linenumber">15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shell.nav.trackers" datatype="html">
+        <source>Integrations</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shell/nav/tracker-nav-entry.ts</context>
           <context context-type="linenumber">15</context>
         </context-group>
       </trans-unit>

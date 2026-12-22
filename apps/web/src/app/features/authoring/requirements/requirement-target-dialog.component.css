@@ -23,47 +23,5 @@
 }
 
 .target-compare {
-  display: grid;
-  gap: var(--eg-space-2);
   margin-top: var(--eg-space-4);
-}
-
-.target-compare-title,
-.target-compare-label {
-  margin: 0;
-  font-size: var(--eg-text-sm);
-  font-weight: 600;
-  color: var(--eg-text);
-}
-
-.target-compare-label {
-  margin-top: var(--eg-space-2);
-}
-
-.target-compare .target-note {
-  margin: 0;
-}
-
-.target-body {
-  max-height: 30vh;
-  overflow-y: auto;
-  padding: var(--eg-space-3);
-  border: var(--eg-border-width) solid var(--eg-border);
-  border-radius: var(--eg-radius-sm);
-  font-size: var(--eg-text-sm);
-  color: var(--eg-text);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.target-failure {
-  display: grid;
-  justify-items: start;
-  gap: var(--eg-space-2);
-  font-size: var(--eg-text-sm);
-  color: var(--eg-danger-fg);
-}
-
-.target-failure p {
-  margin: 0;
 }

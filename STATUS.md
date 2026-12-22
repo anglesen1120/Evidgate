@@ -311,7 +311,9 @@ The 45 table rows above (13.2.2-T1 and 08.5.5-T2 are the ones added after the S6
 | 08.5.3 | 08.5.3-T3 (T3.1–T3.4) | #1520 | Two-person AI opt-in (migration `0142`), consent checked before any hold and before each send, `cross_border_transfer_evidence` per sent attempt, opt-in routes; API only; open items are carried rows (S718) |
 | 11.4.1 | 11.4.1-T3 PARTIAL (opt-in, configured-host allow list and per-send evidence landed; T3.2 waits for 11.3.1-T5, T3.3 open; no parent credit) | #1520 | Carried row "Outbound context control open parts (11.4.1-T3, S718)" |
 | 13.2.2 | 13.2.2-T3 (T3.1–T3.4); recount at the wave gate | #1523 | Migration `0145` (role prompt catalogue, profile identity, append-only versions, use record; FORCE RLS, composite tenant keys), six routes, caps, audit, word-by-word secret rule shared with AI intake. The catalogue ships empty and nothing writes `role_profile_use` yet; open items are carried rows (S721). Test method names follow the repository naming rule, not the names in the plan's Done-when cells |
+| 13.10.1 | 13.10.1-T7 (T7.1, T7.2) | #1525 | Migration `0146`: append-only link reviews; a link pinned to an older requirement version reads `requirement_changed`, with relink to the current version or dismiss with a reason. |
 | 13.10.4 | 13.10.4-T4, T5 | #1522 | Tracker sync: one run per connection, "sync now" and daily sweep, removal marking only after a complete scan, token rotation and `needs_reauth`, `Retry-After`; security and isolation tests. Migration `0143`. No UI (T6), no real provider call. |
+| 13.10.4 | 13.10.4-T6 | #1524 | Integrations page for Jira Cloud and Linear (connect, consent return, mapped preview, import, sync status, disconnect), vi + en; the consent callback redirects browser navigation to it. No migration; open items are carried rows marked S722 |
 
 ## 3-4. Delivered waves
 

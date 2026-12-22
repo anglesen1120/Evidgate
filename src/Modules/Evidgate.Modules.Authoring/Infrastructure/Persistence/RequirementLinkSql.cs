@@ -19,6 +19,61 @@ internal static class RequirementLinkSql
            for share of r
         """;
 
+    /// <summary>
+    /// Locks the live requirement row <c>for no key update</c> so relink and dismiss of one requirement serialize
+    /// with each other, with an append and with link creates. Read head and link in later statements.
+    /// </summary>
+    internal const string LockRequirementForReview = """
+        select r.head_version_no
+          from public.requirement r
+         where r.org_id = @org_id and r.project_id = @project_id and r.id = @requirement_id and r.deleted_at is null
+           for no key update of r
+        """;
+
+    /// <summary>
+    /// Locks the requirement row <c>for no key update</c> for an unlink; no liveness filter, so a soft-deleted
+    /// requirement keeps its links removable.
+    /// </summary>
+    internal const string LockRequirementForUnlink = """
+        select r.id
+          from public.requirement r
+         where r.org_id = @org_id and r.project_id = @project_id and r.id = @requirement_id
+           for no key update of r
+        """;
+
+    /// <summary>One link of the requirement named by its id, with the number of the version it pins.</summary>
+    internal const string LinkById = """
+        select l.id as link_id, l.requirement_version_id as version_id, v.version_no,
+               l.checklist_item_id, l.manual_test_case_id
+          from public.requirement_link l
+          join public.requirement_version v
+            on v.org_id = l.org_id and v.requirement_id = l.requirement_id and v.id = l.requirement_version_id
+         where l.org_id = @org_id and l.project_id = @project_id and l.requirement_id = @requirement_id and l.id = @id
+        """;
+
+    /// <summary>
+    /// Inserts one review row. The unique key <c>requirement_link_review_key</c> is the arbiter of a repeat for the
+    /// same (link, pinned, reviewed) versions, so a concurrent twin writes nothing and returns no id.
+    /// </summary>
+    internal const string InsertReview = """
+        insert into public.requirement_link_review
+          (id, org_id, project_id, requirement_id, link_id, pinned_version_id, reviewed_version_id, reason,
+           reviewed_by_membership_id)
+        values
+          (@id, @org_id, @project_id, @requirement_id, @link_id, @pinned_version_id, @reviewed_version_id, @reason,
+           @membership_id)
+        on conflict on constraint requirement_link_review_key do nothing
+        returning id
+        """;
+
+    /// <summary>The reason of the review already recorded for (link, pinned, reviewed) versions.</summary>
+    internal const string ExistingReview = """
+        select reason
+          from public.requirement_link_review
+         where org_id = @org_id and requirement_id = @requirement_id and link_id = @link_id
+           and pinned_version_id = @pinned_version_id and reviewed_version_id = @reviewed_version_id
+        """;
+
     /// <summary>The head version row of a requirement whose row <see cref="LockRequirement"/> holds, in a fresh statement snapshot.</summary>
     internal const string HeadVersionId = """
         select h.id

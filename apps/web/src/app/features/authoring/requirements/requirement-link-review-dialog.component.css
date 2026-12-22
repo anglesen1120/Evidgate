@@ -1,0 +1,45 @@
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--eg-space-3);
+  min-width: 0;
+}
+
+p {
+  margin: 0;
+}
+
+/* The dialog recipe only bleeds direct children; these sit inside this component. */
+header,
+footer {
+  margin-inline: calc(-1 * var(--eg-space-5));
+}
+
+.review-versions {
+  font-size: var(--eg-text-sm);
+  font-weight: 600;
+  color: var(--eg-text);
+}
+
+.review-field {
+  display: grid;
+  gap: var(--eg-space-2);
+}
+
+.review-note {
+  font-size: var(--eg-text-sm);
+  color: var(--eg-text-muted);
+}
+
+.review-changed {
+  display: grid;
+  justify-items: start;
+  gap: var(--eg-space-2);
+  font-size: var(--eg-text-sm);
+  color: var(--eg-text);
+}
+
+.review-error {
+  font-size: var(--eg-text-sm);
+  color: var(--eg-danger-fg);
+}

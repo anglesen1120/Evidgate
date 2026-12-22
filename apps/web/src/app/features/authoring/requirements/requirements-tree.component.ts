@@ -13,6 +13,7 @@ import { Router } from '@angular/router';
 import type { RequirementListItemDto } from '@evidgate/sdk';
 import { HlmButton } from '@evidgate/ui/button';
 import { HlmIcon } from '@evidgate/ui/icon';
+import { InlineFeedbackComponent } from '../../../shared/ui/states/inline-feedback.component';
 import { RequestStateComponent } from '../../../shared/ui/states/request-state.component';
 import { REQUIREMENT_KIND_LABELS } from './requirements.copy';
 import { REQUIREMENTS_EDITOR_COPY } from './requirements-editor.copy';
@@ -38,7 +39,7 @@ interface TreeItem {
 
 @Component({
   selector: 'app-requirements-tree',
-  imports: [HlmButton, HlmIcon, RequestStateComponent],
+  imports: [HlmButton, HlmIcon, InlineFeedbackComponent, RequestStateComponent],
   templateUrl: './requirements-tree.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block min-w-0' },
@@ -122,6 +123,13 @@ export class RequirementsTreeComponent {
 
   protected isExpanded(id: string): boolean {
     return this.requirements.expanded().includes(id);
+  }
+
+  /** The warning leaves while the reload runs, so focus moves to the tree's tab stop first. */
+  protected reload(): void {
+    this.requirements.reload();
+    const stop = this.tabStopId();
+    if (stop !== null) this.focus(stop);
   }
 
   protected open(id: string): void {
