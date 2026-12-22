@@ -49,6 +49,23 @@ internal static class RequirementSql
         """;
 
     /// <summary>
+    /// Replaces only the identity fields under the same row-version guard as <see cref="AdvanceHead"/>, without a body
+    /// version. A title, key or parent change that the tracker made must not append a history entry the author never
+    /// wrote; the row version still moves so optimistic readers see the change.
+    /// </summary>
+    internal const string AdvanceIdentity = """
+        update public.requirement
+           set kind = @kind::text,
+               title = @title::text,
+               external_ref = @external_ref::text,
+               feature_node_id = @feature_node_id::uuid,
+               parent_requirement_id = @parent_requirement_id::uuid
+         where org_id = @org_id and project_id = @project_id and id = @id
+           and version = @expected_version and deleted_at is null
+        returning version
+        """;
+
+    /// <summary>
     /// Hides the requirement from the live list when the caller read the current row version, and answers the head it
     /// hid (for the audit row). Versions, the head pointer and every row that names the requirement stay; only
     /// <c>deleted_at</c> moves.

@@ -14,6 +14,7 @@ internal static class JiraImportRegistration
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        return services.AddHttpClient<JiraImportSource>().AddGuardedTrackerHandlers();
+        // Default HttpClientFactory logs the full request URL, which for an import carries the JQL and cursor.
+        return services.AddHttpClient<JiraImportSource>().AddGuardedTrackerHandlers().RemoveAllLoggers();
     }
 }

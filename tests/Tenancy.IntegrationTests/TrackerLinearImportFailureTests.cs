@@ -140,6 +140,77 @@ public sealed class TrackerLinearImportFailureTests
         (await fetch).ShouldBe(new ImportPageResult.Failed("unavailable"));
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    [InlineData("project = private")]
+    public async Task FetchPage_NonNullQuery_IsRejectedBeforeAnyRequest(string query)
+    {
+        var host = Host(Fixture("issues-mixed.json"));
+        var source = Source(host);
+
+        (await source.FetchPageAsync(Token, Filter() with { Query = query }, null, TestContext.Current.CancellationToken))
+            .ShouldBe(new ImportPageResult.Failed("invalid_filter"));
+        host.Requests.ShouldBeEmpty();
+        (await source.FetchPageAsync(Token, Filter(), null, TestContext.Current.CancellationToken)).AsPage().Issues.ShouldNotBeEmpty();
+    }
+
+    [Fact]
+    public async Task FetchPage_LoneSurrogateTitle_SkipsOnlyThatIssue()
+    {
+        const string body = """
+            {"data":{"issues":{"nodes":[
+              {"id":"bad","identifier":"PLAT-1","title":"\uD800"},
+              {"id":"good","identifier":"PLAT-2","title":"valid"}
+            ],"pageInfo":{"hasNextPage":false}}}}
+            """;
+
+        var page = (await Source(Host(body)).FetchPageAsync(Token, Filter(), null, TestContext.Current.CancellationToken)).AsPage();
+
+        page.Issues.Select(issue => issue.ProviderId).ShouldBe(["good"]);
+        page.Issues.Single().Title.ShouldBe("valid");
+    }
+
+    [Fact]
+    public async Task FetchPage_LoneSurrogateCursor_IsInvalidResponse()
+    {
+        const string body = """{"data":{"issues":{"nodes":[],"pageInfo":{"hasNextPage":true,"endCursor":"\uD800"}}}}""";
+
+        (await Source(Host(body)).FetchPageAsync(Token, Filter(), null, TestContext.Current.CancellationToken))
+            .ShouldBe(new ImportPageResult.Failed("invalid_response"));
+    }
+
+    [Theory]
+    [InlineData(2_048, true)]
+    [InlineData(2_049, false)]
+    public async Task FetchPage_CursorLength_AgreesWithTheContinuationBoundary(int length, bool accepted)
+    {
+        var cursor = new string('x', length);
+        var body = "{\"data\":{\"issues\":{\"nodes\":[],\"pageInfo\":{\"hasNextPage\":true,\"endCursor\":\"" + cursor + "\"}}}}";
+
+        var result = await Source(Host(body)).FetchPageAsync(Token, Filter(), null, TestContext.Current.CancellationToken);
+
+        if (accepted)
+        {
+            result.AsPage().NextCursor.ShouldBe(new string('x', length));
+        }
+        else
+        {
+            result.ShouldBe(new ImportPageResult.Failed("invalid_response"));
+        }
+    }
+
+    [Fact]
+    public async Task FetchPage_CursorOverTheBound_IsRejectedBeforeAnyRequest()
+    {
+        var host = Host(Fixture("issues-mixed.json"));
+        var source = Source(host);
+
+        (await source.FetchPageAsync(Token, Filter(), new string('x', 2_049), TestContext.Current.CancellationToken))
+            .ShouldBe(new ImportPageResult.Failed("invalid_cursor"));
+        host.Requests.ShouldBeEmpty();
+    }
+
     private sealed class StallingStream : MemoryStream
     {
         public override bool CanSeek => false;

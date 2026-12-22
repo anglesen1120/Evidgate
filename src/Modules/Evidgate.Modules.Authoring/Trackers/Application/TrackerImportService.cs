@@ -99,10 +99,14 @@ internal sealed class TrackerImportService(
         {
             return Result.Failure<TrackerImportPreviewResponse>(request.Error ?? AuthoringErrors.Unavailable());
         }
+        if (!TrackerImportCursor.TryRead(request.Value.Cursor, out var resume))
+        {
+            return Result.Failure<TrackerImportPreviewResponse>(CursorInvalid());
+        }
 
         using var deadline = new CancellationTokenSource(bounds.Deadline, time);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token, cancellationToken);
-        var read = await ReadPageAsync(source, begun.Value, request.Value, request.Value.Cursor, linked.Token, cancellationToken).ConfigureAwait(false);
+        var read = await ReadPageAsync(source, begun.Value, request.Value, resume.ProviderCursor, linked.Token, cancellationToken).ConfigureAwait(false);
         if (read is not ImportPageResult.Page page)
         {
             return Result.Failure<TrackerImportPreviewResponse>(Refusal(read));
@@ -134,25 +138,29 @@ internal sealed class TrackerImportService(
         {
             return Result.Failure<TrackerImportResponse>(request.Error ?? AuthoringErrors.Unavailable());
         }
+        if (!TrackerImportCursor.TryRead(request.Value.Cursor, out var resume))
+        {
+            return Result.Failure<TrackerImportResponse>(CursorInvalid());
+        }
 
-        return await RunAsync(source, begun.Value, request.Value, cancellationToken).ConfigureAwait(false);
+        return await RunAsync(source, begun.Value, request.Value, resume, cancellationToken).ConfigureAwait(false);
     }
 
     private async ValueTask<Result<TrackerImportResponse>> RunAsync(
         ITrackerImportSource source,
         TrackerImportSession session,
         TrackerImportRequest request,
+        TrackerImportCursor resume,
         CancellationToken cancellationToken)
     {
         // One deadline for the whole run; it cancels provider reads and waits, never a database unit.
         using var deadline = new CancellationTokenSource(bounds.Deadline, time);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token, cancellationToken);
         var tally = new ImportTally();
-        var pending = new List<PendingParent>();
-        var cursor = request.Cursor;
+        var pending = resume.Pending.ToList();
+        var cursor = resume.ProviderCursor;
         var read = 0;
         var pages = 0;
-
         while (true)
         {
             var result = await ReadPageAsync(source, session, request, cursor, linked.Token, cancellationToken).ConfigureAwait(false);
@@ -162,7 +170,7 @@ internal sealed class TrackerImportService(
                 var reason = StopReason(result);
                 return pages == 0 && (reason is "unavailable" or "unauthorized")
                     ? Result.Failure<TrackerImportResponse>(Refusal(result))
-                    : Result.Success(Summarise(tally, read, pending.Count, cursor, reason));
+                    : Result.Success(Summarise(tally, read, pending, cursor, reason));
             }
 
             var room = bounds.MaxItems - read;
@@ -183,18 +191,18 @@ internal sealed class TrackerImportService(
             // A page cut by the cap resumes at its own cursor, so the unread rest is read again later and deduped.
             if (truncated)
             {
-                return Result.Success(Summarise(tally, read, pending.Count, cursor, "item_cap"));
+                return Result.Success(Summarise(tally, read, pending, cursor, "item_cap"));
             }
 
             cursor = page.NextCursor;
             if (cursor is null)
             {
-                return Result.Success(Summarise(tally, read, pending.Count, null, null));
+                return Result.Success(Summarise(tally, read, pending, null, null));
             }
 
             if (read >= bounds.MaxItems)
             {
-                return Result.Success(Summarise(tally, read, pending.Count, cursor, "item_cap"));
+                return Result.Success(Summarise(tally, read, pending, cursor, "item_cap"));
             }
         }
     }
@@ -245,6 +253,9 @@ internal sealed class TrackerImportService(
         ImportPageResult.Failed { Category: "unauthorized" } => TrackerErrors.ReauthRequired,
         ImportPageResult.Failed { Category: "resource_not_offered" } => AuthoringErrors.Invalid(
             "/resource_id", "not_offered", "the connection's token was not offered that site or team"),
+        ImportPageResult.Failed { Category: "invalid_filter" } => AuthoringErrors.Invalid(
+            "/query", "invalid_filter", "the provider does not accept this filter"),
+        ImportPageResult.Failed { Category: "invalid_cursor" } => CursorInvalid(),
         _ => AuthoringErrors.Unavailable(),
     };
 
@@ -265,15 +276,28 @@ internal sealed class TrackerImportService(
         total.Skipped += page.Skipped;
     }
 
-    private static TrackerImportResponse Summarise(ImportTally tally, int read, int unresolved, string? cursor, string? stopReason) => new(
-        read,
-        tally.Created,
-        tally.Updated,
-        tally.Unchanged,
-        tally.ItemsOnly,
-        tally.Skipped,
-        unresolved,
-        stopReason is not null,
-        stopReason is null ? null : cursor,
-        stopReason);
+    // A continuation is written only for a run that stopped early. When the waiting children do not fit one, there is
+    // none at all: a partial list would lose parent links without saying so.
+    private static TrackerImportResponse Summarise(ImportTally tally, int read, List<PendingParent> pending, string? cursor, string? stopReason)
+    {
+        string? continuation = null;
+        if (stopReason is not null && !TrackerImportCursor.TryWrite(cursor, pending, out continuation))
+        {
+            stopReason = "parent_overflow";
+        }
+
+        return new TrackerImportResponse(
+            read,
+            tally.Created,
+            tally.Updated,
+            tally.Unchanged,
+            tally.ItemsOnly,
+            tally.Skipped,
+            pending.Count,
+            stopReason is not null,
+            continuation,
+            stopReason);
+    }
+
+    private static Error CursorInvalid() => AuthoringErrors.Invalid("/cursor", "invalid_cursor", "the cursor is not one this import issued");
 }

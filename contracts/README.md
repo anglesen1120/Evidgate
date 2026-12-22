@@ -228,6 +228,9 @@ artifact kinds also extend the artifact-kind enum (`CaptureOptionsView.kinds` no
   provider page and stores nothing; the import upserts each issue on its
   provider id and appends a requirement version only when the normalized body
   hash changed, so a replay creates no second row or version (13.10.4).
+  A partial scan's `next_cursor` is opaque; a null cursor with a stop reason restarts from the first page. When too
+  many children wait for a parent to fit a cursor, the reason is `parent_overflow`: narrow the filter or import the
+  epics first. Either re-read is idempotent.
 - `POST /v1/auth/invite-token`, `POST /v1/auth/link/{provider}` — no resource
   is created: the first validates the presented token and stages it in the
   short-lived `__Host-evidgate_invite` cookie, the second answers a state cookie

@@ -14,7 +14,7 @@ internal sealed record TrackerImportRequest(TrackerImportFilter Filter, string? 
         ["resource_id", "query", "project_ref", "epic_ref", "cycle_ref", "bug_label", "acceptance_field", "cursor"];
 
     private const int MaxValueLength = 200;
-    private const int MaxCursorLength = 512;
+    private const int MaxCursorLength = TrackerImportCursor.MaxLength;
 
     /// <summary>
     /// Reads the body members: strings only, trimmed, bounded, without control characters. They are passed on as data

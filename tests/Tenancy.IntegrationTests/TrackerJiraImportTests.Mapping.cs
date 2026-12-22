@@ -121,4 +121,31 @@ public sealed partial class TrackerJiraImportTests
         page.Issues.ShouldHaveSingleItem().Url.ShouldBeNull();
         rig.Handler.Uris.ShouldAllBe(uri => uri.Host == "api.atlassian.com");
     }
+
+    [Fact]
+    public async Task FetchPage_LoneSurrogateSummary_SkipsOnlyThatIssue()
+    {
+        const string body = """
+            {"issues":[
+              {"id":"1","key":"DEMO-1","fields":{"summary":"\uD800"}},
+              {"id":"2","key":"DEMO-2","fields":{"summary":"valid"}}
+            ],"isLast":true}
+            """;
+        using var rig = Rig.Serving(body);
+
+        var page = (await rig.Source.FetchPageAsync(Token, Filter(), null, TestContext.Current.CancellationToken))
+            .ShouldBeOfType<ImportPageResult.Page>();
+
+        page.Issues.Select(issue => issue.ProviderId).ShouldBe(["2"]);
+        page.Issues.Single().Title.ShouldBe("valid");
+    }
+
+    [Fact]
+    public async Task FetchPage_LoneSurrogateCursor_IsInvalidResponse()
+    {
+        using var rig = Rig.Serving("""{"issues":[],"isLast":false,"nextPageToken":"\uD800"}""");
+
+        (await rig.Source.FetchPageAsync(Token, Filter(), null, TestContext.Current.CancellationToken))
+            .ShouldBe(new ImportPageResult.Failed("invalid_response"));
+    }
 }

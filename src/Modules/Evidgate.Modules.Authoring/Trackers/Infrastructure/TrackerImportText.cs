@@ -13,6 +13,9 @@ internal static partial class TrackerImportText
     /// <summary>Entity layers peeled when decoding exposes a tag (<c>&amp;lt;b&amp;gt;</c>); more is refused as plain text.</summary>
     private const int MaxDecodeLayers = 4;
 
+    /// <summary>Passes of tag removal; a nested tag exposes an outer one on each pass, so the bound keeps it finite.</summary>
+    private const int MaxTagPasses = 8;
+
     /// <summary>
     /// Returns <paramref name="text"/> with HTML tags and comments removed (also when an entity decodes to one), NUL and
     /// unpaired surrogates dropped, line ends unified, trimmed, in NFC and cut at <paramref name="maxCodePoints"/>.
@@ -44,11 +47,11 @@ internal static partial class TrackerImportText
     // A decoded layer is kept only when it exposed a tag; decoding every layer would rewrite an honest "a &amp; b".
     private static string StripMarkup(string text)
     {
-        var current = Tags().Replace(text, string.Empty);
+        var current = RemoveTags(text);
         for (var layer = 0; layer < MaxDecodeLayers; layer++)
         {
             var decoded = WebUtility.HtmlDecode(current);
-            var stripped = Tags().Replace(decoded, string.Empty);
+            var stripped = RemoveTags(decoded);
             if (string.Equals(stripped, decoded, StringComparison.Ordinal))
             {
                 break;
@@ -58,6 +61,25 @@ internal static partial class TrackerImportText
         }
 
         return current;
+    }
+
+    // Tags nest ("<im<a>g>"): removing an inner tag exposes an outer one, so the scan repeats, bounded by MaxTagPasses.
+    // A residue still shaped like an opening tag then loses its angle brackets, so no tag-shaped run survives.
+    private static string RemoveTags(string text)
+    {
+        var current = text;
+        for (var pass = 0; pass < MaxTagPasses; pass++)
+        {
+            var next = Tags().Replace(current, string.Empty);
+            if (string.Equals(next, current, StringComparison.Ordinal))
+            {
+                break;
+            }
+
+            current = next;
+        }
+
+        return TagStart().IsMatch(current) ? current.Replace("<", string.Empty).Replace(">", string.Empty) : current;
     }
 
     private static string DropUnstorable(string text)
@@ -107,4 +129,7 @@ internal static partial class TrackerImportText
     // The body excludes '<', so a run of unclosed '<' cannot make the scan quadratic.
     [GeneratedRegex(@"<[/!?A-Za-z][^<>]*>", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 250)]
     private static partial Regex Tags();
+
+    [GeneratedRegex(@"<[/!?A-Za-z]", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 250)]
+    private static partial Regex TagStart();
 }

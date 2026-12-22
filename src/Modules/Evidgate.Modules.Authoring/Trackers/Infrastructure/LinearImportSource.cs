@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Evidgate.BuildingBlocks.Pipeline.Serialization;
 using Evidgate.BuildingBlocks.SharedKernel.Serialization;
 using Evidgate.Modules.Authoring.Trackers.Application;
@@ -22,7 +23,8 @@ internal sealed class LinearImportSource(HttpClient http, TimeProvider clock) : 
     /// <summary>The most team pages read when listing; 500 teams is far beyond a real workspace.</summary>
     internal const int MaxTeamPages = 10;
 
-    private const int MaxCursorLength = 512;
+    // Matches the Jira cursor bound so one wrapper cursor budget covers both providers.
+    private const int MaxCursorLength = 2048;
     private static readonly Uri GraphQlUri = new("https://api.linear.app/graphql");
 
     /// <inheritdoc />
@@ -43,6 +45,18 @@ internal sealed class LinearImportSource(HttpClient http, TimeProvider clock) : 
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(filter);
+
+        // Linear has no free-text search; silently ignoring a query would import a different set than the user asked for.
+        if (filter.Query is not null)
+        {
+            return new ImportPageResult.Failed("invalid_filter");
+        }
+
+        // Same pre-request bound as Jira: an oversized caller cursor is refused before any provider call.
+        if (cursor is { Length: > MaxCursorLength })
+        {
+            return new ImportPageResult.Failed("invalid_cursor");
+        }
 
         // The team is checked against a fresh answer on every page, before any issue is requested.
         var (teams, problem) = await ListTeamsAsync(accessToken, cancellationToken).ConfigureAwait(false);
@@ -140,12 +154,26 @@ internal sealed class LinearImportSource(HttpClient http, TimeProvider clock) : 
         var issues = new List<ImportedIssue>(nodes.GetArrayLength());
         foreach (var node in nodes.EnumerateArray())
         {
-            if (!LinearIssueMapper.TryMap(node, bugLabel, out var issue))
+            // GetString throws on an unpaired surrogate escape, and a markdown regex can time out on a pathological
+            // entry; either way that issue alone is skipped and the rest of the page is kept.
+            ImportedIssue? issue;
+            try
             {
-                return new ImportPageResult.Failed("invalid_response");
+                if (!LinearIssueMapper.TryMap(node, bugLabel, out issue) || issue is null)
+                {
+                    return new ImportPageResult.Failed("invalid_response");
+                }
+            }
+            catch (InvalidOperationException)
+            {
+                continue;
+            }
+            catch (RegexMatchTimeoutException)
+            {
+                continue;
             }
 
-            issues.Add(issue!);
+            issues.Add(issue);
         }
 
         return new ImportPageResult.Page(issues, next);
@@ -175,7 +203,7 @@ internal sealed class LinearImportSource(HttpClient http, TimeProvider clock) : 
         }
 
         if (!info.TryGetProperty("endCursor", out var end) || end.ValueKind != JsonValueKind.String
-            || end.GetString() is not { Length: > 0 and <= MaxCursorLength } cursor
+            || !TryReadString(end, out var cursor) || cursor is not { Length: > 0 and <= MaxCursorLength }
             || string.Equals(cursor, current, StringComparison.Ordinal))
         {
             return false;
@@ -183,6 +211,21 @@ internal sealed class LinearImportSource(HttpClient http, TimeProvider clock) : 
 
         next = cursor;
         return true;
+    }
+
+    // GetString throws on an unpaired \uD800 escape; the caller reports that as an invalid page instead of crashing.
+    private static bool TryReadString(JsonElement value, out string? text)
+    {
+        try
+        {
+            text = value.GetString();
+            return true;
+        }
+        catch (InvalidOperationException)
+        {
+            text = null;
+            return false;
+        }
     }
 
     private async Task<(JsonDocument? Document, ImportPageResult? Failure)> PostAsync(

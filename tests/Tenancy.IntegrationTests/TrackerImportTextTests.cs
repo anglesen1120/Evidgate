@@ -75,4 +75,16 @@ public sealed class TrackerImportTextTests
 
         result.EnumerateRunes().Count().ShouldBeLessThanOrEqualTo(50);
     }
+
+    [Theory]
+    [InlineData("<im<a<a<a<a<a<a>>>>>>g src=x onerror=1>")]
+    [InlineData("<im<a<a<a<a<a<a<a<a<a<a>>>>>>>>>>g src=x onerror=1>")]
+    public void Normalize_NestedTagFragments_NeverLeaveMarkupDelimiters(string raw)
+    {
+        var result = TrackerImportText.Normalize(raw, 1_000);
+
+        result.ShouldNotContain("<");
+        result.ShouldNotContain(">");
+        TrackerImportText.Normalize("<b>safe</b>", 1_000).ShouldBe("safe");
+    }
 }

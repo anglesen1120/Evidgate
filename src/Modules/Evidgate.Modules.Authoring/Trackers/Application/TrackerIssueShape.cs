@@ -101,6 +101,25 @@ internal static class TrackerIssueShape
         return RequirementRules.IsExternalRef(label) ? label : null;
     }
 
+    /// <summary>The 1-based position a criterion label carries (<c>KEY#AC3</c> gives 3), or null when it carries none.</summary>
+    /// <remarks>Reimports match children by position, so a renamed issue key still finds its criteria.</remarks>
+    /// <param name="externalRef">The stored label.</param>
+    internal static int? AcceptanceOrdinal(string? externalRef)
+    {
+        if (externalRef is null)
+        {
+            return null;
+        }
+
+        var marker = externalRef.LastIndexOf("#AC", StringComparison.Ordinal);
+        if (marker < 0 || !int.TryParse(externalRef.AsSpan(marker + 3), NumberStyles.None, CultureInfo.InvariantCulture, out var number) || number < 1)
+        {
+            return null;
+        }
+
+        return number;
+    }
+
     /// <summary>The title of an acceptance criterion: its first line cut to the title bound, or the whole text when it is a single line.</summary>
     /// <param name="text">The criterion text.</param>
     internal static string AcceptanceTitle(string text)

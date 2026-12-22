@@ -39,7 +39,9 @@ internal static class TrackerServiceCollectionExtensions
                 UseCookies = false,
                 PooledConnectionLifetime = TimeSpan.FromMinutes(5),
             })
-            .AddHttpMessageHandler<TrackerOutboundAllowlistHandler>();
+            .AddHttpMessageHandler<TrackerOutboundAllowlistHandler>()
+            // Tokens and provider URLs pass through this client; the default logger would record them.
+            .RemoveAllLoggers();
 
         services.TryAddScoped<TrackerCallbackService>();
 

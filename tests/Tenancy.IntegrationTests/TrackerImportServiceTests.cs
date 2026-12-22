@@ -109,6 +109,153 @@ public sealed class TrackerImportServiceTests
     }
 
     [Fact]
+    public async Task Reimport_ChangedTitle_UpdatesIdentityWithoutAppendingAVersion()
+    {
+        await using var world = await TrackerImportWorld.StartAsync(_fixture);
+        var original = Issue("S1");
+        world.Source.Pages[Start] = PageOf(null, original);
+        (await world.ImportAsync()).Status.ShouldBe(HttpStatusCode.OK);
+
+        world.Source.Pages[Start] = PageOf(null, original with { Title = "Renamed story" });
+        var again = await world.ImportAsync();
+
+        again.Status.ShouldBe(HttpStatusCode.OK);
+        again.Count("requirements_updated").ShouldBe(1);
+        (await world.CountAsync("requirement", "title = 'Renamed story' and head_version_no = 1")).ShouldBe(1);
+        (await world.CountAsync("requirement_version")).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Reimport_RenamedKey_ReusesTheStoryAndItsAcceptanceChildren()
+    {
+        await using var world = await TrackerImportWorld.StartAsync(_fixture);
+        var original = Issue("S1", TrackerItemKind.Story, null, null, "First criterion.", "Second criterion.");
+        world.Source.Pages[Start] = PageOf(null, original);
+        (await world.ImportAsync()).Status.ShouldBe(HttpStatusCode.OK);
+        var ids = await world.RequirementIdsAsync();
+        await world.World.Fixture.ExecuteAsync(world.World.Database,
+            $"update public.requirement set deleted_at = now() where org_id = '{world.World.Org:D}' and external_ref = 'KEY-S1#AC2'");
+
+        world.Source.Pages[Start] = PageOf(null, original with { Key = "NEW-S1" });
+        var again = await world.ImportAsync();
+
+        again.Status.ShouldBe(HttpStatusCode.OK);
+        again.Count("requirements_created").ShouldBe(0);
+        (await world.RequirementIdsAsync()).ShouldBe(ids);
+        (await world.CountAsync("tracker_item")).ShouldBe(1);
+        (await world.CountAsync("requirement", "external_ref in ('NEW-S1', 'NEW-S1#AC1', 'NEW-S1#AC2')")).ShouldBe(3);
+        (await world.CountAsync("requirement", "external_ref = 'NEW-S1#AC2' and deleted_at is not null")).ShouldBe(1);
+        (await world.CountAsync("requirement_version")).ShouldBe(3);
+    }
+
+    [Fact]
+    public async Task Import_ResumedAfterChildPage_LinksThePreviouslyImportedStory()
+    {
+        await using var world = await TrackerImportWorld.StartAsync(_fixture, new TrackerImportLimits { MaxItems = 1 });
+        world.Source.Pages[Start] = PageOf("c2", Issue("S1", TrackerItemKind.Story, "E1"));
+        world.Source.Pages["c2"] = PageOf(null, Issue("E1", TrackerItemKind.Epic));
+        var first = await world.ImportAsync();
+        first.Count("parents_unresolved").ShouldBe(1);
+        var cursor = first.Optional("next_cursor").ShouldNotBeNull();
+        cursor.Length.ShouldBeLessThanOrEqualTo(2048);
+
+        var resumed = await world.ImportAsync(TrackerImportWorld.Selection(cursor));
+
+        resumed.Status.ShouldBe(HttpStatusCode.OK);
+        resumed.Count("parents_unresolved").ShouldBe(0);
+        (await world.CountAsync("requirement", $"external_ref = 'KEY-S1' and parent_requirement_id = {world.RequirementOf("KEY-E1")}")).ShouldBe(1);
+        (await world.CountAsync("requirement", "external_ref = 'KEY-S1' and head_version_no = 1")).ShouldBe(1);
+        (await world.CountAsync("requirement_version")).ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task Reimport_ChangedParentArrivesLater_ReplacesTheExistingParentWithoutANewVersion()
+    {
+        await using var world = await TrackerImportWorld.StartAsync(_fixture);
+        world.Source.Pages[Start] = PageOf(null, Issue("E1", TrackerItemKind.Epic), Issue("S1", TrackerItemKind.Story, "E1"));
+        (await world.ImportAsync()).Status.ShouldBe(HttpStatusCode.OK);
+        world.Source.Pages[Start] = PageOf("c2", Issue("S1", TrackerItemKind.Story, "E2"));
+        world.Source.Pages["c2"] = PageOf(null, Issue("E2", TrackerItemKind.Epic));
+
+        var again = await world.ImportAsync();
+
+        again.Status.ShouldBe(HttpStatusCode.OK);
+        again.Count("parents_unresolved").ShouldBe(0);
+        (await world.CountAsync("requirement", $"external_ref = 'KEY-S1' and parent_requirement_id = {world.RequirementOf("KEY-E2")}")).ShouldBe(1);
+        (await world.CountAsync("requirement", "external_ref = 'KEY-S1' and head_version_no = 1")).ShouldBe(1);
+        (await world.CountAsync("requirement_version")).ShouldBe(3);
+    }
+
+    [Fact]
+    public async Task Reimport_UnchangedStoryWithAPersonsParent_KeepsItWhenTheTrackerParentArrives()
+    {
+        await using var world = await TrackerImportWorld.StartAsync(_fixture);
+        world.Source.Pages[Start] = PageOf(null, Issue("E1", TrackerItemKind.Epic), Issue("S1", TrackerItemKind.Story, "E9"));
+        (await world.ImportAsync()).Status.ShouldBe(HttpStatusCode.OK);
+        await world.World.Fixture.ExecuteAsync(world.World.Database,
+            $"update public.requirement set parent_requirement_id = {world.RequirementOf("KEY-E1")} where org_id = '{world.World.Org:D}' and external_ref = 'KEY-S1'");
+        world.Source.Pages[Start] = PageOf("c2", Issue("S1", TrackerItemKind.Story, "E9"));
+        world.Source.Pages["c2"] = PageOf(null, Issue("E9", TrackerItemKind.Epic));
+
+        var again = await world.ImportAsync();
+
+        again.Status.ShouldBe(HttpStatusCode.OK);
+        (await world.CountAsync("requirement", $"external_ref = 'KEY-S1' and parent_requirement_id = {world.RequirementOf("KEY-E1")}")).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Import_LaterPageNamesAnotherParent_TheOlderPairNeverLinks()
+    {
+        await using var world = await TrackerImportWorld.StartAsync(_fixture);
+        world.Source.Pages[Start] = PageOf(null, Issue("E2", TrackerItemKind.Epic));
+        (await world.ImportAsync()).Status.ShouldBe(HttpStatusCode.OK);
+        world.Source.Pages[Start] = PageOf("c2", Issue("S1", TrackerItemKind.Story, "E1"));
+        world.Source.Pages["c2"] = PageOf("c3", Issue("S1", TrackerItemKind.Story, "E2"));
+        world.Source.Pages["c3"] = PageOf(null, Issue("E1", TrackerItemKind.Epic));
+
+        var answer = await world.ImportAsync();
+
+        answer.Status.ShouldBe(HttpStatusCode.OK);
+        answer.Count("parents_unresolved").ShouldBe(0);
+        (await world.CountAsync("requirement", $"external_ref = 'KEY-S1' and parent_requirement_id = {world.RequirementOf("KEY-E2")}")).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Import_DuplicateIssueOnLaterPage_CreatesOneItemAndOneVersion()
+    {
+        await using var world = await TrackerImportWorld.StartAsync(_fixture);
+        world.Source.Pages[Start] = PageOf("c2", Issue("S1"));
+        world.Source.Pages["c2"] = PageOf(null, Issue("S1"));
+
+        var answer = await world.ImportAsync();
+
+        answer.Status.ShouldBe(HttpStatusCode.OK);
+        answer.Count("issues_read").ShouldBe(2);
+        answer.Count("requirements_created").ShouldBe(1);
+        (await world.CountAsync("tracker_item")).ShouldBe(1);
+        (await world.CountAsync("requirement_version")).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Import_ReplacementConnection_KeepsProviderItemsSeparate()
+    {
+        await using var world = await TrackerImportWorld.StartAsync(_fixture);
+        world.Source.Pages[Start] = PageOf(null, Issue("S1"));
+        (await world.ImportAsync()).Status.ShouldBe(HttpStatusCode.OK);
+        var disconnected = await world.Client.SendAsync(HttpMethod.Delete, world.RoutePrefix(), world.Admin, null, RegistryApi.NewKey());
+        disconnected.Status.ShouldBeOneOf(HttpStatusCode.OK, HttpStatusCode.NoContent);
+        var replacement = await world.World.CreatedAsync(world.Clock,
+            TrackerTestSupport.NewConnection(world.World, TrackerProvider.Linear, TrackerImportWorld.AccessCanary, "replacement-refresh"));
+
+        var imported = await world.ImportAsync(connection: replacement.Id);
+
+        imported.Status.ShouldBe(HttpStatusCode.OK);
+        imported.Count("requirements_created").ShouldBe(1);
+        (await world.CountAsync("tracker_item")).ShouldBe(2);
+        (await world.CountAsync("requirement")).ShouldBe(2);
+    }
+
+    [Fact]
     public async Task Import_StoryOnAnEarlierPageThanItsEpic_LinksTheParentWhenTheEpicArrives()
     {
         await using var world = await TrackerImportWorld.StartAsync(_fixture);

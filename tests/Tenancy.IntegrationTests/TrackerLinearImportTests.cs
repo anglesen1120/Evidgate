@@ -197,4 +197,31 @@ public sealed class TrackerLinearImportTests
         issue.AcceptanceCriteria.ShouldAllBe(text => text.EnumerateRunes().Count() <= 2_000);
         issue.AcceptanceCriteria[0].EnumerateRunes().Count().ShouldBe(2_000);
     }
+
+    [Fact]
+    public async Task FetchPage_ChildCriteriaQuery_FiltersBothLabelsCaseInsensitively()
+    {
+        var host = Host(Fixture("issues-mixed.json"));
+
+        (await Source(host).FetchPageAsync(Token, Filter(), null, TestContext.Current.CancellationToken)).AsPage();
+
+        var query = host.Requests.Single(request => request.Query.Contains("query Issues", StringComparison.Ordinal)).Query;
+        query.ShouldContain(
+            "children(first: 50, filter: { labels: { or: [{ name: { eqIgnoreCase: \"acceptance criteria\" } }, { name: { eqIgnoreCase: \"ac\" } }] } })");
+    }
+
+    [Fact]
+    public async Task FetchPage_PathologicalHeading_DoesNotFailThePage()
+    {
+        var description = "# a" + new string(' ', 1_000) + "b";
+        var bad = new { id = "long", identifier = "PLAT-1", title = "long heading", description, labels = new { nodes = new[] { new { name = "story" } } } };
+        var good = new { id = "good", identifier = "PLAT-2", title = "valid", description = "ordinary", labels = new { nodes = new[] { new { name = "story" } } } };
+        var body = JsonSerializer.Serialize(new { data = new { issues = new { nodes = new[] { bad, good }, pageInfo = new { hasNextPage = false } } } });
+
+        var page = (await Source(Host(body)).FetchPageAsync(Token, Filter(), null, TestContext.Current.CancellationToken)).AsPage();
+
+        page.Issues.Select(issue => issue.ProviderId).ShouldBe(["long", "good"]);
+        page.Issues[0].Body.ShouldBe(description);
+        page.Issues[1].Body.ShouldBe("ordinary");
+    }
 }

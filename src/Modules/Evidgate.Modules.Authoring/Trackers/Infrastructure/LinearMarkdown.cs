@@ -58,33 +58,66 @@ internal static partial class LinearMarkdown
         return new Parts(Plain(string.Join('\n', body), MaxBodyCodePoints), Criteria(raw));
     }
 
-    /// <summary>Normalises one text for storage: images become their alt text, markup is dropped, the result is capped.</summary>
+    /// <summary>Normalises one text for storage: images become their alt text, links their label, markup is dropped, the result is capped.</summary>
     /// <param name="text">The raw text.</param>
     /// <param name="maxCodePoints">The cap in code points.</param>
     internal static string Plain(string? text, int maxCodePoints) =>
-        TrackerImportText.Normalize(string.IsNullOrEmpty(text) ? text : Image().Replace(text, "${alt}"), maxCodePoints);
+        TrackerImportText.Normalize(
+            string.IsNullOrEmpty(text) ? text : Link().Replace(Image().Replace(text, "${alt}"), "${label}"),
+            maxCodePoints);
 
     // True for the criteria heading, false for any other heading (it closes the section), null for an ordinary line.
     private static bool? SectionHeading(string line)
     {
-        var match = Heading().Match(line);
-        if (!match.Success)
-        {
-            match = BoldLine().Match(line);
-        }
-
-        if (!match.Success)
+        var title = AtxTitle(line) ?? BoldTitle(line);
+        if (title is null)
         {
             return null;
         }
 
-        var title = match.Groups["t"].Value.Trim().TrimEnd(':').Trim();
+        title = title.Trim().TrimEnd(':').Trim();
         return string.Equals(title, SectionTitle, StringComparison.OrdinalIgnoreCase);
     }
 
+    // The title of an ATX heading ("#" to "######"), read by hand: the markers, then the text less any closing run of
+    // "#". No nested quantifiers, so a long run of spaces cannot make the match backtrack.
+    private static string? AtxTitle(string line)
+    {
+        var i = 0;
+        while (i < line.Length && i < 3 && line[i] == ' ')
+        {
+            i++;
+        }
+
+        var start = i;
+        while (i < line.Length && line[i] == '#')
+        {
+            i++;
+        }
+
+        var markers = i - start;
+        if (markers is 0 or > 6 || i >= line.Length || line[i] is not (' ' or '\t'))
+        {
+            return null;
+        }
+
+        return line[i..].Trim(' ', '\t').TrimEnd('#').TrimEnd(' ', '\t');
+    }
+
+    // The text of a line that is only bold, read after its trailing spaces and tabs are dropped.
+    private static string? BoldTitle(string line)
+    {
+        var match = BoldLine().Match(line.TrimEnd(' ', '\t'));
+        return match.Success ? match.Groups["t"].Value : null;
+    }
+
+    // Entries are normalised as they close, and reading stops once MaxCriteria non-empty entries are kept, so a long
+    // section costs no builder or normalisation work for the lines it discards.
     private static List<string> Criteria(List<string> lines)
     {
-        var entries = new List<System.Text.StringBuilder>();
+        var result = new List<string>();
+        var entry = new System.Text.StringBuilder();
+        var open = false;
         foreach (var line in lines)
         {
             if (string.IsNullOrWhiteSpace(line))
@@ -93,41 +126,48 @@ internal static partial class LinearMarkdown
             }
 
             var item = ListItem().Match(line);
-            if (item.Success)
+            if (item.Success || !open || !char.IsWhiteSpace(line[0]))
             {
-                entries.Add(new System.Text.StringBuilder(item.Groups["t"].Value.Trim()));
-            }
-            else if (entries.Count > 0 && char.IsWhiteSpace(line[0]))
-            {
-                entries[^1].Append(' ').Append(line.Trim());
+                if (open && !Keep(entry, result))
+                {
+                    return result;
+                }
+
+                entry.Clear().Append(item.Success ? item.Groups["t"].Value.Trim() : line.Trim());
+                open = true;
             }
             else
             {
-                entries.Add(new System.Text.StringBuilder(line.Trim()));
+                entry.Append(' ').Append(line.Trim());
             }
         }
 
-        var result = new List<string>();
-        foreach (var entry in entries)
+        if (open)
         {
-            var text = Plain(entry.ToString(), MaxCriterionCodePoints);
-            if (text.Length > 0 && result.Count < MaxCriteria)
-            {
-                result.Add(text);
-            }
+            Keep(entry, result);
         }
 
         return result;
     }
 
+    // Adds the entry when it is non-empty once normalised; false once the cap is reached.
+    private static bool Keep(System.Text.StringBuilder entry, List<string> result)
+    {
+        var text = Plain(entry.ToString(), MaxCriterionCodePoints);
+        if (text.Length > 0)
+        {
+            result.Add(text);
+        }
+
+        return result.Count < MaxCriteria;
+    }
+
     [GeneratedRegex(@"\A[ ]{0,3}(?:```|~~~)", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
     private static partial Regex FenceLine();
 
-    [GeneratedRegex(@"\A[ ]{0,3}#{1,6}[ \t]+(?<t>.*?)[ \t]*#*[ \t]*\z", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
-    private static partial Regex Heading();
-
-    // A line that is only bold text acts as a heading in descriptions written without "#".
-    [GeneratedRegex(@"\A[ ]{0,3}(?:\*\*|__)(?<t>[^*_\r\n]{1,100})(?:\*\*|__)[ \t]*:?[ \t]*\z", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
+    // A line that is only bold text acts as a heading in descriptions written without "#". The caller drops trailing
+    // spaces first, so the tail is one "[ \t]*" run and an optional colon, with no second run of spaces to backtrack into.
+    [GeneratedRegex(@"\A[ ]{0,3}(?:\*\*|__)(?<t>[^*_\r\n]{1,100})(?:\*\*|__)[ \t]*:?\z", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
     private static partial Regex BoldLine();
 
     [GeneratedRegex(@"\A[ \t]*(?:[-*+]|\d{1,3}[.)])[ \t]+(?:\[[ xX]\][ \t]+)?(?<t>.*)\z", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
@@ -135,4 +175,7 @@ internal static partial class LinearMarkdown
 
     [GeneratedRegex(@"!\[(?<alt>[^\]\r\n]{0,200})\]\([^)\r\n]{0,2000}\)", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
     private static partial Regex Image();
+
+    [GeneratedRegex(@"\[(?<label>[^\]\r\n]{0,200})\]\((?:[^()\r\n]|\([^()\r\n]*\)){0,500}\)", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
+    private static partial Regex Link();
 }

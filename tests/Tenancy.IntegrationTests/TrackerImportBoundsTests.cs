@@ -202,6 +202,87 @@ public sealed class TrackerImportBoundsTests
         answer.Body.GetRawText().ShouldContain("/resource_id");
     }
 
+    [Fact]
+    public async Task Import_ThrottledSecondPage_KeepsTheCursorAndTheCommittedFirstPage()
+    {
+        await using var world = await TrackerImportWorld.StartAsync(_fixture, new TrackerImportLimits { MaxThrottleWaits = 0 });
+        world.Source.Pages[Start] = PageOf("c2", Issue("S1"));
+        world.Source.Pages["c2"] = new ImportPageResult.Throttled(TimeSpan.FromSeconds(5));
+
+        var partial = await world.ImportAsync();
+
+        partial.Status.ShouldBe(HttpStatusCode.OK);
+        partial.Optional("stop_reason").ShouldBe("throttled");
+        partial.Optional("next_cursor").ShouldBe("c2");
+        partial.Count("issues_read").ShouldBe(1);
+        (await world.CountAsync("requirement_version")).ShouldBe(1);
+        world.Source.Pages["c2"] = PageOf(null, Issue("S2"));
+        var resumed = await world.ImportAsync(TrackerImportWorld.Selection(partial.Optional("next_cursor")));
+        resumed.Status.ShouldBe(HttpStatusCode.OK);
+        resumed.Flag("partial").ShouldBeFalse();
+        (await world.CountAsync("tracker_item")).ShouldBe(2);
+    }
+
+    [Theory]
+    [InlineData("invalid_filter", "/query")]
+    [InlineData("invalid_cursor", "/cursor")]
+    public async Task ImportAndPreview_InvalidProviderInput_AnswersSafe422(string category, string path)
+    {
+        await using var world = await TrackerImportWorld.StartAsync(_fixture);
+        world.Source.Pages[Start] = new ImportPageResult.Failed(category);
+
+        foreach (var answer in new[] { await world.ImportAsync(), await world.PreviewAsync() })
+        {
+            answer.Status.ShouldBe(HttpStatusCode.UnprocessableEntity);
+            answer.ErrorCode.ShouldBe("request_invalid");
+            answer.Body.GetRawText().ShouldContain(path);
+            answer.Body.GetRawText().ShouldNotContain(TrackerImportWorld.AccessCanary);
+        }
+
+        world.Source.Pages[Start] = PageOf(null, Issue("S1"));
+        (await world.ImportAsync()).Status.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Theory]
+    [InlineData(2, "item_cap")]
+    [InlineData(12, "parent_overflow")]
+    public async Task Import_StoppedWithWaitingChildren_HandsOutACursorOnlyWhenTheyFit(int children, string reason)
+    {
+        await using var world = await TrackerImportWorld.StartAsync(_fixture, new TrackerImportLimits { MaxItems = children });
+        var longParent = new string('p', 190);
+        world.Source.Pages[Start] = PageOf(
+            "c2", [.. Enumerable.Range(0, children).Select(index => Issue($"S{index}", TrackerItemKind.Story, longParent + index))]);
+
+        var answer = await world.ImportAsync();
+
+        answer.Status.ShouldBe(HttpStatusCode.OK);
+        answer.Flag("partial").ShouldBeTrue();
+        answer.Optional("stop_reason").ShouldBe(reason);
+        (answer.Optional("next_cursor") is null).ShouldBe(reason == "parent_overflow");
+        answer.Count("parents_unresolved").ShouldBe(children);
+        (await world.CountAsync("requirement")).ShouldBe(children);
+    }
+
+    [Theory]
+    [InlineData(2048, true)]
+    [InlineData(2049, false)]
+    public void Parse_CursorLength_AcceptsOnlyTheContractBound(int length, bool accepted)
+    {
+        var body = System.Text.Json.JsonSerializer.SerializeToElement(new { resource_id = "team-1", cursor = new string('x', length) });
+
+        var parsed = TrackerImportRequest.Parse(body);
+
+        parsed.IsSuccess.ShouldBe(accepted);
+        if (accepted)
+        {
+            parsed.Value.Cursor.ShouldNotBeNull().Length.ShouldBe(length);
+        }
+        else
+        {
+            parsed.Error.ShouldNotBeNull().Code.ShouldBe("request_invalid");
+        }
+    }
+
     // Pages of bug issues with distinct provider ids: items only, so a cap case stays cheap.
     private static void ScriptBugs(FakeImportSource source, int first, int second, int third, string? lastCursor)
     {

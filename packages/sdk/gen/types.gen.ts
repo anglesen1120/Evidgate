@@ -3768,7 +3768,7 @@ export type TrackerImportRequest = {
      */
     resource_id: string;
     /**
-     * Jira JQL or a Linear text filter.
+     * Jira JQL. Linear answers 422 request_invalid at /query.
      */
     query?: string | null;
     /**
@@ -3784,7 +3784,7 @@ export type TrackerImportRequest = {
      */
     cycle_ref?: string | null;
     /**
-     * Linear label that marks a bug, besides `bug`.
+     * Linear label that marks a bug instead of `bug`; blank means `bug`, matched case-insensitively.
      */
     bug_label?: string | null;
     /**
@@ -3848,10 +3848,13 @@ export type TrackerImportResponse = {
     parents_unresolved: number;
     partial: boolean;
     /**
-     * Where to resume a partial scan; the re-read is idempotent.
+     * Where to resume a partial scan; the re-read is idempotent. The value is opaque. A null value with a stop_reason restarts from the first page. A completed scan returns null, even when some children stayed unresolved.
      */
     next_cursor: string | null;
-    stop_reason: 'item_cap' | 'throttled' | 'deadline' | 'unavailable' | 'unauthorized' | null;
+    /**
+     * `parent_overflow` replaces the reason that stopped the scan when the waiting children do not fit a cursor; narrow the filter or import the epics first.
+     */
+    stop_reason: 'item_cap' | 'throttled' | 'deadline' | 'unavailable' | 'unauthorized' | 'parent_overflow' | null;
 };
 
 /**

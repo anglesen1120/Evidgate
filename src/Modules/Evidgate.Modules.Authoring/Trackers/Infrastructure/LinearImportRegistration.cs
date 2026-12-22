@@ -14,6 +14,7 @@ internal static class LinearImportRegistration
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        return services.AddHttpClient<LinearImportSource>().AddGuardedTrackerHandlers();
+        // Default HttpClientFactory logs request details; the Linear import sends tokens and issue text in them.
+        return services.AddHttpClient<LinearImportSource>().AddGuardedTrackerHandlers().RemoveAllLoggers();
     }
 }

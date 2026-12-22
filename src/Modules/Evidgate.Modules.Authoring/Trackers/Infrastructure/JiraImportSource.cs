@@ -187,7 +187,19 @@ internal sealed class JiraImportSource(HttpClient http, TimeProvider clock) : IT
         var issues = new List<ImportedIssue>(hits.GetArrayLength());
         foreach (var hit in hits.EnumerateArray())
         {
-            if (JiraIssueMapper.Map(hit, field, browseBase) is not { } issue)
+            // GetString throws on an unpaired \uD800 escape, and a markdown regex can time out on a pathological
+            // entry; either way that issue alone is skipped and the rest of the page is kept.
+            ImportedIssue? issue;
+            try
+            {
+                issue = JiraIssueMapper.Map(hit, field, browseBase);
+            }
+            catch (Exception exception) when (exception is InvalidOperationException or RegexMatchTimeoutException)
+            {
+                continue;
+            }
+
+            if (issue is null)
             {
                 return new ImportPageResult.Failed("invalid_response");
             }
@@ -196,14 +208,27 @@ internal sealed class JiraImportSource(HttpClient http, TimeProvider clock) : IT
         }
 
         var isLast = root.TryGetProperty("isLast", out var last) && last.ValueKind == JsonValueKind.True;
-        if (isLast || !root.TryGetProperty("nextPageToken", out var token) || token.ValueKind != JsonValueKind.String
-            || string.IsNullOrEmpty(token.GetString()))
+        if (isLast || !root.TryGetProperty("nextPageToken", out var token) || token.ValueKind != JsonValueKind.String)
+        {
+            return new ImportPageResult.Page(issues, null);
+        }
+
+        string next;
+        try
+        {
+            next = token.GetString() ?? string.Empty;
+        }
+        catch (InvalidOperationException)
+        {
+            return new ImportPageResult.Failed("invalid_response");
+        }
+
+        if (next.Length == 0)
         {
             return new ImportPageResult.Page(issues, null);
         }
 
         // A token that repeats the one just sent would loop the caller forever.
-        var next = token.GetString()!;
         return next.Length > MaxCursorLength || string.Equals(next, cursor, StringComparison.Ordinal)
             ? new ImportPageResult.Failed("invalid_response")
             : new ImportPageResult.Page(issues, next);
@@ -314,7 +339,8 @@ internal sealed class JiraImportSource(HttpClient http, TimeProvider clock) : IT
                 ? new Reply(null, body.Document)
                 : new Reply(new ImportPageResult.Failed("invalid_response"), null);
         }
-        catch (HttpRequestException)
+        // The body is read inside this try, so a connection cut mid-stream is an outage, not an unhandled exception.
+        catch (Exception exception) when (exception is HttpRequestException or IOException or TimeoutException)
         {
             return new Reply(new ImportPageResult.Failed("unavailable"), null);
         }

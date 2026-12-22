@@ -93,4 +93,39 @@ public sealed class TrackerLinearMarkdownTests
         parts.Criteria.ShouldBe(["a", "b"]);
         parts.Body.ShouldBe("## Mid\ntext");
     }
+
+    [Fact]
+    public void Split_HeadingWithLongWhitespace_DoesNotTimeOut()
+    {
+        var heading = "# a" + new string(' ', 1_000) + "b";
+
+        var parts = LinearMarkdown.Split(heading + "\n## Acceptance criteria\n- retained");
+
+        parts.Body.ShouldBe(heading);
+        parts.Criteria.ShouldBe(["retained"]);
+    }
+
+    [Fact]
+    public void Split_TwoHundredThousandItems_StopsAllocatingCriteriaAtFiftyNonEmptyEntries()
+    {
+        var markdown = "## Acceptance criteria\n- <b></b>\n" + string.Concat(Enumerable.Repeat("- criterion\n", 200_000));
+        LinearMarkdown.Split("## Acceptance criteria\n- warm up");
+        var before = GC.GetAllocatedBytesForCurrentThread();
+
+        var parts = LinearMarkdown.Split(markdown);
+
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        parts.Criteria.Count.ShouldBe(50);
+        parts.Criteria.ShouldAllBe(text => text == "criterion");
+        allocated.ShouldBeLessThan(30_000_000);
+    }
+
+    [Theory]
+    [InlineData("[open](javascript:alert(1))", "open")]
+    [InlineData("[open](JaVaScRiPt:evil)", "open")]
+    [InlineData("[open](https://linear.app/team)", "open")]
+    public void Plain_LinkTarget_IsDroppedAndOnlyItsLabelRemains(string markdown, string expected)
+    {
+        LinearMarkdown.Plain(markdown, 1_000).ShouldBe(expected);
+    }
 }

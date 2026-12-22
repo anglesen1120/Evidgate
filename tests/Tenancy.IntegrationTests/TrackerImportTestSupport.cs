@@ -194,6 +194,10 @@ internal sealed class TrackerImportWorld : IAsyncDisposable
     internal string RequirementOf(string externalRef) =>
         $"(select id from public.requirement where org_id = '{World.Org:D}' and external_ref = '{externalRef}')";
 
+    internal async Task<IReadOnlyList<Guid>> RequirementIdsAsync() =>
+        await World.Fixture.ColumnAsync<Guid>(World.Database,
+            $"select id from public.requirement where org_id = '{World.Org:D}' order by id");
+
     /// <summary>Every audit string of the org: what a sink or an auditor could read back.</summary>
     internal async Task<IReadOnlyList<string>> AuditTextAsync() =>
         await World.Fixture.ColumnAsync<string>(

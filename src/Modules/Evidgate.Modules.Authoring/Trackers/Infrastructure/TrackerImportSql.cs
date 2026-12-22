@@ -68,6 +68,17 @@ internal static class TrackerImportSql
          limit 1
         """;
 
+    /// <summary>The live story or epic requirements of the connection's issues with these provider ids, one row per match.</summary>
+    internal const string RequirementsOfProviderIds = """
+        select t.provider_id, r.id
+          from public.requirement r
+          join public.tracker_item t
+            on t.org_id = r.org_id and t.project_id = r.project_id and t.id = r.tracker_item_id
+         where r.org_id = @org_id and r.project_id = @project_id
+           and t.connection_id = @connection_id and t.provider_id = any(@provider_ids::text[])
+           and r.kind in ('user_story', 'epic') and r.deleted_at is null
+        """;
+
     /// <summary>The tracker item id of the connection's issue with this provider id, or nothing.</summary>
     internal const string ItemOfProviderId = """
         select id
@@ -97,6 +108,14 @@ internal sealed class TrackerItemUpsertRow
     public Guid Id { get; set; }
 
     public string? PreviousHash { get; set; }
+}
+
+/// <summary>The requirement an imported provider id resolves to, for the batched parent lookup.</summary>
+internal sealed class ProviderRequirementRow
+{
+    public string ProviderId { get; set; } = string.Empty;
+
+    public Guid Id { get; set; }
 }
 
 /// <summary>A requirement of an imported item with the head hash and body the dedupe compares against.</summary>
