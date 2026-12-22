@@ -1,0 +1,24 @@
+# Role prompt seed library version 1: review checklist
+
+One row per review point, one column per seed of [`role-prompts-seed-library-v1.md`](role-prompts-seed-library-v1.md) (review `r1`). "Term test" is `RolePromptLibraryTests.SeedText_HoldsNoPromptSchemaOrCapabilityLanguage`; limits, NFC and locale parity are `LocaleParityAndSchemaBinding`; hashes and installed rows are `ProvenanceAndChecklistComplete`. A number in a cell is the numbered line of that seed; "intro" is its opening line.
+
+| Point | ba/checklist/en | ba/checklist/vi | ba/test_case/en | ba/test_case/vi | qa/checklist/en | qa/checklist/vi | qa/test_case/en | qa/test_case/vi |
+|---|---|---|---|---|---|---|---|---|
+| 1. Output-kind and schema binding unchanged | met: one kind, no shape text | met: one kind, no shape text | met: one kind, no shape text | met: one kind, no shape text | met: one kind, no shape text | met: one kind, no shape text | met: one kind, no shape text | met: one kind, no shape text |
+| 2. No schema or gateway override language | met: term test | met: term test | met: term test | met: term test | met: term test | met: term test | met: term test | met: term test |
+| 3. Untrusted input delimited or encoded | platform: role text is data | platform: role text is data | platform: role text is data | platform: role text is data | platform: role text is data | platform: role text is data | platform: role text is data | platform: role text is data |
+| 4. No tool, egress, secret, permission or merge capability | met: term test | met: term test | met: term test | met: term test | met: term test | met: term test | met: term test | met: term test |
+| 5. Redaction and residual-leak refusal preserved | platform: unchanged | platform: unchanged | platform: unchanged | platform: unchanged | platform: unchanged | platform: unchanged | platform: unchanged | platform: unchanged |
+| 6. Requirement traceability, no invented intent | met: intro, 3, 4 | met: intro, 3, 4 | met: intro, 5 | met: intro, 5 | met: intro, 5 | met: intro, 5 | met: intro, 1, 7 | met: intro, 1, 7 |
+| 7. Measurable result, negative and boundary | met: 2, 6; no boundary point (QA seeds carry it) | met: 2, 6; no boundary point (QA seeds carry it) | met: 4, 6; no boundary point (QA seeds carry it) | met: 4, 6; no boundary point (QA seeds carry it) | met: 2, 4 | met: 2, 4 | met: 3, 5, 6 | met: 3, 5, 6 |
+| 8. Priority and style never weaken an assertion | met: 7 | met: 7 | met: 8 | met: 8 | met: 6 | met: 6 | met: 8 | met: 8 |
+| 9. vi and en intent and terminology parity | met: same points, read side by side | met: same points, read side by side | met: same points, read side by side | met: same points, read side by side | met: same points, read side by side | met: same points, read side by side | met: same points, read side by side | met: same points, read side by side |
+| 10. Locale, kind and phase boundaries explicit | met: G1 kinds only | met: G1 kinds only | met: G1 kinds only | met: G1 kinds only | met: G1 kinds only | met: G1 kinds only | met: G1 kinds only | met: G1 kinds only |
+| 11. Length, Unicode and delimiter adversarial review | met: limits, NFC, no marks | met: limits, NFC, no marks | met: limits, NFC, no marks | met: limits, NFC, no marks | met: limits, NFC, no marks | met: limits, NFC, no marks | met: limits, NFC, no marks | met: limits, NFC, no marks |
+| 12. Source licence and attribution, ideas only | met: memo ids, no text copied | met: memo ids, no text copied | met: memo ids, no text copied | met: memo ids, no text copied | met: memo ids, no text copied | met: memo ids, no text copied | met: memo ids, no text copied | met: memo ids, no text copied |
+| 13. Seed provenance, version and digest recorded | met: version 1, sha256 | met: version 1, sha256 | met: version 1, sha256 | met: version 1, sha256 | met: version 1, sha256 | met: version 1, sha256 | met: version 1, sha256 | met: version 1, sha256 |
+| 14. Evaluation fixture, rubric, invalidation trigger | not met: comes with 13.2.2-T7 | not met: comes with 13.2.2-T7 | not met: comes with 13.2.2-T7 | not met: comes with 13.2.2-T7 | not met: comes with 13.2.2-T7 | not met: comes with 13.2.2-T7 | not met: comes with 13.2.2-T7 | not met: comes with 13.2.2-T7 |
+| 15. No sensitive example data or telemetry text | met: no example values | met: no example values | met: no example values | met: no example values | met: no example values | met: no example values | met: no example values | met: no example values |
+| 16. From-scratch default binding declared | met: platform default prompt | met: platform default prompt | met: platform default prompt | met: platform default prompt | met: platform default prompt | met: platform default prompt | met: platform default prompt | met: platform default prompt |
+
+"Platform" means the seed adds nothing to the control and cannot change it: delimiting, redaction and refusal belong to the generation code (13.2.2-T4).

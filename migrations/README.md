@@ -1472,3 +1472,10 @@ target)` and `session_revoke_audit_append(org, actor, object_type, object_id, me
 - Grants: the application role cannot touch `ai_spend_global`, only reads `ai_credit_open_reserve`, and on `ai_transfer_intent` holds SELECT, column-scoped INSERT and UPDATE on `call_id, resolved_at`. `evidgate_worker_sched` executes `stale_ai_credit_reserves` (now reading the open table) and `stale_ai_transfer_intents`.
 - Purge order (owner erasure): delete `ai_transfer_intent` before the `healing_llm_call` and `healing_optin` rows it names; open reserves go with their entry (cascade).
 - Locks: new tables plus nullable or defaulted columns; the backfill reads the whole credit history once; `lock_timeout` is 5 s. Numbering: the migrator refuses a gap, so apply only on a tree that holds `0146`. Rollback: drop the spend trigger and function, restore the `0141` reaper function and its index, drop the three tables and the added columns.
+
+## Notes on the role prompt seed library (`0151`)
+
+- `0151` inserts version 1 of the platform seed catalogue into `public.role_prompt_template` (`0145`): eight rows, `ba` and `qa`, `checklist` and `test_case`, `vi` and `en`. It adds no table, column, grant or policy.
+- The reviewed text is `docs/research/role-prompts-seed-library-v1.md`; `RolePromptLibraryTests` compares the installed rows with it. A changed text is a new seed version in a new migration, never an edit of these rows.
+- Idempotent: the insert conflicts on `(seed_code, seed_version, output_kind, locale)`, and a closing check aborts the run when a row with that key holds different content.
+- Rollback: an owner deletes the eight rows while no `role_profile` or `role_profile_use` row names them; a referenced seed stays (the foreign keys refuse the delete).
