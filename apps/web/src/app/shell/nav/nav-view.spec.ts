@@ -147,6 +147,7 @@ describe('NavViewService (09.1.1-T4.1)', () => {
       'authoring',
       'pending-changes',
       'generation',
+      'trackers',
     ]);
     expect(idsOf(view.groups(), 'administration')).toEqual([
       'members',
@@ -194,7 +195,7 @@ describe('NavViewService (09.1.1-T4.1)', () => {
     await authenticatedWithProject();
 
     expect(linkOf(view, 'pending-changes')).toBeUndefined();
-    expect(idsOf(view.groups(), 'authoring')).toEqual(['authoring', 'generation']);
+    expect(idsOf(view.groups(), 'authoring')).toEqual(['authoring', 'generation', 'trackers']);
   });
 
   it('drops a whole group when none of its entries survive', async () => {

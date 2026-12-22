@@ -32,6 +32,7 @@ const G1_ENTRIES = [
   { segment: 'authoring', scope: 'project', permission: 'authoring:read' },
   { segment: 'generation', scope: 'project', permission: 'authoring:generate' },
   { segment: 'pending-changes', scope: 'project', permission: 'authoring:write' },
+  { segment: 'trackers', scope: 'project', permission: 'project:read' },
   { segment: 'overview', scope: 'project', permission: 'project:read' },
   { segment: 'ai-settings', scope: 'project', permission: 'authoring:read' },
   { segment: 'onboarding', scope: 'org', permission: 'project:create' },

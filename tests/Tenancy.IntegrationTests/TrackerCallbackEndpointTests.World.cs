@@ -3,10 +3,12 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Secrets;
 using Evidgate.Modules.Authoring.Trackers.Application;
 using Evidgate.Modules.Authoring.Trackers.Infrastructure;
 using Evidgate.Testing;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Http;
@@ -41,11 +43,18 @@ public sealed partial class TrackerCallbackEndpointTests
 
         public string Refresh { get; } = $"canary-refresh-{Guid.NewGuid():N}";
 
-        public IReadOnlyCollection<string> Requests => _requests;
+        public ConcurrentQueue<string> Requests => _requests;
+
+        public bool FailExchange { get; set; }
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             _requests.Enqueue(request.RequestUri!.AbsoluteUri);
+            if (FailExchange)
+            {
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.BadGateway));
+            }
+
             var body = JsonSerializer.Serialize(new
             {
                 access_token = Access,
@@ -113,12 +122,19 @@ public sealed partial class TrackerCallbackEndpointTests
             services =>
             {
                 services.AddLogging(logging => logging.AddProvider(logs));
+                services.AddSingleton<ICallerAuthenticator>(new SessionRefusalAuthenticator());
                 services.Configure<HttpClientFactoryOptions>(
                     nameof(ITrackerProviderClient),
                     options => options.HttpMessageHandlerBuilderActions.Add(builder => builder.PrimaryHandler = provider));
             });
 
-        return new World(api, api.CreateClient(), database, provider, logs, clientSecret);
+        return new World(
+            api,
+            api.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false }),
+            database,
+            provider,
+            logs,
+            clientSecret);
     }
 
     private static async Task<Tenant> NewTenantAsync(World world, string stem)

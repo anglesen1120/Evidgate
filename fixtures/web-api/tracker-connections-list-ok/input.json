@@ -1,0 +1,23 @@
+{
+  "operation_id": "listTrackerConnections",
+  "variant": "ok",
+  "status": 200,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000000013a1"
+  },
+  "latency_ms": 0,
+  "body": {
+    "items": [
+      {
+        "id": "018f0000-0000-7000-8000-0000000013f1",
+        "provider": "jira_cloud",
+        "state": "active",
+        "capabilities": {
+          "create_issue": false
+        },
+        "granted_scopes": ["read:jira-work", "read:jira-user", "offline_access"],
+        "created_at": "2026-12-01T08:00:00.000Z"
+      }
+    ]
+  }
+}

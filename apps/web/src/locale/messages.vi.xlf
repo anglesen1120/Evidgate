@@ -27238,6 +27238,164 @@
 <trans-unit id="shell.theme.light" datatype="html"><source>Light</source><target>Sáng</target></trans-unit>
 <trans-unit id="shell.theme.dark" datatype="html"><source>Dark</source><target>Tối</target></trans-unit>
 <trans-unit id="shell.theme.system" datatype="html"><source>System</source><target>Theo hệ thống</target></trans-unit>
+<trans-unit id="shell.nav.trackers" datatype="html"><source>Integrations</source><target>Tích hợp</target></trans-unit>
+<trans-unit id="tracker.card.connect" datatype="html"><source>Connect <x id="provider" equiv-text="provider"/></source><target>Kết nối <x id="provider" equiv-text="provider"/></target></trans-unit>
+<trans-unit id="tracker.card.connect-again" datatype="html"><source>Connect <x id="provider" equiv-text="provider"/> again</source><target>Kết nối <x id="provider" equiv-text="provider"/> lần nữa</target></trans-unit>
+<trans-unit id="tracker.card.connected-since" datatype="html"><source>Connected on <x id="date" equiv-text="date"/>. Read only: Evidgate never writes to <x id="provider" equiv-text="provider"/>.</source><target>Đã kết nối vào <x id="date" equiv-text="date"/>. Chỉ đọc: Evidgate không bao giờ ghi vào <x id="provider" equiv-text="provider"/>.</target></trans-unit>
+<trans-unit id="tracker.card.disconnect" datatype="html"><source>Disconnect</source><target>Ngắt kết nối</target></trans-unit>
+<trans-unit id="tracker.card.disconnected" datatype="html"><source>Disconnected. Imported requirements stay in this project.</source><target>Đã ngắt kết nối. Các yêu cầu đã nhập vẫn ở trong dự án này.</target></trans-unit>
+<trans-unit id="tracker.card.needs-reauth" datatype="html"><source><x id="provider" equiv-text="provider"/> no longer accepts this connection. Reconnect to import and sync again. Imported requirements stay.</source><target><x id="provider" equiv-text="provider"/> không còn chấp nhận kết nối này. Kết nối lại để nhập và đồng bộ tiếp. Các yêu cầu đã nhập vẫn được giữ.</target></trans-unit>
+<trans-unit id="tracker.card.not-connected" datatype="html"><source>Optional. Import epics, stories and acceptance criteria from <x id="provider" equiv-text="provider"/>. Read access only.</source><target>Tùy chọn. Nhập epic, câu chuyện và tiêu chí nghiệm thu từ <x id="provider" equiv-text="provider"/>. Chỉ đọc.</target></trans-unit>
+<trans-unit id="tracker.card.opening" datatype="html"><source>Opening <x id="provider" equiv-text="provider"/>…</source><target>Đang mở <x id="provider" equiv-text="provider"/>…</target></trans-unit>
+<trans-unit id="tracker.card.reconnect" datatype="html"><source>Reconnect <x id="provider" equiv-text="provider"/></source><target>Kết nối lại <x id="provider" equiv-text="provider"/></target></trans-unit>
+<trans-unit id="tracker.card.status.active" datatype="html"><source>Connected</source><target>Đã kết nối</target></trans-unit>
+<trans-unit id="tracker.card.status.disconnected" datatype="html"><source>Disconnected</source><target>Đã ngắt kết nối</target></trans-unit>
+<trans-unit id="tracker.card.status.none" datatype="html"><source>Not connected</source><target>Chưa kết nối</target></trans-unit>
+<trans-unit id="tracker.card.status.reauth" datatype="html"><source>Reconnect needed</source><target>Cần kết nối lại</target></trans-unit>
+<trans-unit id="tracker.connect.already-connected" datatype="html"><source><x id="provider" equiv-text="provider"/> is already connected.</source><target><x id="provider" equiv-text="provider"/> đã được kết nối.</target></trans-unit>
+<trans-unit id="tracker.connect.failed" datatype="html"><source>Could not open <x id="provider" equiv-text="provider"/>. Try again.</source><target>Không thể mở <x id="provider" equiv-text="provider"/>. Hãy thử lại.</target></trans-unit>
+<trans-unit id="tracker.connect.not-set-up" datatype="html"><source><x id="provider" equiv-text="provider"/> is not set up on this Evidgate installation. Ask your administrator.</source><target><x id="provider" equiv-text="provider"/> chưa được thiết lập trên bản cài Evidgate này. Hãy hỏi quản trị viên.</target></trans-unit>
+<trans-unit id="tracker.consent.cancelled.description" datatype="html"><source>Nothing was changed.</source><target>Không có gì thay đổi.</target></trans-unit>
+<trans-unit id="tracker.consent.cancelled.title" datatype="html"><source><x id="provider" equiv-text="provider"/> connection cancelled.</source><target>Đã hủy kết nối <x id="provider" equiv-text="provider"/>.</target></trans-unit>
+<trans-unit id="tracker.consent.connected.description" datatype="html"><source>Open Import on the <x id="provider" equiv-text="provider"/> card to choose what to bring in.</source><target>Mở phần Nhập trên thẻ <x id="provider" equiv-text="provider"/> để chọn nội dung cần mang vào.</target></trans-unit>
+<trans-unit id="tracker.consent.connected.title" datatype="html"><source><x id="provider" equiv-text="provider"/> is connected.</source><target>Đã kết nối <x id="provider" equiv-text="provider"/>.</target></trans-unit>
+<trans-unit id="tracker.consent.failed.description" datatype="html"><source>Nothing was stored. Try connecting again.</source><target>Không có gì được lưu. Hãy thử kết nối lại.</target></trans-unit>
+<trans-unit id="tracker.consent.failed.title" datatype="html"><source>The <x id="provider" equiv-text="provider"/> connection was not completed.</source><target>Kết nối <x id="provider" equiv-text="provider"/> chưa hoàn tất.</target></trans-unit>
+<trans-unit id="tracker.consent.unconfirmed.description" datatype="html"><source>Check the card below and try again.</source><target>Hãy kiểm tra thẻ bên dưới và thử lại.</target></trans-unit>
+<trans-unit id="tracker.consent.unconfirmed.title" datatype="html"><source>We could not confirm the <x id="provider" equiv-text="provider"/> connection.</source><target>Chúng tôi không thể xác nhận kết nối <x id="provider" equiv-text="provider"/>.</target></trans-unit>
+<trans-unit id="tracker.disconnect.body" datatype="html"><source>Evidgate deletes its stored access and stops sync. Imported requirements stay. To revoke the app itself, remove it in your <x id="provider" equiv-text="provider"/> account settings.</source><target>Evidgate xóa quyền truy cập đã lưu và dừng đồng bộ. Các yêu cầu đã nhập vẫn được giữ. Để thu hồi chính ứng dụng, hãy gỡ nó trong phần cài đặt tài khoản <x id="provider" equiv-text="provider"/> của bạn.</target></trans-unit>
+<trans-unit id="tracker.disconnect.busy" datatype="html"><source>Disconnecting…</source><target>Đang ngắt kết nối…</target></trans-unit>
+<trans-unit id="tracker.disconnect.cancel" datatype="html"><source>Cancel</source><target>Hủy</target></trans-unit>
+<trans-unit id="tracker.disconnect.confirm" datatype="html"><source>Disconnect</source><target>Ngắt kết nối</target></trans-unit>
+<trans-unit id="tracker.disconnect.done" datatype="html"><source><x id="provider" equiv-text="provider"/> disconnected</source><target>Đã ngắt kết nối <x id="provider" equiv-text="provider"/></target></trans-unit>
+<trans-unit id="tracker.disconnect.failed" datatype="html"><source>Could not disconnect <x id="provider" equiv-text="provider"/>. Try again.</source><target>Không thể ngắt kết nối <x id="provider" equiv-text="provider"/>. Hãy thử lại.</target></trans-unit>
+<trans-unit id="tracker.disconnect.title" datatype="html"><source>Disconnect <x id="provider" equiv-text="provider"/>?</source><target>Ngắt kết nối <x id="provider" equiv-text="provider"/>?</target></trans-unit>
+<trans-unit id="tracker.incomplete.heading" datatype="html"><source>The connection was not completed</source><target>Kết nối chưa hoàn tất</target></trans-unit>
+<trans-unit id="tracker.incomplete.link" datatype="html"><source>Go to Evidgate</source><target>Đến Evidgate</target></trans-unit>
+<trans-unit id="tracker.incomplete.page-title" datatype="html"><source>Connection not completed · Evidgate</source><target>Kết nối chưa hoàn tất · Evidgate</target></trans-unit>
+<trans-unit id="tracker.incomplete.text" datatype="html"><source>Nothing was connected. The request may have expired or been used already. Sign in if asked, open your project&apos;s Integrations page and try again.</source><target>Không có kết nối nào được thiết lập. Yêu cầu có thể đã hết hạn hoặc đã được dùng. Hãy đăng nhập nếu được yêu cầu, mở trang Tích hợp của dự án và thử lại.</target></trans-unit>
+<trans-unit id="tracker.page.description" datatype="html"><source>Optional. Connect Jira Cloud or Linear to import work as requirements. Evidgate works fully without them.</source><target>Tùy chọn. Kết nối Jira Cloud hoặc Linear để nhập công việc thành yêu cầu. Evidgate vẫn hoạt động đầy đủ khi không có chúng.</target></trans-unit>
+<trans-unit id="tracker.page.loading" datatype="html"><source>Loading integrations</source><target>Đang tải tích hợp</target></trans-unit>
+<trans-unit id="tracker.page.read-only" datatype="html"><source>You can see tracker status. Connecting and importing need permission to change this project.</source><target>Bạn có thể xem trạng thái công cụ theo dõi. Kết nối và nhập dữ liệu cần quyền thay đổi dự án này.</target></trans-unit>
+<trans-unit id="tracker.page.title" datatype="html"><source>Integrations</source><target>Tích hợp</target></trans-unit>
+<trans-unit id="tracker.work.error.filter" datatype="html"><source><x id="provider" equiv-text="provider"/> did not accept this filter. Check the values.</source><target><x id="provider" equiv-text="provider"/> không chấp nhận bộ lọc này. Hãy kiểm tra các giá trị.</target></trans-unit>
+<trans-unit id="tracker.work.error.forbidden" datatype="html"><source>You no longer have permission to change this project.</source><target>Bạn không còn quyền thay đổi dự án này.</target></trans-unit>
+<trans-unit id="tracker.work.error.not-set-up" datatype="html"><source><x id="provider" equiv-text="provider"/> is not set up on this Evidgate installation. Ask your administrator.</source><target><x id="provider" equiv-text="provider"/> chưa được thiết lập trên bản cài Evidgate này. Hãy hỏi quản trị viên.</target></trans-unit>
+<trans-unit id="tracker.work.error.other" datatype="html"><source>The request failed. Try again.</source><target>Yêu cầu thất bại. Hãy thử lại.</target></trans-unit>
+<trans-unit id="tracker.work.error.throttled" datatype="html"><source>Too many requests. Wait, then try again.</source><target>Quá nhiều yêu cầu. Hãy đợi rồi thử lại.</target></trans-unit>
+<trans-unit id="tracker.work.error.unavailable" datatype="html"><source><x id="provider" equiv-text="provider"/> could not be reached. Try again.</source><target>Không thể kết nối tới <x id="provider" equiv-text="provider"/>. Hãy thử lại.</target></trans-unit>
+<trans-unit id="tracker.work.import.acceptance-field" datatype="html"><source>Acceptance criteria field id</source><target>Id trường tiêu chí nghiệm thu</target></trans-unit>
+<trans-unit id="tracker.work.import.acceptance-hint" datatype="html"><source>Empty: read the Acceptance criteria section of the description.</source><target>Để trống: đọc phần Tiêu chí nghiệm thu trong mô tả.</target></trans-unit>
+<trans-unit id="tracker.work.import.bug-label" datatype="html"><source>Bug label</source><target>Nhãn lỗi</target></trans-unit>
+<trans-unit id="tracker.work.import.bug-label-hint" datatype="html"><source>Empty means “bug”.</source><target>Để trống nghĩa là “bug”.</target></trans-unit>
+<trans-unit id="tracker.work.import.choose-site" datatype="html"><source>Choose a site.</source><target>Chọn một site.</target></trans-unit>
+<trans-unit id="tracker.work.import.choose-team" datatype="html"><source>Choose a team.</source><target>Chọn một nhóm.</target></trans-unit>
+<trans-unit id="tracker.work.import.cycle-id" datatype="html"><source>Cycle id</source><target>Id chu kỳ</target></trans-unit>
+<trans-unit id="tracker.work.import.epic-key" datatype="html"><source>Epic key</source><target>Khóa epic</target></trans-unit>
+<trans-unit id="tracker.work.import.from" datatype="html"><source>Import from <x id="provider" equiv-text="name"/></source><target>Nhập từ <x id="provider" equiv-text="name"/></target></trans-unit>
+<trans-unit id="tracker.work.import.jql" datatype="html"><source>JQL</source><target>JQL</target></trans-unit>
+<trans-unit id="tracker.work.import.loading-sites" datatype="html"><source>Loading sites</source><target>Đang tải site</target></trans-unit>
+<trans-unit id="tracker.work.import.loading-teams" datatype="html"><source>Loading teams</source><target>Đang tải nhóm</target></trans-unit>
+<trans-unit id="tracker.work.import.no-sites" datatype="html"><source>No site is available to this connection.</source><target>Không có site nào khả dụng cho kết nối này.</target></trans-unit>
+<trans-unit id="tracker.work.import.no-teams" datatype="html"><source>No team is available to this connection.</source><target>Không có nhóm nào khả dụng cho kết nối này.</target></trans-unit>
+<trans-unit id="tracker.work.import.optional" datatype="html"><source>(optional)</source><target>(tùy chọn)</target></trans-unit>
+<trans-unit id="tracker.work.import.project-id" datatype="html"><source>Project id</source><target>Id dự án</target></trans-unit>
+<trans-unit id="tracker.work.import.project-key" datatype="html"><source>Project key</source><target>Khóa dự án</target></trans-unit>
+<trans-unit id="tracker.work.import.select-site" datatype="html"><source>Select a site</source><target>Chọn site</target></trans-unit>
+<trans-unit id="tracker.work.import.select-team" datatype="html"><source>Select a team</source><target>Chọn nhóm</target></trans-unit>
+<trans-unit id="tracker.work.import.site" datatype="html"><source>Site</source><target>Site</target></trans-unit>
+<trans-unit id="tracker.work.import.site-not-offered" datatype="html"><source>That site cannot be used here. A Jira connection stays on the first site it imported.</source><target>Site đó không thể dùng ở đây. Kết nối Jira luôn gắn với site đầu tiên nó đã nhập.</target></trans-unit>
+<trans-unit id="tracker.work.import.team" datatype="html"><source>Team</source><target>Nhóm</target></trans-unit>
+<trans-unit id="tracker.work.import.team-not-offered" datatype="html"><source>That team cannot be used here.</source><target>Nhóm đó không thể dùng ở đây.</target></trans-unit>
+<trans-unit id="tracker.work.import.title" datatype="html"><source>Import</source><target>Nhập</target></trans-unit>
+<trans-unit id="tracker.work.preview.action" datatype="html"><source>Preview</source><target>Xem trước</target></trans-unit>
+<trans-unit id="tracker.work.preview.becomes" datatype="html"><source>Becomes</source><target>Trở thành</target></trans-unit>
+<trans-unit id="tracker.work.preview.busy" datatype="html"><source>Loading preview…</source><target>Đang tải bản xem trước…</target></trans-unit>
+<trans-unit id="tracker.work.preview.caption" datatype="html"><source>Issues that would be imported</source><target>Các mục sẽ được nhập</target></trans-unit>
+<trans-unit id="tracker.work.preview.criteria" datatype="html"><source>AC</source><target>Tiêu chí</target></trans-unit>
+<trans-unit id="tracker.work.preview.empty" datatype="html"><source>No issues match. Nothing to import.</source><target>Không có mục nào khớp. Không có gì để nhập.</target></trans-unit>
+<trans-unit id="tracker.work.preview.import" datatype="html"><source>Import matching issues</source><target>Nhập các mục khớp</target></trans-unit>
+<trans-unit id="tracker.work.preview.importing" datatype="html"><source>Importing… keep this page open.</source><target>Đang nhập… hãy giữ trang này mở.</target></trans-unit>
+<trans-unit id="tracker.work.preview.key" datatype="html"><source>Key</source><target>Khóa</target></trans-unit>
+<trans-unit id="tracker.work.preview.kind" datatype="html"><source>Kind</source><target>Loại</target></trans-unit>
+<trans-unit id="tracker.work.preview.kind-bug" datatype="html"><source>Bug</source><target>Lỗi</target></trans-unit>
+<trans-unit id="tracker.work.preview.kind-epic" datatype="html"><source>Epic</source><target>Epic</target></trans-unit>
+<trans-unit id="tracker.work.preview.kind-other" datatype="html"><source>Other</source><target>Khác</target></trans-unit>
+<trans-unit id="tracker.work.preview.kind-story" datatype="html"><source>Story</source><target>Câu chuyện</target></trans-unit>
+<trans-unit id="tracker.work.preview.loading-more" datatype="html"><source>Loading more…</source><target>Đang tải thêm…</target></trans-unit>
+<trans-unit id="tracker.work.preview.more-note" datatype="html"><source>Import reads all matches, not only those shown.</source><target>Việc nhập đọc tất cả kết quả khớp, không chỉ những mục đang hiển thị.</target></trans-unit>
+<trans-unit id="tracker.work.preview.requirement" datatype="html"><source>Requirement</source><target>Yêu cầu</target></trans-unit>
+<trans-unit id="tracker.work.preview.show-more" datatype="html"><source>Show more</source><target>Hiện thêm</target></trans-unit>
+<trans-unit id="tracker.work.preview.title" datatype="html"><source>Preview: nothing has been imported yet</source><target>Xem trước: chưa có gì được nhập</target></trans-unit>
+<trans-unit id="tracker.work.preview.title-column" datatype="html"><source>Title</source><target>Tiêu đề</target></trans-unit>
+<trans-unit id="tracker.work.preview.tracker-item" datatype="html"><source>Tracker item only</source><target>Chỉ là mục theo dõi</target></trans-unit>
+<trans-unit id="tracker.work.reason.conflict" datatype="html"><source>Changes happened at the same time.</source><target>Các thay đổi xảy ra cùng lúc.</target></trans-unit>
+<trans-unit id="tracker.work.reason.deadline" datatype="html"><source>The run ran out of time.</source><target>Lần chạy đã hết thời gian.</target></trans-unit>
+<trans-unit id="tracker.work.reason.disconnected" datatype="html"><source>The connection was removed during the run.</source><target>Kết nối đã bị gỡ trong lúc chạy.</target></trans-unit>
+<trans-unit id="tracker.work.reason.failed" datatype="html"><source>The sync could not finish.</source><target>Không thể hoàn tất đồng bộ.</target></trans-unit>
+<trans-unit id="tracker.work.reason.forbidden" datatype="html"><source><x id="provider" equiv-text="name"/> did not allow reading these items.</source><target><x id="provider" equiv-text="name"/> không cho phép đọc các mục này.</target></trans-unit>
+<trans-unit id="tracker.work.reason.invalid-cursor" datatype="html"><source>The run could not resume where it stopped.</source><target>Lần chạy không thể tiếp tục từ chỗ đã dừng.</target></trans-unit>
+<trans-unit id="tracker.work.reason.invalid-filter" datatype="html"><source><x id="provider" equiv-text="name"/> no longer accepts the saved filter. Import again with a new one.</source><target><x id="provider" equiv-text="name"/> không còn chấp nhận bộ lọc đã lưu. Hãy nhập lại với bộ lọc mới.</target></trans-unit>
+<trans-unit id="tracker.work.reason.invalid-response" datatype="html"><source><x id="provider" equiv-text="name"/> sent an answer we could not read.</source><target><x id="provider" equiv-text="name"/> gửi phản hồi không đọc được.</target></trans-unit>
+<trans-unit id="tracker.work.reason.item-cap" datatype="html"><source>The run reached its item limit.</source><target>Lần chạy đã đạt giới hạn số mục.</target></trans-unit>
+<trans-unit id="tracker.work.reason.parent-overflow" datatype="html"><source>Too many items are waiting for their parent. Narrow the filter.</source><target>Quá nhiều mục đang chờ mục cha. Hãy thu hẹp bộ lọc.</target></trans-unit>
+<trans-unit id="tracker.work.reason.reconnect" datatype="html"><source><x id="provider" equiv-text="name"/> needs to be reconnected.</source><target>Cần kết nối lại <x id="provider" equiv-text="name"/>.</target></trans-unit>
+<trans-unit id="tracker.work.reason.selection-changed" datatype="html"><source>The import choice changed during the run.</source><target>Lựa chọn nhập đã thay đổi trong lúc chạy.</target></trans-unit>
+<trans-unit id="tracker.work.reason.site-not-offered" datatype="html"><source>The chosen site is no longer available.</source><target>Site đã chọn không còn khả dụng.</target></trans-unit>
+<trans-unit id="tracker.work.reason.superseded" datatype="html"><source>A newer run replaced this one.</source><target>Một lần chạy mới hơn đã thay thế lần này.</target></trans-unit>
+<trans-unit id="tracker.work.reason.team-not-offered" datatype="html"><source>The chosen team is no longer available.</source><target>Nhóm đã chọn không còn khả dụng.</target></trans-unit>
+<trans-unit id="tracker.work.reason.throttled" datatype="html"><source><x id="provider" equiv-text="name"/> asked us to slow down.</source><target><x id="provider" equiv-text="name"/> yêu cầu chúng tôi chậm lại.</target></trans-unit>
+<trans-unit id="tracker.work.reason.unavailable" datatype="html"><source><x id="provider" equiv-text="name"/> could not be reached.</source><target>Không thể kết nối tới <x id="provider" equiv-text="name"/>.</target></trans-unit>
+<trans-unit id="tracker.work.result.continue" datatype="html"><source>Continue import</source><target>Tiếp tục nhập</target></trans-unit>
+<trans-unit id="tracker.work.result.created" datatype="html"><source>Created (criteria included)</source><target>Đã tạo (gồm tiêu chí)</target></trans-unit>
+<trans-unit id="tracker.work.result.finished" datatype="html"><source>Import finished</source><target>Nhập hoàn tất</target></trans-unit>
+<trans-unit id="tracker.work.result.finished-skips" datatype="html"><source>Import finished, but some issues were skipped</source><target>Nhập hoàn tất nhưng một số mục bị bỏ qua</target></trans-unit>
+<trans-unit id="tracker.work.result.parents" datatype="html"><source>Parent not found</source><target>Không tìm thấy mục cha</target></trans-unit>
+<trans-unit id="tracker.work.result.read" datatype="html"><source>Read</source><target>Đã đọc</target></trans-unit>
+<trans-unit id="tracker.work.result.removed" datatype="html"><source>Removed</source><target>Đã gỡ</target></trans-unit>
+<trans-unit id="tracker.work.result.skipped" datatype="html"><source>Skipped</source><target>Đã bỏ qua</target></trans-unit>
+<trans-unit id="tracker.work.result.start-again" datatype="html"><source>Start again</source><target>Bắt đầu lại</target></trans-unit>
+<trans-unit id="tracker.work.result.stopped" datatype="html"><source>Import stopped early. Not everything was imported.</source><target>Nhập đã dừng sớm. Không phải mọi thứ đều được nhập.</target></trans-unit>
+<trans-unit id="tracker.work.result.title" datatype="html"><source>Import result</source><target>Kết quả nhập</target></trans-unit>
+<trans-unit id="tracker.work.result.tracker-items" datatype="html"><source>Tracker items only</source><target>Chỉ là mục theo dõi</target></trans-unit>
+<trans-unit id="tracker.work.result.unchanged" datatype="html"><source>Unchanged</source><target>Không đổi</target></trans-unit>
+<trans-unit id="tracker.work.result.updated" datatype="html"><source>Updated</source><target>Đã cập nhật</target></trans-unit>
+<trans-unit id="tracker.work.retry" datatype="html"><source>Retry</source><target>Thử lại</target></trans-unit>
+<trans-unit id="tracker.work.stop.deadline" datatype="html"><source>It ran out of time.</source><target>Đã hết thời gian.</target></trans-unit>
+<trans-unit id="tracker.work.stop.item-cap" datatype="html"><source>It reached the limit for one run.</source><target>Đã đạt giới hạn cho một lần chạy.</target></trans-unit>
+<trans-unit id="tracker.work.stop.other" datatype="html"><source>It stopped before the end.</source><target>Quá trình đã dừng trước khi hoàn tất.</target></trans-unit>
+<trans-unit id="tracker.work.stop.parent-overflow" datatype="html"><source>Too many items are waiting for their parent. Narrow the filter or import the epics first.</source><target>Quá nhiều mục đang chờ mục cha. Hãy thu hẹp bộ lọc hoặc nhập epic trước.</target></trans-unit>
+<trans-unit id="tracker.work.stop.throttled" datatype="html"><source><x id="provider" equiv-text="provider"/> asked us to slow down. Wait a little, then continue.</source><target><x id="provider" equiv-text="provider"/> yêu cầu chúng tôi chậm lại. Hãy đợi một chút rồi tiếp tục.</target></trans-unit>
+<trans-unit id="tracker.work.stop.unauthorized" datatype="html"><source><x id="provider" equiv-text="provider"/> refused access. Reconnect, then import again.</source><target><x id="provider" equiv-text="provider"/> từ chối truy cập. Hãy kết nối lại rồi nhập lại.</target></trans-unit>
+<trans-unit id="tracker.work.stop.unavailable" datatype="html"><source><x id="provider" equiv-text="provider"/> could not be reached.</source><target>Không thể kết nối tới <x id="provider" equiv-text="provider"/>.</target></trans-unit>
+<trans-unit id="tracker.work.sync.counts" datatype="html"><source>Last finished run</source><target>Lần chạy hoàn tất gần nhất</target></trans-unit>
+<trans-unit id="tracker.work.sync.failed" datatype="html"><source>Sync failed</source><target>Đồng bộ thất bại</target></trans-unit>
+<trans-unit id="tracker.work.sync.in-progress" datatype="html"><source>Sync in progress</source><target>Đang đồng bộ</target></trans-unit>
+<trans-unit id="tracker.work.sync.last-full" datatype="html"><source>Last full sync</source><target>Lần đồng bộ đầy đủ gần nhất</target></trans-unit>
+<trans-unit id="tracker.work.sync.load-failed" datatype="html"><source>Could not load sync status.</source><target>Không thể tải trạng thái đồng bộ.</target></trans-unit>
+<trans-unit id="tracker.work.sync.loading" datatype="html"><source>Loading sync status</source><target>Đang tải trạng thái đồng bộ</target></trans-unit>
+<trans-unit id="tracker.work.sync.never" datatype="html"><source>Not synced yet</source><target>Chưa đồng bộ</target></trans-unit>
+<trans-unit id="tracker.work.sync.never-reconnect-sentence" datatype="html"><source>Reconnect <x id="provider" equiv-text="provider"/> first. Then import once to choose what sync keeps up to date.</source><target>Hãy kết nối lại <x id="provider" equiv-text="provider"/> trước. Sau đó nhập một lần để chọn nội dung đồng bộ cần cập nhật.</target></trans-unit>
+<trans-unit id="tracker.work.sync.never-sentence" datatype="html"><source>Import once to choose what sync keeps up to date.</source><target>Hãy nhập một lần để chọn nội dung đồng bộ cần cập nhật.</target></trans-unit>
+<trans-unit id="tracker.work.sync.next-sync" datatype="html"><source>Next sync</source><target>Lần đồng bộ tiếp theo</target></trans-unit>
+<trans-unit id="tracker.work.sync.next-try" datatype="html"><source>Next try</source><target>Lần thử tiếp theo</target></trans-unit>
+<trans-unit id="tracker.work.sync.now" datatype="html"><source>Sync now</source><target>Đồng bộ ngay</target></trans-unit>
+<trans-unit id="tracker.work.sync.partial" datatype="html"><source>Partly synced</source><target>Đồng bộ một phần</target></trans-unit>
+<trans-unit id="tracker.work.sync.partial-suffix" datatype="html"><source>What was not read was left unchanged.</source><target>Những gì chưa đọc vẫn được giữ nguyên.</target></trans-unit>
+<trans-unit id="tracker.work.sync.queued" datatype="html"><source>Queued</source><target>Đang xếp hàng</target></trans-unit>
+<trans-unit id="tracker.work.sync.queued-sentence" datatype="html"><source>Sync is waiting to start.</source><target>Đồng bộ đang chờ bắt đầu.</target></trans-unit>
+<trans-unit id="tracker.work.sync.request-failed" datatype="html"><source>Could not start sync. Try again.</source><target>Không thể bắt đầu đồng bộ. Hãy thử lại.</target></trans-unit>
+<trans-unit id="tracker.work.sync.running" datatype="html"><source>Syncing</source><target>Đang đồng bộ</target></trans-unit>
+<trans-unit id="tracker.work.sync.running-sentence" datatype="html"><source>Reading from <x id="provider" equiv-text="provider"/>.</source><target>Đang đọc từ <x id="provider" equiv-text="provider"/>.</target></trans-unit>
+<trans-unit id="tracker.work.sync.selection-required" datatype="html"><source>Import once first.</source><target>Hãy nhập một lần trước.</target></trans-unit>
+<trans-unit id="tracker.work.sync.skips" datatype="html"><source>Completed with skips</source><target>Hoàn tất có bỏ qua</target></trans-unit>
+<trans-unit id="tracker.work.sync.skips-sentence" datatype="html"><source>Some issues were skipped.</source><target>Một số mục đã bị bỏ qua.</target></trans-unit>
+<trans-unit id="tracker.work.sync.still-waiting" datatype="html"><source>Still waiting for <x id="provider" equiv-text="provider"/>; nothing new was queued.</source><target>Vẫn đang chờ <x id="provider" equiv-text="provider"/>; chưa có gì mới được xếp hàng.</target></trans-unit>
+<trans-unit id="tracker.work.sync.title" datatype="html"><source>Sync status</source><target>Trạng thái đồng bộ</target></trans-unit>
+<trans-unit id="tracker.work.sync.up-to-date" datatype="html"><source>Up to date</source><target>Đã đồng bộ</target></trans-unit>
+<trans-unit id="tracker.work.sync.up-to-date-sentence" datatype="html"><source>The last sync finished.</source><target>Lần đồng bộ gần nhất đã hoàn tất.</target></trans-unit>
+<trans-unit id="tracker.work.sync.waiting" datatype="html"><source>Waiting</source><target>Đang chờ</target></trans-unit>
+<trans-unit id="tracker.work.sync.waiting-sentence" datatype="html"><source><x id="provider" equiv-text="provider"/> asked us to wait.</source><target><x id="provider" equiv-text="provider"/> yêu cầu chúng tôi đợi.</target></trans-unit>
 </body>
   </file>
 </xliff>

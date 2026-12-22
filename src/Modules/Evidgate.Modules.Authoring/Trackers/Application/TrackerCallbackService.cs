@@ -6,6 +6,24 @@ using Mediator;
 
 namespace Evidgate.Modules.Authoring.Trackers.Application;
 
+/// <summary>How a consent that was consumed ended; the only detail a browser is told about it.</summary>
+internal enum TrackerConsentOutcome { Connected, Cancelled, Failed }
+
+/// <summary>
+/// Where a browser goes back to after its consent was consumed: the org and project are the stored consent's, never a
+/// request value, and the provider is the parsed one.
+/// </summary>
+/// <param name="OrgId">The consumed consent's org.</param>
+/// <param name="ProjectId">The consumed consent's project.</param>
+/// <param name="Provider">The parsed provider of the route.</param>
+/// <param name="Outcome">How the consent ended.</param>
+internal sealed record TrackerConsentReturn(Guid OrgId, Guid ProjectId, TrackerProvider Provider, TrackerConsentOutcome Outcome);
+
+/// <summary>The callback's answer plus, once a consent was consumed, where the browser goes back to.</summary>
+/// <param name="Result">The JSON answer, unchanged for a caller that is not a browser navigation.</param>
+/// <param name="Return">Null until the consent was consumed: a refusal before that names no project.</param>
+internal sealed record TrackerCallbackOutcome(Result<TrackerConnectionDto> Result, TrackerConsentReturn? Return);
+
 /// <summary>
 /// The browser's return from a tracker's consent page. Each Mediator message opens its own tenant transaction, so the
 /// provider call sits between two short units and never inside one: take the consent, exchange the code, then store.
@@ -20,8 +38,8 @@ internal sealed class TrackerCallbackService(IMediator mediator, ITrackerProvide
     /// <param name="state">The state query value.</param>
     /// <param name="providerError">The provider's <c>error</c> query value, when the user declined.</param>
     /// <param name="cancellationToken">Cancels the callback.</param>
-    /// <returns>The new connection, or the error to answer.</returns>
-    public async ValueTask<Result<TrackerConnectionDto>> CompleteAsync(
+    /// <returns>The new connection or the error to answer, and the return target once the consent was consumed.</returns>
+    public async ValueTask<TrackerCallbackOutcome> CompleteAsync(
         string? wireProvider,
         string? code,
         string? state,
@@ -32,7 +50,7 @@ internal sealed class TrackerCallbackService(IMediator mediator, ITrackerProvide
 
         if (!TrackerProviders.TryParse(wireProvider, out var kind))
         {
-            return Result.Failure<TrackerConnectionDto>(TrackerErrors.ConnectionNotFound);
+            return new TrackerCallbackOutcome(Result.Failure<TrackerConnectionDto>(TrackerErrors.ConnectionNotFound), null);
         }
 
         // The first unit checks the permission, then the shape and caps of every query value, then takes the consent.
@@ -41,22 +59,28 @@ internal sealed class TrackerCallbackService(IMediator mediator, ITrackerProvide
             .ConfigureAwait(false);
         if (!taken.IsSuccess)
         {
-            return Result.Failure<TrackerConnectionDto>(taken.Error!);
+            return new TrackerCallbackOutcome(Result.Failure<TrackerConnectionDto>(taken.Error!), null);
         }
+
+        var consent = taken.Value;
+        TrackerCallbackOutcome Ended(Result<TrackerConnectionDto> result, TrackerConsentOutcome outcome) =>
+            new(result, new TrackerConsentReturn(consent.OrgId, consent.ProjectId, consent.Provider, outcome));
 
         if (!string.IsNullOrEmpty(providerError))
         {
             // The state is spent and nothing is stored: a declined consent cannot be completed later.
-            return Result.Failure<TrackerConnectionDto>(TrackerErrors.ConsentDenied);
+            return Ended(Result.Failure<TrackerConnectionDto>(TrackerErrors.ConsentDenied), TrackerConsentOutcome.Cancelled);
         }
 
         // No transaction is open here: the provider call holds no connection and no row lock.
-        var token = await provider.ExchangeAsync(kind, code!, taken.Value.PkceVerifier, cancellationToken).ConfigureAwait(false);
+        var token = await provider.ExchangeAsync(kind, code!, consent.PkceVerifier, cancellationToken).ConfigureAwait(false);
         if (token is null)
         {
-            return Result.Failure<TrackerConnectionDto>(TrackerErrors.ExchangeFailed);
+            return Ended(Result.Failure<TrackerConnectionDto>(TrackerErrors.ExchangeFailed), TrackerConsentOutcome.Failed);
         }
 
-        return await mediator.Send(new CompleteTrackerConnectionCommand(taken.Value, token), cancellationToken).ConfigureAwait(false);
+        var stored = await mediator.Send(new CompleteTrackerConnectionCommand(consent, token), cancellationToken).ConfigureAwait(false);
+
+        return Ended(stored, stored.IsSuccess ? TrackerConsentOutcome.Connected : TrackerConsentOutcome.Failed);
     }
 }

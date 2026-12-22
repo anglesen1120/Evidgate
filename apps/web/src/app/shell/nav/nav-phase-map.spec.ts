@@ -6,6 +6,7 @@ const MAP: readonly Row[] = [
   ['org-overview', 'workspace', 'G1', 'org', 'organization:read'],
   ['authoring', 'authoring', 'G1', 'project', 'authoring:read'],
   ['generation', 'authoring', 'G1', 'project', 'authoring:generate'],
+  ['trackers', 'authoring', 'G1', 'project', 'project:read'],
   ['pending-changes', 'authoring', 'G1', 'project', 'authoring:write'],
   ['overview', 'workspace', 'G1', 'project', 'project:read'],
   ['onboarding', 'workspace', 'G1', 'org', 'project:create'],
