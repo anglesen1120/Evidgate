@@ -94,6 +94,9 @@
         @if (!eligible()) {
           <p class="mt-(--eg-space-4) text-muted-foreground">{{ ownerHelp() }}</p>
         }
+        <div class="mt-(--eg-space-4)">
+          <app-case-open-bugs [target]="bugTarget()" />
+        </div>
       }
       @if (failure(); as message) {
         <div class="mt-(--eg-space-4)" id="catalog-record-error" tabindex="-1" role="alert">

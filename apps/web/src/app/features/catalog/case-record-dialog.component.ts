@@ -27,6 +27,8 @@ import { HlmTooltip } from '@evidgate/ui/tooltip';
 import { StatusPillComponent } from '../../shared/ui/chips/status-pill.component';
 import { escapeFormatChars } from '../../shared/ui/values/ref-name-display';
 import { NarrowMutationPolicy } from '../../shared/ui/narrow/narrow-mutation-policy';
+import type { BugTarget } from '../../core/data/tracker-bugs-data.service';
+import { CaseOpenBugsComponent } from '../../shared/tracker-bugs/case-open-bugs.component';
 import { CaseRecordFactsComponent } from './case-record-facts.component';
 import { CATALOG_RECORD } from './case-record.copy';
 
@@ -50,6 +52,7 @@ export type SaveCatalogOwner = (row: CaseDto, membershipId: string) => Promise<b
     HlmTooltip,
     StatusPillComponent,
     CaseRecordFactsComponent,
+    CaseOpenBugsComponent,
   ],
   // The CDK default disposes on popstate, before Router can ask about an unsaved draft.
   // Scope this override to this overlay; neither app-wide dialog policy nor focus trapping changes.
@@ -86,6 +89,11 @@ export class CaseRecordDialogComponent {
   protected readonly copy = CATALOG_RECORD;
   protected readonly display = escapeFormatChars;
   protected readonly editing = computed(() => this.mode() === 'edit' && this.eligible());
+  protected readonly bugTarget = computed((): BugTarget => ({
+    projectId: this.row().project_id,
+    kind: 'automated',
+    caseId: this.row().id,
+  }));
   private readonly editKey = computed(() => (this.editing() ? this.row().id : null));
   private readonly baseline = linkedSignal(() => {
     this.editKey();

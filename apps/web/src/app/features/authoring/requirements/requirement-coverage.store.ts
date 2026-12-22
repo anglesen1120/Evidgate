@@ -11,7 +11,7 @@ import type { RequirementCoverageResponse } from '@evidgate/sdk';
 import { ApiRequestError, isApiRequestError, type ApiError } from '../../../core/http/api-error';
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow';
 import { RequirementEditorStore } from './requirement-editor.store';
-import { KeyedIntent } from './requirements-intent';
+import { KeyedIntent } from '../../../core/http/keyed-intent';
 import {
   localRequirementError,
   RequirementsDataService,

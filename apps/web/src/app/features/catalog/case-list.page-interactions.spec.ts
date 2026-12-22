@@ -15,6 +15,7 @@ import { CatalogPageHarness } from './case-list-page.testing';
 import { CASE_LIST_FIXTURE, CATALOG_FAILURE } from './case-list-store.fixtures';
 import { CaseListPage } from './case-list.page';
 import { CaseListStore } from './case-list.store';
+import { provideNoLinkedBugs } from '../../shared/testing/tracker-bugs.testing';
 
 const firstCase = CASE_LIST_FIXTURE.items[0];
 if (!firstCase?.owner_membership_id) throw new Error('No owned catalog fixture');
@@ -72,6 +73,7 @@ describe('Catalog permission and asynchronous interaction boundaries', () => {
         provideZonelessChangeDetection(),
         provideRouter([]),
         { provide: CaseListDataService, useValue: { list, update } },
+        provideNoLinkedBugs(),
         {
           provide: SessionStore,
           useValue: { has: (p: string) => p !== 'membership:read' || canRead() },
