@@ -2164,3 +2164,14 @@ D-LEAN-RECORDS: the section 1 "Resume here" text below was stale (develop `2aa4f
 - Pilot-0 (SOLO-PATH §2): criteria a-d met live in #392 (run A PASS gate 0, run B FAIL gate 1); (e) sign-in is met by #395 (Development-only `POST /v1/dev/session`, merge `5a4e7b81`), the shell blocker 09.1.1-T4.2 shipped in #399 (`f0b2b47a`, `X-Evidgate-Org` on tenant-scoped calls), and the web runs list with run A PASS and run B FAIL was exercised by headless Chromium against `deploy.sh --local` (row 'Merge debt (#405)' in `docs/status-archive.md`; a local run, not the deployed review host); the review deployment is delivered by #401 (`a488a865`) and #403 (`755fdd71`, dev sign-in form in the review web build).
 - Next step: §5 and §6. The §5 dependency-ready headline counts (91 / 102.5 d, stricter 47 / 51.0 d) were last recomputed on `787f592` and are NOT recomputed in S189 (recorded gap); §6 non-graph blockers stay in `docs/status-carried.md`.
 - STATUS split (S126, 2026-10-28; merged #264, a9159257): §3-§4 delivered waves moved verbatim to `docs/status-archive.md` together with the closed §6 rows; the live §6 table is `docs/status-carried.md` (add new carried rows there, at the end).
+
+## Carried rows closed by S719 (moved verbatim from docs/status-carried.md)
+
+| Item | Detail | Receiver |
+|---|---|---|
+|Tracker consent sweep (S707)|tracker_oauth_state rows that expire or are spent are never deleted; the per-user open-consent cap counts only unspent unexpired rows, so growth is bounded per user but not removed. Recorded in migrations/README.md under the 0139 notes.|13.10.4-T4|
+|Tracker import deadline-flush test (S712)|No test fails if a link-flush unit starts after the run deadline although the waiting children fit a cursor (`TrackerImportService.cs`, P2); a backlog too large for a cursor is flushed past the deadline by design. The code is correct by reading.|13.10.4-T4|
+|Tracker import Retry-After doc comment (S712)|The doc comment of `TrackerImportHttp.RetryAfter` says "clamped to 1..60 s"; there is no upper clamp, the run deadline bounds the wait. Fix it with the deadline-flush test.|13.10.4-T4|
+|Tracker import per-page resource re-read (S712)|The Jira site list and Linear team list are read again on every page: extra provider calls, throttling is honoured (P2).|13.10.4-T4|
+|Tracker import audit lacks changed ids (S712)|The `tracker.import.page` audit row has provider, resource and counts but not the changed requirement ids. A changed body is still a version with author and time; a title, key or parent change appends no version, so only the count records it (P2).|13.10.4-T4|
+|Tracker import progress lost on a late 412 (S712)|A non-retryable 412 after committed pages drops the run's counts; written pages stay and a re-import is idempotent (P3).|13.10.4-T4|
