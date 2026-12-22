@@ -140,7 +140,8 @@ public sealed class TrackerItemLinkTests
         var items = all.Body.GetProperty("items").EnumerateArray().ToList();
         // One statement seeds the rows, so their order within it is not fixed.
         var urls = items.ToDictionary(row => row.GetProperty("key").GetString()!, row => row.GetProperty("url"));
-        urls.Keys.ShouldBe(["BUG-1", "ENG-2", "BAD-1"], ignoreOrder: true);
+        // The picker lists every live bug, closed ones included; only removed items and other kinds are left out.
+        urls.Keys.ShouldBe(["BUG-1", "ENG-2", "AAA-1", "BAD-1"], ignoreOrder: true);
         urls["BUG-1"].GetString().ShouldBe("https://acme.atlassian.net/browse/BUG-1");
         urls["ENG-2"].GetString().ShouldBe("https://linear.app/acme/issue/ENG-2");
         urls["BAD-1"].ValueKind.ShouldBe(System.Text.Json.JsonValueKind.Null);
