@@ -31,15 +31,9 @@ Updated 2026-11-22. Source of truth for tasks: `plans/01`–`13` and `plans/feat
 
 Counted by expanding task ranges in merged PR bodies, close-out rows and plan Notes against plan_graph task ids (S655 recount through #1315, `4750af76`, method unchanged from S189; the S599 recount covered #1206, S369 #751, S337 #689, the S317 recount #648 and the S299 recount #612); a parent task counts only when every defined sub-row has landed on develop; sizes XS .25 S .5 M 1 L 2 XL 3. detail: carried rows 'STATUS §2 count log S112-S128' (S144 F61), 'STATUS §2 count log S299', 'STATUS §2 count log S317' and 'STATUS §2 count log S369'.
 
-| Delivery scope | Tasks | Raw person-days |
-|---|---|---|
-| Fully landed on the wave branch (S655) | 248 | 246.5 |
-| Via merged PRs | 221 | 221.5 |
-| Direct commits on develop, no PR | 27 | 25.0 |
-| Remaining | 412 | 460.25 |
-| Plan total | 660 | 706.75 |
+Landed and progress counts (landed, remaining, by phase, by area, count arithmetic) live only in section 1 (D-LEAN-RECORDS, owner 2026-12-22); the earlier count tables and logs of this section moved verbatim to `docs/status-archive.md` ("Moved from STATUS.md section 2 by S715"). This section keeps the task rosters.
 
-The S655 recount (base 244 / 243.5 at `7d196b99`, through #1315) adds the five tasks in the table below for 249 / 247.5; G1 +1 / +0.5, G2 +3 / +2.5, G4 +1 / +1.0; areas 02 +1, 03 +3, 07 +1. Its partial-parent list was rebuilt from the plan sub-rows, the carried rows and the 2026-11-22 plan Notes, not carried forward by delta: 03.1.4-T2, 02.4.3-T2 and 07.5.1-T2 leave it, 04.8.1-T2 joins, 48 remain. The other PRs after #1206 (#1207–#1315 other than those below: file splits, test hardening, gate and docs) add no task credit. A carried row that only records wording, a hand-over or test hygiene does not withhold credit; a row naming an acceptance criterion or Done-when does.
+The S655 recount's partial-parent list was rebuilt from the plan sub-rows, the carried rows and the 2026-11-22 plan Notes, not carried forward by delta. A carried row that only records wording, a hand-over or test hygiene does not withhold credit; a row naming an acceptance criterion or Done-when does. The five tasks it adds are in the table below.
 
 | Task | Size | Days | Phase | PR (merge sha) | Whole / partial and evidence |
 |---|---|---|---|---|---|
@@ -48,12 +42,6 @@ The S655 recount (base 244 / 243.5 at `7d196b99`, through #1315) adds the five t
 | 03.6.1-T1 | M | 1.0 | G2 | #1214 (`33f55a00`) | Whole: T1.1 (migration `0117`) and T1.2 (four routes) landed; AC1 proven by `DraftTests.Update.cs:16` (412 names the current version), `:42` (200, version +1) and AC6 by `:70`; carried row 'Draft AC1 wording and author-only edit' is wording (plan 03.6.1:207) plus an author check AC1 does not require |
 | 02.4.3-T2 | M | 1.0 | G2 | #835 (T2.1–T2.3), #1222 (`ac278c2c`, AC4 log scan) | Whole: AC4 log-sink scan `LogScan_EvidgateCategories_NeverCarryATokenAKeyOrAFlowSecret` and `LogScan_FrameworkCategories_...` (plan 02.4.3:96, :130); the S410 refusal-audit and deleted-row items are hand-overs |
 | 07.5.1-T2 | S | 0.5 | G2 | #1211 (`d3d1dfbe`, T2.1); T2.2 earlier | Whole: `ReconcileRunTests.ReleaseConsumedDecision_ByteIdentical_AfterN1`, TRUNCATE denied and route scan; the row 'Consumed decision test: re-point at the real release-decision pointer (S601)' is test hygiene for 07.5.3 |
-
-Arithmetic: base 244 + 5 = 249 tasks; 243.5 + (0.5 + 1.0 + 1.0 + 1.0 + 0.5 = 4.0) = 247.5 d. Phases: G1 154 + 1 = 155 and 161.25 + 0.5 = 161.75; G2 73 + 3 = 76 and 66.0 + 2.5 = 68.5; G3 5 and 4.5; G4 12 + 1 = 13 and 11.75 + 1.0 = 12.75; 155 + 76 + 5 + 13 = 249 and 161.75 + 68.5 + 4.5 + 12.75 = 247.5. Areas (tasks / d): 01 49 / 55.0, 02 34 / 31.5, 03 13 / 11.5, 04 30 / 29.0, 05 27 / 29.5, 06 16 / 13.0, 07 14 / 10.75, 08 1 / 1.0, 09 33 / 34.0, 10 7 / 7.0, 11 13 / 10.25, 12 5 / 6.5, 13 7 / 8.5 sum to 249 / 247.5. Via PRs 217 + 5 = 222 and 218.5 + 4.0 = 222.5; 222 + 27 = 249; 222.5 + 25.0 = 247.5; remaining 660 − 249 = 411 and 706.75 − 247.5 = 459.25.
-
-S655 close-out correction (owner-delegated strict reading): 13.2.2-T1 (M, G1, area 13, 1.0 d, via PR #199) loses its credit, so the landed figures are 248 / 660 tasks (≈37.6 %) and 246.5 / 706.75 d (≈34.9 %); remaining 412 / 460.25 d; via PRs 221 / 221.5; G1 154 / 160.75 (G2, G3, G4 unchanged); area 13 6 / 7.5; size mix XS 4, S 75, M 131, L 37, XL 1 (248); 154 + 76 + 5 + 13 = 248 and 160.75 + 68.5 + 4.5 + 12.75 = 246.5.
-
-The S599 recount (base 240 / 240.0 at `41edd414`, through #1206) adds 05.2.2-T3 (G2, M, #528, #837, #854), 05.3.2-T3 (G2, M, #330, #344, #348, #1002), 09.7.1-T9 (G2, S, #896, #906) and 10.1.2-T1 (G1, M, #516, #820, #821) for 244 / 243.5; G1 +1 / +1.0, G2 +3 / +2.5; areas 05 +2, 09 +1, 10 +1.
 
 (archive: S372 item 3) The S369 recount adds 04.1.2-T2 (G2, S, #736), 06.1.3-T1 (G2, S, #729), 09.3.1-T6 (G2, M, #568, #642, #703, #715) and 10.3.1-T3 (G1, M, #732) for 240 / 240.0. 10.3.1-T2 (#722), 10.3.2-T1 (#465, #713) and 11.2.1-T2 (#726) are not credited: their plan Done-whens record an open part (see §1 Resume). The per-phase and per-area splits below add the four tasks to the S317 tables (G1 +1 / +1.0, G2 +3 / +2.0; areas 04, 06, 09, 10 +1 each). (archive: S372 item 4) Parents credited by the S299 recount:
 
@@ -119,35 +107,6 @@ The S599 recount (base 240 / 240.0 at `41edd414`, through #1206) adds 05.2.2-T3 
 The 44 table rows above (13.2.2-T1 is the one added after the S655 merge) represent 45 partial parents (the 10.7.1-T1/T2 row covers two); with 09.5.2-T3 (T3.2 open; T3.1 landed in #684), 10.7.1-T3 (drill open, #698), 10.7.1-T5 (T5.2 open; T5.1 landed in #696) and 10.7.1-T6 (T6.2 open; T6.1 landed in #696) they make 49 (S655: 03.1.4-T2, 02.4.3-T2 and 07.5.1-T2 left the table, 04.8.1-T2 joined). Rows 10.3.1-T2, 10.3.2-T1 and 11.2.1-T2 were withheld by S369; 03.4.1-T1 was counted partial at S372 and stays so (S599). They are excluded from done counts and dependency satisfaction; landed subrows and remainders are in the delivery table and §5.
 
 13.2.2-T1 (M, G1, #199) was credited from S189 to S655; its Done-when test `RolePromptResearchReviewTests.MemoAndLicenceLedgerComplete` does not exist (rg and graph find it only in plans), so the post-merge strict reading withdraws the credit (carried row 'Role-prompt memo check'); the roster is the table rows, not an audit of every credited task.
-
-### Done by area
-
-| Group | Tasks | XS | S | M | L | XL | Person-days |
-|---|---|---|---|---|---|---|---|
-| 01 | 49 | 2 | 11 | 24 | 11 | 1 | 55.0 |
-| 02 | 34 | 0 | 11 | 20 | 3 | 0 | 31.5 |
-| 03 | 13 | 0 | 5 | 7 | 1 | 0 | 11.5 |
-| 04 | 30 | 0 | 10 | 16 | 4 | 0 | 29.0 |
-| 05 | 27 | 0 | 7 | 14 | 6 | 0 | 29.5 |
-| 06 | 16 | 0 | 6 | 10 | 0 | 0 | 13.0 |
-| 07 | 14 | 1 | 5 | 8 | 0 | 0 | 10.75 |
-| 08 | 1 | 0 | 0 | 1 | 0 | 0 | 1 |
-| 09 | 33 | 0 | 10 | 17 | 6 | 0 | 34.0 |
-| 10 | 7 | 0 | 2 | 4 | 1 | 0 | 7.0 |
-| 11 | 13 | 1 | 6 | 5 | 1 | 0 | 10.25 |
-| 12 | 5 | 0 | 1 | 2 | 2 | 0 | 6.5 |
-| 13 | 6 | 0 | 1 | 3 | 2 | 0 | 7.5 |
-| TOTAL | 248 | 4 | 75 | 131 | 37 | 1 | 246.5 |
-
-### Done by phase
-
-| Group | Tasks | XS | S | M | L | XL | Person-days |
-|---|---|---|---|---|---|---|---|
-| G1 | 154 | 3 | 42 | 80 | 28 | 1 | 160.75 |
-| G2 | 76 | 0 | 27 | 43 | 6 | 0 | 68.5 |
-| G3 | 5 | 0 | 3 | 1 | 1 | 0 | 4.5 |
-| G4 | 13 | 1 | 3 | 7 | 2 | 0 | 12.75 |
-| TOTAL | 248 | 4 | 75 | 131 | 37 | 1 | 246.5 |
 
 ### Landed task groups
 
