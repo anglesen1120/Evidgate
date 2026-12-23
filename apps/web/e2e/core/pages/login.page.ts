@@ -21,12 +21,11 @@ export class LoginPage {
     return this.page.locator('.login-notice');
   }
 
-  /** Both providers are offered and usable: a disabled one would make the screen a dead end. */
+  /** The provider is offered and usable: a disabled one would make the screen a dead end. */
   async expectReady(): Promise<void> {
     await expect(this.heading).toBeVisible();
-    await expect(this.providerButtons).toHaveCount(2);
+    await expect(this.providerButtons).toHaveCount(1);
     await expect(this.providerButtons.first()).toBeEnabled();
-    await expect(this.providerButtons.nth(1)).toBeEnabled();
   }
 
   /** The path the app resumes after sign-in, or `null` when the refused attempt was the root. */

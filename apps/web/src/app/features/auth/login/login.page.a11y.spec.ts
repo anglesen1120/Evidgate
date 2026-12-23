@@ -16,6 +16,7 @@ import {
   unexceptedViolations,
   type A11yException,
 } from '../../../../../e2e/a11y/axe-config';
+import { LoginProvidersDataService } from '../../../core/data/login-providers-data.service';
 import { AuthFlow, LOCATION_NAVIGATE, type LoginReason } from '../auth-flow';
 import { LoginPage } from './login.page';
 import { LOGIN_EXTENSION_LOADER } from './login-extension';
@@ -25,12 +26,11 @@ registerLocaleData(localeVi);
 /** The accepted violations the whole a11y gate shares; this spec honours them too. */
 const A11Y_EXCEPTIONS: readonly A11yException[] = exceptionsDocument.exceptions;
 
-const cases = [
-  { locale: 'en', theme: 'light' },
-  { locale: 'en', theme: 'dark' },
-  { locale: 'vi', theme: 'light' },
-  { locale: 'vi', theme: 'dark' },
-] as const;
+const cases = (['en', 'vi'] as const).flatMap((locale) =>
+  (['light', 'dark'] as const).flatMap((theme) =>
+    ([['google'], ['google', 'entra']] as const).map((providers) => ({ locale, theme, providers })),
+  ),
+);
 
 describe('LoginPage axe acceptance', () => {
   let previousTheme: string | null;
@@ -54,8 +54,8 @@ describe('LoginPage axe acceptance', () => {
   });
 
   it.each(cases)(
-    'has zero WCAG violations: $locale / $theme',
-    async ({ locale, theme }) => {
+    'has zero WCAG violations: $locale / $theme / $providers',
+    async ({ locale, theme, providers }) => {
       localStorage.setItem('evidgate-theme', theme);
       document.documentElement.setAttribute('lang', locale);
       // A localized base href is what renders the language switcher, so the scan covers it.
@@ -78,6 +78,10 @@ describe('LoginPage axe acceptance', () => {
           { provide: LOGIN_EXTENSION_LOADER, useValue: () => Promise.resolve(null) },
           { provide: Router, useValue: { navigated: false } },
           { provide: LOCATION_NAVIGATE, useValue: vi.fn() },
+          {
+            provide: LoginProvidersDataService,
+            useValue: { list: () => Promise.resolve([...providers]) },
+          },
           ...(locale === 'vi' ? [{ provide: LOCALE_ID, useValue: 'vi' }] : []),
         ],
       }).compileComponents();
@@ -89,7 +93,7 @@ describe('LoginPage axe acceptance', () => {
         expect(TestBed.inject(LOCALE_ID)).toBe(locale);
         expect(document.documentElement.getAttribute('data-theme')).toBe(theme);
         expect(root.querySelector('#login-heading')?.textContent?.trim()).not.toBe('');
-        expect(root.querySelectorAll('.login-providers button')).toHaveLength(2);
+        expect(root.querySelectorAll('.login-providers button')).toHaveLength(providers.length);
         expect(root.querySelector('main')?.getAttribute('aria-labelledby')).toBe('login-heading');
         const result = await axe.run(root, AXE_JSDOM_RUN_OPTIONS);
         // A scan that evaluated no button would pass vacuously, so provenance is asserted too.

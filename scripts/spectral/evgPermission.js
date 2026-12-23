@@ -1,7 +1,8 @@
 // Spectral custom function (no imports — spectral loads functions in isolation).
 // `none` and `authenticated` name no catalogue permission, so both must identify their credential.
 // The latter covers signed-in members listing or creating organizations and reading their own
-// grants within one organization. See contracts/README.md.
+// grants within one organization. The anonymous pre-tenant browser routes (`x-auth: anonymous`, `security: []`) are
+// `none` as well: the sign-in provider list, the login start and callback. See contracts/README.md.
 module.exports = function evgPermission(targetVal) {
   const results = [];
   const perm = targetVal && targetVal['x-permission'];

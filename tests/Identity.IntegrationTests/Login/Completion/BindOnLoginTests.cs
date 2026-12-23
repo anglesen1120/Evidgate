@@ -181,39 +181,6 @@ public sealed class BindOnLoginTests : BindTestBase
     }
 
     /// <summary>
-    /// AC4: GitHub's primary-but-unverified entry never binds — the provider reports the address it selected,
-    /// and the login passes the provider's own verdict through instead of assuming it.
-    /// </summary>
-    [Fact]
-    public async Task PrimaryButUnverifiedGitHubAddress_NeverBinds()
-    {
-        var org = await SeedOrgAsync(autobindVerifiedDomain: false);
-        var invite = await SeedInviteAsync(org, LoginCompletionTestHost.GitHubEmail);
-        var binder = new RecordingMembershipBinder();
-
-        using var host = StartHost(
-            [
-                LoginCompletionTestHost.IdentityProvider(
-                    LoginCompletionTestHost.GitHub,
-                    LoginCompletionTestHost.GitHubSubject,
-                    invite.Email,
-                    emailVerified: false),
-            ],
-            binder: binder);
-        using var client = host.CreateLoginClient();
-
-        using var callback = await host.SignInWithInviteAsync(
-            client,
-            invite.Token,
-            provider: LoginCompletionTestHost.GitHub);
-
-        callback.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-        binder.Calls.ShouldBeEmpty("GitHub's primary-but-unverified entry never reaches the binder");
-        (await LoginCompletionTestHost.MembershipStatusAsync(Fixture, invite.MembershipId))
-            .ShouldBe(MembershipStatus.Pending);
-    }
-
-    /// <summary>
     /// An address without the shape invite creation accepts skips the bind instead of failing the login: the
     /// binder is never asked, and the answer is the ordinary 403 <c>no_membership</c>.
     /// </summary>
@@ -269,33 +236,6 @@ public sealed class BindOnLoginTests : BindTestBase
         LoginCompletionTestHost.SessionCookieValue(callback).ShouldNotBeNull();
         (await LoginCompletionTestHost.MembershipStatusAsync(Fixture, invite.MembershipId))
             .ShouldBe(MembershipStatus.Active);
-    }
-
-    /// <summary>
-    /// The same hosted domain on another provider binds nothing: the auto-bind path is Google's alone (the
-    /// binder refuses <c>hd</c> for anyone else), so the login answers 403 <c>no_membership</c>.
-    /// </summary>
-    [Fact]
-    public async Task NonGoogleProvider_WithTheSameHostedDomain_DoesNotBind()
-    {
-        var org = await SeedOrgAsync(autobindVerifiedDomain: true);
-        var invite = await SeedInviteAsync(org, "member@example.com");
-
-        using var host = StartHost(
-            LoginCompletionTestHost.IdentityProvider(
-                LoginCompletionTestHost.GitHub,
-                LoginCompletionTestHost.GitHubSubject,
-                invite.Email,
-                hostedDomain: "example.com"));
-        using var client = host.CreateLoginClient();
-
-        using var callback = await host.SignInAsync(client, LoginCompletionTestHost.GitHub);
-
-        callback.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-        (await LoginCompletionTestHost.ErrorCodeAsync(callback))
-            .ShouldBe(ApiErrorCode.NoMembership);
-        (await LoginCompletionTestHost.MembershipStatusAsync(Fixture, invite.MembershipId))
-            .ShouldBe(MembershipStatus.Pending);
     }
 
     /// <summary>

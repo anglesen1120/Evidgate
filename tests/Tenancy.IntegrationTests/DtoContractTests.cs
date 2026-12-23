@@ -34,6 +34,7 @@ public sealed class DtoContractTests
             "active",
             30,
             ["acme.example"],
+            [Guid.Parse("11111111-1111-4111-8111-111111111111")],
             Timestamp,
             Timestamp,
             3,
@@ -42,15 +43,17 @@ public sealed class DtoContractTests
 
         JsonSerializer.Serialize(dto, SnakeCase).ShouldBe(
             """
-            {"id":"018f0000-0000-7000-8000-000000000001","name":"Acme","slug":"acme","status":"active","retention_default_days":30,"allowed_email_domains":["acme.example"],"created_at":"2026-09-26T12:30:00+00:00","updated_at":"2026-09-26T12:30:00+00:00","version":3,"max_projects":10,"max_seats":25}
+            {"id":"018f0000-0000-7000-8000-000000000001","name":"Acme","slug":"acme","status":"active","retention_default_days":30,"allowed_email_domains":["acme.example"],"allowed_entra_tenant_ids":["11111111-1111-4111-8111-111111111111"],"created_at":"2026-09-26T12:30:00+00:00","updated_at":"2026-09-26T12:30:00+00:00","version":3,"max_projects":10,"max_seats":25}
             """);
 
         // The optional columns carry null, never a sentinel value (plan §4: both
         // columns are nullable in the migration).
         JsonSerializer.Serialize(
-                dto with { RetentionDefaultDays = null, AllowedEmailDomains = null },
+                dto with { RetentionDefaultDays = null, AllowedEmailDomains = null, AllowedEntraTenantIds = null },
                 SnakeCase)
-            .ShouldContain("\"retention_default_days\":null,\"allowed_email_domains\":null", Case.Sensitive);
+            .ShouldContain(
+                "\"retention_default_days\":null,\"allowed_email_domains\":null,\"allowed_entra_tenant_ids\":null",
+                Case.Sensitive);
     }
 
     /// <summary>Plan §4: the project carries org_id, status, the environment pointer and the 00 §7 columns.</summary>

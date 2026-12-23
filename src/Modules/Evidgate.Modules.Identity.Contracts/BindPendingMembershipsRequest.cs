@@ -8,7 +8,7 @@ namespace Evidgate.Modules.Identity.Contracts;
 /// provider assertion never binds anything by itself.
 /// </summary>
 /// <param name="UserId">The signed-in user, as <c>user.id</c>.</param>
-/// <param name="Provider">The identity provider that authenticated the user (<c>google</c>, <c>github</c>) — only an opt-in auto-bind reads it.</param>
+/// <param name="Provider">The identity provider that authenticated the user (<c>google</c>, <c>entra</c>, <c>dev</c>); it selects the organization's admission policy and auto-bind.</param>
 /// <param name="VerifiedEmail">The address the provider reported, in the provider's case; it is normalised before any comparison.</param>
 /// <param name="EmailVerified">The provider's verified flag. False means nothing is queried at all.</param>
 /// <param name="InviteToken">
@@ -21,10 +21,16 @@ namespace Evidgate.Modules.Identity.Contracts;
 /// opt-in auto-bind reads it, and only when its domain part matches the verified
 /// address.
 /// </param>
+/// <param name="EntraTenantId">
+/// For an Entra ID account, the validated token's <c>tid</c>, or null. An org with
+/// <c>allowed_entra_tenant_ids</c> binds an Entra identity only when it lists this
+/// tenant; a null tenant id lists nothing.
+/// </param>
 public sealed record BindPendingMembershipsRequest(
     Guid UserId,
     string Provider,
     string VerifiedEmail,
     bool EmailVerified,
     string? InviteToken,
-    string? HostedDomain);
+    string? HostedDomain,
+    Guid? EntraTenantId = null);

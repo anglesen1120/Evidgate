@@ -131,7 +131,7 @@ public sealed class XsrfTests(DatabaseFixture fixture) : TenantTest(fixture)
         await using var host = SessionTestHost.Start(Fixture);
         using var client = host.CreateSessionClient();
         var first = await host.SignInMemberAsync(client, SessionTestHost.Google);
-        var second = await host.SignInMemberAsync(client, SessionTestHost.GitHub);
+        var second = await host.SignInMemberAsync(client, SessionTestHost.Google);
 
         first.SessionCookie.ShouldNotBe(second.SessionCookie);
 

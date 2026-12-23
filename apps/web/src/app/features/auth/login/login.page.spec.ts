@@ -1,4 +1,4 @@
-import { ComponentHarness } from '@angular/cdk/testing';
+import { ComponentHarness, manualChangeDetection } from '@angular/cdk/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { APP_BASE_HREF } from '@angular/common';
 import { provideZonelessChangeDetection, signal, type WritableSignal } from '@angular/core';
@@ -6,6 +6,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { vi, type Mock } from 'vitest';
 
+import { LoginProvidersDataService } from '../../../core/data/login-providers-data.service';
 import { SessionStore } from '../../../core/session/session.store';
 import { AuthFlow, LOCATION_NAVIGATE, type LoginProvider, type LoginReason } from '../auth-flow';
 import { LoginPage } from './login.page';
@@ -15,7 +16,16 @@ class LoginPageHarness extends ComponentHarness {
   static hostSelector = 'app-login-page';
   readonly providers = this.locatorForAll('.login-providers button');
   readonly primaryProvider = this.locatorFor('.primary-provider');
+  readonly notice = this.locatorFor('[role="status"]');
+  readonly destructive = this.locatorForOptional('.spartan-alert-variant-destructive');
+  readonly reserve = this.locatorForOptional('.login-provider-reserve');
 }
+
+/** A server with Google alone: the list most cases do not care about. */
+const GOOGLE_ONLY = {
+  provide: LoginProvidersDataService,
+  useValue: { list: (): Promise<LoginProvider[]> => Promise.resolve(['google']) },
+};
 
 describe('LoginPage', () => {
   let fixture: ComponentFixture<LoginPage>;
@@ -57,6 +67,7 @@ describe('LoginPage', () => {
         { provide: AuthFlow, useValue: flow },
         { provide: Router, useValue: router },
         { provide: LOCATION_NAVIGATE, useValue: navigate },
+        GOOGLE_ONLY,
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(LoginPage);
@@ -167,10 +178,10 @@ describe('LoginPage', () => {
     expect(root.querySelector('h1')?.textContent).toBe(fixture.componentInstance.heading);
     expect(buttons().map((button) => button.textContent?.trim())).toEqual([
       fixture.componentInstance.google,
-      fixture.componentInstance.github,
     ]);
     expect(buttons().every((button) => button.type === 'button' && !button.disabled)).toBe(true);
     expect(root.querySelector('input, form, a')).toBeNull();
+    expect(root.textContent).not.toMatch(/github/i);
     expect(root.textContent).not.toContain('private-target');
     expect(root.innerHTML).not.toContain('never-render');
     expect(notice().textContent?.trim()).toBe('');
@@ -183,13 +194,11 @@ describe('LoginPage', () => {
     expect(notice().textContent?.trim()).toBe('');
   });
 
-  it('focus-visible: keeps both native buttons focusable in document order without signing in', () => {
-    const [google, github] = buttons() as [HTMLButtonElement, HTMLButtonElement];
+  it('focus-visible: keeps the native provider button focusable without signing in', () => {
+    const google = buttons()[0]!;
     google.focus();
     expect(document.activeElement).toBe(google);
-    github.focus();
-    expect(document.activeElement).toBe(github);
-    expect(buttons().every((button) => button.tabIndex === 0)).toBe(true);
+    expect(google.tabIndex).toBe(0);
     expect(root.querySelector('section')?.hasAttribute('tabindex')).toBe(false);
     expect(flow.start).not.toHaveBeenCalled();
   });
@@ -225,23 +234,23 @@ describe('LoginPage', () => {
     fixture.detectChanges();
     await fixture.whenStable();
 
-    // Both providers are unfocusable now, so leaving focus on the button would leave the page with
+    // The provider is unfocusable now, so leaving focus on the button would leave the page with
     // no focus and no ring at all while it is still on screen.
     expect(buttons().every((button) => button.disabled)).toBe(true);
     expect(document.activeElement).toBe(heading());
     expect(document.activeElement).not.toBe(google);
   });
 
-  it('active: delegates each provider activation to AuthFlow and nothing else', async () => {
+  it('active: delegates the provider activation to AuthFlow and nothing else', async () => {
     const login = await TestbedHarnessEnvironment.harnessForFixture(fixture, LoginPageHarness);
     for (const provider of await login.providers()) await provider.click();
-    expect(flow.start.mock.calls).toEqual([['google'], ['github']]);
+    expect(flow.start.mock.calls).toEqual([['google']]);
     expect(flow.reason()).toBe('none');
     expect(flow.returnUrl()).toBe('/private-target?secret=never-render');
     expect(notice().textContent?.trim()).toBe('');
   });
 
-  it('disabled: blocks both provider buttons while the browser is redirecting', () => {
+  it('disabled: blocks the provider button while the browser is redirecting', () => {
     flow.redirecting.set(true);
     fixture.detectChanges();
     for (const button of buttons()) {
@@ -267,14 +276,14 @@ describe('LoginPage', () => {
     expect(root.textContent).not.toContain(fixture.componentInstance.failed);
   });
 
-  it('empty: has no artificial empty collection state and retains the sign-in choices', () => {
-    expect(buttons()).toHaveLength(2);
+  it('empty: has no artificial empty collection state and retains the sign-in choice', () => {
+    expect(buttons()).toHaveLength(1);
     expect(root.querySelector('[class*="empty"], [role="progressbar"]')).toBeNull();
     expect(notice().textContent?.trim()).toBe('');
   });
 
   it.each(['failed', 'unavailable'] as const)(
-    'error (%s): announces the problem and retries through the same provider choices',
+    'error (%s): announces the problem and retries through the same provider button',
     (reason) => {
       flow.reason.set(reason);
       fixture.detectChanges();
@@ -283,8 +292,7 @@ describe('LoginPage', () => {
       expect(notice().getAttribute('aria-live')).toBe('polite');
       expect(buttons().every((button) => !button.disabled)).toBe(true);
       buttons()[0]?.click();
-      buttons()[1]?.click();
-      expect(flow.start.mock.calls).toEqual([['google'], ['github']]);
+      expect(flow.start.mock.calls).toEqual([['google']]);
     },
   );
 
@@ -299,7 +307,7 @@ describe('LoginPage', () => {
     expect(notice().textContent).not.toMatch(/session has ended|signed out everywhere/i);
   });
 
-  it('expired: explains that reauthentication is needed and keeps both providers available', () => {
+  it('expired: explains that reauthentication is needed and keeps the provider available', () => {
     flow.reason.set('expired');
     fixture.detectChanges();
     expect(notice().textContent?.trim()).toBe(fixture.componentInstance.expired);
@@ -332,6 +340,104 @@ describe('LoginPage', () => {
   });
 });
 
+describe('LoginPage provider list', () => {
+  const start = vi.fn<(provider: LoginProvider) => void>();
+
+  async function mount(list: () => Promise<LoginProvider[]>, reason: LoginReason = 'none') {
+    start.mockReset();
+    const flow = {
+      returnUrl: signal('/'),
+      reason: signal(reason),
+      redirecting: signal(false),
+      start,
+    };
+    TestBed.overrideComponent(LoginPage, {
+      set: { providers: [{ provide: AuthFlow, useValue: flow }] },
+    });
+    await TestBed.configureTestingModule({
+      imports: [LoginPage],
+      providers: [
+        provideZonelessChangeDetection(),
+        { provide: LOGIN_EXTENSION_LOADER, useValue: () => Promise.resolve(null) },
+        { provide: Router, useValue: { navigated: false } },
+        { provide: LOCATION_NAVIGATE, useValue: vi.fn() },
+        { provide: LoginProvidersDataService, useValue: { list } },
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(LoginPage);
+    fixture.detectChanges();
+    const login = await TestbedHarnessEnvironment.harnessForFixture(fixture, LoginPageHarness);
+    return { fixture, flow, login, copy: fixture.componentInstance };
+  }
+
+  const labels = async (login: LoginPageHarness) =>
+    Promise.all((await login.providers()).map((provider) => provider.text()));
+
+  // Manual change detection: a harness otherwise waits for the unanswered list to settle.
+  it('offers Google before the list answers, with the second row held free', async () => {
+    await manualChangeDetection(async () => {
+      const { login, copy } = await mount(() => new Promise(() => undefined));
+      expect(await labels(login)).toEqual([copy.google]);
+      expect(await login.reserve()).not.toBeNull();
+      expect(await (await login.notice()).text()).toBe('');
+    });
+  });
+
+  it('adds Microsoft after the Google button, which keeps its focus', async () => {
+    // The executor form: `Promise.withResolvers` is outside this project's ES2022 lib.
+    let answer!: (providers: LoginProvider[]) => void;
+    await manualChangeDetection(async () => {
+      const page = await mount(() => new Promise((resolve) => (answer = resolve)));
+      const host = page.fixture.nativeElement as HTMLElement;
+      document.body.append(host);
+      const google = await page.login.primaryProvider();
+      await google.focus();
+
+      answer(['google', 'entra']);
+      await page.fixture.whenStable();
+
+      expect(await labels(page.login)).toEqual([page.copy.google, page.copy.microsoft]);
+      expect(await google.isFocused()).toBe(true);
+      expect(await page.login.reserve()).toBeNull();
+      host.remove();
+    });
+  });
+
+  it('starts the Microsoft flow and disables both providers while leaving', async () => {
+    const { fixture, flow, login } = await mount(() => Promise.resolve(['google', 'entra']));
+    await (await login.providers())[1]!.click();
+    expect(start.mock.calls).toEqual([['entra']]);
+
+    flow.redirecting.set(true);
+    fixture.detectChanges();
+    for (const provider of await login.providers()) {
+      expect(await provider.getProperty('disabled')).toBe(true);
+    }
+  });
+
+  it('keeps Google alone, without an error, when the list cannot be read', async () => {
+    const { login, copy } = await mount(() => Promise.reject(new Error('timeout')));
+    expect(await labels(login)).toEqual([copy.google]);
+    expect(await (await login.notice()).text()).toBe('');
+  });
+
+  it('hides Google when the server does not list it', async () => {
+    const { login, copy } = await mount(() => Promise.resolve(['entra']));
+    expect(await labels(login)).toEqual([copy.microsoft]);
+    expect(await login.reserve()).toBeNull();
+  });
+
+  it.each(['none', 'failed', 'expired'] as const)(
+    'reports sign-in unavailable for an empty list (reason: %s)',
+    async (reason) => {
+      const { login, copy } = await mount(() => Promise.resolve([]), reason);
+      expect(await login.providers()).toEqual([]);
+      expect(await (await login.notice()).text()).toBe(copy.noProvider);
+      expect(await login.destructive()).not.toBeNull();
+    },
+  );
+});
+
 describe('Shell_ReturnTo_AllowListOnly', () => {
   it.each([
     { input: '/%2Fevil.example', expected: '/' },
@@ -351,6 +457,7 @@ describe('Shell_ReturnTo_AllowListOnly', () => {
         { provide: SessionStore, useValue: { signedOut: signal(false), reauth: vi.fn() } },
         { provide: LOCATION_NAVIGATE, useValue: navigate },
         { provide: LOGIN_EXTENSION_LOADER, useValue: () => Promise.resolve(null) },
+        GOOGLE_ONLY,
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(LoginPage);

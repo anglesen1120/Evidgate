@@ -4,6 +4,7 @@ using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Identity.Contracts;
 using Evidgate.Modules.Identity.Domain;
 using Evidgate.Modules.Identity.Login.Audit;
+using Microsoft.Extensions.Logging;
 
 namespace Evidgate.Modules.Identity.Login.Completion;
 
@@ -48,15 +49,25 @@ namespace Evidgate.Modules.Identity.Login.Completion;
 /// <param name="memberOrgs">The pre-tenant <c>evidgate_resolve.member_orgs</c> resolver (02.6.1-T3).</param>
 /// <param name="audit">The <c>auth.login</c> writer of 02.3.1-T2.2 (one tenant transaction per org).</param>
 /// <param name="sessions">The session-creation seam (02.3.2-T1's implementation, `session` row + cookie value).</param>
-internal sealed class CompleteLoginCommandHandler(
+internal sealed partial class CompleteLoginCommandHandler(
     ILoginIdentityStore identities,
     IMembershipBinder binder,
     IMemberOrgResolver memberOrgs,
     IIdentityAuditWriter audit,
-    ISessions sessions)
+    ISessions sessions,
+    IEntraTenantAdmission entraTenants,
+    ILogger<CompleteLoginCommandHandler> logger)
 {
     /// <summary>The org status that admits a login (02.3.1 AC3): a suspended org's membership never does.</summary>
     private const string ActiveOrgStatus = "active";
+
+    private const string EntraProvider = "entra";
+
+    /// <summary>Closed reason code: the Entra token carried no validated tenant id.</summary>
+    private const string TenantMissingReason = "tenant_missing";
+
+    /// <summary>Closed reason code: an active organization of the account does not list the tenant.</summary>
+    private const string TenantNotAdmittedReason = "tenant_not_admitted";
 
     /// <summary>Runs the command.</summary>
     /// <param name="command">The verified identity, the staged invite token and the client metadata to store on the session.</param>
@@ -79,6 +90,13 @@ internal sealed class CompleteLoginCommandHandler(
         //    row, no session (02.3.1 §6).
         var user = await identities.UpsertAsync(identity, cancellationToken).ConfigureAwait(false);
 
+        if (user is null)
+        {
+            // An unknown identity with no verified address: the upsert created nothing, so there is no
+            // account to bind, audit or open a session for.
+            return Result.Failure<LoginResult>(LoginErrors.NoMembership);
+        }
+
         if (!user.IsActive)
         {
             return Result.Failure<LoginResult>(LoginErrors.AccountDisabled);
@@ -98,7 +116,8 @@ internal sealed class CompleteLoginCommandHandler(
                         identity.Email,
                         EmailVerified: true,
                         command.InviteToken,
-                        identity.HostedDomain),
+                        identity.HostedDomain,
+                        identity.EntraTenantId),
                     cancellationToken)
                 .ConfigureAwait(false);
 
@@ -109,6 +128,26 @@ internal sealed class CompleteLoginCommandHandler(
                 && !string.Equals(bound.Error!.Code, ApiErrorCode.QuotaExceeded, StringComparison.Ordinal))
             {
                 return Result.Failure<LoginResult>(bound.Error!);
+            }
+        }
+
+        // 2b. Entra: the tenant policy, after the bind (so this sign-in's own bind counts) and before
+        //     audit and session. A refusal is the same 403 no_membership as having no membership at all,
+        //     and only a closed reason code is logged — never the tenant id, the user id or the address.
+        if (string.Equals(identity.Provider, EntraProvider, StringComparison.Ordinal))
+        {
+            if (identity.EntraTenantId is null)
+            {
+                LogEntraTenantRefused(TenantMissingReason);
+
+                return Result.Failure<LoginResult>(LoginErrors.NoMembership);
+            }
+
+            if (!await entraTenants.AdmitsAsync(user.UserId, identity.EntraTenantId, cancellationToken).ConfigureAwait(false))
+            {
+                LogEntraTenantRefused(TenantNotAdmittedReason);
+
+                return Result.Failure<LoginResult>(LoginErrors.NoMembership);
             }
         }
 
@@ -147,7 +186,7 @@ internal sealed class CompleteLoginCommandHandler(
     /// and a session is only ever created for the id it names.
     /// </remarks>
     /// <param name="userId">The account the session belongs to.</param>
-    /// <param name="provider">The provider name the audit row records (<c>google</c>, <c>github</c>, <c>dev</c>).</param>
+    /// <param name="provider">The provider name the audit row records (<c>google</c>, <c>entra</c>, <c>dev</c>).</param>
     /// <param name="clientIpAddress">The client address as the request reported it (sanitised before the write).</param>
     /// <param name="userAgent">The client's user agent, already bounded (never logged).</param>
     /// <param name="predecessorCookieValue">The session cookie value the browser presented, or null.</param>
@@ -205,4 +244,12 @@ internal sealed class CompleteLoginCommandHandler(
                 cancellationToken)
             .ConfigureAwait(false);
     }
+
+    /// <summary>Logs one closed reason code when the Entra tenant policy refuses a sign-in (no ids, no address).</summary>
+    /// <param name="reason">One of the closed <c>tenant_*</c> reason codes.</param>
+    [LoggerMessage(
+        EventId = 2433,
+        Level = LogLevel.Information,
+        Message = "Entra tenant policy refused sign-in: {Reason}")]
+    private partial void LogEntraTenantRefused(string reason);
 }

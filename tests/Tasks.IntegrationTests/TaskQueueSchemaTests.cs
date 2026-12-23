@@ -60,6 +60,7 @@ public sealed class TaskQueueSchemaTests
             "task_dead_org_idx",
             "task_fire_uq",
             "task_idem_uq",
+            "task_open_org_idx",
             "task_parse_artifact_idx",
             "task_pkey",
             "task_terminal_idx",

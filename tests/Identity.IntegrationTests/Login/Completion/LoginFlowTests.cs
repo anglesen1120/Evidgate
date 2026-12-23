@@ -19,8 +19,8 @@ namespace Identity.IntegrationTests.Login.Completion;
 /// so what is asserted is the deployment's own behaviour, not a memento of it.
 /// </para>
 /// <para>
-/// The class is <c>partial</c> and <c>internal</c> on purpose: the orchestrator adds the GitHub cases in a
-/// second file (<c>LoginFlowTests.GitHub.cs</c>) over the same host helper, without touching this one.
+/// The class is <c>partial</c> and <c>internal</c> so the Google cases share the host helper without one
+/// suite touching another's setup.
 /// </para>
 /// </remarks>
 [Trait("Category", "Docker")]
@@ -366,6 +366,88 @@ public sealed partial class LoginFlowTests : CatalogueTestBase
             .ShouldBe(2);
 
         LoginCompletionTestHost.SessionCookieValue(first).ShouldNotBe(LoginCompletionTestHost.SessionCookieValue(second));
+    }
+
+    /// <summary>
+    /// AC4 and D3/AC6: a fake identity whose address is unverified still stores the supplied address, and
+    /// two Google subjects presenting that same address stay two users because (provider, subject) is the
+    /// identity; the completion never refuses or merges on email.
+    /// </summary>
+    [Fact]
+    public async Task SameAddressAtTwoGoogleSubjects_NeverBindsOrMergesByEmail()
+    {
+        const string sharedEmail = "member@example.test";
+        const string secondSubject = "google-subject-2";
+
+        using var host = LoginCompletionTestHost.Start(
+            Fixture,
+            LoginCompletionTestHost.IdentityProvider(
+                LoginCompletionTestHost.Google,
+                LoginCompletionTestHost.GoogleSubject,
+                sharedEmail,
+                emailVerified: false));
+        using var client = host.CreateLoginClient();
+
+        await LoginCompletionTestHost.EstablishMemberAsync(
+            Fixture,
+            host,
+            client,
+            LoginCompletionTestHost.Google,
+            LoginCompletionTestHost.GoogleSubject);
+
+        var userId = await LoginCompletionTestHost.UserIdAsync(
+            Fixture,
+            LoginCompletionTestHost.Google,
+            LoginCompletionTestHost.GoogleSubject);
+
+        (await LoginCompletionTestHost.OwnerScalarAsync<string>(
+            Fixture,
+            "select email from public.\"user\" where id = @id",
+            [("id", userId)]))
+            .ShouldBe(sharedEmail, "the supplied provider address is stored as supplied");
+
+        (await LoginCompletionTestHost.OwnerScalarAsync<string>(
+            Fixture,
+            "select email_at_provider from public.user_identity where user_id = @user_id",
+            [("user_id", userId)]))
+            .ShouldBe(sharedEmail, "email_at_provider is the provider's address, not an identity key");
+
+        using var completed = await host.SignInAsync(client);
+        completed.StatusCode.ShouldBe(
+            HttpStatusCode.Found,
+            "D3/AC6: the identity is (provider, subject); the address plays no part in resolving it");
+
+        using var secondHost = LoginCompletionTestHost.Start(
+            Fixture,
+            LoginCompletionTestHost.IdentityProvider(
+                LoginCompletionTestHost.Google,
+                secondSubject,
+                sharedEmail,
+                emailVerified: false));
+        using var secondClient = secondHost.CreateLoginClient();
+
+        await LoginCompletionTestHost.EstablishMemberAsync(
+            Fixture,
+            secondHost,
+            secondClient,
+            LoginCompletionTestHost.Google,
+            secondSubject);
+
+        var secondUserId = await LoginCompletionTestHost.UserIdAsync(
+            Fixture,
+            LoginCompletionTestHost.Google,
+            secondSubject);
+
+        secondUserId.ShouldNotBe(userId, "D3/AC6: (provider, subject) is the identity, never the email");
+        (await LoginCompletionTestHost.CountAsync(Fixture, "select count(*) from public.\"user\""))
+            .ShouldBe(2, "D3/AC6: one address at two subjects stays two users; no login merges on email");
+        (await LoginCompletionTestHost.CountAsync(Fixture, "select count(*) from public.user_identity"))
+            .ShouldBe(2, "D3/AC6: each subject owns its own user_identity row");
+        (await LoginCompletionTestHost.OwnerScalarAsync<string>(
+            Fixture,
+            "select email from public.\"user\" where id = @id",
+            [("id", secondUserId)]))
+            .ShouldBe(sharedEmail, "both rows hold the one address, which proves it is not the key");
     }
 
     /// <summary>The single session row's id for <paramref name="userId"/>, read as the owner.</summary>

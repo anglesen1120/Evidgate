@@ -18,8 +18,8 @@ namespace Evidgate.Modules.Identity.Login;
 /// names the key only, never the value (00 §11 NFR-01-2).
 /// </para>
 /// <para>
-/// The provider half of the configuration (<c>EVIDGATE:OIDC:GOOGLE</c>, <c>EVIDGATE:OAUTH:GITHUB</c>) is
-/// each provider's own options type; nothing here is a secret.
+/// Each provider's half of the configuration (<c>EVIDGATE:OIDC:{PROVIDER}</c>) is
+/// that provider's own options type; nothing here is a secret.
 /// </para>
 /// </remarks>
 internal sealed class LoginOptions
@@ -54,7 +54,7 @@ internal sealed class LoginOptions
     /// <see cref="PublicBaseUrl"/> is absent or unusable — the route then answers 503 rather than send the
     /// browser to a provider with a redirect URI the provider does not know.
     /// </summary>
-    /// <param name="provider">The provider's route value (<c>google</c>, later <c>github</c>).</param>
+    /// <param name="provider">The provider's route value (<c>google</c>, <c>entra</c>).</param>
     public Uri? CallbackUri(string provider)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(provider);

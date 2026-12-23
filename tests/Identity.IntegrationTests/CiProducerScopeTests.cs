@@ -64,6 +64,7 @@ public sealed class CiProducerScopeTests(DatabaseFixture fixture) : CatalogueTes
                 "x-permission is 'none' (revoking a session acts on the caller's own credential; the admin path needs membership:write, checked inside the definer, 02.3.2-T2)",
             [("GET", "/v1/auth/link/pending")] =
                 "x-permission is 'none' (the staged link is the caller's own session state, 02.3.1-T2: no catalogue permission exists for it)",
+            [("GET", "/v1/auth/providers")] = "x-permission is 'none' (anonymous sign-in page list)",
             [("GET", "/v1/auth/oidc/{provider}/callback")] =
                 "x-permission is 'none' (pre-tenant login callback, 02.3.1-T1.1: the browser holds only the pending-login cookie)",
             [("GET", "/v1/auth/oidc/{provider}/start")] =
@@ -111,9 +112,7 @@ public sealed class CiProducerScopeTests(DatabaseFixture fixture) : CatalogueTes
         var route = served.Single(candidate => candidate == MembershipWrite);
 
         using var response = await RouteProbe.SendAsync(
-            client,
-            RouteRequests.Build(route, RouteRequestContext.Fresh(org, project)),
-            Token);
+            client, RouteRequests.Build(route, RouteRequestContext.Fresh(org, project)), Token);
 
         var violation = await RouteProbe.ForbiddenViolationAsync(route, response, Token);
         violation.ShouldBeNull();

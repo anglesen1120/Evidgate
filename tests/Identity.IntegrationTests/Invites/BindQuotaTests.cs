@@ -36,7 +36,7 @@ public sealed class BindQuotaTests : BindTestBase
         var invite = await SeedInviteAsync(org, "invitee@example.com");
 
         var result = await CreateBinder().BindAsync(
-            new BindPendingMembershipsRequest(await SeedUserAsync(), "github", invite.Email, EmailVerified: true, invite.Token, HostedDomain: null),
+            new BindPendingMembershipsRequest(await SeedUserAsync(), "google", invite.Email, EmailVerified: true, invite.Token, HostedDomain: null),
             Token);
 
         result.IsSuccess.ShouldBeFalse();
@@ -80,7 +80,7 @@ public sealed class BindQuotaTests : BindTestBase
             // needs its `public."user"` row (0044's membership_user_fk) before the race starts.
             requests.Add(new BindPendingMembershipsRequest(
                 await SeedUserAsync(),
-                "github",
+                "google",
                 invite.Email,
                 EmailVerified: true,
                 invite.Token,

@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using Evidgate.Modules.Identity.Login;
 using Evidgate.Modules.Identity.Login.Google;
+using Evidgate.Modules.Identity.Login.Oidc;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using Shouldly;
@@ -529,7 +530,7 @@ internal sealed class GoogleTestJwksProvider : IGoogleJwksProvider
 
     internal int Lookups { get; private set; }
 
-    public ValueTask<SecurityKey?> GetKeyAsync(string keyId, CancellationToken cancellationToken)
+    public ValueTask<OidcSigningKey?> GetKeyAsync(string keyId, CancellationToken cancellationToken)
     {
         Lookups++;
 
@@ -538,7 +539,7 @@ internal sealed class GoogleTestJwksProvider : IGoogleJwksProvider
             throw new HttpRequestException("the JWKS endpoint is down");
         }
 
-        return ValueTask.FromResult(Keys.TryGetValue(keyId, out var key) ? key : null);
+        return ValueTask.FromResult(Keys.TryGetValue(keyId, out var key) ? new OidcSigningKey(key, null) : null);
     }
 }
 

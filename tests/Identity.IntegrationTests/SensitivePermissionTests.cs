@@ -144,6 +144,10 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
         "/v1/auth/oidc/{provider}/start",
         "/v1/auth/oidc/{provider}/callback",
 
+        // The provider list is public configuration state (a closed list of provider names) and carries no
+        // resource a member could read; its body is asserted in Login/ProvidersRouteTests.
+        "/v1/auth/providers",
+
         // 02.3.1-T2's staged second-provider link is the caller's own session state, not a
         // resource: it reads the `__Host-evidgate_link` cookie this suite never stages, so it
         // answers the typed 503 `unavailable` (no session pepper in this host) or 404 `not_found`
