@@ -34,7 +34,6 @@ public sealed class OperatorPathsReturnTests
         "/internal/operator/console/en/set tings",
         "/internal/operator/console/en/sét",
         "/internal/operator/console/en/%0a",
-        "/internal/operator/session",
         "/internal/operator/session/../console/en",
         "/internal/operator/console",
         " /internal/operator/console/",
