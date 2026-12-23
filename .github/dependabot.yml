@@ -13,6 +13,29 @@ updates:
     directories:
       - '/'
     target-branch: 'develop'
+    ignore:
+      # The platform is locked to .NET 10 LTS (DECISIONS §4): a new major of a
+      # runtime-shipped family arrives with a platform upgrade, not as a bump.
+      - dependency-name: 'Microsoft.Extensions.*'
+        update-types:
+          - 'version-update:semver-major'
+      - dependency-name: 'Microsoft.AspNetCore.*'
+        update-types:
+          - 'version-update:semver-major'
+      - dependency-name: 'Microsoft.EntityFrameworkCore*'
+        update-types:
+          - 'version-update:semver-major'
+      - dependency-name: 'Npgsql*'
+        update-types:
+          - 'version-update:semver-major'
+      - dependency-name: 'System.*'
+        update-types:
+          - 'version-update:semver-major'
+      # OpenTelemetry 1.21 requires System.Diagnostics.DiagnosticSource 11, which
+      # replaces the .NET 10 in-box assembly. Drop this rule with the .NET upgrade.
+      - dependency-name: 'OpenTelemetry*'
+        versions:
+          - '[1.21.0,)'
     schedule:
       interval: 'weekly'
       day: 'monday'
