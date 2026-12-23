@@ -143,7 +143,7 @@ public sealed class UserShapeTests : CatalogueTestBase
 
         // Non-vacuity of the boundary: the same subject at the other provider is a
         // different human as far as V1 knows (AC6), so it must be accepted.
-        await SeedIdentityAsync(userId, "google", subject);
+        await SeedIdentityAsync(userId, "entra", subject);
 
         (await OwnerScalarAsync<long>(
             "select count(*) from public.user_identity where user_id = @user_id",

@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json.Nodes;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.Modules.Identity.Login;
 using Evidgate.Testing;
@@ -63,7 +64,7 @@ public sealed class EntraTenantPolicyTests : BindTestBase
 
         using var memberless = await host.SignInAsync(client, provider: Entra);
         memberless.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-        var memberlessBody = await LoginCompletionTestHost.BodyAsync(memberless);
+        var memberlessAnswer = await PublicAnswerAsync(memberless);
 
         await LoginCompletionTestHost.SeedMembershipAsync(Fixture, listing, userId);
         await LoginCompletionTestHost.SeedMembershipAsync(Fixture, notListing, userId);
@@ -72,7 +73,7 @@ public sealed class EntraTenantPolicyTests : BindTestBase
 
         refused.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         (await LoginCompletionTestHost.ErrorCodeAsync(refused)).ShouldBe(ApiErrorCode.NoMembership);
-        (await LoginCompletionTestHost.BodyAsync(refused)).ShouldBe(memberlessBody);
+        (await PublicAnswerAsync(refused)).ShouldBe(memberlessAnswer);
         LoginCompletionTestHost.SessionCookies(refused).ShouldBeEmpty();
         (await LoginCompletionTestHost.CountAsync(Fixture, "select count(*) from public.session")).ShouldBe(0);
     }
@@ -226,6 +227,15 @@ public sealed class EntraTenantPolicyTests : BindTestBase
                 InvitePepperVersion = PepperVersion,
                 Providers = [idp.LoginProvider],
             });
+
+    /// <summary>The error envelope without the per-request id, which differs between any two answers.</summary>
+    private static async Task<string> PublicAnswerAsync(HttpResponseMessage response)
+    {
+        var body = JsonNode.Parse(await LoginCompletionTestHost.BodyAsync(response))!;
+        body["error"]!.AsObject().Remove("request_id").ShouldBeTrue("the envelope carries a request id");
+
+        return body.ToJsonString();
+    }
 
     private async Task<Guid> CreateUserAsync(LoginCompletionTestHost host, HttpClient client)
     {
