@@ -229,12 +229,16 @@ public sealed class EntraTenantPolicyTests : BindTestBase
             });
 
     /// <summary>The error envelope without the per-request id, which differs between any two answers.</summary>
-    private static async Task<string> PublicAnswerAsync(HttpResponseMessage response)
-    {
-        var body = JsonNode.Parse(await LoginCompletionTestHost.BodyAsync(response))!;
-        body["error"]!.AsObject().Remove("request_id").ShouldBeTrue("the envelope carries a request id");
+    internal static async Task<string> PublicAnswerAsync(HttpResponseMessage response) =>
+        PublicAnswer(await LoginCompletionTestHost.BodyAsync(response));
 
-        return body.ToJsonString();
+    /// <summary>The error envelope without the per-request id, which differs between any two answers.</summary>
+    internal static string PublicAnswer(string body)
+    {
+        var envelope = JsonNode.Parse(body)!;
+        envelope["error"]!.AsObject().Remove("request_id").ShouldBeTrue("the envelope carries a request id");
+
+        return envelope.ToJsonString();
     }
 
     private async Task<Guid> CreateUserAsync(LoginCompletionTestHost host, HttpClient client)

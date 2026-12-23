@@ -27,10 +27,12 @@ internal sealed class EntraIdTokenValidator(IEntraJwksProvider keys, IOptions<En
     /// <summary>Verifies <paramref name="idToken"/> against <paramref name="expectedNonce"/>.</summary>
     /// <param name="idToken">The compact ID token the token endpoint returned.</param>
     /// <param name="expectedNonce">The nonce the start route stored; the token must echo it.</param>
+    /// <param name="audience">The client id the attempt signed in with.</param>
     /// <param name="cancellationToken">Cancellation.</param>
-    public async ValueTask<LoginProviderResult> ValidateAsync(string idToken, string expectedNonce, CancellationToken cancellationToken)
+    public async ValueTask<LoginProviderResult> ValidateAsync(
+        string idToken, string expectedNonce, string audience, CancellationToken cancellationToken)
     {
-        var rules = new OidcTokenRules(_options.ClientId ?? string.Empty, TimeSpan.FromSeconds(_options.ClockSkewSeconds), IssuerAccepted);
+        var rules = new OidcTokenRules(audience, TimeSpan.FromSeconds(_options.ClockSkewSeconds), IssuerAccepted);
 
         var verified = await _verifier.VerifyAsync(idToken, expectedNonce, rules, cancellationToken).ConfigureAwait(false);
         if (verified.Failure is { } failure)

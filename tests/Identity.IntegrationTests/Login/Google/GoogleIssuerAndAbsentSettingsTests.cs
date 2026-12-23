@@ -34,11 +34,11 @@ public sealed class GoogleIssuerAndAbsentSettingsTests
         var cancellationToken = TestContext.Current.CancellationToken;
 
         var configured = harness.Tokens.Mint();
-        (await harness.Validator.ValidateAsync(configured, GoogleTestHarness.Nonce, cancellationToken))
+        (await harness.Validator.ValidateAsync(configured, GoogleTestHarness.Nonce, GoogleTestHarness.ClientId, cancellationToken))
             .Identity.ShouldNotBeNull("the token carries the configured issuer");
 
         var bare = harness.Tokens.Mint(signing => signing.Issuer = GoogleEndpoints.IssuerAlias);
-        (await harness.Validator.ValidateAsync(bare, GoogleTestHarness.Nonce, cancellationToken))
+        (await harness.Validator.ValidateAsync(bare, GoogleTestHarness.Nonce, GoogleTestHarness.ClientId, cancellationToken))
             .Identity.ShouldNotBeNull("Google still publishes the bare-host spelling of the same issuer");
     }
 
@@ -49,11 +49,11 @@ public sealed class GoogleIssuerAndAbsentSettingsTests
         var cancellationToken = TestContext.Current.CancellationToken;
 
         var configured = harness.Tokens.Mint(signing => signing.Issuer = GoogleEndpoints.IssuerAlias);
-        (await harness.Validator.ValidateAsync(configured, GoogleTestHarness.Nonce, cancellationToken))
+        (await harness.Validator.ValidateAsync(configured, GoogleTestHarness.Nonce, GoogleTestHarness.ClientId, cancellationToken))
             .Identity.ShouldNotBeNull("the token carries the configured bare-host issuer");
 
         var https = harness.Tokens.Mint(signing => signing.Issuer = GoogleEndpoints.Issuer);
-        (await harness.Validator.ValidateAsync(https, GoogleTestHarness.Nonce, cancellationToken))
+        (await harness.Validator.ValidateAsync(https, GoogleTestHarness.Nonce, GoogleTestHarness.ClientId, cancellationToken))
             .Identity.ShouldNotBeNull("the other spelling of the configured issuer is the same issuer");
     }
 
@@ -64,7 +64,7 @@ public sealed class GoogleIssuerAndAbsentSettingsTests
 
         var foreign = harness.Tokens.Mint(signing => signing.Issuer = "https://accounts.evidgate-attacker.test");
 
-        var result = await harness.Validator.ValidateAsync(foreign, GoogleTestHarness.Nonce, TestContext.Current.CancellationToken);
+        var result = await harness.Validator.ValidateAsync(foreign, GoogleTestHarness.Nonce, GoogleTestHarness.ClientId, TestContext.Current.CancellationToken);
 
         result.Identity.ShouldBeNull();
         result.Failure.ShouldBe(LoginFailure.TokenInvalid, "deriving the spelling from the configured issuer must not widen it to any host");
@@ -139,7 +139,8 @@ public sealed class GoogleIssuerAndAbsentSettingsTests
         settings.ClientId.ShouldBeNullOrEmpty();
 
         var login = provider.GetRequiredService<ILoginProvider>();
-        login.IsConfigured.ShouldBeFalse("a blank credential or endpoint leaves the provider unconfigured");
+        login.HasEndpoints.ShouldBeFalse("a blank endpoint leaves nothing to call");
+        login.DeploymentClient.ShouldBeNull("a blank credential is no client");
 
         var result = await login.CompleteAsync(Callback(), TestContext.Current.CancellationToken);
 
@@ -161,5 +162,5 @@ public sealed class GoogleIssuerAndAbsentSettingsTests
         "test-authorization-code",
         "test-code-verifier-0123456789abcdef",
         GoogleTestHarness.Nonce,
-        GoogleTestHarness.RedirectUri);
+        GoogleTestHarness.RedirectUri, GoogleTestHarness.Client);
 }

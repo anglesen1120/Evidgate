@@ -398,8 +398,14 @@ internal sealed partial class LoginCompletionTestHost : WebApplicationFactory<Pr
     }
 
     /// <summary>Unprotects the pending-login cookie with this host's own protector and serializer.</summary>
-    internal (LoginStatePayload Payload, string CookieValue) PendingLogin(HttpResponseMessage start)
+    internal (LoginStatePayload Payload, string CookieValue) PendingLogin(HttpResponseMessage start) =>
+        PendingLogin(Services, start);
+
+    /// <summary>Unprotects the pending-login cookie with the protector and serializer of <paramref name="services"/>.</summary>
+    internal static (LoginStatePayload Payload, string CookieValue) PendingLogin(
+        IServiceProvider services, HttpResponseMessage start)
     {
+        ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(start);
 
         var cookies = StateCookies(start);
@@ -410,7 +416,7 @@ internal sealed partial class LoginCompletionTestHost : WebApplicationFactory<Pr
 
         var cookieValue = cookies[0].Split(';', 2)[0][(LoginStateCookie.Name.Length + 1)..];
 
-        var protector = Services.GetRequiredService<IDataProtectionProvider>()
+        var protector = services.GetRequiredService<IDataProtectionProvider>()
             .CreateProtector(LoginStateCookie.ProtectorPurpose);
 
         var payload = JsonSerializer.Deserialize(

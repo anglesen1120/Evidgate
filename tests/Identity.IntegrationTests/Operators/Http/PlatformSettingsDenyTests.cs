@@ -117,7 +117,7 @@ public sealed class PlatformSettingsDenyTests(DatabaseFixture fixture)
         (HttpMethod.Put, SettingsApi.ViewPath(), SettingsApi.PublishJson(31), etag),
     ];
 
-    private static async Task AssertRefusedAsync(
+    internal static async Task AssertRefusedAsync(
         HttpClient client,
         (HttpMethod Method, string Path, string? Json, string? IfMatch) route,
         HttpStatusCode status,
@@ -132,7 +132,7 @@ public sealed class PlatformSettingsDenyTests(DatabaseFixture fixture)
         }
     }
 
-    private static void ApplyOperatorCredentials(HttpRequestMessage request, SettingsActor actor, HttpMethod method)
+    internal static void ApplyOperatorCredentials(HttpRequestMessage request, SettingsActor actor, HttpMethod method)
     {
         request.Headers.TryAddWithoutValidation("Cookie", actor.Signed.CookieHeader);
         if (method != HttpMethod.Get)

@@ -5,8 +5,9 @@ namespace Evidgate.Modules.Identity.Login.Entra;
 
 /// <summary>
 /// Configuration of Microsoft Entra ID sign-in bound from <c>EVIDGATE:OIDC:ENTRA</c>. Entra is optional per
-/// deployment: with neither <see cref="ClientId"/> nor the client secret set it does not exist (its routes
-/// answer 404 <c>not_found</c> and it is not listed); with exactly one of them set the host refuses to start.
+/// deployment: with neither <see cref="ClientId"/> nor the client secret set, and no client published by
+/// staff, it does not exist (its routes answer 404 <c>not_found</c> and it is not listed); with exactly one of
+/// the two deployment values set the host refuses to start.
 /// </summary>
 /// <remarks>
 /// <see cref="ClientSecret"/> has an internal setter, so the configuration binder skips it; it is resolved

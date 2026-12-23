@@ -22,7 +22,7 @@ public sealed partial class IdentityLinkingTests
         using var host = LinkTestHost.Start(
             Fixture,
             LinkTestHost.Provider(LinkTestHost.Google, GoogleSubject, Email),
-            new FakeLoginProvider(Entra) { IsOffered = false });
+            new FakeLoginProvider(Entra) { IsConfigured = false, HiddenWithoutClient = true });
         using var client = host.CreateLinkClient();
 
         var (_, session, _) = await MemberAsync(host, client, LinkTestHost.Google, GoogleSubject);

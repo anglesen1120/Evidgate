@@ -2,6 +2,7 @@ using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Identity.Ci;
 using Evidgate.Modules.Identity.Login;
+using Evidgate.Modules.Identity.Login.Settings;
 using Microsoft.AspNetCore.Http;
 
 namespace Evidgate.Modules.Identity.Endpoints;
@@ -15,15 +16,16 @@ public static partial class LoginEndpoints
     private const int ProvidersCost = 1;
 
     /// <summary>
-    /// <c>GET /v1/auth/providers</c>: the sign-in providers this deployment has configured, so the sign-in page
-    /// can offer exactly those. The names come from the registered providers' own configuration state — no
-    /// database read, no outbound call — and from the closed set the providers declare, so the body carries
-    /// no tenant id, client id, URL or reason. Anonymous and pre-tenant like the rest of the group; throttled
-    /// from the unauthenticated login budget; never cached.
+    /// <c>GET /v1/auth/providers</c>: the sign-in providers that have a client, so the sign-in page can offer
+    /// exactly those. The answer comes from the settings revision this process last applied — no outbound call —
+    /// and the names from the closed set the providers declare, so the body carries no tenant id, client id, URL
+    /// or reason. Anonymous and pre-tenant like the rest of the group; throttled from the unauthenticated login
+    /// budget; never cached.
     /// </summary>
     private static async Task<Result> ProvidersAsync(
         HttpContext context,
         IEnumerable<ILoginProvider> providers,
+        LoginClients clients,
         ExchangeRateLimiter limiter,
         CancellationToken cancellationToken)
     {
@@ -38,7 +40,8 @@ public static partial class LoginEndpoints
             return Result.Failure(throttled);
         }
 
-        return Result.Success(new LoginProvidersResponse(LoginProviderCatalog.ConfiguredNames(providers)));
+        return Result.Success(new LoginProvidersResponse(
+            await LoginProviderCatalog.ListedNamesAsync(providers, clients, cancellationToken).ConfigureAwait(false)));
     }
 }
 
