@@ -1,5 +1,6 @@
 using Evidgate.Api.Json;
 using Evidgate.Api.OperatorIngress;
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Identity.Operators;
@@ -25,7 +26,8 @@ internal static class OperatorSessionEndpoints
         group.MapGet("/auth/start", StartAsync).AllowOperatorAnonymousEntry();
         group.MapGet("/auth/callback", CompleteAsync).AllowOperatorAnonymousEntry();
         group.MapGet("/session", GetSessionAsync).RequireOperatorAccess(OperatorAccess.Session);
-        group.MapPost("/session/sign-out", SignOutAsync).RequireOperatorAccess(OperatorAccess.Session);
+        group.MapPost("/session/sign-out", SignOutAsync).RequireOperatorAccess(OperatorAccess.Session)
+            .WithoutRequestBody();
     }
 
     private static Task<Result> StartAsync(HttpContext context, OperatorSignIn signIn) =>

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Identity.Application.Commands;
@@ -38,6 +39,7 @@ public static class ApiTokenEndpoints
         // The create reads its body itself (bounded before parsing), so the documented request schema is declared here;
         // the bodiless `.Produces(200)` keeps the internal Result wrapper out of the served OpenAPI document.
         group.MapPost("/projects/{p}/api-tokens", CreateAsync)
+            .WithJsonBodyLimit()
             .Accepts<CreateApiTokenRequest>("application/json")
             .Produces<ApiTokenCreatedResponse>(StatusCodes.Status200OK)
             .WithSummary("Create a project API token; the plaintext is returned once (02.4.4)");
@@ -45,6 +47,7 @@ public static class ApiTokenEndpoints
             .Produces<ApiTokenListResponse>(StatusCodes.Status200OK)
             .WithSummary("Cursor page of a project's API tokens, metadata only (02.4.4)");
         group.MapDelete("/api-tokens/{t}", RevokeAsync)
+            .WithoutRequestBody()
             .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status200OK)
             .WithSummary("Revoke an API token immediately (02.4.4)");

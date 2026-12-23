@@ -1,3 +1,4 @@
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Pipeline.Endpoints;
 using System.Globalization;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
@@ -28,12 +29,14 @@ public static class QuarantineEndpoints
         var group = routes.MapGroup("/v1").WithTags("policy");
 
         group.MapPostRuntimeBound("/quarantine", CreateQuarantineEntryAsync)
+            .WithJsonBodyLimit()
             .Accepts<QuarantineEntryCreateRequest>("application/json")
             .Produces<QuarantineEntry>(StatusCodes.Status201Created)
             .Produces(StatusCodes.Status200OK)
             .WithSummary("Quarantine a case; a critical case is refused 422 (07.3.1)");
 
         group.MapDelete("/quarantine/{q}", RemoveQuarantineEntryAsync)
+            .WithoutRequestBody()
             .Produces<QuarantineEntry>(StatusCodes.Status200OK)
             .WithSummary("Remove a quarantine entry; a non-active entry is 404 (07.3.1)");
 

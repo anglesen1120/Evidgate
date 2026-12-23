@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
@@ -31,6 +32,7 @@ internal static partial class AuthoringRequirementEndpoints
 
         // The bodiless `.Produces(200)` keeps the C8 `Result<T>` wrapper out of the served OpenAPI document.
         authoring.MapPost("/requirements/{r}/links", CreateLinkAsync)
+            .WithJsonBodyLimit()
             .Accepts<CreateRequirementLinkRequest>("application/json")
             .Produces<RequirementLinkResponse>(StatusCodes.Status201Created)
             .Produces(StatusCodes.Status200OK)
@@ -42,6 +44,7 @@ internal static partial class AuthoringRequirementEndpoints
             .WithSummary("Pin one checklist item or manual case to the head version of a requirement");
 
         authoring.MapDelete("/requirements/{r}/links/{l}", DeleteLinkAsync)
+            .WithoutRequestBody()
             .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status404NotFound)
@@ -49,6 +52,7 @@ internal static partial class AuthoringRequirementEndpoints
             .WithSummary("Remove one link of a requirement");
 
         authoring.MapPost("/requirements/{r}/links/{l}/relink", RelinkLinkAsync)
+            .WithJsonBodyLimit()
             .Accepts<RelinkRequirementLinkRequest>("application/json")
             .Produces<RequirementLinkResponse>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status404NotFound)
@@ -59,6 +63,7 @@ internal static partial class AuthoringRequirementEndpoints
             .WithSummary("Move a stale link to the current head version of its requirement");
 
         authoring.MapPost("/requirements/{r}/links/{l}/dismiss", DismissLinkAsync)
+            .WithJsonBodyLimit()
             .Accepts<DismissRequirementLinkRequest>("application/json")
             .Produces<RequirementLinkReviewResponse>(StatusCodes.Status201Created)
             .Produces<RequirementLinkReviewResponse>(StatusCodes.Status200OK)

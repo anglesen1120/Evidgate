@@ -1,4 +1,5 @@
 using Evidgate.Api.Endpoints;
+using Evidgate.Api.Ingress;
 using Evidgate.BuildingBlocks.Observability;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
@@ -37,7 +38,8 @@ namespace Evidgate.Api.Middleware;
 /// </para>
 /// </remarks>
 /// <param name="next">The rest of the pipeline.</param>
-internal sealed class SessionXsrfMiddleware(RequestDelegate next)
+/// <param name="limiter">Counts refused cookies: this is the first lookup a cookie request reaches here.</param>
+internal sealed class SessionXsrfMiddleware(RequestDelegate next, IngressLimiter limiter)
 {
     /// <inheritdoc cref="RequestDelegate" />
     public async Task InvokeAsync(
@@ -49,9 +51,16 @@ internal sealed class SessionXsrfMiddleware(RequestDelegate next)
         ArgumentNullException.ThrowIfNull(authenticator);
         ArgumentNullException.ThrowIfNull(antiforgery);
 
-        if (!SessionXsrfPolicy.IsInScope(context))
+        var mutation = SessionXsrfPolicy.IsInScope(context);
+        if (!mutation && !SessionXsrfPolicy.IsCookieRead(context))
         {
             await next(context).ConfigureAwait(false);
+            return;
+        }
+
+        if (limiter.RefuseGuessing(context) is { } guessing)
+        {
+            await guessing.ExecuteAsync(context).ConfigureAwait(false);
             return;
         }
 
@@ -59,11 +68,15 @@ internal sealed class SessionXsrfMiddleware(RequestDelegate next)
 
         if (outcome.Refusal is { } refusal)
         {
-            await Result.Failure(refusal).ToHttpResult(context).ExecuteAsync(context).ConfigureAwait(false);
-            return;
+            limiter.ChargeRefusedCredential(context, refusal);
+            if (mutation)
+            {
+                await Result.Failure(refusal).ToHttpResult(context).ExecuteAsync(context).ConfigureAwait(false);
+                return;
+            }
         }
-
-        if (!await SessionXsrfPolicy.ValidatesAsync(context, antiforgery, context.RequestAborted).ConfigureAwait(false))
+        else if (mutation
+            && !await SessionXsrfPolicy.ValidatesAsync(context, antiforgery, context.RequestAborted).ConfigureAwait(false))
         {
             EvidgateTelemetry.RecordSessionAuthOutcome(ApiErrorCode.CsrfFailed);
             await Result.Failure(SessionErrors.CsrfFailed).ToHttpResult(context).ExecuteAsync(context).ConfigureAwait(false);

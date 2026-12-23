@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Dev;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
@@ -90,6 +91,7 @@ internal static class DevSessionEndpoints
         // one, so there is no session for a token to be bound to. Its defence is the secret and the JSON-only
         // body, and the web app calls it before any session exists.
         group.MapPost("/session", HandleAsync)
+            .WithJsonBodyLimit()
             .WithMetadata(XsrfExemptMetadata.Instance)
             .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status200OK)

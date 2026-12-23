@@ -28,6 +28,306 @@
   "environments": ["dev", "staging", "prod"],
   "keys": [
     {
+      "key": "EVIDGATE__API__INGRESS__MAXREQUESTHEADERBYTES",
+      "scope": "runtime",
+      "consumers": ["api"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Api:Ingress`: largest total size of the request headers Kestrel accepts; more is answered 431. Default 32768; a value outside 1024..1048576 fails the boot naming this key."
+    },
+    {
+      "key": "EVIDGATE__API__INGRESS__MAXREQUESTHEADERCOUNT",
+      "scope": "runtime",
+      "consumers": ["api"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Api:Ingress`: largest number of request headers; more is 431. Default 100; a value outside 8..1000 fails the boot naming this key."
+    },
+    {
+      "key": "EVIDGATE__API__INGRESS__REQUESTHEADERSTIMEOUTSECONDS",
+      "scope": "runtime",
+      "consumers": ["api"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Api:Ingress`: how long a client may take to send its headers before the connection is closed. Default 30; a value outside 1..600 fails the boot naming this key."
+    },
+    {
+      "key": "EVIDGATE__API__INGRESS__KEEPALIVETIMEOUTSECONDS",
+      "scope": "runtime",
+      "consumers": ["api"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Api:Ingress`: how long an idle connection is kept. Default 130; a value outside 1..3600 fails the boot naming this key."
+    },
+    {
+      "key": "EVIDGATE__API__INGRESS__MINDATABYTESPERSECOND",
+      "scope": "runtime",
+      "consumers": ["api"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Api:Ingress`: lowest request-body and response rate before the connection is cut. Default 240; a value outside 1..1048576 fails the boot naming this key."
+    },
+    {
+      "key": "EVIDGATE__API__INGRESS__MINDATAGRACESECONDS",
+      "scope": "runtime",
+      "consumers": ["api"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Api:Ingress`: how long a transfer may be slower than the rate before it applies. Default 5; a value outside 2..600 fails the boot naming this key."
+    },
+    {
+      "key": "EVIDGATE__API__INGRESS__ORGREADPERMITS",
+      "scope": "runtime",
+      "consumers": ["api"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Api:Ingress`: authenticated GET/HEAD requests one organization (or one caller that names none) may make per read window, per API instance. Default 6000; a value outside 1..1000000 fails the boot naming this key."
+    },
+    {
+      "key": "EVIDGATE__API__INGRESS__ORGREADWINDOWSECONDS",
+      "scope": "runtime",
+      "consumers": ["api"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Api:Ingress`: length of the read window. Default 60; a value outside 1..86400 fails the boot naming this key."
+    },
+    {
+      "key": "EVIDGATE__API__INGRESS__ORGPRESIGNPERMITS",
+      "scope": "runtime",
+      "consumers": ["api"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Api:Ingress`: upload URLs one organization may be issued per presign window, per API instance. Default 3000; a value outside 1..1000000 fails the boot naming this key."
+    },
+    {
+      "key": "EVIDGATE__API__INGRESS__CALLERPRESIGNPERMITS",
+      "scope": "runtime",
+      "consumers": ["api"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Api:Ingress`: upload URLs one project token or one member may be issued per presign window, inside the organization's budget. Default 1200; a value outside 1..1000000 fails the boot naming this key."
+    },
+    {
+      "key": "EVIDGATE__API__INGRESS__PRESIGNWINDOWSECONDS",
+      "scope": "runtime",
+      "consumers": ["api"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Api:Ingress`: length of the presign window. Default 60; a value outside 1..86400 fails the boot naming this key."
+    },
+    {
+      "key": "EVIDGATE__API__INGRESS__ANONYMOUSPERMITS",
+      "scope": "runtime",
+      "consumers": ["api"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Api:Ingress`: requests one client address may make per address window to an anonymous route that has no limiter of its own (the OpenAPI document). Default 600; a value outside 1..1000000 fails the boot naming this key."
+    },
+    {
+      "key": "EVIDGATE__API__INGRESS__AUTHFAILUREPERMITS",
+      "scope": "runtime",
+      "consumers": ["api"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Api:Ingress`: credentials one client address may present per address window that a signed-in route does not accept, before such requests answer 429 without a credential lookup. Default 600; a value outside 1..1000000 fails the boot naming this key."
+    },
+    {
+      "key": "EVIDGATE__API__INGRESS__ADDRESSWINDOWSECONDS",
+      "scope": "runtime",
+      "consumers": ["api"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Api:Ingress`: length of the anonymous and refused-credential windows. Default 60; a value outside 1..86400 fails the boot naming this key."
+    },
+    {
+      "key": "EVIDGATE__API__INGRESS__MAXADDRESSPARTITIONS",
+      "scope": "runtime",
+      "consumers": ["api"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Api:Ingress`: upper bound of per-address partitions held in memory; addresses beyond it share a partition. Default 16384; a value outside 1..1048576 fails the boot naming this key."
+    },
+    {
       "key": "EVIDGATE__DATABASE__CONNECTIONSTRING",
       "scope": "runtime",
       "consumers": ["api", "dev-stack", "migrator", "worker"],

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
@@ -59,22 +60,26 @@ internal static class AuthoringNodeEndpoints
         // (`ServedDocumentTests` diffs the served schema names against `contracts/openapi.yaml`; the Identity endpoints
         // carry the same declaration for the same reason).
         authoring.MapPost("/nodes", CreateNodeAsync)
+            .WithJsonBodyLimit()
             .Accepts<CreateNodeRequest>("application/json")
             .Produces<CreateNodeResponse>(StatusCodes.Status201Created)
             .Produces(StatusCodes.Status200OK)
             .WithSummary("Create a feature node under the AC1 kind ladder (13.1.1)");
 
         authoring.MapPatch("/nodes/{n}", UpdateNodeAsync)
+            .WithJsonBodyLimit()
             .Accepts<UpdateNodeRequest>("application/json")
             .Produces<AuthoringChangeResponse>(StatusCodes.Status200OK)
             .WithSummary("Change a node's title, parent or position under If-Match (13.1.1)");
 
         authoring.MapPost("/nodes/{n}/reorder", ReorderNodesAsync)
+            .WithJsonBodyLimit()
             .Accepts<ReorderNodesRequest>("application/json")
             .Produces<ReorderNodesResponse>(StatusCodes.Status200OK)
             .WithSummary("Renumber a sibling group under its order ETag (13.1.1)");
 
         authoring.MapDelete("/nodes/{n}", DeleteNodeAsync)
+            .WithJsonBodyLimit()
             .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status200OK)
             .WithSummary("Soft-delete a leaf node under If-Match (13.1.1)");
