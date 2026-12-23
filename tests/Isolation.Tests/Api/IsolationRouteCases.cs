@@ -343,6 +343,10 @@ public static partial class IsolationRouteCases
                 $"/v1/projects/{bp.Id}/authoring/versions?limit=1", "version_id",
                 runner => runner.OwnerIdsAsync("select id::text from public.authoring_version where project_id = @org", bp.Id),
                 aAdmin, $"/v1/projects/{ap.Id}/authoring/versions?limit=1"));
+            walks.Add(new(Get("/v1/projects/{p}/manual-runs"), $"org B project {bp.Slug} manual runs", bAdmin,
+                $"/v1/projects/{bp.Id}/manual-runs?limit=1", "run_id",
+                runner => runner.OwnerIdsAsync("select id::text from public.manual_run where project_id = @org", bp.Id),
+                aAdmin, $"/v1/projects/{ap.Id}/manual-runs?limit=1"));
             // The run-create case below is a positive control: it proves that org B's own
             // `POST /v1/projects/{p}/runs` is accepted, so org B's first project can hold one run more than the
             // seed recorded, and whether it does depends on which test of the suite runs first (nothing resets
@@ -1262,6 +1266,9 @@ public static partial class IsolationRouteCases
 
         // The report history, one report and one job outcome of the test-case reports.
         .. ReportCases(),
+
+        // The manual run create, list, detail, result and release-bind routes.
+        .. ManualRunCases(),
 
         // Custom role profiles and the read-only platform role prompt templates.
         .. RoleProfileCases(),
@@ -2868,6 +2875,8 @@ public sealed class RouteProbeRunner
             ids.AddRange(p.SuiteRevisionIds);
             ids.AddRange(p.WaiverIds);
             ids.AddRange(p.QuarantineIds);
+            ids.AddRange(p.ManualRunIds);
+            ids.AddRange(p.ManualRunCaseIds);
         }
 
         ids.AddRange(org.Projects.Select(p => p.PolicyRevisionId));
