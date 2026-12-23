@@ -2403,11 +2403,11 @@ Moved verbatim from `docs/status-carried.md`. Body limits are declared per route
 
 | Task | Remainder | PRs |
 |---|---|---|
-| 13.4.1-T2 | L | 2 | G1 | #911/#914 + #1530 | Tree, case table, states/axe; the open AC3 source/owner filter gap served by #1530 (`AuthoringCaseFilterTests`, e2e `authoring-tree.spec.ts:331`). |
-| 13.4.1-T5 | M | 1 | G1 | #910, #915, #1530 | AI settings, timeline restore with reason (client + server), import/export scope; specs at `e8c8806f3`. |
-| 13.4.1-T7 | M | 1 | G1 | #908 + #1534 `0bc745a0f` | Nav regroup and credit region; `nav-registry`, `phase.guard`, `usage-credits.page.spec.ts`, e2e `usage-credits.spec.ts`. |
-| 13.2.2-T1 | M | 1 | G1 | #199 `0114df0` + #1529 `234dc880e` | Memo + licence ledger; the S655-withdrawn Done-when test `RolePromptResearchReviewTests.MemoAndLicenceLedgerComplete` now exists (`…Tests.cs:31`). |
-| 08.5.5-T2 | M | 1 | G1 | #1517 `468e93d06` + #1520 `b4343495b` | All sub-rows landed (healing spend/credit path with the opt-in gate in #1520); tests present at `e8c8806f3`, partial-parent note "credit waits for next recount" closed. |
+| 13.4.1-T2 | AC3 source and owner filters (not served server-side) | #911, #914 |
+| 13.4.1-T5 | T5.2 AC10 restore asks for a reason | #910, #915 |
+| 13.4.1-T7 | nothing open: T7.2 landed with #1534, not #908 (navigation only); credit waits for the next recount | #908, #1534 |
+| 13.2.2-T1 | Done-when test `RolePromptResearchReviewTests.MemoAndLicenceLedgerComplete` built by #1529; credit re-applied at the next recount | #199, #1529 |
+| 08.5.5-T2 | AC3 opt-in gate before the reserve landed with 08.5.3-T3; credit waits for the next recount | #1517, #1520 |
 
 The 45 table rows above (13.2.2-T1 and 08.5.5-T2 are the ones added after the S655 merge) represent 46 partial parents (the 10.7.1-T1/T2 row covers two); with 09.5.2-T3 (T3.2 open; T3.1 landed in #684), 10.7.1-T3 (drill open, #698), 10.7.1-T5 (T5.2 open; T5.1 landed in #696) and 10.7.1-T6 (T6.2 open; T6.1 landed in #696) they make 49 (S655: 03.1.4-T2, 02.4.3-T2 and 07.5.1-T2 left the table, 04.8.1-T2 joined). Rows 10.3.1-T2, 10.3.2-T1 and 11.2.1-T2 were withheld by S369; 03.4.1-T1 was counted partial at S372 and stays so (S599). They are excluded from done counts and dependency satisfaction; landed subrows and remainders are in the delivery table and §5.
 

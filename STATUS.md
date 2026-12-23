@@ -75,6 +75,7 @@ All PRs above merged into wave branches that are ancestors of `0e6d8b86c`; "land
 
 | Task | Size | Days | Phase | PR (merge sha) | Evidence |
 |---|---|---|---|---|---|
+| 08.5.5-T2 | M | 1 | G1 | #1517 `468e93d06` + #1520 `b4343495b` | All sub-rows landed (healing spend/credit path with the opt-in gate in #1520); tests present at `e8c8806f3`, partial-parent note "credit waits for next recount" closed. |
 | 07.2.2-T5 | M | 1 | G2 | #1573 `e8c8806f3` (migration 0175) | New row. Pure rule + reason `suite_not_covered` + evaluator 1.3.0 + matrix M20; one set-based catalog read (`CatalogSuiteCoverageTests.cs:335`, 1 vs 10 000 members, same statement count); producer narrow manifest -> INCONCLUSIVE (`SuiteCoverageProducerTests.cs:104`). |
 | 04.7.1-T1 | M | 1 | G1 | #12 `db4eb448a` + #1560 `30afed36f` | T1.1-T1.3 (#12) and config.v1 + README negotiation rules T1.4 (#1560); `contracts/adapter/*`, vectors, both-validator parity (`parity.test.ts:47`, `ParityCorpusTests.cs:301`). |
 | 13.10.3-T5 | M | 1 | G1 | #1521 `442197b89` (0144) | Hash-only share token, issue/list/revoke, anonymous projection; `ReportShareTests*.cs` + e2e `report-share.spec.ts` (vi+en, axe, 390 px). |
@@ -83,6 +84,7 @@ All PRs above merged into wave branches that are ancestors of `0e6d8b86c`; "land
 | 13.10.4-T7 | S | .5 | G1 | #1528 `84caf39c9` | Onboarding paths and optional ingest token (`onboarding-paths.spec.ts`); remaining rows are hygiene. |
 | 13.10.1-T5 | S | .5 | G1 | #1549 `b26c00d05` | Request, pin resolution, provenance, linking; `AuthoringGenerationSources{Request,Accept}Tests` (AC6 pinned body under an edit). |
 | 13.10.2-T1 | L | 2 | G2 | #1568 `543c8e761` (0172) | Manual-run schema, pinned cases, append-only results, transition trigger, grants/RLS; `ManualRunSchemaTests*`; schema-only, close route is T2/T5. |
+| 13.2.2-T1 | M | 1 | G1 | #199 `0114df0` + #1529 `234dc880e` | Memo + licence ledger; the S655-withdrawn Done-when test `RolePromptResearchReviewTests.MemoAndLicenceLedgerComplete` now exists (`…Tests.cs:31`). |
 | 13.2.2-T2 | L | 2 | G1 | #1529 `234dc880e` (0151) | 8 seeds, provenance, vi/en parity, schema binding, checklist; `RolePromptLibraryTests.cs:45,122,151,189`. |
 | 13.2.2-T3 | L | 2 | G1 | #1523 `367294643` (0145) | Role-profile schema, six routes, SDK, `role-profile.v1.json`, immutability/isolation tests (equivalent names). |
 | 13.2.2-T6 | M | 1 | G1 | #1552 `c6e6391c2` | Role-profile screens: every reason en+vi, stale draft kept, selector states, e2e both widths + axe. |
@@ -90,6 +92,9 @@ All PRs above merged into wave branches that are ancestors of `0e6d8b86c`; "land
 | 13.3.1-T3 | L | 2 | G1 | #1536 `f157291f7` + #1540 `9d42276a9` (0160) | Rebuild/translate/billing/kill-switch/profile actions; `AuthoringGenerationActionTests.*`. |
 | 13.3.1-T5 | M | 1 | G1 | #1553 `e581e9aab` | Generation eval gate: 20 requirement + 8 role fixtures, `gate.lock.json`, `ChangedPromptReruns`, `FailingFixtureBlocks`. |
 | 13.1.2-T2 | S | .5 | G1 | #1530 `849108db8` (0150) | Lineage table + merge/split in the apply transaction; `AuthoringLineageSchemaTests`, `AuthoringMergeSplitTests` (AC9/AC10/AC13). |
+| 13.4.1-T2 | L | 2 | G1 | #911/#914 + #1530 | Tree, case table, states/axe; the open AC3 source/owner filter gap served by #1530 (`AuthoringCaseFilterTests`, e2e `authoring-tree.spec.ts:331`). |
+| 13.4.1-T5 | M | 1 | G1 | #910, #915, #1530 | AI settings, timeline restore with reason (client + server), import/export scope; specs at `e8c8806f3`. |
+| 13.4.1-T7 | M | 1 | G1 | #908 + #1534 `0bc745a0f` | Nav regroup and credit region; `nav-registry`, `phase.guard`, `usage-credits.page.spec.ts`, e2e `usage-credits.spec.ts`. |
 | 13.9.1-T1 | S | .5 | G1 | #1534 `0bc745a0f` (0155) | Gate-metric snapshot store + G1 computations; `GateMetricSchemaTests`, `GateMetricG1Tests`, route excluded from OpenAPI. |
 | 13.12.1-T1 | M | 1 | G1 | #1546 `d34a408b9` + #1559 | Design approved (`docs/design/console/README.md:3-5`) and the console shell landed. |
 | 13.12.1-T3 | L | 2 | G1 | #1544 `f5c248320` | Operator-console shell/navigation tests all sub-rows. |
@@ -171,12 +176,7 @@ Not counted: #1574 (13.10.2-T5/T7, migration `0176`) and the other open PRs.
 | 09.3.1-T7 | T7.3 rerun and T7.4 reprocess with the AC5 e2e | #903 |
 | 10.3.1-T5 | ruleset, routing and staging-every-rule drill | #1044, #1059, #1061 |
 | 13.4.1-T1 | T1.3 Done-when: WCAG criterion lines not all verified | #898 |
-| 13.4.1-T2 | AC3 source and owner filters (not served server-side) | #911, #914 |
 | 13.4.1-T3 | T3.3 Apply for merge/split selections blocked | #915, #917 |
-| 13.4.1-T5 | T5.2 AC10 restore asks for a reason | #910, #915 |
-| 13.4.1-T7 | nothing open: T7.2 landed with #1534, not #908 (navigation only); credit waits for the next recount | #908, #1534 |
-| 13.2.2-T1 | Done-when test `RolePromptResearchReviewTests.MemoAndLicenceLedgerComplete` built by #1529; credit re-applied at the next recount | #199, #1529 |
-| 08.5.5-T2 | AC3 opt-in gate before the reserve landed with 08.5.3-T3; credit waits for the next recount | #1517, #1520 |
 
 The table rows above are the S655 partial parents still open (rows credited by the S765 recount moved to the archive); with them, 09.5.2-T3 (T3.2 open; T3.1 landed in #684), 10.7.1-T3 (drill open, #698), 10.7.1-T5 (T5.2 open; T5.1 landed in #696) and 10.7.1-T6 (T6.2 open; T6.1 landed in #696) they are excluded from done counts and dependency satisfaction; landed subrows and remainders are in the delivery table and §5. Rows 10.3.1-T2, 10.3.2-T1 and 11.2.1-T2 were withheld by S369; 03.4.1-T1 was counted partial at S372 and stays so (S599).
 
