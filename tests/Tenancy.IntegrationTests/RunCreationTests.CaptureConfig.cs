@@ -16,7 +16,7 @@ namespace Tenancy.IntegrationTests;
 // served in the create answer and the run read, and refused before any write when the stored options cannot form one.
 public sealed partial class RunCreationTests
 {
-    private static Task<ApiAnswer> PutPolicyAsync(World world, string kind, bool enabled, string rulesJson = "[]")
+    internal static Task<ApiAnswer> PutPolicyAsync(World world, string kind, bool enabled, string rulesJson = "[]")
     {
         var mediaType = kind == "video" ? "video/mp4" : kind == "screenshot" ? "image/png" : "application/zip";
 
@@ -29,18 +29,18 @@ public sealed partial class RunCreationTests
             """);
     }
 
-    private static string ConfigRaw(ApiAnswer answer) => answer.Body.GetProperty("config").GetRawText();
+    internal static string ConfigRaw(ApiAnswer answer) => answer.Body.GetProperty("config").GetRawText();
 
     private Task<string> StoredConfigAsync(World world, Guid runId) =>
         _fixture.ScalarAsync<string>(
             world.Database,
             $"select capture_config from public.run where org_id = '{world.Org:D}' and id = '{runId:D}'");
 
-    private static List<string> Rules(JsonDocument config, string kind) =>
+    internal static List<string> Rules(JsonDocument config, string kind) =>
         [.. config.RootElement.GetProperty("kinds").GetProperty(kind).GetProperty("redaction_rules").EnumerateArray()
             .Select(rule => rule.GetProperty("rule_type").GetString() + "|" + rule.GetProperty("name_pattern").GetString())];
 
-    private static string RulesJson(int count, string prefix) =>
+    internal static string RulesJson(int count, string prefix) =>
         "[" + string.Join(',', Enumerable.Range(1, count).Select(i => $$"""{"rule_type":"header","name_pattern":"{{prefix}}{{i}}"}""")) + "]";
 
     [Fact]

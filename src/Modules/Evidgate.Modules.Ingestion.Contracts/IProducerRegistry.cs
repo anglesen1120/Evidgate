@@ -27,6 +27,22 @@ public interface IProducerRegistry
         CancellationToken cancellationToken);
 
     /// <summary>
+    /// Registers exactly one slot per listed shard index, <c>shard-&lt;n&gt;</c>, for a run whose planned executions
+    /// cover only some of the manifest's shards (a subset rerun). The count overload is the list <c>1..N</c>. The same
+    /// rules apply: the caller's tenant transaction, an idempotent repeat, and a failure that the caller must roll back.
+    /// </summary>
+    /// <param name="runId">The run the slots belong to.</param>
+    /// <param name="shardIndexes">
+    /// The distinct 1-based shard indexes to open, 1..<see cref="ProducerSlotLimits.MaxShards"/>; at least one.
+    /// </param>
+    /// <param name="cancellationToken">The request's cancellation token.</param>
+    /// <returns>The registered slots, or a failure when an index is out of range or repeated, or the run already has another slot set.</returns>
+    ValueTask<Result<IReadOnlyList<ProducerSlotRef>>> RegisterSlotsAsync(
+        Guid runId,
+        IReadOnlyList<int> shardIndexes,
+        CancellationToken cancellationToken);
+
+    /// <summary>
     /// Binds the slot of <paramref name="producerId"/> to the caller's stable credential id on the first
     /// accepted write, or checks that the caller is the owner already bound (T9). The bind is one
     /// conditional <c>UPDATE … WHERE bound_token_jti IS NULL</c> (the owner column keeps its historical

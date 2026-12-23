@@ -44,6 +44,8 @@ export function decisionReasonExplanation(code: string): string | null {
       return $localize`:@@runs.decision.reason.flaky-budget-exceeded:Non-critical retry changes exceeded the policy's flaky-test budget.`;
     case 'advisory_only_run':
       return $localize`:@@runs.decision.reason.advisory-only-run:This fork run is advisory only and cannot produce a passing decision.`;
+    case 'subset_rerun':
+      return $localize`:@@runs.decision.reason.subset-rerun:This rerun re-executed only part of the plan and cannot produce a passing decision.`;
     default:
       return null;
   }

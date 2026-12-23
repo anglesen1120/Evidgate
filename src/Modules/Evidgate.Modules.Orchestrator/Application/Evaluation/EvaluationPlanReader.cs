@@ -42,13 +42,17 @@ internal sealed class EvaluationPlanReader(ITenantDb db) : IOrchestratorEvaluati
             executions.Add(new EvaluationPlannedExecution(executionKey, caseRevisionId, row.Required is true));
         }
 
+        var scope = new RunScopeInfo(header.RerunScope, header.SourceEvidenceRevisionId);
+
+        // A subset run plans only its own executions; the manifest it shares still counts its parent's whole plan.
         return new EvaluationRunPlan(
             header.PolicyRevisionId,
             header.ProjectId,
             header.Purpose,
             header.IsFork,
-            header.PlannedCount,
+            scope.IsSubset ? executions.Count : header.PlannedCount,
             header.SuiteRevisionId,
+            scope,
             executions);
     }
 
@@ -81,6 +85,10 @@ internal sealed class EvaluationPlanReader(ITenantDb db) : IOrchestratorEvaluati
         public int PlannedCount { get; set; }
 
         public Guid SuiteRevisionId { get; set; }
+
+        public string? RerunScope { get; set; }
+
+        public Guid? SourceEvidenceRevisionId { get; set; }
 
         public string? ExecutionKey { get; set; }
 

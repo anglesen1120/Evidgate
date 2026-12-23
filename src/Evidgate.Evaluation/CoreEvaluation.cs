@@ -152,32 +152,51 @@ internal static class CoreEvaluation
                 reasons.Add(EvaluationReason.ExpectedCountZero);
             }
 
-            return (EvaluationDecision.Inconclusive, ReasonSet.Normalize(reasons));
+            return Inconclusive(evidence, reasons);
         }
 
         if (policy.RequiredArtifactKinds.Any(kind => !ArtifactKinds.IsKnown(kind)))
         {
             reasons.Add(EvaluationReason.UnknownRequiredArtifactKind);
-            return (EvaluationDecision.Inconclusive, ReasonSet.Normalize(reasons));
+            return Inconclusive(evidence, reasons);
         }
 
         if (scope.HasNotExecuted)
         {
             reasons.Add(EvaluationReason.CriticalNotExecuted);
-            return (EvaluationDecision.Inconclusive, ReasonSet.Normalize(reasons));
+            return Inconclusive(evidence, reasons);
         }
 
         if (evidence.AdvisoryOnly)
         {
             // Complete, clean evidence from a fork run still cannot release anything: the verdict stays open and says why.
             reasons.Add(EvaluationReason.AdvisoryOnlyRun);
-            return (EvaluationDecision.Inconclusive, ReasonSet.Normalize(reasons));
+            return Inconclusive(evidence, reasons);
+        }
+
+        if (evidence.SubsetRerun)
+        {
+            // A rerun of a few executions proves nothing about the rest, so a clean subset can never pass.
+            return Inconclusive(evidence, reasons);
         }
 
         reasons.Add(evidence.ExpectedExecutionCount == 0
             ? EvaluationReason.EmptySuiteAllowed
             : EvaluationReason.ScopeBuildPolicyPinned);
         return (EvaluationDecision.Pass, ReasonSet.Normalize(reasons));
+    }
+
+    /// <summary>An inconclusive verdict; a subset rerun says so on every one it reaches, whatever else explains it.</summary>
+    private static (EvaluationDecision Decision, IReadOnlyList<EvaluationReason> Reasons) Inconclusive(
+        EvidenceRevisionInput evidence,
+        List<EvaluationReason> reasons)
+    {
+        if (evidence.SubsetRerun)
+        {
+            reasons.Add(EvaluationReason.SubsetRerun);
+        }
+
+        return (EvaluationDecision.Inconclusive, ReasonSet.Normalize(reasons));
     }
 
     private static bool BlockedByEmptyRequiredScope(EvidenceRevisionInput evidence, PolicyRevisionInput policy) =>

@@ -24,16 +24,43 @@ internal sealed class ProducerRegistry(
     ITenantScopeAccessor scopes) : IProducerRegistry
 {
     /// <inheritdoc />
-    public async ValueTask<Result<IReadOnlyList<ProducerSlotRef>>> RegisterSlotsAsync(
+    public ValueTask<Result<IReadOnlyList<ProducerSlotRef>>> RegisterSlotsAsync(
         Guid runId,
         int shardCount,
         CancellationToken cancellationToken)
     {
-        using var activity = EvidgateTelemetry.StartModuleActivity(ModuleName.Ingestion, nameof(RegisterSlotsAsync));
-
         // The manifest bound (contracts/manifest/manifest.v1.json shard_plan.shards.maxItems) is checked
         // before any SQL, so an out-of-range count never reaches the database (00 §5.5 C6).
         if (shardCount < 1 || shardCount > ProducerSlotLimits.MaxShards)
+        {
+            return ValueTask.FromResult(Result.Failure<IReadOnlyList<ProducerSlotRef>>(ProducerSlotErrors.ShardCountOutOfRange));
+        }
+
+        var indexes = new int[shardCount];
+        for (var index = 0; index < shardCount; index++)
+        {
+            indexes[index] = index + 1;
+        }
+
+        return RegisterSlotsAsync(runId, indexes, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<Result<IReadOnlyList<ProducerSlotRef>>> RegisterSlotsAsync(
+        Guid runId,
+        IReadOnlyList<int> shardIndexes,
+        CancellationToken cancellationToken)
+    {
+        using var activity = EvidgateTelemetry.StartModuleActivity(ModuleName.Ingestion, nameof(RegisterSlotsAsync));
+
+        // Checked before any SQL, so an out-of-range or repeated index never reaches the database (00 §5.5 C6).
+        // Ascending order is what makes the stored slot set comparable to the requested one below.
+        var shardCount = shardIndexes.Count;
+        var wanted = shardIndexes.Order().ToArray();
+        if (shardCount < 1
+            || wanted[0] < 1
+            || wanted[^1] > ProducerSlotLimits.MaxShards
+            || wanted.Distinct().Count() != shardCount)
         {
             return Result.Failure<IReadOnlyList<ProducerSlotRef>>(ProducerSlotErrors.ShardCountOutOfRange);
         }
@@ -50,7 +77,7 @@ internal sealed class ProducerRegistry(
 
         if (existing.Count > 0)
         {
-            return existing.Count == shardCount
+            return SameShards(existing, wanted)
                 ? Result.Success<IReadOnlyList<ProducerSlotRef>>([.. existing.Select(ToRef)])
                 : Result.Failure<IReadOnlyList<ProducerSlotRef>>(ProducerSlotErrors.SlotsAlreadyRegistered);
         }
@@ -61,8 +88,8 @@ internal sealed class ProducerRegistry(
             ids[index] = Guid.CreateVersion7();
         }
 
-        // One statement for every shard (P2): the ids travel as a uuid[] and the shard index is the
-        // array's 1-based ordinal, so there is no per-shard round trip. The insert runs on the module's
+        // One statement for every shard (P2): the ids and the shard indexes travel as two parallel
+        // arrays, so there is no per-shard round trip. The insert runs on the module's
         // EF context, which the tenant factory bound to the caller's connection and transaction.
         //
         // `on conflict do nothing` is what keeps a concurrent second registration from aborting the
@@ -75,6 +102,7 @@ internal sealed class ProducerRegistry(
                 new NpgsqlParameter("org_id", NpgsqlDbType.Uuid) { Value = orgId },
                 new NpgsqlParameter("run_id", NpgsqlDbType.Uuid) { Value = runId },
                 new NpgsqlParameter("ids", NpgsqlDbType.Array | NpgsqlDbType.Uuid) { Value = ids },
+                new NpgsqlParameter("shard_indexes", NpgsqlDbType.Array | NpgsqlDbType.Integer) { Value = wanted },
             ],
             cancellationToken).ConfigureAwait(false);
 
@@ -83,7 +111,7 @@ internal sealed class ProducerRegistry(
             var refs = new ProducerSlotRef[shardCount];
             for (var index = 0; index < shardCount; index++)
             {
-                refs[index] = new ProducerSlotRef(ids[index], index + 1, ProducerId(index + 1));
+                refs[index] = new ProducerSlotRef(ids[index], wanted[index], ProducerId(wanted[index]));
             }
 
             return Result.Success<IReadOnlyList<ProducerSlotRef>>(refs);
@@ -105,10 +133,14 @@ internal sealed class ProducerRegistry(
             new { org_id = orgId, run_id = runId },
             cancellationToken).ConfigureAwait(false);
 
-        return stored.Count == shardCount
+        return SameShards(stored, wanted)
             ? Result.Success<IReadOnlyList<ProducerSlotRef>>([.. stored.Select(ToRef)])
             : Result.Failure<IReadOnlyList<ProducerSlotRef>>(ProducerSlotErrors.SlotsAlreadyRegistered);
     }
+
+    /// <summary>Whether the stored slots (read in shard order) are exactly the wanted shard indexes.</summary>
+    private static bool SameShards(IReadOnlyList<SlotRow> stored, int[] wanted) =>
+        stored.Count == wanted.Length && stored.Select(slot => slot.ShardIndex).SequenceEqual(wanted);
 
     /// <inheritdoc />
     /// <remarks>

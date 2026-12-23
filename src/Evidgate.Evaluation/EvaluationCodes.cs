@@ -69,6 +69,7 @@ public static class EvaluationCodes
         EvaluationReason.WaiverApproved => "waiver_approved",
         EvaluationReason.FlakyCriticalRetryPass => "flaky_critical_retry_pass",
         EvaluationReason.FlakyWithinBudget => "flaky_within_budget",
+        EvaluationReason.SubsetRerun => "subset_rerun",
         _ => throw new ArgumentOutOfRangeException(nameof(value), value, "not a reason code"),
     };
 

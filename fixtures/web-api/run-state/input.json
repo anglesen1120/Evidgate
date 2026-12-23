@@ -95,6 +95,8 @@
       "next_cursor": null
     },
     "capture_control": "unknown",
-    "capture_config_stored": true
+    "capture_config_stored": true,
+    "parent_run_id": null,
+    "rerun_scope": null
   }
 }
