@@ -1,0 +1,153 @@
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace Evidgate.BuildingBlocks.SharedKernel.Security;
+
+public static partial class SecretShape
+{
+    // What separates the pieces of one word: a credential glued to a path, a host or a dotted vendor name.
+    private static readonly char[] ModelPieceBreaks = ['/', '\\', '.'];
+
+    // What wraps or punctuates a word without being part of its value.
+    private static readonly char[] ModelWordEdges = ['"', '\'', '(', ')', '[', ']', '<', '>', ',', ';', ':', '`', '!', '?', '*', '~', '.'];
+
+    /// <summary>
+    /// True when free text about to be saved as a platform instruction, a reason or a run note carries a secret. The prose
+    /// rule finds a credential in a sentence; model-facing text also carries a labelled credential
+    /// (<c>password:hunter2</c>, <c>Mật khẩu: Hunter2!2024</c>), a hex or random run glued on by a dot or slash, a dotted
+    /// vendor token, and a word-shaped value after <c>Bearer</c>, which this rule closes. Ordinary guidance about
+    /// passwords, tokens and ids is not a secret.
+    /// </summary>
+    /// <param name="text">The text, normalised or not.</param>
+    public static bool ModelTextLooksSecret(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+
+        if (ProseLooksSecret(text))
+        {
+            return true;
+        }
+
+        var normalised = text.IsNormalized(NormalizationForm.FormC) ? text : text.Normalize(NormalizationForm.FormC);
+        return LabelledCredentialIn(normalised) || GluedPartLooksSecret(normalised) || BearerWordLooksSecret(normalised);
+    }
+
+    private static bool LabelledCredentialIn(string text)
+    {
+        try
+        {
+            foreach (Match match in LabelledCredential().Matches(text))
+            {
+                if (LooksLikeChosenValue(match.Groups[1].ValueSpan.TrimEnd("\"'`.,;:!?)…")))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+        catch (RegexMatchTimeoutException)
+        {
+            SecretShapeMetrics.RecordTimeout(SecretPattern.RandomRun);
+            return true;
+        }
+    }
+
+    // A value somebody typed as a password or key mixes letters and digits; "required" or "8" does not.
+    private static bool LooksLikeChosenValue(ReadOnlySpan<char> value) =>
+        value.Length >= 6
+        && value.ContainsAnyInRange('0', '9')
+        && (value.ContainsAnyInRange('a', 'z') || value.ContainsAnyInRange('A', 'Z'))
+        && !IsPlaceholder(value);
+
+    private static bool GluedPartLooksSecret(string text)
+    {
+        foreach (var word in text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
+        {
+            var trimmed = word.Trim(ModelWordEdges);
+            if (!trimmed.ContainsAny(ModelPieceBreaks) || trimmed.Contains("://", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var previous = default(ReadOnlySpan<char>);
+            foreach (var part in trimmed.Split(ModelPieceBreaks, StringSplitOptions.RemoveEmptyEntries))
+            {
+                var piece = part.AsSpan().Trim("_-");
+                if (piece.Length >= 24 && !IsLabelledDigest(piece, previous) && PieceLooksGenerated(piece))
+                {
+                    return true;
+                }
+
+                previous = piece;
+            }
+
+            // A dotted vendor token reads as a run only with the separators taken out; fewer than two dots stay prose.
+            var dotted = trimmed.Replace(".", string.Empty, StringComparison.Ordinal);
+            if (dotted.Length >= 24
+                && dotted.Length - trimmed.Length <= 4
+                && HasLongDottedParts(trimmed)
+                && !IsCompound(dotted)
+                && PieceLooksGenerated(dotted))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // Dotted pieces of a vendor token are long; a version or a dated name has short parts.
+    private static bool HasLongDottedParts(string trimmed)
+    {
+        foreach (var part in trimmed.Split('.', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (part.Length < 4)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool PieceLooksGenerated(ReadOnlySpan<char> piece)
+    {
+        var running = SecretPattern.Jwt;
+        try
+        {
+            return LooksGenerated(piece.ToString(), ProseMatch, ref running);
+        }
+        catch (RegexMatchTimeoutException)
+        {
+            SecretShapeMetrics.RecordTimeout(running);
+            return true;
+        }
+    }
+
+    // Mid-sentence "Bearer <word>": the next word, when it mixes letters and digits, is a credential rather than prose.
+    private static bool BearerWordLooksSecret(string text)
+    {
+        var armed = false;
+        foreach (var word in text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
+        {
+            var value = word.Trim(ModelWordEdges);
+            if (armed)
+            {
+                armed = false;
+                if (LooksLikeChosenValue(value))
+                {
+                    return true;
+                }
+            }
+
+            armed = value.Equals("Bearer", StringComparison.OrdinalIgnoreCase);
+        }
+
+        return false;
+    }
+
+    // A label and its value, optionally spaced: "password: hunter2", "api key=abc123", "Mật khẩu: Hunter2!2024".
+    [GeneratedRegex("""\b(?:password|passwd|pwd|passcode|secret|token|api[\s_-]*key|mật\s*khẩu|mat\s*khau|mật\s*mã|mat\s*ma|khóa\s*bí\s*mật|khoa\s*bi\s*mat)[\s"“'`*_]*[:=][\s"“'`*_]*([^\s"”“'`]+)""", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
+    private static partial Regex LabelledCredential();
+}

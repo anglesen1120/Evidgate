@@ -70,6 +70,10 @@ internal static class RoleProfileValidation
             var (parsed, parseDetails) = RoleProfileDocument.Parse(command.Content!.Value, "/content");
             document = parsed;
             details.AddRange(parseDetails);
+            if (parsed is not null)
+            {
+                RefuseModelText(parsed, details);
+            }
         }
         else
         {
@@ -92,6 +96,10 @@ internal static class RoleProfileValidation
         var details = new Details();
         var (document, parseDetails) = RoleProfileDocument.Parse(command.Content, "/content");
         details.AddRange(parseDetails);
+        if (document is not null)
+        {
+            RefuseModelText(document, details);
+        }
 
         var reason = ReadReason(command.Reason, details);
         var refusal = Refuse(details);
@@ -179,7 +187,7 @@ internal static class RoleProfileValidation
         {
             details.Add("/reason", "invalid_text");
         }
-        else if (SecretShape.ProseLooksSecret(prepared))
+        else if (SecretShape.ModelTextLooksSecret(prepared))
         {
             details.Add("/reason", "secret_value_detected");
         }
@@ -189,6 +197,25 @@ internal static class RoleProfileValidation
         }
 
         return null;
+    }
+
+    // The saved text reaches a model, so it carries the model-text rule as well as the prose scan Parse already ran.
+    private static void RefuseModelText(RoleProfileDocument document, Details details)
+    {
+        if (SecretShape.ModelTextLooksSecret(document.Name))
+        {
+            details.Add("/content/name", "secret_value_detected");
+        }
+
+        if (SecretShape.ModelTextLooksSecret(document.Description))
+        {
+            details.Add("/content/description", "secret_value_detected");
+        }
+
+        if (SecretShape.ModelTextLooksSecret(document.StyleInstructions))
+        {
+            details.Add("/content/style_instructions", "secret_value_detected");
+        }
     }
 
     private static Error? Refuse(Details details)
