@@ -73,6 +73,7 @@
 // `fixture-contract-keys.spec.ts`.
 
 import { API_BASE_PATH } from '../http/api-origin';
+import { GENERATION_ROUTES } from './fixture-generation-routes';
 import { TRACKER_ROUTES } from './fixture-tracker-routes';
 
 /** The HTTP methods an operation of `contracts/openapi.yaml` is served with here. */
@@ -368,53 +369,8 @@ export const FIXTURE_ROUTES: readonly FixtureRoute[] = [
   { operationId: 'listIncidents', method: 'GET', path: '/projects/{p}/incidents' },
   { operationId: 'getIncident', method: 'GET', path: '/incidents/{i}' },
   { operationId: 'getAiCredit', method: 'GET', path: '/orgs/{o}/ai-credit' },
-  // The authoring generation flow. Generation, intake and manual case reads answer by their own
-  // body id first (a fixed id per scenario), else by variant; the rest answer by variant alone.
-  { operationId: 'listRolePromptTemplates', method: 'GET', path: '/role-prompt-templates' },
-  {
-    operationId: 'createAuthoringIntake',
-    method: 'POST',
-    path: '/projects/{p}/authoring/intakes',
-  },
-  {
-    operationId: 'getAuthoringIntake',
-    method: 'GET',
-    path: '/projects/{p}/authoring/intakes/{i}',
-    idKeyParameter: 'i',
-    idKeyField: 'intake_id',
-  },
-  {
-    operationId: 'estimateAuthoringGeneration',
-    method: 'POST',
-    path: '/projects/{p}/authoring/generations/estimate',
-  },
-  {
-    operationId: 'createAuthoringGeneration',
-    method: 'POST',
-    path: '/projects/{p}/authoring/generations',
-  },
-  {
-    operationId: 'getAuthoringGeneration',
-    method: 'GET',
-    path: '/projects/{p}/authoring/generations/{g}',
-    idKeyParameter: 'g',
-    idKeyField: 'generation_id',
-  },
-  {
-    operationId: 'cancelAuthoringGeneration',
-    method: 'POST',
-    path: '/projects/{p}/authoring/generations/{g}/cancel',
-  },
-  {
-    operationId: 'acceptAuthoringGeneration',
-    method: 'POST',
-    path: '/projects/{p}/authoring/generations/{g}/accept',
-  },
-  {
-    operationId: 'listChecklistItems',
-    method: 'GET',
-    path: '/projects/{p}/authoring/checklist-items',
-  },
+  // The authoring generation flow; rows live in their own module.
+  ...GENERATION_ROUTES,
   // The tracker-connection scenario (Jira Cloud / Linear); rows live in their own module.
   ...TRACKER_ROUTES,
 ];
