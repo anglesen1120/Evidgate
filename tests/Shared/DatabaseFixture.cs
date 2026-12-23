@@ -64,6 +64,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
     private readonly string _ownerPassword = "owner-" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture);
     private readonly string _appPassword = "app-" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture);
     private readonly string _workerPassword = "worker-" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture);
+    private readonly string _operatorPassword = "operator-" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture);
     private readonly string _operatorAuthPassword = "operator-auth-" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture);
     private readonly Stopwatch _suiteClock = new();
 
@@ -112,6 +113,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
             _ownerPassword = parent._ownerPassword;
             _appPassword = parent._appPassword;
             _workerPassword = parent._workerPassword;
+            _operatorPassword = parent._operatorPassword;
             _operatorAuthPassword = parent._operatorAuthPassword;
 
             // The copy exists: there is nothing left to start.
@@ -164,6 +166,16 @@ public sealed class DatabaseFixture : IAsyncLifetime
         {
             EnsureStarted();
             return Build("evidgate_worker", _workerPassword, _database);
+        }
+    }
+
+    /// <summary>The data-role connection string a support read runs on (evidgate_operator).</summary>
+    public string OperatorConnectionString
+    {
+        get
+        {
+            EnsureStarted();
+            return Build("evidgate_operator", _operatorPassword, _database);
         }
     }
 
@@ -315,6 +327,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
                 connection,
                 $"alter role {ApplicationRole} login password '{_appPassword}'; "
                 + $"alter role evidgate_worker login password '{_workerPassword}'; "
+                + $"alter role evidgate_operator login password '{_operatorPassword}'; "
                 + $"alter role evidgate_operator_auth login password '{_operatorAuthPassword}'",
                 cancellationToken);
         }

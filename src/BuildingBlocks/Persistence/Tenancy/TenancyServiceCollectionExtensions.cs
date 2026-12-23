@@ -49,6 +49,7 @@ public static class TenancyServiceCollectionExtensions
             SqlMapper.AddTypeHandler(new StringArrayTypeHandler());
         }
 
+        services.TryAddSingleton<ISupportReadAccessor, SupportReadAccessor>();
         services.TryAddSingleton<ITenantScopeFactory, NpgsqlTenantScopeFactory>();
         services.TryAddSingleton<ITenantScopeAccessor>(provider =>
             provider.GetRequiredService<ITenantScopeFactory>());

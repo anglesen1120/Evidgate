@@ -449,6 +449,9 @@ performing a system flip rather than to a host.
 platform-staff session role of the [operator sign-in runbook](operator-sign-in.md):
 the Api receives its connection string as `EVIDGATE__OPERATOR__CONNECTIONSTRING`
 (from the provider secret store in staging and prod), never this variable.
+The `evidgate_operator` read credential of the same runbook is delivered the same
+way, as `EVIDGATE__OPERATOR__DATACONNECTIONSTRING` (optional: absent disables
+support access), never as `EVIDGATE_OPERATOR_PASSWORD`.
 
 Staging and prod take the server and its superuser from the environment, with no
 `localhost`/`postgres` default, so a missing or mistyped value fails instead of

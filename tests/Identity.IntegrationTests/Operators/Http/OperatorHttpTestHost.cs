@@ -370,6 +370,20 @@ internal sealed class OperatorHttpTestHost : WebApplicationFactory<Program>
     {
         await using var connection = new Npgsql.NpgsqlConnection(_fixture.OwnerConnectionString);
         await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await ExecuteSqlAsync(connection, sql, parameters);
+    }
+
+    /// <summary>For a seed that switches the user triggers off, which only the superuser may do.</summary>
+    internal async Task ExecuteSuperuserSqlAsync(string sql, params (string Name, object Value)[] parameters)
+    {
+        var database = new Npgsql.NpgsqlConnectionStringBuilder(_fixture.OwnerConnectionString).Database!;
+        await using var connection = await _fixture.OpenSuperuserAsync(database, TestContext.Current.CancellationToken);
+        await ExecuteSqlAsync(connection, sql, parameters);
+    }
+
+    private static async Task ExecuteSqlAsync(
+        Npgsql.NpgsqlConnection connection, string sql, (string Name, object Value)[] parameters)
+    {
         await using var command = connection.CreateCommand();
         command.CommandText = sql;
         foreach (var (name, value) in parameters)
@@ -448,7 +462,9 @@ internal sealed class OperatorHttpTestHost : WebApplicationFactory<Program>
             services.RemoveAll<ITenantScopeFactory>();
             services.RemoveAll<ITenantScopeAccessor>();
             services.AddSingleton(provider => new CountingTenantScopeFactory(
-                new NpgsqlTenantScopeFactory(provider.GetRequiredService<Npgsql.NpgsqlDataSource>())));
+                new NpgsqlTenantScopeFactory(
+                    provider.GetRequiredService<Npgsql.NpgsqlDataSource>(),
+                    provider.GetRequiredService<ISupportReadAccessor>())));
             services.AddSingleton<ITenantScopeFactory>(provider => provider.GetRequiredService<CountingTenantScopeFactory>());
             services.AddSingleton<ITenantScopeAccessor>(provider => provider.GetRequiredService<CountingTenantScopeFactory>());
 

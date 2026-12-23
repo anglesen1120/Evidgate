@@ -1038,6 +1038,26 @@
       "note": "`EVIDGATE:Operator:ConnectionString`: connection string of the `evidgate_operator_auth` role, the only credential that can execute the four operator-session functions (it holds no table privilege and no tenant data access). Declared once in `SecretNames` (`OperatorConnectionString`), resolved through `ISecretProvider` by `OperatorAuthOptionsSecretPostConfigure`, never logged. Only the Api opens it; the dev stack starts the Worker without it. Absent leaves staff sign-in off."
     },
     {
+      "key": "EVIDGATE__OPERATOR__DATACONNECTIONSTRING",
+      "scope": "runtime",
+      "consumers": ["api", "dev-stack", "migrator", "worker"],
+      "type": "string",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": true,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "env-file",
+        "staging": "secret-store",
+        "prod": "secret-store"
+      },
+      "note": "`EVIDGATE:Operator:DataConnectionString`: PostgreSQL connection string of the `evidgate_operator` role (Username must be `evidgate_operator`, password `EVIDGATE_OPERATOR_PASSWORD`) that serves a platform operator's tenant-scoped read under an approved support grant. Declared once in `SecretNames`, resolved through `ISecretProvider` by `OperatorAuthOptionsSecretPostConfigure`, never logged. Only the Api opens it; the dev stack starts the Worker without it and the review stack does not inject it. Absent leaves every tenant-scoped operator route denied, so support access is off; staff sign-in is unaffected."
+    },
+    {
       "key": "EVIDGATE__OAUTH__GITHUB__CLIENTID",
       "scope": "runtime",
       "consumers": ["api", "migrator", "worker"],
