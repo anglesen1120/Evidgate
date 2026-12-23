@@ -1641,6 +1641,12 @@ paths:
         the manifest's shard count). The run id is generated per request, so a well-formed
         create does not reach it today; a client treats it as non-retryable, and the refusal
         rolls the whole transaction back and writes no row.
+        The 201 body carries the run's capture configuration as `config`, a `config.v1` document
+        built from the project's capture options inside the same transaction and stored once with
+        the run: a later options change affects only the next run, and a replay of the same
+        `Idempotency-Key` returns the stored document unchanged. A document that fails `config.v1`
+        (including its size bound) is 409 `capture_config_invalid`, `retryable: false`, and writes
+        no run row.
       x-permission: run:create
       x-version: v1
       x-evidgate-limits:
@@ -1741,7 +1747,13 @@ paths:
         One run's state machine position (05.3.1 AC7): `state` (00 §8.1),
         `current_evidence_revision_id` (null until 05.3.2 freezes a revision),
         `version` (the optimistic-concurrency token a transition echoes in
-        `If-Match`) and `purpose` (`regular`/`replay`, T67). The identity block
+        `If-Match`) and
+        `purpose` (`regular`/`replay`, T67). `capture_control` is the run's label for the capture
+        configuration (`capture_uncontrolled` once any producer slot declared `capture_control:
+        false` when it registered its capability, `controlled` once every slot registered a
+        capability that declares `true` or omits the flag, `unknown` otherwise; it changes no
+        state, completeness or decision), and
+        `capture_config_stored` is `false` for a run created before runs stored the document. The identity block
         `ref` (branch/tag/PR, 05.2.2-T1) is returned with all members present,
         `null` where unknown, plus `unverified_ref` (`true` for producer-declared
         identity). Since F44 (S143) the same body pins the manifest and its
@@ -2168,7 +2180,10 @@ paths:
         `execution_key` must be a planned execution of the run (422
         `unknown_execution_key`; T10/T17); the kind policy must allow the kind,
         the media type and the declared size (422 `kind_disabled` /
-        `media_type_not_allowed`, 413 `payload_too_large`). The request body is
+        `media_type_not_allowed`, 413 `payload_too_large`). A kind is also refused
+        (422 `kind_disabled`) when the run's stored `config` document disabled it, even if
+        the project has re-enabled it since: a kind switched off wins in both directions.
+        An upload URL already issued stays valid after a later switch-off. The request body is
         capped at 8 KiB and is refused with 413 `payload_too_large` before it is
         parsed. When the project has no policy row for the kind, the static
         per-kind defaults (`contracts/evidence/artifact-kind-defaults.v1.json`,
@@ -2288,7 +2303,9 @@ paths:
         24 h bucket lifecycle (T18) and the already-copied final object for the orphan
         sweeper (06.4.3) to remove. A verification mismatch is a COMMITTED 200 with
         `state: rejected` and a `failure_code`, never an error response; the final object
-        key is never in the body. Replay: `complete` on a `ready` artifact returns the same
+        key is never in the body. A run-bound artifact is not re-checked against the project's capture
+        switch here (the switch is enforced when the URL is requested); requirement inputs, completed
+        through the authoring route, keep that re-check. Replay: `complete` on a `ready` artifact returns the same
         body, on a `rejected` artifact the current state unchanged, and a same key with a
         different canonical payload is 409 `idempotency_conflict`. The `Idempotency-Key` is
         a header and is required (T92): a missing or over-long key is 400 `request_invalid`,
@@ -14303,8 +14320,22 @@ components:
           state_history,
           counts,
           executions_page,
+          capture_control,
+          capture_config_stored,
         ]
       properties:
+        capture_control:
+          type: string
+          enum: [unknown, controlled, capture_uncontrolled]
+          description: >-
+            `capture_uncontrolled` when any producer slot declared `capture_control: false`
+            at capability registration, `controlled` once every slot registered a capability
+            that declares `true` or omits the flag, `unknown` otherwise. An observability label only.
+        capture_config_stored:
+          type: boolean
+          description: >-
+            False for a run created before runs stored their capture configuration; such a run
+            has no document and no back-fill.
         run_id:
           type: string
           format: uuid
@@ -15149,6 +15180,11 @@ components:
       type: object
       required: [run_id, state, unverified_ref]
       properties:
+        config:
+          description: >-
+            The run's capture configuration: a `config.v1` document pinned to the run. Omitted
+            when the server stored none.
+          $ref: './adapter/config.v1.json'
         run_id:
           type: string
           format: uuid

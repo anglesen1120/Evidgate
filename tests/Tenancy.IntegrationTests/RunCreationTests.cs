@@ -25,7 +25,7 @@ namespace Tenancy.IntegrationTests;
 /// executions, one producer slot per manifest shard and the outbox row, or nothing at all.
 /// </summary>
 [Trait("Category", "Docker")]
-public sealed class RunCreationTests(PostgresTenancyFixture fixture, TenancyHostPool hosts) : IClassFixture<TenancyHostPool>
+public sealed partial class RunCreationTests(PostgresTenancyFixture fixture, TenancyHostPool hosts) : IClassFixture<TenancyHostPool>
 {
     private readonly PostgresTenancyFixture _fixture = fixture;
     // Reuse one API host per class; each world owns its tenant data. Dedicated databases and overlapping worlds keep private hosts.

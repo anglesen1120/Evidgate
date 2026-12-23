@@ -27,11 +27,9 @@ import {
   type InlineFeedbackTone,
 } from '../../../shared/ui/states/inline-feedback.component';
 import { ShellIconComponent } from '../../../shell/layout/shell-icon.component';
-import { ThemeService } from '../../../shell/layout/theme.service';
-import {
-  LocaleSwitcherComponent,
-  localeBundlePath,
-} from '../../../shell/layout/locale-switcher.component';
+import { ThemeService } from '../../../shared/theme/theme.service';
+import { localeBundlePath } from '../../../shared/i18n/locale-bundle-path';
+import { LocaleSwitcherComponent } from '../../../shell/layout/locale-switcher.component';
 import { AuthFlow, LOCATION_NAVIGATE, type LoginProvider } from '../auth-flow';
 import { LOGIN_EXTENSION_LOADER } from './login-extension';
 

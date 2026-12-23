@@ -127,11 +127,12 @@ internal static class OrchestratorSql
         insert into public.run
                (id, org_id, project_id, manifest_id, policy_revision_id, suite_revision_id, environment_revision_id,
                 components, purpose, state, collection_deadline_at, late_window_minutes,
-                ref_kind, ref_name, pr_number, head_sha, base_sha, trigger_event, is_fork, unverified_ref)
+                ref_kind, ref_name, pr_number, head_sha, base_sha, trigger_event, is_fork, unverified_ref, capture_config)
         values (@id, @org_id, @project_id, @manifest_id, @policy_revision_id::uuid, @suite_revision_id, @environment_revision_id,
                 @components::jsonb, 'regular', 'queued',
                 now() + @collection_timeout::interval, @late_window_minutes,
-                @ref_kind, @ref_name, @pr_number, @head_sha, @base_sha, @trigger_event, @is_fork, @unverified_ref)
+                @ref_kind, @ref_name, @pr_number, @head_sha, @base_sha, @trigger_event, @is_fork, @unverified_ref,
+                @capture_config)
         """;
 
     /// <summary>
@@ -156,13 +157,17 @@ internal static class OrchestratorSql
     /// (06.1.2 §5, <c>IRunPlanReader</c>). RLS makes another tenant's run invisible, so an unknown or foreign id is
     /// the same null; the caller compares the returned project with its own scope, so a run of another project of
     /// the same org is refused too. <c>planned_execution</c> has no <c>attempt_no</c> column, so only the key's
-    /// membership is answered here.
+    /// membership is answered here. <c>kinds_disabled_at_create</c> lists the kinds the run's stored capture
+    /// document switched off (empty for a run with no document), so a later re-enable cannot reopen them.
     /// </summary>
     internal const string RunPlan = """
         select r.project_id as project_id,
                p.status as project_state,
                exists (select 1 from public.planned_execution pe
-                        where pe.org_id = r.org_id and pe.run_id = r.id and pe.execution_key = @execution_key) as planned
+                        where pe.org_id = r.org_id and pe.run_id = r.id and pe.execution_key = @execution_key) as planned,
+               coalesce((select array_agg(k.key order by k.key)
+                           from jsonb_each(r.capture_config::jsonb -> 'kinds') k
+                          where k.value ->> 'capture_enabled' = 'false'), '{}'::text[]) as kinds_disabled_at_create
           from public.run r
           join public.project p on p.org_id = r.org_id and p.id = r.project_id
          where r.id = @run_id

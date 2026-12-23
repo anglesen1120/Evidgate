@@ -26,6 +26,12 @@ public static class ContractSchemaKeys
     public const string AdapterExecute = "execute.v1";
 
     /// <summary>
+    /// <c>contracts/adapter/config.v1.json</c> — the adapter protocol v1 run-create configuration document
+    /// assembled from the project's capture options.
+    /// </summary>
+    public const string AdapterConfig = "config.v1";
+
+    /// <summary>
     /// <c>contracts/manifest/manifest.v1.json</c> — the <c>POST /v1/projects/{p}/manifests</c>
     /// request body (05.1.1-T1.1), referenced from <c>contracts/openapi.yaml</c>.
     /// </summary>

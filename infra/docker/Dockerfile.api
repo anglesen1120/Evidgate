@@ -18,6 +18,8 @@
 # Dockerfile.worker/.migrator, the `-extra` runtime with Dockerfile.worker):
 #   builder  mcr.microsoft.com/dotnet/sdk:10.0.100
 #            (= global.json sdk.version, the SDK CI installs)
+#   console  node:26.13.0-bookworm-slim (the operator console bundle the Api serves; the
+#            same pin as infra/review/Dockerfile.web, checked by --check-pins)
 #   runtime  mcr.microsoft.com/dotnet/aspnet:10.0.16-noble-chiseled-extra
 #            (digest of the multi-arch manifest list — one pin, both platforms;
 #             chiseled + `extra`: no shell, no package manager, runs as UID 1654,
@@ -94,6 +96,21 @@ RUN set -eux; \
       -p:PublishReadyToRun=true \
       --output /app
 
+# The operator console: static files, built on the builder's own platform and copied into the
+# image the Api serves them from (`EVIDGATE:Operator:ConsoleDirectory`, default `operator-console`).
+FROM --platform=$BUILDPLATFORM node:26.13.0-bookworm-slim@sha256:bc0a2afd3b74ce12222fc8bab99271e66257f021078f5f4a5d687a77d280c1d9 AS console
+
+WORKDIR /src
+COPY package.json package-lock.json .npmrc ./
+COPY apps/web/package.json apps/web/
+COPY packages/ packages/
+# --ignore-scripts: the root `prepare` script installs git hooks, which need a repository.
+RUN npm ci --ignore-scripts
+
+COPY tsconfig.base.json tsconfig.json ./
+COPY apps/web/ apps/web/
+RUN npx tsc -b packages/sdk && npm run build:console -w apps/web
+
 FROM mcr.microsoft.com/dotnet/aspnet:10.0.16-noble-chiseled-extra@sha256:d423e62cc92855b5bfcd0ddde7d03d11731d5e689ec82f7e93a1756302a400a8 AS runtime
 
 # Non-root by construction (ruling T41, 00 §5.7 S3): the chiseled base already
@@ -113,6 +130,7 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0.16-noble-chiseled-extra@sha256:d423e62
 USER root
 WORKDIR /app
 COPY --from=build /app ./
+COPY --from=console /src/apps/web/projects/console/dist/browser ./operator-console/
 USER $APP_UID
 
 # The chiseled base sets ASPNETCORE_HTTP_PORTS=8080 (verified by

@@ -10,14 +10,15 @@ land in 09.1.1-T4 and 09.2.1+.
 
 Run from the repository root (npm workspaces) or from `apps/web`:
 
-| Command                            | What it does                                                                                                 |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `npm run start -w apps/web`        | `ng serve` — the dev server with the `development` configuration (no optimization, source maps, vi locale)   |
-| `npm run build -w apps/web`        | `ng build` (production) into `apps/web/dist/browser/<locale>/`, then `node scripts/check-bundle-budget.mjs`  |
-| `npm run test -w apps/web`         | `ng test --watch=false`, then `node --test scripts/` for the node scripts' own specs; writes `test-results/` |
-| `npm run i18n:extract -w apps/web` | `ng extract-i18n` — regenerates `apps/web/src/locale/messages.xlf` from the templates                        |
-| `npm run i18n:check -w apps/web`   | `node scripts/check-i18n-keys.mjs` — fails when a message is missing from a locale catalog                   |
-| `npm run e2e -w apps/web`          | `npm run build && playwright test` — builds, then runs E2E against the built bundle ([E2E](#e2e-playwright)) |
+| Command                             | What it does                                                                                                 |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `npm run start -w apps/web`         | `ng serve` — the dev server with the `development` configuration (no optimization, source maps, vi locale)   |
+| `npm run build -w apps/web`         | the customer bundle and its gates, then the operator console and the check that neither holds the other      |
+| `npm run build:console -w apps/web` | `ng build console` into `projects/console/dist/browser/<locale>/`, then the CSP template the API serves      |
+| `npm run test -w apps/web`          | `ng test --watch=false`, then `node --test scripts/` for the node scripts' own specs; writes `test-results/` |
+| `npm run i18n:extract -w apps/web`  | `ng extract-i18n` — regenerates `apps/web/src/locale/messages.xlf` from the templates                        |
+| `npm run i18n:check -w apps/web`    | `node scripts/check-i18n-keys.mjs` — fails when a message is missing from a locale catalog                   |
+| `npm run e2e -w apps/web`           | `npm run build && playwright test` — builds, then runs E2E against the built bundle ([E2E](#e2e-playwright)) |
 
 Build output and reports are git-ignored: `apps/web/dist/`, `apps/web/.angular/` (build cache),
 `apps/web/test-results/` (JUnit XML, traces) and `apps/web/playwright-report/`.

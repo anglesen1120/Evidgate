@@ -18,7 +18,9 @@ internal sealed class RunPlanReader(ITenantDb db) : IRunPlanReader
             new { run_id = runId, execution_key = executionKey },
             cancellationToken).ConfigureAwait(false);
 
-        return row is null ? null : new RunPlanLookup(row.ProjectId, row.ProjectState, row.Planned);
+        return row is null
+            ? null
+            : new RunPlanLookup(row.ProjectId, row.ProjectState, row.Planned) { KindsDisabledAtCreate = row.KindsDisabledAtCreate };
     }
 
     /// <summary>One row as <see cref="OrchestratorSql.RunPlan"/> returns it (snake_case → PascalCase, Dapper's underscore map).</summary>
@@ -29,5 +31,7 @@ internal sealed class RunPlanReader(ITenantDb db) : IRunPlanReader
         public string ProjectState { get; set; } = string.Empty;
 
         public bool Planned { get; set; }
+
+        public string[] KindsDisabledAtCreate { get; set; } = [];
     }
 }

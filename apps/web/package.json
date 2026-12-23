@@ -5,10 +5,11 @@
   "scripts": {
     "start": "ng serve",
     "start:fixtures": "ng serve --configuration fixtures",
-    "build": "ng build && node scripts/check-bundle-budget.mjs && node scripts/check-no-fixture-code.mjs",
+    "build": "ng build && node scripts/check-bundle-budget.mjs && node scripts/check-no-fixture-code.mjs && npm run build:console && node scripts/check-bundle-isolation.mjs",
+    "build:console": "ng build console && node scripts/write-console-csp.mjs",
     "build:review": "ng build --configuration review && node scripts/check-bundle-budget.mjs && node scripts/check-no-fixture-code.mjs --allow-dev-sign-in --require-run-views",
     "test": "node scripts/check-a11y-exceptions.mjs && ng test --watch=false && vitest run --config eslint-rules/vitest.config.mts && node --test scripts/",
-    "test:a11y": "node scripts/check-a11y-exceptions.mjs && ng test --watch=false --include='**/*.a11y.spec.ts'",
+    "test:a11y": "node scripts/check-a11y-exceptions.mjs && ng test web --watch=false --include='**/*.a11y.spec.ts'",
     "test:e2e:a11y": "node scripts/check-a11y-exceptions.mjs && playwright test -c playwright.core.config.ts e2e/core/a11y.spec.ts",
     "check:a11y-exceptions": "node scripts/check-a11y-exceptions.mjs",
     "i18n:extract": "ng extract-i18n",
@@ -17,7 +18,8 @@
     "build:fixtures:e2e": "ng build --configuration fixtures --localize=true --output-path dist/fixtures",
     "e2e:fixtures": "playwright test -c playwright.fixtures.config.ts",
     "build:core:e2e": "ng build --configuration fixtures --localize=true",
-    "e2e:core": "playwright test -c playwright.core.config.ts"
+    "e2e:core": "playwright test -c playwright.core.config.ts",
+    "e2e:console": "npm run build:console && playwright test -c playwright.console.config.ts"
   },
   "dependencies": {
     "@angular/cdk": "22.2.4",

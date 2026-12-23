@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { SessionStore } from '../../core/session/session.store';
 import { NavViewService } from '../nav/nav-view';
-import { localeBundlePath } from './locale-switcher.component';
+import { localeBundlePath } from '../../shared/i18n/locale-bundle-path';
 import type { PaletteInput, PaletteLabels } from './palette-index';
 
 /** Reads the shell's live state each time the palette computes; it never subscribes to routing. */

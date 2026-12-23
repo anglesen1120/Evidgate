@@ -59,6 +59,7 @@ public static class OperatorEndpoints
         app.MapWebhookOperatorEndpoints();
 
         app.MapOperatorSessionEndpoints();
+        app.MapOperatorConsoleEndpoints();
 
         // Live platform settings: reads for any signed-in operator, publish for registered groups only.
         app.MapPlatformSettingsOperatorEndpoints();

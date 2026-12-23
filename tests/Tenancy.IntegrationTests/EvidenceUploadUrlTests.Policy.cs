@@ -42,6 +42,85 @@ public sealed partial class EvidenceUploadUrlTests
     }
 
     [Fact]
+    public async Task UploadUrl_KindDisabledAtCreate_ThenEnabled_KindDisabled_422()
+    {
+        await using var world = await StartAsync(Writer());
+        var runId = await SeedRunAsync(world, ExecutionKey);
+        await InsertKindPolicyAsync(world, "trace", captureEnabled: true);
+        await SetCaptureConfigAsync(world, runId, """{"schema_version":1,"kinds":{"trace":{"capture_enabled":false}}}""");
+
+        // The stored document pinned trace off at create: re-enabling the kind now does not reopen this run.
+        var answer = await UploadUrlAsync(world, Body(runId), NewKey());
+
+        answer.Status.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        answer.ErrorCode.ShouldBe("kind_disabled");
+        (await ArtifactRowsAsync(world)).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task UploadUrl_OtherKindDisabledAtCreate_RequestedKindAccepted()
+    {
+        await using var world = await StartAsync(Writer());
+        var runId = await SeedRunAsync(world, ExecutionKey);
+        await InsertKindPolicyAsync(world, "trace");
+        await InsertKindPolicyAsync(world, "video");
+        await SetCaptureConfigAsync(world, runId, """{"schema_version":1,"kinds":{"trace":{"capture_enabled":false}}}""");
+
+        // The refusal is per kind: the sibling kind the document left enabled is still mintable.
+        var refused = await UploadUrlAsync(world, Body(runId), NewKey());
+        var accepted = await UploadUrlAsync(world, Body(runId, kind: "video"), NewKey());
+
+        refused.Status.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        refused.ErrorCode.ShouldBe("kind_disabled");
+        accepted.Status.ShouldBe(HttpStatusCode.OK, accepted.ErrorMessage);
+        (await ArtifactRowsAsync(world)).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task UploadUrl_KindEnabledAtCreate_ThenDisabled_KindDisabled_422()
+    {
+        await using var world = await StartAsync(Writer());
+        var runId = await SeedRunAsync(world, ExecutionKey);
+        await InsertKindPolicyAsync(world, "trace", captureEnabled: true);
+        await SetCaptureConfigAsync(world, runId, """{"schema_version":1,"kinds":{"trace":{"capture_enabled":true}}}""");
+        await _fixture.ExecuteAsync(
+            world.Database,
+            $"update public.artifact_kind_policy set capture_enabled = false where project_id = '{world.Project:D}' and kind = 'trace'");
+
+        var answer = await UploadUrlAsync(world, Body(runId), NewKey());
+
+        answer.Status.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        answer.ErrorCode.ShouldBe("kind_disabled");
+        (await ArtifactRowsAsync(world)).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task UploadUrl_NullCaptureConfig_KeepsTheCurrentPolicyOnly()
+    {
+        await using var world = await StartAsync(Writer());
+        var runId = await SeedRunAsync(world, ExecutionKey);
+        await InsertKindPolicyAsync(world, "trace", captureEnabled: true);
+
+        var enabled = await UploadUrlAsync(world, Body(runId), NewKey());
+        enabled.Status.ShouldBe(HttpStatusCode.OK, enabled.ErrorMessage);
+
+        await _fixture.ExecuteAsync(
+            world.Database,
+            $"update public.artifact_kind_policy set capture_enabled = false where project_id = '{world.Project:D}' and kind = 'trace'");
+
+        var disabled = await UploadUrlAsync(world, Body(runId), NewKey());
+        disabled.Status.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        disabled.ErrorCode.ShouldBe("kind_disabled");
+        (await ArtifactRowsAsync(world)).ShouldBe(1);
+    }
+
+    /// <summary>Stores the run's capture document as the migration role; the app role holds INSERT only.</summary>
+    private Task SetCaptureConfigAsync(World world, Guid runId, string document) =>
+        _fixture.ExecuteAsync(
+            world.Database,
+            $"update public.run set capture_config = '{document}' where org_id = '{world.Org:D}' and id = '{runId:D}'");
+
+    [Fact]
     public async Task UploadUrl_MediaTypeNotAllowed_422()
     {
         await using var world = await StartAsync(Writer());

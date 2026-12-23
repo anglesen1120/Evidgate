@@ -1,0 +1,459 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file source-language="en" target-language="vi" datatype="plaintext" original="ng2.template">
+    <body>
+      <trans-unit id="console.sign-in.title" datatype="html">
+        <source>Operator sign-in</source>
+        <target state="translated">Đăng nhập cho người vận hành</target>
+      </trans-unit>
+      <trans-unit id="console.settings.api-token.title" datatype="html">
+        <source>Settings: API token lifetime</source>
+        <target state="translated">Cấu hình: thời hạn token API</target>
+      </trans-unit>
+      <trans-unit id="console.error.invalid-response" datatype="html">
+        <source>The server answer could not be read.</source>
+        <target state="translated">Không đọc được phản hồi của máy chủ.</target>
+      </trans-unit>
+      <trans-unit id="console.shell.skip" datatype="html">
+        <source>Skip to content</source>
+        <target state="translated">Bỏ qua đến nội dung</target>
+      </trans-unit>
+      <trans-unit id="console.shell.product" datatype="html">
+        <source>Evidgate</source>
+        <target>Evidgate</target>
+      </trans-unit>
+      <trans-unit id="console.shell.brand" datatype="html">
+        <source>Operator console</source>
+        <target state="translated">Bảng điều khiển vận hành</target>
+      </trans-unit>
+      <trans-unit id="console.shell.nav-label" datatype="html">
+        <source>Console</source>
+        <target state="translated">Bảng điều khiển</target>
+      </trans-unit>
+      <trans-unit id="console.nav.settings" datatype="html">
+        <source>Settings and history</source>
+        <target state="translated">Cấu hình và lịch sử</target>
+      </trans-unit>
+      <trans-unit id="console.shell.menu" datatype="html">
+        <source>Menu</source>
+        <target state="translated">Trình đơn</target>
+      </trans-unit>
+      <trans-unit id="console.shell.operator" datatype="html">
+        <source>Operator</source>
+        <target state="translated">Người vận hành</target>
+      </trans-unit>
+      <trans-unit id="console.shell.idle" datatype="html">
+        <source>Idle timeout</source>
+        <target state="translated">Hết hạn khi không hoạt động lúc</target>
+      </trans-unit>
+      <trans-unit id="console.shell.session-end" datatype="html">
+        <source>session ends</source>
+        <target state="translated">phiên kết thúc lúc</target>
+      </trans-unit>
+      <trans-unit id="console.shell.theme" datatype="html">
+        <source>Theme</source>
+        <target state="translated">Giao diện sáng/tối</target>
+      </trans-unit>
+      <trans-unit id="console.shell.sign-out" datatype="html">
+        <source>Sign out</source>
+        <target state="translated">Đăng xuất</target>
+      </trans-unit>
+      <trans-unit id="console.shell.sign-out-failed" datatype="html">
+        <source>Sign-out could not be confirmed. You are still signed in. Try again.</source>
+        <target state="translated">Chưa xác nhận được việc đăng xuất. Bạn vẫn đang đăng nhập. Hãy thử lại.</target>
+      </trans-unit>
+      <trans-unit id="console.shell.sign-out-unverified" datatype="html">
+        <source>The sign-out request could not be verified. You are still signed in. Sign in again, then sign out.</source>
+        <target>Không xác minh được yêu cầu đăng xuất. Bạn vẫn đang đăng nhập. Hãy đăng nhập lại rồi đăng xuất.</target>
+      </trans-unit>
+      <trans-unit id="console.session.sign-in-again" datatype="html">
+        <source>Sign in again</source>
+        <target>Đăng nhập lại</target>
+      </trans-unit>
+      <trans-unit id="console.session.expiring.title" datatype="html">
+        <source>Your session is about to expire</source>
+        <target state="translated">Phiên sắp hết hạn</target>
+      </trans-unit>
+      <trans-unit id="console.session.expiring.body" datatype="html">
+        <source>In 2 minutes without activity you will be signed out and unsaved input will be discarded. The 8-hour session limit cannot be extended.</source>
+        <target state="translated">Sau 2 phút không hoạt động, bạn sẽ bị đăng xuất và nội dung chưa lưu sẽ bị huỷ. Phiên tối đa 8 giờ không thể gia hạn.</target>
+      </trans-unit>
+      <trans-unit id="console.session.expiring.failed" datatype="html">
+        <source>The session could not be extended. Try again.</source>
+        <target state="translated">Chưa gia hạn được phiên. Hãy thử lại.</target>
+      </trans-unit>
+      <trans-unit id="console.session.expiring.stay" datatype="html">
+        <source>Stay signed in</source>
+        <target state="translated">Tiếp tục đăng nhập</target>
+      </trans-unit>
+      <trans-unit id="console.sign-in.redirecting" datatype="html">
+        <source>Redirecting to Google Workspace…</source>
+        <target state="translated">Đang chuyển đến Google Workspace…</target>
+      </trans-unit>
+      <trans-unit id="console.sign-in.account" datatype="html">
+        <source>Use your Google Workspace work account.</source>
+        <target state="translated">Dùng tài khoản Google Workspace công việc của bạn.</target>
+      </trans-unit>
+      <trans-unit id="console.sign-in.two-step" datatype="html">
+        <source>Two-step verification happens at Google Workspace. This console has no code screen.</source>
+        <target state="translated">Xác minh hai bước do Google Workspace thực hiện. Bảng điều khiển này không có màn hình nhập mã.</target>
+      </trans-unit>
+      <trans-unit id="console.sign-in.action" datatype="html">
+        <source>Sign in with Google Workspace</source>
+        <target state="translated">Đăng nhập bằng Google Workspace</target>
+      </trans-unit>
+      <trans-unit id="console.sign-in.signed-out-title" datatype="html">
+        <source>You are signed out</source>
+        <target state="translated">Bạn đã đăng xuất</target>
+      </trans-unit>
+      <trans-unit id="console.sign-in.signed-out-body" datatype="html">
+        <source>This operator session has ended on the server. It does not sign you out of Google Workspace.</source>
+        <target state="translated">Phiên vận hành này đã kết thúc trên máy chủ. Đăng xuất ở đây không đăng xuất bạn khỏi Google Workspace.</target>
+      </trans-unit>
+      <trans-unit id="console.sign-in.expired-title" datatype="html">
+        <source>Your session ended</source>
+        <target state="translated">Phiên của bạn đã kết thúc</target>
+      </trans-unit>
+      <trans-unit id="console.sign-in.expired-body" datatype="html">
+        <source>Anything you typed was discarded, including secrets, and nothing more was saved. Sign in again to continue.</source>
+        <target state="translated">Mọi nội dung bạn đã nhập đều bị huỷ, kể cả khoá bí mật, và không có gì được lưu thêm. Hãy đăng nhập lại để tiếp tục.</target>
+      </trans-unit>
+      <trans-unit id="console.sign-in.refused-title" datatype="html">
+        <source>Sign-in refused</source>
+        <target state="translated">Không thể đăng nhập</target>
+      </trans-unit>
+      <trans-unit id="console.sign-in.refused-body" datatype="html">
+        <source>This account may not sign in to the operator console.</source>
+        <target state="translated">Tài khoản này không được phép đăng nhập vào bảng điều khiển vận hành.</target>
+      </trans-unit>
+      <trans-unit id="console.sign-in.refused-help" datatype="html">
+        <source>Use the work account that was provisioned for you, or ask the platform owner. This screen does not say which check failed.</source>
+        <target state="translated">Hãy dùng tài khoản công việc đã được cấp quyền, hoặc liên hệ chủ sở hữu nền tảng. Màn hình này không cho biết lý do cụ thể.</target>
+      </trans-unit>
+      <trans-unit id="console.sign-in.attempt-title" datatype="html">
+        <source>The sign-in could not be verified</source>
+        <target state="translated">Không xác minh được lượt đăng nhập</target>
+      </trans-unit>
+      <trans-unit id="console.sign-in.attempt-body" datatype="html">
+        <source>The attempt expired, was already used or is not valid. Start it again.</source>
+        <target state="translated">Lượt đăng nhập đã hết hạn, đã được dùng hoặc không hợp lệ. Hãy bắt đầu lại.</target>
+      </trans-unit>
+      <trans-unit id="console.sign-in.unavailable-title" datatype="html">
+        <source>The identity provider is not available</source>
+        <target state="translated">Nhà cung cấp danh tính không sẵn sàng</target>
+      </trans-unit>
+      <trans-unit id="console.sign-in.unavailable-body" datatype="html">
+        <source>Nobody is signed in without verification. Try again shortly.</source>
+        <target state="translated">Không ai được đăng nhập khi chưa xác minh được. Hãy thử lại sau ít phút.</target>
+      </trans-unit>
+      <trans-unit id="console.sign-in.throttled-title" datatype="html">
+        <source>Too many sign-in attempts</source>
+        <target state="translated">Quá nhiều lần thử đăng nhập</target>
+      </trans-unit>
+      <trans-unit id="console.sign-in.wait-unknown" datatype="html">
+        <source>Try again shortly.</source>
+        <target state="translated">Hãy thử lại sau ít phút.</target>
+      </trans-unit>
+      <trans-unit id="console.sign-in.wait-one" datatype="html">
+        <source>Wait 1 second, then try again.</source>
+        <target state="translated">Hãy đợi 1 giây rồi thử lại.</target>
+      </trans-unit>
+      <trans-unit id="console.sign-in.wait" datatype="html">
+        <source>Wait <x id="seconds" equiv-text="seconds"/> seconds, then try again.</source>
+        <target state="translated">Hãy đợi <x id="seconds" equiv-text="seconds"/> giây rồi thử lại.</target>
+      </trans-unit>
+      <trans-unit id="console.sign-in.closed-title" datatype="html">
+        <source>Operator sign-in is closed</source>
+        <target state="translated">Đăng nhập vận hành đang đóng</target>
+      </trans-unit>
+      <trans-unit id="console.sign-in.closed-body" datatype="html">
+        <source>The two-step verification attestation is not current. The platform owner must renew it before anyone can sign in.</source>
+        <target state="translated">Chứng thực xác minh hai bước không còn hiệu lực. Chủ sở hữu nền tảng phải gia hạn chứng thực trước khi có ai đăng nhập được.</target>
+      </trans-unit>
+      <trans-unit id="console.settings.api-token.description" datatype="html">
+        <source>Settings group identity.api_token.</source>
+        <target state="translated">Nhóm cấu hình identity.api_token.</target>
+      </trans-unit>
+      <trans-unit id="console.settings.api-token.change-column" datatype="html">
+        <source>Change (days)</source>
+        <target state="translated">Thay đổi (ngày)</target>
+      </trans-unit>
+      <trans-unit id="console.settings.api-token.days" datatype="html">
+        <source>Maximum API token lifetime (days)</source>
+        <target state="translated">Thời hạn tối đa của token API (ngày)</target>
+      </trans-unit>
+      <trans-unit id="console.settings.api-token.days-hint" datatype="html">
+        <source>From 1 to 3650. Publishing creates a new revision; old ones are never edited.</source>
+        <target state="translated">Từ 1 đến 3650. Công bố tạo một bản sửa đổi mới; bản cũ không bị sửa.</target>
+      </trans-unit>
+      <trans-unit id="console.settings.api-token.days-invalid" datatype="html">
+        <source>Enter a whole number from 1 to 3650. Nothing was saved.</source>
+        <target state="translated">Nhập số nguyên từ 1 đến 3650. Chưa có gì được lưu.</target>
+      </trans-unit>
+      <trans-unit id="console.settings.api-token.published" datatype="html">
+        <source>The new maximum lifetime is <x id="days" equiv-text="days"/> days. Revision <x id="previous" equiv-text="previous"/> stays in history.</source>
+        <target state="translated">Thời hạn tối đa mới là <x id="days" equiv-text="days"/> ngày. Bản sửa đổi số <x id="previous" equiv-text="previous"/> vẫn còn trong lịch sử.</target>
+      </trans-unit>
+      <trans-unit id="console.settings.current" datatype="html">
+        <source>Current value</source>
+        <target state="translated">Giá trị hiện tại</target>
+      </trans-unit>
+      <trans-unit id="console.settings.no-secret" datatype="html">
+        <source>This group has no secret slot.</source>
+        <target state="translated">Nhóm này không có trường bí mật.</target>
+      </trans-unit>
+      <trans-unit id="console.settings.publish" datatype="html">
+        <source>Publish new revision</source>
+        <target state="translated">Công bố bản sửa đổi mới</target>
+      </trans-unit>
+      <trans-unit id="console.settings.active" datatype="html">
+        <source>Active revision</source>
+        <target state="translated">Bản sửa đổi đang dùng</target>
+      </trans-unit>
+      <trans-unit id="console.revision.sequence" datatype="html">
+        <source>Sequence</source>
+        <target state="translated">Số thứ tự</target>
+      </trans-unit>
+      <trans-unit id="console.revision.etag" datatype="html">
+        <source>Revision id (ETag)</source>
+        <target state="translated">Mã bản sửa đổi (ETag)</target>
+      </trans-unit>
+      <trans-unit id="console.revision.schema" datatype="html">
+        <source>Schema version</source>
+        <target state="translated">Phiên bản lược đồ</target>
+      </trans-unit>
+      <trans-unit id="console.revision.actor" datatype="html">
+        <source>Actor</source>
+        <target state="translated">Người thực hiện</target>
+      </trans-unit>
+      <trans-unit id="console.revision.request" datatype="html">
+        <source>Request id</source>
+        <target state="translated">Mã yêu cầu</target>
+      </trans-unit>
+      <trans-unit id="console.revision.time" datatype="html">
+        <source>Time</source>
+        <target state="translated">Thời điểm</target>
+      </trans-unit>
+      <trans-unit id="console.actor.system" datatype="html">
+        <source>System (first read)</source>
+        <target state="translated">Hệ thống (lần đọc đầu)</target>
+      </trans-unit>
+      <trans-unit id="console.revision.title" datatype="html">
+        <source>Revision <x id="revision" equiv-text="revision"/></source>
+        <target state="translated">Bản sửa đổi <x id="revision" equiv-text="revision"/></target>
+      </trans-unit>
+      <trans-unit id="console.revision.details" datatype="html">
+        <source>Revision details</source>
+        <target state="translated">Chi tiết bản sửa đổi</target>
+      </trans-unit>
+      <trans-unit id="console.revision.before" datatype="html">
+        <source>Before</source>
+        <target state="translated">Trước</target>
+      </trans-unit>
+      <trans-unit id="console.revision.after" datatype="html">
+        <source>After</source>
+        <target state="translated">Sau</target>
+      </trans-unit>
+      <trans-unit id="console.revision.secrets" datatype="html">
+        <source>Changed secrets</source>
+        <target state="translated">Khoá bí mật đã đổi</target>
+      </trans-unit>
+      <trans-unit id="console.revision.no-secrets" datatype="html">
+        <source>None</source>
+        <target state="translated">Không có</target>
+      </trans-unit>
+      <trans-unit id="console.revision.id" datatype="html">
+        <source>Revision id</source>
+        <target state="translated">Mã bản sửa đổi</target>
+      </trans-unit>
+      <trans-unit id="console.revision.predecessor" datatype="html">
+        <source>Predecessor id</source>
+        <target state="translated">Bản sửa đổi trước đó</target>
+      </trans-unit>
+      <trans-unit id="console.revision.previous-hash" datatype="html">
+        <source>Previous hash</source>
+        <target state="translated">Mã băm trước</target>
+      </trans-unit>
+      <trans-unit id="console.revision.new-hash" datatype="html">
+        <source>New hash</source>
+        <target state="translated">Mã băm mới</target>
+      </trans-unit>
+      <trans-unit id="console.revision.copy-hint" datatype="html">
+        <source>Copy the non-secret values into the form, then publish them as a new revision.</source>
+        <target state="translated">Chép giá trị không bí mật vào biểu mẫu, rồi công bố thành bản sửa đổi mới.</target>
+      </trans-unit>
+      <trans-unit id="console.revision.close" datatype="html">
+        <source>Close</source>
+        <target state="translated">Đóng</target>
+      </trans-unit>
+      <trans-unit id="console.revision.copy" datatype="html">
+        <source>Copy these values into the form</source>
+        <target state="translated">Chép giá trị này vào biểu mẫu</target>
+      </trans-unit>
+      <trans-unit id="console.history.title" datatype="html">
+        <source>Revision history</source>
+        <target state="translated">Lịch sử bản sửa đổi</target>
+      </trans-unit>
+      <trans-unit id="console.history.empty" datatype="html">
+        <source>No operator has changed this group yet.</source>
+        <target state="translated">Chưa người vận hành nào thay đổi nhóm này.</target>
+      </trans-unit>
+      <trans-unit id="console.history.empty-hint" datatype="html">
+        <source>The first read stored the configured value as revision 1.</source>
+        <target state="translated">Lần đọc đầu tiên đã lưu giá trị đang cấu hình làm bản sửa đổi số 1.</target>
+      </trans-unit>
+      <trans-unit id="console.history.caption" datatype="html">
+        <source>Revisions of <x id="group" equiv-text="group"/>, newest first</source>
+        <target state="translated">Bản sửa đổi của <x id="group" equiv-text="group"/>, mới nhất trước</target>
+      </trans-unit>
+      <trans-unit id="console.history.column-number" datatype="html">
+        <source>No.</source>
+        <target state="translated">Số</target>
+      </trans-unit>
+      <trans-unit id="console.history.column-actions" datatype="html">
+        <source>Actions</source>
+        <target state="translated">Thao tác</target>
+      </trans-unit>
+      <trans-unit id="console.history.view" datatype="html">
+        <source>View</source>
+        <target state="translated">Xem</target>
+      </trans-unit>
+      <trans-unit id="console.history.view-label" datatype="html">
+        <source>View revision <x id="revision" equiv-text="revision"/></source>
+        <target state="translated">Xem bản sửa đổi <x id="revision" equiv-text="revision"/></target>
+      </trans-unit>
+      <trans-unit id="console.history.shown-one" datatype="html">
+        <source>Showing 1 revision</source>
+        <target state="translated">Đang hiện 1 bản sửa đổi</target>
+      </trans-unit>
+      <trans-unit id="console.history.shown" datatype="html">
+        <source>Showing <x id="count" equiv-text="count"/> revisions</source>
+        <target state="translated">Đang hiện <x id="count" equiv-text="count"/> bản sửa đổi</target>
+      </trans-unit>
+      <trans-unit id="console.history.older" datatype="html">
+        <source>Load older</source>
+        <target state="translated">Tải bản cũ hơn</target>
+      </trans-unit>
+      <trans-unit id="console.history.failed" datatype="html">
+        <source>The revision history could not be loaded.</source>
+        <target state="translated">Không tải được lịch sử bản sửa đổi.</target>
+      </trans-unit>
+      <trans-unit id="console.state.try-again" datatype="html">
+        <source>Try again</source>
+        <target state="translated">Thử lại</target>
+      </trans-unit>
+      <trans-unit id="console.state.back" datatype="html">
+        <source>Back to settings</source>
+        <target state="translated">Quay lại cấu hình</target>
+      </trans-unit>
+      <trans-unit id="console.state.refused-title" datatype="html">
+        <source>The server refused this request</source>
+        <target state="translated">Máy chủ từ chối yêu cầu này</target>
+      </trans-unit>
+      <trans-unit id="console.state.refused-body" datatype="html">
+        <source>You are signed in, but this operator account may not open or change this screen. Nothing was changed.</source>
+        <target state="translated">Bạn đã đăng nhập, nhưng tài khoản vận hành này không được mở hoặc thay đổi màn hình này. Không có gì bị thay đổi.</target>
+      </trans-unit>
+      <trans-unit id="console.state.failed-title" datatype="html">
+        <source>This screen could not be loaded</source>
+        <target state="translated">Không tải được màn hình này</target>
+      </trans-unit>
+      <trans-unit id="console.error.unavailable" datatype="html">
+        <source>The operator service is not available right now. Nothing was changed. Try again shortly.</source>
+        <target state="translated">Dịch vụ vận hành hiện không sẵn sàng. Không có gì bị thay đổi. Hãy thử lại sau ít phút.</target>
+      </trans-unit>
+      <trans-unit id="console.notice.published-title" datatype="html">
+        <source>Revision <x id="revision" equiv-text="revision"/> published</source>
+        <target state="translated">Đã công bố bản sửa đổi số <x id="revision" equiv-text="revision"/></target>
+      </trans-unit>
+      <trans-unit id="console.notice.copied" datatype="html">
+        <source>The value of revision <x id="revision" equiv-text="revision"/> is now in the form. Nothing is published.</source>
+        <target state="translated">Đã chép giá trị của bản sửa đổi <x id="revision" equiv-text="revision"/> vào biểu mẫu. Chưa công bố gì.</target>
+      </trans-unit>
+      <trans-unit id="console.notice.used-current-title" datatype="html">
+        <source>The form shows the current values</source>
+        <target state="translated">Biểu mẫu đang hiện giá trị hiện tại</target>
+      </trans-unit>
+      <trans-unit id="console.notice.used-current-body" datatype="html">
+        <source>Your unsaved values were dropped and nothing was sent. Change a value to publish again.</source>
+        <target state="translated">Giá trị chưa lưu của bạn đã bị bỏ và không có gì được gửi. Hãy đổi một giá trị để công bố lại.</target>
+      </trans-unit>
+      <trans-unit id="console.notice.kept-title" datatype="html">
+        <source>Your values are still in the form</source>
+        <target state="translated">Giá trị của bạn vẫn còn trong biểu mẫu</target>
+      </trans-unit>
+      <trans-unit id="console.notice.kept-body" datatype="html">
+        <source>They are not saved. Publishing creates a new revision on top of the one now on the server.</source>
+        <target state="translated">Chúng chưa được lưu. Công bố sẽ tạo bản sửa đổi mới tiếp theo bản hiện có trên máy chủ.</target>
+      </trans-unit>
+      <trans-unit id="console.conflict.title" datatype="html">
+        <source>Someone else published a newer revision</source>
+        <target state="translated">Người khác đã công bố bản sửa đổi mới hơn</target>
+      </trans-unit>
+      <trans-unit id="console.conflict.body" datatype="html">
+        <source>Your change was not saved. The values below were read again from the server.</source>
+        <target state="translated">Thay đổi của bạn chưa được lưu. Các giá trị dưới đây được đọc lại từ máy chủ.</target>
+      </trans-unit>
+      <trans-unit id="console.conflict.revision" datatype="html">
+        <source>Revision on the server now</source>
+        <target state="translated">Bản sửa đổi hiện có trên máy chủ</target>
+      </trans-unit>
+      <trans-unit id="console.conflict.caption" datatype="html">
+        <source>Your unsaved values compared with the current values</source>
+        <target state="translated">So sánh giá trị chưa lưu của bạn với giá trị hiện tại</target>
+      </trans-unit>
+      <trans-unit id="console.conflict.field" datatype="html">
+        <source>Field</source>
+        <target state="translated">Trường</target>
+      </trans-unit>
+      <trans-unit id="console.conflict.yours" datatype="html">
+        <source>Yours (not saved)</source>
+        <target state="translated">Bạn đã nhập (chưa lưu)</target>
+      </trans-unit>
+      <trans-unit id="console.conflict.current" datatype="html">
+        <source>Current on the server</source>
+        <target state="translated">Hiện tại trên máy chủ</target>
+      </trans-unit>
+      <trans-unit id="console.conflict.use-current" datatype="html">
+        <source>Use the current values</source>
+        <target state="translated">Dùng giá trị hiện tại</target>
+      </trans-unit>
+      <trans-unit id="console.conflict.keep" datatype="html">
+        <source>Keep my values and review</source>
+        <target state="translated">Giữ giá trị của tôi để xem lại</target>
+      </trans-unit>
+      <trans-unit id="console.conflict.nothing-sent" datatype="html">
+        <source>Nothing is sent until you publish again.</source>
+        <target state="translated">Không có gì được gửi cho đến khi bạn công bố lại.</target>
+      </trans-unit>
+      <trans-unit id="console.publish.precondition-required" datatype="html">
+        <source>The server did not receive the revision to publish over, which is a fault in this console. Nothing was saved.</source>
+        <target state="translated">Máy chủ không nhận được bản sửa đổi cần công bố đè lên; đây là lỗi của bảng điều khiển này. Chưa có gì được lưu.</target>
+      </trans-unit>
+      <trans-unit id="console.publish.csrf" datatype="html">
+        <source>The request could not be verified and nothing was saved. Publishing again will not help: sign in again.</source>
+        <target state="translated">Không xác minh được yêu cầu và chưa có gì được lưu. Công bố lại sẽ không có tác dụng: hãy đăng nhập lại.</target>
+      </trans-unit>
+      <trans-unit id="console.publish.rate-limited" datatype="html">
+        <source>Too many requests. Nothing was saved. Try again shortly.</source>
+        <target state="translated">Quá nhiều yêu cầu. Chưa có gì được lưu. Hãy thử lại sau ít phút.</target>
+      </trans-unit>
+      <trans-unit id="console.publish.rate-limited-wait" datatype="html">
+        <source>Too many requests. Nothing was saved. Wait <x id="seconds" equiv-text="seconds"/> seconds, then try again.</source>
+        <target state="translated">Quá nhiều yêu cầu. Chưa có gì được lưu. Hãy đợi <x id="seconds" equiv-text="seconds"/> giây rồi thử lại.</target>
+      </trans-unit>
+      <trans-unit id="console.publish.refused-values" datatype="html">
+        <source>The server did not accept these values. Nothing was saved.</source>
+        <target state="translated">Máy chủ không chấp nhận các giá trị này. Chưa có gì được lưu.</target>
+      </trans-unit>
+      <trans-unit id="console.publish.unconfirmed" datatype="html">
+        <source>The server did not confirm the publish, so it may or may not have been saved. Read the current values before publishing again.</source>
+        <target state="translated">Máy chủ không xác nhận việc công bố, nên có thể đã lưu hoặc chưa. Hãy đọc giá trị hiện tại trước khi công bố lại.</target>
+      </trans-unit>
+      <trans-unit id="console.publish.read-again" datatype="html">
+        <source>Read the current values</source>
+        <target state="translated">Đọc giá trị hiện tại</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

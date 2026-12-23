@@ -29,9 +29,9 @@ import { NavComponent } from './nav.component';
 import { ScopeSwitcherComponent } from './scope-switcher.component';
 import { QuotaBadgeComponent } from './quota-badge.component';
 import { ShellIconComponent } from './shell-icon.component';
-import { ThemeService } from './theme.service';
+import { ThemeService } from '../../shared/theme/theme.service';
 import { trackTopbarHeight } from './topbar-height';
-import { localeBundlePath } from './locale-switcher.component';
+import { localeBundlePath } from '../../shared/i18n/locale-bundle-path';
 
 @Component({
   selector: 'app-shell',
