@@ -105,7 +105,8 @@ public sealed partial class ReconcileRunTests : IClassFixture<TenancyHostPool>
         int slots = 1,
         string? database = null,
         Action<IServiceCollection>? configure = null,
-        int? suiteMemberCount = null)
+        int? suiteMemberCount = null,
+        int plannedCount = 0)
     {
         var world = await IngestTestWorld.StartAsync(
             _fixture,
@@ -113,6 +114,7 @@ public sealed partial class ReconcileRunTests : IClassFixture<TenancyHostPool>
             slots: slots,
             database: database,
             suiteMemberCount: suiteMemberCount,
+            plannedCount: plannedCount,
             services: services =>
             {
                 services.AddEvidgateTasks(new ConfigurationBuilder().Build());

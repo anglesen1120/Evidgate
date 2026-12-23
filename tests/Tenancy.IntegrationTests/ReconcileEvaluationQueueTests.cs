@@ -58,7 +58,8 @@ public sealed partial class ReconcileRunTests
         // Pins today's behaviour: nothing compares the plan with the suite's members, so a run that plans two of the
         // suite's three cases, and passes both, is complete and meets the policy's required suite.
         await using var owned = await _fixture.CreateDedicatedDatabaseAsync();
-        await using var world = await StartWithQueueAsync(database: owned.Name, suiteMemberCount: 3);
+        // The manifest declares what an upload would: the two executions it lists.
+        await using var world = await StartWithQueueAsync(database: owned.Name, suiteMemberCount: 3, plannedCount: 2);
         var runId = world.RunId;
         var executions = world.Plan.Executions;
         await SeedPinnedPolicyBodyAsync(world, runId, $"{{\"required_suites\":[\"probe-suite-{runId:N}\"]}}");

@@ -97,7 +97,8 @@ internal sealed class IngestTestWorld : IAsyncDisposable
         IReadOnlyDictionary<string, string?>? configuration = null,
         string? database = null,
         TenancyHostPool? hosts = null,
-        int? suiteMemberCount = null)
+        int? suiteMemberCount = null,
+        int plannedCount = 0)
     {
         database ??= await fixture.SharedDatabaseAsync();
         var api = hosts?.RealResolver(database) ?? TenancyApiFactory.RealResolver(fixture.AppConnectionString(database));
@@ -126,7 +127,8 @@ internal sealed class IngestTestWorld : IAsyncDisposable
         try
         {
             var plan = await PlannedExecutionSeeder.SeedPlanAsync(
-                fixture, database, org, planCount ?? planned, edges: edges, suiteMemberCount: suiteMemberCount);
+                fixture, database, org, planCount ?? planned, edges: edges, suiteMemberCount: suiteMemberCount,
+                plannedCount: plannedCount);
             await SeedSlotsAsync(fixture, database, org, plan.RunId, slots, boundOwnerId);
 
             return new IngestTestWorld(

@@ -77,6 +77,7 @@ internal static class PlannedExecutionSeeder
     /// no planned execution, which is the "edge to a member whose execution is not planned in this run" case.
     /// </param>
     /// <param name="runId">A fixed run id, or null for a fresh one.</param>
+    /// <param name="plannedCount">The manifest's <c>planned_count</c>, which only evaluation reads.</param>
     internal static async Task<SeededRun> SeedPlanAsync(
         PostgresTenancyFixture fixture,
         string database,
@@ -86,7 +87,8 @@ internal static class PlannedExecutionSeeder
         IReadOnlyList<(int Parent, int Child)>? edges = null,
         int? suiteMemberCount = null,
         Guid? runId = null,
-        IReadOnlyList<string>? targetEnvs = null)
+        IReadOnlyList<string>? targetEnvs = null,
+        int plannedCount = 0)
     {
         var id = runId ?? Guid.CreateVersion7();
         var members = suiteMemberCount ?? count;
@@ -133,11 +135,12 @@ internal static class PlannedExecutionSeeder
         await scope.ExecuteAsync(
             """
             insert into public.manifest (id, org_id, project_id, manifest_hash, schema_version, suite_revision_id, environment_revision_id, shard_plan, matrix, env_needs, planned_count, document, verified_by)
-            values (@id, @org_id, @project_id, @hash, 1, @suite_revision_id, @environment_revision_id, '{}', '{}', '{}', 0, '{}', 'probe')
+            values (@id, @org_id, @project_id, @hash, 1, @suite_revision_id, @environment_revision_id, '{}', '{}', '{}', @planned_count, '{}', 'probe')
             on conflict do nothing
             """,
             ("id", manifestId), ("org_id", org), ("project_id", project), ("hash", Sha256Of($"manifest|{id:D}")),
-            ("suite_revision_id", suiteRevisionId), ("environment_revision_id", environmentRevisionId));
+            ("suite_revision_id", suiteRevisionId), ("environment_revision_id", environmentRevisionId),
+            ("planned_count", plannedCount));
 
         (await scope.ExecuteAsync(
             """
