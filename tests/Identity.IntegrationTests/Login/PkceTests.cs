@@ -4,6 +4,7 @@ using System.Text;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.Modules.Identity.Login;
 using Evidgate.Testing;
+using Identity.IntegrationTests.Login.Entra;
 using Shouldly;
 using Xunit;
 
@@ -297,6 +298,33 @@ public sealed class PkceTests(DatabaseFixture fixture) : CatalogueTestBase(fixtu
 
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
         (await LoginTestHost.ErrorCodeAsync(response)).ShouldBe(ApiErrorCode.NotFound);
+    }
+
+    /// <summary>
+    /// A signed pending-login cookie that carries no PKCE verifier is refused as 401 <c>token_invalid</c>
+    /// before the Entra token endpoint is called and before any completion runs.
+    /// </summary>
+    [Fact]
+    public async Task Callback_OfAStateCookieWithoutAPkceVerifier_IsTokenInvalid_WithoutCallingTheProvider()
+    {
+        var completion = new FakeLoginCompletion();
+        var idp = new FakeEntraIdp(now: Now);
+        using var host = LoginTestHost.Start(Fixture, new MutableClock(Now), completion, idp.LoginProvider);
+        using var client = host.CreateLoginClient();
+
+        using var start = await LoginTestHost.SendAsync(client, LoginTestHost.StartRequest("entra"));
+        var (payload, _) = host.PendingLogin(start);
+        var withoutVerifier = payload with { Verifier = string.Empty };
+
+        using var callback = await LoginTestHost.SendAsync(
+            client,
+            LoginTestHost.CallbackRequest("entra", host.ProtectPending(withoutVerifier), withoutVerifier.State));
+
+        callback.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await LoginTestHost.ErrorCodeAsync(callback)).ShouldBe(ApiErrorCode.TokenInvalid);
+        idp.TokenHandler.Calls.ShouldBe(0, "no token exchange without a PKCE verifier");
+        idp.JwksHandler.Calls.ShouldBe(0);
+        completion.Calls.ShouldBe(0, "no session or completion for a verifier-less callback");
     }
 
     /// <summary>The provider's authorization URL, split into its query pairs.</summary>

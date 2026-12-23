@@ -62,8 +62,7 @@ internal static class OrganizationAdmissionGate
 
     /// <summary>
     /// The two <c>organization</c> allow-list columns, bound by property name
-    /// (<c>MatchNamesWithUnderscores</c>): <c>text[]</c> through the tenant path's
-    /// <c>StringArrayTypeHandler</c> and <c>uuid[]</c> natively.
+    /// (<c>MatchNamesWithUnderscores</c>) and materialised by the tenant path's array type handlers.
     /// </summary>
     /// <param name="AllowedEmailDomains">The Google domain allow list, or null.</param>
     /// <param name="AllowedEntraTenantIds">The Entra tenant allow list, or null.</param>

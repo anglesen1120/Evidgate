@@ -186,7 +186,7 @@ internal sealed partial class CompleteLoginCommandHandler(
     /// and a session is only ever created for the id it names.
     /// </remarks>
     /// <param name="userId">The account the session belongs to.</param>
-    /// <param name="provider">The provider name the audit row records (<c>google</c>, <c>dev</c>).</param>
+    /// <param name="provider">The provider name the audit row records (<c>google</c>, <c>entra</c>, <c>dev</c>).</param>
     /// <param name="clientIpAddress">The client address as the request reported it (sanitised before the write).</param>
     /// <param name="userAgent">The client's user agent, already bounded (never logged).</param>
     /// <param name="predecessorCookieValue">The session cookie value the browser presented, or null.</param>

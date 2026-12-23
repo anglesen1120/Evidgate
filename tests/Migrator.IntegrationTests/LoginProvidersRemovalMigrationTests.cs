@@ -1,3 +1,4 @@
+using System.Globalization;
 using Evidgate.Migrator;
 using Npgsql;
 using Shouldly;
@@ -8,7 +9,7 @@ namespace Migrator.IntegrationTests;
 /// <summary>
 /// <c>0161_identity_login_providers.sql</c> over a database that still holds GitHub login identities:
 /// only the GitHub identity rows go, users and memberships stay, the provider check refuses GitHub, and
-/// a second run changes nothing. Numbers 0158-0160 belong to sibling lanes; throwaway placeholders keep
+/// a second run changes nothing. A number another lane still holds gets a throwaway placeholder, which keeps
 /// this test's temporary migration directory contiguous without adding files to <c>migrations/</c>.
 /// </summary>
 [Collection(MigratorPostgresSuite.Name)]
@@ -32,11 +33,7 @@ public sealed class LoginProvidersRemovalMigrationTests(PostgresMigratorFixture 
     public async Task Migration_DeletesOnlyGithubIdentitiesAndRefusesGithubOnRerun()
     {
         using var migrations = TempMigrations.Create();
-        migrations.CopyReal([.. PostgresMigratorFixture.RealMigrationFileNames.Where(name => string.CompareOrdinal(name, FileName) < 0)]);
-        foreach (var gap in new[] { "0158_placeholder", "0159_placeholder", "0160_placeholder" })
-        {
-            migrations.Add(gap + ".sql", "select 1;");
-        }
+        CopyMigrationsBelow(migrations);
 
         var database = await fixture.CreateDatabaseAsync();
         var owner = fixture.OwnerConnectionString(database);
@@ -97,11 +94,7 @@ public sealed class LoginProvidersRemovalMigrationTests(PostgresMigratorFixture 
         const string OtherTenant = "22222222-2222-4222-8222-222222222222";
 
         using var migrations = TempMigrations.Create();
-        migrations.CopyReal([.. PostgresMigratorFixture.RealMigrationFileNames.Where(name => string.CompareOrdinal(name, FileName) < 0)]);
-        foreach (var gap in new[] { "0158_placeholder", "0159_placeholder", "0160_placeholder" })
-        {
-            migrations.Add(gap + ".sql", "select 1;");
-        }
+        CopyMigrationsBelow(migrations);
 
         var database = await fixture.CreateDatabaseAsync();
         var owner = fixture.OwnerConnectionString(database);
@@ -265,6 +258,25 @@ public sealed class LoginProvidersRemovalMigrationTests(PostgresMigratorFixture 
         var second = MigratorHarness.Run(migrations.Path, owner);
         second.ExitCode.ShouldBe(MigratorExitCodes.Success, second.Transcript);
         second.Result.AppliedNow.ShouldBeEmpty();
+    }
+
+    /// <summary>Every real migration below this one, with each number another lane still holds filled in.</summary>
+    private static void CopyMigrationsBelow(TempMigrations migrations)
+    {
+        var earlier = PostgresMigratorFixture.RealMigrationFileNames
+            .Where(name => string.CompareOrdinal(name, FileName) < 0)
+            .ToArray();
+        migrations.CopyReal(earlier);
+
+        var taken = earlier.Select(name => name[..4]).ToHashSet(StringComparer.Ordinal);
+        for (var number = 1; number < int.Parse(FileName[..4], CultureInfo.InvariantCulture); number++)
+        {
+            var prefix = number.ToString("D4", CultureInfo.InvariantCulture);
+            if (!taken.Contains(prefix))
+            {
+                migrations.Add(prefix + "_placeholder.sql", "select 1;");
+            }
+        }
     }
 
     private static Task SeedAsync(NpgsqlConnection connection) => PostgresMigratorFixture.ExecuteAsync(connection, $"""

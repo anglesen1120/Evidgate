@@ -1,6 +1,10 @@
 using System.Net;
+using System.Text.Json;
+using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.Modules.Identity.Login;
+using Evidgate.Testing;
 using Identity.IntegrationTests.Login.Entra;
+using Microsoft.Extensions.Logging;
 using Shouldly;
 using Xunit;
 
@@ -66,6 +70,118 @@ public sealed partial class LoginFlowTests
             "select email_at_provider from public.user_identity where user_id = @user_id",
             [("user_id", userId)]))
             .ShouldBeNull("without xms_edov true the provider verified no address");
+    }
+
+    /// <summary>A replayed Entra callback is refused as 401 token_invalid and leaves exactly one session.</summary>
+    [Fact]
+    public async Task EntraReplayedCallback_Answers401AndKeepsOneSession()
+    {
+        var idp = new FakeEntraIdp(now: DateTimeOffset.UtcNow);
+        var subject = FakeEntraIdp.SubjectOf(FakeEntraIdp.TenantId, FakeEntraIdp.ObjectId);
+        using var host = LoginCompletionTestHost.Start(Fixture, idp.LoginProvider);
+        using var client = host.CreateLoginClient();
+
+        var orgId = await LoginCompletionTestHost.EstablishMemberAsync(Fixture, host, client, Entra, subject);
+        await AllowEntraTenantAsync(orgId, FakeEntraIdp.TenantId);
+
+        using var start = await client.SendAsync(
+            LoginCompletionTestHost.StartRequest(Entra),
+            LoginCompletionTestHost.Token);
+        start.StatusCode.ShouldBe(HttpStatusCode.Found);
+        var (payload, cookieValue) = host.PendingLogin(start);
+
+        using var first = await client.SendAsync(
+            LoginCompletionTestHost.CallbackRequest(Entra, cookieValue, payload.State),
+            LoginCompletionTestHost.Token);
+        first.StatusCode.ShouldBe(HttpStatusCode.Found);
+
+        using var replay = await client.SendAsync(
+            LoginCompletionTestHost.CallbackRequest(Entra, cookieValue, payload.State),
+            LoginCompletionTestHost.Token);
+
+        replay.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await LoginCompletionTestHost.ErrorCodeAsync(replay)).ShouldBe(ApiErrorCode.TokenInvalid);
+        LoginCompletionTestHost.SessionCookies(replay).ShouldBeEmpty();
+        (await LoginCompletionTestHost.CountAsync(Fixture, "select count(*) from public.session")).ShouldBe(1);
+    }
+
+    /// <summary>
+    /// Neither the ID token, the tenant id, the object id, the address nor the client secret reaches a log
+    /// line or the audit metadata of an Entra sign-in, and the tenant-policy refusal logs only its closed
+    /// reason code.
+    /// </summary>
+    [Fact]
+    public async Task EntraSignIn_LogsAndAuditCarryNoTokenTenantObjectAddressOrSecret()
+    {
+        using var logs = new CapturingLoggerProvider();
+        using var loggers = LoggerFactory.Create(builder => builder.SetMinimumLevel(LogLevel.Trace).AddProvider(logs));
+        var idp = new FakeEntraIdp(now: DateTimeOffset.UtcNow, loggers: loggers);
+        var subject = FakeEntraIdp.SubjectOf(FakeEntraIdp.TenantId, FakeEntraIdp.ObjectId);
+        using var host = LoginCompletionTestHost.Start(
+            Fixture,
+            new LoginHostSettings { LogProvider = logs, Providers = [idp.LoginProvider] });
+        using var client = host.CreateLoginClient();
+
+        var orgId = await LoginCompletionTestHost.EstablishMemberAsync(Fixture, host, client, Entra, subject);
+        await AllowEntraTenantAsync(orgId, FakeEntraIdp.TenantId);
+
+        using (var completed = await host.SignInAsync(client, provider: Entra))
+        {
+            completed.StatusCode.ShouldBe(HttpStatusCode.Found);
+        }
+
+        var auditMetadata = await LoginCompletionTestHost.OwnerScalarAsync<string>(
+            Fixture,
+            "select metadata::text from public.audit_log where org_id = @org_id and action = 'auth.login'",
+            [("org_id", orgId)]);
+        using (var document = JsonDocument.Parse(auditMetadata))
+        {
+            var metadata = document.RootElement;
+            metadata.EnumerateObject().Select(property => property.Name).ShouldBe(["provider"]);
+            metadata.GetProperty("provider").GetString().ShouldBe(Entra);
+        }
+
+        auditMetadata.ShouldNotContain(FakeEntraIdp.TenantId.ToString("D"), Case.Insensitive);
+        auditMetadata.ShouldNotContain(FakeEntraIdp.ObjectId.ToString("D"), Case.Insensitive);
+        auditMetadata.ShouldNotContain(FakeEntraIdp.Email, Case.Insensitive);
+
+        // A token with the wrong nonce is refused (warning) and produces the non-vacuity for the log scan.
+        string? refusedToken = null;
+        idp.IdTokenOverride = () => refusedToken = idp.Mint(claims: bag => bag["nonce"] = "another-nonce");
+        using (var refused = await host.SignInAsync(client, provider: Entra))
+        {
+            refused.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        }
+
+        // Removing the tenant from the organization's list refuses the next valid sign-in and logs the reason.
+        await Fixture.SeedAsync(
+            "update public.organization set allowed_entra_tenant_ids = @tenants::uuid[] where id = @id",
+            [("tenants", new[] { FakeEntraIdp.OtherTenantId }), ("id", orgId)],
+            LoginCompletionTestHost.Token);
+        idp.IdTokenOverride = null;
+        using (var notAdmitted = await host.SignInAsync(client, provider: Entra))
+        {
+            notAdmitted.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+            (await LoginCompletionTestHost.ErrorCodeAsync(notAdmitted)).ShouldBe(ApiErrorCode.NoMembership);
+        }
+
+        refusedToken.ShouldNotBeNull();
+        logs.Entries.ShouldNotBeEmpty();
+        logs.Entries.ShouldContain(entry =>
+            entry.Message.Contains("Entra tenant policy refused sign-in: tenant_not_admitted", StringComparison.Ordinal));
+        foreach (var text in logs.Entries.SelectMany(entry => entry.Texts))
+        {
+            text.ShouldNotContain(refusedToken!);
+            text.ShouldNotContain(FakeEntraIdp.ClientSecret);
+            text.ShouldNotContain(FakeEntraIdp.TenantId.ToString("D"), Case.Insensitive);
+            text.ShouldNotContain(FakeEntraIdp.ObjectId.ToString("D"), Case.Insensitive);
+            text.ShouldNotContain(FakeEntraIdp.Email, Case.Insensitive);
+        }
+
+        foreach (var entry in logs.Entries)
+        {
+            entry.Exception.ShouldBeNull("attached exceptions can leak provider details");
+        }
     }
 
     /// <summary>

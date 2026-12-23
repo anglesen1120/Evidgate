@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Diagnostics.Metrics;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
@@ -243,6 +245,126 @@ public sealed partial class EntraTokenValidationTests
         {
             entry.Exception.ShouldBeNull("attached exceptions can leak provider details");
             entry.Message.ShouldStartWith("Entra login completion failed: ");
+        }
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(129)]
+    public async Task EntraProvider_MissingOrOversizedVerifier_IsTokenInvalid_WithoutAnOutboundCall(int verifierLength)
+    {
+        var idp = new FakeEntraIdp();
+        var callback = idp.Callback() with { CodeVerifier = new string('v', verifierLength) };
+
+        var result = await idp.Provider.CompleteAsync(callback, TestContext.Current.CancellationToken);
+
+        result.Failure.ShouldBe(LoginFailure.TokenInvalid);
+        idp.TokenHandler.Calls.ShouldBe(0, "a missing or over-long PKCE verifier is refused before the token endpoint");
+        idp.JwksHandler.Calls.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task EntraUnknownKid_RefreshesOnceInsideTheWindowThenFailsClosed()
+    {
+        var idp = new FakeEntraIdp();
+        var stranger = new FakeEntraKey("unknown-kid");
+        var unknown = idp.Mint(spec =>
+        {
+            spec.SigningKey = stranger;
+            spec.SigningCredentials = stranger.Credentials();
+        });
+
+        (await idp.Validator.ValidateAsync(unknown, FakeEntraIdp.DefaultNonce, TestContext.Current.CancellationToken)).Failure
+            .ShouldBe(LoginFailure.TokenInvalid);
+        idp.JwksHandler.Calls.ShouldBe(1, "an unknown kid forces exactly one refresh");
+
+        var rotated = new FakeEntraKey("rotated-kid");
+        idp.Keys.Add(rotated);
+        var rotatedToken = idp.Mint(spec =>
+        {
+            spec.SigningKey = rotated;
+            spec.SigningCredentials = rotated.Credentials();
+        });
+        (await idp.Validator.ValidateAsync(rotatedToken, FakeEntraIdp.DefaultNonce, TestContext.Current.CancellationToken)).Failure
+            .ShouldBe(LoginFailure.TokenInvalid, "inside the minimum refresh window the cache fails closed without another fetch");
+        idp.JwksHandler.Calls.ShouldBe(1);
+
+        idp.Clock.Advance(TimeSpan.FromSeconds(31));
+        (await idp.Validator.ValidateAsync(rotatedToken, FakeEntraIdp.DefaultNonce, TestContext.Current.CancellationToken)).Identity
+            .ShouldNotBeNull("after the window the refresh finds the rotated key");
+        idp.JwksHandler.Calls.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task EntraConcurrentUnknownKids_ShareOneFetch()
+    {
+        var idp = new FakeEntraIdp();
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        idp.JwksHandler.Respond = async (_, cancellationToken) =>
+        {
+            entered.TrySetResult();
+            await release.Task.WaitAsync(cancellationToken);
+            return FakeEntraHandler.Json(idp.JwksJson());
+        };
+        var stranger = new FakeEntraKey("unknown-kid");
+        var token = idp.Mint(spec =>
+        {
+            spec.SigningKey = stranger;
+            spec.SigningCredentials = stranger.Credentials();
+        });
+
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var first = idp.Validator.ValidateAsync(token, FakeEntraIdp.DefaultNonce, cancellationToken);
+        await entered.Task.WaitAsync(cancellationToken);
+        var second = idp.Validator.ValidateAsync(token, FakeEntraIdp.DefaultNonce, cancellationToken);
+        release.SetResult();
+
+        (await first).Failure.ShouldBe(LoginFailure.TokenInvalid);
+        (await second).Failure.ShouldBe(LoginFailure.TokenInvalid);
+        idp.JwksHandler.Calls.ShouldBe(1, "concurrent unknown kids share the one refresh");
+    }
+
+    [Fact]
+    public async Task EntraJwksRefreshMetric_CarriesOnlyTheClosedTags()
+    {
+        var measurements = new ConcurrentQueue<(string[] Keys, string? Provider, string? Outcome)>();
+        using var listener = new MeterListener
+        {
+            InstrumentPublished = (instrument, publisher) =>
+            {
+                if (instrument.Meter.Name == OidcLoginMetrics.MeterName
+                    && instrument.Name == OidcLoginMetrics.JwksRefreshCounterName)
+                {
+                    publisher.EnableMeasurementEvents(instrument);
+                }
+            },
+        };
+        listener.SetMeasurementEventCallback<long>((instrument, measurement, tags, state) =>
+        {
+            if (instrument.Name != OidcLoginMetrics.JwksRefreshCounterName)
+            {
+                return;
+            }
+
+            var pairs = tags.ToArray();
+            measurements.Enqueue((
+                pairs.Select(pair => pair.Key).OrderBy(key => key, StringComparer.Ordinal).ToArray(),
+                pairs.FirstOrDefault(pair => pair.Key == OidcLoginMetrics.ProviderTag).Value as string,
+                pairs.FirstOrDefault(pair => pair.Key == OidcLoginMetrics.OutcomeTag).Value as string));
+        });
+        listener.Start();
+
+        var idp = new FakeEntraIdp();
+        (await idp.Validator.ValidateAsync(idp.Mint(), FakeEntraIdp.DefaultNonce, TestContext.Current.CancellationToken))
+            .Identity.ShouldNotBeNull();
+
+        measurements.ShouldNotBeEmpty("one Entra JWKS fetch is one measurement of evidgate_oidc_jwks_refresh_total");
+        foreach (var measurement in measurements)
+        {
+            measurement.Keys.ShouldBe([OidcLoginMetrics.OutcomeTag, OidcLoginMetrics.ProviderTag], ignoreOrder: true);
+            measurement.Provider.ShouldBe(OidcLoginMetrics.Entra);
+            measurement.Outcome.ShouldBe(OidcLoginMetrics.Succeeded);
         }
     }
 

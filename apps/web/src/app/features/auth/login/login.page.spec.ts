@@ -181,6 +181,7 @@ describe('LoginPage', () => {
     ]);
     expect(buttons().every((button) => button.type === 'button' && !button.disabled)).toBe(true);
     expect(root.querySelector('input, form, a')).toBeNull();
+    expect(root.textContent).not.toMatch(/github/i);
     expect(root.textContent).not.toContain('private-target');
     expect(root.innerHTML).not.toContain('never-render');
     expect(notice().textContent?.trim()).toBe('');

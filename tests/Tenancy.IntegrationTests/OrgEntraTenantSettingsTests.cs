@@ -185,6 +185,10 @@ public sealed class OrgEntraTenantSettingsTests : IClassFixture<TenancyHostPool>
             database,
             $"select allowed_entra_tenant_ids is null from public.organization where id = '{org}'"))
             .ShouldBeTrue("a refused precondition writes nothing");
+        (await _fixture.ScalarAsync<long>(
+            database,
+            $"select count(*) from public.audit_log where org_id = '{org}' and action = 'organization.update'"))
+            .ShouldBe(0, "a refused write appends no audit row");
         read.ETag.ShouldNotBeNull();
     }
 
@@ -233,6 +237,41 @@ public sealed class OrgEntraTenantSettingsTests : IClassFixture<TenancyHostPool>
             database,
             $"select allowed_entra_tenant_ids is null from public.organization where id = '{org}'"))
             .ShouldBeTrue();
+        (await _fixture.ScalarAsync<long>(
+            database,
+            $"select count(*) from public.audit_log where org_id = '{org}' and action = 'organization.update'"))
+            .ShouldBe(0, "an invalid list appends no audit row");
+    }
+
+    /// <summary>The largest accepted list stores every value; one more is refused above.</summary>
+    [Fact]
+    public async Task Patch_SixteenTenants_IsAccepted()
+    {
+        var database = await _fixture.SharedDatabaseAsync();
+        await using var api = _hosts.RealResolver(database);
+        using var client = api.CreateClient();
+        var founder = Guid.CreateVersion7();
+        var org = await CreateOrgAsync(client, founder, Unique.Slug("tenants-max"));
+        var caller = TenancyApiFactory.Resolved(user: founder);
+        var read = await client.SendAsync(HttpMethod.Get, $"/v1/orgs/{org}", caller);
+        var tenants = Enumerable.Range(1, 16)
+            .Select(index => $"00000000-0000-4000-8000-{index:D12}")
+            .ToArray();
+
+        var patched = await client.SendAsync(
+            HttpMethod.Patch,
+            $"/v1/orgs/{org}",
+            caller,
+            new { allowed_entra_tenant_ids = tenants },
+            NewKey(),
+            read.ETag);
+
+        patched.Status.ShouldBe(HttpStatusCode.OK);
+        patched.Body.GetProperty("allowed_entra_tenant_ids").GetArrayLength().ShouldBe(16);
+        (await _fixture.ScalarAsync<long>(
+            database,
+            $"select cardinality(allowed_entra_tenant_ids) from public.organization where id = '{org}'"))
+            .ShouldBe(16);
     }
 
     /// <summary>Another organization never sees or changes the list, and its own stays separate.</summary>

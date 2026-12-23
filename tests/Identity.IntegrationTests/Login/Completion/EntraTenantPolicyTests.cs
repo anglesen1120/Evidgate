@@ -195,6 +195,28 @@ public sealed class EntraTenantPolicyTests : BindTestBase
         (await LoginCompletionTestHost.ErrorCodeAsync(refused)).ShouldBe(ApiErrorCode.NoMembership);
     }
 
+    /// <summary>
+    /// A member of a listing organization who presents a non-listing organization's invite token still signs
+    /// in; the non-listing invite stays pending and never locks the member out.
+    /// </summary>
+    [Fact]
+    public async Task ListingMemberPresentingNonListingInvite_AdmitsAndLeavesInvitePending()
+    {
+        var idp = new FakeEntraIdp();
+        using var host = StartHost(idp);
+        using var client = host.CreateLoginClient();
+        var listing = await SeedOrgWithTenantsAsync([Tenant]);
+        var notListing = await SeedOrgWithTenantsAsync(null);
+        var userId = await CreateUserAsync(host, client);
+        await LoginCompletionTestHost.SeedMembershipAsync(Fixture, listing, userId);
+        var invite = await SeedInviteAsync(notListing, FakeEntraIdp.Email);
+
+        using var completed = await host.SignInWithInviteAsync(client, invite.Token, provider: Entra);
+
+        completed.StatusCode.ShouldBe(HttpStatusCode.Found);
+        (await MembershipStateAsync(notListing, invite.MembershipId)).Status.ShouldBe("pending");
+    }
+
     private LoginCompletionTestHost StartHost(FakeEntraIdp idp) =>
         LoginCompletionTestHost.Start(
             Fixture,
