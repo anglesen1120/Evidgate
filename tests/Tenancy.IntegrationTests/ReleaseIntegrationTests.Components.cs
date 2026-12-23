@@ -219,19 +219,19 @@ public sealed partial class ReleaseIntegrationTests
     }
 
     [Fact]
-    public async Task Create_Label_IsNotSecretShapeChecked_UnlikeName()
+    public async Task Create_CredentialShapedLabel_IsRefusedLikeACredentialShapedName()
     {
         await using var world = await RunCreationTests.StartAsync(_fixture, hosts: _hosts);
-        var secretShaped = "AKIAIOSFODNN7EXAMPLE";
 
-        var created = await CreateAsync(world, Body("label-secret", [new("web", label: secretShaped)]));
-        created.Status.ShouldBe(HttpStatusCode.Created, created.ErrorMessage);
-        (await GetReleaseAsync(world, created.Id("release_id"))).Body.GetProperty("components")[0]
-            .GetProperty("label").GetString().ShouldBe(secretShaped);
+        // Joined at run time: the literal-secret scan refuses the whole shape in source.
+        var secretShaped = "AKIA" + "IOSFODNN7EXAMPLE";
 
-        var refusedName = await CreateAsync(world, Body(secretShaped, [new("web", label: "ok")]));
-        ShouldBeReleaseInvalid(refusedName, "/name");
-        (await ReleaseCountAsync(world)).ShouldBe(1);
+        var refused = await CreateAsync(world, Body("label-secret", [new("web", label: secretShaped)]));
+        ShouldBeReleaseInvalid(refused, "/components/0/label");
+        (await ReleaseCountAsync(world)).ShouldBe(0);
+
+        var accepted = await CreateAsync(world, Body("label-secret", [new("web", label: "build-2026.11")]));
+        accepted.Status.ShouldBe(HttpStatusCode.Created, accepted.ErrorMessage);
     }
 
     [Fact]

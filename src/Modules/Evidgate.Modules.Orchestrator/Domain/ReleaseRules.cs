@@ -77,11 +77,7 @@ internal static class ReleaseRules
     {
         foreach (var character in name)
         {
-            var category = CharUnicodeInfo.GetUnicodeCategory(character);
-            if (category is UnicodeCategory.Control
-                or UnicodeCategory.Format
-                or UnicodeCategory.LineSeparator
-                or UnicodeCategory.ParagraphSeparator)
+            if (IsInvisibleOrControl(CharUnicodeInfo.GetUnicodeCategory(character)))
             {
                 return true;
             }
@@ -90,10 +86,16 @@ internal static class ReleaseRules
         return false;
     }
 
+    private static bool IsInvisibleOrControl(UnicodeCategory category) =>
+        category is UnicodeCategory.Control
+            or UnicodeCategory.Format
+            or UnicodeCategory.LineSeparator
+            or UnicodeCategory.ParagraphSeparator;
+
     /// <summary>
     /// The label the route stores, NFC normalized, or null when the label breaks a rule: a free build label is
-    /// 1..128 Unicode code points after NFC, already trimmed, with no invisible or control character; unlike a name it
-    /// is never checked against credential shapes — a build label names a build, not a secret.
+    /// 1..128 Unicode code points after NFC, already trimmed, with no invisible or control character, and like a name
+    /// not credential-shaped, because every screen that shows the release shows it.
     /// </summary>
     /// <param name="label">The request string, already known to be a JSON string.</param>
     internal static string? NormalizeLabel(string? label)
@@ -112,6 +114,7 @@ internal static class ReleaseRules
 
         return length is > 0 and <= MaxLabelLength
             && !HasInvisibleOrControlCodePoints(normalized)
+            && !SecretShape.ValueLooksSecret(normalized)
             ? normalized
             : null;
     }
@@ -145,11 +148,7 @@ internal static class ReleaseRules
     {
         foreach (var rune in value.EnumerateRunes())
         {
-            var category = Rune.GetUnicodeCategory(rune);
-            if (category is UnicodeCategory.Control
-                or UnicodeCategory.Format
-                or UnicodeCategory.LineSeparator
-                or UnicodeCategory.ParagraphSeparator)
+            if (IsInvisibleOrControl(Rune.GetUnicodeCategory(rune)))
             {
                 return true;
             }

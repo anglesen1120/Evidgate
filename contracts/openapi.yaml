@@ -15787,8 +15787,9 @@ components:
           maxLength: 128
           description: >-
             Free build label: 1..128 Unicode code points after NFC normalization, already trimmed and printable —
-            no control (Cc), formatting (Cf) or line/paragraph-separator (Zl, Zp) character. Stored NFC normalized;
-            never matched against a run and never checked for credential shape.
+            no control (Cc), formatting (Cf) or line/paragraph-separator (Zl, Zp) character, and not
+            credential-shaped. Stored NFC normalized;
+            never matched against a run.
         digest:
           type: string
           pattern: '^sha256:[0-9a-f]{64}$'

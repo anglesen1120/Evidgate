@@ -683,7 +683,7 @@ export type ReleaseCreateComponent = {
      */
     component_key: string;
     /**
-     * Free build label: 1..128 Unicode code points after NFC normalization, already trimmed and printable — no control (Cc), formatting (Cf) or line/paragraph-separator (Zl, Zp) character. Stored NFC normalized; never matched against a run and never checked for credential shape.
+     * Free build label: 1..128 Unicode code points after NFC normalization, already trimmed and printable — no control (Cc), formatting (Cf) or line/paragraph-separator (Zl, Zp) character, and not credential-shaped. Stored NFC normalized; never matched against a run.
      */
     label?: string;
     /**
