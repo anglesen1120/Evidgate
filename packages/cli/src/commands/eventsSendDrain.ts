@@ -38,6 +38,23 @@ export interface DrainOptions {
 
 /** The drain: one producer at a time, each send under that producer's exclusive lock. */
 export async function drain(o: DrainOptions): Promise<ExitCode> {
+  const reports = await drainProducers(o, (report) => {
+    if (!o.config.json) {
+      o.io.stdout(
+        `evidgate: sent run=${o.runId} producer=${report.producerId} batches=${report.batches} ` +
+          `accepted=${report.accepted} duplicate=${report.duplicates}\n`,
+      );
+    }
+  });
+  reportSummary(o, reports);
+  return ExitCode.Ok;
+}
+
+/** The same drain without output of its own; `sent` hears of each producer as it finishes. */
+export async function drainProducers(
+  o: DrainOptions,
+  sent: (report: ProducerReport) => void = () => undefined,
+): Promise<readonly ProducerReport[]> {
   const producers =
     o.onlyProducer === undefined ? await listProducers(o.spoolDir, o.runId) : [o.onlyProducer];
   const sendDeps = createSendDeps(o.seams);
@@ -52,16 +69,9 @@ export async function drain(o: DrainOptions): Promise<ExitCode> {
       continue;
     }
     reports.push(report);
-    if (!o.config.json) {
-      o.io.stdout(
-        `evidgate: sent run=${o.runId} producer=${producerId} batches=${report.batches} ` +
-          `accepted=${report.accepted} duplicate=${report.duplicates}\n`,
-      );
-    }
+    sent(report);
   }
-
-  reportSummary(o, reports);
-  return ExitCode.Ok;
+  return reports;
 }
 
 /** Builds the send's injected effects, falling back to the real clock, timer and fetch. */
