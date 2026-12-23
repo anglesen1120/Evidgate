@@ -98,7 +98,7 @@ public sealed partial class StuckRunSweepTests
             transaction,
             "set local session_replication_role = replica; "
             + "insert into public.run_state_event (id, org_id, run_id, seq, from_state, to_state) "
-            + $"select '{Guid.CreateVersion7():D}', '{world.Org:D}', '{runId:D}', max(seq) + 1, 'collecting', 'collecting' "
+            + $"select '{Guid.CreateVersion7():D}', '{world.Org:D}', '{runId:D}', max(seq) + 1, 'running', 'collecting' "
             + $"from public.run_state_event where org_id = '{world.Org:D}' and run_id = '{runId:D}'; "
             + "set local session_replication_role = origin");
         await transaction.CommitAsync(Token);

@@ -17,8 +17,8 @@ public sealed record RerunRunRequest(string RerunScope);
 /// <param name="State">Its state; <c>queued</c> because the producer slots commit in the same transaction.</param>
 /// <param name="UnverifiedRef">The parent's <c>unverified_ref</c>, copied with its identity.</param>
 /// <param name="Config">
-/// The parent's stored <c>config.v1</c> document with only <c>run_id</c> rewritten to this run, written into the body
-/// byte for byte. Omitted only when the parent stored none.
+/// This run's <c>config.v1</c> document, built from the project's current capture options when the rerun was created,
+/// written into the body byte for byte; a replayed Idempotency-Key answers the first document.
 /// </param>
 public sealed record RunRerunCreated(
     Guid RunId,
