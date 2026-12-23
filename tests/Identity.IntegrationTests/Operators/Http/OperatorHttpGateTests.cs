@@ -265,6 +265,7 @@ public sealed class OperatorHttpGateTests(DatabaseFixture fixture)
         {
             "POST /internal/operator/healing/switch",
             "PUT /internal/operator/ai-spend/global-cap",
+            "POST /internal/operator/mail/diagnostics",
         };
         staffCommands.Order(StringComparer.Ordinal).ToArray().ShouldBe(
             expectedStaffCommands,

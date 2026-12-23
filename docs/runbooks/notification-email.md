@@ -26,6 +26,20 @@ Mail is off in every environment. While it is off, notification rows stay `pendi
 
 Restart API and Worker. A host that runs in `Development` never calls the provider: it captures messages in memory. The API needs outbound HTTPS to the provider.
 
+## Provider settings published by staff
+
+The operator API can publish the sender and the provider key without a restart (`mail.provider` group on `/internal/operator/settings/mail.provider`; no screen exists yet). Once a key is published, every send takes the sender and the key from that one revision, and the deployment's `FROM` and `RESENDAPIKEY` are no longer used. Publishing does **not** turn mail on: `EMAILENABLED` still decides.
+
+| Setting (API and Worker) | Value |
+|---|---|
+| `EVIDGATE__NOTIFICATIONS__ALLOWEDSENDERDOMAINS` | comma-separated sending domains a published sender may use; empty refuses every publish |
+| `EVIDGATE__NOTIFICATIONS__DIAGNOSTICRECIPIENT` | the one address the mail test sends to; empty refuses the test |
+
+- Every publish and every test needs an operator sign-in from the last 15 minutes.
+- ⚠️ **The key must have Full access to publish.** The check asks Resend for its [domain list](https://resend.com/docs/api-reference/domains/list-domains), the call that proves the sender domain is verified without sending anything, and a sending-only key is refused there with [`restricted_api_key`](https://resend.com/docs/api-reference/errors). A sending-only key can still be the deployment's `RESENDAPIKEY`. Not exercised against a live account.
+- A refused publish leaves the previous revision sending. The unused key is removed by the hourly secret sweep.
+- Mail test: `POST /internal/operator/mail/diagnostics` with `If-Match` set to the revision read from the settings view, then `GET .../{id}`. States: `queued`, `provider_accepted` (the provider took it; this is not proof of delivery), `failed` (with `failure_code`), `suppressed`. At most 3 tests per hour for the whole platform. A test queued under a revision that has since changed ends `failed` / `configuration_changed`.
+
 ## Sign-in link mail
 
 The API sends it at once from a queue in memory; it is not a notification row and nothing about it is stored. A restart, a full queue, a provider error or a timeout loses the mail: the person asks again in a new window. Watch `evidgate_magic_link_mail_total{result}`; `failed` or `dropped` rising means people are not receiving links.

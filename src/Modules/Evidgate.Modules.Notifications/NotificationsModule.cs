@@ -52,6 +52,7 @@ internal static class NotificationsModule
 
         services.AddEmailSender(configuration, environment);
         services.AddMailProviderSettings();
+        services.AddMailDiagnostic();
 
         return services;
     }
