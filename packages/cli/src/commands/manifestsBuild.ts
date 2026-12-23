@@ -18,7 +18,12 @@ import type { ResolvedConfig } from '../config.js';
 import { CliError, escapeControlCharacters } from '../errors.js';
 import { planPageLimit, readExecutionPlan } from '../executionPlanRead.js';
 import { ExitCode } from '../exitCodes.js';
-import { buildManifest, manifestTooLarge, type PlannedExecution } from '../manifestEmit.js';
+import {
+  buildManifest,
+  manifestTooLarge,
+  type ManifestOptions,
+  type PlannedExecution,
+} from '../manifestEmit.js';
 import {
   assertDistinctTests,
   assertMembersExercised,
@@ -81,19 +86,10 @@ export const manifestsBuildCommand: CommandDefinition = {
     assertDistinctTests(tests);
 
     const { token } = await getToken(config, deps);
-    const client = createApiClient(config, token, deps.fetch ?? fetch);
-    const members = await readExecutionPlan(revision, (cursor) =>
-      readPage(client, revision, cursor, config, deps),
-    );
-    const plan: ExecutionPlan = { suite_revision_id: revision, members };
-    const mapping = mapTestsToMembers(tests, plan);
-    assertMembersExercised(plan, mapping.entries);
-
-    const executions = mappedExecutions(members, mapping.entries);
-    const text = buildManifest(revision, executions, flags);
-    const planned = executions.length * flags.targetEnvs.length;
-    assertSchemaValid(text);
-    await writeOutput(out, text);
+    const plan = await fetchExecutionPlan(config, token, revision, deps);
+    const built = planManifest(plan, tests, flags, 'every-member');
+    const planned = built.executions * flags.targetEnvs.length;
+    await writeOutput(out, built.text);
 
     const summary = { manifest: out, executions: planned, suite_revision_id: revision };
     if (config.json) {
@@ -106,6 +102,45 @@ export const manifestsBuildCommand: CommandDefinition = {
     return ExitCode.Ok;
   },
 };
+
+/** The whole execution plan of one suite revision, every page. */
+export async function fetchExecutionPlan(
+  config: ResolvedConfig,
+  token: string,
+  revision: string,
+  deps: ExchangeDeps,
+): Promise<ExecutionPlan> {
+  const client = createApiClient(config, token, deps.fetch ?? fetch);
+  const members = await readExecutionPlan(revision, (cursor) =>
+    readPage(client, revision, cursor, config, deps),
+  );
+  return { suite_revision_id: revision, members };
+}
+
+/**
+ * The manifest for `tests` against one plan, already schema-checked. `every-member` refuses a
+ * plan member no test covers; `selected-members` declares only the members the tests map to.
+ */
+export function planManifest(
+  plan: ExecutionPlan,
+  tests: readonly ListedTest[],
+  flags: ManifestOptions,
+  coverage: 'every-member' | 'selected-members',
+): { readonly text: string; readonly executions: number } {
+  const mapping = mapTestsToMembers(tests, plan);
+  if (coverage === 'every-member') assertMembersExercised(plan, mapping.entries);
+  const mapped = new Set(
+    mapping.entries.map(({ test }) => memberKey(test.caseId ?? '', test.variantHash)),
+  );
+  const members = plan.members.filter((m) => mapped.has(memberKey(m.case_id, m.variant_hash)));
+  const executions = mappedExecutions(
+    coverage === 'every-member' ? plan.members : members,
+    mapping.entries,
+  );
+  const text = buildManifest(plan.suite_revision_id, executions, flags);
+  assertSchemaValid(text);
+  return { text, executions: executions.length };
+}
 
 /** One page of the plan, with every non-2xx answer mapped before the reader validates a body. */
 async function readPage(

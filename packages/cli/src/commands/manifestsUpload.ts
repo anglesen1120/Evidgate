@@ -13,6 +13,8 @@ import {
 
 import { getToken } from '../auth/getToken.js';
 import { deleteCachedToken } from '../auth/tokenCache.js';
+import type { ExchangeDeps } from '../auth/exchange.js';
+import type { ResolvedConfig } from '../config.js';
 import { readFileBounded, type BoundedFileFailure } from '../boundedFile.js';
 import { callApi } from '../callApi.js';
 import { createApiClient } from '../client.js';
@@ -53,33 +55,7 @@ export const manifestsUploadCommand: CommandDefinition = {
     // must not trigger a request, including the token exchange.
     const body = await readManifestFile(file);
     const { token } = await getToken(config, deps);
-    const client = createApiClient(config, token, deps.fetch ?? fetch);
-    // Fixed before the call so every attempt sends one value: the file digest is what the
-    // server also hashes into `BodySha256`, so a retry replays the stored 201.
-    const idempotencyKey = createHash('sha256').update(body).digest('hex');
-    const result = await callApi(
-      (signal) => createManifestRawBytes(client, config.project, idempotencyKey, body, signal),
-      // The digest key makes the upload replay-safe, so a transport failure, a 429 or a 5xx is
-      // retried with the SAME key and the SAME bytes unless the envelope says `retryable: false`.
-      { policy: 'replay-safe', deps },
-    );
-    const response = result.response;
-    if (response === undefined) {
-      // A network error, a timeout or a refused redirect: the SDK returns no response.
-      throw transportError(result.error);
-    }
-    if (!response.ok) {
-      if (response.status === 401) {
-        // Best-effort: the server's error is the one that must surface, but a refused
-        // bearer must not be reused by the next command.
-        await deleteCachedToken(config).catch(() => undefined);
-      }
-      throw serverErrorFromResponse(result.error, response, {
-        code: 'request_failed',
-        message: `the manifest upload failed (HTTP ${response.status})`,
-      });
-    }
-    const accepted = readAccepted(result.data);
+    const accepted = await uploadManifest(config, token, body, deps);
     if (config.json) {
       io.stdout(
         `${JSON.stringify({
@@ -93,6 +69,42 @@ export const manifestsUploadCommand: CommandDefinition = {
     return ExitCode.Ok;
   },
 };
+
+/** Sends the manifest bytes and returns the id and hash the server accepted them under. */
+export async function uploadManifest(
+  config: ResolvedConfig,
+  token: string,
+  body: Uint8Array,
+  deps: ExchangeDeps,
+): Promise<{ manifestId: string; manifestHash: string }> {
+  const client = createApiClient(config, token, deps.fetch ?? fetch);
+  // Fixed before the call so every attempt sends one value: the file digest is what the
+  // server also hashes into `BodySha256`, so a retry replays the stored 201.
+  const idempotencyKey = createHash('sha256').update(body).digest('hex');
+  const result = await callApi(
+    (signal) => createManifestRawBytes(client, config.project, idempotencyKey, body, signal),
+    // The digest key makes the upload replay-safe, so a transport failure, a 429 or a 5xx is
+    // retried with the SAME key and the SAME bytes unless the envelope says `retryable: false`.
+    { policy: 'replay-safe', deps },
+  );
+  const response = result.response;
+  if (response === undefined) {
+    // A network error, a timeout or a refused redirect: the SDK returns no response.
+    throw transportError(result.error);
+  }
+  if (!response.ok) {
+    if (response.status === 401) {
+      // Best-effort: the server's error is the one that must surface, but a refused
+      // bearer must not be reused by the next command.
+      await deleteCachedToken(config).catch(() => undefined);
+    }
+    throw serverErrorFromResponse(result.error, response, {
+      code: 'request_failed',
+      message: `the manifest upload failed (HTTP ${response.status})`,
+    });
+  }
+  return readAccepted(result.data);
+}
 
 /**
  * `POST /v1/projects/{p}/manifests` with the file's own bytes. The generated operation

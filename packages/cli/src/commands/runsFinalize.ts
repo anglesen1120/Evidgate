@@ -7,11 +7,13 @@ import { createHash } from 'node:crypto';
 
 import { finalizeRun } from '@evidgate/sdk';
 
+import type { ExchangeDeps } from '../auth/exchange.js';
 import { getToken } from '../auth/getToken.js';
 import { deleteCachedToken } from '../auth/tokenCache.js';
 import { callApi } from '../callApi.js';
 import { createApiClient } from '../client.js';
-import { resolveSpoolDir, spoolDirMissingError } from '../config.js';
+import { resolveSpoolDir, spoolDirMissingError, type ResolvedConfig } from '../config.js';
+import type { Io } from '../redact.js';
 import { CliError } from '../errors.js';
 import { ExitCode } from '../exitCodes.js';
 import { serverErrorFromResponse, transportError } from '../serverError.js';
@@ -150,90 +152,17 @@ export const runsFinalizeCommand: CommandDefinition = {
       maxBytes: settings.spoolMaxBytes,
     });
 
-    return spool.withLock(
-      async () => {
-        const cursor = await spool.cursor();
-        const unsent = await spool.unsentRange();
-        if (unsent !== null) {
-          throw new CliError(
-            `refusing to finalize run ${runId} producer ${producerId}: ` +
-              `unsent spooled events ${unsent.first}..${unsent.last}`,
-            {
-              code: 'unsent_events',
-              hint: `run 'evidgate events send --run ${runId}' first, then finalize`,
-            },
-          );
-        }
-        const lastSequence = cursor.lastAckedSequence;
-        const count = cursor.ackedCount;
-        // `cursor.json` is the only source of both declared values, and a count larger
-        // than the sequence it claims to cover cannot be a real ack prefix — it is
-        // corruption, not a value worth sending. `cursor()` already checked the shape and
-        // `last_acked_sequence === next_unacked_sequence - 1`; this is the remaining
-        // cross-field invariant (0 <= count <= last_sequence).
-        if (count > lastSequence) {
-          throw new SpoolCorruptError({
-            chunk: spoolCursorFileName,
-            lineNumber: 1,
-            reason: `acked_count (${count}) must not exceed last_acked_sequence (${lastSequence})`,
-          });
-        }
-        const idempotencyKey = deriveFinalizeIdempotencyKey({
-          runId,
-          producerId,
-          shard,
-          lastSequence,
-          count,
-          manifestHash,
-        });
-
-        const { token } = await getToken(config, deps);
-        const client = createApiClient(config, token, deps.fetch ?? fetch);
-        const body = {
-          producer_id: producerId,
-          shard,
-          last_sequence: lastSequence,
-          count,
-          manifest_hash: manifestHash,
-        };
-        const result = await callApi(
-          (signal) =>
-            finalizeRun({
-              client,
-              path: { r: runId },
-              headers: { 'Idempotency-Key': idempotencyKey },
-              body,
-              signal,
-            }),
-          // The derived key makes a replay a no-op the server recognises, so a transport
-          // failure, a 429 or a 5xx is retried with the SAME key and body.
-          { policy: 'replay-safe', deps },
-        );
-        const response = result.response;
-        if (response === undefined) {
-          // A network error, a timeout or a refused redirect: the SDK returns no response.
-          throw transportError(result.error);
-        }
-        if (!response.ok) {
-          if (response.status === 401) {
-            // Best-effort: the server's error is the one that must surface.
-            await deleteCachedToken(config).catch(() => undefined);
-          }
-          // A 403 `producer_slot_taken`, a 422 `unknown_producer`/`manifest_invalid` and a
-          // 409 therefore reach stderr as `evidgate: error <code>` with the server's
-          // `request_id`, and exit 3. None of them is retried, and the hint says a re-run
-          // is safe because the server arbitrates on the slot's closed marker, never on
-          // the key.
-          throw finalizeError(result.error, response);
-        }
-        if (response.status !== 202) {
-          // Only a 202 means "accepted, reconcile asynchronous"; anything else 2xx is a
-          // contract violation and must not be reported as a finalize.
-          throw new CliError('the run finalize response was not valid', {
-            code: 'request_failed',
-          });
-        }
-
+    await finalizeProducer({
+      config,
+      deps,
+      io,
+      spool,
+      runId,
+      producerId,
+      shard,
+      manifestHash,
+      keepSpool,
+      report: ({ lastSequence, count }) => {
         if (config.json) {
           io.stdout(
             `${JSON.stringify({
@@ -253,35 +182,155 @@ export const runsFinalizeCommand: CommandDefinition = {
               'reconcile accepted (asynchronous)\n',
           );
         }
-
-        // Only after a 202: a refused finalize must keep every chunk, because the run is
-        // not closed and its events may still need a send.
-        if (!keepSpool) {
-          try {
-            // Re-checked immediately before the recursive remove: a reporter that started
-            // writing while the finalize request was in flight must not lose its spool.
-            // Nothing is purged when it answers `spool_locked`.
-            await assertNoLiveWriter(spool.directory);
-            await spool.purge();
-          } catch (error) {
-            // The run IS finalized; a leftover spool is only local disk. Never fail the
-            // command (exit 0) and never echo a path or the raw error text.
-            const reason =
-              error instanceof CliError && error.code === 'spool_locked'
-                ? 'the reporter started writing again'
-                : `errno ${errnoName(error)}`;
-            io.stderr(
-              `evidgate: warning: the run was finalized but its spool could not be purged ` +
-                `(${reason}); delete the producer directory manually\n`,
-            );
-          }
-        }
-        return ExitCode.Ok;
       },
-      { requireNoLiveWriter: true },
-    );
+    });
+    return ExitCode.Ok;
   },
 };
+
+export interface FinalizeProducerInput {
+  readonly config: ResolvedConfig;
+  readonly deps: ExchangeDeps;
+  readonly io: Io;
+  readonly spool: ProducerSpool;
+  readonly runId: string;
+  readonly producerId: string;
+  readonly shard: number;
+  readonly manifestHash: string;
+  readonly keepSpool: boolean;
+  /** Called on the 202, before the spool is purged. */
+  readonly report: (finalized: FinalizedSlot) => void;
+}
+
+export interface FinalizedSlot {
+  readonly lastSequence: number;
+  readonly count: number;
+}
+
+/** Closes one producer slot from its own ack cursor, under the producer lock. */
+export async function finalizeProducer(input: FinalizeProducerInput): Promise<void> {
+  const { spool } = input;
+  await spool.withLock(
+    async () => {
+      const slot = await ackedSlot(input);
+      await requestFinalize(input, slot);
+      input.report(slot);
+      // Only after a 202: a refused finalize must keep every chunk, because the run is
+      // not closed and its events may still need a send.
+      if (!input.keepSpool) await purgeFinalized(spool, input.io);
+    },
+    { requireNoLiveWriter: true },
+  );
+}
+
+async function ackedSlot(input: FinalizeProducerInput): Promise<FinalizedSlot> {
+  const { spool, runId, producerId } = input;
+  const cursor = await spool.cursor();
+  const unsent = await spool.unsentRange();
+  if (unsent !== null) {
+    throw new CliError(
+      `refusing to finalize run ${runId} producer ${producerId}: ` +
+        `unsent spooled events ${unsent.first}..${unsent.last}`,
+      {
+        code: 'unsent_events',
+        hint: `run 'evidgate events send --run ${runId}' first, then finalize`,
+      },
+    );
+  }
+  const lastSequence = cursor.lastAckedSequence;
+  const count = cursor.ackedCount;
+  // `cursor.json` is the only source of both declared values, and a count larger
+  // than the sequence it claims to cover cannot be a real ack prefix — it is
+  // corruption, not a value worth sending. `cursor()` already checked the shape and
+  // `last_acked_sequence === next_unacked_sequence - 1`; this is the remaining
+  // cross-field invariant (0 <= count <= last_sequence).
+  if (count > lastSequence) {
+    throw new SpoolCorruptError({
+      chunk: spoolCursorFileName,
+      lineNumber: 1,
+      reason: `acked_count (${count}) must not exceed last_acked_sequence (${lastSequence})`,
+    });
+  }
+  return { lastSequence, count };
+}
+
+async function requestFinalize(input: FinalizeProducerInput, slot: FinalizedSlot): Promise<void> {
+  const { config, deps, runId, producerId, shard, manifestHash } = input;
+  const { lastSequence, count } = slot;
+  const idempotencyKey = deriveFinalizeIdempotencyKey({
+    runId,
+    producerId,
+    shard,
+    lastSequence,
+    count,
+    manifestHash,
+  });
+  const { token } = await getToken(config, deps);
+  const client = createApiClient(config, token, deps.fetch ?? fetch);
+  const body = {
+    producer_id: producerId,
+    shard,
+    last_sequence: lastSequence,
+    count,
+    manifest_hash: manifestHash,
+  };
+  const result = await callApi(
+    (signal) =>
+      finalizeRun({
+        client,
+        path: { r: runId },
+        headers: { 'Idempotency-Key': idempotencyKey },
+        body,
+        signal,
+      }),
+    // The derived key makes a replay a no-op the server recognises, so a transport
+    // failure, a 429 or a 5xx is retried with the SAME key and body.
+    { policy: 'replay-safe', deps },
+  );
+  const response = result.response;
+  if (response === undefined) {
+    // A network error, a timeout or a refused redirect: the SDK returns no response.
+    throw transportError(result.error);
+  }
+  if (!response.ok) {
+    if (response.status === 401) {
+      // Best-effort: the server's error is the one that must surface.
+      await deleteCachedToken(config).catch(() => undefined);
+    }
+    // A 403 `producer_slot_taken`, a 422 `unknown_producer`/`manifest_invalid` and a
+    // 409 therefore reach stderr as `evidgate: error <code>` with the server's
+    // `request_id`, and exit 3. None of them is retried, and the hint says a re-run
+    // is safe because the server arbitrates on the slot's closed marker, never on
+    // the key.
+    throw finalizeError(result.error, response);
+  }
+  if (response.status !== 202) {
+    // Only a 202 means "accepted, reconcile asynchronous"; anything else 2xx is a
+    // contract violation and must not be reported as a finalize.
+    throw new CliError('the run finalize response was not valid', { code: 'request_failed' });
+  }
+}
+
+async function purgeFinalized(spool: ProducerSpool, io: Io): Promise<void> {
+  try {
+    // Re-checked immediately before the recursive remove: a reporter that started
+    // writing while the finalize request was in flight must not lose its spool.
+    // Nothing is purged when it answers `spool_locked`.
+    await assertNoLiveWriter(spool.directory);
+    await spool.purge();
+  } catch (error) {
+    // The run IS finalized; a leftover spool is only local disk. Never fail the
+    // command (exit 0) and never echo a path or the raw error text.
+    const reason =
+      error instanceof CliError && error.code === 'spool_locked'
+        ? 'the reporter started writing again'
+        : `errno ${errnoName(error)}`;
+    io.stderr(
+      `evidgate: warning: the run was finalized but its spool could not be purged ` +
+        `(${reason}); delete the producer directory manually\n`,
+    );
+  }
+}
 
 function usageError(message: string): CliError {
   return new CliError(message, { code: 'usage', hint: helpHint });
