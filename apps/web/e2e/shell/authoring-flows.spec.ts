@@ -28,6 +28,34 @@ async function createCalls(page: Page): Promise<number> {
   );
 }
 
+/** Every estimate and create POST path, in the order the page sent them. */
+async function generationPosts(page: Page): Promise<readonly string[]> {
+  return page.evaluate(
+    (key) =>
+      (window[key] ?? [])
+        .filter((record) => {
+          if (record.method !== 'POST') return false;
+          const path = new URL(record.url, location.origin).pathname;
+          return (
+            path.endsWith('/authoring/generations') ||
+            path.endsWith('/authoring/generations/estimate')
+          );
+        })
+        .map((record) => new URL(record.url, location.origin).pathname),
+    FIXTURE_REQUEST_LOG,
+  );
+}
+
+/** Asserts the page estimated first and created nothing until the confirm, then created once. */
+async function expectEstimateThenSingleCreate(page: Page, estimateAt: number): Promise<void> {
+  await expect.poll(() => createCalls(page)).toBe(1);
+  const posts = await generationPosts(page);
+  expect(posts.filter((path) => path.endsWith('/authoring/generations'))).toHaveLength(1);
+  expect(posts.findIndex((path) => path.endsWith('/authoring/generations'))).toBeGreaterThan(
+    estimateAt,
+  );
+}
+
 async function patchCalls(page: Page) {
   return page.evaluate(
     (key) =>
@@ -85,6 +113,11 @@ test('vi: checklist estimate shows cost and balance before any generation POST',
   await expect(page.locator('[data-estimate-cost]')).toHaveText(/\d/);
   await expect(page.locator('[data-estimate-balance]')).toContainText(/\d/);
   expect(await createCalls(page)).toBe(0);
+  const estimated = await generationPosts(page);
+  const estimateAt = estimated.findIndex((path) =>
+    path.endsWith('/authoring/generations/estimate'),
+  );
+  expect(estimateAt).toBeGreaterThanOrEqual(0);
 
   await page.locator('[data-generation-generate]').click();
   await expect(page.locator('[data-preflight-dialog] [data-estimate-cost]')).toHaveText(/\d/);
@@ -92,6 +125,12 @@ test('vi: checklist estimate shows cost and balance before any generation POST',
   expect(await createCalls(page)).toBe(0);
   await page.locator('[data-preflight-cancel]').click();
   expect(await createCalls(page)).toBe(0);
+
+  await page.locator('[data-generation-generate]').click();
+  await expect(page.locator('[data-preflight-dialog]')).toBeVisible();
+  expect(await createCalls(page)).toBe(0);
+  await page.locator('[data-preflight-confirm]').click();
+  await expectEstimateThenSingleCreate(page, estimateAt);
 });
 
 test('vi: test cases from applied items shows cost and balance before any generation POST', async ({
@@ -109,12 +148,23 @@ test('vi: test cases from applied items shows cost and balance before any genera
   await expect(page.locator('[data-estimate-cost]')).toHaveText(/\d/);
   await expect(page.locator('[data-estimate-balance]')).toContainText(/\d/);
   expect(await createCalls(page)).toBe(0);
+  const estimated = await generationPosts(page);
+  const estimateAt = estimated.findIndex((path) =>
+    path.endsWith('/authoring/generations/estimate'),
+  );
+  expect(estimateAt).toBeGreaterThanOrEqual(0);
 
   await page.locator('[data-generation-generate]').click();
   await expect(page.locator('[data-preflight-dialog] [data-estimate-cost]')).toHaveText(/\d/);
   expect(await createCalls(page)).toBe(0);
   await page.locator('[data-preflight-cancel]').click();
   expect(await createCalls(page)).toBe(0);
+
+  await page.locator('[data-generation-generate]').click();
+  await expect(page.locator('[data-preflight-dialog]')).toBeVisible();
+  expect(await createCalls(page)).toBe(0);
+  await page.locator('[data-preflight-confirm]').click();
+  await expectEstimateThenSingleCreate(page, estimateAt);
 });
 
 test('vi: a credit refusal blocks the checklist generation call', async ({ page }) => {

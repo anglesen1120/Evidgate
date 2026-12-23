@@ -115,6 +115,23 @@ describe('GenerationReviewStore Retry-After wait', () => {
     expect(store.canAccept()).toBe(true);
   });
 
+  it('does not keep A waiting after a switch to B and back to A', async () => {
+    await refuseOnce('rate_limited', 429);
+
+    store.setRun(PROJECT, OTHER_RUN, detailWith(REFS, { generation_id: OTHER_RUN }), '"1"');
+    await vi.advanceTimersByTimeAsync(0);
+    store.setRun(PROJECT, RUN, detailWith(REFS), '"1"');
+    await vi.advanceTimersByTimeAsync(0);
+    store.toggle('checklist_item:c1');
+
+    expect(store.waiting()).toBe(false);
+    expect(store.acceptError()).toBeNull();
+    expect(store.canAccept()).toBe(true);
+    await store.accept();
+    expect(accept).toHaveBeenCalledTimes(2);
+    expect(accept.mock.calls[1]?.[1]).toBe(RUN);
+  });
+
   it.each([
     ['the page resets for a new route', true],
     ['another run is set directly', false],

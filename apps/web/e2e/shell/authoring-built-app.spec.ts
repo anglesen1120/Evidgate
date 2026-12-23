@@ -1,5 +1,6 @@
-// The built fixtures bundle on the authoring screens for the checks the screen specs leave to the
-// T6.2 pass: hostile text on tree and editor, and a reader whose grant set lacks authoring writes.
+// The built fixtures bundle on the authoring screens for the checks the screen specs cannot make
+// without a real bundle: hostile text on tree and editor, and a reader whose grant set lacks
+// authoring writes.
 import { expect, test, type Page } from '@playwright/test';
 import { expectNoA11yViolations } from '../a11y/axe-scan';
 import { FIXTURE_REQUEST_LOG } from '../../src/app/core/dev-fixtures/fixture-request-log';

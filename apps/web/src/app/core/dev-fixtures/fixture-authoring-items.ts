@@ -16,6 +16,7 @@ import { queryParameter } from './fixture-routes';
 const ROOT = '018f0000-0000-7000-8000-000000000101';
 const DEFAULT_PAGE = 50;
 const CURSOR_PREFIX = 'authoring-items-';
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function itemId(n: number): string {
   return 'a7130000-0000-4000-c000-' + n.toString(16).padStart(12, '0');
@@ -67,6 +68,35 @@ function refused(variant: string): FixtureEntry {
   };
 }
 
+function invalidQuery(
+  variant: string,
+  details: NonNullable<ErrorEnvelope['error']['details']>,
+): FixtureEntry {
+  const body: ErrorEnvelope = {
+    error: {
+      ...refusal.body.error,
+      code: 'request_invalid',
+      message: 'The checklist-item query is invalid.',
+      retryable: false,
+      details,
+    },
+  };
+  return {
+    name: `authoring-items-${variant}`,
+    derived: true,
+    document: { ...refusal, operation_id: 'listChecklistItems', variant, status: 422, body },
+  };
+}
+
+// The route accepts a `generation_id` that appears once and holds a UUID; an empty value, a
+// malformed one and a repeated one are all refused, so a page that sends them fails here as it
+// would against the server.
+function generationFilterValid(url: string): boolean {
+  const values = new URL(url, 'http://fixture.invalid').searchParams.getAll('generation_id');
+  if (values.length === 0) return true;
+  return values.length === 1 && GUID.test(values[0] ?? '');
+}
+
 export class AuthoringItemsFixtureScenario {
   entry(request: HttpRequest<unknown>, variant: string): FixtureEntry {
     if (variant === 'error') return refused(variant);
@@ -81,20 +111,9 @@ export class AuthoringItemsFixtureScenario {
       !Number.isInteger(limit) ||
       limit < 1 ||
       limit > 200;
-    if (invalid) {
-      const body: ErrorEnvelope = {
-        error: {
-          ...refusal.body.error,
-          code: 'request_invalid',
-          message: 'The checklist-item query is invalid.',
-          retryable: false,
-        },
-      };
-      return {
-        name: `authoring-items-${variant}`,
-        derived: true,
-        document: { ...refusal, operation_id: 'listChecklistItems', variant, status: 422, body },
-      };
+    if (invalid) return invalidQuery(variant, []);
+    if (!generationFilterValid(request.urlWithParams)) {
+      return invalidQuery(variant, [{ path: '/generation_id', reason: 'invalid' }]);
     }
     // Every item here was written by hand, so no generation produced any of them.
     const filtered =
