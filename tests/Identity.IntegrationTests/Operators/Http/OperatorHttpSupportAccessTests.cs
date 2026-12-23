@@ -107,6 +107,23 @@ public sealed class OperatorHttpSupportAccessTests(DatabaseFixture fixture)
         }
 
         (await AuditCountAsync(host, org)).ShouldBe(1L);
+
+        var second = await SeedGrantAsync(host, org, operatorId, [project]);
+        using (var again = await GetProjectsAsync(client, signed, org))
+        {
+            again.StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+
+        await host.ExecuteSuperuserSqlAsync(
+            "set session_replication_role = replica; update public.support_grant set expires_at = now() where id = @g",
+            ("g", second));
+        using (var expired = await GetProjectsAsync(client, signed, org))
+        {
+            expired.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+            (await ErrorCodeAsync(expired)).ShouldBe("support_grant_expired");
+        }
+
+        (await AuditCountAsync(host, org)).ShouldBe(2L);
     }
 
     [Fact]

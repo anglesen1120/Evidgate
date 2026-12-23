@@ -145,6 +145,7 @@ public sealed class OperatorHttpSupportRequestTests(DatabaseFixture fixture)
         using var tenantClient = host.CreateTenantClient();
         var org = await SeedOrgAsync(host, "events");
         var project = await SeedProjectAsync(host, org, "events-project");
+        var ungranted = await SeedProjectAsync(host, org, "events-ungranted");
         var (client, signed) = await SignInOperatorAsync(host);
         var filed = await FileAsync(client, signed, org, [project]);
         filed.Status.ShouldBe(HttpStatusCode.Created, filed.Body);
@@ -159,6 +160,9 @@ public sealed class OperatorHttpSupportRequestTests(DatabaseFixture fixture)
         using (var read = await GetProjectsAsync(client, signed, org))
         {
             read.StatusCode.ShouldBe(HttpStatusCode.OK);
+            var body = await read.Content.ReadAsStringAsync(Token);
+            body.ShouldContain(project.ToString("D"));
+            body.ShouldNotContain(ungranted.ToString("D"));
         }
 
         using (var revoked = await RevokeAsync(tenantClient, admin, grant))
