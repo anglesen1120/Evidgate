@@ -131,14 +131,14 @@ paths:
         `code_challenge_method=S256`, the nonce and the provider's scopes). `returnUrl` is the post-login
         destination and is allowlisted (see the parameter); a refused value lands on `/` and is not an
         error. Every response of this route carries `Cache-Control: no-store`. 404 `not_found` means no
-        provider is registered under the route value at all (`google` registers in 02.3.1-T1.2, `github`
-        in 02.3.1-T1.3). A registered provider whose client credential is missing is NOT a 404: it answers
+        provider is registered under the route value at all (`google` registers in 02.3.1-T1.2).
+        A registered provider whose client credential is missing is NOT a 404: it answers
         503 `unavailable` with `Retry-After`, because registration is composition and the credential is
         runtime configuration. The same 503 covers a deployment with no
         `EVIDGATE__LOGIN__PUBLICBASEURL` — one answer for both causes, so the route is no oracle for the
         deployment's configuration (02.3.1 AC8); the credential keys are
-        `EVIDGATE__OIDC__GOOGLE__CLIENTID` + `…CLIENTSECRET` and `EVIDGATE__OAUTH__GITHUB__CLIENTID` +
-        `…CLIENTSECRET`. No password field exists anywhere in this flow (AC7):
+        `EVIDGATE__OIDC__GOOGLE__CLIENTID` + `…CLIENTSECRET`.
+        No password field exists anywhere in this flow (AC7):
         the only login credential the platform accepts is the provider's. A rate-store outage fails
         closed with retryable 503 `unavailable` and `Retry-After: 1`.
       x-permission: none
@@ -12210,12 +12210,12 @@ components:
       required: true
       description: >-
         Login provider, matched exactly in lower case against the providers the deployment registers
-        (02.3.1 §5). `google` (02.3.1-T1.2) and `github` (02.3.1-T1.3) are the two V1 providers. A route
+        (02.3.1 §5). `google` (02.3.1-T1.2) is the V1 provider. A route
         value no provider is registered under answers 404 `not_found`; a registered provider without a
         client credential answers 503 `unavailable`, never 404.
       schema:
         type: string
-        enum: [google, github]
+        enum: [google]
     SessionId:
       name: s
       in: path
@@ -19376,7 +19376,7 @@ components:
       properties:
         provider:
           type: string
-          enum: [google, github]
+          enum: [google]
           description: The provider that verified the identity.
         email:
           type: string
@@ -19402,7 +19402,7 @@ components:
       properties:
         provider:
           type: string
-          enum: [google, github]
+          enum: [google]
         outcome:
           type: string
           enum: [linked, already_linked, moved]

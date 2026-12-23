@@ -167,7 +167,6 @@ describe('LoginPage', () => {
     expect(root.querySelector('h1')?.textContent).toBe(fixture.componentInstance.heading);
     expect(buttons().map((button) => button.textContent?.trim())).toEqual([
       fixture.componentInstance.google,
-      fixture.componentInstance.github,
     ]);
     expect(buttons().every((button) => button.type === 'button' && !button.disabled)).toBe(true);
     expect(root.querySelector('input, form, a')).toBeNull();
@@ -183,13 +182,11 @@ describe('LoginPage', () => {
     expect(notice().textContent?.trim()).toBe('');
   });
 
-  it('focus-visible: keeps both native buttons focusable in document order without signing in', () => {
-    const [google, github] = buttons() as [HTMLButtonElement, HTMLButtonElement];
+  it('focus-visible: keeps the native provider button focusable without signing in', () => {
+    const google = buttons()[0]!;
     google.focus();
     expect(document.activeElement).toBe(google);
-    github.focus();
-    expect(document.activeElement).toBe(github);
-    expect(buttons().every((button) => button.tabIndex === 0)).toBe(true);
+    expect(google.tabIndex).toBe(0);
     expect(root.querySelector('section')?.hasAttribute('tabindex')).toBe(false);
     expect(flow.start).not.toHaveBeenCalled();
   });
@@ -225,23 +222,23 @@ describe('LoginPage', () => {
     fixture.detectChanges();
     await fixture.whenStable();
 
-    // Both providers are unfocusable now, so leaving focus on the button would leave the page with
+    // The provider is unfocusable now, so leaving focus on the button would leave the page with
     // no focus and no ring at all while it is still on screen.
     expect(buttons().every((button) => button.disabled)).toBe(true);
     expect(document.activeElement).toBe(heading());
     expect(document.activeElement).not.toBe(google);
   });
 
-  it('active: delegates each provider activation to AuthFlow and nothing else', async () => {
+  it('active: delegates the provider activation to AuthFlow and nothing else', async () => {
     const login = await TestbedHarnessEnvironment.harnessForFixture(fixture, LoginPageHarness);
     for (const provider of await login.providers()) await provider.click();
-    expect(flow.start.mock.calls).toEqual([['google'], ['github']]);
+    expect(flow.start.mock.calls).toEqual([['google']]);
     expect(flow.reason()).toBe('none');
     expect(flow.returnUrl()).toBe('/private-target?secret=never-render');
     expect(notice().textContent?.trim()).toBe('');
   });
 
-  it('disabled: blocks both provider buttons while the browser is redirecting', () => {
+  it('disabled: blocks the provider button while the browser is redirecting', () => {
     flow.redirecting.set(true);
     fixture.detectChanges();
     for (const button of buttons()) {
@@ -267,14 +264,14 @@ describe('LoginPage', () => {
     expect(root.textContent).not.toContain(fixture.componentInstance.failed);
   });
 
-  it('empty: has no artificial empty collection state and retains the sign-in choices', () => {
-    expect(buttons()).toHaveLength(2);
+  it('empty: has no artificial empty collection state and retains the sign-in choice', () => {
+    expect(buttons()).toHaveLength(1);
     expect(root.querySelector('[class*="empty"], [role="progressbar"]')).toBeNull();
     expect(notice().textContent?.trim()).toBe('');
   });
 
   it.each(['failed', 'unavailable'] as const)(
-    'error (%s): announces the problem and retries through the same provider choices',
+    'error (%s): announces the problem and retries through the same provider button',
     (reason) => {
       flow.reason.set(reason);
       fixture.detectChanges();
@@ -283,8 +280,7 @@ describe('LoginPage', () => {
       expect(notice().getAttribute('aria-live')).toBe('polite');
       expect(buttons().every((button) => !button.disabled)).toBe(true);
       buttons()[0]?.click();
-      buttons()[1]?.click();
-      expect(flow.start.mock.calls).toEqual([['google'], ['github']]);
+      expect(flow.start.mock.calls).toEqual([['google']]);
     },
   );
 
@@ -299,7 +295,7 @@ describe('LoginPage', () => {
     expect(notice().textContent).not.toMatch(/session has ended|signed out everywhere/i);
   });
 
-  it('expired: explains that reauthentication is needed and keeps both providers available', () => {
+  it('expired: explains that reauthentication is needed and keeps the provider available', () => {
     flow.reason.set('expired');
     fixture.detectChanges();
     expect(notice().textContent?.trim()).toBe(fixture.componentInstance.expired);

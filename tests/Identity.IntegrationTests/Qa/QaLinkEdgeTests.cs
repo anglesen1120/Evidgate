@@ -13,7 +13,7 @@ using Xunit;
 namespace Identity.IntegrationTests.Qa;
 
 /// <summary>
-/// QA pass over the explicit second-provider link of 02.3.1-T2.2 (AC6, D-S81-Q4/Q5/M1) through the
+/// QA pass over the explicit second-account link of 02.3.1-T2.2 (AC6, D-S81-Q4/Q5/M1) through the
 /// real routes: the staged cookie's bindings, the account states that must not be moved, a race on
 /// one identity, and the audit rows of a user who belongs to more than one org.
 /// </summary>
@@ -38,11 +38,11 @@ public sealed class QaLinkEdgeTests : TenantTest
     /// <summary>The first account's Google subject.</summary>
     private const string GoogleSubjectA = "qa-google-a";
 
-    /// <summary>The second account's GitHub subject.</summary>
-    private const string GitHubSubjectB = "qa-github-b";
+    /// <summary>The second account's Google subject.</summary>
+    private const string GoogleSubjectB = "qa-google-b";
 
     /// <summary>The subject of the identity nobody owns yet (the link target of most cases).</summary>
-    private const string GitHubSubjectC = "qa-github-c";
+    private const string GoogleSubjectC = "qa-google-c";
 
     /// <summary>The constructor the harness's assembly fixture flows into.</summary>
     /// <param name="fixture">The shared container; this class gets a private database dropped after each test.</param>
@@ -65,9 +65,9 @@ public sealed class QaLinkEdgeTests : TenantTest
         using var client = host.CreateLinkClient();
 
         var (userIdA, sessionA, _) = await MemberAsync(host, client, LinkTestHost.Google, GoogleSubjectA);
-        var (userIdB, sessionB, _) = await MemberAsync(host, client, LinkTestHost.GitHub, GitHubSubjectB);
+        var (userIdB, sessionB, _) = await MemberAsync(host, client, LinkTestHost.Google, GoogleSubjectB, EmailB);
 
-        var stagedForA = await StageAsync(host, client, LinkTestHost.GitHub, sessionA);
+        var stagedForA = await StageAsync(host, client, LinkTestHost.Google, sessionA);
 
         using var pending = await PendingAsync(client, sessionB, stagedForA);
 
@@ -92,11 +92,11 @@ public sealed class QaLinkEdgeTests : TenantTest
         using var client = host.CreateLinkClient();
 
         var (_, sessionA, _) = await MemberAsync(host, client, LinkTestHost.Google, GoogleSubjectA);
-        var (_, sessionB, _) = await MemberAsync(host, client, LinkTestHost.GitHub, GitHubSubjectB);
+        var (_, sessionB, _) = await MemberAsync(host, client, LinkTestHost.Google, GoogleSubjectB, EmailB);
 
-        // Re-point the GitHub fake at an identity nobody owns, so "wrote nothing" is observable.
-        host.Use(LinkTestHost.GitHub, LinkTestHost.Identity(LinkTestHost.GitHub, GitHubSubjectC, EmailC));
-        var stagedForA = await StageAsync(host, client, LinkTestHost.GitHub, sessionA);
+        // Re-point the Google fake at an identity nobody owns, so "wrote nothing" is observable.
+        host.Use(LinkTestHost.Google, LinkTestHost.Identity(LinkTestHost.Google, GoogleSubjectC, EmailC));
+        var stagedForA = await StageAsync(host, client, LinkTestHost.Google, sessionA);
 
         using var confirm = await ConfirmAsync(client, sessionB, stagedForA);
 
@@ -105,8 +105,8 @@ public sealed class QaLinkEdgeTests : TenantTest
         LinkTestHost.CookieValue(confirm, LinkConfirmCookie.Name).ShouldBe(string.Empty);
         (await host.CountAsync(
             "select count(*) from public.user_identity where provider = @provider and subject = @subject",
-            ("provider", LinkTestHost.GitHub),
-            ("subject", GitHubSubjectC))).ShouldBe(0L);
+            ("provider", LinkTestHost.Google),
+            ("subject", GoogleSubjectC))).ShouldBe(0L);
     }
 
     /// <summary>A staged cookie with one byte changed reads as "nothing staged": 404, and it is deleted.</summary>
@@ -117,7 +117,8 @@ public sealed class QaLinkEdgeTests : TenantTest
         using var client = host.CreateLinkClient();
 
         var (_, sessionA, _) = await MemberAsync(host, client, LinkTestHost.Google, GoogleSubjectA);
-        var staged = await StageAsync(host, client, LinkTestHost.GitHub, sessionA);
+        host.Use(LinkTestHost.Google, LinkTestHost.Identity(LinkTestHost.Google, GoogleSubjectC, EmailC));
+        var staged = await StageAsync(host, client, LinkTestHost.Google, sessionA);
 
         using var pending = await PendingAsync(client, sessionA, Tamper(staged));
 
@@ -181,8 +182,8 @@ public sealed class QaLinkEdgeTests : TenantTest
 
         var (userId, session, orgId) = await MemberAsync(host, client, LinkTestHost.Google, GoogleSubjectA);
 
-        host.Use(LinkTestHost.GitHub, LinkTestHost.Identity(LinkTestHost.GitHub, GitHubSubjectC, EmailC));
-        var staged = await StageAsync(host, client, LinkTestHost.GitHub, session);
+        host.Use(LinkTestHost.Google, LinkTestHost.Identity(LinkTestHost.Google, GoogleSubjectC, EmailC));
+        var staged = await StageAsync(host, client, LinkTestHost.Google, session);
 
         (await LoginCompletionTestHost.SetUserStatusAsync(Fixture, userId, "disabled")).ShouldBe(1);
 
@@ -194,8 +195,8 @@ public sealed class QaLinkEdgeTests : TenantTest
         (await LinkTestHost.ErrorCodeAsync(confirm)).ShouldBe(ApiErrorCode.AccountDisabled);
         (await host.CountAsync(
             "select count(*) from public.user_identity where provider = @provider and subject = @subject",
-            ("provider", LinkTestHost.GitHub),
-            ("subject", GitHubSubjectC))).ShouldBe(0L);
+            ("provider", LinkTestHost.Google),
+            ("subject", GoogleSubjectC))).ShouldBe(0L);
         var audit = await host.AuditRowsAsync(orgId);
         audit.Count(row => row.Action == "auth.login").ShouldBe(1, "the sign-in that minted the session was audited");
         audit.Count(row => row.Action is "auth.link" or "auth.link_move")
@@ -218,12 +219,13 @@ public sealed class QaLinkEdgeTests : TenantTest
         var (userIdA, sessionA, orgA) = await MemberAsync(host, client, LinkTestHost.Google, GoogleSubjectA);
 
         // The source account: an identity created by a refused sign-in, no membership, one stale session.
-        using (var first = await host.SignInAsync(client, LinkTestHost.GitHub))
+        host.Use(LinkTestHost.Google, LinkTestHost.Identity(LinkTestHost.Google, GoogleSubjectB, EmailB));
+        using (var first = await host.SignInAsync(client, LinkTestHost.Google))
         {
             first.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         }
 
-        var userIdB = await host.UserIdAsync(LinkTestHost.GitHub, GitHubSubjectB)
+        var userIdB = await host.UserIdAsync(LinkTestHost.Google, GoogleSubjectB)
             ?? throw new InvalidOperationException("the refused sign-in created no identity");
         userIdB.ShouldNotBe(userIdA);
 
@@ -237,13 +239,13 @@ public sealed class QaLinkEdgeTests : TenantTest
             ("user_id", userIdB),
             ("hmac", RandomNumberGenerator.GetBytes(32)));
 
-        var staged = await StageAsync(host, client, LinkTestHost.GitHub, sessionA);
+        var staged = await StageAsync(host, client, LinkTestHost.Google, sessionA);
 
         using var confirm = await ConfirmAsync(client, sessionA, staged);
 
         confirm.StatusCode.ShouldBe(HttpStatusCode.OK);
         (await LinkTestHost.MemberAsync(confirm, "outcome")).ShouldBe("moved");
-        (await host.UserIdAsync(LinkTestHost.GitHub, GitHubSubjectB)).ShouldBe(userIdA);
+        (await host.UserIdAsync(LinkTestHost.Google, GoogleSubjectB)).ShouldBe(userIdA);
 
         var rows = await host.AuditRowsAsync(orgA);
         rows.Count(row => row.Action == "auth.link").ShouldBe(1);
@@ -265,7 +267,7 @@ public sealed class QaLinkEdgeTests : TenantTest
         using var client = host.CreateLinkClient();
 
         var (userIdA, sessionA, _) = await MemberAsync(host, client, LinkTestHost.Google, GoogleSubjectA);
-        var (userIdB, sessionB, _) = await MemberAsync(host, client, LinkTestHost.GitHub, GitHubSubjectB);
+        var (userIdB, sessionB, _) = await MemberAsync(host, client, LinkTestHost.Google, GoogleSubjectB, EmailB);
 
         // Both stage the SAME free identity: one provider fake, two stagings, two accounts.
         host.Use(LinkTestHost.Google, LinkTestHost.Identity(LinkTestHost.Google, "qa-google-c", EmailC));
@@ -348,8 +350,8 @@ public sealed class QaLinkEdgeTests : TenantTest
             "update public.organization set status = 'suspended' where id = @id",
             ("id", suspendedOrg));
 
-        host.Use(LinkTestHost.GitHub, LinkTestHost.Identity(LinkTestHost.GitHub, GitHubSubjectC, EmailC));
-        var staged = await StageAsync(host, client, LinkTestHost.GitHub, session);
+        host.Use(LinkTestHost.Google, LinkTestHost.Identity(LinkTestHost.Google, GoogleSubjectC, EmailC));
+        var staged = await StageAsync(host, client, LinkTestHost.Google, session);
 
         using var confirm = await ConfirmAsync(client, session, staged);
 
@@ -405,12 +407,11 @@ public sealed class QaLinkEdgeTests : TenantTest
 
     // ------------------------------------------------------------------ helpers
 
-    /// <summary>A host whose Google fake verifies the first account and whose GitHub fake the second.</summary>
+    /// <summary>A host whose Google fake verifies the first account; cases switch it to the second.</summary>
     private LinkTestHost TwoAccountHost() =>
         LinkTestHost.Start(
             Fixture,
-            LinkTestHost.Provider(LinkTestHost.Google, GoogleSubjectA, EmailA),
-            LinkTestHost.Provider(LinkTestHost.GitHub, GitHubSubjectB, EmailB));
+            LinkTestHost.Provider(LinkTestHost.Google, GoogleSubjectA, EmailA));
 
     /// <summary>
     /// Brings <c>(provider, subject)</c> to a session: a first refused sign-in creates the account, an
@@ -420,12 +421,15 @@ public sealed class QaLinkEdgeTests : TenantTest
     /// <param name="client">A client of the host.</param>
     /// <param name="provider">The provider route value.</param>
     /// <param name="subject">The subject its fake verifies.</param>
+    /// <param name="email">The verified address, or null for the first account's address.</param>
     private async Task<(Guid UserId, LinkTestHost.LinkSession Session, Guid OrgId)> MemberAsync(
         LinkTestHost host,
         HttpClient client,
         string provider,
-        string subject)
+        string subject,
+        string? email = null)
     {
+        host.Use(provider, LinkTestHost.Identity(provider, subject, email ?? EmailA));
         using (var first = await host.SignInAsync(client, provider))
         {
             first.StatusCode.ShouldBe(HttpStatusCode.Forbidden);

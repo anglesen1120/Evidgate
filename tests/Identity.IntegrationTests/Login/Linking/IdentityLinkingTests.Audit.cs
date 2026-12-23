@@ -22,10 +22,7 @@ public sealed partial class IdentityLinkingTests
     [Fact]
     public async Task Confirm_WritesOneLinkRowInEveryActiveOrgAndNoneInASuspendedOne()
     {
-        using var host = LinkTestHost.Start(
-            Fixture,
-            LinkTestHost.Provider(LinkTestHost.Google, GoogleSubject, Email),
-            LinkTestHost.Provider(LinkTestHost.GitHub, GitHubSubject, Email));
+        using var host = MinimalHost();
         using var client = host.CreateLinkClient();
 
         var (userId, session, firstOrg) = await MemberAsync(host, client, LinkTestHost.Google, GoogleSubject);
@@ -39,7 +36,7 @@ public sealed partial class IdentityLinkingTests
             "update public.organization set status = 'suspended' where id = @id",
             ("id", suspendedOrg));
 
-        var linkCookie = await StageAsync(host, client, LinkTestHost.GitHub, session);
+        var linkCookie = await StageAsync(host, client, LinkTestHost.Google, session, SecondGoogleSubject);
         using var confirm = await ConfirmAsync(client, session, linkCookie);
         confirm.StatusCode.ShouldBe(HttpStatusCode.OK);
         (await LinkTestHost.MemberAsync(confirm, "outcome")).ShouldBe("linked");
@@ -54,7 +51,7 @@ public sealed partial class IdentityLinkingTests
             links[0].ObjectId.ShouldBe(userId.ToString("D"));
 
             var metadata = links[0].MetadataJson.ShouldNotBeNull();
-            metadata.ShouldContain(LinkTestHost.GitHub, Case.Sensitive);
+            metadata.ShouldContain(LinkTestHost.Google, Case.Sensitive);
             metadata.ShouldNotContain(Email, Case.Insensitive);
 
             (await host.VerifyChainAsync(orgId)).ShouldBeNull("the appended row is a valid chain entry");
@@ -72,10 +69,7 @@ public sealed partial class IdentityLinkingTests
     [Fact]
     public async Task Confirm_AlreadyLinked_WritesNoFurtherAuditRows()
     {
-        using var host = LinkTestHost.Start(
-            Fixture,
-            LinkTestHost.Provider(LinkTestHost.Google, GoogleSubject, Email),
-            LinkTestHost.Provider(LinkTestHost.GitHub, GitHubSubject, Email));
+        using var host = MinimalHost();
         using var client = host.CreateLinkClient();
 
         var (userId, session, orgId) = await MemberAsync(host, client, LinkTestHost.Google, GoogleSubject);
@@ -83,7 +77,7 @@ public sealed partial class IdentityLinkingTests
         var secondOrg = await Fixture.SeedOrgAsync(cancellationToken: Token);
         await host.SeedMembershipAsync(secondOrg, userId);
 
-        var linkCookie = await StageAsync(host, client, LinkTestHost.GitHub, session);
+        var linkCookie = await StageAsync(host, client, LinkTestHost.Google, session, SecondGoogleSubject);
         using (var first = await ConfirmAsync(client, session, linkCookie))
         {
             first.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -118,10 +112,7 @@ public sealed partial class IdentityLinkingTests
     [Fact]
     public async Task Confirm_WhenTheAuditAppendFails_Answers503AndRollsBackTheLink()
     {
-        using var host = LinkTestHost.Start(
-            Fixture,
-            LinkTestHost.Provider(LinkTestHost.Google, GoogleSubject, Email),
-            LinkTestHost.Provider(LinkTestHost.GitHub, GitHubSubject, Email));
+        using var host = MinimalHost();
         using var client = host.CreateLinkClient();
 
         var (userId, session, orgId) = await MemberAsync(host, client, LinkTestHost.Google, GoogleSubject);
@@ -129,7 +120,7 @@ public sealed partial class IdentityLinkingTests
         var secondOrg = await Fixture.SeedOrgAsync(cancellationToken: Token);
         await host.SeedMembershipAsync(secondOrg, userId);
 
-        var linkCookie = await StageAsync(host, client, LinkTestHost.GitHub, session);
+        var linkCookie = await StageAsync(host, client, LinkTestHost.Google, session, SecondGoogleSubject);
 
         try
         {
@@ -143,7 +134,7 @@ public sealed partial class IdentityLinkingTests
             LinkTestHost.CookieValue(failed, LinkConfirmCookie.Name).ShouldBeNull(
                 "the staging is kept, so the verified identity survives the failed attempt");
 
-            (await host.UserIdAsync(LinkTestHost.GitHub, GitHubSubject))
+            (await host.UserIdAsync(LinkTestHost.Google, SecondGoogleSubject))
                 .ShouldBeNull("the failed append aborted the call, so the identity row rolled back with it");
 
             foreach (var org in new[] { orgId, secondOrg })
@@ -163,7 +154,7 @@ public sealed partial class IdentityLinkingTests
 
         retry.StatusCode.ShouldBe(HttpStatusCode.OK);
         (await LinkTestHost.MemberAsync(retry, "outcome")).ShouldBe("linked");
-        (await host.UserIdAsync(LinkTestHost.GitHub, GitHubSubject)).ShouldBe(userId);
+        (await host.UserIdAsync(LinkTestHost.Google, SecondGoogleSubject)).ShouldBe(userId);
 
         foreach (var org in new[] { orgId, secondOrg })
         {
@@ -173,7 +164,7 @@ public sealed partial class IdentityLinkingTests
 
             links.Length.ShouldBe(1);
             links[0].ObjectId.ShouldBe(userId.ToString("D"));
-            links[0].MetadataJson.ShouldNotBeNull().ShouldContain(LinkTestHost.GitHub, Case.Sensitive);
+            links[0].MetadataJson.ShouldNotBeNull().ShouldContain(LinkTestHost.Google, Case.Sensitive);
             (await host.VerifyChainAsync(org)).ShouldBeNull();
         }
     }
@@ -186,10 +177,7 @@ public sealed partial class IdentityLinkingTests
     [Fact]
     public async Task Confirm_WhenTheAuditAppendFailsAfterAMove_RollsBackTheMove()
     {
-        using var host = LinkTestHost.Start(
-            Fixture,
-            LinkTestHost.Provider(LinkTestHost.Google, GoogleSubject, Email),
-            LinkTestHost.Provider(LinkTestHost.GitHub, GitHubSubject, MovableEmail));
+        using var host = MinimalHost();
         using var client = host.CreateLinkClient();
 
         var (userId, session, orgId) = await MemberAsync(host, client, LinkTestHost.Google, GoogleSubject);
@@ -199,15 +187,18 @@ public sealed partial class IdentityLinkingTests
 
         // The source account: its first sign-in created the identity and was refused for want of a membership,
         // so it holds no membership and no live session and the identity may be moved.
-        using (var source = await host.SignInAsync(client, LinkTestHost.GitHub))
+        host.Use(
+            LinkTestHost.Google,
+            LinkTestHost.Identity(LinkTestHost.Google, SecondGoogleSubject, MovableEmail));
+        using (var source = await host.SignInAsync(client, LinkTestHost.Google))
         {
             source.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         }
 
-        var movedFrom = (await host.UserIdAsync(LinkTestHost.GitHub, GitHubSubject))
+        var movedFrom = (await host.UserIdAsync(LinkTestHost.Google, SecondGoogleSubject))
             ?? throw new InvalidOperationException("the source sign-in created no identity");
 
-        var linkCookie = await StageAsync(host, client, LinkTestHost.GitHub, session);
+        var linkCookie = await StageAsync(host, client, LinkTestHost.Google, session);
 
         try
         {
@@ -219,7 +210,7 @@ public sealed partial class IdentityLinkingTests
             (await LinkTestHost.ErrorCodeAsync(failed)).ShouldBe(ApiErrorCode.Unavailable);
             LinkTestHost.CookieValue(failed, LinkConfirmCookie.Name).ShouldBeNull();
 
-            (await host.UserIdAsync(LinkTestHost.GitHub, GitHubSubject)).ShouldBe(
+            (await host.UserIdAsync(LinkTestHost.Google, SecondGoogleSubject)).ShouldBe(
                 movedFrom,
                 "the move is part of the same transaction, so the failed append took it back");
             (await host.CountAsync(
@@ -246,7 +237,7 @@ public sealed partial class IdentityLinkingTests
 
         retry.StatusCode.ShouldBe(HttpStatusCode.OK);
         (await LinkTestHost.MemberAsync(retry, "outcome")).ShouldBe("moved");
-        (await host.UserIdAsync(LinkTestHost.GitHub, GitHubSubject)).ShouldBe(userId);
+        (await host.UserIdAsync(LinkTestHost.Google, SecondGoogleSubject)).ShouldBe(userId);
 
         foreach (var org in new[] { orgId, secondOrg })
         {
@@ -256,12 +247,12 @@ public sealed partial class IdentityLinkingTests
 
             links.Length.ShouldBe(1);
             links[0].ObjectId.ShouldBe(userId.ToString("D"));
-            links[0].MetadataJson.ShouldNotBeNull().ShouldContain(LinkTestHost.GitHub, Case.Sensitive);
+            links[0].MetadataJson.ShouldNotBeNull().ShouldContain(LinkTestHost.Google, Case.Sensitive);
 
             moves.Length.ShouldBe(1);
             moves[0].ObjectId.ShouldBe(userId.ToString("D"));
             var metadata = moves[0].MetadataJson.ShouldNotBeNull();
-            metadata.ShouldContain(LinkTestHost.GitHub, Case.Sensitive);
+            metadata.ShouldContain(LinkTestHost.Google, Case.Sensitive);
             metadata.ShouldContain("\"previous_id\"", Case.Sensitive);
             metadata.ShouldContain(movedFrom.ToString("D"), Case.Insensitive);
 

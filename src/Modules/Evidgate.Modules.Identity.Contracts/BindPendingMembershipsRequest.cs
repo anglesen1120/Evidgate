@@ -8,7 +8,7 @@ namespace Evidgate.Modules.Identity.Contracts;
 /// provider assertion never binds anything by itself.
 /// </summary>
 /// <param name="UserId">The signed-in user, as <c>user.id</c>.</param>
-/// <param name="Provider">The identity provider that authenticated the user (<c>google</c>, <c>github</c>) — only an opt-in auto-bind reads it.</param>
+/// <param name="Provider">The identity provider that authenticated the user (<c>google</c>) — only an opt-in auto-bind reads it.</param>
 /// <param name="VerifiedEmail">The address the provider reported, in the provider's case; it is normalised before any comparison.</param>
 /// <param name="EmailVerified">The provider's verified flag. False means nothing is queried at all.</param>
 /// <param name="InviteToken">

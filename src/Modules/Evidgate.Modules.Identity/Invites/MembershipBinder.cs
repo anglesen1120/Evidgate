@@ -179,8 +179,8 @@ internal sealed class MembershipBinder : IMembershipBinder
         // here (429 quota_exceeded), and it is reported after every candidate has been attempted.
         Error? refusal = null;
 
-        // The domain allowlist restricts Google logins only (D-S81-Q3, AC5): a GitHub identity is
-        // never gated, whatever its address. The flag is the provider the caller already told us.
+        // The domain allowlist restricts Google logins only: any other provider is never gated,
+        // whatever its address. The flag is the provider the caller already told us.
         var domainGated = string.Equals(request.Provider, GoogleProvider, StringComparison.Ordinal);
 
         // (a) The invite secret: the only path that binds with any provider. A token that

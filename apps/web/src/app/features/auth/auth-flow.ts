@@ -38,10 +38,10 @@ import { SessionStore } from '../../core/session/session.store';
 import { validateReturnUrl } from '../../core/routing/return-url';
 
 /** The sign-in providers the API offers (`contracts/openapi.yaml`, `/v1/auth/oidc/{provider}`). */
-export type LoginProvider = 'google' | 'github';
+export type LoginProvider = 'google';
 
 /** The closed set of providers, in the order the login page renders them. */
-export const LOGIN_PROVIDERS: readonly LoginProvider[] = ['google', 'github'];
+export const LOGIN_PROVIDERS: readonly LoginProvider[] = ['google'];
 
 /**
  * Why the login page is on screen. `none` is the ordinary first visit; every other value comes from

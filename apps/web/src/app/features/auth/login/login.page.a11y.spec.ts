@@ -89,7 +89,7 @@ describe('LoginPage axe acceptance', () => {
         expect(TestBed.inject(LOCALE_ID)).toBe(locale);
         expect(document.documentElement.getAttribute('data-theme')).toBe(theme);
         expect(root.querySelector('#login-heading')?.textContent?.trim()).not.toBe('');
-        expect(root.querySelectorAll('.login-providers button')).toHaveLength(2);
+        expect(root.querySelectorAll('.login-providers button')).toHaveLength(1);
         expect(root.querySelector('main')?.getAttribute('aria-labelledby')).toBe('login-heading');
         const result = await axe.run(root, AXE_JSDOM_RUN_OPTIONS);
         // A scan that evaluated no button would pass vacuously, so provenance is asserted too.

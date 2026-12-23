@@ -80,7 +80,7 @@ function absolute(path: string, base: URL): URL | null {
 }
 
 /** The provider button the login page renders for a human, by its label. */
-function providerButton(page: Page, provider: 'Google' | 'GitHub') {
+function providerButton(page: Page, provider: 'Google') {
   return page.getByRole('button', { name: `Continue with ${provider}` });
 }
 
@@ -95,11 +95,10 @@ test.describe('sign-in (AC5, T5.1)', () => {
     await expect.poll(() => new URL(page.url()).pathname).toBe('/en/login');
     expect(new URL(page.url()).searchParams.get('returnUrl')).toBe(DEEP_LINK);
 
-    // 2. The page offers the two providers and no password field: the provider account is the only
+    // 2. The page offers the provider and no password field: the provider account is the only
     //    credential (contracts/openapi.yaml has no password input on any auth path).
     await expect(page.locator('main h1')).toHaveText('Sign in to Evidgate');
     await expect(providerButton(page, 'Google')).toBeEnabled();
-    await expect(providerButton(page, 'GitHub')).toBeEnabled();
     await expect(page.locator('main input')).toHaveCount(0);
 
     // 3. One click is one full-page navigation to the API, with the callback as the return target.
@@ -179,7 +178,7 @@ test.describe('sign-in (AC5, T5.1)', () => {
     await expect(page.locator('#login-heading')).toHaveText('Sign in to Evidgate');
     await expect(page.locator('.login-notice')).toContainText('Signed out on this tab');
     await expect(page.locator('.login-notice')).not.toContainText('session ended');
-    await expect(providerButton(page, 'GitHub')).toBeEnabled();
+    await expect(providerButton(page, 'Google')).toBeEnabled();
     // A signed-out tab stays on the login page: no self-redirect, no second probe, and no trace in
     // storage that a later sign-in could pick up. (The `/v1` reads of this build are answered by the
     // in-process fixture backend, so they are not observable as network requests — the store-level

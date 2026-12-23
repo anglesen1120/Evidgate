@@ -101,14 +101,6 @@
       "origin": "env-file",
       "from": ".env.dev, Username=evidgate_operator_auth with the __EVIDGATE_OPERATOR_AUTH_PASSWORD__ placeholder replaced by up.sh; only the Api uses it (the Worker is started without it), and nothing signs in until the other settings are present"
     },
-    "EVIDGATE__OAUTH__GITHUB__CLIENTID": {
-      "origin": "default",
-      "from": "not set: no GitHub OAuth app is registered for a local https origin, so the GitHub provider stays unconfigured and both login routes answer 503 for it (02.3.1-T1.3)"
-    },
-    "EVIDGATE__OAUTH__GITHUB__CLIENTSECRET": {
-      "origin": "default",
-      "from": "not set: the dev stack completes no federated login, so the secret is never materialised here; staging and prod resolve it through ISecretProvider from the provider secret store (10.1.1-T3)"
-    },
     "EVIDGATE__TRACKERS__JIRACLOUD__CLIENTID": {
       "origin": "default",
       "from": "not set: no Atlassian OAuth app is registered for a local https origin, so Jira Cloud stays unavailable and its authorize route answers 409 tracker_provider_unavailable (13.10.4)"

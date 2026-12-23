@@ -55,7 +55,7 @@ internal interface IIdentityAuditWriter
 /// </param>
 /// <param name="UserId">The user whose chain participation is recorded; it is also the row's object id.</param>
 /// <param name="Provider">
-/// The provider name (<c>google</c>, <c>github</c>) — a name, never an address or a subject — or null for a row
+/// The provider name (<c>google</c>) — a name, never an address or a subject — or null for a row
 /// that no provider took part in (an own-profile change), which then carries no <c>provider</c> key at all.
 /// </param>
 /// <param name="ExtraMetadata">

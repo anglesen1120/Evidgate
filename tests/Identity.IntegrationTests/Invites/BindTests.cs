@@ -34,7 +34,7 @@ public sealed class BindTests : BindTestBase
         var userId = await SeedUserAsync();
 
         var result = await CreateBinder().BindAsync(
-            new BindPendingMembershipsRequest(userId, "github", "invitee@example.com", EmailVerified: true, invite.Token, HostedDomain: null),
+            new BindPendingMembershipsRequest(userId, "google", "invitee@example.com", EmailVerified: true, invite.Token, HostedDomain: null),
             Token);
 
         result.IsSuccess.ShouldBeTrue();
@@ -66,7 +66,7 @@ public sealed class BindTests : BindTestBase
         var binder = CreateBinder();
 
         var unverified = await binder.BindAsync(
-            new BindPendingMembershipsRequest(await SeedUserAsync(), "github", invite.Email, EmailVerified: false, invite.Token, HostedDomain: null),
+            new BindPendingMembershipsRequest(await SeedUserAsync(), "google", invite.Email, EmailVerified: false, invite.Token, HostedDomain: null),
             Token);
 
         unverified.IsSuccess.ShouldBeTrue("an unverified login is not an error, it just binds nothing");
@@ -74,7 +74,7 @@ public sealed class BindTests : BindTestBase
         (await MembershipStateAsync(org, invite.MembershipId)).Status.ShouldBe(MembershipStatus.Pending);
 
         var otherAddress = await binder.BindAsync(
-            new BindPendingMembershipsRequest(await SeedUserAsync(), "github", "someone.else@example.com", EmailVerified: true, invite.Token, HostedDomain: null),
+            new BindPendingMembershipsRequest(await SeedUserAsync(), "google", "someone.else@example.com", EmailVerified: true, invite.Token, HostedDomain: null),
             Token);
 
         otherAddress.Value.Bound.ShouldBeEmpty("the token belongs to another address");
@@ -109,13 +109,13 @@ public sealed class BindTests : BindTestBase
         var binder = CreateBinder();
 
         var noToken = await binder.BindAsync(
-            new BindPendingMembershipsRequest(await SeedUserAsync(), "github", invite.Email, EmailVerified: true, InviteToken: null, HostedDomain: null),
+            new BindPendingMembershipsRequest(await SeedUserAsync(), "google", invite.Email, EmailVerified: true, InviteToken: null, HostedDomain: null),
             Token);
 
         noToken.Value.Bound.ShouldBeEmpty();
 
         var garbled = await binder.BindAsync(
-            new BindPendingMembershipsRequest(await SeedUserAsync(), "github", invite.Email, EmailVerified: true, "evgi_garbled", HostedDomain: null),
+            new BindPendingMembershipsRequest(await SeedUserAsync(), "google", invite.Email, EmailVerified: true, "evgi_garbled", HostedDomain: null),
             Token);
 
         garbled.Value.Bound.ShouldBeEmpty();
@@ -124,14 +124,14 @@ public sealed class BindTests : BindTestBase
         var foreign = InviteTokenFormat.Generate();
         var wrongSecret = string.Concat("evgi_", invite.Prefix, "_", foreign.Secret);
         var mismatched = await binder.BindAsync(
-            new BindPendingMembershipsRequest(await SeedUserAsync(), "github", invite.Email, EmailVerified: true, wrongSecret, HostedDomain: null),
+            new BindPendingMembershipsRequest(await SeedUserAsync(), "google", invite.Email, EmailVerified: true, wrongSecret, HostedDomain: null),
             Token);
 
         mismatched.Value.Bound.ShouldBeEmpty();
 
         // A well-formed token whose prefix no invite carries.
         var unknownPrefix = await binder.BindAsync(
-            new BindPendingMembershipsRequest(await SeedUserAsync(), "github", invite.Email, EmailVerified: true, foreign.Full, HostedDomain: null),
+            new BindPendingMembershipsRequest(await SeedUserAsync(), "google", invite.Email, EmailVerified: true, foreign.Full, HostedDomain: null),
             Token);
 
         unknownPrefix.Value.Bound.ShouldBeEmpty();
@@ -152,13 +152,13 @@ public sealed class BindTests : BindTestBase
         var firstUser = await SeedUserAsync();
 
         var first = await binder.BindAsync(
-            new BindPendingMembershipsRequest(firstUser, "github", invite.Email, EmailVerified: true, invite.Token, HostedDomain: null),
+            new BindPendingMembershipsRequest(firstUser, "google", invite.Email, EmailVerified: true, invite.Token, HostedDomain: null),
             Token);
 
         first.Value.Bound.Count.ShouldBe(1);
 
         var replay = await binder.BindAsync(
-            new BindPendingMembershipsRequest(await SeedUserAsync(), "github", invite.Email, EmailVerified: true, invite.Token, HostedDomain: null),
+            new BindPendingMembershipsRequest(await SeedUserAsync(), "google", invite.Email, EmailVerified: true, invite.Token, HostedDomain: null),
             Token);
 
         replay.IsSuccess.ShouldBeTrue();
@@ -183,14 +183,14 @@ public sealed class BindTests : BindTestBase
         var binder = CreateBinder();
 
         var cancelledResult = await binder.BindAsync(
-            new BindPendingMembershipsRequest(await SeedUserAsync(), "github", cancelled.Email, EmailVerified: true, cancelled.Token, HostedDomain: null),
+            new BindPendingMembershipsRequest(await SeedUserAsync(), "google", cancelled.Email, EmailVerified: true, cancelled.Token, HostedDomain: null),
             Token);
 
         cancelledResult.Value.Bound.ShouldBeEmpty();
         (await MembershipStateAsync(org, cancelled.MembershipId)).Status.ShouldBe(MembershipStatus.Revoked);
 
         var expiredResult = await binder.BindAsync(
-            new BindPendingMembershipsRequest(await SeedUserAsync(), "github", expired.Email, EmailVerified: true, expired.Token, HostedDomain: null),
+            new BindPendingMembershipsRequest(await SeedUserAsync(), "google", expired.Email, EmailVerified: true, expired.Token, HostedDomain: null),
             Token);
 
         expiredResult.Value.Bound.ShouldBeEmpty();
@@ -209,7 +209,7 @@ public sealed class BindTests : BindTestBase
         var invite = await SeedInviteAsync(org, "invitee@example.com", expiresIn: TimeSpan.FromMinutes(5));
 
         var result = await CreateBinder(clockOffset: TimeSpan.FromMinutes(10)).BindAsync(
-            new BindPendingMembershipsRequest(await SeedUserAsync(), "github", invite.Email, EmailVerified: true, invite.Token, HostedDomain: null),
+            new BindPendingMembershipsRequest(await SeedUserAsync(), "google", invite.Email, EmailVerified: true, invite.Token, HostedDomain: null),
             Token);
 
         result.Value.Bound.ShouldBeEmpty();
@@ -230,7 +230,7 @@ public sealed class BindTests : BindTestBase
         var inviteB = await SeedInviteAsync(orgB, "shared@example.com");
 
         var result = await CreateBinder().BindAsync(
-            new BindPendingMembershipsRequest(await SeedUserAsync(), "github", "shared@example.com", EmailVerified: true, inviteA.Token, HostedDomain: null),
+            new BindPendingMembershipsRequest(await SeedUserAsync(), "google", "shared@example.com", EmailVerified: true, inviteA.Token, HostedDomain: null),
             Token);
 
         result.Value.Bound.Count.ShouldBe(1);
@@ -252,7 +252,7 @@ public sealed class BindTests : BindTestBase
         var inviteB = await SeedInviteAsync(orgB, "bob@example.com");
 
         var result = await CreateBinder().BindAsync(
-            new BindPendingMembershipsRequest(await SeedUserAsync(), "github", inviteB.Email, EmailVerified: true, inviteA.Token, HostedDomain: null),
+            new BindPendingMembershipsRequest(await SeedUserAsync(), "google", inviteB.Email, EmailVerified: true, inviteA.Token, HostedDomain: null),
             Token);
 
         result.Value.Bound.ShouldBeEmpty();
@@ -272,7 +272,7 @@ public sealed class BindTests : BindTestBase
         var binder = CreateBinder();
         var userId = await SeedUserAsync();
 
-        var request = new BindPendingMembershipsRequest(userId, "github", invite.Email, EmailVerified: true, invite.Token, HostedDomain: null);
+        var request = new BindPendingMembershipsRequest(userId, "google", invite.Email, EmailVerified: true, invite.Token, HostedDomain: null);
         (await binder.BindAsync(request, Token)).Value.Bound.Count.ShouldBe(1);
 
         var second = await binder.BindAsync(request, Token);
@@ -295,7 +295,7 @@ public sealed class BindTests : BindTestBase
         var invite = await SeedInviteAsync(org, "invitee@example.com");
 
         var result = await CreateBinder().BindAsync(
-            new BindPendingMembershipsRequest(userId, "github", invite.Email, EmailVerified: true, invite.Token, HostedDomain: null),
+            new BindPendingMembershipsRequest(userId, "google", invite.Email, EmailVerified: true, invite.Token, HostedDomain: null),
             Token);
 
         result.IsSuccess.ShouldBeTrue("already being a member is not a failure");

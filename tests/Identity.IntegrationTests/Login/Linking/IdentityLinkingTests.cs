@@ -14,7 +14,7 @@ using Xunit;
 namespace Identity.IntegrationTests.Login.Linking;
 
 /// <summary>
-/// The explicit second-provider link of 02.3.1-T2.2 (decision Q4, AC6) against the real database: the four
+/// The explicit second-account link of 02.3.1-T2.2 (decision Q4, AC6) against the real database: the four
 /// <c>/v1/auth/link/*</c> routes, the staged <c>__Host-evidgate_link</c> cookie, the database's
 /// <c>linked</c>/<c>already_linked</c>/<c>moved</c>/<c>conflict</c> decision, and the audit rows of the
 /// confirmation.
@@ -22,8 +22,8 @@ namespace Identity.IntegrationTests.Login.Linking;
 /// <remarks>
 /// <para>
 /// Every case drives the routes over HTTP: <c>POST /v1/auth/link/{provider}</c> on a live session, the shared
-/// callback with a faked second provider, then <c>pending</c>/<c>confirm</c> with the cookies a browser would
-/// send. Nothing is written before the explicit confirm, so the two halves of AC6 — "a second provider never
+/// callback with a faked second identity, then <c>pending</c>/<c>confirm</c> with the cookies a browser would
+/// send. Nothing is written before the explicit confirm, so the two halves of AC6 — "a second identity never
 /// merges by email" and "a link happens only when the human confirms" — are both asserted on rows.
 /// </para>
 /// <para>
@@ -35,17 +35,17 @@ namespace Identity.IntegrationTests.Login.Linking;
 [Trait("Category", "Docker")]
 public sealed partial class IdentityLinkingTests : TenantTest
 {
-    /// <summary>The address both providers verify, which is the whole point of AC6: it never merges.</summary>
+    /// <summary>The address both accounts verify, which is the whole point of AC6: it never merges.</summary>
     private const string Email = "linked-member@example.test";
 
     /// <summary>Google's <c>sub</c> for the primary account.</summary>
     private const string GoogleSubject = "google-subject-0001";
 
-    /// <summary>GitHub's numeric user id for the second provider.</summary>
-    private const string GitHubSubject = "149272102";
+    /// <summary>Google's <c>sub</c> for the second account.</summary>
+    private const string SecondGoogleSubject = "google-subject-0002";
 
     /// <summary>
-    /// The address the second provider verifies for the MOVE cases: a different mailbox from <see cref="Email"/>,
+    /// The address the second account verifies for the MOVE cases: a different mailbox from <see cref="Email"/>,
     /// so the source account is a distinct person-shaped account that holds nothing.
     /// </summary>
     private const string MovableEmail = "movable@example.test";
@@ -67,63 +67,58 @@ public sealed partial class IdentityLinkingTests : TenantTest
     // ------------------------------------------------------------------ AC6: never merge by email
 
     /// <summary>
-    /// AC6: the same verified address through two providers is two accounts with two identity rows. Nothing
-    /// merges on email, and neither account gains the other's provider.
+    /// AC6: the same verified address under two Google subjects is two accounts with two identity rows.
+    /// Nothing merges on email, and neither account gains the other's subject.
     /// </summary>
     [Fact]
-    public async Task TwoProvidersNoMerge_SameVerifiedEmail_CreatesTwoAccounts()
+    public async Task TwoGoogleSubjects_SameVerifiedEmail_CreateTwoAccounts()
     {
-        using var host = LinkTestHost.Start(
-            Fixture,
-            LinkTestHost.Provider(LinkTestHost.Google, GoogleSubject, Email),
-            LinkTestHost.Provider(LinkTestHost.GitHub, GitHubSubject, Email));
+        using var host = MinimalHost();
         using var client = host.CreateLinkClient();
 
-        foreach (var provider in new[] { LinkTestHost.Google, LinkTestHost.GitHub })
+        foreach (var subject in new[] { GoogleSubject, SecondGoogleSubject })
         {
-            using var first = await host.SignInAsync(client, provider);
+            host.Use(LinkTestHost.Google, LinkTestHost.Identity(LinkTestHost.Google, subject, Email));
+            using var first = await host.SignInAsync(client, LinkTestHost.Google);
 
             // AC3 of 02.1.2: a verified sign-in that joins no org establishes no session.
             first.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
             (await LinkTestHost.ErrorCodeAsync(first)).ShouldBe(ApiErrorCode.NoMembership);
         }
 
-        var googleUser = (await host.UserIdAsync(LinkTestHost.Google, GoogleSubject))
-            ?? throw new InvalidOperationException("the google sign-in created no identity");
-        var githubUser = (await host.UserIdAsync(LinkTestHost.GitHub, GitHubSubject))
-            ?? throw new InvalidOperationException("the github sign-in created no identity");
+        var firstUser = (await host.UserIdAsync(LinkTestHost.Google, GoogleSubject))
+            ?? throw new InvalidOperationException("the first sign-in created no identity");
+        var secondUser = (await host.UserIdAsync(LinkTestHost.Google, SecondGoogleSubject))
+            ?? throw new InvalidOperationException("the second sign-in created no identity");
 
         // The point of the story: one verified address, two accounts, and no merge.
-        googleUser.ShouldNotBe(githubUser);
+        firstUser.ShouldNotBe(secondUser);
         (await host.CountAsync("select count(*) from public.\"user\" where email = @email", ("email", Email))).ShouldBe(2L);
         (await host.CountAsync("select count(*) from public.user_identity")).ShouldBe(2L);
         (await host.CountAsync(
             "select count(*) from public.user_identity where user_id = @id",
-            ("id", googleUser))).ShouldBe(1L);
+            ("id", firstUser))).ShouldBe(1L);
         (await host.CountAsync(
             "select count(*) from public.user_identity where user_id = @id",
-            ("id", githubUser))).ShouldBe(1L);
+            ("id", secondUser))).ShouldBe(1L);
     }
 
     // ------------------------------------------------------------------ the explicit confirm, end to end
 
     /// <summary>
     /// The whole confirm path: start on the session, the callback stages the verified identity, <c>pending</c>
-    /// shows it, <c>confirm</c> attaches it to the session user, and the next sign-in through that provider lands
+    /// shows it, <c>confirm</c> attaches it to the session user, and the next sign-in of that identity lands
     /// on the SAME account.
     /// </summary>
     [Fact]
-    public async Task Confirm_EndToEnd_AttachesTheProviderAndTheNextSignInLandsOnTheSameUser()
+    public async Task Confirm_EndToEnd_AttachesTheIdentityAndTheNextSignInLandsOnTheSameUser()
     {
-        using var host = LinkTestHost.Start(
-            Fixture,
-            LinkTestHost.Provider(LinkTestHost.Google, GoogleSubject, Email),
-            LinkTestHost.Provider(LinkTestHost.GitHub, GitHubSubject, Email));
+        using var host = MinimalHost();
         using var client = host.CreateLinkClient();
 
         var (userId, session, _) = await MemberAsync(host, client, LinkTestHost.Google, GoogleSubject);
 
-        var start = await StartLinkAsync(host, client, LinkTestHost.GitHub, session);
+        var start = await StartLinkAsync(host, client, LinkTestHost.Google, session);
         using var startResponse = start.Response;
         startResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
         (await LinkTestHost.MemberAsync(startResponse, "authorization_url")).ShouldNotBeNull();
@@ -132,9 +127,10 @@ public sealed partial class IdentityLinkingTests : TenantTest
         start.Payload.Purpose.ShouldBe(LoginStatePayload.PurposeLink);
         start.Payload.LinkUserId.ShouldBe(userId);
 
+        host.Use(LinkTestHost.Google, LinkTestHost.Identity(LinkTestHost.Google, SecondGoogleSubject, Email));
         using var callback = await LinkTestHost.LinkCallbackAsync(
             client,
-            LinkTestHost.GitHub,
+            LinkTestHost.Google,
             start.StateCookie,
             start.Payload.State,
             session);
@@ -142,8 +138,8 @@ public sealed partial class IdentityLinkingTests : TenantTest
 
         var staged = host.StagedLink(callback).ShouldNotBeNull();
         staged.UserId.ShouldBe(userId);
-        staged.Provider.ShouldBe(LinkTestHost.GitHub);
-        staged.Subject.ShouldBe(GitHubSubject);
+        staged.Provider.ShouldBe(LinkTestHost.Google);
+        staged.Subject.ShouldBe(SecondGoogleSubject);
         staged.Email.ShouldBe(Email);
 
         var linkCookie = LinkTestHost.CookieValue(callback, LinkConfirmCookie.Name)
@@ -151,29 +147,29 @@ public sealed partial class IdentityLinkingTests : TenantTest
 
         using var pending = await PendingAsync(client, session, linkCookie);
         pending.StatusCode.ShouldBe(HttpStatusCode.OK);
-        (await LinkTestHost.MemberAsync(pending, "provider")).ShouldBe(LinkTestHost.GitHub);
+        (await LinkTestHost.MemberAsync(pending, "provider")).ShouldBe(LinkTestHost.Google);
         (await LinkTestHost.MemberAsync(pending, "email")).ShouldBe(Email);
         (await LinkTestHost.MemberAsync(pending, "display_name")).ShouldBe("Test Member");
         (await LinkTestHost.MemberAsync(pending, "expires_at")).ShouldNotBeNullOrEmpty();
 
         // Nothing is written before this call: the pending read above staged nothing.
-        (await host.UserIdAsync(LinkTestHost.GitHub, GitHubSubject)).ShouldBeNull();
+        (await host.UserIdAsync(LinkTestHost.Google, SecondGoogleSubject)).ShouldBeNull();
 
         using var confirm = await ConfirmAsync(client, session, linkCookie);
         confirm.StatusCode.ShouldBe(HttpStatusCode.OK);
-        (await LinkTestHost.MemberAsync(confirm, "provider")).ShouldBe(LinkTestHost.GitHub);
+        (await LinkTestHost.MemberAsync(confirm, "provider")).ShouldBe(LinkTestHost.Google);
         (await LinkTestHost.MemberAsync(confirm, "outcome")).ShouldBe("linked");
 
         // The success answers with the staged cookie deleted, so the browser has nothing left to confirm with.
         LinkTestHost.CookieValue(confirm, LinkConfirmCookie.Name).ShouldBe(string.Empty);
 
-        (await host.UserIdAsync(LinkTestHost.GitHub, GitHubSubject)).ShouldBe(userId);
+        (await host.UserIdAsync(LinkTestHost.Google, SecondGoogleSubject)).ShouldBe(userId);
         (await host.CountAsync("select count(*) from public.user_identity")).ShouldBe(2L);
 
-        // AC6: the second sign-in through that provider is the same human.
-        using var signIn = await host.SignInAsync(client, LinkTestHost.GitHub);
+        // AC6: the second sign-in of that identity is the same human.
+        using var signIn = await host.SignInAsync(client, LinkTestHost.Google);
         signIn.StatusCode.ShouldBe(HttpStatusCode.Found);
-        (await host.UserIdAsync(LinkTestHost.GitHub, GitHubSubject)).ShouldBe(userId);
+        (await host.UserIdAsync(LinkTestHost.Google, SecondGoogleSubject)).ShouldBe(userId);
         (await host.CountAsync("select count(*) from public.user_identity")).ShouldBe(2L);
         LinkTestHost.SessionCookieValue(signIn).ShouldNotBeNullOrEmpty();
     }
@@ -185,14 +181,11 @@ public sealed partial class IdentityLinkingTests : TenantTest
     [Fact]
     public async Task Confirm_WithoutTheRequestToken_Answers403CsrfFailedAndWritesNothing()
     {
-        using var host = LinkTestHost.Start(
-            Fixture,
-            LinkTestHost.Provider(LinkTestHost.Google, GoogleSubject, Email),
-            LinkTestHost.Provider(LinkTestHost.GitHub, GitHubSubject, Email));
+        using var host = MinimalHost();
         using var client = host.CreateLinkClient();
 
         var (userId, session, _) = await MemberAsync(host, client, LinkTestHost.Google, GoogleSubject);
-        var linkCookie = await StageAsync(host, client, LinkTestHost.GitHub, session);
+        var linkCookie = await StageAsync(host, client, LinkTestHost.Google, session, SecondGoogleSubject);
 
         // The session and its antiforgery cookie are sent; the header the page echoes is the one left out.
         using var confirm = await LinkTestHost.SendAsync(
@@ -203,7 +196,7 @@ public sealed partial class IdentityLinkingTests : TenantTest
 
         confirm.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         (await LinkTestHost.ErrorCodeAsync(confirm)).ShouldBe("csrf_failed");
-        (await host.UserIdAsync(LinkTestHost.GitHub, GitHubSubject)).ShouldBeNull();
+        (await host.UserIdAsync(LinkTestHost.Google, SecondGoogleSubject)).ShouldBeNull();
         (await host.CountAsync(
             "select count(*) from public.user_identity where user_id = @id",
             ("id", userId))).ShouldBe(1L);
@@ -217,14 +210,11 @@ public sealed partial class IdentityLinkingTests : TenantTest
     [Fact]
     public async Task Confirm_OnAFlaggedSession_RotatesOnceAndLinksOnTheSuccessor()
     {
-        using var host = LinkTestHost.Start(
-            Fixture,
-            LinkTestHost.Provider(LinkTestHost.Google, GoogleSubject, Email),
-            LinkTestHost.Provider(LinkTestHost.GitHub, GitHubSubject, Email));
+        using var host = MinimalHost();
         using var client = host.CreateLinkClient();
 
         var (userId, session, _) = await MemberAsync(host, client, LinkTestHost.Google, GoogleSubject);
-        var linkCookie = await StageAsync(host, client, LinkTestHost.GitHub, session);
+        var linkCookie = await StageAsync(host, client, LinkTestHost.Google, session, SecondGoogleSubject);
 
         // A privilege change on this user flags the live session for rotation (migration 0045's column).
         await host.ArrangeAsync(
@@ -243,7 +233,7 @@ public sealed partial class IdentityLinkingTests : TenantTest
         (await host.CountAsync(
             "select count(*) from public.session where user_id = @id and revoked_at is null and expires_at > now() and absolute_expires_at > now()",
             ("id", userId))).ShouldBe(1L);
-        (await host.UserIdAsync(LinkTestHost.GitHub, GitHubSubject)).ShouldBe(userId);
+        (await host.UserIdAsync(LinkTestHost.Google, SecondGoogleSubject)).ShouldBe(userId);
     }
 
     // ------------------------------------------------------------------ start: who may begin
@@ -255,7 +245,7 @@ public sealed partial class IdentityLinkingTests : TenantTest
         using var host = MinimalHost();
         using var client = host.CreateLinkClient();
 
-        using var response = await LinkTestHost.SendAsync(client, HttpMethod.Post, "/link/github", []);
+        using var response = await LinkTestHost.SendAsync(client, HttpMethod.Post, "/link/google", []);
 
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         (await LinkTestHost.ErrorCodeAsync(response)).ShouldBe(ApiErrorCode.Unauthenticated);
@@ -275,7 +265,7 @@ public sealed partial class IdentityLinkingTests : TenantTest
         using var response = await LinkTestHost.SendAsync(
             client,
             HttpMethod.Post,
-            "/link/github",
+            "/link/google",
             session);
 
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
@@ -297,7 +287,7 @@ public sealed partial class IdentityLinkingTests : TenantTest
         using var response = await LinkTestHost.SendAsync(
             client,
             HttpMethod.Post,
-            "/link/github",
+            "/link/google",
             session);
 
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
@@ -320,7 +310,7 @@ public sealed partial class IdentityLinkingTests : TenantTest
         using var response = await LinkTestHost.SendAsync(
             client,
             HttpMethod.Post,
-            "/link/github",
+            "/link/google",
             session);
 
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
@@ -348,6 +338,39 @@ public sealed partial class IdentityLinkingTests : TenantTest
         LinkTestHost.CookieValue(response, LoginStateCookie.Name).ShouldBeNull();
     }
 
+    /// <summary>The removed provider is refused like any unknown provider on both login routes and linking.</summary>
+    [Fact]
+    public async Task GithubProvider_OnStartCallbackAndLink_Answers404NotFound()
+    {
+        using var host = MinimalHost();
+        using var client = host.CreateLinkClient();
+
+        var (_, session, _) = await MemberAsync(host, client, LinkTestHost.Google, GoogleSubject);
+
+        using (var start = await client.GetAsync("/v1/auth/oidc/github/start", TestContext.Current.CancellationToken))
+        {
+            start.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+            (await LinkTestHost.ErrorCodeAsync(start)).ShouldBe(ApiErrorCode.NotFound);
+        }
+
+        using (var callback = await client.GetAsync(
+            "/v1/auth/oidc/github/callback?code=authorization-code&state=state",
+            TestContext.Current.CancellationToken))
+        {
+            callback.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+            (await LinkTestHost.ErrorCodeAsync(callback)).ShouldBe(ApiErrorCode.NotFound);
+        }
+
+        using var link = await LinkTestHost.SendAsync(
+            client,
+            HttpMethod.Post,
+            "/link/github",
+            session);
+
+        link.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await LinkTestHost.ErrorCodeAsync(link)).ShouldBe(ApiErrorCode.NotFound);
+    }
+
     // ------------------------------------------------------------------ the callback: the session must be the same user
 
     /// <summary>A callback of a link state with no session stages nothing and answers 401.</summary>
@@ -359,12 +382,13 @@ public sealed partial class IdentityLinkingTests : TenantTest
 
         var (userId, session, _) = await MemberAsync(host, client, LinkTestHost.Google, GoogleSubject);
 
-        var start = await StartLinkAsync(host, client, LinkTestHost.GitHub, session);
+        host.Use(LinkTestHost.Google, LinkTestHost.Identity(LinkTestHost.Google, SecondGoogleSubject, Email));
+        var start = await StartLinkAsync(host, client, LinkTestHost.Google, session);
         using var startResponse = start.Response;
 
         using var callback = await LinkTestHost.LinkCallbackAsync(
             client,
-            LinkTestHost.GitHub,
+            LinkTestHost.Google,
             start.StateCookie,
             start.Payload.State,
             session: null);
@@ -372,7 +396,7 @@ public sealed partial class IdentityLinkingTests : TenantTest
         callback.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         (await LinkTestHost.ErrorCodeAsync(callback)).ShouldBe(ApiErrorCode.Unauthenticated);
         LinkTestHost.CookieValue(callback, LinkConfirmCookie.Name).ShouldBeNull();
-        (await host.UserIdAsync(LinkTestHost.GitHub, GitHubSubject)).ShouldBeNull();
+        (await host.UserIdAsync(LinkTestHost.Google, SecondGoogleSubject)).ShouldBeNull();
         (await host.CountAsync("select count(*) from public.user_identity where user_id = @id", ("id", userId))).ShouldBe(1L);
     }
 
@@ -383,24 +407,26 @@ public sealed partial class IdentityLinkingTests : TenantTest
     [Fact]
     public async Task Callback_WithAnotherUsersSession_Answers401AndStagesNothing()
     {
-        using var host = LinkTestHost.Start(
-            Fixture,
-            LinkTestHost.Provider(LinkTestHost.Google, GoogleSubject, Email),
-            LinkTestHost.Provider(LinkTestHost.GitHub, GitHubSubject, "second@example.test"));
+        using var host = MinimalHost();
         using var client = host.CreateLinkClient();
 
         var (_, sessionA, _) = await MemberAsync(host, client, LinkTestHost.Google, GoogleSubject);
-        var (githubUser, sessionB, _) = await MemberAsync(host, client, LinkTestHost.GitHub, GitHubSubject);
+        var (secondUser, sessionB, _) = await MemberAsync(
+            host,
+            client,
+            LinkTestHost.Google,
+            SecondGoogleSubject,
+            "second@example.test");
         sessionB.ShouldNotBe(sessionA);
 
         // Started by A, completed in B's browser: the state names A, the session is B's.
-        var start = await StartLinkAsync(host, client, LinkTestHost.GitHub, sessionA);
+        var start = await StartLinkAsync(host, client, LinkTestHost.Google, sessionA);
         using var startResponse = start.Response;
-        start.Payload.LinkUserId.ShouldNotBe(githubUser);
+        start.Payload.LinkUserId.ShouldNotBe(secondUser);
 
         using var callback = await LinkTestHost.LinkCallbackAsync(
             client,
-            LinkTestHost.GitHub,
+            LinkTestHost.Google,
             start.StateCookie,
             start.Payload.State,
             sessionB);
@@ -408,7 +434,7 @@ public sealed partial class IdentityLinkingTests : TenantTest
         callback.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         (await LinkTestHost.ErrorCodeAsync(callback)).ShouldBe(ApiErrorCode.Unauthenticated);
         LinkTestHost.CookieValue(callback, LinkConfirmCookie.Name).ShouldBeNull();
-        (await host.UserIdAsync(LinkTestHost.GitHub, GitHubSubject)).ShouldBe(githubUser);
+        (await host.UserIdAsync(LinkTestHost.Google, SecondGoogleSubject)).ShouldBe(secondUser);
     }
 
     /// <summary>
@@ -430,22 +456,19 @@ public sealed partial class IdentityLinkingTests : TenantTest
         var subject = new string('s', subjectLength);
         var address = new string('a', emailLength) + "@example.test";
 
-        using var host = LinkTestHost.Start(
-            Fixture,
-            LinkTestHost.Provider(LinkTestHost.Google, GoogleSubject, Email),
-            LinkTestHost.Provider(LinkTestHost.GitHub, GitHubSubject, address));
+        using var host = MinimalHost();
         using var client = host.CreateLinkClient();
 
         var (userId, session, _) = await MemberAsync(host, client, LinkTestHost.Google, GoogleSubject);
 
-        host.Use(LinkTestHost.GitHub, LinkTestHost.Identity(LinkTestHost.GitHub, subject, address));
+        host.Use(LinkTestHost.Google, LinkTestHost.Identity(LinkTestHost.Google, subject, address));
 
-        var start = await StartLinkAsync(host, client, LinkTestHost.GitHub, session);
+        var start = await StartLinkAsync(host, client, LinkTestHost.Google, session);
         using var startResponse = start.Response;
 
         using var callback = await LinkTestHost.LinkCallbackAsync(
             client,
-            LinkTestHost.GitHub,
+            LinkTestHost.Google,
             start.StateCookie,
             start.Payload.State,
             session);
@@ -457,7 +480,8 @@ public sealed partial class IdentityLinkingTests : TenantTest
         // Nothing was staged, so nothing can be confirmed: the account still holds its one identity.
         (await host.CountAsync("select count(*) from public.user_identity where user_id = @id", ("id", userId))).ShouldBe(1L);
         (await host.CountAsync(
-            "select count(*) from public.user_identity where provider = @provider",
-            ("provider", LinkTestHost.GitHub))).ShouldBe(0L);
+            "select count(*) from public.user_identity where provider = @provider and subject = @subject",
+            ("provider", LinkTestHost.Google),
+            ("subject", subject))).ShouldBe(0L);
     }
 }

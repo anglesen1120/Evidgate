@@ -136,7 +136,6 @@ export class LoginPage {
   readonly heading = $localize`:@@auth.login.heading:Sign in to Evidgate`;
   protected readonly accountGuidance = $localize`:@@auth.login.organization-account:Use your organization account. Your workspace membership is checked after sign-in.`;
   readonly google = $localize`:@@auth.login.google:Continue with Google`;
-  readonly github = $localize`:@@auth.login.github:Continue with GitHub`;
   readonly credentialNote = $localize`:@@auth.login.organization-access:Access is managed by your organization. No local password is required.`;
   readonly redirecting = $localize`:@@auth.login.redirecting:Opening your sign-in provider…`;
   readonly expired = $localize`:@@auth.login.expired:Your session expired. Sign in again to continue.`;

@@ -1,7 +1,7 @@
 namespace Evidgate.Modules.Identity.Login;
 
 /// <summary>
-/// One federated login provider (02.3.1-T1): Google OIDC here, GitHub OAuth2 in 02.3.1-T1.3. The
+/// One federated login provider (Google OIDC). The
 /// start/callback routes (<see cref="Evidgate.Modules.Identity.Endpoints.LoginEndpoints"/>) own the cookie, state, PKCE and redirect
 /// mechanics; a provider owns only what is provider-specific: the authorization URL, the code
 /// exchange and the verification of what the provider returns. Every outbound call a provider makes
@@ -10,7 +10,7 @@ namespace Evidgate.Modules.Identity.Login;
 /// </summary>
 internal interface ILoginProvider
 {
-    /// <summary>Route value of the provider (<c>google</c>, later <c>github</c>); lower case.</summary>
+    /// <summary>Route value of the provider (<c>google</c>); lower case.</summary>
     string Name { get; }
 
     /// <summary>Whether the provider is configured (client id and secret present). An unconfigured provider is answered with 503 <c>unavailable</c>.</summary>
@@ -53,8 +53,7 @@ internal sealed record LoginCallbackRequest(string Code, string CodeVerifier, st
 /// The hosted domain the provider asserted for this identity, ASCII lower-cased and trimmed: Google's
 /// <c>hd</c> claim of the ID token, taken AFTER the token's signature, issuer, audience, lifetime and nonce
 /// were verified, and never from userinfo or a query value. Null when the provider asserted none, when the
-/// claim is not a string, or when it is longer than 253 characters (a DNS name's maximum). GitHub never
-/// asserts one, so it is always null for that provider (02.3.1-T2, Q3).
+/// claim is not a string, or when it is longer than 253 characters (a DNS name's maximum).
 /// </param>
 internal sealed record VerifiedIdentity(
     string Provider,

@@ -130,10 +130,10 @@ public sealed class UserShapeTests : CatalogueTestBase
         var userId = await SeedUserAsync("bound@example.com");
         var subject = Unique.Text("subject");
 
-        await SeedIdentityAsync(userId, "github", subject);
+        await SeedIdentityAsync(userId, "google", subject);
 
         var duplicate = await RefusalAsync(
-            "insert into public.user_identity (id, user_id, provider, subject) values (@id, @user_id, 'github', @subject)",
+            "insert into public.user_identity (id, user_id, provider, subject) values (@id, @user_id, 'google', @subject)",
             ("id", Guid.CreateVersion7()),
             ("user_id", userId),
             ("subject", subject));
@@ -262,7 +262,7 @@ public sealed class UserShapeTests : CatalogueTestBase
                 {
                     "user" => "insert into public.\"user\" (id, email) values (@id, 'sneaky@example.com')",
                     "user_identity" => "insert into public.user_identity (id, user_id, provider, subject) "
-                        + "values (@id, @user_id, 'github', '9')",
+                        + "values (@id, @user_id, 'google', '9')",
                     _ => "insert into public.session (id, user_id, expires_at, absolute_expires_at, cookie_hmac, pepper_version) "
                         + "values (@id, @user_id, now(), now(), @cookie_hmac, 1)",
                 },

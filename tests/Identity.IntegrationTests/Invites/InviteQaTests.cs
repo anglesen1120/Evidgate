@@ -133,7 +133,7 @@ public sealed class InviteQaTests : BindTestBase
                     var userId = await SeedUserAsync();
 
                     return await binder.BindAsync(
-                        new BindPendingMembershipsRequest(userId, "github", invite.Email, EmailVerified: true, invite.Token, HostedDomain: null),
+                        new BindPendingMembershipsRequest(userId, "google", invite.Email, EmailVerified: true, invite.Token, HostedDomain: null),
                         Token);
                 },
                 Token))
@@ -162,7 +162,7 @@ public sealed class InviteQaTests : BindTestBase
         var invite = await SeedInviteAsync(org, "invitee@example.com");
 
         var result = await CreateBinder().BindAsync(
-            new BindPendingMembershipsRequest(await SeedUserAsync(), "github", invite.Email, EmailVerified: true, invite.Token, HostedDomain: null),
+            new BindPendingMembershipsRequest(await SeedUserAsync(), "google", invite.Email, EmailVerified: true, invite.Token, HostedDomain: null),
             Token);
 
         result.IsSuccess.ShouldBeTrue();
@@ -200,7 +200,7 @@ public sealed class InviteQaTests : BindTestBase
         var invite = await SeedInviteAsync(org, "invitee@example.com");
 
         var result = await CreateBinder().BindAsync(
-            new BindPendingMembershipsRequest(await SeedUserAsync(), "github", "  Invitee@Example.com ", EmailVerified: true, invite.Token, HostedDomain: null),
+            new BindPendingMembershipsRequest(await SeedUserAsync(), "google", "  Invitee@Example.com ", EmailVerified: true, invite.Token, HostedDomain: null),
             Token);
 
         result.IsSuccess.ShouldBeTrue();

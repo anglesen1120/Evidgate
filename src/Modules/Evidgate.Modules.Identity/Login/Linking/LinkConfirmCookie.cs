@@ -14,7 +14,7 @@ namespace Evidgate.Modules.Identity.Login.Linking;
 /// </summary>
 /// <param name="Version">Payload schema version; a value this build does not know is refused.</param>
 /// <param name="UserId">The account the link was started for and confirmed by.</param>
-/// <param name="Provider">The provider's registered name (<c>github</c>, <c>google</c>).</param>
+/// <param name="Provider">The provider's registered name (<c>google</c>).</param>
 /// <param name="Subject">The provider's subject for this identity — personal data, and never written anywhere else.</param>
 /// <param name="Email">The address the provider verified; personal data, never logged.</param>
 /// <param name="DisplayName">The provider's profile name, or null.</param>

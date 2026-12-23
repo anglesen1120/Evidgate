@@ -105,17 +105,6 @@
           >
             {{ google }}
           </button>
-          <button
-            hlmBtn
-            [variant]="'outline'"
-            class="h-auto w-full whitespace-normal"
-            type="button"
-            [disabled]="auth.redirecting()"
-            (click)="auth.start('github')"
-          >
-            <app-shell-icon [name]="'key'" />
-            {{ github }}
-          </button>
         </div>
       </section>
       <section

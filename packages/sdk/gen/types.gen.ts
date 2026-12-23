@@ -3565,7 +3565,7 @@ export type LinkPendingResponse = {
     /**
      * The provider that verified the identity.
      */
-    provider: 'google' | 'github';
+    provider: 'google';
     /**
      * The address that provider verified and returned for this identity. Personal data, which is why every response of the route carries `Cache-Control: no-store`.
      */
@@ -3584,7 +3584,7 @@ export type LinkPendingResponse = {
  * The 200 body of `POST /v1/auth/link/confirm` (02.3.1-T2 Q4): the provider the identity was attached by, and what happened to it.
  */
 export type LinkConfirmResponse = {
-    provider: 'google' | 'github';
+    provider: 'google';
     /**
      * `linked` — a new identity row; `already_linked` — this account already held it (the answer a retry after a failed audit converges on); `moved` — it was taken from an account that is no longer in use, and `auth.link_move` records where from.
      */
@@ -5191,9 +5191,9 @@ export type WebhookEndpointId = string;
 export type WebhookDeliveryState = 'queued' | 'sending' | 'delivered' | 'retrying' | 'dead_letter';
 
 /**
- * Login provider, matched exactly in lower case against the providers the deployment registers (02.3.1 §5). `google` (02.3.1-T1.2) and `github` (02.3.1-T1.3) are the two V1 providers. A route value no provider is registered under answers 404 `not_found`; a registered provider without a client credential answers 503 `unavailable`, never 404.
+ * Login provider, matched exactly in lower case against the providers the deployment registers (02.3.1 §5). `google` (02.3.1-T1.2) is the V1 provider. A route value no provider is registered under answers 404 `not_found`; a registered provider without a client credential answers 503 `unavailable`, never 404.
  */
-export type ProviderPath = 'google' | 'github';
+export type ProviderPath = 'google';
 
 /**
  * The `session.id` of a row the caller may revoke (02.3.2-T2.1). An id that is unknown, another account's, outside the org named in `X-Evidgate-Org`, or already revoked or expired answers the same 404 `not_found`, so a caller learns nothing about other accounts' sessions. A value that is not a uuid — the documented `format` is what clients should send, and the literal `revoke-all` is one such value — answers that same 404 after the request was authenticated; the route never answers the binding 400, and never before the credential was judged.
@@ -5896,9 +5896,9 @@ export type StartFederatedLoginData = {
     body?: never;
     path: {
         /**
-         * Login provider, matched exactly in lower case against the providers the deployment registers (02.3.1 §5). `google` (02.3.1-T1.2) and `github` (02.3.1-T1.3) are the two V1 providers. A route value no provider is registered under answers 404 `not_found`; a registered provider without a client credential answers 503 `unavailable`, never 404.
+         * Login provider, matched exactly in lower case against the providers the deployment registers (02.3.1 §5). `google` (02.3.1-T1.2) is the V1 provider. A route value no provider is registered under answers 404 `not_found`; a registered provider without a client credential answers 503 `unavailable`, never 404.
          */
-        provider: 'google' | 'github';
+        provider: 'google';
     };
     query?: {
         /**
@@ -5930,9 +5930,9 @@ export type CompleteFederatedLoginData = {
     body?: never;
     path: {
         /**
-         * Login provider, matched exactly in lower case against the providers the deployment registers (02.3.1 §5). `google` (02.3.1-T1.2) and `github` (02.3.1-T1.3) are the two V1 providers. A route value no provider is registered under answers 404 `not_found`; a registered provider without a client credential answers 503 `unavailable`, never 404.
+         * Login provider, matched exactly in lower case against the providers the deployment registers (02.3.1 §5). `google` (02.3.1-T1.2) is the V1 provider. A route value no provider is registered under answers 404 `not_found`; a registered provider without a client credential answers 503 `unavailable`, never 404.
          */
-        provider: 'google' | 'github';
+        provider: 'google';
     };
     query?: {
         /**
@@ -6068,9 +6068,9 @@ export type StartProviderLinkData = {
     };
     path: {
         /**
-         * Login provider, matched exactly in lower case against the providers the deployment registers (02.3.1 §5). `google` (02.3.1-T1.2) and `github` (02.3.1-T1.3) are the two V1 providers. A route value no provider is registered under answers 404 `not_found`; a registered provider without a client credential answers 503 `unavailable`, never 404.
+         * Login provider, matched exactly in lower case against the providers the deployment registers (02.3.1 §5). `google` (02.3.1-T1.2) is the V1 provider. A route value no provider is registered under answers 404 `not_found`; a registered provider without a client credential answers 503 `unavailable`, never 404.
          */
-        provider: 'google' | 'github';
+        provider: 'google';
     };
     query?: never;
     url: '/auth/link/{provider}';

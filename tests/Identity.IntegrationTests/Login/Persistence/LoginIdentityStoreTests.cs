@@ -9,7 +9,7 @@ namespace Identity.IntegrationTests.Login.Persistence;
 
 /// <summary>
 /// 02.3.1-T1.4 / 02.3.1 §5: <c>NpgsqlLoginIdentityStore</c> against the real server — the first login, the
-/// repeat login, the two-providers-one-address case of D3/AC6, a concurrent first login of one identity, a
+/// repeat login, two Google subjects sharing one address under D3/AC6, a concurrent first login, a
 /// disabled account and an unknown provider.
 /// </summary>
 /// <remarks>
@@ -41,7 +41,7 @@ public sealed class LoginIdentityStoreTests : SessionTestBase
     public async Task First_Login_Creates_User_And_Identity()
     {
         var login = await _store.UpsertAsync(
-            Identity("github", "1024", "octocat@example.com", "The Octocat"),
+            Identity("google", "1024", "octocat@example.com", "The Octocat"),
             Token);
 
         login.IsActive.ShouldBeTrue();
@@ -61,7 +61,7 @@ public sealed class LoginIdentityStoreTests : SessionTestBase
             + "from public.user_identity where user_id = @user_id",
             ("user_id", login.UserId));
         identity[0].ShouldBe(login.UserId);
-        identity[1].ShouldBe("github");
+        identity[1].ShouldBe("google");
         identity[2].ShouldBe("1024");
         identity[3].ShouldBe("octocat@example.com");
         identity[4].ShouldNotBeNull();
@@ -76,7 +76,7 @@ public sealed class LoginIdentityStoreTests : SessionTestBase
     public async Task Repeat_Login_Returns_The_Same_User_And_Never_Rewrites_The_Email()
     {
         var first = await _store.UpsertAsync(
-            Identity("github", "2048", "original@example.com", "First Name"),
+            Identity("google", "2048", "original@example.com", "First Name"),
             Token);
 
         // Arrange a last_login_at far in the past, so the refresh is observable without a clock race.
@@ -85,7 +85,7 @@ public sealed class LoginIdentityStoreTests : SessionTestBase
             ("id", first.UserId));
 
         var second = await _store.UpsertAsync(
-            Identity("github", "2048", "changed@example.com", "Second Name"),
+            Identity("google", "2048", "changed@example.com", "Second Name"),
             Token);
 
         second.UserId.ShouldBe(first.UserId);
@@ -105,7 +105,7 @@ public sealed class LoginIdentityStoreTests : SessionTestBase
 
         // A provider that stops sending a name must not erase the one we have.
         var third = await _store.UpsertAsync(
-            Identity("github", "2048", "changed@example.com", null),
+            Identity("google", "2048", "changed@example.com", null),
             Token);
         third.UserId.ShouldBe(first.UserId);
 
@@ -119,26 +119,26 @@ public sealed class LoginIdentityStoreTests : SessionTestBase
     }
 
     /// <summary>
-    /// D3/AC6: the same address at two providers is two identities and two users. Email is never an identity
+    /// D3/AC6: the same address at two subjects is two identities and two users. Email is never an identity
     /// key, and nothing merges automatically — the merge is an explicit 09 flow.
     /// </summary>
     [Fact]
-    public async Task Two_Providers_With_The_Same_Email_Are_Two_Users()
+    public async Task Two_Google_Subjects_With_The_Same_Email_Are_Two_Users()
     {
-        var github = await _store.UpsertAsync(
-            Identity("github", "3001", "shared@example.com", "Shared"),
-            Token);
-        var google = await _store.UpsertAsync(
+        var first = await _store.UpsertAsync(
             Identity("google", "sub-3001", "shared@example.com", "Shared"),
             Token);
+        var second = await _store.UpsertAsync(
+            Identity("google", "sub-3002", "shared@example.com", "Shared"),
+            Token);
 
-        github.UserId.ShouldNotBe(google.UserId);
+        first.UserId.ShouldNotBe(second.UserId);
 
         (await OwnerScalarAsync<long>(
             "select count(*) from public.\"user\" where lower(email) = 'shared@example.com'")).ShouldBe(2);
         (await OwnerScalarAsync<long>(
             "select count(*) from public.user_identity where user_id = any(@ids)",
-            ("ids", new[] { github.UserId, google.UserId }))).ShouldBe(2);
+            ("ids", new[] { first.UserId, second.UserId }))).ShouldBe(2);
     }
 
     /// <summary>
@@ -179,7 +179,7 @@ public sealed class LoginIdentityStoreTests : SessionTestBase
     public async Task Disabled_User_Is_Reported_And_Not_Refreshed()
     {
         var created = await _store.UpsertAsync(
-            Identity("github", "4001", "disabled@example.com", "Disabled"),
+            Identity("google", "4001", "disabled@example.com", "Disabled"),
             Token);
 
         await OwnerExecuteAsync(
@@ -188,7 +188,7 @@ public sealed class LoginIdentityStoreTests : SessionTestBase
             ("id", created.UserId));
 
         var login = await _store.UpsertAsync(
-            Identity("github", "4001", "other@example.com", "Renamed"),
+            Identity("google", "4001", "other@example.com", "Renamed"),
             Token);
 
         login.UserId.ShouldBe(created.UserId);
@@ -236,7 +236,7 @@ public sealed class LoginIdentityStoreTests : SessionTestBase
     {
         var longName = new string('N', 201);
         var longUser = await _store.UpsertAsync(
-            Identity("github", "7001", "long@example.com", longName),
+            Identity("google", "7001", "long@example.com", longName),
             Token);
 
         (await OwnerScalarAsync<string>(
@@ -244,7 +244,7 @@ public sealed class LoginIdentityStoreTests : SessionTestBase
             ("id", longUser.UserId))).ShouldBe(new string('N', 200));
 
         var blankUser = await _store.UpsertAsync(
-            Identity("github", "7002", "blank@example.com", string.Empty),
+            Identity("google", "7002", "blank@example.com", string.Empty),
             Token);
 
         (await OwnerScalarAsync<bool>(

@@ -46,9 +46,6 @@ public static class SecretNames
     /// <summary>Client secret of the Google OIDC login client (02.3.1-T1.2); the client id is plain configuration.</summary>
     public const string OidcGoogleClientSecret = "EVIDGATE__OIDC__GOOGLE__CLIENTSECRET";
 
-    /// <summary>Client secret of the GitHub OAuth login client (02.3.1-T1.3); the client id is plain configuration.</summary>
-    public const string OauthGithubClientSecret = "EVIDGATE__OAUTH__GITHUB__CLIENTSECRET";
-
     /// <summary>Client secret of the Jira Cloud (Atlassian 3LO) tracker connection; the client id is plain configuration.</summary>
     public const string TrackersJiraCloudClientSecret = "EVIDGATE__TRACKERS__JIRACLOUD__CLIENTSECRET";
 
@@ -106,7 +103,6 @@ public static class SecretNames
         ObjectAccessKey,
         ObjectSecretKey,
         OidcGoogleClientSecret,
-        OauthGithubClientSecret,
         TrackersJiraCloudClientSecret,
         TrackersLinearClientSecret,
         HealingLlmApiKey,

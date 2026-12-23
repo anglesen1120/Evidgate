@@ -38,7 +38,7 @@ public sealed class BindOrgStatusTests : BindTestBase
         var userId = await SeedUserAsync();
 
         var result = await CreateBinder().BindAsync(
-            new BindPendingMembershipsRequest(userId, "github", "invitee@example.com", EmailVerified: true, invite.Token, HostedDomain: null),
+            new BindPendingMembershipsRequest(userId, "google", "invitee@example.com", EmailVerified: true, invite.Token, HostedDomain: null),
             Token);
 
         result.IsSuccess.ShouldBeTrue("a suspended org is not an error to the caller, it just binds nothing");
@@ -64,7 +64,7 @@ public sealed class BindOrgStatusTests : BindTestBase
         var userId = await SeedUserAsync();
 
         var result = await CreateBinder().BindAsync(
-            new BindPendingMembershipsRequest(userId, "github", "invitee@example.com", EmailVerified: true, invite.Token, HostedDomain: null),
+            new BindPendingMembershipsRequest(userId, "google", "invitee@example.com", EmailVerified: true, invite.Token, HostedDomain: null),
             Token);
 
         result.IsSuccess.ShouldBeTrue();
@@ -89,7 +89,7 @@ public sealed class BindOrgStatusTests : BindTestBase
         var userId = await SeedUserAsync();
 
         var result = await CreateBinder().BindAsync(
-            new BindPendingMembershipsRequest(userId, "github", "invitee@example.com", EmailVerified: true, invite.Token, HostedDomain: null),
+            new BindPendingMembershipsRequest(userId, "google", "invitee@example.com", EmailVerified: true, invite.Token, HostedDomain: null),
             Token);
 
         result.IsSuccess.ShouldBeTrue();

@@ -187,7 +187,7 @@ public sealed class SessionRevokeAuditDefinerTests : SessionHardeningTestBase
 
         // 3. A second application row, which must link onto the hash SQL computed.
         await writer.WriteAsync(
-            new IdentityAuditEvent(IdentityAuditActions.Link, member, "github"),
+            new IdentityAuditEvent(IdentityAuditActions.Link, member, "google"),
             [org],
             Token);
 

@@ -1552,3 +1552,8 @@ target)` and `session_revoke_audit_append(org, actor, object_type, object_id, me
 - Grants: `evidgate_app` holds SELECT, INSERT and column UPDATE of `state`, `case_id`, `proposed_case_id`, `resolved_by` and `resolved_at` (never DELETE); `evidgate_operator` and `evidgate_worker_sched` hold nothing on the table.
 - Purge order (owner erasure): delete `case_import_identity` rows before the `run`, `test_case` or `project` rows they name (`23503` otherwise).
 - Locks: one new table only; `lock_timeout` is 5 s. Numbering: the migrator refuses a gap, so apply only on a tree that holds every number below `0157` (sibling lanes land first). Rollback: drop the trigger and `evidgate.case_import_identity_guard()`, then the table.
+
+## Notes on login providers (`0161`)
+
+- `0161` deletes `public.user_identity` rows whose `provider` is `github` and tightens `user_identity_provider_check` to `provider in ('google')`; `user`, `membership`, invites, `session` and `audit_log` rows stay. Before the delete it loads a count-only notice of how many users lose their only identity. Running the file again deletes nothing and leaves the same named constraint.
+- Locks: one `user_identity` scan and an ACCESS EXCLUSIVE constraint swap on the same table, with `lock_timeout` 5 s. Numbering: the migrator refuses a gap, so apply only on a tree holding every number below `0161` (sibling lanes land first). Rollback: restore the two-provider check and the deleted rows from the pre-deploy backup.

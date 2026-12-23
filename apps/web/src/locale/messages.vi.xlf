@@ -90,14 +90,6 @@
           <context context-type="linenumber">70</context>
         </context-group>
       </trans-unit>
-<trans-unit id="auth.login.github" datatype="html">
-        <source>Continue with GitHub</source>
-        <target>Tiếp tục với GitHub</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/auth/login/login.page.ts</context>
-          <context context-type="linenumber">71</context>
-        </context-group>
-      </trans-unit>
 <trans-unit id="auth.login.redirecting" datatype="html">
         <source>Opening your sign-in provider…</source>
         <target>Đang mở nhà cung cấp đăng nhập…</target>

@@ -43,7 +43,7 @@ interface StartCall {
 }
 
 /** The provider button the login page renders for a human, by its label. */
-function providerButton(page: Page, provider: 'Google' | 'GitHub') {
+function providerButton(page: Page, provider: 'Google') {
   return page.getByRole('button', { name: `Continue with ${provider}` });
 }
 
@@ -63,7 +63,7 @@ async function walkToProviders(page: Page): Promise<void> {
  * bottom half of the round trip, where this app's callback page takes over.
  *
  * `stay` aborts the start request, which a browser does NOT commit as a new document, so the sign-in
- * page stays exactly as the app left it — providers disabled, its own focus target holding the ring. That is
+ * page stays exactly as the app left it — the provider disabled, its own focus target holding the ring. That is
  * the state F-LOGIN-02 is about; a real `302` would leave the page instead, and Playwright waits for
  * that navigation rather than showing it. A fulfilled `204` is not used: Playwright 1.64 keeps waiting
  * on the navigation it leaves pending, and `aborted` (unlike `failed`) cancels without committing an
@@ -89,7 +89,7 @@ async function stubProviderIdp(page: Page, answer: 'land' | 'stay'): Promise<Sta
 }
 
 test.describe('sign-in, keyboard only (AC2, T1.2)', () => {
-  test('a page load keeps browser focus and reaches preferences before providers', async ({
+  test('a page load keeps browser focus and reaches preferences before the provider', async ({
     page,
   }) => {
     await page.goto(withVariant(localePath('en', '/login'), ANONYMOUS_SESSION));
@@ -129,30 +129,27 @@ test.describe('sign-in, keyboard only (AC2, T1.2)', () => {
     await expect(google).toHaveCSS('outline-color', 'rgb(95, 212, 198)');
   });
 
-  test('Tab and Shift+Tab walk the two providers and then leave the page', async ({ page }) => {
+  test('Tab and Shift+Tab walk the provider and then leave the page', async ({ page }) => {
     await page.goto(withVariant(localePath('en', '/login'), ANONYMOUS_SESSION));
     await expect(page.locator('main h1')).toHaveText('Sign in to Evidgate');
 
     const google = providerButton(page, 'Google');
-    const github = providerButton(page, 'GitHub');
 
     await walkToProviders(page);
     await expect(google).toBeFocused();
-    await page.keyboard.press('Tab');
-    await expect(github).toBeFocused();
 
-    // Reverse order holds: both providers are ordinary native buttons in document order.
+    // Reverse order holds: the provider is an ordinary native button in document order.
     await page.keyboard.press('Shift+Tab');
-    await expect(google).toBeFocused();
+    await expect(page.locator('.login-topbar .theme-toggle')).toBeFocused();
     await page.keyboard.press('Tab');
-    await expect(github).toBeFocused();
+    await expect(google).toBeFocused();
 
-    // After the provider choices, no hidden route details introduce extra focus stops. The
+    // After the provider choice, no hidden route details introduce extra focus stops. The
     // development sign-in extension this build mounts below them is not one of them (its
     // file replacement removes it from production), so the walk passes through its disclosure and
     // then leaves the page.
     await expect(page.locator('main a, main input, main [tabindex="0"]')).toHaveCount(0);
-    await expect(page.locator('.login-providers button')).toHaveCount(2);
+    await expect(page.locator('.login-providers button')).toHaveCount(1);
     const devDisclosure = page.locator('app-dev-sign-in summary');
     await page.keyboard.press('Tab');
     if ((await devDisclosure.count()) === 1) {
@@ -168,16 +165,14 @@ test.describe('sign-in, keyboard only (AC2, T1.2)', () => {
     expect(page.url()).toBe(before);
     expect(await activeElement(page)).toMatchObject({ tag: 'body' });
 
-    // Going back to the first provider is one Shift+Tab from inside the page, and two when the
-    // development extension sits between it and the providers.
+    // Going back to the provider is one Shift+Tab from inside the page, and two when the
+    // development extension sits between it and the provider.
     if ((await devDisclosure.count()) === 1) {
       await page.keyboard.press('Shift+Tab');
       await expect(devDisclosure).toBeFocused();
     }
     await page.keyboard.press('Shift+Tab');
-    await expect(page.locator('.login-providers button')).toHaveCount(2);
-    await expect(github).toBeFocused();
-    await page.keyboard.press('Shift+Tab');
+    await expect(page.locator('.login-providers button')).toHaveCount(1);
     await expect(google).toBeFocused();
   });
 
@@ -185,14 +180,13 @@ test.describe('sign-in, keyboard only (AC2, T1.2)', () => {
     page,
   }) => {
     // `stay`: the start request is aborted, so no document is committed and the page the app left on screen is the page
-    // asserted here — providers disabled, one start request, the heading holding the ring.
+    // asserted here — the provider disabled, one start request, the heading holding the ring.
     const starts = await stubProviderIdp(page, 'stay');
 
     await page.goto(withVariant(localePath('en', DEEP_LINK), ANONYMOUS_SESSION));
     await expect.poll(() => new URL(page.url()).pathname).toBe('/en/login');
 
     const google = providerButton(page, 'Google');
-    const github = providerButton(page, 'GitHub');
     await walkToProviders(page);
     await expect(google).toBeFocused();
     await page.keyboard.press('Enter');
@@ -204,7 +198,7 @@ test.describe('sign-in, keyboard only (AC2, T1.2)', () => {
     expect(new URL(page.url()).pathname).toBe('/en/login');
 
     // The announcement is its own live region, outside the busy controls (never re-created, never
-    // disabled with them), and both providers are disabled — the button that carried focus cannot
+    // disabled with it), and the provider is disabled — the button that carried focus cannot
     // keep it.
     const status = page.getByRole('status');
     await expect(status).toHaveText('Opening your sign-in provider…');
@@ -212,7 +206,6 @@ test.describe('sign-in, keyboard only (AC2, T1.2)', () => {
     await expect(page.locator('.login-providers')).toHaveAttribute('aria-busy', 'true');
     await expect(page.locator('[aria-busy="true"] [role="status"]')).toHaveCount(0);
     await expect(google).toBeDisabled();
-    await expect(github).toBeDisabled();
 
     // F-LOGIN-02: focus does not sink to `body`. It moves to the page's own heading — the element a
     // Back return restores — and the ring is there to see while it waits.
@@ -279,12 +272,12 @@ test.describe('sign-in, keyboard only (AC2, T1.2)', () => {
     await expect(page.locator('#login-heading')).toHaveCSS('outline-style', 'solid');
     await expect(page.locator('#login-heading')).toHaveCSS('outline-color', 'rgb(0, 107, 102)');
 
-    // The order is unchanged: from the heading the next Tab is still the first provider.
+    // The order is unchanged: from the heading the next Tab is still the provider.
     await page.keyboard.press('Tab');
     await expect(providerButton(page, 'Google')).toBeFocused();
   });
 
-  test('an expiry redirect into /login keeps the document start and the provider order', async ({
+  test('an expiry redirect into /login keeps the document start and the focus order', async ({
     page,
   }) => {
     // The orgs read succeeds and the scope read answers `401` — both inside the guard of the
@@ -297,7 +290,7 @@ test.describe('sign-in, keyboard only (AC2, T1.2)', () => {
     await expect(page.locator('.login-notice')).toContainText('Your session expired');
     await expect(page.getByRole('status')).toHaveAttribute('aria-live', 'polite');
 
-    // This is the first render, so preferences precede the providers in document focus order.
+    // This is the first render, so preferences precede the provider in document focus order.
     expect(await activeElement(page)).toMatchObject({ tag: 'body' });
     await walkToProviders(page);
     await expect(providerButton(page, 'Google')).toBeFocused();
@@ -351,7 +344,7 @@ test.describe('sign-in, keyboard only (AC2, T1.2)', () => {
     await expect(page.locator('#login-heading')).toHaveCSS('outline-offset', '2px');
     await expect(page.locator('#login-heading')).toHaveCSS('outline-color', 'rgb(0, 107, 102)');
 
-    // The order inside the page is unchanged: from the heading the next Tab is the first provider.
+    // The order inside the page is unchanged: from the heading the next Tab is the provider.
     await page.keyboard.press('Tab');
     await expect(providerButton(page, 'Google')).toBeFocused();
   });
@@ -372,9 +365,8 @@ test.describe('sign-in, keyboard only (AC2, T1.2)', () => {
     await expect(notice).not.toContainText('session ended');
     await expect(page.getByRole('status')).toHaveAttribute('aria-live', 'polite');
 
-    // The notice does not disable preferences or either real provider.
+    // The notice does not disable preferences or the real provider.
     await expect(providerButton(page, 'Google')).toBeEnabled();
-    await expect(providerButton(page, 'GitHub')).toBeEnabled();
     expect(await activeElement(page)).toMatchObject({ tag: 'body' });
     await walkToProviders(page);
     await expect(providerButton(page, 'Google')).toBeFocused();
@@ -402,7 +394,7 @@ test.describe('sign-in, keyboard only (AC2, T1.2)', () => {
             String(theme === 'dark'),
           );
           await expect(intro.getByRole('heading', { level: 1 })).toBeVisible();
-          await expect(providers.getByRole('button')).toHaveCount(2);
+          await expect(providers.getByRole('button')).toHaveCount(1);
           await expect(destination).toContainText(
             locale === 'vi' ? 'tiếp tục đến không gian làm việc' : 'continue to your workspace',
           );
