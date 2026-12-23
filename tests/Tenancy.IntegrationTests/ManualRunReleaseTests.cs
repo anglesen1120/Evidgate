@@ -13,7 +13,7 @@ namespace Tenancy.IntegrationTests;
 /// closed run answers 409 — including a close and an append racing on the run row in both lock orders.
 /// </summary>
 [Trait("Category", "Docker")]
-public sealed class ManualRunReleaseTests : IClassFixture<TenancyHostPool>
+public sealed partial class ManualRunReleaseTests : IClassFixture<TenancyHostPool>
 {
     private readonly PostgresTenancyFixture _fixture;
     private readonly TenancyHostPool _hosts;
@@ -103,8 +103,9 @@ public sealed class ManualRunReleaseTests : IClassFixture<TenancyHostPool>
         await using var holder = await _fixture.OpenSuperuserAsync(world.Database);
         await using var close = await holder.BeginTransactionAsync(TestContext.Current.CancellationToken);
         await PostgresTenancyFixture.ExecuteAsync(holder, CloseSql(runId));
+        var holderPid = await PostgresTenancyFixture.ScalarAsync<int>(holder, "select pg_backend_pid()");
         var pending = AppendAsync(world, runId, runCaseId);
-        await WaitForLockWaitersAsync(world, 1);
+        await WaitForWaiterBlockedByAsync(world, holderPid);
         await close.CommitAsync(TestContext.Current.CancellationToken);
 
         var refused = await pending;
@@ -121,14 +122,17 @@ public sealed class ManualRunReleaseTests : IClassFixture<TenancyHostPool>
         await using var world = await ManualRunWorld.StartAsync(_fixture, _hosts);
         var (runId, runCaseId) = await CreateRunAsync(world);
 
-        // A table lock stalls the insert, so the append sits holding the run lock while the close arrives.
+        // A lock on the caller's membership row stalls the insert's foreign key check, so the append sits holding the
+        // run lock while the close arrives. Only this world's append ever waits on that row.
         await using var holder = await _fixture.OpenSuperuserAsync(world.Database);
         await using var stall = await holder.BeginTransactionAsync(TestContext.Current.CancellationToken);
-        await PostgresTenancyFixture.ExecuteAsync(holder, "lock table public.manual_result in exclusive mode");
+        await PostgresTenancyFixture.ExecuteAsync(
+            holder, $"select 1 from public.membership where org_id = '{world.Org:D}' and user_id = '{world.Admin:D}' for update");
+        var holderPid = await PostgresTenancyFixture.ScalarAsync<int>(holder, "select pg_backend_pid()");
         var pendingAppend = AppendAsync(world, runId, runCaseId);
-        await WaitForLockWaitersAsync(world, 1);
+        var appendPid = await WaitForWaiterBlockedByAsync(world, holderPid);
         var pendingClose = world.ExecuteAsync(CloseSql(runId));
-        await WaitForLockWaitersAsync(world, 2);
+        await WaitForWaiterBlockedByAsync(world, appendPid);
         pendingClose.IsCompleted.ShouldBeFalse("the close waits for the append that holds the run lock");
         await stall.CommitAsync(TestContext.Current.CancellationToken);
 
@@ -148,22 +152,25 @@ public sealed class ManualRunReleaseTests : IClassFixture<TenancyHostPool>
     private static Task<long> ResultCountAsync(ManualRunWorld world, Guid runId) => world.ScalarAsync<long>(
         string.Create(CultureInfo.InvariantCulture, $"select count(*) from public.manual_result where manual_run_id = '{runId:D}'"));
 
-    private async Task WaitForLockWaitersAsync(ManualRunWorld world, long expected)
+    // The database is shared with other test classes, so only the backend blocked by a named one counts.
+    private async Task<int> WaitForWaiterBlockedByAsync(ManualRunWorld world, int blockerPid)
     {
         for (var attempt = 0; attempt < 400; attempt++)
         {
-            var waiting = await _fixture.ScalarAsync<long>(
+            var waiter = await _fixture.ScalarAsync<int>(
                 world.Database,
-                "select count(*) from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'");
-            if (waiting >= expected)
+                string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"select coalesce(min(a.pid), 0) from pg_stat_activity a where a.datname = current_database() and a.wait_event_type = 'Lock' and {blockerPid} = any(pg_blocking_pids(a.pid))"));
+            if (waiter != 0)
             {
-                return;
+                return waiter;
             }
 
             await Task.Delay(25, TestContext.Current.CancellationToken);
         }
 
-        throw new InvalidOperationException("the expected lock waiters never appeared");
+        throw new InvalidOperationException("nothing ever waited on the holder's lock");
     }
 
     private static async Task<Guid> CreateSecondActiveReleaseAsync(ManualRunWorld world)

@@ -86,6 +86,7 @@ public sealed partial class ManualRunCreateTests : IClassFixture<TenancyHostPool
         // A later edit appends a version through the route; the run keeps reading the pinned one.
         var before = await world.GetRunAsync(byNode.RunId);
         before.Status.ShouldBe(HttpStatusCode.OK, before.ErrorMessage);
+        var beforeText = before.Body.GetRawText();
         var beforeCase = before.Body.GetProperty("cases").EnumerateArray().First(c => IdOf(c, "manual_test_case_id") == first);
         var pinnedVersionId = IdOf(beforeCase, "authoring_version_id");
         var pinnedVersionNo = beforeCase.GetProperty("version_no").GetInt32();
@@ -103,6 +104,8 @@ public sealed partial class ManualRunCreateTests : IClassFixture<TenancyHostPool
         edited.Status.ShouldBe(HttpStatusCode.OK, edited.ErrorMessage);
 
         var after = await world.GetRunAsync(byNode.RunId);
+        after.Status.ShouldBe(HttpStatusCode.OK, after.ErrorMessage);
+        after.Body.GetRawText().ShouldBe(beforeText, "the whole detail of a pinned run is unchanged by a later case edit");
         var afterCase = after.Body.GetProperty("cases").EnumerateArray().First(c => IdOf(c, "manual_test_case_id") == first);
         IdOf(afterCase, "authoring_version_id").ShouldBe(pinnedVersionId);
         afterCase.GetProperty("version_no").GetInt32().ShouldBe(pinnedVersionNo);
@@ -155,6 +158,9 @@ public sealed partial class ManualRunCreateTests : IClassFixture<TenancyHostPool
         }
 
         (await world.CountRunsAsync()).ShouldBe(0, "not one refusal may leave a manual_run row behind");
+        (await world.ScalarAsync<long>(
+            $"select count(*) from public.manual_run_case where org_id = '{world.Org:D}' and project_id = '{world.Project:D}'"))
+            .ShouldBe(0, "not one refusal may leave a pinned case row behind");
 
         // The same ids in the visible project resolve: the world itself is valid.
         var accepted = await world.CreateRunAsync(WithRelease(approved, world.ActiveRelease));

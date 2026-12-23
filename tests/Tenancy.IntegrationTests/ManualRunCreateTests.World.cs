@@ -171,6 +171,21 @@ internal sealed class ManualRunWorld : IAsyncDisposable
         RegistryApi.AddMemberAsync(_fixture, Database, Org, roleCode);
 
     /// <summary>Seeds <paramref name="count"/> approved cases under one item, each with one version, coded <c>PREFIX-001..</c>.</summary>
+    /// <summary>A run with one pinned case written past the routes, for a project the caller has no way to create one in.</summary>
+    internal async Task<(Guid RunId, Guid RunCaseId)> SeedRunAsync(Guid org, Guid project, Guid caseId)
+    {
+        var (runId, runCaseId) = (Guid.CreateVersion7(), Guid.CreateVersion7());
+        await ExecuteAsync($"""
+            insert into public.manual_run (id, org_id, project_id, name, build_label)
+            values ('{runId:D}', '{org:D}', '{project:D}', 'Seeded run', 'seed');
+            insert into public.manual_run_case (id, org_id, project_id, manual_run_id, manual_test_case_id, authoring_version_id, position)
+            select '{runCaseId:D}', v.org_id, v.project_id, '{runId:D}', v.entity_id, v.id, 1
+              from public.authoring_version v
+             where v.org_id = '{org:D}' and v.entity_id = '{caseId:D}';
+            """);
+        return (runId, runCaseId);
+    }
+
     internal async Task<Guid[]> SeedBulkCasesAsync(Guid item, string codePrefix, int count)
     {
         var ids = Enumerable.Range(0, count).Select(_ => Guid.CreateVersion7()).ToArray();

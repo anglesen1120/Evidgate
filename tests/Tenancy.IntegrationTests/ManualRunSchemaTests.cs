@@ -13,7 +13,7 @@ namespace Tenancy.IntegrationTests;
 /// only the release column of an open run and the closed transition may change.
 /// </summary>
 [Trait("Category", "Docker")]
-public sealed class ManualRunSchemaTests : IClassFixture<TenancyHostPool>
+public sealed partial class ManualRunSchemaTests : IClassFixture<TenancyHostPool>
 {
     private readonly PostgresTenancyFixture _fixture;
     private readonly TenancyHostPool _hosts;
@@ -67,6 +67,20 @@ public sealed class ManualRunSchemaTests : IClassFixture<TenancyHostPool>
             .ShouldBeNull();
         (await CaptureSuperuserAsync(world, $"update public.manual_run set state = 'open', closed_at = null where id = '{runId:D}'"))
             .ShouldNotBeNull().SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
+
+        // The closed run's pinned set and its results cannot grow, even for a writer that skips every handler.
+        (await CaptureSuperuserAsync(world, $"""
+            insert into public.manual_run_case
+                (id, org_id, project_id, manual_run_id, manual_test_case_id, authoring_version_id, position)
+            select gen_random_uuid(), org_id, project_id, manual_run_id, manual_test_case_id, authoring_version_id, position + 1
+              from public.manual_run_case where id = '{runCaseId:D}'
+            """)).ShouldNotBeNull().SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
+        (await CaptureSuperuserAsync(world, $"""
+            insert into public.manual_result
+                (id, org_id, project_id, manual_run_id, manual_run_case_id, seq, status, executed_by)
+            select gen_random_uuid(), org_id, project_id, manual_run_id, manual_run_case_id, seq + 1, status, executed_by
+              from public.manual_result where id = '{resultId:D}'
+            """)).ShouldNotBeNull().SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
 
         var state = await world.ScalarAsync<string>($"select state from public.manual_run where id = '{runId:D}'");
         state.ShouldBe("closed");

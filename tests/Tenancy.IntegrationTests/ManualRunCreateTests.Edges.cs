@@ -261,7 +261,7 @@ public sealed partial class ManualRunCreateTests
             "name boundaries: 200 accepted, trimmed stored 'Nightly on main', 201 too_long, blank required, tab invalid_text, NUL invalid_text, lone surrogate invalid_text; runs=2");
     }
 
-    /// <summary>The create is idempotent per key: a replay returns the stored answer, a different body conflicts, a missing key is 422.</summary>
+    /// <summary>The create is idempotent per key: a replay returns the stored answer, a different body conflicts, a missing key is 400.</summary>
     [Fact]
     public async Task Create_IdempotencyKey_ReplaysRefusesConflictAndRequiresTheHeader()
     {
@@ -271,9 +271,10 @@ public sealed partial class ManualRunCreateTests
         var body = new { name = "Idempotent", build_label = "v1", selection = new { case_ids = new[] { approved } } };
 
         var noKey = await world.Client.SendAsync(HttpMethod.Post, world.RunsPath, world.As(world.Admin), body);
-        noKey.Status.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        noKey.Status.ShouldBe(HttpStatusCode.BadRequest, noKey.ErrorMessage);
         noKey.ErrorCode.ShouldBe("request_invalid");
-        DetailHas(noKey, "/", "required");
+        noKey.Body.GetProperty("error").GetProperty("details").EnumerateArray().ShouldContain(detail =>
+            detail.GetProperty("path").GetString() == "/Idempotency-Key" && detail.GetProperty("reason").GetString() == "required");
         (await world.CountRunsAsync()).ShouldBe(0, "no key, no run");
 
         var first = await world.CreateRunAsync(body, key: key);
@@ -298,7 +299,7 @@ public sealed partial class ManualRunCreateTests
         (await world.CountRunsAsync()).ShouldBe(2, "a fresh key creates another run");
 
         TestContext.Current.TestOutputHelper?.WriteLine(
-            $"idempotency: missing key=422 required, replay=201 same run {runId:D}, different body=409 idempotency_conflict, fresh key=201 new run; runs=2");
+            $"idempotency: missing key=400 required, replay=201 same run {runId:D}, different body=409 idempotency_conflict, fresh key=201 new run; runs=2");
     }
 
     private static void DetailHas(ApiAnswer answer, string path, string reason)

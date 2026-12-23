@@ -13,7 +13,7 @@ namespace Tenancy.IntegrationTests;
 /// 404 without a row, viewers are refused, and the note boundary is counted in code points after NFC.
 /// </summary>
 [Trait("Category", "Docker")]
-public sealed class ManualResultTests : IClassFixture<TenancyHostPool>
+public sealed partial class ManualResultTests : IClassFixture<TenancyHostPool>
 {
     private readonly PostgresTenancyFixture _fixture;
     private readonly TenancyHostPool _hosts;
@@ -70,9 +70,18 @@ public sealed class ManualResultTests : IClassFixture<TenancyHostPool>
         var seqs = await world.ScalarAsync<long>(
             $"select count(distinct seq) from public.manual_result where manual_run_case_id = '{runCase:D}'");
         seqs.ShouldBe(3);
+        var distinctSequences = distinct.Select(a => a.Body.GetProperty("sequence").GetInt32()).Order().ToArray();
+        distinctSequences.ShouldBe([2, 3], "the two new keys take the next two sequences in a stable order");
+        var newest = distinct.Single(a => a.Body.GetProperty("sequence").GetInt32() == 3);
+        var detail = await world.GetRunAsync(runId);
+        detail.Status.ShouldBe(HttpStatusCode.OK, detail.ErrorMessage);
+        var latestResult = detail.Body.GetProperty("cases")[0].GetProperty("latest_result");
+        latestResult.GetProperty("sequence").GetInt32().ShouldBe(3);
+        latestResult.GetProperty("status").GetString().ShouldBe(newest.Body.GetProperty("status").GetString());
+        latestResult.GetProperty("result_id").GetGuid().ShouldBe(newest.Body.GetProperty("result_id").GetGuid());
 
         TestContext.Current.SendDiagnosticMessage(
-            string.Create(CultureInfo.InvariantCulture, $"same-key rows=1 distinct-keys seqs={seqs}"));
+            string.Create(CultureInfo.InvariantCulture, $"same-key rows=1 distinct-keys seqs={seqs} ordered=[2,3] latest=seq3"));
     }
 
     [Fact]
@@ -135,28 +144,27 @@ public sealed class ManualResultTests : IClassFixture<TenancyHostPool>
     {
         await using var world = await ManualRunWorld.StartAsync(_fixture, _hosts);
         var (runId, runCase) = await CreateRunAsync(world, 1);
-        var foreignRunId = Guid.CreateVersion7();
-        var foreignCaseId = Guid.CreateVersion7();
+        var (_, otherRunCase) = await CreateRunAsync(world, 1);
+        var (siblingRun, siblingRunCase) = await world.SeedRunAsync(world.Org, world.SiblingProject, world.SiblingCase);
+        var (foreignRun, foreignRunCase) = await world.SeedRunAsync(world.ForeignOrg, world.ForeignProject, world.ForeignCase);
 
-        var missingCase = await AppendAsync(world, runId, new { run_case_id = foreignCaseId, status = "passed" });
-        missingCase.Status.ShouldBe(HttpStatusCode.NotFound);
-        missingCase.ErrorCode.ShouldBe("not_found");
+        // Every id below exists; only the run, project or tenant predicate keeps the append out.
+        foreach (var (targetRun, targetCase) in new[]
+        {
+            (runId, otherRunCase), (runId, siblingRunCase), (runId, foreignRunCase),
+            (siblingRun, runCase), (foreignRun, foreignRunCase), (foreignRun, runCase),
+        })
+        {
+            var refused = await AppendAsync(world, targetRun, new { run_case_id = targetCase, status = "passed" });
+            refused.Status.ShouldBe(HttpStatusCode.NotFound, refused.ErrorMessage);
+            refused.ErrorCode.ShouldBe("not_found");
+        }
 
-        var foreignRun = await AppendAsync(world, foreignRunId, new { run_case_id = runCase, status = "passed" });
-        foreignRun.Status.ShouldBe(HttpStatusCode.NotFound);
-        foreignRun.ErrorCode.ShouldBe("not_found");
-
-        var siblingRun = await world.Client.SendAsync(
-            HttpMethod.Post,
-            ManualRunWorld.RunPath(runId) + "/results",
-            world.As(world.Admin),
-            new { run_case_id = world.SiblingCase, status = "passed" },
-            NewKey());
-        siblingRun.Status.ShouldBe(HttpStatusCode.NotFound);
-
-        (await ResultCountAsync(world, runCase)).ShouldBe(0);
-        TestContext.Current.SendDiagnosticMessage(
-            string.Create(CultureInfo.InvariantCulture, $"missing-case={(int)missingCase.Status} foreign-run={(int)foreignRun.Status} rows=0"));
+        var rows = await world.ScalarAsync<long>(
+            $"select count(*) from public.manual_result where org_id in ('{world.Org:D}', '{world.ForeignOrg:D}')");
+        rows.ShouldBe(0);
+        TestContext.Current.SendDiagnosticMessage(string.Create(
+            CultureInfo.InvariantCulture, $"foreign run case, sibling run case, sibling run and foreign run all 404; rows={rows}"));
     }
 
     [Fact]
@@ -169,12 +177,15 @@ public sealed class ManualResultTests : IClassFixture<TenancyHostPool>
         var appended = await AppendAsync(world, runId, new { run_case_id = runCase, status = "blocked", note = Marker });
         appended.Status.ShouldBe(HttpStatusCode.Created, appended.ErrorMessage);
 
-        var rows = await world.ScalarAsync<long>(
-            $"select count(*) from public.audit_log where org_id = '{world.Org:D}' "
-            + "and action = 'authoring.manual_run.result.append' and row_to_json(public.audit_log)::text not like '%" + Marker + "%'");
+        var filter = $"from public.audit_log a where a.org_id = '{world.Org:D}' and a.action = 'authoring.manual_run.result.append'";
+        var rows = await world.ScalarAsync<long>("select count(*) " + filter);
         rows.ShouldBe(1);
+        (await world.ScalarAsync<long>("select count(*) " + filter + " and row_to_json(a)::text like '%" + Marker + "%'"))
+            .ShouldBe(0, "a note is customer text and never reaches the trail");
+        (await world.ScalarAsync<long>("select count(*) " + filter + " and row_to_json(a)::text like '%" + runCase.ToString("D") + "%'"))
+            .ShouldBe(1, "the trail names the run case");
 
-        TestContext.Current.SendDiagnosticMessage(string.Create(CultureInfo.InvariantCulture, $"audit rows without note={rows}"));
+        TestContext.Current.SendDiagnosticMessage(string.Create(CultureInfo.InvariantCulture, $"audit rows={rows}, with note=0"));
     }
 
     private static async Task<(Guid RunId, Guid RunCaseId)> CreateRunAsync(ManualRunWorld world, int caseCount)

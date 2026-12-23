@@ -123,7 +123,7 @@ internal sealed class RecordManualResultCommandHandler(
             return Result.Failure<ManualResultDto>(ManualRunErrors.NotFound);
         }
 
-        // Ids, the outcome and the sequence only: a note is customer text and never reaches the trail.
+        // Ids and the outcome only: a note is customer text and never reaches the trail.
         audit.Describe(new AuditObject(
             "manual_run",
             runId.ToString("D"),
@@ -133,7 +133,6 @@ internal sealed class RecordManualResultCommandHandler(
                 ["run_case_id"] = request.RunCaseId.ToString("D"),
                 ["result_id"] = resultId.ToString("D"),
                 ["status"] = request.Status,
-                ["seq"] = appended.Seq.ToString(CultureInfo.InvariantCulture),
             },
             ProjectId: projectId));
 

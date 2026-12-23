@@ -68,18 +68,9 @@ internal sealed class CreateManualRunCommandHandler(
         }
 
         var request = read.Value;
-        if (request.ReleaseId is { } releaseId)
+        if (await ReleaseRefusalAsync(request.ReleaseId, command.ProjectId, cancellationToken).ConfigureAwait(false) is { } unbindable)
         {
-            var target = await releases.FindAsync(releaseId, command.ProjectId, cancellationToken).ConfigureAwait(false);
-            if (target == ReleaseTarget.NotFound)
-            {
-                return Result.Failure<ManualRunCreatedDto>(ManualRunErrors.NotFound);
-            }
-
-            if (target != ReleaseTarget.Bindable)
-            {
-                return Result.Failure<ManualRunCreatedDto>(ManualRunErrors.ReleaseNotActive);
-            }
+            return Result.Failure<ManualRunCreatedDto>(unbindable);
         }
 
         var orgId = scopes.Require().OrgId;
@@ -102,53 +93,12 @@ internal sealed class CreateManualRunCommandHandler(
         }
 
         var gate = rows[0];
-        if (!gate.Visible)
+        if (RefusalOf(gate, command.ProjectId) is { } refused)
         {
-            return Result.Failure<ManualRunCreatedDto>(ManualRunErrors.NotFound);
+            return Result.Failure<ManualRunCreatedDto>(refused);
         }
 
-        if (gate.Executable == 0)
-        {
-            return Result.Failure<ManualRunCreatedDto>(AuthoringErrors.Invalid(
-                "/selection", "no_approved_case", "the selection holds no approved case to run"));
-        }
-
-        if (gate.Executable > ManualRunCreateSql.MaxCases)
-        {
-            return Result.Failure<ManualRunCreatedDto>(AuthoringErrors.Invalid(
-                "/selection",
-                "too_many_cases",
-                string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"the selection holds {gate.Executable} approved cases; a run pins at most {ManualRunCreateSql.MaxCases}")));
-        }
-
-        if (gate.Unversioned > 0)
-        {
-            // Every approved case is written through the version writer, so a case without a version is a broken
-            // invariant, never a request the caller could correct.
-            throw new InvalidOperationException(
-                string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"{gate.Unversioned} approved case(s) of project {command.ProjectId:D} have no authoring version"));
-        }
-
-        var cases = new List<ManualRunPinnedCaseDto>(gate.Executable);
-        foreach (var row in rows)
-        {
-            if (row.RunCaseId is { } runCaseId)
-            {
-                cases.Add(new ManualRunPinnedCaseDto(runCaseId, row.ManualTestCaseId!.Value, row.AuthoringVersionId!.Value, row.Position!.Value));
-            }
-        }
-
-        if (cases.Count != gate.Executable)
-        {
-            throw new InvalidOperationException(
-                string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"the run pinned {cases.Count} case(s) of {gate.Executable} approved cases in project {command.ProjectId:D}"));
-        }
+        var cases = PinnedCases(rows, gate, command.ProjectId);
 
         Describe(command.ProjectId, runId, gate);
 
@@ -159,6 +109,77 @@ internal sealed class CreateManualRunCommandHandler(
                 cases,
                 new ManualRunExcludedDto(gate.Retired, gate.NotApproved)),
             StatusCodes.Status201Created);
+    }
+
+    private async ValueTask<Error?> ReleaseRefusalAsync(Guid? releaseId, Guid projectId, CancellationToken cancellationToken)
+    {
+        if (releaseId is not { } id)
+        {
+            return null;
+        }
+
+        var target = await releases.FindAsync(id, projectId, cancellationToken).ConfigureAwait(false);
+        return target switch
+        {
+            ReleaseTarget.Bindable => null,
+            ReleaseTarget.NotFound => ManualRunErrors.NotFound,
+            _ => ManualRunErrors.ReleaseNotActive,
+        };
+    }
+
+    /// <summary>Why the gate wrote no run, or null when it did.</summary>
+    private static Error? RefusalOf(ManualRunCreateRow gate, Guid projectId)
+    {
+        if (!gate.Visible)
+        {
+            return ManualRunErrors.NotFound;
+        }
+
+        if (gate.Executable == 0)
+        {
+            return AuthoringErrors.Invalid("/selection", "no_approved_case", "the selection holds no approved case to run");
+        }
+
+        if (gate.Executable > ManualRunCreateSql.MaxCases)
+        {
+            return AuthoringErrors.Invalid(
+                "/selection",
+                "too_many_cases",
+                string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"the selection holds {gate.Executable} approved cases; a run pins at most {ManualRunCreateSql.MaxCases}"));
+        }
+
+        // Every approved case is written through the version writer, so a case without a version is a broken
+        // invariant, never a request the caller could correct.
+        return gate.Unversioned > 0
+            ? throw new InvalidOperationException(
+                string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"{gate.Unversioned} approved case(s) of project {projectId:D} have no authoring version"))
+            : null;
+    }
+
+    private static List<ManualRunPinnedCaseDto> PinnedCases(
+        IReadOnlyList<ManualRunCreateRow> rows,
+        ManualRunCreateRow gate,
+        Guid projectId)
+    {
+        var cases = new List<ManualRunPinnedCaseDto>(gate.Executable);
+        foreach (var row in rows)
+        {
+            if (row.RunCaseId is { } runCaseId)
+            {
+                cases.Add(new ManualRunPinnedCaseDto(runCaseId, row.ManualTestCaseId!.Value, row.AuthoringVersionId!.Value, row.Position!.Value));
+            }
+        }
+
+        return cases.Count == gate.Executable
+            ? cases
+            : throw new InvalidOperationException(
+                string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"the run pinned {cases.Count} case(s) of {gate.Executable} approved cases in project {projectId:D}"));
     }
 
     private static string SqlOf(ManualRunRequest request) =>

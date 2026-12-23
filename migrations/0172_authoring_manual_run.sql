@@ -195,8 +195,9 @@ create trigger manual_result_immutable
   before update or delete on public.manual_result
   for each row execute function evidgate.manual_run_record_immutable();
 
--- A closed run takes no result, whoever writes it. FOR SHARE makes an insert and a close wait for each other.
-create or replace function evidgate.manual_result_open_run() returns trigger
+-- A closed run takes no case and no result, whoever writes them. FOR SHARE makes an insert and a close wait for
+-- each other.
+create or replace function evidgate.manual_run_refuse_closed() returns trigger
   language plpgsql
   as $$
   declare
@@ -208,7 +209,7 @@ create or replace function evidgate.manual_result_open_run() returns trigger
        for share;
 
     if run_state = 'closed' then
-      raise exception 'manual_run_closed: a closed run takes no result'
+      raise exception 'manual_run_closed: a closed run takes nothing more'
         using errcode = '23514';
     end if;
 
@@ -216,13 +217,18 @@ create or replace function evidgate.manual_result_open_run() returns trigger
   end
   $$;
 
-revoke all on function evidgate.manual_result_open_run() from public;
-grant execute on function evidgate.manual_result_open_run() to evidgate_app;
+revoke all on function evidgate.manual_run_refuse_closed() from public;
+grant execute on function evidgate.manual_run_refuse_closed() to evidgate_app;
 
-drop trigger if exists manual_result_open_run on public.manual_result;
-create trigger manual_result_open_run
+drop trigger if exists manual_run_case_refuse_closed on public.manual_run_case;
+create trigger manual_run_case_refuse_closed
+  before insert on public.manual_run_case
+  for each row execute function evidgate.manual_run_refuse_closed();
+
+drop trigger if exists manual_result_refuse_closed on public.manual_result;
+create trigger manual_result_refuse_closed
   before insert on public.manual_result
-  for each row execute function evidgate.manual_result_open_run();
+  for each row execute function evidgate.manual_run_refuse_closed();
 
 alter table public.manual_run enable row level security;
 alter table public.manual_run force row level security;

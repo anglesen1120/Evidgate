@@ -229,12 +229,12 @@ public sealed class ManualRunReadTests : IClassFixture<TenancyHostPool>
         oneRun.Status.ShouldBe(HttpStatusCode.Created, oneRun.ErrorMessage);
         var oneRunId = oneRun.Id("run_id");
 
-        await world.SeedBulkCasesAsync(world.Item, "PAGE", 100);
+        var hundredCases = await world.SeedBulkCasesAsync(world.Item, "PAGE", 100);
         var hundredRun = await world.CreateRunAsync(new
         {
             name = "Hundred cases",
             build_label = "v1",
-            selection = new { feature_node_id = world.ChildNode },
+            selection = new { case_ids = hundredCases },
         });
         hundredRun.Status.ShouldBe(HttpStatusCode.Created, hundredRun.ErrorMessage);
         hundredRun.Body.GetProperty("cases").GetArrayLength().ShouldBe(100);

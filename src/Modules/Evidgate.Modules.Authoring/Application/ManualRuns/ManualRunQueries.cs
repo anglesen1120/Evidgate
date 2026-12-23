@@ -111,7 +111,8 @@ internal sealed record GetManualRunQuery(Guid RunId, string? Cursor, int Limit, 
 
 /// <summary>
 /// Handler of <see cref="GetManualRunQuery"/>: it loads the run, then applies the caller's project scope to the run's
-/// own project. A run of another tenant or a project the caller cannot see answers 404 like a missing one.
+/// own project. A run of another tenant answers 404 like a missing one; a credential narrowed to a sibling project
+/// is refused with 403.
 /// </summary>
 /// <param name="db">The tenant-scoped Dapper seam.</param>
 /// <param name="scopes">The open tenant scope.</param>
