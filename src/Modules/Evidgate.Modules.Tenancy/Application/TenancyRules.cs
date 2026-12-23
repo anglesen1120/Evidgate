@@ -60,7 +60,8 @@ internal static class TenancyRules
     /// 8-4-4-4-12 form, neither the all-zero id nor Microsoft's personal-accounts tenant.
     /// </summary>
     internal static bool IsEntraTenantId(string? value) =>
-        value is not null
+        // The length check is needed: Guid parsing trims surrounding whitespace.
+        value is { Length: 36 }
         && Guid.TryParseExact(value, "D", out var id)
         && id != Guid.Empty
         && id != PersonalAccountsTenant;

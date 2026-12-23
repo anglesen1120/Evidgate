@@ -298,7 +298,10 @@ public sealed class OrgEntraTenantSettingsTests : IClassFixture<TenancyHostPool>
             readA.ETag);
         setA.Status.ShouldBe(HttpStatusCode.OK);
 
-        (await client.SendAsync(HttpMethod.Get, $"/v1/orgs/{orgA}", callerB)).Status.ShouldBe(HttpStatusCode.NotFound);
+        // A non-member is refused before any tenant opens, and the answer carries nothing of org A.
+        var foreign = await client.SendAsync(HttpMethod.Get, $"/v1/orgs/{orgA}", callerB);
+        foreign.Status.ShouldBe(HttpStatusCode.Forbidden);
+        foreign.Body.GetRawText().ShouldNotContain(TenantA);
         (await client.SendAsync(
                 HttpMethod.Patch,
                 $"/v1/orgs/{orgA}",
@@ -306,7 +309,7 @@ public sealed class OrgEntraTenantSettingsTests : IClassFixture<TenancyHostPool>
                 new { allowed_entra_tenant_ids = new[] { TenantB } },
                 NewKey(),
                 setA.ETag))
-            .Status.ShouldBe(HttpStatusCode.NotFound);
+            .Status.ShouldBe(HttpStatusCode.Forbidden);
 
         var readB = await client.SendAsync(HttpMethod.Get, $"/v1/orgs/{orgB}", callerB);
         readB.Status.ShouldBe(HttpStatusCode.OK);
