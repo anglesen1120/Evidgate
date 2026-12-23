@@ -11,7 +11,8 @@ internal static class AuthoringGenerationAcceptSql
         select g.state as State,
                g.version as Version,
                g.output_refs::text as OutputRefs,
-               g.accepted_refs::text as AcceptedRefs
+               g.accepted_refs::text as AcceptedRefs,
+               g.input_refs::text as InputRefs
           from public.authoring_generation g
          where g.org_id = @org_id
            and g.project_id = @project_id
@@ -124,5 +125,8 @@ internal static class AuthoringGenerationAcceptSql
 
         /// <summary>The published versions of the drafts accepted so far, as stored JSON, or null before the first accept.</summary>
         public string? AcceptedRefs { get; init; }
+
+        /// <summary>The run's input references, as stored JSON.</summary>
+        public string InputRefs { get; init; } = "{}";
     }
 }

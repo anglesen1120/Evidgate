@@ -87,6 +87,46 @@ internal sealed record GenerationActionSpec(
         "Answer only with the JSON object the response schema defines.",
         ItemIdsPath);
 
+    // A checklist run over pinned requirements asks for the labels that support each item.
+    private static readonly GenerationActionSpec ChecklistFromRequirements = Checklist with
+    {
+        PromptVersion = "authoring.generation.checklist_requirements.v1",
+        Instructions =
+            "You generate a test checklist from the supplied records.\n" +
+            UntrustedData +
+            "Each record named requirement:<label> is one requirement; an intake record, when present, is further " +
+            "requirement text.\n" +
+            "Emit one item per independently testable requirement covered by those records, in their language, as a " +
+            "title, an optional short description, requirement_refs listing only the labels (such as R1) of the " +
+            "requirement records that support that item (empty when none does), and a priority_evidence value chosen " +
+            "from critical, high, medium or low according to the priority criteria in the AI settings record.\n" +
+            "If an item's text does not match any priority criterion, use medium.\n" +
+            "Answer only with the JSON object the response schema defines.",
+        InputPath = "/requirement_ids",
+    };
+
+    // Regression cases for one bug, under the one checklist item the caller named.
+    private static readonly GenerationActionSpec RegressionCase = TestCase with
+    {
+        PromptVersion = "authoring.generation.regression_test_case.v1",
+        Instructions =
+            "You write regression test cases for one reported bug.\n" +
+            UntrustedData +
+            "The record named bug is the reported defect; the record named checklist_item:<id> is the item the cases " +
+            "belong to.\n" +
+            "Write one to three test cases that would fail while the bug is present; set checklist_item_id to the id " +
+            "after \"checklist_item:\".\n" +
+            "Give each case a title, an optional short description and precondition, and numbered steps with an " +
+            "action, the expected result and optional data, in the item's language.\n" +
+            "When the records do not state what must be observed, leave expected as an empty string; never invent a " +
+            "value, address, credential or rule.\n" +
+            "Choose priority_evidence from critical, high, medium or low according to the priority criteria in the AI " +
+            "settings record; if no criterion matches, use medium.\n" +
+            "Answer only with the JSON object the response schema defines.",
+        InputPath = "/bug_id",
+        MaxCases = 3,
+    };
+
     private static readonly GenerationActionSpec RebuildChecklist = new(
         RebuildAction,
         ChecklistAction,
@@ -148,6 +188,28 @@ internal sealed record GenerationActionSpec(
         "result the record leaves empty stays an empty string. priority_evidence is medium.\n" +
         "Answer only with the JSON object the response schema defines.",
         CaseIdsPath);
+
+    /// <summary>The most cases one answer may hold, or null for the schema's own bound.</summary>
+    internal int? MaxCases { get; init; }
+
+    /// <summary>This spec, or the variant for the requirements or the bug <paramref name="source"/> reads.</summary>
+    /// <param name="source">What the run reads.</param>
+    internal GenerationActionSpec For(GenerationSource source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+
+        return Variant(source.RequirementVersionIds.Count, source.BugId is not null);
+    }
+
+    /// <summary>The same pick from what a stored run kept: how many requirement versions it pinned and whether it has a bug.</summary>
+    /// <param name="pinnedRequirements">The pinned requirement versions.</param>
+    /// <param name="hasBug">Whether the run reads a bug.</param>
+    internal GenerationActionSpec Variant(int pinnedRequirements, bool hasBug) => this switch
+    {
+        _ when pinnedRequirements > 0 && Action == ChecklistAction => ChecklistFromRequirements,
+        _ when hasBug && Action == TestCaseAction => RegressionCase,
+        _ => this,
+    };
 
     /// <summary>True for an action that starts from existing drafts or rows rather than proposing new ones.</summary>
     internal bool IsTargeted => Action is RebuildAction or TranslateAction;

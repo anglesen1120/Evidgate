@@ -21,13 +21,12 @@ internal sealed partial class GenerationRunStore
         CancellationToken cancellationToken)
     {
         var criteria = await ReadCriteriaAsync(orgId, projectId, row.AiSettingsRef, cancellationToken).ConfigureAwait(false);
-        var spec = GenerationActionSpec.For(row.Action, row.OutputKind);
+        var refs = ParseInputRefs(row.InputRefs);
+        var spec = RunSpec(row, refs);
         if (criteria is null || spec is null)
         {
             return Unwritten("input_unavailable");
         }
-
-        var refs = ParseInputRefs(row.InputRefs);
         GenerationSource? current = null;
         if (spec.IsTargeted)
         {

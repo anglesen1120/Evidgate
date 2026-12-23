@@ -13,7 +13,14 @@ internal static class AcceptGenerationRefs
     /// <param name="VersionId">The draft version's id.</param>
     /// <param name="VersionNo">The draft version number.</param>
     /// <param name="State">The state the run stored, always <c>draft</c>.</param>
-    internal sealed record OutputRef(string EntityKind, Guid EntityId, Guid VersionId, int VersionNo, string State);
+    /// <param name="RequirementRefs">The requirement labels the answer named for this draft; empty when none.</param>
+    internal sealed record OutputRef(
+        string EntityKind,
+        Guid EntityId,
+        Guid VersionId,
+        int VersionNo,
+        string State,
+        IReadOnlyList<string> RequirementRefs);
 
     /// <summary>Parses the generation's <c>output_refs</c>; a malformed entry is skipped rather than trusted.</summary>
     /// <param name="json">The stored JSON text.</param>
@@ -39,7 +46,7 @@ internal static class AcceptGenerationRefs
                 continue;
             }
 
-            refs.Add(new OutputRef(kind, entityId, versionId, versionNo, state));
+            refs.Add(new OutputRef(kind, entityId, versionId, versionNo, state, Refs(element)));
         }
 
         return refs;
@@ -100,6 +107,15 @@ internal static class AcceptGenerationRefs
 
         return array.ToJsonString();
     }
+
+    // Runs without pins write no member; a malformed one is skipped rather than trusted.
+    private static string[] Refs(JsonElement element) =>
+        element.TryGetProperty("requirement_refs", out var refs) && refs.ValueKind == JsonValueKind.Array
+            ? [.. refs.EnumerateArray()
+                .Where(entry => entry.ValueKind == JsonValueKind.String)
+                .Select(entry => entry.GetString()!)
+                .OfType<string>()]
+            : [];
 
     private static bool TryReadString(JsonElement element, string member, out string value)
     {
