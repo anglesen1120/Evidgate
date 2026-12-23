@@ -20,7 +20,8 @@ namespace Evidgate.Modules.Catalog.Application;
 internal sealed class CaseIdentityService(
     ITenantDb db,
     ITenantScopeAccessor scopes,
-    CaseDiscovery discovery) : ICaseIdentityService
+    CaseDiscovery discovery,
+    ICaseImportMatcher imports) : ICaseIdentityService
 {
     /// <summary>A sweep marking more than this share of the active cases missing (and at least <see cref="MassMissingFloor"/>) is refused.</summary>
     internal const int MassMissingFloor = 10;
@@ -250,6 +251,10 @@ internal sealed class CaseIdentityService(
             await db.ExecuteAsync(
                 InsertSourcesSql,
                 new { org_id = orgId, commit = commitSha, rows = Json(sources) },
+                cancellationToken).ConfigureAwait(false);
+            await imports.ProposeAsync(
+                projectId,
+                [.. newCases.Select(item => new CaseImportCandidate(item.Id, item.Name, item.FilePath))],
                 cancellationToken).ConfigureAwait(false);
         }
 

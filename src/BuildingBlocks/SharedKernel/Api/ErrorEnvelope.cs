@@ -74,6 +74,9 @@ public static class ApiErrorCode
     /// <summary>409: another org already holds the active binding of this repository (T70).</summary>
     public const string BindingConflict = "binding_conflict";
 
+    /// <summary>409: an imported identity is already mapped, or the case already stands for another one (03.1.2).</summary>
+    public const string MappingConflict = "mapping_conflict";
+
     /// <summary>409: the project already binds this repository.</summary>
     public const string BindingExists = "binding_exists";
 
