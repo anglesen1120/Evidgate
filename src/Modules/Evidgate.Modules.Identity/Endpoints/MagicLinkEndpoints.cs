@@ -102,7 +102,8 @@ internal static class MagicLinkEndpoints
         // One 503 for every address while the configuration is incomplete, before the body is read.
         if (publicBase is null
             || !secrets.CanHash
-            || context.RequestServices.GetService<IMagicLinkMail>() is not { IsAvailable: true } mail)
+            || context.RequestServices.GetService<IMagicLinkMail>() is not { } mail
+            || !await mail.IsAvailableAsync(cancellationToken).ConfigureAwait(false))
         {
             return Result.Failure(MagicLinkErrors.Unavailable(context, login));
         }

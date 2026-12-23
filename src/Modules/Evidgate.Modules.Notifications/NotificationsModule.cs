@@ -51,6 +51,7 @@ internal static class NotificationsModule
         services.AddTaskSchedule(NotificationRetentionSweeps.Schedule);
 
         services.AddEmailSender(configuration, environment);
+        services.AddMailProviderSettings();
 
         return services;
     }

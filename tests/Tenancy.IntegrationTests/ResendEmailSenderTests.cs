@@ -270,6 +270,7 @@ public sealed partial class ResendEmailSenderTests
     {
         var services = new ServiceCollection();
         services.AddEmailSender(Configuration(), HealingLlmTestConfiguration.Host(Environments.Development));
+        services.AddSingleton<IMailSenderResolver>(new NullResolver());
         using var provider = services.BuildServiceProvider();
         provider.GetRequiredService<IEmailSender>().ShouldBeOfType<CaptureEmailSender>();
         provider.GetServices<IEmailSender>().Count().ShouldBe(1);
@@ -282,6 +283,7 @@ public sealed partial class ResendEmailSenderTests
     {
         var services = new ServiceCollection();
         services.AddEmailSender(Configuration(), HealingLlmTestConfiguration.Host(Environments.Production));
+        services.AddSingleton<IMailSenderResolver>(new NullResolver());
         using var provider = services.BuildServiceProvider();
         provider.GetRequiredService<IEmailSender>().ShouldBeOfType<ResendEmailSender>();
         provider.GetServices<IEmailSender>().Count().ShouldBe(1);
@@ -323,7 +325,7 @@ public sealed partial class ResendEmailSenderTests
     public async Task CaptureSender_KeepsBoundedRecentMessagesAndLogsOnlyTheEvent()
     {
         var logger = new RecordingLogger();
-        var sender = new CaptureEmailSender(logger);
+        var sender = new CaptureEmailSender(logger, new NullResolver());
         for (var index = 0; index < CaptureEmailSender.Capacity + 2; index++)
         {
             var message = Message(
@@ -352,6 +354,56 @@ public sealed partial class ResendEmailSenderTests
         sender.Captured.ShouldBeEmpty();
     }
 
+    [Fact]
+    public async Task SendAsync_PinnedRevision_IsPassedToTheResolver_AndAStaleRefusalIsPermanentWithoutCall()
+    {
+        var pinned = Guid.CreateVersion7();
+        var handler = new StubHandler(Ok);
+        using var http = new HttpClient(handler);
+        var options = Options.Create(new NotificationOptions { EmailEnabled = true, From = From });
+        var clock = new FakeTimeProvider();
+        var staleResolver = new FixedResolver(MailSenderResolution.Refused("configuration_changed", permanent: true));
+        var stale = new ResendEmailSender(http, staleResolver, options, clock);
+        var message = Message(revision: pinned);
+
+        var refused = await stale.SendAsync(message, Idem, TestContext.Current.CancellationToken);
+
+        AssertResult(refused, EmailSendOutcome.Permanent, "configuration_changed");
+        staleResolver.LastPinned.ShouldBe(pinned);
+        handler.Calls.ShouldBe(0);
+
+        var binding = new MailSenderBinding("Evidgate <new@mail.evidgate.test>", "re_published_key", pinned);
+        var active = new ResendEmailSender(http, new FixedResolver(MailSenderResolution.Ready(binding)), options, clock);
+        var sent = await active.SendAsync(message, Idem, TestContext.Current.CancellationToken);
+
+        AssertResult(sent, EmailSendOutcome.Sent, null);
+        var request = handler.Requests.ShouldHaveSingleItem();
+        request.Authorization.ShouldBe("Bearer re_published_key");
+        using var document = JsonDocument.Parse(request.Body!);
+        document.RootElement.GetProperty("from").GetString().ShouldBe("Evidgate <new@mail.evidgate.test>");
+    }
+
+    [Fact]
+    public async Task CaptureSender_StalePinnedRevision_IsPermanentAndNotCaptured()
+    {
+        var logger = new RecordingLogger();
+        var pinned = Guid.CreateVersion7();
+        var message = Message(revision: pinned);
+        var staleResolver = new FixedResolver(MailSenderResolution.Refused("configuration_changed", permanent: true));
+        var stale = new CaptureEmailSender(logger, staleResolver);
+
+        var refused = await stale.SendAsync(message, Idem, TestContext.Current.CancellationToken);
+
+        AssertResult(refused, EmailSendOutcome.Permanent, "configuration_changed");
+        stale.Captured.ShouldBeEmpty();
+
+        var readyBinding = new MailSenderBinding(From, Key, pinned);
+        var ready = new CaptureEmailSender(logger, new FixedResolver(MailSenderResolution.Ready(readyBinding)));
+        (await ready.SendAsync(message, Idem, TestContext.Current.CancellationToken)).Outcome
+            .ShouldBe(EmailSendOutcome.Sent);
+        ready.Captured.Count.ShouldBe(1);
+    }
+
     private static void AssertResult(EmailSendResult result, EmailSendOutcome outcome, string? errorCode)
     {
         result.Outcome.ShouldBe(outcome);
@@ -362,12 +414,13 @@ public sealed partial class ResendEmailSenderTests
         await rig.Sender.SendAsync(message ?? Message(), Idem, TestContext.Current.CancellationToken);
 
     private static EmailMessage Message(
-        string? recipient = null, string? subject = null, string? text = null, string? html = null) => new()
+        string? recipient = null, string? subject = null, string? text = null, string? html = null, Guid? revision = null) => new()
         {
             Recipient = recipient ?? "invitee@example.test",
             Subject = subject ?? "Invitation to join Acme",
             Text = text ?? "Plain body https://app.evidgate.test/invite#invite_token=tok",
             Html = html ?? "<p>Html body</p>",
+            ConfigurationRevision = revision,
         };
 
     private static Task<HttpResponseMessage> Ok(HttpRequestMessage request, CancellationToken cancellationToken) =>

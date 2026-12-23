@@ -4,7 +4,6 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Evidgate.BuildingBlocks.SharedKernel.Secrets;
 using Evidgate.BuildingBlocks.SharedKernel.Serialization;
 using Evidgate.Modules.Notifications.Contracts;
 using Microsoft.Extensions.Options;
@@ -29,7 +28,6 @@ internal sealed class ResendEmailSender : IEmailSender
     /// <summary>The longest one response body read may take when a client's own timeout does not cover it.</summary>
     internal static readonly TimeSpan DefaultResponseReadTimeout = TimeSpan.FromSeconds(10);
 
-    private const string ProviderNotConfigured = "provider_not_configured";
     private const string ProviderTimeout = "provider_timeout";
     private const string ProviderUnreachable = "provider_unreachable";
     private const string ProviderResponseUnreadable = "provider_response_unreadable";
@@ -42,29 +40,29 @@ internal sealed class ResendEmailSender : IEmailSender
     };
 
     private readonly HttpClient _http;
-    private readonly ISecretProvider _secrets;
+    private readonly IMailSenderResolver _resolver;
     private readonly IOptions<NotificationOptions> _options;
     private readonly TimeProvider _clock;
     private readonly TimeSpan _responseReadTimeout;
 
     public ResendEmailSender(
         HttpClient http,
-        ISecretProvider secrets,
+        IMailSenderResolver resolver,
         IOptions<NotificationOptions> options,
         TimeProvider clock)
-        : this(http, secrets, options, clock, DefaultResponseReadTimeout)
+        : this(http, resolver, options, clock, DefaultResponseReadTimeout)
     {
     }
 
     internal ResendEmailSender(
         HttpClient http,
-        ISecretProvider secrets,
+        IMailSenderResolver resolver,
         IOptions<NotificationOptions> options,
         TimeProvider clock,
         TimeSpan responseReadTimeout)
     {
         ArgumentNullException.ThrowIfNull(http);
-        ArgumentNullException.ThrowIfNull(secrets);
+        ArgumentNullException.ThrowIfNull(resolver);
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(
@@ -73,7 +71,7 @@ internal sealed class ResendEmailSender : IEmailSender
             nameof(responseReadTimeout));
 
         _http = http;
-        _secrets = secrets;
+        _resolver = resolver;
         _options = options;
         _clock = clock;
         _responseReadTimeout = responseReadTimeout;
@@ -100,11 +98,17 @@ internal sealed class ResendEmailSender : IEmailSender
         ArgumentNullException.ThrowIfNull(message);
         cancellationToken.ThrowIfCancellationRequested();
 
-        var (from, key, refusal) = await AdmitAsync(message, idempotencyKey, cancellationToken)
-            .ConfigureAwait(false);
-        if (refusal is not null)
+        if (Refusal(message, idempotencyKey) is { } refusal)
         {
             return refusal;
+        }
+
+        var resolution = await _resolver
+            .ResolveAsync(message.ConfigurationRevision, cancellationToken)
+            .ConfigureAwait(false);
+        if (resolution.Binding is not { } binding)
+        {
+            return Failed(resolution);
         }
 
         if (!IsPinnedDestination(Endpoint))
@@ -112,7 +116,7 @@ internal sealed class ResendEmailSender : IEmailSender
             return Permanent("destination_refused");
         }
 
-        using var request = BuildRequest(from!, key!, idempotencyKey, message);
+        using var request = BuildRequest(binding.From, binding.ApiKey, idempotencyKey, message);
         HttpResponseMessage response;
         try
         {
@@ -143,41 +147,28 @@ internal sealed class ResendEmailSender : IEmailSender
         }
     }
 
-    private async ValueTask<(string? From, string? Key, EmailSendResult? Failure)> AdmitAsync(
-        EmailMessage message,
-        string idempotencyKey,
-        CancellationToken cancellationToken)
+    private EmailSendResult? Refusal(EmailMessage message, string idempotencyKey)
     {
-        var options = _options.Value;
-        if (!options.EmailEnabled)
+        if (!_options.Value.EmailEnabled)
         {
-            return (null, null, Retryable("mail_disabled"));
-        }
-
-        var from = options.From?.Trim();
-        if (string.IsNullOrEmpty(from) || ContainsControlOrSeparator(from))
-        {
-            return (null, null, Retryable(ProviderNotConfigured));
+            return Retryable("mail_disabled");
         }
 
         if (!IsBareRecipient(message.Recipient))
         {
-            return (null, null, Permanent("invalid_recipient"));
+            return Permanent("invalid_recipient");
         }
 
         if (string.IsNullOrWhiteSpace(message.Subject) || ContainsControlOrSeparator(message.Subject))
         {
-            return (null, null, Permanent("invalid_subject"));
+            return Permanent("invalid_subject");
         }
 
-        if (!IsIdempotencyKey(idempotencyKey))
-        {
-            return (null, null, Permanent("invalid_idempotency_key"));
-        }
-
-        var (key, keyFailure) = await ReadKeyAsync(cancellationToken).ConfigureAwait(false);
-        return keyFailure is not null ? (null, null, keyFailure) : (from, key, null);
+        return IsIdempotencyKey(idempotencyKey) ? null : Permanent("invalid_idempotency_key");
     }
+
+    private static EmailSendResult Failed(MailSenderResolution resolution) =>
+        resolution.Permanent ? Permanent(resolution.FailureCode!) : Retryable(resolution.FailureCode!);
 
     private static HttpRequestMessage BuildRequest(
         string from,
@@ -198,34 +189,6 @@ internal sealed class ResendEmailSender : IEmailSender
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
         request.Headers.TryAddWithoutValidation("Idempotency-Key", idempotencyKey);
         return request;
-    }
-
-    private async ValueTask<(string? Key, EmailSendResult? Failure)> ReadKeyAsync(CancellationToken cancellationToken)
-    {
-        string? key;
-        try
-        {
-            key = await _secrets.GetSecretAsync(SecretNames.ResendApiKey, cancellationToken).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (OperationCanceledException)
-        {
-            return (null, Retryable(ProviderNotConfigured));
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException and not OutOfMemoryException)
-        {
-            return (null, Retryable(ProviderNotConfigured));
-        }
-
-        if (string.IsNullOrEmpty(key) || !IsVisibleAscii(key))
-        {
-            return (null, Retryable(ProviderNotConfigured));
-        }
-
-        return (key, null);
     }
 
     private async ValueTask<EmailSendResult> InterpretAsync(
@@ -278,37 +241,10 @@ internal sealed class ResendEmailSender : IEmailSender
             ErrorCode: string.Create(CultureInfo.InvariantCulture, $"provider_rejected_{status}"));
     }
 
-    private async ValueTask<BodyResult> ReadBoundedAsync(
+    private ValueTask<BodyResult> ReadBoundedAsync(
         HttpResponseMessage response,
-        CancellationToken cancellationToken)
-    {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(_responseReadTimeout);
-        try
-        {
-            using var stream = await response.Content.ReadAsStreamAsync(timeout.Token).ConfigureAwait(false);
-            var bytes = await BoundedStreamBody
-                .ReadBytesAsync(stream, MaxResponseBytes, timeout.Token, response.Content.Headers.ContentLength)
-                .ConfigureAwait(false);
-            return new BodyResult(bytes, bytes is null ? BodyRead.TooLarge : BodyRead.Complete);
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (OperationCanceledException)
-        {
-            return new BodyResult(null, BodyRead.TimedOut);
-        }
-        catch (HttpRequestException)
-        {
-            return new BodyResult(null, BodyRead.Unreachable);
-        }
-        catch (IOException)
-        {
-            return new BodyResult(null, BodyRead.Unreachable);
-        }
-    }
+        CancellationToken cancellationToken) =>
+        ProviderResponseRead.ReadBoundedAsync(response, MaxResponseBytes, _responseReadTimeout, cancellationToken);
 
     private TimeSpan? RetryAfter(HttpResponseMessage response)
     {
@@ -359,7 +295,7 @@ internal sealed class ResendEmailSender : IEmailSender
         }
     }
 
-    private static string? ReadErrorName(byte[]? body)
+    internal static string? ReadErrorName(byte[]? body)
     {
         if (body is null)
         {
@@ -418,7 +354,7 @@ internal sealed class ResendEmailSender : IEmailSender
         return true;
     }
 
-    private static bool ContainsControlOrSeparator(string value)
+    internal static bool ContainsControlOrSeparator(string value)
     {
         foreach (var rune in value.EnumerateRunes())
         {
@@ -440,7 +376,7 @@ internal sealed class ResendEmailSender : IEmailSender
     private static bool IsIdempotencyKey(string? value) =>
         value is { Length: > 0 and <= 256 } && IsVisibleAscii(value);
 
-    private static bool IsVisibleAscii(string value)
+    internal static bool IsVisibleAscii(string value)
     {
         foreach (var character in value)
         {
@@ -458,16 +394,6 @@ internal sealed class ResendEmailSender : IEmailSender
 
     private static EmailSendResult Permanent(string errorCode) =>
         new(EmailSendOutcome.Permanent, ErrorCode: errorCode);
-
-    private enum BodyRead
-    {
-        Complete,
-        TooLarge,
-        TimedOut,
-        Unreachable,
-    }
-
-    private readonly record struct BodyResult(byte[]? Bytes, BodyRead Status);
 
     private sealed record SendPayload(
         [property: JsonPropertyName("from")] string From,

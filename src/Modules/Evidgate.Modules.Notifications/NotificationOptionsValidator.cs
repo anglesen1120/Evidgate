@@ -33,6 +33,13 @@ internal sealed class NotificationOptionsValidator(IConfiguration configuration,
                 "EVIDGATE__NOTIFICATIONS__RESENDWEBHOOKSECRET must be the provider's `whsec_` signing secret");
         }
 
+        if (!string.IsNullOrWhiteSpace(options.DiagnosticRecipient)
+            && !NotificationValidation.IsValidBareAddress(options.DiagnosticRecipient))
+        {
+            return ValidateOptionsResult.Fail(
+                "EVIDGATE__NOTIFICATIONS__DIAGNOSTICRECIPIENT must be one bare address");
+        }
+
         if (!options.EmailEnabled || environment.IsDevelopment())
         {
             return ValidateOptionsResult.Success;

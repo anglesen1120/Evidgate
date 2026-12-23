@@ -15,6 +15,15 @@ internal sealed class NotificationOptions
     public string? From { get; init; }
 
     /// <summary>
+    /// Domains staff may publish a sender on, comma separated, matched exactly and without regard to case. Empty
+    /// means no sender can be published.
+    /// </summary>
+    public string? AllowedSenderDomains { get; init; }
+
+    /// <summary>The one mailbox the mail test goes to. Deployment configuration only; never in a request or log.</summary>
+    public string? DiagnosticRecipient { get; init; }
+
+    /// <summary>
     /// The provider key, named once in <c>SecretNames.ResendApiKey</c>. Never bound: the sender resolves the secret
     /// through <c>ISecretProvider</c> at each send, so the member has no public setter and the value stays out of
     /// configuration, logs and options snapshots. The member also is what the config matrix derives the key from.

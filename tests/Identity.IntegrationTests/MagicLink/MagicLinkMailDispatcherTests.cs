@@ -8,6 +8,7 @@ using Evidgate.Modules.Identity.Login.MagicLink;
 using Evidgate.Modules.Notifications;
 using Evidgate.Modules.Notifications.Contracts;
 using Evidgate.Modules.Notifications.Delivery;
+using Evidgate.Modules.Notifications.Email;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
@@ -207,38 +208,39 @@ public sealed class MagicLinkMailDispatcherTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void Mailer_IsUnavailable_WithoutMailPepperOrProviderKey()
+    public async Task Mailer_IsUnavailable_WithoutMailPepperOrProviderKey()
     {
         using var dataSource = new NpgsqlDataSourceBuilder(
             "Host=127.0.0.1;Port=1;Username=unused;Database=unused;Timeout=1").Build();
         using var scopes = new ServiceCollection().BuildServiceProvider();
         var pepper = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
 
-        IsAvailable(dataSource, scopes, new NotificationOptions { EmailEnabled = false, SuppressionPepper = pepper }, "Development", "re_key")
+        (await IsAvailable(dataSource, scopes, new NotificationOptions { EmailEnabled = false, SuppressionPepper = pepper }, "Development", "re_key"))
             .ShouldBeFalse("mail off");
-        IsAvailable(dataSource, scopes, new NotificationOptions { EmailEnabled = true }, "Development", "re_key")
+        (await IsAvailable(dataSource, scopes, new NotificationOptions { EmailEnabled = true }, "Development", "re_key"))
             .ShouldBeFalse("no suppression pepper");
-        IsAvailable(dataSource, scopes, new NotificationOptions { EmailEnabled = true, SuppressionPepper = pepper }, "Development", null)
+        (await IsAvailable(dataSource, scopes, new NotificationOptions { EmailEnabled = true, SuppressionPepper = pepper }, "Development", null))
             .ShouldBeTrue("development uses the capture sender");
-        IsAvailable(dataSource, scopes, new NotificationOptions { EmailEnabled = true, SuppressionPepper = pepper }, "Production", null)
+        (await IsAvailable(dataSource, scopes, new NotificationOptions { EmailEnabled = true, SuppressionPepper = pepper }, "Production", null))
             .ShouldBeFalse("production without the Resend key");
-        IsAvailable(dataSource, scopes, new NotificationOptions { EmailEnabled = true, SuppressionPepper = pepper }, "Production", "re_key")
+        (await IsAvailable(dataSource, scopes, new NotificationOptions { EmailEnabled = true, SuppressionPepper = pepper }, "Production", "re_key"))
             .ShouldBeTrue("production with the Resend key");
 
         string? key = null;
         var options = Options.Create(new NotificationOptions { EmailEnabled = true, SuppressionPepper = pepper });
+        var secrets = new EnvironmentSecretProvider(name => name == SecretNames.ResendApiKey ? key : null);
         var mailer = new SignInLinkMailer(
             options,
             scopes.GetRequiredService<IServiceScopeFactory>(),
             new EmailSuppressions(options, dataSource),
-            new EnvironmentSecretProvider(name => name == SecretNames.ResendApiKey ? key : null),
-            new NamedEnvironment("Production"));
-        mailer.IsAvailable.ShouldBeFalse("no key yet");
+            new DeploymentMailSenderResolver(options, secrets, new NamedEnvironment("Production")));
+        (await mailer.IsAvailableAsync(TestContext.Current.CancellationToken)).ShouldBeFalse("no key yet");
         key = "re_key";
-        mailer.IsAvailable.ShouldBeTrue("the key is read at each check, not at construction");
+        (await mailer.IsAvailableAsync(TestContext.Current.CancellationToken))
+            .ShouldBeTrue("the key is read at each check, not at construction");
     }
 
-    private static bool IsAvailable(
+    private static async Task<bool> IsAvailable(
         NpgsqlDataSource dataSource,
         IServiceProvider scopes,
         NotificationOptions options,
@@ -250,10 +252,9 @@ public sealed class MagicLinkMailDispatcherTests(ITestOutputHelper output)
             Options.Create(options),
             scopes.GetRequiredService<IServiceScopeFactory>(),
             new EmailSuppressions(Options.Create(options), dataSource),
-            secrets,
-            new NamedEnvironment(environment));
+            new DeploymentMailSenderResolver(Options.Create(options), secrets, new NamedEnvironment(environment)));
 
-        return mailer.IsAvailable;
+        return await mailer.IsAvailableAsync(TestContext.Current.CancellationToken);
     }
 
     /// <summary>Stops a dispatcher whose workers are blocked: advances past the drain bound if the stop waits.</summary>
@@ -300,7 +301,7 @@ public sealed class MagicLinkMailDispatcherTests(ITestOutputHelper output)
 
         public int SentCount => Volatile.Read(ref _sent);
 
-        public bool IsAvailable => true;
+        public ValueTask<bool> IsAvailableAsync(CancellationToken cancellationToken) => ValueTask.FromResult(true);
 
         public async Task<SignInLinkMailOutcome> SendAsync(
             string recipient,
