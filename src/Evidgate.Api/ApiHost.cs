@@ -30,6 +30,7 @@ using Evidgate.Modules.Identity.Options;
 using Evidgate.Modules.Ingestion;
 using Evidgate.Modules.Ingestion.Endpoints;
 using Evidgate.Modules.Notifications;
+using Evidgate.Modules.Notifications.Endpoints;
 using Evidgate.Modules.Orchestrator;
 using Evidgate.Modules.Policy;
 using Evidgate.Modules.Catalog.Endpoints;
@@ -271,6 +272,8 @@ public static partial class ApiHost
         app.MapMembershipEndpoints().AddEndpointFilter<TenantResolutionFilter>().AddEndpointFilter<ResultEndpointFilter>();
         // 02.1.1-T2.2 (00 §5.5 C8): the org/project registry routes, same filter.
         app.MapTenancyEndpoints().AddEndpointFilter<TenantResolutionFilter>().AddEndpointFilter<ResultEndpointFilter>();
+        // The organization's optional mail preferences, same tenant and envelope filters.
+        app.MapNotificationPreferenceEndpoints().AddEndpointFilter<TenantResolutionFilter>().AddEndpointFilter<ResultEndpointFilter>();
         app.MapCatalogEndpoints().AddEndpointFilter<TenantResolutionFilter>().AddEndpointFilter<ResultEndpointFilter>();
         // 13.1.1-T2 (00 §5.5 C8): the authoring tree, checklist-item and manual-case routes, same two filters.
         app.MapAuthoringEndpoints().AddEndpointFilter<TenantResolutionFilter>().AddEndpointFilter<ResultEndpointFilter>();
@@ -319,6 +322,13 @@ public static partial class ApiHost
         // session yet), and the callback resolves nothing before the provider has verified the identity, so
         // only the envelope filter applies.
         app.MapLoginEndpoints().AddEndpointFilter<ResultEndpointFilter>();
+
+        // The email provider webhook: anonymous with no session, the signature is checked in the handler over the raw
+        // body, and the route spends the per-address anonymous budget like the other limiter-less anonymous routes.
+        app.MapEmailProviderWebhook()
+            .WithMetadata(AnonymousBudgetMetadata.Instance)
+            .WithBodyLimit(Evidgate.Modules.Notifications.Endpoints.EmailProviderWebhookEndpoints.MaxBodyBytes)
+            .AddEndpointFilter<ResultEndpointFilter>();
         // The development-only sign-in: the route is mapped only in a Development host that enabled it and
         // provisioned its secret, so every other environment has no such path at all. Pre-tenant as well.
         app.MapDevSession().AddEndpointFilter<ResultEndpointFilter>();

@@ -76,6 +76,8 @@ public sealed class ViewerDenyMatrixTests(DatabaseFixture fixture) : CatalogueTe
                 "x-permission is 'none' (pre-tenant credential exchange, 02.4.1)",
             [("POST", "/v1/orgs")] =
                 "x-permission is 'authenticated' (the org creator is any authenticated caller, 02.1.1 §5)",
+            [("POST", "/v1/webhooks/email-provider")] =
+                "x-permission is 'none' (anonymous provider callback, signed by the provider; no session, principal or tenant)",
         };
 
     /// <summary>

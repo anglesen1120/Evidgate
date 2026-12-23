@@ -527,6 +527,7 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
             ["/v1/orgs/{o}"] = $"/v1/orgs/{org}",
             ["/v1/orgs/{o}/projects"] = $"/v1/orgs/{org}/projects",
             ["/v1/projects/{p}"] = $"/v1/projects/{project}",
+            ["/v1/orgs/{o}/notification-preferences"] = $"/v1/orgs/{org}/notification-preferences",
             ["/v1/orgs/{o}/memberships"] = $"/v1/orgs/{org}/memberships",
             ["/v1/orgs/{o}/memberships/{m}"] = $"/v1/orgs/{org}/memberships/{membership}",
             ["/v1/me/permissions"] = "/v1/me/permissions",

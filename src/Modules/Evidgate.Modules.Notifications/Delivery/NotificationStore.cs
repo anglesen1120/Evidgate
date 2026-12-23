@@ -66,6 +66,35 @@ internal sealed class NotificationStore(ITenantDb db)
            and state = 'sending'
         """;
 
+    private const string SuppressSql = """
+        update public.notification
+           set state = 'suppressed',
+               last_error_code = @code
+         where id = @id
+           and state in ('pending', 'sending')
+        """;
+
+    private const string OptedOutSql = """
+        select exists (
+          select 1
+            from public.notification_preference
+           where org_id = @org_id
+             and category = @category
+             and not enabled)
+        """;
+
+    internal Task<bool> IsAddressSuppressedAsync(byte[] addressHash, CancellationToken cancellationToken) =>
+        db.ScalarAsync<bool>(
+            EmailSuppressions.IsSuppressedSql,
+            new { address_hash = addressHash },
+            cancellationToken);
+
+    internal Task<bool> IsOptedOutAsync(Guid orgId, string category, CancellationToken cancellationToken) =>
+        db.ScalarAsync<bool>(OptedOutSql, new { org_id = orgId, category }, cancellationToken);
+
+    internal Task<int> SuppressAsync(Guid id, string code, CancellationToken cancellationToken) =>
+        db.ExecuteAsync(SuppressSql, new { id, code }, cancellationToken);
+
     internal Task<NotificationRow?> LockAsync(Guid id, CancellationToken cancellationToken) =>
         db.QuerySingleOrDefaultAsync<NotificationRow>(SelectForUpdateSql, new { id }, cancellationToken);
 

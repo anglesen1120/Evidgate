@@ -604,6 +604,11 @@ internal static class RouteRequests
         Add("GET", "/v1/orgs/{o}", ctx => new(HttpMethod.Get, $"/v1/orgs/{ctx.OrgId}"));
         Add("PATCH", "/v1/orgs/{o}", ctx => new(HttpMethod.Patch, $"/v1/orgs/{ctx.OrgId}",
             new JsonObject { ["name"] = "Probe Org" }, IfMatch: "\"1\""));
+        Add("GET", "/v1/orgs/{o}/notification-preferences", ctx => new(HttpMethod.Get,
+            $"/v1/orgs/{ctx.OrgId}/notification-preferences"));
+        Add("PUT", "/v1/orgs/{o}/notification-preferences", ctx => new(HttpMethod.Put,
+            $"/v1/orgs/{ctx.OrgId}/notification-preferences",
+            new JsonObject { ["category"] = "quota_warning", ["enabled"] = true }, IfMatch: "\"0\""));
         Add("POST", "/v1/orgs/{o}/projects", ctx => new(HttpMethod.Post, $"/v1/orgs/{ctx.OrgId}/projects",
             new JsonObject { ["name"] = "Probe", ["slug"] = "probe" }, IdempotencyKey: Key()));
         Add("GET", "/v1/orgs/{o}/projects", ctx => new(HttpMethod.Get, $"/v1/orgs/{ctx.OrgId}/projects"));
@@ -1086,6 +1091,7 @@ internal static class RouteRequests
         Add("DELETE", "/v1/projects/{p}/authoring/reports/{r}/shares/{s}", ctx => new(HttpMethod.Delete,
             $"/v1/projects/{ctx.ProjectId}/authoring/reports/{ctx.AuthoringVersionId}/shares/{Guid.CreateVersion7()}"));
         Add("GET", "/v1/shared-report", _ => new(HttpMethod.Get, "/v1/shared-report"));
+        Add("POST", "/v1/webhooks/email-provider", _ => new(HttpMethod.Post, "/v1/webhooks/email-provider"));
         // 13.1.1-T3: the version timeline (routes 22, 23) and the four restore routes (6, 11, 18, 24). The version id is
         // fresh, so a granted call answers 404 like the entity ids above; the restore routes carry If-Match exactly as
         // the spec declares them — routes 6/11/18 a row tag, route 24 none.

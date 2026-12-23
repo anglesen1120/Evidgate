@@ -11,6 +11,7 @@ using Evidgate.Modules.Identity.Authorization;
 using Evidgate.Modules.Identity.Contracts;
 using Evidgate.Modules.Identity.Infrastructure.Persistence;
 using Evidgate.Modules.Identity.Invites;
+using Evidgate.Modules.Notifications.Contracts;
 using Mediator;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
@@ -53,6 +54,8 @@ internal sealed class ResendInviteCommandHandler(
     InviteSecrets inviteSecrets,
     InviteSecretCarrier inviteSecretCarrier,
     InviteMailSecrets inviteMailSecrets,
+    INotificationDeliverySettings notificationSettings,
+    IInviteMailAllowance inviteMailAllowance,
     TimeProvider clock)
     : ICommandHandler<ResendInviteCommand, Result<InviteIssuedView>>
 {
@@ -142,23 +145,31 @@ internal sealed class ResendInviteCommandHandler(
             ?? throw new InvalidOperationException(
                 $"the membership {membership.Id} was updated in this transaction yet cannot be read back");
 
-        await InviteNotifications.EnqueueAsync(
-            outbox,
-            view.Id,
-            orgId,
-            InviteNotifications.ResendKind,
-            view.Version,
-            cancellationToken).ConfigureAwait(false);
+        var mailOn = notificationSettings.EmailEnabled;
+        var mailQueued = mailOn
+            && await inviteMailAllowance.TryReserveAsync(view.InvitedEmail, cancellationToken).ConfigureAwait(false);
 
-        // SaveChanges already rotated the hash, so the old mint's sealed row is gone; this stores the new one.
-        await inviteMailSecrets.SealAsync(orgId, view.Id, view.Version, mint.Full, cancellationToken)
-            .ConfigureAwait(false);
+        // Over the mail cap the resend still rotates the token, with no outbox row and no sealed secret for it.
+        if (!mailOn || mailQueued)
+        {
+            await InviteNotifications.EnqueueAsync(
+                outbox,
+                view.Id,
+                orgId,
+                InviteNotifications.ResendKind,
+                view.Version,
+                cancellationToken).ConfigureAwait(false);
+
+            // SaveChanges already rotated the hash, so the old mint's sealed row is gone; this stores the new one.
+            await inviteMailSecrets.SealAsync(orgId, view.Id, view.Version, mint.Full, cancellationToken)
+                .ConfigureAwait(false);
+        }
 
         inviteSecretCarrier.Token = mint.Full;
 
         audit.Describe(new AuditObject("membership", view.Id.ToString("D")));
 
-        return Result.Success(InviteIssuedView.From(view, inviteToken: null), status: 202);
+        return Result.Success(InviteIssuedView.From(view, inviteToken: null, mailQueued), status: 202);
     }
 
     /// <summary>The 404 of an id this tenant cannot see (the same sentence the read routes use).</summary>

@@ -64,6 +64,24 @@ public sealed class NotificationRetentionTests(PostgresTenancyFixture fixture)
     }
 
     [Fact]
+    public async Task Retention_BlanksSuppressedRowPastThirtyDays()
+    {
+        await using var dedicated = await fixture.CreateDedicatedDatabaseAsync();
+        var database = dedicated.Name;
+        await using var world = NotificationTestWorld.Start(fixture, database, emailEnabled: false);
+        var org = await world.SeedOrganizationAsync();
+        var now = DateTimeOffset.UtcNow;
+        var suppressed = Guid.CreateVersion7();
+        await world.SeedNotificationAsync(org, suppressed, "suppressed", now.AddDays(-40), now.AddDays(-31), "suppressed@example.test");
+
+        await world.RunRetentionAsync(1000);
+
+        var row = (await world.ReadAsync(suppressed))!;
+        row.State.ShouldBe("suppressed");
+        row.RecipientEmail.ShouldBeNull("suppressed is terminal, so retention blanks its address after 30 days");
+    }
+
+    [Fact]
     public async Task Retention_RowOpenADayPastUsefulness_EndsInATerminalState()
     {
         await using var dedicated = await fixture.CreateDedicatedDatabaseAsync();

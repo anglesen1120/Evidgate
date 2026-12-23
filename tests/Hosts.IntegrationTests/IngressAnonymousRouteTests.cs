@@ -52,6 +52,7 @@ public sealed class IngressAnonymousRouteTests(PostgresFixture postgres)
         new("POST", "/v1/auth/link/{provider}", PostgresLink),
         new("POST", "/v1/ci/token", PostgresCiExchange),
         new("GET", "/v1/shared-report", PostgresReportShare),
+        new("POST", "/v1/webhooks/email-provider", AnonymousBudget),
     ];
 
     private static readonly PreAuthRow[] PreAuthRoutes =
