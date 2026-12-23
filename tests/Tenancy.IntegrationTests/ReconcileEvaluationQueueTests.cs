@@ -3,7 +3,9 @@ using System.Net;
 using Evidgate.BuildingBlocks.Persistence.Outbox;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
+using Evidgate.Modules.Orchestrator.Application.Runs;
 using Evidgate.Modules.Orchestrator.Contracts;
+using Evidgate.Modules.Orchestrator.Infrastructure.Persistence;
 using Evidgate.Modules.Policy.Application.Evaluation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -48,6 +50,45 @@ public sealed partial class ReconcileRunTests
         (await world.ScalarAsync<string>(
             $"select decision from public.evaluation where org_id = '{world.Org:D}' and run_id = '{world.RunId:D}'"))
             .ShouldBe("INCONCLUSIVE");
+    }
+
+    [Fact]
+    public async Task Frozen_Evaluation_SuiteHasMoreMembersThanPlanned_CompletesAndPasses()
+    {
+        // Pins today's behaviour: nothing compares the plan with the suite's members, so a run that plans two of the
+        // suite's three cases, and passes both, is complete and meets the policy's required suite.
+        await using var owned = await _fixture.CreateDedicatedDatabaseAsync();
+        await using var world = await StartWithQueueAsync(database: owned.Name, suiteMemberCount: 3);
+        var runId = world.RunId;
+        var executions = world.Plan.Executions;
+        await SeedPinnedPolicyBodyAsync(world, runId, $"{{\"required_suites\":[\"probe-suite-{runId:N}\"]}}");
+        (await world.CountAsync("planned_execution", $"org_id = '{world.Org:D}' and run_id = '{runId:D}'")).ShouldBe(2);
+        (await world.ScalarAsync<long>(
+            "select count(*) from public.suite_member sm join public.run r on r.suite_revision_id = sm.suite_revision_id "
+            + $"where r.org_id = '{world.Org:D}' and r.id = '{runId:D}'"))
+            .ShouldBe(3, "the suite revision holds one member the run never planned");
+
+        await SetRunStateAsync(world, runId, "collecting");
+        await StoreEventsAsync(
+            world,
+            runId,
+            new StoredEvent(Producer, 1, "test.finished", "passed", ExecutionKey: executions[0].ExecutionKey),
+            new StoredEvent(Producer, 2, "test.finished", "passed", ExecutionKey: executions[1].ExecutionKey));
+        await CloseSlotAsync(world, runId, Producer, declaredLastSequence: 2, declaredCount: 2);
+
+        var (outcome, finalization) = await ReconcileAndFinishAsync(world, runId);
+
+        outcome.Disposition.ShouldBe(ReconcileDisposition.Compared, Describe(outcome));
+        outcome.Comparison.ShouldNotBeNull().Missing.ShouldBeEmpty(Describe(outcome));
+        finalization.ShouldNotBeNull().Completeness.ShouldBe(ReconcileFinisher.Complete, Describe(outcome));
+        (await StateAsync(world, runId)).ShouldBe("complete");
+
+        await DispatchFrozenEvaluationsAsync(world, expectedDone: 1);
+
+        (await EvaluationRowsAsync(world)).ShouldBe(1);
+        (await world.ScalarAsync<string>(
+            $"select completeness || '|' || decision from public.evaluation where org_id = '{world.Org:D}' and run_id = '{runId:D}'"))
+            .ShouldBe("complete|PASS");
     }
 
     [Fact]
