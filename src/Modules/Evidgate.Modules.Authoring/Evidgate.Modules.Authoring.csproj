@@ -43,6 +43,8 @@
     <!-- Role profile creates read the organization's profile ceiling through ITenantLimits, the sanctioned
          module-to-module route: the Tenancy .Contracts project only, never its implementation (00 §5.5 C7). -->
     <ProjectReference Include="..\Evidgate.Modules.Tenancy.Contracts\Evidgate.Modules.Tenancy.Contracts.csproj" />
+    <!-- A manual run binds to a release; its eligibility is read through this .Contracts project only. -->
+    <ProjectReference Include="..\Evidgate.Modules.Orchestrator.Contracts\Evidgate.Modules.Orchestrator.Contracts.csproj" />
   </ItemGroup>
   <!-- 01.1.2-T2.1: internal implementation, opened to the two composition roots and the tests. -->
   <ItemGroup>

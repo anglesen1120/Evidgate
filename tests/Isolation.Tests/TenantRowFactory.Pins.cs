@@ -18,6 +18,12 @@ internal sealed partial class TenantRowFactory
         Dictionary<string, object> values,
         CancellationToken cancellationToken)
     {
+        if (string.Equals(table, "public.manual_run_case", StringComparison.Ordinal))
+        {
+            await GiveManualRunCaseItsVersionAsync(org, corruptedForeignKey, values, cancellationToken);
+            return;
+        }
+
         if (table is not ("public.role_profile_use" or "public.ai_settings_use")
             || corruptedForeignKey is null or "role_profile_use_run_fk" or "ai_settings_use_run_fk")
         {

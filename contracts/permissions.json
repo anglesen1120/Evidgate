@@ -41,6 +41,7 @@
         "draft:write",
         "healing:triage",
         "job:cleanup",
+        "manual_run:write",
         "organization:read",
         "policy:read",
         "project:read",
@@ -77,6 +78,7 @@
         "healing:approve",
         "healing:revoke",
         "job:cleanup",
+        "manual_run:write",
         "organization:read",
         "policy:read",
         "project:read",
@@ -140,6 +142,7 @@
         "healing:configure",
         "ingest_token:read",
         "ingest_token:write",
+        "manual_run:write",
         "membership:read",
         "membership:write",
         "organization:read",
@@ -523,6 +526,16 @@
       "sensitive": false,
       "reserved": true,
       "tenant_assignable": false,
+      "admin": false
+    },
+    {
+      "code": "manual_run:write",
+      "resource": "manual_run",
+      "action": "write",
+      "description": "Start a manual test run, record its results and bind it to a release.",
+      "sensitive": false,
+      "reserved": false,
+      "tenant_assignable": true,
       "admin": false
     },
     {

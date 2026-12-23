@@ -79,6 +79,7 @@ internal static class RawBodyWriteRoutes
     private static readonly Guid Node = Guid.Parse("018f0000-0000-7000-8000-00000000a004");
     private static readonly Guid Item = Guid.Parse("018f0000-0000-7000-8000-00000000a005");
     private static readonly Guid ManualCase = Guid.Parse("018f0000-0000-7000-8000-00000000a006");
+    private static readonly Guid ManualRun = Guid.Parse("018f0000-0000-7000-8000-00000000a00e");
 
     /// <summary>The version ETag the node, checklist and manual-case writes read before their body.</summary>
     private static readonly Action<HttpRequestHeaders> VersionTag =
@@ -150,6 +151,9 @@ internal static class RawBodyWriteRoutes
         new("authoring.manual-case-state", HttpMethod.Post, $"{Authoring}/manual-cases/{ManualCase}/state", 64 * 1024, PipelineUnauthenticated, """{"state":"approved"}""", VersionTag),
         new("authoring.manual-case-item", HttpMethod.Post, $"{Authoring}/manual-cases/{ManualCase}/item", 64 * 1024, PipelineUnauthenticated, """{"node_id":"018f0000-0000-7000-8000-00000000a00b"}""", VersionTag),
         new("authoring.manual-case-link", HttpMethod.Post, $"{Authoring}/manual-cases/{ManualCase}/links", 64 * 1024, PipelineUnauthenticated, """{"case_revision_id":"018f0000-0000-7000-8000-00000000a00c"}"""),
+        new("authoring.manual-run-create", HttpMethod.Post, $"/v1/projects/{Project}/manual-runs", 64 * 1024, PipelineUnauthenticated, """{"name":"Manual run","build_label":"build-1","selection":{"case_ids":["018f0000-0000-7000-8000-00000000a006"]}}"""),
+        new("authoring.manual-run-result", HttpMethod.Post, $"/v1/manual-runs/{ManualRun}/results", 64 * 1024, PipelineUnauthenticated, """{"run_case_id":"018f0000-0000-7000-8000-00000000a00f","status":"passed"}"""),
+        new("authoring.manual-run-release", HttpMethod.Post, $"/v1/manual-runs/{ManualRun}/release", 64 * 1024, PipelineUnauthenticated, """{"release_id":"018f0000-0000-7000-8000-00000000a003"}"""),
         new(
             "authoring.change-queue",
             HttpMethod.Post,

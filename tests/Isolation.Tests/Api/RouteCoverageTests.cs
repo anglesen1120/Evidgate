@@ -253,6 +253,12 @@ public sealed class RouteCoverageTests
         ("GET", "/v1/projects/{p}/authoring/generations/{g}", "authoring:read"),
         ("POST", "/v1/projects/{p}/authoring/generations/{g}/cancel", "authoring:generate"),
         ("POST", "/v1/projects/{p}/authoring/generations/{g}/accept", "authoring:write"),
+        // Manual runs: the writes are manual_run:write, the reads authoring:read.
+        ("POST", "/v1/projects/{p}/manual-runs", "manual_run:write"),
+        ("GET", "/v1/projects/{p}/manual-runs", "authoring:read"),
+        ("GET", "/v1/manual-runs/{r}", "authoring:read"),
+        ("POST", "/v1/manual-runs/{r}/results", "manual_run:write"),
+        ("POST", "/v1/manual-runs/{r}/release", "manual_run:write"),
     ];
 
     /// <summary>
