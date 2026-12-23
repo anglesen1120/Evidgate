@@ -50,8 +50,8 @@ describe('artifacts upload --capture-config', () => {
     const store = stubFetch(() => jsonResponse(500, {}));
     const out = capture();
 
-    await expect(
-      main(
+    expect(
+      await main(
         [
           'artifacts',
           'upload',
@@ -68,11 +68,11 @@ describe('artifacts upload --capture-config', () => {
           '--capture-config',
           config,
         ],
-        await devEnv(),
+        devEnv(),
         out.io,
         { fetch: store.fetchImpl },
       ),
-    ).resolves.toBe(0);
+    ).toBe(0);
 
     expect(store.calls).toHaveLength(0);
     expect(store.exchanges).toHaveLength(0);
@@ -93,8 +93,8 @@ describe('artifacts upload --capture-config', () => {
     const store = stubFetch(() => jsonResponse(500, {}));
     const out = capture();
 
-    await expect(
-      main(
+    expect(
+      await main(
         [
           'artifacts',
           'upload',
@@ -112,11 +112,11 @@ describe('artifacts upload --capture-config', () => {
           config,
           '--json',
         ],
-        await devEnv(),
+        devEnv(),
         out.io,
         { fetch: store.fetchImpl },
       ),
-    ).resolves.toBe(0);
+    ).toBe(0);
 
     expect(store.calls).toHaveLength(0);
     expect(store.exchanges).toHaveLength(0);
@@ -138,8 +138,8 @@ describe('artifacts upload --capture-config', () => {
     const store = stubFetch(() => jsonResponse(500, {}));
     const out = capture();
 
-    await expect(
-      main(
+    expect(
+      await main(
         [
           'artifacts',
           'upload',
@@ -156,11 +156,11 @@ describe('artifacts upload --capture-config', () => {
           '--capture-config',
           config,
         ],
-        await devEnv(),
+        devEnv(),
         out.io,
         { fetch: store.fetchImpl },
       ),
-    ).resolves.toBe(0);
+    ).toBe(0);
 
     expect(store.calls).toHaveLength(0);
     expect(store.exchanges).toHaveLength(0);
@@ -185,8 +185,8 @@ describe('artifacts upload --capture-config', () => {
     const store = stubFetch(happyStore());
     const out = capture();
 
-    await expect(
-      main(
+    expect(
+      await main(
         [
           'artifacts',
           'upload',
@@ -203,11 +203,11 @@ describe('artifacts upload --capture-config', () => {
           '--capture-config',
           config,
         ],
-        await devEnv(),
+        devEnv(),
         out.io,
         { fetch: store.fetchImpl },
       ),
-    ).resolves.toBe(0);
+    ).toBe(0);
 
     expect(store.calls.length).toBeGreaterThan(0);
     expect(out.stdout.join('')).toBe(
@@ -243,8 +243,8 @@ describe('artifacts upload --capture-config', () => {
       const store = stubFetch(() => jsonResponse(500, {}));
       const out = capture();
 
-      await expect(
-        main(
+      expect(
+        await main(
           [
             'artifacts',
             'upload',
@@ -261,11 +261,11 @@ describe('artifacts upload --capture-config', () => {
             '--capture-config',
             config,
           ],
-          await devEnv(),
+          devEnv(),
           out.io,
           { fetch: store.fetchImpl },
         ),
-      ).resolves.toBe(3);
+      ).toBe(3);
 
       expect(store.calls).toHaveLength(0);
       expect(store.exchanges).toHaveLength(0);
@@ -282,8 +282,8 @@ describe('artifacts upload --capture-config', () => {
       const store = stubFetch(() => jsonResponse(500, {}));
       const out = capture();
 
-      await expect(
-        main(
+      expect(
+        await main(
           [
             'artifacts',
             'upload',
@@ -300,11 +300,11 @@ describe('artifacts upload --capture-config', () => {
             '--capture-config',
             path,
           ],
-          await devEnv(),
+          devEnv(),
           out.io,
           { fetch: store.fetchImpl },
         ),
-      ).resolves.toBe(3);
+      ).toBe(3);
 
       expect(store.calls).toHaveLength(0);
       expect(store.exchanges).toHaveLength(0);
@@ -317,8 +317,8 @@ describe('artifacts upload --capture-config', () => {
     const store = stubFetch(() => jsonResponse(500, {}));
     const out = capture();
 
-    await expect(
-      main(
+    expect(
+      await main(
         [
           'artifacts',
           'upload',
@@ -335,11 +335,11 @@ describe('artifacts upload --capture-config', () => {
           '--capture-config',
           '',
         ],
-        await devEnv(),
+        devEnv(),
         out.io,
         { fetch: store.fetchImpl },
       ),
-    ).resolves.toBe(3);
+    ).toBe(3);
 
     expect(store.calls).toHaveLength(0);
     expect(out.stderr.join('')).toContain('--capture-config must be a non-empty path');
