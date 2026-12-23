@@ -46,6 +46,11 @@ export interface ResolvedConfig {
   readonly ingestToken: string | undefined;
   readonly devToken: string | undefined;
   /**
+   * The project API token (`evg_…`), env only. It is not a token source: no exchange or
+   * ingest path reads it, and only a command that says so may use it.
+   */
+  readonly apiToken: string | undefined;
+  /**
    * The spool surface, resolved on first call and memoised. `events send` and
    * `runs finalize` force it in their `validateConfig` pre-flight — before the
    * `--verbose` dump and before any token work — and nothing else calls it, so a

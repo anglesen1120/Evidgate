@@ -3,6 +3,7 @@ using System.Text.Json;
 using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Observability;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
+using Evidgate.BuildingBlocks.Pipeline.Endpoints;
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
@@ -85,19 +86,23 @@ public static partial class OrchestratorEndpoints
             .WithSummary("Create an immutable, secret-free, hashed environment revision (05.1.2)");
 
         group.MapGet("/environment-revisions/{id}", GetEnvironmentRevisionAsync)
+            .AllowApiToken()
             .Produces<EnvironmentRevisionDto>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status304NotModified)
             .WithSummary("One environment revision; ETag is its hash (05.1.2)");
 
         group.MapGet("/runs/{r}", GetRunAsync)
+            .AllowApiToken()
             .Produces<RunStateDto>(StatusCodes.Status200OK)
             .WithSummary("One run's state, current evidence revision, version and purpose (05.3.1)");
 
         group.MapGet("/runs/{r}/attempts", ListRunAttemptsAsync)
+            .AllowApiToken()
             .Produces<RunAttemptPage>(StatusCodes.Status200OK)
             .WithSummary("Cursor list of a run's attempts: raw and normalised status, retry chain, ready artifacts (F52)");
 
         group.MapGet("/runs/{run_id}/evidence-revisions", ListEvidenceRevisionsAsync)
+            .AllowApiToken()
             .Produces<EvidenceRevisionPage>(StatusCodes.Status200OK)
             .WithSummary("Cursor list of a run's evidence revisions, newest first, with their live evaluation id (05.3.2)");
 

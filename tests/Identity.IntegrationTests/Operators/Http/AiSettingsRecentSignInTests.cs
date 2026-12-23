@@ -11,6 +11,7 @@ namespace Identity.IntegrationTests.Operators.Http;
 /// The fifteen-minute sign-in age over the real console routes: a secret write, the switch stop and the switch
 /// restore of an old session are refused before any outside check runs, and a sign-in just inside the window works.
 /// </summary>
+[Trait("Category", "Docker")]
 public sealed class AiSettingsRecentSignInTests(DatabaseFixture fixture)
 {
     private static readonly TimeSpan Old = TimeSpan.FromMinutes(16);

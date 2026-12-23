@@ -1,4 +1,7 @@
+using Evidgate.Api.Ingress;
 using Evidgate.Api.Middleware;
+using Evidgate.BuildingBlocks.Pipeline.Authorization;
+using Evidgate.BuildingBlocks.Pipeline.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.BuildingBlocks.SharedKernel.Serialization;
@@ -24,8 +27,32 @@ public sealed class ResultEndpointFilter : IEndpointFilter
         ArgumentNullException.ThrowIfNull(next);
 
         var outcome = await next(context).ConfigureAwait(false);
+        if (outcome is not Result result)
+        {
+            return outcome;
+        }
 
-        return outcome is Result result ? result.ToHttpResult(context.HttpContext) : outcome;
+        if (result.Error is { Status: StatusCodes.Status403Forbidden } refusal)
+        {
+            await AuditTokenRefusalAsync(context.HttpContext, refusal.Code).ConfigureAwait(false);
+        }
+
+        return result.ToHttpResult(context.HttpContext);
+    }
+
+    // Here the pipeline's transaction is over, so the audit row can commit although the request is refused.
+    private static async ValueTask AuditTokenRefusalAsync(HttpContext http, string code)
+    {
+        if (http.RequestServices.GetService<IRequestPrincipalAccessor>()?.Current
+                is { Kind: PrincipalKind.ApiToken, ProjectScope: { } projectId, CredentialId: { } tokenId }
+            && http.RequestServices.GetRequiredService<IRequestTenantContextAccessor>().Current is { } tenant)
+        {
+            // Charged first, so a looping refused token runs out of budget instead of filling the audit chain.
+            http.RequestServices.GetRequiredService<IngressLimiter>().ChargeRefusedCredential(http);
+            await http.RequestServices.GetRequiredService<IApiTokenDenialAudit>()
+                .RecordAsync(tenant.OrgId, projectId, tokenId, code, http.RequestAborted)
+                .ConfigureAwait(false);
+        }
     }
 }
 

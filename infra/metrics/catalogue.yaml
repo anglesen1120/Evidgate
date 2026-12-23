@@ -125,6 +125,15 @@ entries:
     labels: [outcome]
     source: src/Modules/Evidgate.Modules.Authoring/Application/Changes/ApplyAuthoringChangesCommand.cs
 
+  - id: api_token_auth_outcomes
+    instrument: api_token_auth_total
+    meter: evidgate
+    kind: counter
+    unit: '{authentication}'
+    description: API token authentications by outcome (accepted, unknown, expired, revoked, creator_inactive, denied). unknown covers a wrong secret, an unknown prefix and a malformed value; denied is a proven token refused by the route. A 403 raised later by the permission check is in the audit trail, not here. Never a token id or a prefix.
+    labels: [outcome]
+    source: src/Modules/Evidgate.Modules.Identity/Tokens/ApiTokenVerifier.cs
+
   - id: role_text_refused
     instrument: role_text_refused_total
     meter: evidgate

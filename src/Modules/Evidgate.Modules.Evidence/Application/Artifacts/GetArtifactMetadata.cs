@@ -22,8 +22,7 @@ internal sealed record GetArtifactMetadata(Guid ArtifactId) : IQuery<Result<Arti
 /// <summary>Reads one artifact's metadata under the tenant scope (one statement, no N+1 over the policy).</summary>
 /// <remarks>
 /// The route names no project, so the artifact's own project decides the scope: a member's roles are org-level, so
-/// any project of the org is readable; a request narrowed to another project is refused, and <c>artifact:read</c> is
-/// outside the service ceiling, so no project-bound credential reaches the handler today.
+/// any project of the org is readable; a request narrowed to another project, such as an API token's, is refused.
 /// RLS hides another tenant's row and the project check hides another project's row of the same org, so both are the
 /// one 404 as an unknown id.
 /// </remarks>

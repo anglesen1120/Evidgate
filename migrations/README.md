@@ -1638,6 +1638,12 @@ target)` and `session_revoke_audit_append(org, actor, object_type, object_id, me
 - `public.notification` gains the terminal state `suppressed` (`pending|sending -> suppressed`); the guard, both CHECKs that list states, the blank-due index and `notification_retention` are redefined for it.
 - Locks: ACCESS EXCLUSIVE on `public.notification` while two CHECKs are added and one index is rebuilt; `lock_timeout` 5 s. Numbering: `0170` follows `0169`; the migrator refuses a gap. Deploy: the migrator before the API and Worker of this change.
 
+## Notes on the API token audit actor (`0171`)
+
+- `0171` widens `audit_log_actor_type_check` to admit `api_token`, so a bearer request authenticated by a project API token can be recorded in `audit_log`.
+- It adds `evidgate.api_token_creator_disabled(uuid)`: one boolean for a token id of the current organization (unknown or foreign = disabled), `security definer`, `search_path = ''`, EXECUTE for `evidgate_app` only. `evidgate_app` holds no privilege on `public."user"`.
+- Locks: the check is dropped and re-added NOT VALID and not validated (the old, narrower check already proved every existing row), so there is no table scan; `lock_timeout` is 5 s. Numbering: `0171` follows `0170`; the migrator refuses a gap. Deploy: the migrator before the API of this change. Rollback: deploy the previous API; the function and the wider check may stay.
+
 ## Notes on reruns and stuck-run repair (`0173`)
 
 - `0173` adds `public.run.source_evidence_revision_id` (the parent revision a `failed_subset` rerun was selected from), the guard `run_rerun_link_guard` (no writer changes `parent_run_id`, `rerun_scope` or that column after insert), the reason `subset_rerun`, the table `public.run_repair` (one `reconcile_retry` and one `stuck_alert` row per run) and `evidgate.stuck_runs` (EXECUTE: `evidgate_worker_sched` only).

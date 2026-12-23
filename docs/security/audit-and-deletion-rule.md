@@ -38,8 +38,8 @@ does not decide the retention rule for `audit_log` (still `[OPEN]`, OI-11-11,
 `audit_log.actor_id` is `text` (`migrations/0015_identity_audit_log.sql:30`) and the user actor is the user's UUID in
 `"D"` form — no email, no display name, no prefix (`src/BuildingBlocks/Pipeline/Authorization/AuditActorResolver.cs:13`).
 The other actor kinds carry an id too: a credential id or `project:<uuid>`, and the constant `operator`
-(`AuditActorResolver.cs:14-17`); the closed set is `user`, `ci_producer`, `agent`, `platform_operator`, `system`
-(`migrations/0015_identity_audit_log.sql:47`).
+(`AuditActorResolver.cs:14-17`); the closed set is `user`, `ci_producer`, `agent`, `platform_operator`, `system`,
+`api_token` (`migrations/0015_identity_audit_log.sql:47`, widened by `migrations/0171_identity_api_token_audit_actor.sql`).
 
 The id is a pseudonymous `subject_id` in the sense of [11.9.2](../../plans/features/11-security-compliance/11.9.2-data-subject-requests-pdpl.md)
 §4 (`dsr_request.subject_id uuid`, UUIDv7): it does not name a person, and turning it back into a person needs the

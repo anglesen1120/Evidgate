@@ -21,6 +21,12 @@ public enum PrincipalKind
     /// is what may open a tenant, and until it ships this path fails closed.
     /// </summary>
     Operator,
+
+    /// <summary>
+    /// A project automation token. Neither a member nor a CI producer: it is bound to one project and holds only
+    /// what its creator still holds, minus the token deny set.
+    /// </summary>
+    ApiToken,
 }
 
 /// <summary>
@@ -49,8 +55,8 @@ public interface IRequestPrincipal
 
     /// <summary>
     /// The permission strings the token carries, for
-    /// <see cref="PrincipalKind.ServicePrincipal"/> only. The set must be a subset of
-    /// the catalogue: a claim the catalogue does not declare denies the request.
+    /// <see cref="PrincipalKind.ServicePrincipal"/> and <see cref="PrincipalKind.ApiToken"/>. The set must be a
+    /// subset of the catalogue: a claim the catalogue does not declare denies the request.
     /// </summary>
     IReadOnlyCollection<string> ClaimedPermissions { get; }
 
@@ -103,6 +109,18 @@ public sealed class RequestPrincipal : IRequestPrincipal
         ArgumentNullException.ThrowIfNull(claimedPermissions);
 
         return new RequestPrincipal(PrincipalKind.ServicePrincipal, userId: null, projectScope, claimedPermissions, credentialId: credentialId);
+    }
+
+    /// <summary>A project API token whose secret has been verified.</summary>
+    /// <param name="tokenId">The token row; audit rows and rate limits key on it.</param>
+    /// <param name="projectId">The one project the token may act in.</param>
+    /// <param name="permissions">Stored ∩ creator; the permission evaluator applies the token deny set.</param>
+    public static RequestPrincipal ApiToken(Guid tokenId, Guid projectId, IReadOnlyCollection<string> permissions)
+    {
+        ArgumentNullException.ThrowIfNull(permissions);
+
+        return new RequestPrincipal(
+            PrincipalKind.ApiToken, userId: null, projectId, permissions, credentialId: tokenId.ToString("D"));
     }
 
     /// <summary>

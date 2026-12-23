@@ -1940,7 +1940,7 @@ export type CiTokenResponse = {
 export type AuditEntryDto = {
     id: string;
     seq: number;
-    actor_type: 'user' | 'ci_producer' | 'agent' | 'platform_operator' | 'system';
+    actor_type: 'user' | 'ci_producer' | 'agent' | 'platform_operator' | 'system' | 'api_token';
     actor_id: string;
     action: string;
     object_type?: string | null;
@@ -5501,7 +5501,7 @@ export type OidcError = string;
 
 export type AuditExportFormat = 'jsonl' | 'csv';
 
-export type AuditActorType = 'user' | 'ci_producer' | 'agent' | 'platform_operator' | 'system';
+export type AuditActorType = 'user' | 'ci_producer' | 'agent' | 'platform_operator' | 'system' | 'api_token';
 
 export type AuditAction = string;
 
@@ -11707,7 +11707,7 @@ export type ListAuditData = {
          */
         cursor?: string;
         limit?: number;
-        actor_type?: 'user' | 'ci_producer' | 'agent' | 'platform_operator' | 'system';
+        actor_type?: 'user' | 'ci_producer' | 'agent' | 'platform_operator' | 'system' | 'api_token';
         action?: string;
         object_type?: string;
         /**
@@ -11771,7 +11771,7 @@ export type ExportAuditData = {
     };
     query?: {
         format?: 'jsonl' | 'csv';
-        actor_type?: 'user' | 'ci_producer' | 'agent' | 'platform_operator' | 'system';
+        actor_type?: 'user' | 'ci_producer' | 'agent' | 'platform_operator' | 'system' | 'api_token';
         action?: string;
         object_type?: string;
         /**

@@ -12867,7 +12867,7 @@ components:
       required: false
       schema:
         type: string
-        enum: [user, ci_producer, agent, platform_operator, system]
+        enum: [user, ci_producer, agent, platform_operator, system, api_token]
     AuditAction:
       name: action
       in: query
@@ -17551,7 +17551,7 @@ components:
           format: int64
         actor_type:
           type: string
-          enum: [user, ci_producer, agent, platform_operator, system]
+          enum: [user, ci_producer, agent, platform_operator, system, api_token]
         actor_id:
           type: string
         action:
