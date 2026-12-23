@@ -79,7 +79,8 @@ afterEach(async () => {
   await removeProject(project);
 });
 
-describe('run stopped or broken', () => {
+// Each case starts Playwright at least once.
+describe('run stopped or broken', { timeout: 60_000 }, () => {
   it('Run_Interrupted_LeavesNoProcessAndTheSameCommandDeliversTheSpool', async () => {
     project = await createProject(spawning('await new Promise(() => {});'));
     const running = startCli(project, cliEnv(project, server.url), runFlags);
@@ -136,7 +137,7 @@ describe('run stopped or broken', () => {
 });
 
 /** `evidgate run` needs `--add-reporter`; this proves it on the floor of the range. */
-describe('run on the lowest supported Playwright', () => {
+describe('run on the lowest supported Playwright', { timeout: 60_000 }, () => {
   const lowest = '1.63.0';
   let installed = '';
 
@@ -196,7 +197,7 @@ function shape(current: FakeRun | undefined): Record<string, number> {
   return counts;
 }
 
-describe('run next to the manual steps', () => {
+describe('run next to the manual steps', { timeout: 60_000 }, () => {
   it('Run_SameTests_RecordsTheSameEventsAsTheStepsOneByOne', async () => {
     project = await createProject({
       'playwright.config.mjs': `export default { testDir: './e2e', retries: 1, workers: 1 };`,

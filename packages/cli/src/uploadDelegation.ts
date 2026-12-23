@@ -95,7 +95,8 @@ export function delegatedReply(reply: DelegatedReply): Record<string, unknown> {
 function readReply(message: unknown): DelegatedReply | undefined {
   const record = fields(message);
   if (record === undefined) return undefined;
-  const { id, ok, artifactId, bytes, code } = record;
+  const { id, ok, artifactId, code } = record;
+  const bytes = record['bytes'];
   if (!isCount(id, Number.MAX_SAFE_INTEGER)) return undefined;
   if (ok === false && isText(code, codePattern)) return { id, ok, code };
   if (ok !== true || !isText(artifactId, artifactIdPattern)) return undefined;

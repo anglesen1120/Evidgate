@@ -87,9 +87,9 @@ export const manifestsBuildCommand: CommandDefinition = {
 
     const { token } = await getToken(config, deps);
     const plan = await fetchExecutionPlan(config, token, revision, deps);
-    const { text, executions } = planManifest(plan, tests, flags, 'every-member');
-    const planned = executions * flags.targetEnvs.length;
-    await writeOutput(out, text);
+    const built = planManifest(plan, tests, flags, 'every-member');
+    const planned = built.executions * flags.targetEnvs.length;
+    await writeOutput(out, built.text);
 
     const summary = { manifest: out, executions: planned, suite_revision_id: revision };
     if (config.json) {

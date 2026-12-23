@@ -71,7 +71,8 @@ async function developerProject(): Promise<Project> {
   });
 }
 
-describe('run end to end', () => {
+// Each case starts Playwright at least once.
+describe('run end to end', { timeout: 60_000 }, () => {
   let server: FakeServer;
   let project: Project;
 

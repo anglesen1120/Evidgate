@@ -65,7 +65,8 @@ beforeEach(() => {
   server.faults.events = undefined;
 });
 
-describe('run refusals before any request', () => {
+// Each case starts Playwright at least once.
+describe('run refusals before any request', { timeout: 60_000 }, () => {
   it.each([
     ['usage', ['--environment-revision', 'x'], {}],
     ['usage', ['--grep', 'a', '--grep', 'b'], {}],
@@ -120,7 +121,7 @@ describe('run refusals before any request', () => {
   });
 });
 
-describe('run refusals from the manifest on', () => {
+describe('run refusals from the manifest on', { timeout: 60_000 }, () => {
   it('Run_TestWithoutCaseId_RefusesBeforeTheUpload', async () => {
     const unmapped = await project({
       'e2e/c.spec.mjs': `import { test } from '@playwright/test';\ntest('no id', () => {});\n`,
@@ -160,7 +161,7 @@ describe('run refusals from the manifest on', () => {
   });
 });
 
-describe('run selections', () => {
+describe('run selections', { timeout: 60_000 }, () => {
   it('Run_Grep_ReachesPlaywrightLiterallyAndSaysSubset', async () => {
     const literal = shellTitle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
