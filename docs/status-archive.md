@@ -2265,3 +2265,10 @@ The batch-positions row closes because a split reads its new-item positions unde
 | Item | Detail | Receiver |
 |---|---|---|
 | Shell quota badge ignores product phase (S439, #908) | Found by the S439 design review (pre-existing): shell.component.html:165 and quota-badge.component.ts create and load the resource-quota badge without the phase predicate, so a G1 user with usage:read and a quota warning sees a G2 resource warning linking to Settings quota-retention; authoring-nav-phase.md:131 and authoring-usage-credits.md:54 require it hidden at G1. Fix: apply isPhaseActive before instantiating the badge, plus a spec; receiver 13.4.1-T7.2 or 09.7.1-T5. | web foundation |
+
+## Moved from `docs/status-carried.md` by S737 (13.3.1-T3)
+
+| Item | Detail | Receiver |
+|---|---|---|
+| Checklist generation charges an answer the run then refuses (13.3.1-T2.5, S729) | The gateway settles once its own schema check passes; a later refusal in the run (node deleted or changed during the call, draft writer refusal) fails the generation with that cost kept, and no story code can refund it (AC19 asks a refund for a discarded result). | receiver: 13.3.1-T3.4 |
+| Lone surrogate in model output may throw in the gateway check (13.3.1, S733) | [INFERENCE, not run] `HealingLlmGateway` checks model content without `UnstorableJsonText.HasUnstorableText`, so an escaped lone surrogate would throw before the attempt settles: the run would end `llm_call_failed`, not `llm_schema_violation`, with the ledger call pending. The authoring parsers also validate outside their `try`. | receiver: 13.3.1-T3.4 |
