@@ -2343,3 +2343,10 @@ Replaced by S743 (the run note and profile source parts are fixed; the edited ro
 | Translation check drops fewer invisible characters than the prompt does (13.3.1-T3, S737) | The structure check ignores only format characters (`\p{Cf}`); the prompt also drops variation selectors and control characters, so a stored URL or quoted identifier that holds one is refused after both attempts and the platform pays. | receiver: 13.3.1-T5.1 |
 |Base prompts do not explain the role and note blocks (13.2.2-T4, S740)|Role profile text and the run note reach the model as delimited data segments; the platform prompts do not say how to use them, so their effect on the output is unmeasured. Change the prompts only with an evaluation run.|13.3.1-T5|
 | Phone redaction can mask part of a record id in a generation prompt (13.3.1-T3, S737) | [INFERENCE, not run] The egress phone rule matches some UUIDs, including the source-id header of a case record, so a test-case answer cannot echo that `checklist_item_id`; the answer is refused and the platform pays both attempts. The S737 pre-call probe skips ids on purpose. | receiver: 06.2.2-T1 |
+
+## Moved from `docs/status-carried.md` by S755 (13.12.1-T4)
+
+| Item | Detail | Receiver |
+|---|---|---|
+| Operator sign-in refusal and return have no console page (13.12.1-T1, S747) | `auth/start` and `auth/callback` refusals answer JSON, not a page or redirect, and `OperatorPaths.ResolveReturn` accepts only `/internal/operator/session` and `/internal/operator/`, so signing in again cannot return to the screen being edited. The design (`docs/design/console/README.md`) needs both. | receiver: 13.12.1-T4.2 |
+| Console design not checked with a screen reader or zoom (13.12.1-T1, S747) | Keyboard order was checked by script and axe found no violation; no real screen reader and no 200 % or 400 % zoom pass was made on the prototype. | receiver: 13.12.1-T4.4 |
