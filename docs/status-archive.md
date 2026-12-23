@@ -2344,3 +2344,9 @@ Moved verbatim from `docs/status-carried.md`. Body limits are declared per route
 | Translation check drops fewer invisible characters than the prompt does (13.3.1-T3, S737) | The structure check ignores only format characters (`\p{Cf}`); the prompt also drops variation selectors and control characters, so a stored URL or quoted identifier that holds one is refused after both attempts and the platform pays. | receiver: 13.3.1-T5.1 |
 |Base prompts do not explain the role and note blocks (13.2.2-T4, S740)|Role profile text and the run note reach the model as delimited data segments; the platform prompts do not say how to use them, so their effect on the output is unmeasured. Change the prompts only with an evaluation run.|13.3.1-T5|
 | Phone redaction can mask part of a record id in a generation prompt (13.3.1-T3, S737) | [INFERENCE, not run] The egress phone rule matches some UUIDs, including the source-id header of a case record, so a test-case answer cannot echo that `checklist_item_id`; the answer is refused and the platform pays both attempts. The S737 pre-call probe skips ids on purpose. | receiver: 06.2.2-T1 |
+
+## Carried rows closed by S754 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+| Capture options not delivered to runs (S241) | AC4 (the run-create configuration document carrying redaction rules and disabled kinds from `ICaptureOptionsReader`, `contracts/adapter/config.v1.json`) and AC5 (next-run-only effect, depends on AC4) of 06.2.2-T1 are not built; the reader exists, no run-create consumer calls it, so a project's capture options reach no adapter yet | receiver: 05.2.1 / 04.7.1 |
