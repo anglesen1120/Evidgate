@@ -38,6 +38,7 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests
         var scriptId = created.Id("script_id");
         await _fixture.ExecuteAsync(world.Database, $"""
             update public.generated_script set state = 'active' where id = '{scriptId:D}';
+            update public.generated_script set state = 'flaky' where id = '{scriptId:D}';
             update public.generated_script set state = 'retired' where id = '{scriptId:D}';
             """);
 

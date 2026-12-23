@@ -89,6 +89,16 @@ describe('exploration caps', () => {
     await expectCapError(session.checkpoint(), 'pages');
   });
 
+  it('counts a document committed while the checkpoint waits for the page to settle', async () => {
+    const app = await startApp({
+      '/': html(`<script>setTimeout(function () { location.href = '/next'; }, 50)</script>`),
+      '/next': html('<p>next</p>'),
+    });
+    const session = trackSession(await openSession(app.origin, { caps: caps({ pages: 1 }) }));
+    await session.goto('/');
+    await expectCapError(session.checkpoint(), 'pages');
+  });
+
   it('counts popups against caps.pages and reports at checkpoint', async () => {
     const app = await startApp({
       '/': html(`<button id="open" onclick="window.open('/popup')">open</button>`),

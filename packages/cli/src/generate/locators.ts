@@ -22,7 +22,7 @@ export function rolesForAction(kind: Action['kind'], target: Target): readonly s
   return target.kind !== null ? ELEMENT_ROLES[target.kind] : ROLE_FIT[kind];
 }
 
-const CSS_ID = /^#[A-Za-z][A-Za-z0-9_-]{0,63}$/;
+export const CSS_ID = /^#[A-Za-z][A-Za-z0-9_-]{0,63}$/;
 const MAX_VALUE = 200;
 
 /** One strategy's locators: several roles share the role strategy, every other has one. */
@@ -40,6 +40,17 @@ export function candidateGroups(
   groups.push([{ strategy: 'text', value: name }]);
   if (CSS_ID.test(name)) groups.push([{ strategy: 'css', value: name }]);
   return groups;
+}
+
+/**
+ * What an absence assertion is emitted (and probed) as: the role locators of the element kind
+ * the step names; with no kind, the visible text plus, for an `#id` name that text can never
+ * match, that selector.
+ */
+export function absenceTargets(name: string, roles: readonly string[]): readonly Locator[] {
+  if (roles.length > 0) return roles.map((role) => ({ strategy: 'role', value: role, name }));
+  const text: Locator = { strategy: 'text', value: name };
+  return CSS_ID.test(name) ? [text, { strategy: 'css', value: name }] : [text];
 }
 
 export function toPlaywrightLocator(page: Page, locator: Locator): PlaywrightLocator {

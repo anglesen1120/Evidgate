@@ -1,7 +1,7 @@
 // Guard proxy tests drive the proxy directly over loopback TCP, with a resolver that
 // simulates rebinding: no browser is needed to prove every connection is checked.
 import { request as httpRequest } from 'node:http';
-import { connect, createServer, type Socket } from 'node:net';
+import { Socket, connect, createServer } from 'node:net';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -231,6 +231,36 @@ describe('guard proxy CONNECT tunnels', () => {
     expect(response).toContain('<h1>ok</h1>');
     expect(app.seen).toEqual(['/']);
     expect(refusals()).toBe(0);
+  });
+
+  it('moves on from an address that never answers while another remains', async () => {
+    const app = await startApp();
+    const port = new URL(app.origin).port;
+    const policy = createOriginPolicy({
+      allowedOrigins: [`http://localhost:${port}`],
+      resolver: () => Promise.resolve(['::1', '127.0.0.1']),
+    });
+    await policy.start();
+    const hanging: Socket[] = [];
+    const proxy = track(
+      await startGuardProxy(policy, () => undefined, {
+        attemptTimeoutMs: 150,
+        // The first address is a socket that never connects, like a black-holed route.
+        connect: ((options: { host: string; port: number }) => {
+          if (options.host === '::1') {
+            const stuck = new Socket();
+            hanging.push(stuck);
+            return stuck;
+          }
+          return connect(options);
+        }) as typeof connect,
+      }),
+    );
+    const tunnel = await connectTunnel(proxyPort(proxy), `localhost:${port}`);
+    expect(tunnel.head).toContain('200');
+    expect(hanging).toHaveLength(1);
+    expect(hanging[0]?.destroyed).toBe(true);
+    tunnel.socket.destroy();
   });
 
   it('refuses CONNECT to a metadata IP even when DNS would answer it', async () => {

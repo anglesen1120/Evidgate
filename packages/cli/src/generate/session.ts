@@ -251,6 +251,8 @@ class Session implements ExplorationSession {
     }
     throwIfFatal(state);
     assertOnAllowedPage(state, this.page);
+    // A document that committed while the page was settling counts against the cap too.
+    throwIfOverPages(state);
     await checkDomBytes(state, this.page);
   }
 

@@ -1,17 +1,12 @@
 // Delayed results and raw browser failures during binding: a result that arrives shortly after
 // a click settles before the step is judged, and a raw Playwright error leaves as fixed text.
-import {
-  chromium,
-  type Browser,
-  type Locator as PlaywrightLocator,
-  type Page,
-} from '@playwright/test';
+import { chromium, type Browser, type Page } from '@playwright/test';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { CliError } from '../errors.js';
-import { bindSteps } from './binding.js';
-import { startFixtureApp, type FixtureRoute } from './fixtureApp.testing.js';
-import type { BoundStep, CaseStep, ExplorationCaps, ExplorationSession } from './types.js';
+import { bind as bindWith, step, wrapRoleLocators } from './binding.harness.testing.js';
+import type { FixtureRoute } from './fixtureApp.testing.js';
+import type { BoundStep, CaseStep } from './types.js';
 
 let browser: Browser;
 
@@ -23,84 +18,12 @@ afterAll(async () => {
   await browser.close();
 });
 
-const CAPS: ExplorationCaps = { pages: 10, steps: 20, seconds: 30, dom_bytes: 1_000_000 };
-
-class PlainSession implements ExplorationSession {
-  readonly page: Page;
-  private readonly origin: string;
-
-  constructor(page: Page, origin: string) {
-    this.page = page;
-    this.origin = origin;
-  }
-
-  async goto(path: string): Promise<void> {
-    await this.page.goto(`${this.origin}${path}`);
-  }
-
-  async checkpoint(): Promise<void> {
-    await this.page.waitForLoadState('load');
-  }
-
-  takeRefusal(): boolean {
-    return false;
-  }
-
-  remainingMs(): number {
-    return 30_000;
-  }
-
-  withinDeadline<T>(work: () => Promise<T>): Promise<T> {
-    return work();
-  }
-
-  async close(): Promise<void> {}
-}
-
-function step(no: number, action: string, expected = ''): CaseStep {
-  return { no, action, expected };
-}
-
-async function bind(
+function bind(
   routes: Readonly<Record<string, FixtureRoute>>,
   steps: readonly CaseStep[],
-  wrap: (page: Page) => Page = (page) => page,
+  wrap?: (page: Page) => Page,
 ): Promise<BoundStep[]> {
-  const app = await startFixtureApp(routes);
-  const context = await browser.newContext();
-  const page = await context.newPage();
-  try {
-    const session = new PlainSession(wrap(page), app.origin);
-    return await bindSteps(session, steps, CAPS);
-  } finally {
-    await context.close();
-    await app.close();
-  }
-}
-
-/** Wraps every locator returned by getByRole so one method can be overridden for the test. */
-function wrapRoleLocators(
-  page: Page,
-  override: (real: PlaywrightLocator) => Partial<PlaywrightLocator>,
-): Page {
-  return new Proxy(page, {
-    get(target, property) {
-      if (property === 'getByRole') {
-        return (role: string, options?: { name?: string }) => {
-          const real = target.getByRole(role as never, options);
-          const patched = override(real);
-          return new Proxy(real, {
-            get(locator, key) {
-              const value: unknown = Reflect.get(patched, key) ?? Reflect.get(locator, key);
-              return typeof value === 'function' ? (value.bind(locator) as unknown) : value;
-            },
-          });
-        };
-      }
-      const value: unknown = Reflect.get(target, property);
-      return typeof value === 'function' ? (value.bind(target) as unknown) : value;
-    },
-  });
+  return bindWith(browser, routes, steps, wrap === undefined ? {} : { wrap });
 }
 
 describe('delayed results after a click', () => {

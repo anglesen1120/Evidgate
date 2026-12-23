@@ -1,0 +1,97 @@
+// Secret-shaped element names are never bound, and an absence check probes exactly what the
+// spec will assert on.
+import { chromium, type Browser } from '@playwright/test';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { bind, step } from './binding.harness.testing.js';
+
+let browser: Browser;
+
+beforeAll(async () => {
+  browser = await chromium.launch();
+});
+
+afterAll(async () => {
+  await browser.close();
+});
+
+const SECRET = 'a1'.repeat(20);
+
+describe('secret-shaped names', () => {
+  const routes = {
+    '/': `<button onclick="document.title='clicked'">${SECRET}</button>
+      <input aria-label="${SECRET}"><h1>${SECRET}</h1>`,
+  };
+
+  it('never clicks, hovers or fills a target with a secret-shaped name', async () => {
+    const bound = await bind(
+      browser,
+      routes,
+      [
+        step(1, `Click the "${SECRET}" button`),
+        step(2, `Hover over the "${SECRET}" button`),
+        step(3, `Type "plain" into the "${SECRET}" field`),
+      ],
+      {
+        inspect: async (page) => {
+          expect(await page.title()).toBe('');
+          expect(await page.locator('input').inputValue()).toBe('');
+        },
+      },
+    );
+    for (const item of bound) {
+      expect(item).toMatchObject({ state: 'not_applicable', reason: 'data_setup', operations: [] });
+      expect(item.title).toContain('[redacted]');
+    }
+    expect(JSON.stringify(bound)).not.toContain(SECRET);
+  });
+
+  it('never asserts on a secret-shaped name', async () => {
+    const bound = await bind(browser, routes, [
+      step(1, 'Open /', `The "${SECRET}" heading is visible`),
+      step(2, 'Open /', `The "${SECRET}" heading is not visible`),
+      step(3, 'Open /', `The "${SECRET}" field has the value "x"`),
+    ]);
+    for (const item of bound) {
+      expect(item).toMatchObject({ state: 'not_applicable', reason: 'data_setup', operations: [] });
+    }
+    expect(JSON.stringify(bound)).not.toContain(SECRET);
+  });
+});
+
+describe('absence checks', () => {
+  it('probes only the role the step names, not a same-named link', async () => {
+    const routes = { '/': '<p>home</p>', '/page': '<a href="/x">Edit</a>' };
+    const bound = await bind(browser, routes, [
+      step(1, 'Open /page', 'The "Edit" button is not visible'),
+    ]);
+    expect(bound[0]).toMatchObject({ state: 'not_applicable', reason: 'assertion_on_absence' });
+    expect(bound[0]?.operations[1]).toEqual({
+      op: 'expectHidden',
+      target: { strategy: 'role', value: 'button', name: 'Edit' },
+    });
+  });
+
+  it('still refuses when an element of the named role is visible', async () => {
+    const routes = { '/': '<p>home</p>', '/page': '<button>Edit</button>' };
+    const bound = await bind(browser, routes, [
+      step(1, 'Open /page', 'The "Edit" button is not visible'),
+    ]);
+    expect(bound[0]).toMatchObject({ state: 'unbound', reason: 'pre_check_failed' });
+  });
+
+  it('emits the #id selector as well as the text when no element kind is named', async () => {
+    const routes = { '/': '<p>home</p>', '/page': '<p>fine</p>' };
+    const bound = await bind(browser, routes, [step(1, 'Open /page', 'There is no "#error"')]);
+    expect(bound[0]?.operations.slice(1)).toEqual([
+      { op: 'expectHidden', target: { strategy: 'text', value: '#error' } },
+      { op: 'expectHidden', target: { strategy: 'css', value: '#error' } },
+    ]);
+  });
+
+  it('refuses a named #id that is visible even though no text matches it', async () => {
+    const routes = { '/': '<p>home</p>', '/page': '<div id="error">Something broke</div>' };
+    const bound = await bind(browser, routes, [step(1, 'Open /page', 'There is no "#error"')]);
+    expect(bound[0]).toMatchObject({ state: 'unbound', reason: 'pre_check_failed' });
+  });
+});

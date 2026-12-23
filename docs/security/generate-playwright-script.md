@@ -63,9 +63,9 @@ you care about.
 ## Writing steps the rules can read
 
 Names are matched from the step's words. A name that contains a sentence word
-such as `display`, `message`, `text`, `label` or `page` is read only when it is
-quoted: write `Type "Ada" into the "Display name" field`. A step the rules
-cannot read is `unbound` with `no_candidate`.
+such as `display` or `page` is read only when it is quoted: write
+`Type "Ada" into the "Display name" field`. A step the rules cannot read is
+`unbound` with `no_candidate`.
 
 ## What the origin guard enforces
 

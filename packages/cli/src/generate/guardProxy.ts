@@ -26,10 +26,21 @@ interface Tracked {
   once(event: 'close', listener: () => void): unknown;
 }
 
+export interface GuardProxyOptions {
+  /** Test seam: opens the TCP connection to one validated address. */
+  readonly connect?: typeof connect;
+  /** How long one address may take to connect while another remains to try. */
+  readonly attemptTimeoutMs?: number;
+}
+
+const ATTEMPT_TIMEOUT_MS = 2500;
+
 interface ProxyContext {
   readonly policy: OriginPolicy;
   readonly onRefusal: () => void;
   readonly track: <T extends Tracked>(socket: T) => T;
+  readonly dial: typeof connect;
+  readonly attemptTimeoutMs: number;
 }
 
 interface RequestTarget {
@@ -104,25 +115,49 @@ function deny(ctx: ProxyContext, socket: Duplex): void {
   socket.end(refusedResponse);
 }
 
-function dialOne(ctx: ProxyContext, address: string, port: number): Promise<Socket> {
+/** `timeoutMs` bounds the attempt (it is destroyed past it); null leaves it to the caller. */
+function dialOne(
+  ctx: ProxyContext,
+  address: string,
+  port: number,
+  timeoutMs: number | null,
+): Promise<Socket> {
   return new Promise<Socket>((resolve, reject) => {
-    const socket = ctx.track(connect({ host: address, port }));
-    socket.once('connect', () => resolve(socket));
-    socket.once('error', reject);
-    socket.once('close', () => reject(new Error('connection closed before connect')));
+    const socket = ctx.track(ctx.dial({ host: address, port }));
+    const timer =
+      timeoutMs === null
+        ? undefined
+        : setTimeout(() => {
+            socket.destroy();
+            reject(new Error('connection attempt timed out'));
+          }, timeoutMs);
+    socket.once('connect', () => {
+      clearTimeout(timer);
+      resolve(socket);
+    });
+    socket.once('error', (error) => {
+      clearTimeout(timer);
+      reject(error);
+    });
+    socket.once('close', () => {
+      clearTimeout(timer);
+      reject(new Error('connection closed before connect'));
+    });
   });
 }
 
 /**
  * Connects to the first validated address that accepts. A name such as `localhost` can
- * resolve to ::1 and 127.0.0.1 while the server listens on only one of them.
+ * resolve to ::1 and 127.0.0.1 while the server listens on only one of them, or an address
+ * can swallow packets: while another address remains, one attempt gets a short bound.
  */
 async function dialValidated(ctx: ProxyContext, host: string, port: number): Promise<Socket> {
   const addresses = await ctx.policy.connectTargets(host, port);
   let failure: unknown;
-  for (const address of addresses) {
+  for (const [index, address] of addresses.entries()) {
+    const last = index === addresses.length - 1;
     try {
-      return await dialOne(ctx, address, port);
+      return await dialOne(ctx, address, port, last ? null : ctx.attemptTimeoutMs);
     } catch (error) {
       failure = error;
     }
@@ -313,7 +348,11 @@ function listenLoopback(
  * Starts the guard proxy on 127.0.0.1. `onRefusal` fires for every refused connection
  * attempt; TCP-level connect failures after validation are not refusals.
  */
-export function startGuardProxy(policy: OriginPolicy, onRefusal: () => void): Promise<GuardProxy> {
+export function startGuardProxy(
+  policy: OriginPolicy,
+  onRefusal: () => void,
+  options: GuardProxyOptions = {},
+): Promise<GuardProxy> {
   // Both TCP sockets and outbound ClientRequests are tracked so `close()` tears down
   // every tunnel, whether it is already established or still connecting.
   const sockets = new Set<{ destroy(): void }>();
@@ -326,7 +365,13 @@ export function startGuardProxy(policy: OriginPolicy, onRefusal: () => void): Pr
     socket.once('close', () => sockets.delete(socket));
     return socket;
   };
-  const ctx: ProxyContext = { policy, onRefusal, track };
+  const ctx: ProxyContext = {
+    policy,
+    onRefusal,
+    track,
+    dial: options.connect ?? connect,
+    attemptTimeoutMs: options.attemptTimeoutMs ?? ATTEMPT_TIMEOUT_MS,
+  };
   const server = createServer((request, response) => handleHttpRequest(ctx, request, response));
   server.on('connect', (request: IncomingMessage, client: Duplex, head: Buffer) => {
     handleConnect(ctx, request, client, head);

@@ -1,16 +1,17 @@
 // Binds every step of a case to the live page of one bounded exploration session. Each step
 // is read by pure rules first; only the browser checks and the live action happen here, and
 // every refusal becomes one step's closed reason instead of a guess.
-import { valueLooksSecret } from '@evidgate/variant';
 import type { Locator as PlaywrightLocator } from '@playwright/test';
 
 import { CliError } from '../errors.js';
 import { isDestructive } from './destructive.js';
-import { candidateGroups, countMatches, rolesForAction } from './locators.js';
-import { QUOTED_SPAN, maskTitle, pathLooksSecret } from './secretText.js';
+import { absenceTargets, candidateGroups, countMatches, rolesForAction } from './locators.js';
+import { QUOTED_SPAN, maskTitle } from './secretText.js';
 import { asCliError } from './sessionDeadline.js';
 import { settleResolve, settleUntil } from './settle.js';
 import { readStep, type Action, type Assertion } from './stepRules.js';
+import { stepSecrets } from './stepSecrets.js';
+import { checkTarget, inputType, performAction } from './targetActions.js';
 import type {
   BoundStep,
   CaseStep,
@@ -71,19 +72,6 @@ const TRIAL_TIMEOUT_MS = 1500;
 
 function stripQuotes(text: string): string {
   return text.replace(QUOTED_SPAN, ' ');
-}
-
-function actionSecrets(action: Action): readonly string[] {
-  if (action.kind === 'fill' || action.kind === 'select') {
-    return valueLooksSecret(action.value) ? [action.value] : [];
-  }
-  return [];
-}
-
-function assertionSecrets(assertion: Assertion | null): readonly string[] {
-  return assertion?.kind === 'fieldValue' && valueLooksSecret(assertion.value)
-    ? [assertion.value]
-    : [];
 }
 
 function notApplicable(
@@ -152,17 +140,14 @@ async function bindAssertion(
 ): Promise<AssertionOutcome> {
   switch (assertion.kind) {
     case 'absent': {
-      const groups = candidateGroups(assertion.name, assertion.roles);
-      const gone = await settleUntil(
+      // Probe exactly the locators the spec will assert on, so the check can fail for them.
+      const targets = absenceTargets(assertion.name, assertion.roles);
+      const stillShown = await settleUntil(
         session,
-        () => stillVisible(session, groups),
+        () => stillVisible(session, [targets]),
         (visible) => !visible,
       );
-      if (gone) return { ok: false, reason: 'pre_check_failed' };
-      const targets: readonly Locator[] =
-        assertion.roles.length > 0
-          ? assertion.roles.map((role) => ({ strategy: 'role', value: role, name: assertion.name }))
-          : [{ strategy: 'text', value: assertion.name }];
+      if (stillShown) return { ok: false, reason: 'pre_check_failed' };
       return {
         ok: true,
         ops: targets.map((target) => ({ op: 'expectHidden', target })),
@@ -206,78 +191,6 @@ async function bindAssertion(
 
 function isTimeout(error: unknown): boolean {
   return error instanceof Error && error.name === 'TimeoutError';
-}
-
-async function checkTarget(
-  handle: PlaywrightLocator,
-  action: Action,
-  timeout: number,
-): Promise<boolean> {
-  try {
-    if (!(await handle.isEnabled({ timeout }))) return false;
-    if (action.kind === 'fill' && !(await handle.isEditable({ timeout }))) return false;
-    switch (action.kind) {
-      case 'check':
-        await handle.check({ trial: true, timeout });
-        break;
-      case 'uncheck':
-        await handle.uncheck({ trial: true, timeout });
-        break;
-      case 'hover':
-        await handle.hover({ trial: true, timeout });
-        break;
-      default:
-        await handle.click({ trial: true, timeout });
-        break;
-    }
-  } catch (error) {
-    if (isTimeout(error)) return false;
-    throw error;
-  }
-  return true;
-}
-
-async function performAction(
-  handle: PlaywrightLocator,
-  action: Action,
-  timeout: number,
-): Promise<boolean> {
-  try {
-    switch (action.kind) {
-      case 'click':
-        await handle.click({ timeout });
-        break;
-      case 'check':
-        await handle.check({ timeout });
-        break;
-      case 'uncheck':
-        await handle.uncheck({ timeout });
-        break;
-      case 'hover':
-        await handle.hover({ timeout });
-        break;
-      case 'fill':
-        await handle.fill(action.value, { timeout });
-        break;
-      case 'select':
-        await handle.selectOption(action.value, { timeout });
-        break;
-    }
-  } catch (error) {
-    if (isTimeout(error)) return false;
-    throw error;
-  }
-  return true;
-}
-
-/** A failed read is a failed pre-check, never an error that names the element to the user. */
-async function inputType(handle: PlaywrightLocator, timeout: number): Promise<string | null> {
-  try {
-    return await handle.getAttribute('type', { timeout });
-  } catch (error) {
-    if (isTimeout(error)) return null;
-    throw error;
-  }
 }
 
 function operationFor(action: Action, target: Locator): Operation {
@@ -333,11 +246,15 @@ async function bindElementAction(
   }
   const handle = resolution.handle;
   const checkTimeout = Math.min(TRIAL_TIMEOUT_MS, session.remainingMs());
-  if (!(await checkTarget(handle, action, checkTimeout))) {
+  if (!(await checkTarget(session, handle, action, checkTimeout))) {
     return unbound(step.no, title, 'pre_check_failed');
   }
-  if (action.kind === 'fill' && (await inputType(handle, checkTimeout)) === 'password') {
-    return notApplicable(step.no, maskTitle(step.action, [action.value]), 'data_setup');
+  if (action.kind === 'fill') {
+    const input = await inputType(session, handle, checkTimeout);
+    // Without the type, a password field cannot be ruled out: the typed value stays masked.
+    const masked = maskTitle(step.action, [action.value]);
+    if (!input.readable) return unbound(step.no, masked, 'pre_check_failed');
+    if (input.type === 'password') return notApplicable(step.no, masked, 'data_setup');
   }
   if (action.kind === 'click' && isDestructive(action.target.name, stripQuotes(step.action))) {
     state.blocked = true;
@@ -349,7 +266,7 @@ async function bindElementAction(
       operations: [operationFor(action, resolution.locator)],
     };
   }
-  if (!(await performAction(handle, action, session.remainingMs()))) {
+  if (!(await performAction(session, handle, action))) {
     return unbound(step.no, title, 'pre_check_failed');
   }
   await session.checkpoint();
@@ -371,16 +288,9 @@ async function bindOne(
     return unbound(step.no, maskTitle(step.action), 'no_candidate');
   }
   const { action, assertion } = reading;
-  const secretValues = [...actionSecrets(action), ...assertionSecrets(assertion)];
-  const title = maskTitle(step.action, secretValues);
-  const secretAction =
-    action.kind === 'goto' ? pathLooksSecret(action.path) : actionSecrets(action).length > 0;
-  const secretAssertion =
-    assertionSecrets(assertion).length > 0 ||
-    (assertion?.kind === 'urlPath' && pathLooksSecret(assertion.path));
-  if (secretAction || secretAssertion) {
-    return notApplicable(step.no, title, 'data_setup');
-  }
+  const secrets = stepSecrets(action, assertion);
+  const title = maskTitle(step.action, secrets.values);
+  if (secrets.secret) return notApplicable(step.no, title, 'data_setup');
   if (state.blocked && action.kind !== 'goto') {
     return unbound(step.no, title, 'element_not_reached');
   }

@@ -52,9 +52,9 @@ public sealed class GeneratedScriptSchemaTests
         (await AppErrorAsync(world.Org, "update public.generated_script set state = 'active' where id = @id", world.Script))
             .SqlState.ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
 
-        // The seed holds one script in each of the organization's two projects.
+        // The seed holds one script with one step in each of the organization's two projects.
         (await AppCountAsync(world.Org, "select count(*) from public.generated_script")).ShouldBe(2, "the positive control");
-        (await AppCountAsync(world.Org, "select count(*) from public.generated_script_step")).ShouldBe(1, "the positive control");
+        (await AppCountAsync(world.Org, "select count(*) from public.generated_script_step")).ShouldBe(2, "the positive control");
     }
 
     /// <summary>A step naming a script of another project in the same org fails the composite script key.</summary>

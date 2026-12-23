@@ -35,7 +35,7 @@ internal static class GeneratedScriptSql
           (@id, @org_id, @project_id, @manual_test_case_id, @manual_case_version_no, @test_case_id, @environment_name,
            @environment_url_hash, 'draft', @content, @content_hash, @lint_state, @bound_count, @unbound_count,
            @not_applicable_count, @created_by)
-        on conflict (id) do nothing
+        on conflict do nothing
         returning id
         """;
 
