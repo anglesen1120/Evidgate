@@ -19,6 +19,9 @@ internal interface IAiCallAdmission
     /// revision again every time, and refuses when it cannot: a cached value never admits a call.
     /// </summary>
     Task<(AiAdmission? Admission, string? Refusal)> AdmitAsync(string model, CancellationToken cancellationToken);
+
+    /// <summary>The daily ceiling in force now; null when it cannot be read.</summary>
+    Task<long?> CapMicroAsync(CancellationToken cancellationToken);
 }
 
 /// <inheritdoc cref="IAiCallAdmission"/>
@@ -31,8 +34,8 @@ internal sealed class AiCallAdmission(
     public async Task<(AiAdmission? Admission, string? Refusal)> AdmitAsync(string model, CancellationToken cancellationToken)
     {
         var ai = await settings.RequireFreshAsync(AiSettingsContract.Group, cancellationToken).ConfigureAwait(false);
-        var spend = await settings.RequireFreshAsync(AiSettingsContract.SpendGroup, cancellationToken).ConfigureAwait(false);
-        if (ai is null || spend is null)
+        var capMicro = await CapMicroAsync(cancellationToken).ConfigureAwait(false);
+        if (ai is null || capMicro is null)
         {
             return (null, HealingLlmRefusals.HealingUnavailable);
         }
@@ -63,6 +66,14 @@ internal sealed class AiCallAdmission(
             }
         }
 
-        return (new AiAdmission(spend.GetInt64(AiSettingsContract.DailyCapMicro), attemptMicro, credential), null);
+        return (new AiAdmission(capMicro.Value, attemptMicro, credential), null);
+    }
+
+    public async Task<long?> CapMicroAsync(CancellationToken cancellationToken)
+    {
+        var spend = await settings.RequireFreshAsync(AiSettingsContract.SpendGroup, cancellationToken).ConfigureAwait(false);
+        return spend is null
+            ? null
+            : AiSettingsGroups.EffectiveCapMicro(spend.GetInt64(AiSettingsContract.DailyCapMicro), options.Value);
     }
 }

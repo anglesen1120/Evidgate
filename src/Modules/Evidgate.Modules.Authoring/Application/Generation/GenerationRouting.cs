@@ -64,8 +64,9 @@ internal sealed class GenerationRouting(IOptionsMonitor<GenerationRoutingOptions
         }
 
         var current = options.CurrentValue;
-        var smallModel = published is null ? current.SmallModel : published.Small;
-        var largeModel = published is null ? current.LargeModel : published.Large;
+        // A published blank is the stored baseline of a tier nobody configured then: the configured one applies.
+        var smallModel = string.IsNullOrWhiteSpace(published?.Small) ? current.SmallModel : published.Small;
+        var largeModel = string.IsNullOrWhiteSpace(published?.Large) ? current.LargeModel : published.Large;
         if (string.IsNullOrWhiteSpace(smallModel) || string.IsNullOrWhiteSpace(largeModel)
             || current.SmallMaxInputChars is not > 0 || current.SmallMaxScopeItems is not > 0)
         {

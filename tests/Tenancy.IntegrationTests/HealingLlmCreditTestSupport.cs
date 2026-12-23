@@ -71,6 +71,8 @@ internal static class HealingLlmTestSeams
     {
         public Task<(AiAdmission? Admission, string? Refusal)> AdmitAsync(string model, CancellationToken cancellationToken) =>
             Task.FromResult<(AiAdmission?, string?)>((new AiAdmission(long.MaxValue, attemptMicro, null), null));
+
+        public Task<long?> CapMicroAsync(CancellationToken cancellationToken) => Task.FromResult<long?>(long.MaxValue);
     }
 
     private sealed class FixedKey : ISecretProvider

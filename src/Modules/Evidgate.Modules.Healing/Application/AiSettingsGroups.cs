@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using Evidgate.BuildingBlocks.Persistence.PlatformSettings;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
@@ -12,41 +13,55 @@ namespace Evidgate.Modules.Healing.Application;
 /// <summary>The two settings groups staff change the AI configuration through, and their rules.</summary>
 internal static class AiSettingsGroups
 {
-    /// <summary>The largest ceiling a client can read back exactly; an unconfigured offline adapter runs under it.</summary>
+    /// <summary>
+    /// The largest ceiling a client can read back exactly. Stored, it means no ceiling was published: a first read
+    /// stores the baseline, and an unconfigured one must not override a ceiling configured later.
+    /// </summary>
     internal const long UnboundedCapMicro = 9_007_199_254_740_991;
+
+    // A real provider with no configured ceiling spends nothing; the offline adapter spends nothing anyway.
+    internal static long ConfiguredCapMicro(HealingProviderOptions provider) => Math.Min(
+        provider.GlobalDailyCap ?? (provider.Kind == HealingProviderKind.Http ? 0 : UnboundedCapMicro),
+        UnboundedCapMicro);
+
+    /// <summary>The ceiling in force for a stored value.</summary>
+    internal static long EffectiveCapMicro(long stored, HealingProviderOptions provider) =>
+        stored < UnboundedCapMicro ? stored : ConfiguredCapMicro(provider);
 
     /// <summary>Models and the provider key; the configured models are the baseline until the first publish.</summary>
     internal static PlatformSettingsGroup Models(IServiceProvider services, IConfiguration configuration)
     {
-        const string small = $"{AiModelCatalogOptions.SectionName}:SmallModel";
-        const string large = $"{AiModelCatalogOptions.SectionName}:LargeModel";
         return new PlatformSettingsGroup(
             AiSettingsContract.Group,
             schemaVersion: 1,
             [
                 new PlatformSettingField(
-                    AiSettingsContract.SmallModel, PlatformSettingKind.Text, small, MaxLength: AiModelCatalogOptions.MaxModelLength),
+                    AiSettingsContract.SmallModel, PlatformSettingKind.Text, ModelKey(AiSettingsContract.SmallModel), MaxLength: AiModelCatalogOptions.MaxModelLength),
                 new PlatformSettingField(
-                    AiSettingsContract.LargeModel, PlatformSettingKind.Text, large, MaxLength: AiModelCatalogOptions.MaxModelLength),
+                    AiSettingsContract.LargeModel, PlatformSettingKind.Text, ModelKey(AiSettingsContract.LargeModel), MaxLength: AiModelCatalogOptions.MaxModelLength),
             ],
             new Dictionary<string, object>(StringComparer.Ordinal)
             {
-                [AiSettingsContract.SmallModel] = configuration[small]?.Trim() ?? string.Empty,
-                [AiSettingsContract.LargeModel] = configuration[large]?.Trim() ?? string.Empty,
+                [AiSettingsContract.SmallModel] = ConfiguredModel(configuration, AiSettingsContract.SmallModel),
+                [AiSettingsContract.LargeModel] = ConfiguredModel(configuration, AiSettingsContract.LargeModel),
             },
             [new PlatformSecretSlot(AiSettingsContract.ProviderKey)],
             (candidate, cancellationToken) =>
                 services.GetRequiredService<AiSettingsCheck>().CheckAsync(candidate, cancellationToken));
     }
 
+    internal static string ConfiguredModel(IConfiguration configuration, string field) =>
+        configuration[ModelKey(field)]?.Trim() ?? string.Empty;
+
+    private static string ModelKey(string field) => string.Equals(field, AiSettingsContract.SmallModel, StringComparison.Ordinal)
+        ? $"{AiModelCatalogOptions.SectionName}:SmallModel"
+        : $"{AiModelCatalogOptions.SectionName}:LargeModel";
+
     /// <summary>The platform's daily ceiling; the configured one is the baseline until the first publish.</summary>
     internal static PlatformSettingsGroup Spend(IServiceProvider services)
     {
         var provider = services.GetRequiredService<IOptions<HealingProviderOptions>>().Value;
-        // A real provider with no configured ceiling spends nothing; the offline adapter spends nothing anyway.
-        var baseline = Math.Min(
-            provider.GlobalDailyCap ?? (provider.Kind == HealingProviderKind.Http ? 0 : UnboundedCapMicro),
-            UnboundedCapMicro);
+        var baseline = ConfiguredCapMicro(provider);
         return new PlatformSettingsGroup(
             AiSettingsContract.SpendGroup,
             schemaVersion: 1,
@@ -58,15 +73,19 @@ internal static class AiSettingsGroups
                     Maximum: UnboundedCapMicro),
             ],
             new Dictionary<string, object>(StringComparer.Ordinal) { [AiSettingsContract.DailyCapMicro] = baseline },
-            check: (candidate, _) => ValueTask.FromResult(RefuseRaise(candidate)));
+            check: (candidate, _) => ValueTask.FromResult(RefuseRaise(candidate, provider)));
     }
 
     // Operator sessions carry no billing right yet, so nobody may raise the ceiling; everyone may lower it.
-    private static Error? RefuseRaise(PlatformSettingsCandidate candidate) =>
-        candidate.Proposed.GetProperty(AiSettingsContract.DailyCapMicro).GetInt64()
-            > candidate.Current.GetProperty(AiSettingsContract.DailyCapMicro).GetInt64()
+    private static Error? RefuseRaise(PlatformSettingsCandidate candidate, HealingProviderOptions provider)
+    {
+        long InForce(JsonElement fields) =>
+            EffectiveCapMicro(fields.GetProperty(AiSettingsContract.DailyCapMicro).GetInt64(), provider);
+
+        return InForce(candidate.Proposed) > InForce(candidate.Current)
             ? Error.Denied("billing_write_required", "raising the daily AI ceiling needs the billing:write right")
             : null;
+    }
 }
 
 /// <summary>
@@ -77,7 +96,8 @@ internal sealed class AiSettingsCheck(
     AiModelCatalog catalog,
     AiProviderKeyCheck keys,
     HealingSystemSwitchReader switches,
-    IOptions<HealingProviderOptions> options)
+    IOptions<HealingProviderOptions> options,
+    IConfiguration configuration)
 {
     private static readonly string[] ModelFields = [AiSettingsContract.SmallModel, AiSettingsContract.LargeModel];
 
@@ -135,8 +155,10 @@ internal sealed class AiSettingsCheck(
             return "healing_disabled";
         }
 
+        // A published blank means the configured model is the one in use.
         var model = ModelFields
             .Select(field => candidate.Proposed.GetProperty(field).GetString()!)
+            .Concat(ModelFields.Select(field => AiSettingsGroups.ConfiguredModel(configuration, field)))
             .FirstOrDefault(value => value.Length > 0);
         return model is null
             ? "model_required"

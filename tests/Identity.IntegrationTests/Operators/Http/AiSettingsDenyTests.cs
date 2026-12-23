@@ -37,6 +37,8 @@ public sealed class AiSettingsDenyTests(DatabaseFixture fixture)
             });
             await AssertRefusedAsync(operatorClient, route, HttpStatusCode.Unauthorized, "unauthenticated", request =>
                 request.Headers.Add("Authorization", "Bearer " + credentials.CiToken));
+            await AssertRefusedAsync(operatorClient, route, HttpStatusCode.Unauthorized, "unauthenticated", request =>
+                request.Headers.Add("Authorization", "Bearer " + credentials.ApiToken));
         }
 
         (await AiSettingsDb.SnapshotAsync(world.Database)).ShouldBe(before);

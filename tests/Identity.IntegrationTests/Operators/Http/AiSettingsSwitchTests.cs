@@ -1,5 +1,7 @@
 using System.Net;
+using System.Text;
 using System.Text.Json;
+using Npgsql;
 using Evidgate.Modules.Healing.Contracts;
 using Evidgate.Testing;
 using Shouldly;
@@ -64,6 +66,8 @@ public sealed class AiSettingsSwitchTests(DatabaseFixture fixture)
         var actor = await world.SignInOperatorAsync(host);
         var baseline = await AiSettingsHttp.ViewAiAsync(actor);
         baseline.Status.ShouldBe(HttpStatusCode.OK);
+        var first = await AiSettingsHttp.SwitchAsync(actor, "\"0\"", "shadow", "initial");
+        first.Status.ShouldBe(HttpStatusCode.OK);
         var operatorId = await host.OperatorIdAsync(actor.Subject);
         await host.ExecuteSuperuserSqlAsync(
             """
@@ -80,7 +84,7 @@ public sealed class AiSettingsSwitchTests(DatabaseFixture fixture)
         current.GetProperty("version").GetInt32().ShouldBe(2);
         current.GetProperty("etag").GetString().ShouldBe("\"2\"");
         var before = await AiSettingsDb.SnapshotAsync(world.Database);
-        var stale = await AiSettingsHttp.SwitchAsync(actor, "\"1\"", "shadow", "stale", "stale-after-psql");
+        var stale = await AiSettingsHttp.SwitchAsync(actor, "\"1\"", "shadow", "stale-after-psql");
         stale.Status.ShouldBe(HttpStatusCode.PreconditionFailed);
         (await AiSettingsDb.SnapshotAsync(world.Database)).ShouldBe(before);
 
@@ -90,6 +94,46 @@ public sealed class AiSettingsSwitchTests(DatabaseFixture fixture)
         restored.ETag.ShouldBe("\"3\"");
         restored.Json.GetProperty("mode").GetString().ShouldBe("shadow");
         restored.Json.GetProperty("version").GetInt32().ShouldBe(3);
+    }
+
+    [Fact]
+    public async Task Switch_write_while_the_system_row_is_locked_answers_503_audit_busy_and_changes_nothing()
+    {
+        await using var world = await SettingsWorld.CreateAsync(fixture);
+        var handler = new FakeProviderHandler();
+        var host = world.NewHost(AiSettingsDefaults.HostConfig(handler));
+        var actor = await world.SignInOperatorAsync(host);
+        var baseline = await AiSettingsHttp.ViewAiAsync(actor);
+        var first = await AiSettingsHttp.SwitchAsync(actor, "\"0\"", "shadow", "initial");
+        first.Status.ShouldBe(HttpStatusCode.OK);
+        var before = await AiSettingsDb.SnapshotAsync(world.Database);
+
+        var token = TestContext.Current.CancellationToken;
+        await using var holder = new NpgsqlConnection(world.Database.OwnerConnectionString);
+        await holder.OpenAsync(token);
+        await using var tx = await holder.BeginTransactionAsync(token);
+        await using (var lockRow = new NpgsqlCommand(
+            "select id from public.healing_switch where scope = 'system' for update", holder, tx))
+        {
+            (await lockRow.ExecuteScalarAsync(token)).ShouldNotBeNull();
+        }
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, AiSettingsDefaults.SwitchPath);
+        request.Headers.TryAddWithoutValidation("Cookie", actor.Signed.CookieHeader);
+        request.Headers.Add("Origin", OperatorHttpTestHost.Origin);
+        request.Headers.Add("X-XSRF-TOKEN", actor.Signed.XsrfToken);
+        request.Headers.TryAddWithoutValidation("If-Match", "\"1\"");
+        request.Content = new StringContent(
+            """{"mode":"disabled","reason":"busy"}""", Encoding.UTF8, "application/json");
+        using var response = await actor.Client.SendAsync(request, token);
+
+        ((int)response.StatusCode).ShouldBe(503);
+        response.Headers.RetryAfter?.Delta.ShouldBe(TimeSpan.FromSeconds(1));
+        await tx.RollbackAsync(token);
+        (await AiSettingsDb.SnapshotAsync(world.Database)).ShouldBe(before);
+        var current = AiSettingsHttp.SystemSwitch(await AiSettingsHttp.ViewAiAsync(actor));
+        current.GetProperty("mode").GetString().ShouldBe("shadow");
+        current.GetProperty("version").GetInt32().ShouldBe(1);
     }
 
     [Fact]
@@ -106,8 +150,9 @@ public sealed class AiSettingsSwitchTests(DatabaseFixture fixture)
 
         var missing = await AiSettingsHttp.SwitchAsync(actor, null, "shadow", "missing");
         ((int)missing.Status).ShouldBe(428);
-        var badMode = await AiSettingsHttp.SwitchAsync(actor, "\"0\"", "unavailable", "bad mode", "bad-mode");
-        badMode.Status.ShouldBe(HttpStatusCode.BadRequest);
+        var badMode = await AiSettingsHttp.SwitchAsync(actor, "\"0\"", "unavailable", "bad-mode");
+        badMode.Status.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        badMode.ErrorCode.ShouldBe("invalid_switch_mode");
         using var anonymous = host.CreateOperatorClient();
         var noSession = await SettingsApi.SendRawAsync(
             anonymous,

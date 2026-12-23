@@ -110,7 +110,7 @@ public sealed class AiSettingsCapAndViewTests(DatabaseFixture fixture)
             actor,
             HttpMethod.Put,
             AiSettingsDefaults.SpendSettingsPath,
-            $$"""{"daily_cap_micro":900000}""",
+            """{"fields":{"daily_cap_micro":900000}}""",
             spendView.ETag);
         generic.Status.ShouldBe(HttpStatusCode.Forbidden);
         generic.ErrorCode.ShouldBe("billing_write_required");

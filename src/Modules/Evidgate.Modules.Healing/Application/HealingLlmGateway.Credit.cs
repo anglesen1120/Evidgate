@@ -42,10 +42,14 @@ internal sealed partial class HealingLlmGateway
             ProjectId = projectId;
             CallId = callId;
             Admission = admission;
+            CapMicro = admission.CapMicro;
         }
 
         /// <summary>The ceiling, price and key the call was admitted with; every hold and settlement uses them.</summary>
         internal AiAdmission Admission { get; }
+
+        /// <summary>The daily ceiling this call is judged on: a lowering published before its reservation applies.</summary>
+        internal long CapMicro { get; set; }
 
         internal Guid OrgId { get; }
 
@@ -148,6 +152,28 @@ internal sealed partial class HealingLlmGateway
         return attemptMicro > long.MaxValue / attempts ? long.MaxValue : attemptMicro * attempts;
     }
 
+    // Read again after the budget lock: a call that waited there must obey a ceiling lowered meanwhile.
+    private async Task<bool> ArmCurrentCapAsync(CallCredit credit, CancellationToken cancellationToken)
+    {
+        if (await admissions.CapMicroAsync(cancellationToken).ConfigureAwait(false) is not { } current)
+        {
+            return false;
+        }
+
+        credit.CapMicro = Math.Min(credit.CapMicro, current);
+        await spendCap.ArmAsync(credit.CapMicro, cancellationToken).ConfigureAwait(false);
+        return true;
+    }
+
+    private async Task ReleaseHoldAsync(
+        Guid projectId, HealingLlmReservation? reservation, CancellationToken cancellationToken)
+    {
+        if (reservation is not null)
+        {
+            await ledger.SettleAsync(projectId, reservation, 0, 0m, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
     /// <summary>
     /// Reserves the budget hold and the call's credit together, in the first attempt's short transaction. A refused
     /// budget takes no credit; a refused credit gives the budget hold back in the same transaction, so a refusal
@@ -188,18 +214,19 @@ internal sealed partial class HealingLlmGateway
                         return ((HealingLlmReservation?)null, budgetReason);
                     }
 
+                    if (!await ArmCurrentCapAsync(credit, ct).ConfigureAwait(false))
+                    {
+                        await ReleaseHoldAsync(request.ProjectId, reservation, ct).ConfigureAwait(false);
+                        return ((HealingLlmReservation?)null, HealingLlmRefusals.HealingUnavailable);
+                    }
+
                     var amount = ReserveMicro(credit.Admission.AttemptMicro);
-                    await spendCap.ArmAsync(credit.Admission.CapMicro, ct).ConfigureAwait(false);
                     var appended = await meter
                         .ReserveAsync(orgId, request.ProjectId, credit.CallId, amount, ct)
                         .ConfigureAwait(false);
                     if (!appended.IsSuccess)
                     {
-                        if (reservation is not null)
-                        {
-                            await ledger.SettleAsync(request.ProjectId, reservation, 0, 0m, ct).ConfigureAwait(false);
-                        }
-
+                        await ReleaseHoldAsync(request.ProjectId, reservation, ct).ConfigureAwait(false);
                         return ((HealingLlmReservation?)null, HealingLlmRefusals.AiCreditExhausted);
                     }
 
@@ -207,16 +234,12 @@ internal sealed partial class HealingLlmGateway
                     {
                         // The id already held a reserve: sending again would bill a second call under one id, so the
                         // budget hold is given back and no provider is reached.
-                        if (reservation is not null)
-                        {
-                            await ledger.SettleAsync(request.ProjectId, reservation, 0, 0m, ct).ConfigureAwait(false);
-                        }
-
+                        await ReleaseHoldAsync(request.ProjectId, reservation, ct).ConfigureAwait(false);
                         return ((HealingLlmReservation?)null, HealingLlmRefusals.CallIdReused);
                     }
 
                     credit.ReservedMicro = amount;
-                    alert = await spendCap.ClaimedAlertAsync(credit.Admission.CapMicro, ct).ConfigureAwait(false);
+                    alert = await spendCap.ClaimedAlertAsync(credit.CapMicro, ct).ConfigureAwait(false);
                     return (reservation, (string?)null);
                 },
                 cancellationToken)
@@ -249,7 +272,7 @@ internal sealed partial class HealingLlmGateway
             return;
         }
 
-        await spendCap.ArmAsync(credit.Admission.CapMicro, cancellationToken).ConfigureAwait(false);
+        await spendCap.ArmAsync(credit.CapMicro, cancellationToken).ConfigureAwait(false);
         var settled = await meter
             .SettleAsync(
                 credit.OrgId,
@@ -265,7 +288,7 @@ internal sealed partial class HealingLlmGateway
             return;
         }
 
-        credit.Alert = await spendCap.ClaimedAlertAsync(credit.Admission.CapMicro, cancellationToken).ConfigureAwait(false);
+        credit.Alert = await spendCap.ClaimedAlertAsync(credit.CapMicro, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Runs a transaction that may settle the credit, then delivers the alert it claimed and committed.</summary>

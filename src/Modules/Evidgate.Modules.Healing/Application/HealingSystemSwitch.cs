@@ -1,3 +1,4 @@
+using Evidgate.BuildingBlocks.Persistence.Audit;
 using System.Data.Common;
 using Dapper;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
@@ -66,11 +67,20 @@ internal sealed partial class HealingSystemSwitchWriter(
         }
 
         await using var connection = await operatorAuth.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
-        var row = await connection.QuerySingleAsync<SystemSwitchRow>(
-            new CommandDefinition(
-                SetSystem,
-                new { hashes = sessionHashes, mode, reason, expected = expectedVersion, requestId },
-                cancellationToken: cancellationToken)).ConfigureAwait(false);
+        SystemSwitchRow row;
+        try
+        {
+            row = await connection.QuerySingleAsync<SystemSwitchRow>(
+                new CommandDefinition(
+                    SetSystem,
+                    new { hashes = sessionHashes, mode, reason, expected = expectedVersion, requestId },
+                    cancellationToken: cancellationToken)).ConfigureAwait(false);
+        }
+        catch (PostgresException exception) when (exception.SqlState == PostgresErrorCodes.LockNotAvailable)
+        {
+            // Someone else holds the row: nothing was written and the stop is safe to send again.
+            throw new AuditBusyException(exception);
+        }
 
         if (row.Outcome != "set")
         {

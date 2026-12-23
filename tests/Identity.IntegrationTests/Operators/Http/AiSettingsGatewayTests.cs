@@ -65,6 +65,7 @@ public sealed class AiSettingsGatewayTests(DatabaseFixture fixture)
         var envKey = AiSettingsDefaults.Marker("env");
         var host = world.NewHost(AiSettingsDefaults.HostConfig(handler, AiSettingsDefaults.Config(envKey)));
         var actor = await world.SignInOperatorAsync(host);
+        var tenant = await AiSettingsGateway.SeedTenantAsync(host);
         var baseline = await AiSettingsHttp.ViewAiAsync(actor);
         baseline.Status.ShouldBe(HttpStatusCode.OK);
         var before = await AiSettingsDb.SnapshotAsync(world.Database);
@@ -83,8 +84,10 @@ public sealed class AiSettingsGatewayTests(DatabaseFixture fixture)
         AiSettingsHttp.ProblemReason(refused).ShouldBe("unsupported_model");
         handler.KeyChecks.ShouldBeEmpty();
         (await AiSettingsDb.SnapshotAsync(world.Database)).ShouldBe(before);
-        (await SettingsConsumer.ReadFreshSecretAsync(
-            host, AiSettingsContract.ProviderKey, AiSettingsContract.Group)).ShouldBe(envKey);
+        (await AiSettingsDb.ActiveSecretCountAsync(world.Database)).ShouldBe(0);
+        var admitted = await AiSettingsGateway.InvokeAdmittedAsync(host, tenant, AiSettingsDefaults.BaselineSmall);
+        admitted.Status.ShouldBe(HealingLlmStatuses.Ok);
+        handler.GatewayCalls[^1].Key.ShouldBe(envKey);
     }
 
     [Fact]

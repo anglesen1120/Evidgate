@@ -11,7 +11,7 @@ namespace Identity.IntegrationTests.Operators.Http;
 public sealed class AiSettingsKeyFailureTests(DatabaseFixture fixture)
 {
     [Fact]
-    public async Task Wrong_provider_key_is_refused_as_invalid_and_leaves_state_unchanged()
+    public async Task Wrong_provider_key_is_refused_as_not_verified_and_leaves_state_unchanged()
     {
         await using var world = await SettingsWorld.CreateAsync(fixture);
         var candidate = AiSettingsDefaults.Marker("wrong");
@@ -22,8 +22,10 @@ public sealed class AiSettingsKeyFailureTests(DatabaseFixture fixture)
                     ? FakeProviderHandler.Json(HttpStatusCode.Unauthorized, """{"error":"invalid"}""")
                     : FakeProviderHandler.DefaultResponse(call)),
         };
-        var host = world.NewHost(AiSettingsDefaults.HostConfig(handler));
+        var envKey = AiSettingsDefaults.Marker("env");
+        var host = world.NewHost(AiSettingsDefaults.HostConfig(handler, AiSettingsDefaults.Config(envKey)));
         var actor = await world.SignInOperatorAsync(host);
+        var tenant = await AiSettingsGateway.SeedTenantAsync(host);
         var baseline = await AiSettingsHttp.ViewAiAsync(actor);
         baseline.Status.ShouldBe(HttpStatusCode.OK);
         var before = await AiSettingsDb.SnapshotAsync(world.Database);
@@ -38,10 +40,13 @@ public sealed class AiSettingsKeyFailureTests(DatabaseFixture fixture)
         refused.Status.ShouldBe(HttpStatusCode.UnprocessableEntity);
         refused.ErrorCode.ShouldBe("settings_check_failed");
         AiSettingsHttp.ProblemPath(refused).ShouldBe("/secrets/provider_key");
-        AiSettingsHttp.ProblemReason(refused).ShouldBe("invalid");
+        AiSettingsHttp.ProblemReason(refused).ShouldBe("not_verified");
         handler.Calls.Count(call => call.Key == candidate).ShouldBe(1);
         (await AiSettingsDb.SnapshotAsync(world.Database)).ShouldBe(before);
-        (await AiSettingsDb.ActiveSecretCountAsync(world.Database)).ShouldBe(1);
+        (await AiSettingsDb.ActiveSecretCountAsync(world.Database)).ShouldBe(0);
+        var admitted = await AiSettingsGateway.InvokeAdmittedAsync(host, tenant, AiSettingsDefaults.BaselineSmall);
+        admitted.Status.ShouldBe(HealingLlmStatuses.Ok);
+        handler.GatewayCalls[^1].Key.ShouldBe(envKey);
     }
 
     [Fact]
@@ -127,6 +132,15 @@ public sealed class AiSettingsKeyFailureTests(DatabaseFixture fixture)
         var actor = await world.SignInOperatorAsync(host);
         var baseline = await AiSettingsHttp.ViewAiAsync(actor);
         baseline.Status.ShouldBe(HttpStatusCode.OK);
+        var previousKey = AiSettingsDefaults.Marker("previous");
+        var published = await AiSettingsHttp.PublishAiAsync(
+            actor,
+            AiSettingsHttp.SettingsEtag(baseline),
+            AiSettingsDefaults.NewSmall,
+            AiSettingsDefaults.NewLarge,
+            previousKey);
+        published.Status.ShouldBe(HttpStatusCode.OK);
+        var previous = await AiSettingsHttp.ViewAiAsync(actor);
         var beforeRevision = await SettingsDb.CurrentRevisionAsync(world.Database, AiSettingsContract.Group);
         var beforeSecret = await AiSettingsDb.ActiveSecretIdAsync(world.Database);
         var beforeAudits = await SettingsDb.AuditCountAsync(world.Database, AiSettingsContract.Group);
@@ -137,7 +151,7 @@ public sealed class AiSettingsKeyFailureTests(DatabaseFixture fixture)
             await AiSettingsDb.InjectAiAuditFailureAsync(host);
             var failed = await AiSettingsHttp.PublishAiAsync(
                 actor,
-                AiSettingsHttp.SettingsEtag(baseline),
+                AiSettingsHttp.SettingsEtag(previous),
                 AiSettingsDefaults.NewSmall,
                 AiSettingsDefaults.NewLarge,
                 candidate);
@@ -147,7 +161,7 @@ public sealed class AiSettingsKeyFailureTests(DatabaseFixture fixture)
             (await AiSettingsDb.ActiveSecretIdAsync(world.Database)).ShouldBe(beforeSecret);
             (await SettingsDb.AuditCountAsync(world.Database, AiSettingsContract.Group)).ShouldBe(beforeAudits);
             (await SettingsConsumer.ReadFreshSecretAsync(
-                host, AiSettingsContract.ProviderKey, AiSettingsContract.Group)).ShouldBe(envKey);
+                host, AiSettingsContract.ProviderKey, AiSettingsContract.Group)).ShouldBe(previousKey);
             (await AiSettingsDb.ActiveSecretCountAsync(world.Database)).ShouldBe(1);
             (await AiSettingsDb.SecretStatesAsync(world.Database)).ShouldBe("active:1,staged:1");
         }
@@ -158,7 +172,7 @@ public sealed class AiSettingsKeyFailureTests(DatabaseFixture fixture)
 
         var retried = await AiSettingsHttp.PublishAiAsync(
             actor,
-            AiSettingsHttp.SettingsEtag(baseline),
+            AiSettingsHttp.SettingsEtag(previous),
             AiSettingsDefaults.NewSmall,
             AiSettingsDefaults.NewLarge,
             candidate);
@@ -198,5 +212,6 @@ public sealed class AiSettingsKeyFailureTests(DatabaseFixture fixture)
         AiSettingsHttp.ProblemReason(refused).ShouldBe("not_verified");
         handler.KeyChecks.Count(call => call.Key == candidate).ShouldBe(1);
         (await AiSettingsDb.SnapshotAsync(world.Database)).ShouldBe(before);
+        (await AiSettingsDb.ActiveSecretCountAsync(world.Database)).ShouldBe(0);
     }
 }

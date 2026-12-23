@@ -29,11 +29,9 @@ public sealed class AiSettingsKeyConcurrencyTests(DatabaseFixture fixture)
                     {
                         bothArrived.TrySetResult(true);
                     }
-
                     await bothArrived.Task.WaitAsync(TimeSpan.FromSeconds(30), cancellationToken);
                     return FakeProviderHandler.KeyCheckOk();
                 }
-
                 return FakeProviderHandler.DefaultResponse(call);
             },
         };
@@ -42,14 +40,15 @@ public sealed class AiSettingsKeyConcurrencyTests(DatabaseFixture fixture)
         var tenant = await AiSettingsGateway.SeedTenantAsync(host);
         var baseline = await AiSettingsHttp.ViewAiAsync(actor);
         baseline.Status.ShouldBe(HttpStatusCode.OK);
-        var etag = AiSettingsHttp.SettingsEtag(baseline);
-
-        var firstTask = AiSettingsHttp.PublishAiAsync(
-            actor, etag, AiSettingsDefaults.NewSmall, AiSettingsDefaults.NewLarge, candidateOne);
-        var secondTask = AiSettingsHttp.PublishAiAsync(
-            actor, etag, AiSettingsDefaults.NewSmall, AiSettingsDefaults.NewLarge, candidateTwo);
+        var firstKey = AiSettingsDefaults.Marker("race-first");
+        var first = await AiSettingsHttp.PublishAiAsync(
+            actor, AiSettingsHttp.SettingsEtag(baseline), AiSettingsDefaults.NewSmall, AiSettingsDefaults.NewLarge, firstKey);
+        first.Status.ShouldBe(HttpStatusCode.OK);
+        var current = await AiSettingsHttp.ViewAiAsync(actor);
+        var etag = AiSettingsHttp.SettingsEtag(current);
+        var firstTask = AiSettingsHttp.PublishAiAsync(actor, etag, AiSettingsDefaults.NewSmall, AiSettingsDefaults.NewLarge, candidateOne);
+        var secondTask = AiSettingsHttp.PublishAiAsync(actor, etag, AiSettingsDefaults.NewSmall, AiSettingsDefaults.NewLarge, candidateTwo);
         var answers = await Task.WhenAll(firstTask, secondTask);
-
         answers.Count(answer => answer.Status == HttpStatusCode.OK).ShouldBe(1);
         answers.Count(answer => answer.Status == HttpStatusCode.PreconditionFailed).ShouldBe(1);
         var winnerIndex = Array.FindIndex(answers, answer => answer.Status == HttpStatusCode.OK);
@@ -58,19 +57,18 @@ public sealed class AiSettingsKeyConcurrencyTests(DatabaseFixture fixture)
         (await SettingsConsumer.ReadFreshSecretAsync(
             host, AiSettingsContract.ProviderKey, AiSettingsContract.Group)).ShouldBe(winnerKey);
         (await AiSettingsDb.SecretStatesAsync(world.Database)).ShouldBe("active:1,staged:1,superseded:1");
-        var current = await SettingsDb.CurrentRevisionAsync(world.Database, AiSettingsContract.Group);
+        var active = await SettingsDb.CurrentRevisionAsync(world.Database, AiSettingsContract.Group);
         var revisionSecret = await SettingsDb.ScalarAsync<Guid>(
             world.Database,
             "select (new_values->'secrets'->>@slot)::uuid from public.platform_setting_revision where id = @id",
             ("slot", AiSettingsContract.ProviderKey),
-            ("id", current!.Value));
+            ("id", active!.Value));
         revisionSecret.ShouldBe(await AiSettingsDb.ActiveSecretIdAsync(world.Database));
-
         (await AiSettingsGateway.CheckAccessAsync(host, tenant)).ShouldBeNull();
         var reply = await AiSettingsGateway.InvokeAsync(host, tenant, AiSettingsDefaults.NewSmall);
         reply.Status.ShouldBe(HealingLlmStatuses.Ok);
         handler.GatewayCalls[^1].Key.ShouldBe(winnerKey);
-        handler.GatewayCalls.ShouldNotContain(call => call.Key == loserKey);
+        handler.GatewayCalls.ShouldNotContain(call => call.Key == loserKey || call.Key == firstKey);
     }
 
     [Fact]
