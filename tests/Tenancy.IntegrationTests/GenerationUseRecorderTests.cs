@@ -325,7 +325,9 @@ public sealed class GenerationUseRecorderTests(PostgresTenancyFixture fixture)
             """
             insert into public.role_prompt_template
                 (id, seed_code, seed_version, output_kind, locale, body, profile_defaults, content_hash, provenance)
-            values (@id, @code, 1, 'checklist', 'en', 'seed body', '{}'::jsonb, @hash, 'probe source')
+            values (@id, @code, 1, 'checklist', 'en', 'seed body',
+                    '{"name":"Probe","description":"Probe role","language":"en","style_instructions":"Be precise","allowed_output_kinds":["checklist"]}'::jsonb,
+                    @hash, 'probe source')
             """,
             ("id", seedId), ("code", "probe" + seedId.ToString("N", CultureInfo.InvariantCulture)[..12]),
             ("hash", seedHash));
