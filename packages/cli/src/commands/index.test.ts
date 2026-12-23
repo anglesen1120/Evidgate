@@ -157,6 +157,27 @@ describe('command registry', () => {
     expect(usageText).toMatch(/\n {2}gate {2,}read a run decision/);
   });
 
+  it('resolves generate with its single-use options and lists it in the help text', () => {
+    expect(resolveCommand(['generate'])).toMatchObject({
+      command: commandRegistry['generate'],
+      words: 1,
+      rest: [],
+    });
+    expect(resolveCommand(['generate', 'extra'])).toMatchObject({
+      command: commandRegistry['generate'],
+      words: 1,
+      rest: ['extra'],
+    });
+    expect(commandRegistry['generate']?.requireToken).toBe(false);
+    for (const flag of ['case', 'env', 'seed', 'out']) {
+      expect(commandRegistry['generate']?.options?.[flag]).toEqual({
+        type: 'string',
+        multiple: true,
+      });
+    }
+    expect(usageText).toMatch(/\n {2}generate {2,}generate a Playwright script/);
+  });
+
   // CR8 (S54): the spool surface is lazy, so only the two spool commands force it in their
   // `validateConfig` pre-flight. A malformed `EVIDGATE_SPOOL_MAX_BYTES` is therefore their
   // `invalid_config` — and never a `runs create` / `auth login` failure.

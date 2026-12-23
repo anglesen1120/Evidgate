@@ -14,6 +14,7 @@ import { authLogoutCommand } from './authLogout.js';
 import { configCheckCommand } from './configCheck.js';
 import { eventsSendCommand } from './eventsSend.js';
 import { gateCommand } from './gate.js';
+import { generateCommand } from './generate.js';
 import { manifestsBuildCommand } from './manifestsBuild.js';
 import { manifestsUploadCommand } from './manifestsUpload.js';
 import { quickstartCommand } from './quickstart.js';
@@ -76,6 +77,8 @@ export const commandRegistry: Readonly<Record<string, CommandDefinition>> = {
   [artifactsUploadCommand.name]: artifactsUploadCommand,
   // `gate` reads one run's decision and maps it to the exit code.
   [gateCommand.name]: gateCommand,
+  // `generate` binds a manual case's steps in a local browser and registers the script.
+  [generateCommand.name]: generateCommand,
 };
 
 export interface ResolvedCommand {

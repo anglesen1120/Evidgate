@@ -36,6 +36,9 @@ regenerate it rather than editing the module.
   the upload, which then has no resume state).
 - `EVIDGATE_UPLOAD_DEADLINE` — one deadline for a whole `artifacts upload`, as
   seconds or with an `s`/`m`/`h` suffix; default 30 minutes, ceiling 24 hours.
+- `EVIDGATE_API_TOKEN` — an `evg_` project API token, read from the environment
+  only and used only by `generate` as a bearer; it is never exchanged and never
+  accepted from a flag.
 
 Both of the first two have `--api-url` / `--project` flag equivalents; an
 explicit flag wins over the environment (`contracts/cli.md` §3).
@@ -201,3 +204,39 @@ while `status` is `pending`; `status` is always one of `pending`/`evaluated`.
 or numeric-string value prints `null` and is never rounded. Nothing is derived
 from the API URL and no value is guessed. The run id must be a UUID; any other
 value exits 3 before a token exchange.
+
+## Generate
+
+`evidgate generate` turns an approved manual test case into one Playwright spec
+against one approved environment, from the caller's machine:
+
+```sh
+evidgate generate --case <manual_test_case_id> --env <environment_key> \
+  --out ./generated [--seed ./seed.ts] [--json]
+```
+
+It sends `EVIDGATE_API_TOKEN` as a bearer, resolves the case, environment base
+URL, allowed origins, revision hash and exploration caps on the server before
+any browser starts, resolves `@playwright/test` from the current directory,
+explores the environment headlessly with an origin allowlist, binds each step
+and writes `<script_id>.spec.ts` under the real `--out` directory. The spec is
+then registered as a `draft` with an `Idempotency-Key` derived from the script
+identity; when registration fails the file stays on disk, the command exits 3
+with the server's error code, and nothing is retried.
+
+A step that cannot be bound still generates: the emitted script throws
+`evidgate: step N is unbound (<reason>)` at that step, so the spec is red and
+later steps do not run; the command still exits 0 and `--json` reports `bound`,
+`unbound` and `not_applicable`. No page evidence is captured or uploaded, and
+no step text, locator value, URL path or token is printed. `--json` prints one
+object with `script_id`, `state`, `content_hash`, `file`, `bound`, `unbound`
+and `not_applicable` only.
+
+Local refusals use `seed_unreadable`, `playwright_unavailable`,
+`origin_not_allowed`, `exploration_failed` and `locator_policy_violation`
+(exit 3); server refusals exit 3 with the server's error code and any `detail:`
+lines. The
+[`generate` guide](../../docs/security/generate-playwright-script.md) lists the
+destructive-word rule, what the origin guard cannot prove and the rule grammar
+behind binding. The full CLI contract is
+[`contracts/cli.md`](../../contracts/cli.md) §15.
