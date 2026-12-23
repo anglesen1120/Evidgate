@@ -1,4 +1,5 @@
 using System.Globalization;
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
@@ -42,6 +43,7 @@ internal static class RoleProfileEndpoints
         // The bodiless `.Produces(200)` replaces the response ASP.NET infers from the `Result<T>` return type, so the
         // wrapper's schemas never reach the served OpenAPI document.
         profiles.MapPost(string.Empty, CreateAsync)
+            .WithJsonBodyLimit()
             .Produces<RoleProfileReceipt>(StatusCodes.Status201Created)
             .Produces(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status404NotFound)
@@ -56,6 +58,7 @@ internal static class RoleProfileEndpoints
             .WithSummary("One role profile version, or the head, with its version ETag");
 
         profiles.MapPut("/{id:guid}", SaveAsync)
+            .WithJsonBodyLimit()
             .Produces<RoleProfileReceipt>(StatusCodes.Status201Created)
             .Produces<RoleProfileReceipt>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status404NotFound)

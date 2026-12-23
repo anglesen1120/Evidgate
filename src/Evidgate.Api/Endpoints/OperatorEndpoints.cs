@@ -1,3 +1,4 @@
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Pipeline.Endpoints;
 using System.Security.Claims;
 using Evidgate.Api.OperatorIngress;
@@ -42,7 +43,8 @@ public static class OperatorEndpoints
             .AddEndpointFilter<ResultEndpointFilter>();
 
         group.MapGetRuntimeBound("/dead-letter", ListDeadLetterAsync);
-        group.MapPostRuntimeBound("/dead-letter/{id:guid}/replay", ReplayDeadLetterAsync);
+        group.MapPostRuntimeBound("/dead-letter/{id:guid}/replay", ReplayDeadLetterAsync)
+            .WithoutRequestBody();
 
         // The AI settings view, its daily ceiling and the platform-wide healing switch.
         app.MapAiSettingsOperatorEndpoints();

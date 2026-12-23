@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Identity.Profile;
@@ -88,6 +89,7 @@ internal static class MyProfileEndpoints
             .WithSummary("The signed-in account's own profile, with its version as the ETag");
 
         group.MapPatch("/me", PatchAsync)
+            .WithJsonBodyLimit()
             .Produces<UserProfileDto>(StatusCodes.Status200OK)
             .WithMetadata(TenantlessEndpointMetadata.Instance)
             .WithSummary("Change the account's preferred language against its ETag (If-Match)");

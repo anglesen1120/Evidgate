@@ -1,3 +1,4 @@
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Identity.Application.Commands;
@@ -30,9 +31,11 @@ public static class SupportGrantEndpoints
         // Both mutations answer an empty 200: the grant's state is the answer and the list serves it. The bodiless
         // `.Produces(200)` keeps the internal Result wrapper out of the served OpenAPI document.
         group.MapPost("/support-grants/{g}/approve", ApproveAsync)
+            .WithoutRequestBody()
             .Produces(StatusCodes.Status200OK)
             .WithSummary("Approve a support grant as a tenant_admin of its org");
         group.MapPost("/support-grants/{g}/revoke", RevokeAsync)
+            .WithoutRequestBody()
             .Produces(StatusCodes.Status200OK)
             .WithSummary("Revoke a support grant immediately");
         group.MapGet("/orgs/{o}/support-grants", ListAsync)

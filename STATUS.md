@@ -344,6 +344,7 @@ The 45 table rows above (13.2.2-T1 and 08.5.5-T2 are the ones added after the S6
 | 13.12.3 | 13.12.3-T1 (T1.1, T1.2); recount at the wave gate | #1550 | Operator publish and rotation of the Google and Entra customer sign-in client pairs through the platform settings routes; customer handlers read the committed revision and a started sign-in finishes with its own pair. No migration, no screen; the publish check is proven only against a fake provider (carried row, S746) |
 | 13.2.2 | 13.2.2-T6 (T6.1, T6.2); recount at the wave gate | #1552 | Web only: role profile selector, single-run note and pinned provenance on the generation screen; profile list, clone, versioned editor and history under AI settings. The automatic pick of the `qa` seed is removed (owner review); no server, contract or migration change |
 | 13.10.1, 13.10.4 | 13.10.1-T5.1, 13.10.4-T8.2 (server only); recount at the wave gate | #1549 | Generation from 1–20 pinned requirements with links written at accept, and 1–3 draft regression cases from a bug under one active checklist item. No migration, no screen, no upstream write; open items are carried rows marked S744 |
+| 10.11.1 | 10.11.1-T1, 10.11.1-T2; recount at the wave gate | #1551 | Kestrel header, timeout and data-rate limits, a declared body limit on every mutating route, in-process budgets per organization and per client address with 429 and `Retry-After`, abuse tests. No migration, no WAF, no response-size ceiling; budgets are per instance; open items are carried rows marked S741 |
 
 ## 3-4. Delivered waves
 

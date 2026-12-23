@@ -1,4 +1,5 @@
 using Evidgate.Api.Endpoints;
+using Evidgate.Api.Ingress;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
@@ -26,7 +27,8 @@ public sealed class TenantResolutionFilter(
     TenantResolver resolver,
     IRequestTenantContextAccessor tenants,
     IRequestTenantContextSetter tenantSetter,
-    IRequestPrincipalSetter principalSetter) : IEndpointFilter
+    IRequestPrincipalSetter principalSetter,
+    IngressLimiter limiter) : IEndpointFilter
 {
     /// <inheritdoc />
     public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
@@ -42,12 +44,19 @@ public sealed class TenantResolutionFilter(
         var http = context.HttpContext;
         var browserCallback = IsBrowserCallback(http);
 
+        // Before any lookup, so an address that keeps presenting refused credentials costs no database work.
+        if (limiter.RefuseGuessing(http) is { } guessing)
+        {
+            return browserCallback ? AuthoringTrackerEndpoints.RedirectToIncompletePage(http) : guessing;
+        }
+
         // 02.3.2-T1 (D2): a credential the host RECOGNISES and refuses answers its own code — 401
         // session_expired / session_revoked, 403 account_disabled — instead of the generic 401 the pipeline
         // produces for a caller it never resolved. Asked before authentication, because authenticating would
         // only say "no caller" and lose the reason. A tracker callback browser gets the one generic page.
         if (await RefusalAsync(http).ConfigureAwait(false) is { } refusal)
         {
+            limiter.ChargeRefusedCredential(http, refusal);
             return browserCallback
                 ? AuthoringTrackerEndpoints.RedirectToIncompletePage(http)
                 : Result.Failure(refusal).ToHttpResult(http);
@@ -57,6 +66,7 @@ public sealed class TenantResolutionFilter(
 
         if (caller is null)
         {
+            limiter.ChargeRefusedCredential(http);
             return await ContinueAsync(http, context, next, browserCallback).ConfigureAwait(false);
         }
 
@@ -64,7 +74,8 @@ public sealed class TenantResolutionFilter(
 
         if (http.GetEndpoint()?.Metadata.GetMetadata<TenantlessEndpointMetadata>() is not null)
         {
-            return await ContinueAsync(http, context, next, browserCallback).ConfigureAwait(false);
+            return limiter.RefuseAuthenticated(http, caller, tenant: null)
+                ?? await ContinueAsync(http, context, next, browserCallback).ConfigureAwait(false);
         }
 
         if (RequestedOrg(http, allowHeader: caller.Principal.Kind == PrincipalKind.Member) is not { } requested)
@@ -72,22 +83,27 @@ public sealed class TenantResolutionFilter(
             // No org named: the pipeline's own authorization stage refuses the request (fail-closed), so a route
             // that declares a permission answers 403 for a caller without it instead of a pre-tenant 400. A
             // callback whose state names no org therefore never reaches a handler, and nothing is consumed.
-            return await ContinueAsync(http, context, next, browserCallback).ConfigureAwait(false);
+            return limiter.RefuseAuthenticated(http, caller, tenant: null)
+                ?? await ContinueAsync(http, context, next, browserCallback).ConfigureAwait(false);
         }
 
         var resolved = await resolver.ResolveAsync(caller, requested.Org, http.RequestAborted).ConfigureAwait(false);
 
         if (!resolved.IsSuccess)
         {
+            // A refused organization costs the caller's own read budget, never the named one's.
+            var overBudget = limiter.RefuseAuthenticated(http, caller, tenant: null);
             return browserCallback
                 ? AuthoringTrackerEndpoints.RedirectToIncompletePage(http)
-                : resolved.ToHttpResult(http);
+                : overBudget ?? resolved.ToHttpResult(http);
         }
 
         var tenant = (ResolvedTenant)resolved.SuccessValue!;
         using var tenantScope = tenantSetter.Publish(tenant.OrgId, tenant.ProjectId);
 
-        return await ContinueAsync(http, context, next, browserCallback).ConfigureAwait(false);
+        // After the tenant is proven and before the route does any work of its own.
+        return limiter.RefuseAuthenticated(http, caller, tenant)
+            ?? await ContinueAsync(http, context, next, browserCallback).ConfigureAwait(false);
     }
 
     /// <summary>Only the tracker callback route, only GET, and only a browser navigation by Accept.</summary>

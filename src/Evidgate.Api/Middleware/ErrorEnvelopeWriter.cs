@@ -19,8 +19,11 @@ public static class ErrorEnvelopeWriter
         StatusCodes.Status400BadRequest => ApiErrorCode.RequestInvalid,
         StatusCodes.Status404NotFound => ApiErrorCode.NotFound,
         StatusCodes.Status405MethodNotAllowed => ApiErrorCode.MethodNotAllowed,
+        StatusCodes.Status408RequestTimeout => ApiErrorCode.RequestInvalid,
         StatusCodes.Status413PayloadTooLarge => ApiErrorCode.PayloadTooLarge,
         StatusCodes.Status422UnprocessableEntity => ApiErrorCode.RequestInvalid,
+        StatusCodes.Status429TooManyRequests => ApiErrorCode.RateLimited,
+        StatusCodes.Status503ServiceUnavailable => ApiErrorCode.Unavailable,
         _ => ApiErrorCode.InternalError,
     };
 
@@ -30,8 +33,11 @@ public static class ErrorEnvelopeWriter
         StatusCodes.Status400BadRequest => "the request is invalid",
         StatusCodes.Status404NotFound => "the requested resource does not exist",
         StatusCodes.Status405MethodNotAllowed => "the request method is not allowed for this route",
+        StatusCodes.Status408RequestTimeout => "the request body arrived too slowly",
         StatusCodes.Status413PayloadTooLarge => "the request body is too large",
         StatusCodes.Status422UnprocessableEntity => "the request entity is not valid",
+        StatusCodes.Status429TooManyRequests => "too many requests; retry later",
+        StatusCodes.Status503ServiceUnavailable => "the service cannot answer right now; retry shortly",
         _ => "internal error",
     };
 
@@ -45,7 +51,8 @@ public static class ErrorEnvelopeWriter
         int statusCode,
         string code,
         string message,
-        IReadOnlyList<ErrorDetail>? details = null)
+        IReadOnlyList<ErrorDetail>? details = null,
+        bool retryable = false)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -58,7 +65,7 @@ public static class ErrorEnvelopeWriter
             Code: code,
             Message: message,
             RequestId: context.RequestId(),
-            Retryable: false,
+            Retryable: retryable,
             Details: details ?? []));
 
         return response.WriteAsJsonAsync(

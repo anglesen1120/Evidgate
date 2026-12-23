@@ -1,3 +1,4 @@
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Pipeline.Endpoints;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Identity.Application.Commands;
@@ -27,6 +28,7 @@ public static class CiAdminEndpoints
 
         // The bodiless `.Produces(200)` keeps the internal Result wrapper out of the served OpenAPI document.
         group.MapPostRuntimeBound("/projects/{p}/ingest-tokens", CreateTokenAsync)
+            .WithJsonBodyLimit()
             .Produces<IngestTokenCreatedResponse>(StatusCodes.Status201Created)
             .Produces(StatusCodes.Status200OK)
             .WithSummary("Create an ingest token; the plaintext is returned once (02.4.2)");
@@ -34,9 +36,11 @@ public static class CiAdminEndpoints
             .Produces<IngestTokenListResponse>(StatusCodes.Status200OK)
             .WithSummary("Cursor page of a project's ingest tokens, metadata only (02.4.2)");
         group.MapPost("/ingest-tokens/{t}/rotate", RotateTokenAsync)
+            .WithoutRequestBody()
             .Produces<IngestTokenCreatedResponse>(StatusCodes.Status200OK)
             .WithSummary("Mint a successor; the old token verifies for 24 h more (02.4.2)");
         group.MapDelete("/ingest-tokens/{t}", RevokeTokenAsync)
+            .WithoutRequestBody()
             .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status200OK)
             .WithSummary("Revoke an ingest token immediately (02.4.2)");

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Identity.Ci;
@@ -82,6 +83,7 @@ internal static class InviteTokenEndpoints
         // cross-site JSON fetch needs a preflight the app's CORS policy refuses. A member who still holds a live
         // session while staging an invite must not be refused as `csrf_failed`.
         group.MapPost("/invite-token", StageAsync)
+            .WithJsonBodyLimit()
             .WithMetadata(XsrfExemptMetadata.Instance)
             .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status200OK)
