@@ -14,6 +14,7 @@ using Evidgate.Modules.Authoring.Trackers.Infrastructure;
 using Evidgate.Modules.Catalog;
 using Evidgate.Modules.Evidence;
 using Evidgate.Modules.Evidence.Application.Deletion;
+using Evidgate.Modules.Evidence.Application.StorageUsage;
 using Evidgate.Modules.Evidence.Infrastructure.Parsing.Runner;
 using Evidgate.Modules.Healing;
 using Evidgate.Modules.Identity;
@@ -99,6 +100,8 @@ public static class WorkerHost
         builder.Services.AddParseRunner(builder.Configuration);
         // The retention job and the orphan sweeper: they delete and list objects, so only the Worker composes them.
         builder.Services.AddEvidenceArtifactSweeps();
+        // The daily storage usage roll-up: it scans every tenant and writes metering rows, so only the Worker composes it.
+        builder.Services.AddEvidenceStorageUsage();
         // 07.1.1-T1: the policy module, so every handler the Api composes resolves here too.
         builder.Services.AddPolicyModule();
         // 02.2.1-T1.2: both entry points compose the same module set (00 §5.1 A1).

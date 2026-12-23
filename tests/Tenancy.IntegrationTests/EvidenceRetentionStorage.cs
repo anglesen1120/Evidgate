@@ -23,6 +23,9 @@ public enum RetentionFault
 
     /// <summary>The head fails, which is not an answer that the object is gone.</summary>
     FailHead,
+
+    /// <summary>The head passes until a delete has been attempted, then fails: the delete is accepted but unverifiable.</summary>
+    FailHeadAfterDelete,
 }
 
 /// <summary>
@@ -62,7 +65,8 @@ internal sealed class RetentionFaultStorage(IObjectStorage inner, Func<Task>? be
     {
         await EnterAsync();
         Heads++;
-        if (Fault == RetentionFault.FailHead)
+        if (Fault == RetentionFault.FailHead
+            || (Fault == RetentionFault.FailHeadAfterDelete && Deletes > 0))
         {
             throw new ObjectStorageException("head", "InternalError", HttpStatusCode.InternalServerError);
         }

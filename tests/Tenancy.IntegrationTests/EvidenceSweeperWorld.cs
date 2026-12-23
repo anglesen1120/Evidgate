@@ -67,11 +67,16 @@ internal sealed class EvidenceSweeperWorld : IAsyncDisposable
             Spy,
             Clock,
             Logger<ArtifactDeletion>());
+        Canary = new ArtifactStoreCanary(
+            services.GetRequiredService<ITenantScopeFactory>(),
+            services.GetRequiredService<ITenantDb>(),
+            Spy,
+            Logger<ArtifactStoreCanary>());
         Pages = new OrphanSweepPage(
             services.GetRequiredService<ITenantScopeFactory>(),
             services.GetRequiredService<ITenantDb>(),
             services.GetRequiredService<IAuditTrail>(),
-            Spy,
+            Canary,
             Deleter,
             Clock,
             Logger<OrphanSweepPage>());
@@ -94,6 +99,8 @@ internal sealed class EvidenceSweeperWorld : IAsyncDisposable
     public EvidenceSweeperTaskRecorder Tasks { get; }
 
     public ArtifactDeletion Deleter { get; }
+
+    public ArtifactStoreCanary Canary { get; }
 
     public OrphanSweepPage Pages { get; }
 
@@ -142,6 +149,7 @@ internal sealed class EvidenceSweeperWorld : IAsyncDisposable
             Spy,
             Deleter,
             Pages,
+            Canary,
             Tasks,
             Options.Create(new OrphanSweepOptions { Enabled = enabled, DryRun = dryRun }),
             Clock,

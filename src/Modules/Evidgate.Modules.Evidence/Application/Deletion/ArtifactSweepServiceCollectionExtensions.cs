@@ -27,6 +27,7 @@ internal static class ArtifactSweepServiceCollectionExtensions
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<ITaskQueueWriter, TaskQueueWriter>();
         services.TryAddSingleton<ArtifactSweepStore>();
+        services.TryAddSingleton<ArtifactStoreCanary>();
         services.TryAddSingleton<ArtifactDeletion>();
         services.TryAddSingleton<OrphanSweepPage>();
         services.TryAddSingleton<ArtifactTenantScan>();

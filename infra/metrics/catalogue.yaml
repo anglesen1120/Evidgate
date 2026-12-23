@@ -445,6 +445,58 @@ entries:
     labels: [kind]
     source: src/BuildingBlocks/Observability/EvidgateTelemetry.Retention.cs
 
+  - id: retention_pending_delete_backlog
+    instrument: evidgate_retention_pending_delete_backlog
+    meter: evidgate
+    kind: histogram
+    unit: '{artifact}'
+    description: Rows one tenant's retention run left in pending_delete, measured when the run ends or fails. A dry run records nothing.
+    labels: []
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.Retention.cs
+
+  - id: sweep_orphans_open
+    instrument: evidgate_sweep_orphans_open
+    meter: evidgate
+    kind: histogram
+    unit: '{object}'
+    description: Orphan objects one sweep found and could not remove. A dry run records nothing.
+    labels: []
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.Retention.cs
+
+  - id: storage_bytes_stored
+    instrument: evidgate_storage_bytes_stored
+    meter: evidgate
+    kind: histogram
+    unit: By
+    description: Bytes one project held at the end of one closed UTC day, recorded once per stored day by the daily roll-up.
+    labels: []
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.Storage.cs
+
+  - id: storage_objects
+    instrument: evidgate_storage_objects
+    meter: evidgate
+    kind: histogram
+    unit: '{artifact}'
+    description: Artifacts one project held at the end of one closed UTC day, recorded once per stored day by the daily roll-up.
+    labels: []
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.Storage.cs
+
+  - id: storage_rollup_failures_total
+    instrument: evidgate_storage_rollup_failures_total
+    meter: evidgate
+    kind: counter
+    unit: '{failure}'
+    description: Project storage roll-ups that failed. The queue retries them and a later run fills the missed day.
+    labels: []
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.Storage.cs
+
+  - id: storage_egress_bytes
+    description: Bytes downloaded from the object store per project and day.
+    unavailable: >-
+      Downloads go straight to the store through presigned URLs and nothing reads the store's access
+      logs, so no component sees the bytes. storage_usage_daily.egress_bytes is null with reason
+      unavailable, and no usage-ledger row is written for egress.
+
   - id: gate_metric_snapshot_written_total
     instrument: gate_metric_snapshot_written_total
     meter: evidgate
