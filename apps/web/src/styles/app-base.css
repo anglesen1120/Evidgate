@@ -1,0 +1,88 @@
+/* Everything both applications style alike, after their own Tailwind source list. */
+@import '@angular/cdk/overlay-prebuilt.css';
+@import 'tw-animate-css';
+@import './spartan-variants.css';
+@import './spartan-theme.css';
+@import './helm/alert.css';
+@import './helm/badge.css';
+@import './helm/button.css';
+@import './helm/card.css';
+@import './helm/checkbox.css';
+@import './helm/dialog.css';
+@import './helm/field-grid.css';
+@import './helm/dropdown-menu.css';
+@import './helm/input.css';
+@import './helm/label.css';
+@import './helm/select.css';
+@import './helm/skeleton.css';
+@import './helm/sonner.css';
+@import './helm/table.css';
+@import './helm/tabs.css';
+@import './helm/tooltip.css';
+@import './spartan-base.css';
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+@layer base {
+  body {
+    background: var(--eg-bg);
+    color: var(--eg-text);
+    font-family: var(--eg-font-body);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--eg-font-display);
+  }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  table,
+  time,
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer utilities {
+  h1,
+  .eg-type-page-title {
+    margin: var(--eg-space-0);
+    font-family: var(--eg-font-display);
+    font-size: clamp(var(--eg-text-xl), 2vw, var(--eg-text-2xl));
+    line-height: var(--eg-leading-2xl);
+    font-weight: var(--eg-weight-bold);
+    @apply tracking-tight;
+  }
+}
+
+@layer layout {
+  /*
+   * WCAG 2.4.11 (focus not obscured): the shell's topbar is sticky, so a control that scrolls into
+   * view would otherwise come to rest under it. `--eg-topbar-height` is the bar's measured height,
+   * published by the shell because the bar wraps; the fallback is the two rows the layout allows
+   * for, so a first focus scroll before the measurement lands still clears the bar.
+   *
+   * Tab stops only: an element that is a programmatic target instead (a fragment target such as a
+   * table row header) keeps the offset its own component states.
+   *
+   * `scroll-margin-top` on the focused control itself, not `scroll-padding-top` on the scroller:
+   * padding on <html> also applies to the controls *inside* the sticky bar, and focusing one of
+   * those then scrolls the page up by the bar's height (Chromium 374034263).
+   */
+  #main-content
+    :is(a[href], button, input, select, textarea, summary, [tabindex]):not([tabindex='-1']) {
+    scroll-margin-top: var(--eg-topbar-height, calc(2 * var(--eg-space-12)));
+  }
+}

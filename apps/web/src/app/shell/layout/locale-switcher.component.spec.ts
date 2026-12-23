@@ -1,6 +1,7 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { LocaleSwitcherComponent, localeBundlePath } from './locale-switcher.component';
+import { localeBundlePath } from '../../shared/i18n/locale-bundle-path';
+import { LocaleSwitcherComponent } from './locale-switcher.component';
 
 describe('LocaleSwitcherComponent', () => {
   beforeEach(() =>

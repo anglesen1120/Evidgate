@@ -1,0 +1,45 @@
+<main id="content" class="box-border grid min-h-dvh place-items-center p-(--eg-space-5)">
+  <div class="grid w-[min(28rem,100%)] grid-cols-[minmax(0,1fr)] gap-(--eg-space-5)">
+    <p class="m-0 mx-(--eg-space-4) grid font-(family-name:--eg-font-display) text-lg font-bold">
+      <span i18n="@@console.shell.product">Evidgate</span>
+      <span
+        class="font-(family-name:--eg-font-body) text-xs font-normal"
+        i18n="@@console.shell.brand"
+        >Operator console</span
+      >
+    </p>
+    <app-page-header [title]="title" />
+
+    @if (redirecting()) {
+    <app-loading-pattern [busy]="true" [label]="redirectingLabel" />
+    } @else { @if (banner(); as banner) {
+    <ops-banner
+      [tone]="banner.tone"
+      [announce]="banner.announce"
+      [heading]="banner.heading"
+      [takesFocus]="true"
+    >
+      @for (paragraph of banner.body; track paragraph) {
+      <p class="m-0">{{ paragraph }}</p>
+      }
+    </ops-banner>
+    }
+    <section hlmCard>
+      <div hlmCardContent class="grid gap-(--eg-space-5)">
+        <p class="m-0" i18n="@@console.sign-in.account">Use your Google Workspace work account.</p>
+        <p class="m-0 text-xs text-muted-foreground" i18n="@@console.sign-in.two-step">
+          Two-step verification happens at Google Workspace. This console has no code screen.
+        </p>
+        <a
+          hlmBtn
+          class="w-full"
+          [href]="href()"
+          (click)="redirect($event)"
+          i18n="@@console.sign-in.action"
+          >Sign in with Google Workspace</a
+        >
+      </div>
+    </section>
+    }
+  </div>
+</main>

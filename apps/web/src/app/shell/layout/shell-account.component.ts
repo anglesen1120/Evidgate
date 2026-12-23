@@ -21,7 +21,7 @@ import { HlmTooltip } from '@evidgate/ui/tooltip';
 import { SessionStore } from '../../core/session/session.store';
 import { ShellIconComponent } from './shell-icon.component';
 import { ShellAccountNameComponent } from './shell-account-name.component';
-import { ThemeService } from './theme.service';
+import { ThemeService } from '../../shared/theme/theme.service';
 
 @Component({
   selector: 'app-shell-account',

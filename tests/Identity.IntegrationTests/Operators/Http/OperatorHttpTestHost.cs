@@ -206,7 +206,8 @@ internal sealed class OperatorHttpTestHost : WebApplicationFactory<Program>
         Action<GoogleTokenSigning, Dictionary<string, object>>? tweak = null,
         string? actorSubject = null,
         string? codeChallenge = null,
-        string? stateCookie = null)
+        string? stateCookie = null,
+        Action<HttpRequestMessage>? configure = null)
     {
         _currentToken = token ?? MintToken(
             nonce ?? pending.Nonce,
@@ -223,6 +224,7 @@ internal sealed class OperatorHttpTestHost : WebApplicationFactory<Program>
             "/internal/operator/auth/callback?state=" + Uri.EscapeDataString(state ?? pending.State)
             + (code is null ? string.Empty : "&code=" + Uri.EscapeDataString(code)));
         request.Headers.Add("Cookie", $"{OperatorSignIn.StateCookieName}={stateCookie ?? pending.StateCookie}");
+        configure?.Invoke(request);
         var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
         ShouldBeNoStore(response);
         return response;

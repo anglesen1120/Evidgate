@@ -69,6 +69,7 @@ fixtures/threat-model/negative/non-table-line-in-table.md
 # 09.1.1-T1: generated artefacts of `ng test` and `playwright test` under apps/web
 apps/web/test-results
 apps/web/playwright-report
+apps/web/playwright-report-console
 
 # Byte-asserted conformance fixtures: the conformance rule tests read these bytes and assert
 # verdicts, so they are never reformatted.

@@ -208,7 +208,7 @@ import {
           <!-- Outside the alerts below: a refusal that replaced the submit hands focus here, and
                focusing an alert would read its body a second time. -->
           <h3
-            class="m-0 text-lg text-foreground focus:outline-solid focus:outline-(length:--eg-focus-width) focus:outline-offset-(--eg-focus-offset) focus:outline-ring"
+            class="m-0 text-lg text-foreground"
             id="onboarding-project-failure-heading"
             tabindex="-1"
             #failureHeadingEl

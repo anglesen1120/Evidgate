@@ -51,6 +51,7 @@ module.exports = tseslint.config(
       'apps/web/test-results/**',
       'apps/web/playwright-report/**',
       'apps/web/playwright-report-fixtures/**',
+      'apps/web/playwright-report-console/**',
       // An example customer repository: a standalone package, not one of this repo's TypeScript projects.
       'fixtures/fork-pr-repo/**',
       // Byte-asserted conformance fixtures: the conformance rule tests read these bytes and assert
@@ -63,6 +64,8 @@ module.exports = tseslint.config(
       // Tailwind's parser extension requires an extra package; keep this exception foundation-only.
       // These files remain build-parsed, but are not covered by the CSS style-token lint rule.
       'apps/web/src/styles/spartan-*.css',
+      // Tailwind's `@source` directives are not CSS the parser reads.
+      'apps/web/projects/console/src/tailwind-sources.css',
       'apps/web/src/styles/helm/**/*.css',
     ],
   },
@@ -85,6 +88,7 @@ module.exports = tseslint.config(
       'apps/web/playwright.fixtures.config.ts',
       'apps/web/playwright.dev-login.config.ts',
       'apps/web/playwright.core.config.ts',
+      'apps/web/playwright.console.config.ts',
       // 09.1.1-T4.4: the shell suite's shared helper module (`e2e/shell/support.ts`) is not a spec
       // file, so it needs its own entry: the emitting app project does not include `e2e/`, and the
       // block below types the directory against `apps/web/tsconfig.spec.json`.
@@ -187,6 +191,21 @@ module.exports = tseslint.config(
             'Give the message a custom id: $localize`:@@area.name:text` or ' +
             '$localize`:meaning|description@@area.name:text` (09.1.1-T6.1).',
         },
+      ],
+    },
+  },
+  {
+    // The operator console is its own application: `angular.json` → `projects.console.prefix`.
+    files: ['apps/web/projects/console/src/**/*.ts'],
+    ignores: ['**/*.spec.ts'],
+    rules: {
+      '@angular-eslint/component-selector': [
+        'error',
+        { type: 'element', prefix: 'ops', style: 'kebab-case' },
+      ],
+      '@angular-eslint/directive-selector': [
+        'error',
+        { type: 'attribute', prefix: 'ops', style: 'camelCase' },
       ],
     },
   },
@@ -297,7 +316,7 @@ module.exports = tseslint.config(
     // there could never be translated (the `<title>` text and `<meta content>` are the
     // offenders). Only the i18n rule is off for the shell; every other template rule still
     // applies to it.
-    files: ['apps/web/src/index.html'],
+    files: ['apps/web/src/index.html', 'apps/web/projects/console/src/index.html'],
     rules: {
       '@angular-eslint/template/i18n': 'off',
     },
@@ -364,6 +383,7 @@ module.exports = tseslint.config(
       'apps/web/playwright.fixtures.config.ts',
       'apps/web/playwright.dev-login.config.ts',
       'apps/web/playwright.core.config.ts',
+      'apps/web/playwright.console.config.ts',
       // 09.1.1-T4.4: and the suite's own non-spec module (`e2e/shell/support.ts`), which the
       // emitting app project does not include.
       'apps/web/e2e/**/*.ts',
@@ -385,6 +405,7 @@ module.exports = tseslint.config(
         project: [
           './tsconfig.spec.json',
           './apps/web/tsconfig.spec.json',
+          './apps/web/projects/console/tsconfig.spec.json',
           './packages/*/tsconfig.spec.json',
           './fixtures/webhook-receiver/tsconfig.spec.json',
         ],

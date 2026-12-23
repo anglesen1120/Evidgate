@@ -32,7 +32,7 @@
       <h3
         hlmCardTitle
         [size]="subsectionHeadingSize"
-        class="m-0 text-inherit focus:outline-solid focus:outline-(length:--eg-focus-width) focus:outline-offset-(--eg-focus-offset) focus:outline-ring"
+        class="m-0 text-inherit"
         id="enable-enabled-heading"
         tabindex="-1"
         #enabledHeadingTarget
@@ -145,7 +145,7 @@
       <h3
         hlmCardTitle
         [size]="subsectionHeadingSize"
-        class="m-0 border-b border-border pb-(--eg-space-4) text-foreground focus:outline-solid focus:outline-(length:--eg-focus-width) focus:outline-offset-(--eg-focus-offset) focus:outline-ring"
+        class="m-0 border-b border-border pb-(--eg-space-4) text-foreground"
         id="enable-preview-heading"
       >
         {{ previewHeading }}
@@ -241,7 +241,7 @@
       @if (readFailure() !== null) {
         <!-- The refusal heading restores the visitor's place without repeating the alert. -->
         <h3
-          class="m-0 text-lg text-foreground focus:outline-solid focus:outline-(length:--eg-focus-width) focus:outline-offset-(--eg-focus-offset) focus:outline-ring"
+          class="m-0 text-lg text-foreground"
           id="enable-read-failed-heading"
           tabindex="-1"
           #readFailureHeading
@@ -252,7 +252,7 @@
         <!-- The same contract for a refused confirm: the press disabled the confirm, so this
              heading — outside every alert — is where the visitor's place goes. -->
         <h3
-          class="m-0 text-lg text-foreground focus:outline-solid focus:outline-(length:--eg-focus-width) focus:outline-offset-(--eg-focus-offset) focus:outline-ring"
+          class="m-0 text-lg text-foreground"
           id="enable-confirm-failed-heading"
           tabindex="-1"
           #confirmFailureHeading

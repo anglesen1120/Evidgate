@@ -44,7 +44,11 @@ describe('apps/web lint boundaries (09.1.1 AC3, plan §8 T47 W1)', () => {
       SECRET_FIELD,
     ]);
     expect(new Set(boundaries.flatMap((block) => block.files ?? []))).toEqual(
-      new Set(['apps/web/src/**/*.ts', 'apps/web/src/app/features/settings/**/*.ts']),
+      new Set([
+        'apps/web/src/**/*.ts',
+        'apps/web/projects/console/src/**/*.ts',
+        'apps/web/src/app/features/settings/**/*.ts',
+      ]),
     );
     // The Settings-only rule is one additive block of its own, and its narrower glob is the
     // whole scoping mechanism: dropping it would report every feature's stores.

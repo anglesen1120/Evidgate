@@ -32,6 +32,7 @@ internal static class OperatorServiceCollectionExtensions
             .AddHttpClient(OperatorSignIn.HttpClientName)
             .ConfigureGoogleTokenExchange();
 
+        services.TryAddSingleton<OperatorConsole>();
         services.TryAddSingleton<OperatorSessionStore>();
         services.TryAddSingleton<OperatorSessions>();
         services.TryAddSingleton<OperatorSignIn>();

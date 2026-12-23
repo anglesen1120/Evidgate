@@ -30,11 +30,17 @@ internal static class OperatorSessionEndpoints
             .WithoutRequestBody();
     }
 
-    private static Task<Result> StartAsync(HttpContext context, OperatorSignIn signIn) =>
-        signIn.StartAsync(context, context.RequestAborted);
+    private static async Task<IResult> StartAsync(HttpContext context, OperatorSignIn signIn, OperatorConsole console) =>
+        Answer(context, console, await signIn.StartAsync(context, context.RequestAborted).ConfigureAwait(false));
 
-    private static Task<Result> CompleteAsync(HttpContext context, OperatorSignIn signIn) =>
-        signIn.CompleteAsync(context, context.RequestAborted);
+    private static async Task<IResult> CompleteAsync(HttpContext context, OperatorSignIn signIn, OperatorConsole console) =>
+        Answer(context, console, await signIn.CompleteAsync(context, context.RequestAborted).ConfigureAwait(false));
+
+    /// <summary>A refused browser navigation lands on the console's sign-in page; every other caller keeps the JSON answer.</summary>
+    private static IResult Answer(HttpContext context, OperatorConsole console, Result result) =>
+        OperatorConsoleRefusal.Location(console, context, result) is { } location
+            ? Results.Redirect(location)
+            : result.ToHttpResult(context);
 
     private static Result<OperatorSessionView> GetSessionAsync(HttpContext context)
     {

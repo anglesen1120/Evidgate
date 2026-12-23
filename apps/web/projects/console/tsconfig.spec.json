@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["vitest/globals", "node", "@angular/localize"]
+  },
+  "exclude": [],
+  "include": ["src/**/*.spec.ts", "src/**/*.testing.ts"]
+}

@@ -45,21 +45,17 @@ export async function enterMainByKeyboard(page: Page): Promise<void> {
 }
 
 /**
- * The focused control is visibly focused, not merely focused, and inside the onboarding shell it is
- * focused the way the product says (UI50): a solid `--eg-focus` ring, 2px wide, 2px offset. An
- * `outline: none` anywhere on that path would leave a keyboard visitor guessing, so the computed
- * outline is what is asserted — not the class list that was meant to produce it.
+ * A focused heading draws no ring: it takes focus to be announced, not operated. Every other focus
+ * target is visibly focused, and inside the onboarding shell it is focused the way the product says
+ * (UI50): a solid `--eg-focus` ring, 2px wide, 2px offset. The computed outline is what is asserted,
+ * not the class list that was meant to produce it.
  *
  * The app shell's own chrome (the skip link, `main#main-content`) is outside this feature and still
  * renders the browser's outline; it keeps the older "some outline" check here and its token gap is
  * reported separately rather than enforced from this walkthrough.
  *
- * Every call follows a Tab or Enter — these specs move focus only with real key presses — which is
- * what makes the assertion honest for the two targets styled `:focus-visible` only
- * (`main#main-content`, `#onboarding-step-title`): both are reached by an Enter, so the browser
- * reports them as keyboard-focused. The headings the pages focus themselves after a step move (the
- * reveal heading, the connect panel headings, `#enable-enabled-heading`) are styled on `:focus`
- * instead, so they render a ring either way.
+ * Every call follows a Tab or Enter — these specs move focus only with real key presses — so
+ * `main#main-content`, reached by an Enter, is reported as keyboard-focused.
  */
 export async function expectFocusRing(page: Page, context: string): Promise<void> {
   const focused = await page.evaluate(() => {
@@ -96,6 +92,10 @@ export async function expectFocusRing(page: Page, context: string): Promise<void
 
   expect(focused, `${context}: nothing holds focus`).not.toBeNull();
   if (focused === null) return;
+  if (/^h[1-6]$/.test(focused.tag)) {
+    expect(focused.outlineStyle, `${context}: ${name} is a title and draws a ring`).toBe('none');
+    return;
+  }
   if (!focused.onboarding) {
     expect(focused.outlineStyle, `${context}: ${name} renders no focus outline`).not.toBe('none');
     expect(

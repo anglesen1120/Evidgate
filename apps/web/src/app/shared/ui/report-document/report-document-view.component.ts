@@ -45,7 +45,7 @@ import { REPORT_DOCUMENT_COPY } from './report-document.copy';
         <section class="grid min-w-0 gap-(--eg-space-3)" [attr.data-report-section]="section.id">
           <h2
             tabindex="-1"
-            class="m-0 scroll-mt-[calc(var(--eg-topbar-height,calc(2*var(--eg-space-12)))+var(--eg-space-4))] font-(family-name:--eg-font-display) text-lg wrap-anywhere focus-visible:outline-2 focus-visible:outline-ring"
+            class="m-0 scroll-mt-[calc(var(--eg-topbar-height,calc(2*var(--eg-space-12)))+var(--eg-space-4))] font-(family-name:--eg-font-display) text-lg wrap-anywhere"
             [id]="anchor(section.id)"
           >
             <bdi>{{ section.title }}</bdi>
