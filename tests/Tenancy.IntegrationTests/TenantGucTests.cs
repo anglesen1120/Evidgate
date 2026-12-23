@@ -1185,6 +1185,7 @@ public sealed partial class TenantGucTests
 
         await SeedRoleProfilesAsync(scope, orgId, projectId, aiMembership);
         await SeedGenerationAsync(scope, orgId, projectId);
+        await SeedStorageUsageAsync(scope, orgId, projectId);
 
         await scope.CommitAsync();
     }

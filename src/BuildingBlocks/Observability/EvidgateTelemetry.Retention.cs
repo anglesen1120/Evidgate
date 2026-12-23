@@ -14,6 +14,12 @@ public static partial class EvidgateTelemetry
     /// <summary>Counter of inconsistencies the sweeper repaired.</summary>
     public const string SweepRepairsMetricName = "evidgate_sweep_orphans_repaired_total";
 
+    /// <summary>Histogram of the rows a finished retention run left in <c>pending_delete</c>.</summary>
+    public const string RetentionBacklogMetricName = "evidgate_retention_pending_delete_backlog";
+
+    /// <summary>Histogram of the orphan objects a sweep found and could not remove.</summary>
+    public const string SweepOpenOrphansMetricName = "evidgate_sweep_orphans_open";
+
     private static readonly Counter<long> RetentionObjectsDeleted = EvidgateMeter.Instance.CreateCounter<long>(
         RetentionObjectsDeletedMetricName,
         unit: "{artifact}",
@@ -28,6 +34,26 @@ public static partial class EvidgateTelemetry
         SweepRepairsMetricName,
         unit: "{repair}",
         description: "Inconsistencies the orphan sweeper repaired, by kind (orphan_object, object_missing, upload_expired).");
+
+    private static readonly Histogram<long> RetentionBacklog = EvidgateMeter.Instance.CreateHistogram<long>(
+        RetentionBacklogMetricName,
+        unit: "{artifact}",
+        description: "Rows one tenant's retention run left in pending_delete. No labels.",
+        advice: new InstrumentAdvice<long> { HistogramBucketBoundaries = [0, 1, 10, 100, 1_000, 10_000] });
+
+    private static readonly Histogram<long> SweepOpenOrphans = EvidgateMeter.Instance.CreateHistogram<long>(
+        SweepOpenOrphansMetricName,
+        unit: "{object}",
+        description: "Orphan objects one sweep found and could not remove. No labels.",
+        advice: new InstrumentAdvice<long> { HistogramBucketBoundaries = [0, 1, 10, 100, 1_000, 10_000] });
+
+    /// <summary>Records what a finished retention run left undeleted; a dry run records nothing.</summary>
+    /// <param name="pendingDelete">Rows of the tenant still in <c>pending_delete</c>.</param>
+    public static void RecordRetentionBacklog(long pendingDelete) => RetentionBacklog.Record(pendingDelete);
+
+    /// <summary>Records the orphans one sweep could not remove; a dry run records nothing.</summary>
+    /// <param name="open">Orphan objects still in the store.</param>
+    public static void RecordSweepOpenOrphans(long open) => SweepOpenOrphans.Record(open);
 
     /// <summary>Counts artifacts moved to <c>deleted</c>, after the transaction that moved them commits.</summary>
     /// <param name="count">How many rows moved.</param>

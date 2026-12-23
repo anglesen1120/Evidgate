@@ -1,4 +1,6 @@
+using System.Text.Json;
 using Evidgate.Modules.Evidence.Application.Deletion;
+using Microsoft.Extensions.Time.Testing;
 using Shouldly;
 using Xunit;
 
@@ -23,7 +25,7 @@ public sealed class EvidenceRetentionFailureTests(PostgresTenancyFixture fixture
     [InlineData(RetentionFault.CrashBeforeDelete)]
     [InlineData(RetentionFault.DeleteThenFail)]
     [InlineData(RetentionFault.RefuseDelete)]
-    [InlineData(RetentionFault.FailHead)]
+    [InlineData(RetentionFault.FailHeadAfterDelete)]
     public async Task InjectedFailureAfterMark_LeavesPendingDelete_AndRetryConverges(RetentionFault fault)
     {
         await using var world = await EvidenceRetentionWorld.StartAsync(_fixture, _store);
@@ -86,7 +88,7 @@ public sealed class EvidenceRetentionFailureTests(PostgresTenancyFixture fixture
         var storage = new RetentionFaultStorage(world.Storage)
         {
             RefusesDelete = _ => true,
-            Fault = RetentionFault.FailHead,
+            Fault = RetentionFault.FailHeadAfterDelete,
         };
 
         await Should.ThrowAsync<InvalidOperationException>(
@@ -96,7 +98,7 @@ public sealed class EvidenceRetentionFailureTests(PostgresTenancyFixture fixture
     }
 
     [Fact]
-    public async Task NoOpDelete_HeadStillFindsObject_RowStaysPending_AndRetryConverges()
+    public async Task NoOpDelete_HeadStillFindsObject_TaskFails_RowStaysPending_AndRetryConverges()
     {
         // This test goes red if `deleted` is written without the HEAD check: the object is still there.
         await using var world = await EvidenceRetentionWorld.StartAsync(_fixture, _store);
@@ -105,7 +107,8 @@ public sealed class EvidenceRetentionFailureTests(PostgresTenancyFixture fixture
             tenant, new ArtifactSeed { CreatedAt = Now.AddDays(-15) }, Now);
         var storage = new RetentionFaultStorage(world.Storage) { Fault = RetentionFault.IgnoreDelete };
 
-        await world.RunRetentionAsync(tenant, Now, new RetentionRun { Storage = storage });
+        await Should.ThrowAsync<InvalidOperationException>(
+            () => world.RunRetentionAsync(tenant, Now, new RetentionRun { Storage = storage }));
 
         (await world.StateAsync(tenant, seeded.Id)).ShouldBe(
             "pending_delete", "the object store still reports the object, so the row is not deleted");
@@ -117,6 +120,32 @@ public sealed class EvidenceRetentionFailureTests(PostgresTenancyFixture fixture
         (await world.StateAsync(tenant, seeded.Id)).ShouldBe("deleted");
         (await world.ObjectExistsAsync(seeded.ObjectKey)).ShouldBeFalse();
         (await world.AuditCountAsync(tenant, ArtifactSweeps.ObjectDeletedAction, seeded.Id)).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task CanaryFails_WhenBucketHoldsNoneOfTheTenantsReadyEvidence_ChangesNothing()
+    {
+        // Removing the store check makes this test red: the due row would be marked and its absent object "deleted".
+        await using var world = await EvidenceRetentionWorld.StartAsync(_fixture, _store);
+        var tenant = await world.SeedTenantAsync();
+        var expired = await world.SeedArtifactAsync(
+            tenant, new ArtifactSeed { CreatedAt = Now.AddDays(-15), StoreObject = false }, Now);
+        var pending = await world.SeedArtifactAsync(
+            tenant,
+            new ArtifactSeed { State = "pending_delete", CreatedAt = Now, StoreObject = false },
+            Now);
+        var storage = new RetentionFaultStorage(world.Storage);
+
+        await world.RunRetentionAsync(tenant, Now, new RetentionRun { Storage = storage });
+
+        storage.Heads.ShouldBe(1, "the canary's newest set probed the tenant's only ready key and failed before the oldest set");
+        storage.Deletes.ShouldBe(0, "a failed canary deletes nothing");
+        (await world.StateAsync(tenant, expired.Id)).ShouldBe("ready", "the due row is not even marked");
+        (await world.StateAsync(tenant, pending.Id)).ShouldBe("pending_delete");
+        (await world.AuditCountAsync(tenant, ArtifactSweeps.ObjectDeletedAction)).ShouldBe(0);
+
+        await world.RunRetentionAsync(tenant, Now);
+        (await world.StateAsync(tenant, expired.Id)).ShouldBe("ready", "still absent: no healthy run may delete it");
     }
 
     [Fact]
@@ -163,6 +192,78 @@ public sealed class EvidenceRetentionFailureTests(PostgresTenancyFixture fixture
         (await world.StateAsync(tenant, running.Id)).ShouldBe("ready");
         (await world.ObjectExistsAsync(running.ObjectKey)).ShouldBeTrue();
         (await world.StateAsync(tenant, settled.Id)).ShouldBe("deleted");
+    }
+
+    [Fact]
+    public async Task PartCutWithNothingConfirmed_ContinuesToTheRowsBehind_AndTheFinishedRunFails()
+    {
+        await using var world = await EvidenceRetentionWorld.StartAsync(_fixture, _store);
+        var tenant = await world.SeedTenantAsync();
+        var seeded = new List<SeededArtifact>();
+        for (var index = 0; index < 2; index++)
+        {
+            seeded.Add(await world.SeedArtifactAsync(tenant, new ArtifactSeed { CreatedAt = Now.AddDays(-15) }, Now));
+        }
+
+        var ordered = seeded.OrderBy(item => item.Id.ToString("D"), StringComparer.Ordinal).ToList();
+        var clock = new FakeTimeProvider(Now);
+        var cut = new RetentionFaultStorage(world.Storage)
+        {
+            // The first delete uses up the whole time budget and is refused.
+            RefusesDelete = _ =>
+            {
+                clock.Advance(ArtifactSweeps.TimeBudget);
+                return true;
+            },
+        };
+
+        await world.RunRetentionAsync(tenant, Now, new RetentionRun { Storage = cut, Clock = clock });
+
+        var payload = (await world.CatalogLinesAsync(
+            $"select payload::text from public.task where org_id = '{tenant.Org:D}' and task_type = '{ArtifactSweeps.RetentionTaskType}'"))
+            .ShouldHaveSingleItem();
+        using var continuation = JsonDocument.Parse(payload);
+        continuation.RootElement.GetProperty("after").GetGuid().ShouldBe(ordered[0].Id);
+        continuation.RootElement.GetProperty("tried").GetBoolean().ShouldBeTrue();
+        continuation.RootElement.GetProperty("confirmed").GetBoolean().ShouldBeFalse();
+
+        await world.RunRetentionAsync(
+            tenant, Now, new RetentionRun { Part = 1, After = ordered[0].Id, Tried = true });
+        (await world.StateAsync(tenant, ordered[1].Id)).ShouldBe("deleted");
+
+        // A last part with nothing left still fails the run when no part ever confirmed a deletion.
+        await Should.ThrowAsync<InvalidOperationException>(() => world.RunRetentionAsync(
+            tenant, Now, new RetentionRun { Part = 1, After = ordered[1].Id, Tried = true }));
+    }
+
+    [Fact]
+    public async Task LastRowSpendsTheBudget_NextPartOnlyPurges_AndTheRunFails()
+    {
+        await using var world = await EvidenceRetentionWorld.StartAsync(_fixture, _store);
+        var tenant = await world.SeedTenantAsync();
+        var seeded = await world.SeedArtifactAsync(tenant, new ArtifactSeed { CreatedAt = Now.AddDays(-15) }, Now);
+        var clock = new FakeTimeProvider(Now);
+        var cut = new RetentionFaultStorage(world.Storage)
+        {
+            RefusesDelete = _ =>
+            {
+                clock.Advance(ArtifactSweeps.TimeBudget);
+                return true;
+            },
+        };
+
+        await world.RunRetentionAsync(tenant, Now, new RetentionRun { Storage = cut, Clock = clock });
+
+        var payload = (await world.CatalogLinesAsync(
+            $"select payload::text from public.task where org_id = '{tenant.Org:D}' and task_type = '{ArtifactSweeps.RetentionTaskType}'"))
+            .ShouldHaveSingleItem();
+        using var continuation = JsonDocument.Parse(payload);
+        continuation.RootElement.GetProperty("passEnded").GetBoolean().ShouldBeTrue();
+
+        // The store would delete now, so only skipping the ended pass leaves the row pending and fails the run.
+        await Should.ThrowAsync<InvalidOperationException>(() => world.RunRetentionAsync(
+            tenant, Now, new RetentionRun { Part = 1, Tried = true, PassEnded = true }));
+        (await world.StateAsync(tenant, seeded.Id)).ShouldBe("pending_delete");
     }
 
     private Task InstallAuditFailureAsync(string database) =>

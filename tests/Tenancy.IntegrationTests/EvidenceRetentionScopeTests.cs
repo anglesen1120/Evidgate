@@ -50,7 +50,7 @@ public sealed class EvidenceRetentionScopeTests(PostgresTenancyFixture fixture, 
         await world.RunRetentionAsync(tenant, Now, new RetentionRun { Storage = storage });
 
         storage.Deletes.ShouldBe(1);
-        storage.Heads.ShouldBe(1);
+        storage.Heads.ShouldBe(3, "two canary probes (newest and oldest) and the verifying HEAD after the delete");
         checkedCalls.ShouldBe(storage.Total, "every storage call ran the scope and transaction assertion");
         (await world.StateAsync(tenant, seeded.Id)).ShouldBe("deleted");
     }

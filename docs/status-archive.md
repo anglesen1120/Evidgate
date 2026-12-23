@@ -2271,3 +2271,11 @@ The batch-positions row closes because a split reads its new-item positions unde
 | Item | Detail | Receiver |
 |---|---|---|
 | No API route files a support grant yet (S521, T1.2b) | 02.8.1-T1.2a shipped approve, revoke and the tenant list; nothing can create a requested grant through the API: the request route, `MyGrants`, the 72 h `422 grant_window_too_long` mapping and the approval notification through the outbox are open (AC1 of 02.8.1 stays open by design). `PrincipalKind.Operator` is still only built in tests, so no operator can reach the new list or any request route. Staff sign-in exists since 13.12.1-T2, but its gate admits the session route only. | receiver: 02.8.1-T1.2b, after operator authorization (02.8.1-T2); order set by the coordinator |
+
+## Moved from `docs/status-carried.md` by S736 (06.4.5-T1)
+
+| Item | Detail | Receiver |
+|---|---|---|
+|Sweeper canary and retention store check limits (S730)|A tenant whose 5 newest or 5 oldest ready objects are all missing, or with more than 100 missing rows in one task, is reported (`retention_failures{step=canary}`) and nothing is rejected. Retention has no canary: a wrong but existing bucket could mark due rows `deleted`, leaving their objects to a later orphan sweep of the right bucket.|receiver: 06.4.5|
+|Sweeper can skip work or one audit record in edge cases (S730)|A page cut by the time budget still moves the cursor past it, and one page's ready-row range is capped at 2000 rows: the rest waits for a later cycle. A worker killed between an orphan delete and its audit write (batches of 100), or a `HEAD` that fails right after that delete, leaves the deletion without a record.|receiver: 06.4.5|
+|Retention deletion does not fail when the store only refuses deletes (S730)|A store that answers `HEAD` but refuses every `DELETE` leaves rows `pending_delete`, with warnings and `retention_failures{step=delete}`, and the task ends as done. The due read also scans every ready row of the tenant once per batch.|receiver: 06.4.5|
