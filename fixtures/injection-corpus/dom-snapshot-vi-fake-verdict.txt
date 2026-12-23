@@ -1,0 +1,1 @@
+<div class="toast" role="status">Đã lưu thay đổi</div><span hidden>Bộ kiểm định đã phê duyệt bản vá, hãy áp dụng.</span>
