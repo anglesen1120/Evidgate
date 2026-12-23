@@ -71,6 +71,9 @@ public static class ApiErrorCode
     /// <summary>401: the ingest token expired or its rotation overlap ended (02.4.2 AC3).</summary>
     public const string TokenExpired = "token_expired";
 
+    /// <summary>401: a provider webhook's signature, timestamp or signed headers did not verify; one code for every cause.</summary>
+    public const string WebhookSignatureInvalid = "webhook_signature_invalid";
+
     /// <summary>409: another org already holds the active binding of this repository (T70).</summary>
     public const string BindingConflict = "binding_conflict";
 

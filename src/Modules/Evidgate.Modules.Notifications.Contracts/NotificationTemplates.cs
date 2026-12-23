@@ -3,6 +3,11 @@ namespace Evidgate.Modules.Notifications.Contracts;
 /// <summary>The closed list of mails the platform writes; the table's CHECK holds the same three.</summary>
 public static class NotificationTemplates
 {
+    /// <summary>
+    /// The e-mailed sign-in link. Not in <see cref="All"/>: a sign-in link is a credential held in memory and is never
+    /// stored as a notification row, so the table's CHECK does not list it.
+    /// </summary>
+    public const string SignInLink = "magic_link";
     public const string Invite = "invite";
 
     public const string SupportGrant = "support_grant";

@@ -73,6 +73,20 @@ public static partial class IsolationRouteCases
                     StatusCodes.Status404NotFound,
                     "not_found")),
         ]);
+
+        // The provider webhook is anonymous and pre-tenant; this host configures no webhook secret, so it refuses
+        // 503 before reading the body, whatever headers the caller sends.
+        yield return Case("POST", "/v1/webhooks/email-provider", (route, w) =>
+        [
+            new(route, "provider webhook stays pre-tenant: org B's member headers cannot select a tenant",
+                runner => runner.PreTenantAnswerAsync(
+                    route,
+                    "provider webhook stays pre-tenant: org B's member headers cannot select a tenant",
+                    w,
+                    new ProbeRequest(HttpMethod.Post, "/v1/webhooks/email-provider"),
+                    StatusCodes.Status503ServiceUnavailable,
+                    UnavailableCode)),
+        ]);
     }
 
     private static IEnumerable<RouteProbe> ForeignShareUnderOwnReport(ApiRoute route, IsolationWorld w)

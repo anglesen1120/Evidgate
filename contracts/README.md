@@ -91,7 +91,11 @@ Every operation declares:
   (`POST /v1/auth/magic-link/request`, `POST /v1/auth/magic-link/verify`):
   anonymous with `x-auth: anonymous` and `security: []`, the first staging a
   short-lived `__Host-evidgate_magic` cookie and the second consuming the link
-  token and issuing the ordinary session cookie pair. The literal
+  token and issuing the ordinary session cookie pair. The email provider
+  bounce/complaint webhook (`POST /v1/webhooks/email-provider`) is the one
+  non-browser anonymous route: no session, no tenant, `x-auth: anonymous` with
+  `security: []`, signed by the provider and verified over the raw body inside
+  the handler. The literal
   `authenticated` is for signed-in members acting without a catalogue permission
   (`x-auth: user_session`). `GET` and `POST /v1/orgs` list the caller's organizations or
   create one before a tenant is selected. `GET /v1/me/permissions` is tenant-scoped:
@@ -281,6 +285,10 @@ is `503 unavailable`. The catalogue never serves the prompt body.
   (06.2.2): a list replaces the kind's declared set, `[]` clears it and an
   omitted member leaves it untouched, so a replay stores the same set and the
   rules never accumulate.
+- `PUT /v1/orgs/{o}/notification-preferences` — naturally idempotent under
+  `If-Match`: the same body writes the same one value on `(org_id, category)`,
+  a second save at the resulting version is a no-op, and a stale tag is `412`
+  without writing a row (02.10.1).
 - `POST /v1/projects/{p}/authoring/generations/estimate` — a read expressed as
   `POST` because it takes the create body: nothing is stored, held or sent, so a
   replay can change nothing (13.3.1).
@@ -313,6 +321,10 @@ is `503 unavailable`. The catalogue never serves the prompt body.
   and the provider's authorization URL (02.3.1-T2). A repeat rewrites the
   browser's own cookie and nothing else, so there is no body to replay and no
   key that could change the answer.
+- `POST /v1/webhooks/email-provider` — the provider signs and replays each event
+  under its own event id (`svix-id`): the same id and body is 204 with nothing
+  changed and the same id with another body is 409 `idempotency_conflict`, so no
+  client-supplied `Idempotency-Key` applies.
 - `POST /v1/auth/magic-link/request`, `POST /v1/auth/magic-link/verify` — the
   request creates no resource in the response: it answers the same `202` and
   stages a short-lived `__Host-evidgate_magic` cookie, so a repeat rewrites only

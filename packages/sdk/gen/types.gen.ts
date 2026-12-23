@@ -2080,6 +2080,32 @@ export type MembershipView = {
 };
 
 /**
+ * Body of `PUT /v1/orgs/{o}/notification-preferences`: one optional mail category and whether it is wanted. The body is closed; both members are required.
+ */
+export type NotificationPreferenceRequest = {
+    /**
+     * The optional mail category; any other value is 422.
+     */
+    category: 'quota_warning';
+    /**
+     * False switches the category's mail off; true sends it again.
+     */
+    enabled: boolean;
+};
+
+/**
+ * The organization's setting for one optional mail category, with the version its ETag carries.
+ */
+export type NotificationPreferenceView = {
+    category: 'quota_warning';
+    enabled: boolean;
+    /**
+     * The stored version, 0 before the first save; the response ETag and the If-Match value.
+     */
+    version: number;
+};
+
+/**
  * An invite as `POST /orgs/{o}/memberships` (201) and `POST …/{m}/resend` (202) answer it (02.1.2-T2 §5): every field of `MembershipView` plus the plaintext invite token, shown once. The token is stored only as an HMAC-SHA256 of its secret half beside the public prefix, so nothing can return it again — rotate it with `resend`. An `Idempotency-Key` replay answers the stored body with `invite_token` absent (`null`).
  */
 export type InviteIssuedView = {
@@ -2105,6 +2131,10 @@ export type InviteIssuedView = {
      * The invite link token (`evgi_<prefix>_<secret>`), returned once by the request that minted it and never stored in plaintext. Absent (`null`) on an `Idempotency-Key` replay.
      */
     invite_token?: string | null;
+    /**
+     * Whether this call filed a mail for the invite: true only when mail is on and the invite-mail cap admitted it; false when mail is off or the cap refused it. The invite still stands.
+     */
+    mail_queued?: boolean;
 };
 
 /**
@@ -9146,6 +9176,114 @@ export type UpdateOrganizationResponses = {
 };
 
 export type UpdateOrganizationResponse = UpdateOrganizationResponses[keyof UpdateOrganizationResponses];
+
+export type GetNotificationPreferencesData = {
+    body?: never;
+    path: {
+        o: string;
+    };
+    query?: never;
+    url: '/orgs/{o}/notification-preferences';
+};
+
+export type GetNotificationPreferencesErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type GetNotificationPreferencesError = GetNotificationPreferencesErrors[keyof GetNotificationPreferencesErrors];
+
+export type GetNotificationPreferencesResponses = {
+    /**
+     * The current preference and its version
+     */
+    200: NotificationPreferenceView;
+};
+
+export type GetNotificationPreferencesResponse = GetNotificationPreferencesResponses[keyof GetNotificationPreferencesResponses];
+
+export type SaveNotificationPreferenceData = {
+    body: NotificationPreferenceRequest;
+    headers: {
+        /**
+         * ETag for optimistic concurrency; stale → 412 (00 §9.1).
+         */
+        'If-Match': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        o: string;
+    };
+    query?: never;
+    url: '/orgs/{o}/notification-preferences';
+};
+
+export type SaveNotificationPreferenceErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 412 precondition failed — stale ETag; current revision id in `error.details` (00 §9.1/§9.2)
+     */
+    412: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type SaveNotificationPreferenceError = SaveNotificationPreferenceErrors[keyof SaveNotificationPreferenceErrors];
+
+export type SaveNotificationPreferenceResponses = {
+    /**
+     * The stored preference and its new version
+     */
+    200: NotificationPreferenceView;
+};
+
+export type SaveNotificationPreferenceResponse = SaveNotificationPreferenceResponses[keyof SaveNotificationPreferenceResponses];
 
 export type ListProjectsData = {
     body?: never;
@@ -20325,3 +20463,50 @@ export type ListRolePromptTemplatesResponses = {
 };
 
 export type ListRolePromptTemplatesResponse = ListRolePromptTemplatesResponses[keyof ListRolePromptTemplatesResponses];
+
+export type ReceiveEmailProviderWebhookData = {
+    body: {
+        [key: string]: unknown;
+    };
+    path?: never;
+    query?: never;
+    url: '/webhooks/email-provider';
+};
+
+export type ReceiveEmailProviderWebhookErrors = {
+    /**
+     * 401 `webhook_signature_invalid` — one answer for a missing or bad signature, a stale or future timestamp and a changed body
+     */
+    401: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type ReceiveEmailProviderWebhookError = ReceiveEmailProviderWebhookErrors[keyof ReceiveEmailProviderWebhookErrors];
+
+export type ReceiveEmailProviderWebhookResponses = {
+    /**
+     * Accepted; a recorded or replayed suppression, or an event that changes nothing
+     */
+    204: void;
+};
+
+export type ReceiveEmailProviderWebhookResponse = ReceiveEmailProviderWebhookResponses[keyof ReceiveEmailProviderWebhookResponses];

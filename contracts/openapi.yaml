@@ -60,6 +60,8 @@ tags:
     description: Support grants (02)
   - name: security
     description: Security events (11)
+  - name: notifications
+    description: Organization mail preferences and the email provider webhook (02)
   - name: catalog
     description: Case catalog and suite versioning (03)
   - name: drafts
@@ -3843,6 +3845,90 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /orgs/{o}/notification-preferences:
+    get:
+      operationId: getNotificationPreferences
+      tags: [notifications]
+      summary: The organization's optional mail preferences and their version ETag
+      description: >-
+        The organization's optional mail preference; today only `quota_warning` can be switched off. An
+        organization that never saved one reads the default (`enabled: true`, `version: 0`) with `ETag: "0"`.
+        An organization the caller is not acting in answers 403.
+      x-permission: organization:read
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+      responses:
+        '200':
+          description: The current preference and its version
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPreferenceView'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    put:
+      operationId: saveNotificationPreference
+      tags: [notifications]
+      summary: Change one optional mail preference under If-Match
+      description: >-
+        Saves whether the organization wants quota-warning mail. Invite, support-access and sign-in mail can never
+        be switched off. `If-Match` carries the `ETag` last read (`"0"` before the first save); a stale tag is 412
+        with the current `version` in `error.details` and writes nothing. Any category other than `quota_warning`
+        is 422 `request_invalid`; the body is closed, so an undeclared member is 422 `unknown_field`.
+      x-permission: organization:write
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationPreferenceRequest'
+      responses:
+        '200':
+          description: The stored preference and its new version
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPreferenceView'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '413':
+          $ref: '#/components/responses/TooLarge'
         '422':
           $ref: '#/components/responses/Unprocessable'
         '429':
@@ -12555,6 +12641,60 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '503':
           $ref: '#/components/responses/Unavailable'
+  /webhooks/email-provider:
+    post:
+      operationId: receiveEmailProviderWebhook
+      tags: [notifications]
+      summary: Email provider bounce and complaint webhook (Resend, Svix-signed)
+      description: >-
+        Anonymous, pre-tenant provider callback with no session and no tenant. The raw body is bounded
+        at 64 KiB (else 413) and is verified before any parsing: HMAC-SHA256 over
+        `{svix-id}.{svix-timestamp}.{body}` with the deployment's webhook signing secret, the signature
+        in the space-delimited `svix-signature` list (`v1,<base64>`), the `svix-timestamp` within five
+        minutes of the server clock. A missing or bad signature, a stale or future timestamp and a
+        changed body are the same 401 `webhook_signature_invalid`, and nothing changes. No
+        `Idempotency-Key`: a replay of the same event id and body changes nothing (204) and the same
+        event id with another body is 409 `idempotency_conflict`. A permanent bounce (`email.bounced`
+        with `data.bounce.type` = `Permanent`) and a complaint (`email.complained`) suppress the one
+        address in `data.to` and answer 204; any other event answers 204 with nothing stored. A
+        signed body that is not a JSON event is 422 `request_invalid`. An absent webhook secret or
+        suppression pepper answers 503 `unavailable` before the body is read. The route spends the
+        per-address anonymous budget. No address, body or signature is ever logged or echoed.
+      x-permission: none
+      x-auth: anonymous
+      x-version: v1
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '204':
+          description: Accepted; a recorded or replayed suppression, or an event that changes nothing
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '401':
+          description: 401 `webhook_signature_invalid` — one answer for a missing or bad signature, a stale or future timestamp and a changed body
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
 
 components:
   securitySchemes:
@@ -17645,6 +17785,36 @@ components:
         version:
           type: integer
           description: Optimistic-concurrency token; the response `ETag` and the `If-Match` value (00 §9.1).
+    NotificationPreferenceRequest:
+      type: object
+      description: >-
+        Body of `PUT /v1/orgs/{o}/notification-preferences`: one optional mail category and whether it is wanted.
+        The body is closed; both members are required.
+      additionalProperties: false
+      required: [category, enabled]
+      properties:
+        category:
+          type: string
+          enum: [quota_warning]
+          description: The optional mail category; any other value is 422.
+        enabled:
+          type: boolean
+          description: False switches the category's mail off; true sends it again.
+    NotificationPreferenceView:
+      type: object
+      description: The organization's setting for one optional mail category, with the version its ETag carries.
+      additionalProperties: false
+      required: [category, enabled, version]
+      properties:
+        category:
+          type: string
+          enum: [quota_warning]
+        enabled:
+          type: boolean
+        version:
+          type: integer
+          minimum: 0
+          description: The stored version, 0 before the first save; the response ETag and the If-Match value.
     InviteIssuedView:
       type: object
       description: >-
@@ -17690,6 +17860,11 @@ components:
           description: >-
             The invite link token (`evgi_<prefix>_<secret>`), returned once by the request that
             minted it and never stored in plaintext. Absent (`null`) on an `Idempotency-Key` replay.
+        mail_queued:
+          type: boolean
+          description: >-
+            Whether this call filed a mail for the invite: true only when mail is on and the invite-mail cap
+            admitted it; false when mail is off or the cap refused it. The invite still stands.
     MembershipListResponse:
       type: object
       description: 00 §9.1 cursor page of `MembershipView`, keyset-ordered on `(created_at, id)`.
