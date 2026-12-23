@@ -124,6 +124,23 @@ describe('GenerationFlowStore', () => {
     expect(create).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps what the attachment settles to while a test-case create is running', async () => {
+    store.setOutputKind('test_case');
+    store.toggleItem('item-1');
+    estimateCall.mockResolvedValue(estimate({ output_kind: 'test_case' }));
+    store.setAttachment(true, null);
+    await store.prepare();
+    store.confirm();
+    const answer = deferred<typeof receipt>();
+    create.mockReturnValue(answer.promise);
+    const submitted = store.submit();
+    // The scan finishes while the create is on the wire; the attachment says so only once.
+    store.setAttachment(false, null);
+    answer.resolve(receipt);
+    expect((await submitted)?.generation_id).toBe('g1');
+    expect(store.attachmentPending()).toBe(false);
+  });
+
   it('creates test cases from 1-10 selected active items without an intake', async () => {
     store.setOutputKind('test_case');
     store.toggleItem('item-1');

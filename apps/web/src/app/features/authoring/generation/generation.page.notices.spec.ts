@@ -6,11 +6,13 @@ import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
 import { AiSettingsDataService } from '../../../core/data/ai-settings-data.service';
+import { AuthoringAttachmentDataService } from '../../../core/data/authoring-attachment-data.service';
 import { AuthoringGenerationDataService } from '../../../core/data/authoring-generation-data.service';
 import { SessionStore } from '../../../core/session/session.store';
 import { provideLayoutTestStubs } from '../../../shared/testing/layout.testing';
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow/narrow-mutation-policy';
 import { AuthoringDataService } from '../authoring-data.service';
+import { attachmentStub } from './generation-attachment.testing';
 import { GenerationRunStore } from './generation-run.store';
 import { apiFailure, detailWith, narrowStub, PROJECT, RUN } from './generation-stages.testing';
 import { deferred } from './generation.testing';
@@ -39,6 +41,7 @@ describe('GenerationPage notices', () => {
           { path: 'orgs/:orgId/projects/:projectId/generation', component: GenerationPage },
         ]),
         { provide: AuthoringGenerationDataService, useValue: { read, cancel } },
+        { provide: AuthoringAttachmentDataService, useValue: attachmentStub() },
         {
           provide: AuthoringDataService,
           useValue: { listTree: () => Promise.resolve({ items: [], next_cursor: null }) },

@@ -1,0 +1,19 @@
+{
+  "operation_id": "createAuthoringInputUploadUrl",
+  "variant": "ok",
+  "status": 200,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000a7480002"
+  },
+  "latency_ms": 0,
+  "body": {
+    "artifact_id": "018f0000-0000-7000-8000-0000c7480001",
+    "object_key": "synthetic/staging/requirement-input",
+    "upload_url": "https://fixture-storage.invalid/upload/sent",
+    "required_headers": {
+      "Content-Type": "application/pdf",
+      "x-amz-checksum-sha256": "c3ludGhldGljLWNoZWNrc3Vt"
+    },
+    "expires_at": "2030-01-01T00:00:00Z"
+  }
+}

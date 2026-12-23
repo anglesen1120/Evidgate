@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
+using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.BuildingBlocks.SharedKernel.Security;
 using Evidgate.BuildingBlocks.SharedKernel.Serialization;
 
@@ -41,6 +42,26 @@ public sealed record PlatformSettingField(
 /// <param name="MaxLength">Longest accepted secret.</param>
 public sealed record PlatformSecretSlot(string Name, int MaxLength = 4096);
 
+/// <summary>What a publish proposes, as a group's check sees it before anything is staged.</summary>
+/// <param name="current">The fields now in force.</param>
+/// <param name="proposed">The complete, shape-valid fields submitted.</param>
+/// <param name="newSecrets">The secrets submitted to replace a slot's value; blank ones are left out.</param>
+public sealed class PlatformSettingsCandidate(
+    JsonElement current, JsonElement proposed, IReadOnlyDictionary<string, string> newSecrets)
+{
+    /// <summary>The fields now in force.</summary>
+    public JsonElement Current { get; } = current;
+
+    /// <summary>The fields submitted.</summary>
+    public JsonElement Proposed { get; } = proposed;
+
+    /// <summary>The value submitted for <paramref name="slot"/>, or null when the slot keeps its version.</summary>
+    public string? NewSecret(string slot) => newSecrets.GetValueOrDefault(slot);
+
+    /// <inheritdoc />
+    public override string ToString() => nameof(PlatformSettingsCandidate);
+}
+
 /// <summary>
 /// A settings group as code registers it: the only fields and secret slots staff can change. Anything a group does
 /// not name is refused, so there is no generic key/value or secret surface.
@@ -53,14 +74,17 @@ public sealed partial class PlatformSettingsGroup
     /// <param name="fields">The nonsecret fields.</param>
     /// <param name="baseline">The configured value of every field, keyed by field name.</param>
     /// <param name="secretSlots">The secret slots, if any.</param>
-    /// <param name="check">A check against the outside world, run before anything is staged or published.</param>
+    /// <param name="check">
+    /// The group's own rule or outside-world check, run before anything is staged or published with no transaction or
+    /// lock held. It returns why the candidate is refused, or null to let it through.
+    /// </param>
     public PlatformSettingsGroup(
         string name,
         int schemaVersion,
         IReadOnlyList<PlatformSettingField> fields,
         IReadOnlyDictionary<string, object> baseline,
         IReadOnlyList<PlatformSecretSlot>? secretSlots = null,
-        Func<JsonElement, CancellationToken, ValueTask<bool>>? check = null)
+        Func<PlatformSettingsCandidate, CancellationToken, ValueTask<Error?>>? check = null)
     {
         ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(fields);
@@ -100,8 +124,8 @@ public sealed partial class PlatformSettingsGroup
     /// <summary>The configured value of every field.</summary>
     public IReadOnlyDictionary<string, object> Baseline { get; }
 
-    /// <summary>The outside-world check, when the group has one.</summary>
-    public Func<JsonElement, CancellationToken, ValueTask<bool>>? Check { get; }
+    /// <summary>The group's check, when it has one.</summary>
+    public Func<PlatformSettingsCandidate, CancellationToken, ValueTask<Error?>>? Check { get; }
 
     /// <summary>The reasons <paramref name="fields"/> is not a complete, valid value set; empty when it is.</summary>
     public IReadOnlyList<ErrorDetail> Validate(JsonElement fields)

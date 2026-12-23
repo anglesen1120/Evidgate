@@ -7,17 +7,19 @@ namespace Evidgate.Modules.Evidence.Infrastructure.Persistence;
 internal static class ArtifactSweepSql
 {
     /// <summary>
-    /// The rows retention may expire: a ready artifact of a settled run past its own deadline, or past the project's
-    /// current window, that no parse, scan, reprocess or intake still has to read. 24-hour days, so no time zone moves
-    /// the deadline.
+    /// The rows retention may expire: a ready artifact past its own deadline, or past the project's current window,
+    /// that no parse, scan, reprocess or intake still has to read. A run-bound artifact waits for its run to settle;
+    /// an input artifact (no run) has no run to wait for and is due by age alone. A missing run never counts as
+    /// settled: the run join is a left join and only a run-less row skips the state test. An artifact whose intake a
+    /// stored generation names is never due, whatever its sort. 24-hour days, so no time zone moves the deadline.
     /// </summary>
     private const string Due = """
         from public.artifact a
-          join public.run r on r.org_id = a.org_id and r.id = a.run_id
+          left join public.run r on r.org_id = a.org_id and r.id = a.run_id
           left join public.retention_policy p on p.org_id = a.org_id and p.project_id = a.project_id
          where a.org_id = @org_id
            and a.state = 'ready'
-           and r.state in ('complete', 'incomplete', 'canceled')
+           and (a.run_id is null or r.state in ('complete', 'incomplete', 'canceled'))
            and coalesce(a.expires_at,
                  a.created_at + make_interval(hours => 24 * coalesce(p.artifact_days, @default_days))) <= @now
            and not exists (select 1 from public.task_in_scope t
@@ -32,6 +34,11 @@ internal static class ArtifactSweepSql
                                                  and d.parser_id = q.parser_id and d.parser_version = q.parser_version))
            and not exists (select 1 from public.authoring_intake i
                             where i.org_id = @org_id and i.artifact_id = a.id and i.state in ('received', 'extracting'))
+           and not exists (select 1 from public.authoring_intake u
+                           where u.org_id = @org_id and u.project_id = a.project_id and u.artifact_id = a.id
+                             and exists (select 1 from public.authoring_generation g
+                                          where g.org_id = @org_id and g.project_id = a.project_id
+                                            and g.intake_ids @> jsonb_build_array(u.id)))
         """;
 
     internal const string MarkDue = """

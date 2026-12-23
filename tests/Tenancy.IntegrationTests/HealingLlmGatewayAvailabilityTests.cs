@@ -90,10 +90,11 @@ public sealed class HealingLlmGatewayAvailabilityTests
             new FixedAvailability(availability),
             new HealingLlmBudgetLedger(db, scopes),
             new HealingLlmFakeCreditMeter(),
-            new AiSpendCap(db, Options.Create(new HealingProviderOptions { Kind = HealingProviderKind.Mock })),
+            new AiSpendCap(db),
             new AiTransferIntentStore(db, scopes),
             new HealingLlmTransactions((ITenantScopeFactory)scopes),
-            HealingLlmTestSeams.ReadableKey(),
+            HealingLlmTestSeams.Admission(),
+            HealingLlmTestSeams.Catalog(),
             Substitute.For<ITaskAlertSink>(),
             Options.Create(new HealingProviderOptions { Kind = HealingProviderKind.Mock, Provider = "mock" }),
             Options.Create(new HealingLlmOptions()),
@@ -115,9 +116,12 @@ public sealed class HealingLlmGatewayAvailabilityTests
     }
 
     /// <summary>A budget row with room under both caps, so only availability can refuse.</summary>
-    private static void StubBudgetRow(ITenantDb db) =>
+    private static void StubBudgetRow(ITenantDb db)
+    {
         db.ScalarAsync<string?>(Arg.Any<string>(), Arg.Any<object?>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<string?>("2026-11-13"));
+        HealingLlmTestSeams.NoAlertClaimed(db);
+    }
 
     private static HealingLlmRequest Request() =>
         new(Project, HealingLlmPurposes.AuthoringGeneration, null, null, "healing-test-model", "v1", "payload", null);

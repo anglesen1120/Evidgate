@@ -1,5 +1,6 @@
 using Evidgate.BuildingBlocks.Persistence.Idempotency;
 using Evidgate.BuildingBlocks.Persistence.Outbox;
+using Evidgate.BuildingBlocks.Persistence.PlatformSettings;
 using Evidgate.BuildingBlocks.Persistence.Secrets;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
@@ -64,8 +65,9 @@ internal static class HealingModule
         services.TryAddScoped<IHealingTokenUsage, HealingTokenUsageReader>();
         services.TryAddScoped<IAuthoringCallCostReader, AuthoringCallCostReader>();
 
-        // The operator's only writer of the platform row, resolved by the operator ingress route.
+        // The operator's only writer of the platform row and the read behind the console, both used by the ingress.
         services.TryAddSingleton<HealingSystemSwitchWriter>();
+        services.TryAddSingleton<HealingSystemSwitchReader>();
 
         // Verified failures become incidents off the request path: the dispatcher hands this module its own delivery of
         // the frozen-evidence event, whose consumer enqueues one record_incidents task per revision.
@@ -77,8 +79,30 @@ internal static class HealingModule
         services.AddEvidgateSecrets(configuration);
         services.TryAddScoped<IAuthoringLlmGateway, AuthoringLlmGateway>();
         AddHealingLlmGateway(services, configuration, environment);
+        AddAiSettings(services, configuration);
 
         return services;
+    }
+
+    /// <summary>
+    /// What staff change at run time: the model group with the provider key, the daily ceiling, and the model catalog
+    /// this deployment installed. The gateway takes all of them from the published revision at each admission.
+    /// </summary>
+    private static void AddAiSettings(IServiceCollection services, IConfiguration configuration)
+    {
+        services
+            .AddOptions<AiModelCatalogOptions>()
+            .Bind(configuration.GetSection(AiModelCatalogOptions.SectionName))
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<AiModelCatalogOptions>, AiModelCatalogOptionsValidator>();
+        services.TryAddSingleton<AiModelCatalog>();
+        services.TryAddSingleton<AiProviderKeyCheck>();
+        services.TryAddSingleton<AiSettingsCheck>();
+        services.TryAddScoped<IAiCallAdmission, AiCallAdmission>();
+
+        services.AddPlatformSettings();
+        services.AddPlatformSettingsGroup(provider => AiSettingsGroups.Models(provider, configuration));
+        services.AddPlatformSettingsGroup(AiSettingsGroups.Spend);
     }
 
     /// <summary>
@@ -151,33 +175,10 @@ internal static class HealingModule
         // handler follows the Identity precedent: no redirect (a redirect would leave the configured endpoint) and a
         // connection lifetime that keeps DNS fresh in a client that lives as long as the host. The adapter reads the body
         // itself under a byte cap, so the client's own buffer limit is not what bounds it.
-        services
-            .AddHttpClient<HttpHealingLlmProvider>((provider, client) =>
-            {
-                client.Timeout = Timeout.InfiniteTimeSpan;
-
-                // A base address that does not parse leaves the client unconfigured: the request then fails as an error
-                // result instead of taking the host down on the first call. A booted host has a validated one.
-                var options = provider.GetRequiredService<IOptions<HealingProviderOptions>>().Value;
-                if (Uri.TryCreate(options.BaseAddress, UriKind.Absolute, out var baseAddress))
-                {
-                    client.BaseAddress = baseAddress;
-                }
-            })
-            // Outside Development the connection also judges the address it really uses, not only the configured name.
-            .ConfigurePrimaryHttpMessageHandler(provider => HealingLlmConnector.CreateHandler(
-                pinPublicAddresses: !environment.IsDevelopment(),
-                provider.GetRequiredService<HealingHostResolver>()))
-
-            // Outermost: a request that is not for the configured endpoint is refused before a key is resolved for it.
-            .AddHttpMessageHandler(provider => new HealingLlmEgressHandler(
-                provider.GetRequiredService<IOptions<HealingProviderOptions>>().Value))
-
-            // Next, so the key is read and presented once per call and a refused key is not retried by the
-            // pipeline. The handler resolves it through the secret provider and keeps no copy.
-            .AddHttpMessageHandler(provider => new HealingLlmApiKeyHandler(
-                provider.GetRequiredService<ISecretProvider>(),
-                provider.GetRequiredService<IOptions<HealingProviderOptions>>().Value))
+        // The key check shares the transport rules and has no resilience handler: it is one request, never repeated.
+        SecureProviderClient(
+            services.AddHttpClient(HealingLlmHttpClients.KeyCheck, ConfigureProviderClient), environment);
+        SecureProviderClient(services.AddHttpClient<HttpHealingLlmProvider>(ConfigureProviderClient), environment)
             .AddResilienceHandler(HealingLlmHttpClients.Pipeline, (builder, context) =>
             {
                 var options = context.ServiceProvider.GetRequiredService<IOptions<HealingLlmOptions>>().Value;
@@ -205,6 +206,37 @@ internal static class HealingModule
                 builder.AddTimeout(options.AttemptTimeout);
             });
     }
+
+    private static void ConfigureProviderClient(IServiceProvider provider, HttpClient client)
+    {
+        client.Timeout = Timeout.InfiniteTimeSpan;
+
+        // A base address that does not parse leaves the client unconfigured: the request then fails as an error
+        // result instead of taking the host down on the first call. A booted host has a validated one.
+        var options = provider.GetRequiredService<IOptions<HealingProviderOptions>>().Value;
+        if (Uri.TryCreate(options.BaseAddress, UriKind.Absolute, out var baseAddress))
+        {
+            client.BaseAddress = baseAddress;
+        }
+    }
+
+    /// <summary>The transport rules every request to the provider passes, whichever client sends it.</summary>
+    private static IHttpClientBuilder SecureProviderClient(IHttpClientBuilder client, IHostEnvironment environment) =>
+        client
+            // Outside Development the connection also judges the address it really uses, not only the configured name.
+            .ConfigurePrimaryHttpMessageHandler(provider => HealingLlmConnector.CreateHandler(
+                pinPublicAddresses: !environment.IsDevelopment(),
+                provider.GetRequiredService<HealingHostResolver>()))
+
+            // Outermost: a request that is not for the configured endpoint is refused before a key is resolved for it.
+            .AddHttpMessageHandler(provider => new HealingLlmEgressHandler(
+                provider.GetRequiredService<IOptions<HealingProviderOptions>>().Value))
+
+            // Next, so the key is read and presented once per call and a refused key is not retried by the
+            // pipeline. The handler keeps no copy of it.
+            .AddHttpMessageHandler(provider => new HealingLlmApiKeyHandler(
+                provider.GetRequiredService<ISecretProvider>(),
+                provider.GetRequiredService<IOptions<HealingProviderOptions>>().Value));
 
     /// <summary>
     /// The adapter the settled kind names. A mock asked for outside Development has no registration to resolve, so the

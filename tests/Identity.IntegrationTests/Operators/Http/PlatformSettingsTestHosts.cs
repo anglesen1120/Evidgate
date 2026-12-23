@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using Evidgate.BuildingBlocks.Persistence.PlatformSettings;
+using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -49,7 +50,12 @@ internal static class PlatformSettingsGroups
                 [Mode] = mode,
             },
             secretSlots: [new PlatformSecretSlot(SecretSlot, MaxLength: 256)],
-            check: check);
+            check: check is null
+                ? null
+                : async (candidate, cancellationToken) =>
+                    await check(candidate.Proposed, cancellationToken)
+                        ? null
+                        : Error.Unprocessable("settings_check_failed", "the values did not pass the group's check"));
     }
 }
 

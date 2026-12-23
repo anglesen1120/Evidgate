@@ -1,0 +1,79 @@
+using Evidgate.BuildingBlocks.Persistence.PlatformSettings;
+using Evidgate.BuildingBlocks.SharedKernel.Secrets;
+using Evidgate.Modules.Healing.Contracts;
+using Microsoft.Extensions.Options;
+
+namespace Evidgate.Modules.Healing.Application;
+
+/// <summary>What one call was admitted with. It keeps these until it ends, whatever is published meanwhile.</summary>
+/// <param name="CapMicro">The platform's daily ceiling.</param>
+/// <param name="AttemptMicro">The micro-credit one attempt holds at the admitted model's price.</param>
+/// <param name="Credential">The published key, or null to present the deployment's configured secret.</param>
+internal sealed record AiAdmission(long CapMicro, long AttemptMicro, HealingProviderCredential? Credential);
+
+/// <summary>The published AI configuration as a new call takes it.</summary>
+internal interface IAiCallAdmission
+{
+    /// <summary>
+    /// The configuration a call of <paramref name="model"/> runs with, or the refusal reason. It reads the published
+    /// revision again every time, and refuses when it cannot: a cached value never admits a call.
+    /// </summary>
+    Task<(AiAdmission? Admission, string? Refusal)> AdmitAsync(string model, CancellationToken cancellationToken);
+
+    /// <summary>The daily ceiling in force now; null when it cannot be read.</summary>
+    Task<long?> CapMicroAsync(CancellationToken cancellationToken);
+}
+
+/// <inheritdoc cref="IAiCallAdmission"/>
+internal sealed class AiCallAdmission(
+    IPlatformSettings settings,
+    AiModelCatalog catalog,
+    ISecretProvider secrets,
+    IOptions<HealingProviderOptions> options) : IAiCallAdmission
+{
+    public async Task<(AiAdmission? Admission, string? Refusal)> AdmitAsync(string model, CancellationToken cancellationToken)
+    {
+        var ai = await settings.RequireFreshAsync(AiSettingsContract.Group, cancellationToken).ConfigureAwait(false);
+        var capMicro = await CapMicroAsync(cancellationToken).ConfigureAwait(false);
+        if (ai is null || capMicro is null)
+        {
+            return (null, HealingLlmRefusals.HealingUnavailable);
+        }
+
+        if (catalog.ReserveMicroOf(model) is not { } attemptMicro)
+        {
+            return (null, HealingLlmRefusals.ModelNotSupported);
+        }
+
+        HealingProviderCredential? credential = null;
+        if (options.Value.Kind == HealingProviderKind.Http)
+        {
+            // Before any hold, so a missing key leaves nothing reserved.
+            if (ai.SecretVersion(AiSettingsContract.ProviderKey) is not null)
+            {
+                // A published key that cannot be read never falls back to the configured one.
+                var key = await settings.ReadSecretAsync(ai, AiSettingsContract.ProviderKey, cancellationToken).ConfigureAwait(false);
+                if (!HealingLlmApiKeyHandler.IsPresentable(key))
+                {
+                    return (null, HealingLlmRefusals.HealingUnavailable);
+                }
+
+                credential = new HealingProviderCredential(key!);
+            }
+            else if ((await HealingLlmApiKeyHandler.ReadKeyAsync(secrets, options.Value, cancellationToken).ConfigureAwait(false)).Fault is not null)
+            {
+                return (null, HealingLlmRefusals.HealingUnavailable);
+            }
+        }
+
+        return (new AiAdmission(capMicro.Value, attemptMicro, credential), null);
+    }
+
+    public async Task<long?> CapMicroAsync(CancellationToken cancellationToken)
+    {
+        var spend = await settings.RequireFreshAsync(AiSettingsContract.SpendGroup, cancellationToken).ConfigureAwait(false);
+        return spend is null
+            ? null
+            : AiSettingsGroups.EffectiveCapMicro(spend.GetInt64(AiSettingsContract.DailyCapMicro), options.Value);
+    }
+}

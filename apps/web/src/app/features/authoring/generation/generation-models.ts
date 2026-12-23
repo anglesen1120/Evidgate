@@ -10,6 +10,7 @@ import type {
 } from '@evidgate/sdk';
 
 import type { ApiError } from '../../../core/http/api-error';
+import type { IntakeDocumentKind } from './generation-attachment-models';
 
 export type OutputKind = 'checklist' | 'test_case';
 
@@ -26,6 +27,7 @@ export type BlockingKind =
   | 'missing_write_permission'
   | 'narrow_read_only'
   | 'empty_requirement'
+  | 'attachment_pending'
   | 'missing_feature_node'
   | 'items_required'
   | 'items_too_many'
@@ -209,21 +211,34 @@ function refusedKind(reason: string): BlockingKind {
   return REFUSAL_BY_REASON[reason] ?? 'unknown_refusal';
 }
 
+/** A scanned upload whose extracted text a checklist is generated from. */
+export interface DocumentSource {
+  readonly artifactId: string;
+  readonly kind: IntakeDocumentKind;
+}
+
 /** The request one confirmed input asks for; `intakeId` is set for checklists only. */
 export interface GenerationInput {
   readonly requirement: string;
+  /** Replaces the typed text as the source of a checklist. */
+  readonly document: DocumentSource | null;
+  /** An upload or its check is still running. */
+  readonly attachmentPending: boolean;
   readonly featureNodeId: string | null;
   readonly outputKind: OutputKind;
   readonly selectedItemIds: readonly string[];
 }
 
 /**
- * Whether the input itself is complete. A checklist needs non-empty requirement text and a
- * feature node; test cases need 1 to 10 selected active items and no text.
+ * Whether the input itself is complete. A checklist needs a settled attachment, requirement text
+ * or a document, and a feature node; test cases need 1 to 10 selected active items and no text.
  */
 export function inputBlocking(input: GenerationInput): Blocking | null {
   if (input.outputKind === 'checklist') {
-    if (input.requirement.trim() === '') return blocked('empty_requirement', null);
+    if (input.attachmentPending) return blocked('attachment_pending', null);
+    if (input.document === null && input.requirement.trim() === '') {
+      return blocked('empty_requirement', null);
+    }
     if (input.featureNodeId === null || input.featureNodeId === '') {
       return blocked('missing_feature_node', null);
     }
@@ -241,11 +256,13 @@ export function inputBlocking(input: GenerationInput): Blocking | null {
  * output kind or the selected ids changes it, so a stale estimate or confirmation never matches.
  */
 export function inputSignature(input: GenerationInput): string {
+  const checklist = input.outputKind === 'checklist';
   return JSON.stringify([
     input.outputKind,
     input.featureNodeId ?? '',
-    input.outputKind === 'checklist' ? input.requirement : '',
-    input.outputKind === 'test_case' ? [...input.selectedItemIds].sort() : [],
+    checklist && input.document === null ? input.requirement : '',
+    checklist ? (input.document?.artifactId ?? '') : '',
+    checklist ? [] : [...input.selectedItemIds].sort(),
   ]);
 }
 

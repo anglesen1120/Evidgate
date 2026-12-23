@@ -39,6 +39,16 @@ internal static class EvidenceErrors
         [new ErrorDetail("declared_bytes", "out_of_range")]);
 
     /// <summary>
+    /// 429 <c>quota_exceeded</c>: the project's or the organization's <c>artifact_gb_month</c> counter has no room
+    /// for the declared bytes. The same envelope the ingest path answers on a quota block.
+    /// </summary>
+    internal static Error StorageQuotaExceeded => new(
+        ApiErrorCode.QuotaExceeded,
+        "the storage quota for the billing period is reached",
+        StatusCodes.Status429TooManyRequests,
+        Retryable: true);
+
+    /// <summary>
     /// 403: the request carries no project scope, so no artifact can be uploaded or completed for it (00 §5.4).
     /// The route names no project, so the project comes from the credential and an org-scoped principal is
     /// refused: 06.1.2-T1 decision 10 records this refusal as <c>project_required</c>.
@@ -96,6 +106,23 @@ internal static class EvidenceErrors
     internal static Error ProjectDeleting => Error.Conflict(
         ApiErrorCode.ProjectDeleting,
         "the project is being deleted, so no new upload is accepted");
+
+    /// <summary>
+    /// 422: the producer upload routes capture run evidence only; the two requirement kinds are uploaded through the
+    /// authoring input routes, which belong to a project and to no run.
+    /// </summary>
+    internal static Error InputKindNotProducible => Error.Unprocessable(
+        ApiErrorCode.KindUnknown,
+        "requirement artifacts are uploaded through the authoring input routes, not the producer upload route",
+        [new ErrorDetail("kind", "unknown")]);
+
+    /// <summary>
+    /// 403: the authoring input routes belong to a signed-in member, who owns the uploaded artifact as
+    /// <c>user:&lt;userId&gt;</c>. A caller without a user id holds no member identity to own or complete an upload.
+    /// </summary>
+    internal static Error MemberRequired => Error.Denied(
+        ApiErrorCode.Forbidden,
+        "the route requires a signed-in member");
 
     /// <summary>422: the declared media type is not in the kind policy's allowlist (06.1.2 AC1, 06.1.2-T3).</summary>
     internal static Error MediaTypeNotAllowed => Error.Unprocessable(

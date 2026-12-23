@@ -159,6 +159,7 @@ public sealed partial class ResolverTests : HarnessTest
         ["evidgate.platform_setting_effective"] = "0162_identity_platform_settings.sql",
         ["evidgate.platform_secret_read"] = "0162_identity_platform_settings.sql",
         ["evidgate.platform_secret_retire_unused"] = "0162_identity_platform_settings.sql",
+        ["evidgate.healing_switch_set_system_operator"] = "0164_healing_console_switch.sql",
     };
 
     private readonly ITestOutputHelper _output;

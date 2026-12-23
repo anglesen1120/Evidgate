@@ -57,7 +57,6 @@ internal sealed partial class TenantRowFactory
             // role.kind is closed to member|service|staff, and membership_role (0097) only accepts a member role.
             ("public.role", "kind") => "member",
             ("public.artifact", "kind") => "trace",
-            ("public.artifact", "execution_key") => new string('a', 64),
             ("public.artifact", "checksum") => "sha256:" + new string('b', 64),
             ("public.artifact", "sensitivity") => "normal",
             ("public.artifact", "scan_state") => "pending",

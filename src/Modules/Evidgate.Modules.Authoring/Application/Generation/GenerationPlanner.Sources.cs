@@ -1,4 +1,6 @@
+using Evidgate.BuildingBlocks.SharedKernel.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
+using Evidgate.Modules.Authoring.Infrastructure.Generation;
 
 namespace Evidgate.Modules.Authoring.Application.Generation;
 
@@ -62,6 +64,29 @@ internal sealed partial class GenerationPlanner
         }
 
         return ValidateIds("/checklist_item_ids", ask.ChecklistItemIds);
+    }
+
+    // The requirement and bug reads are refused closed as not found when the caller cannot read authoring data.
+    private async Task<Error?> UnreadableSourceErrorAsync(GenerationAsk ask, CancellationToken cancellationToken)
+    {
+        if (ask.RequirementIds is null && ask.BugId is null)
+        {
+            return null;
+        }
+
+        var principal = principals.Current;
+        var granted = principal is not null
+            && (await permissions
+                .EvaluateAsync(Permissions.Authoring.Read, principal, tenant.Require(), cancellationToken)
+                .ConfigureAwait(false)).IsGranted;
+        if (granted)
+        {
+            return null;
+        }
+
+        return ask.RequirementIds is not null
+            ? GenerationErrors.Invalid("/requirement_ids/0", "requirement_not_found", GenerationSourceReader.RequirementNotFoundMessage)
+            : GenerationErrors.Invalid("/bug_id", "bug_not_found", GenerationSourceReader.BugNotFoundMessage);
     }
 
     private static Guid? IntakeRef(GenerationAsk ask) =>

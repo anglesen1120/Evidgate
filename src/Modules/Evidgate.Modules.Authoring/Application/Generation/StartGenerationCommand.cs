@@ -255,9 +255,9 @@ internal sealed class StartGenerationCommandHandler(
     }
 
     private GenerationCreateResponse Receipt(AuthoringGenerationSql.ReplayRow row) =>
-        new(row.Id, row.State, row.ModelTier, row.CacheHit, Cost(row.CacheHit));
+        new(row.Id, row.State, row.ModelTier, row.CacheHit, Cost(row.CacheHit, row.Model));
 
-    private long Cost(bool cacheHit) => cacheHit ? 0 : gateway.CallReserveMicro();
+    private long Cost(bool cacheHit, string model) => cacheHit ? 0 : gateway.CallReserveMicro(model);
 
     // The preflight order: inputs, access, profile, credit, routing. A stored answer needs no credit.
     private async Task<(Plan? Plan, Error? Error)> PlanAsync(
@@ -283,7 +283,7 @@ internal sealed class StartGenerationCommandHandler(
 
         var quote = await planner.QuoteAsync(orgId, command.ProjectId, prepared, cancellationToken).ConfigureAwait(false);
         if (quote is not { CacheHit: true }
-            && !await gateway.HasCreditAsync(orgId, cancellationToken).ConfigureAwait(false))
+            && !await gateway.HasCreditAsync(orgId, quote?.Route.Model, cancellationToken).ConfigureAwait(false))
         {
             return (null, GenerationErrors.CreditExhausted());
         }
@@ -359,7 +359,7 @@ internal sealed class StartGenerationCommandHandler(
 
         var hit = plan.Quote.CacheHit;
         return Result.Success(
-            new GenerationCreateResponse(id, "queued", plan.Quote.Route.Tier, hit, Cost(hit)),
+            new GenerationCreateResponse(id, "queued", plan.Quote.Route.Tier, hit, Cost(hit, plan.Quote.Route.Model)),
             StatusCodes.Status202Accepted);
     }
 

@@ -36,6 +36,7 @@ namespace Evidgate.Modules.Evidence.Application;
 /// completion's resolution of one artifact cannot differ.
 /// </param>
 /// <param name="OwnerCredentialId">The ingest-token id that minted the row, or null for a row minted before ownership was recorded.</param>
+/// <param name="RunId">The run the artifact belongs to, or null for a requirement-input artifact.</param>
 internal sealed record ArtifactFacts(
     string? State,
     long? Bytes,
@@ -50,7 +51,8 @@ internal sealed record ArtifactFacts(
     string[]? MediaTypes,
     bool? CaptureEnabled,
     string? DefaultSensitivity,
-    string? OwnerCredentialId = null);
+    string? OwnerCredentialId = null,
+    Guid? RunId = null);
 
 /// <summary>
 /// The endpoint-side verification of one completion (06.1.2 §5, T86 steps 1-4), run BEFORE the writer command
@@ -90,6 +92,16 @@ internal sealed partial class ArtifactCompletionVerifier(
         ?? throw new InvalidOperationException(
             "CompleteArtifactUploadHandler must declare [Permission] (00 §5.7 S2)");
 
+    /// <summary>
+    /// The permission the authoring input completion enforces, read from
+    /// <see cref="Inputs.CompleteAuthoringInputHandler"/>'s own <see cref="PermissionAttribute"/>, so the
+    /// endpoint-side gate and the stage can never disagree.
+    /// </summary>
+    internal static readonly string InputPermission =
+        typeof(Inputs.CompleteAuthoringInputHandler).GetCustomAttribute<PermissionAttribute>()?.Permission
+        ?? throw new InvalidOperationException(
+            "CompleteAuthoringInputHandler must declare [Permission] (00 §5.7 S2)");
+
     /// <summary>The declared-checksum prefix of the 00 §7 content address.</summary>
     private const string ChecksumPrefix = "sha256:";
 
@@ -112,7 +124,8 @@ internal sealed partial class ArtifactCompletionVerifier(
                kp.media_types,
                kp.capture_enabled,
                kp.default_sensitivity,
-               a.owner_credential_id
+               a.owner_credential_id,
+               a.run_id
           from public.artifact a
           join public.project p on p.id = a.project_id
           left join public.artifact_kind_policy kp
@@ -142,12 +155,67 @@ internal sealed partial class ArtifactCompletionVerifier(
 
         var context = tenant.Require();
 
-        // The route names no project, so the project comes from the credential (T1 decision 10): an org-scoped
-        // principal is refused before any read or storage call, so it can never probe another project's artifacts.
+        // The producer route names no project, so the project comes from the credential (T1 decision 10): an
+        // org-scoped principal is refused before any read or storage call, so it can never probe another project's
+        // artifacts.
         if (context.ProjectId is not { } projectId)
         {
             return Result.Failure<ArtifactCompletionVerdict>(EvidenceErrors.ProjectRequired);
         }
+
+        return await VerifyAsync(artifactId, projectId, principal, RequiredPermission, inputArtifact: false, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Verifies the object of one requirement-input artifact (the authoring input route): 403 when the caller is
+    /// refused (a principal without the permission, or a credential scoped to a sibling project), 404 for an
+    /// artifact that is not a run-less requirement row of <paramref name="projectId"/> or is not owned by the
+    /// caller, 409 for a project being deleted or a state that allows no completion, and otherwise the verdict the
+    /// writer commits.
+    /// </summary>
+    /// <param name="projectId">The project the route names.</param>
+    /// <param name="artifactId">The artifact the route addressed.</param>
+    /// <param name="principal">The caller's session identity, as the C2 authorization stage would evaluate it.</param>
+    /// <param name="cancellationToken">Cancels the reads and the storage calls.</param>
+    /// <returns>The verdict, or the named refusal the endpoint renders as the 00 §9.2 envelope.</returns>
+    public async ValueTask<Result<ArtifactCompletionVerdict>> VerifyInputAsync(
+        Guid projectId,
+        Guid artifactId,
+        IRequestPrincipal principal,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(principal);
+
+        var context = tenant.Require();
+        if (EvidenceProjectScope.Project(projectId, principal.ProjectScope, context.ProjectId) is { } scopeError)
+        {
+            return Result.Failure<ArtifactCompletionVerdict>(scopeError);
+        }
+
+        return await VerifyAsync(artifactId, projectId, principal, InputPermission, inputArtifact: true, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// The common verification: the permission gate, the row facts and the ownership and shape checks, then the
+    /// storage verification of the staged object.
+    /// </summary>
+    /// <param name="artifactId">The artifact the route addressed.</param>
+    /// <param name="projectId">The project the addressed row must belong to.</param>
+    /// <param name="principal">The caller's identity.</param>
+    /// <param name="permission">The permission the completion handler requires.</param>
+    /// <param name="inputArtifact">True for a run-less requirement row, false for a run-bound row.</param>
+    /// <param name="cancellationToken">Cancels the reads and the storage calls.</param>
+    private async ValueTask<Result<ArtifactCompletionVerdict>> VerifyAsync(
+        Guid artifactId,
+        Guid projectId,
+        IRequestPrincipal principal,
+        string permission,
+        bool inputArtifact,
+        CancellationToken cancellationToken)
+    {
+        var context = tenant.Require();
 
         ArtifactFacts? facts;
         PermissionDecision decision;
@@ -164,7 +232,7 @@ internal sealed partial class ArtifactCompletionVerifier(
             // the same tenant scope — the membership rows the member path reads are RLS-protected — and a denial
             // returns the identical 403 the stage would produce, before any read or storage call.
             decision = await permissions
-                .EvaluateAsync(RequiredPermission, principal, context, cancellationToken)
+                .EvaluateAsync(permission, principal, context, cancellationToken)
                 .ConfigureAwait(false);
 
             facts = decision.IsGranted
@@ -180,15 +248,21 @@ internal sealed partial class ArtifactCompletionVerifier(
         }
 
         // RLS already hides another tenant's row; the project comparison hides another project's row of the same
-        // org, so an unknown, a foreign and a foreign-project id are one answer and never an oracle.
-        if (facts is null || facts.ProjectId != projectId)
+        // org, so an unknown, a foreign and a foreign-project id are one answer and never an oracle. Each route
+        // touches one row shape only: the producer path refuses a run-less row, the input path a run-bound row.
+        if (facts is null
+            || facts.ProjectId != projectId
+            || (inputArtifact ? facts.RunId is not null : facts.RunId is null))
         {
             return Result.Failure<ArtifactCompletionVerdict>(EvidenceErrors.ArtifactNotFound);
         }
 
-        // Another token of the same project gets the same 404 as an unknown id, before the stored outcome is
-        // replayed and before any storage call, so it can neither probe nor complete or reject the upload.
-        if (!ArtifactOwnership.Permits(facts.OwnerCredentialId, principal.CredentialId))
+        // Another token (producer) or another member (input) gets the same 404 as an unknown id, before the stored
+        // outcome is replayed and before any storage call, so it can neither probe nor complete or reject the upload.
+        var owned = inputArtifact
+            ? ArtifactOwnership.PermitsInput(facts.OwnerCredentialId, principal.UserId)
+            : ArtifactOwnership.Permits(facts.OwnerCredentialId, principal.CredentialId);
+        if (!owned)
         {
             return Result.Failure<ArtifactCompletionVerdict>(EvidenceErrors.ArtifactNotFound);
         }

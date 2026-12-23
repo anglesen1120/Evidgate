@@ -2340,6 +2340,37 @@ export type UploadUrlResponse = {
     expires_at: string;
 };
 
+export type AuthoringInputUploadPolicy = {
+    kinds: Array<AuthoringInputUploadPolicyKind>;
+};
+
+export type AuthoringInputUploadPolicyKind = {
+    kind: 'requirement_document' | 'requirement_image';
+    enabled: boolean;
+    max_bytes: number;
+    media_types: Array<string>;
+};
+
+export type AuthoringInputUploadRequest = {
+    kind: 'requirement_document' | 'requirement_image';
+    media_type: string;
+    bytes: number;
+    sha256: string;
+    file_name?: string | null;
+};
+
+export type AuthoringInputView = {
+    artifact_id: string;
+    kind: 'requirement_document' | 'requirement_image';
+    media_type: string;
+    file_name: string | null;
+    bytes: number | null;
+    state: 'pending_upload' | 'uploaded' | 'ready' | 'rejected' | 'pending_delete' | 'deleted';
+    scan_state: 'pending' | 'clean' | 'flagged' | null;
+    failure_code: string | null;
+    created_at: string;
+};
+
 /**
  * 200 body of `POST /v1/artifacts/{a}/complete` (06.1.2 §5, AC3/AC4/AC5). `state` is `ready` when the staged object matched the declared size and checksum and the commit landed, or `rejected` when verification failed — a rejection is still a committed 200 carrying `failure_code` (one of `size_mismatch`, `checksum_mismatch`, `media_type_mismatch`, `too_large`, `object_missing`), never an error response. `bytes` is the size the store reported, or `null` when nothing was verified; `scan_state` is `pending` on a `ready` artifact (`pending`/`clean`/ `flagged` are the 06.2.3 values) and `null` on a `rejected` one. The final object key is never returned.
  */
@@ -2371,7 +2402,10 @@ export type RetentionPolicy = {
 export type ArtifactMetadataView = {
     artifact_id: string;
     project_id: string;
-    run_id: string;
+    /**
+     * Null for a requirement-input artifact, which belongs to no run.
+     */
+    run_id: string | null;
     kind: 'trace' | 'video' | 'screenshot' | 'raw_report' | 'dom_snapshot' | 'a11y_snapshot' | 'patch' | 'ui_hierarchy' | 'requirement_document' | 'requirement_image';
     media_type: string;
     state: 'pending_upload' | 'uploaded' | 'ready' | 'rejected' | 'pending_delete' | 'deleted';
@@ -15067,6 +15101,212 @@ export type UpdateDeployTargetResponses = {
 };
 
 export type UpdateDeployTargetResponse = UpdateDeployTargetResponses[keyof UpdateDeployTargetResponses];
+
+export type GetAuthoringInputUploadPolicyData = {
+    body?: never;
+    path: {
+        p: string;
+    };
+    query?: never;
+    url: '/projects/{p}/authoring/inputs/upload-policy';
+};
+
+export type GetAuthoringInputUploadPolicyErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type GetAuthoringInputUploadPolicyError = GetAuthoringInputUploadPolicyErrors[keyof GetAuthoringInputUploadPolicyErrors];
+
+export type GetAuthoringInputUploadPolicyResponses = {
+    /**
+     * The limits per kind
+     */
+    200: AuthoringInputUploadPolicy;
+};
+
+export type GetAuthoringInputUploadPolicyResponse = GetAuthoringInputUploadPolicyResponses[keyof GetAuthoringInputUploadPolicyResponses];
+
+export type CreateAuthoringInputUploadUrlData = {
+    body: AuthoringInputUploadRequest;
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+    };
+    query?: never;
+    url: '/projects/{p}/authoring/inputs/upload-url';
+};
+
+export type CreateAuthoringInputUploadUrlErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type CreateAuthoringInputUploadUrlError = CreateAuthoringInputUploadUrlErrors[keyof CreateAuthoringInputUploadUrlErrors];
+
+export type CreateAuthoringInputUploadUrlResponses = {
+    /**
+     * Upload URL issued
+     */
+    200: UploadUrlResponse;
+};
+
+export type CreateAuthoringInputUploadUrlResponse = CreateAuthoringInputUploadUrlResponses[keyof CreateAuthoringInputUploadUrlResponses];
+
+export type CompleteAuthoringInputData = {
+    body?: never;
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+        a: string;
+    };
+    query?: never;
+    url: '/projects/{p}/authoring/inputs/{a}/complete';
+};
+
+export type CompleteAuthoringInputErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type CompleteAuthoringInputError = CompleteAuthoringInputErrors[keyof CompleteAuthoringInputErrors];
+
+export type CompleteAuthoringInputResponses = {
+    /**
+     * The verification outcome
+     */
+    200: CompleteResponse;
+};
+
+export type CompleteAuthoringInputResponse = CompleteAuthoringInputResponses[keyof CompleteAuthoringInputResponses];
+
+export type GetAuthoringInputData = {
+    body?: never;
+    path: {
+        p: string;
+        a: string;
+    };
+    query?: never;
+    url: '/projects/{p}/authoring/inputs/{a}';
+};
+
+export type GetAuthoringInputErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type GetAuthoringInputError = GetAuthoringInputErrors[keyof GetAuthoringInputErrors];
+
+export type GetAuthoringInputResponses = {
+    /**
+     * The attachment state
+     */
+    200: AuthoringInputView;
+};
+
+export type GetAuthoringInputResponse = GetAuthoringInputResponses[keyof GetAuthoringInputResponses];
 
 export type CreateAuthoringIntakeData = {
     body: CreateIntakeRequest;

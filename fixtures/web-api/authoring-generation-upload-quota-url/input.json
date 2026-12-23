@@ -1,0 +1,18 @@
+{
+  "operation_id": "createAuthoringInputUploadUrl",
+  "variant": "quota",
+  "status": 429,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000a7480006"
+  },
+  "latency_ms": 0,
+  "body": {
+    "error": {
+      "code": "quota_exceeded",
+      "message": "Synthetic refusal: the fixture storage quota is full.",
+      "request_id": "018f0000-0000-7000-8000-0000a7480006",
+      "retryable": false,
+      "details": []
+    }
+  }
+}

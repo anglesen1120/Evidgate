@@ -1,8 +1,8 @@
 using System.Globalization;
 using Evidgate.BuildingBlocks.Contracts.Validation;
+using Evidgate.BuildingBlocks.Persistence.PlatformSettings;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
-using Evidgate.BuildingBlocks.SharedKernel.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.BuildingBlocks.SharedKernel.Security;
 using Evidgate.Modules.Authoring.Contracts;
@@ -103,6 +103,7 @@ internal sealed partial class GenerationPlanner(
     GenerationInputReader inputs,
     GenerationSourceReader sources,
     GenerationRouting routing,
+    IPlatformSettings platformSettings,
     GenerationCache cache,
     IAuthoringLlmGateway gateway,
     Lazy<ContractSchemaSet> schemas,
@@ -322,7 +323,10 @@ internal sealed partial class GenerationPlanner(
     private static Error RedactionBlocked(string path) =>
         GenerationErrors.Invalid(path, "redaction_blocked", "the text holds a value that cannot be masked before it is sent");
 
-    /// <summary>Routes a prepared request and looks its key up; null when the routing configuration is missing.</summary>
+    /// <summary>
+    /// Routes a prepared request and looks its key up; null when the routing configuration is missing or the published
+    /// AI settings cannot be read.
+    /// </summary>
     /// <param name="orgId">The organization of the open scope.</param>
     /// <param name="projectId">The project.</param>
     /// <param name="prepared">A request with a resolved profile.</param>
@@ -336,7 +340,18 @@ internal sealed partial class GenerationPlanner(
         ArgumentNullException.ThrowIfNull(prepared);
 
         var (spec, source, settings, _, _, _) = prepared;
-        if (routing.Resolve(spec.Action, source.InputCodePoints, source.ScopeItems) is not { } route)
+        var ai = await platformSettings.RequireFreshAsync(AiSettingsContract.Group, cancellationToken)
+            .ConfigureAwait(false);
+        if (ai is null)
+        {
+            return null;
+        }
+
+        var published = ai.RevisionId is null
+            ? null
+            : new GenerationModels(
+                ai.GetString(AiSettingsContract.SmallModel), ai.GetString(AiSettingsContract.LargeModel));
+        if (routing.Resolve(spec.Action, source.InputCodePoints, source.ScopeItems, published) is not { } route)
         {
             return null;
         }
@@ -441,29 +456,6 @@ internal sealed partial class GenerationPlanner(
         return ask.Action is GenerationActionSpec.TranslateAction && string.IsNullOrWhiteSpace(ask.TargetLanguage)
             ? GenerationErrors.Invalid("/target_language", "required", "a target language is required")
             : null;
-    }
-
-    // The requirement and bug reads are refused closed as not found when the caller cannot read authoring data.
-    private async Task<Error?> UnreadableSourceErrorAsync(GenerationAsk ask, CancellationToken cancellationToken)
-    {
-        if (ask.RequirementIds is null && ask.BugId is null)
-        {
-            return null;
-        }
-
-        var principal = principals.Current;
-        var granted = principal is not null
-            && (await permissions
-                .EvaluateAsync(Permissions.Authoring.Read, principal, tenant.Require(), cancellationToken)
-                .ConfigureAwait(false)).IsGranted;
-        if (granted)
-        {
-            return null;
-        }
-
-        return ask.RequirementIds is not null
-            ? GenerationErrors.Invalid("/requirement_ids/0", "requirement_not_found", GenerationSourceReader.RequirementNotFoundMessage)
-            : GenerationErrors.Invalid("/bug_id", "bug_not_found", GenerationSourceReader.BugNotFoundMessage);
     }
 
     private static Error? ValidateIds(string path, IReadOnlyList<Guid>? ids)

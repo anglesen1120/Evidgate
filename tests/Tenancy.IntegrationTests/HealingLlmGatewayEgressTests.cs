@@ -196,6 +196,7 @@ public sealed class HealingLlmGatewayEgressTests
     {
         db.ScalarAsync<string?>(Arg.Any<string>(), Arg.Any<object?>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<string?>("2026-11-13"));
+        HealingLlmTestSeams.NoAlertClaimed(db);
         return new HealingLlmGateway(
             provider,
             new HealingLlmCallRecorder(db, scopes, new AuditTrail()),
@@ -203,10 +204,11 @@ public sealed class HealingLlmGatewayEgressTests
             new FixedAvailability(availability),
             new HealingLlmBudgetLedger(db, scopes),
             new HealingLlmFakeCreditMeter(),
-            new AiSpendCap(db, Options.Create(new HealingProviderOptions { Kind = HealingProviderKind.Mock })),
+            new AiSpendCap(db),
             new AiTransferIntentStore(db, scopes),
             new HealingLlmTransactions((ITenantScopeFactory)scopes),
-            HealingLlmTestSeams.ReadableKey(),
+            HealingLlmTestSeams.Admission(),
+            HealingLlmTestSeams.Catalog(),
             Substitute.For<ITaskAlertSink>(),
             Options.Create(new HealingProviderOptions { Kind = HealingProviderKind.Mock, Provider = "mock" }),
             Options.Create(new HealingLlmOptions()),
