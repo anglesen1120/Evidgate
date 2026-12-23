@@ -9,7 +9,14 @@ namespace Evidgate.Modules.Healing.Application;
 /// <param name="CapMicro">The platform's daily ceiling.</param>
 /// <param name="AttemptMicro">The micro-credit one attempt holds at the admitted model's price.</param>
 /// <param name="Credential">The published key, or null to present the deployment's configured secret.</param>
-internal sealed record AiAdmission(long CapMicro, long AttemptMicro, HealingProviderCredential? Credential);
+internal sealed record AiAdmission(long CapMicro, long AttemptMicro, HealingProviderCredential? Credential)
+{
+    /// <summary>
+    /// The output ceiling the caller sized this call with; null keeps the adapter's own. The token hold and the send
+    /// read this one value, so a send can never produce more than was held for it.
+    /// </summary>
+    public int? MaxOutputTokens { get; init; }
+}
 
 /// <summary>The published AI configuration as a new call takes it.</summary>
 internal interface IAiCallAdmission

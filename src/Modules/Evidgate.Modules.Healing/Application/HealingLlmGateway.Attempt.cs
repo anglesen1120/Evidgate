@@ -157,7 +157,7 @@ internal sealed partial class HealingLlmGateway
     private Task<HealingLlmResult> SendToProviderAsync(
         HealingLlmRequest request, AiAdmission admission, CancellationToken cancellationToken) =>
         provider is IHealingAdmittedProvider admitted
-            ? admitted.InvokeAsync(request, new HealingProviderCall(admission.Credential, null), cancellationToken)
+            ? admitted.InvokeAsync(request, new HealingProviderCall(admission.Credential, admission.MaxOutputTokens), cancellationToken)
             : provider.InvokeAsync(request, cancellationToken);
 
     /// <summary>
@@ -233,7 +233,7 @@ internal sealed partial class HealingLlmGateway
             {
                 // The hold is settled first, so a refused retry is measured against real usage and makes this row final.
                 var (verdict, reserved) = await ledger
-                    .ReserveInSavepointAsync(request.ProjectId, EstimatedTokens(request), AttemptCost(credit.Admission), ct)
+                    .ReserveInSavepointAsync(request.ProjectId, EstimatedTokens(request, credit.Admission), AttemptCost(credit.Admission), ct)
                     .ConfigureAwait(false);
                 // A switch turned off since the first attempt stops the retry too.
                 state.RetryRefusal = Acts(await availability.ResolveAsync(request.ProjectId, ct).ConfigureAwait(false))

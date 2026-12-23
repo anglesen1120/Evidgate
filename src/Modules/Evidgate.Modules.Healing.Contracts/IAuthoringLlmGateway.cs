@@ -137,6 +137,12 @@ public sealed record AuthoringLlmCall(
     /// </summary>
     public Func<string, bool>? Accepts { get; init; }
 
+    /// <summary>
+    /// The most output tokens one attempt may produce, sized by the caller for what it asks; the gateway holds and
+    /// sends this same number. Null keeps the adapter's own ceiling.
+    /// </summary>
+    public int? MaxOutputTokens { get; init; }
+
     public override string ToString() =>
         $"AuthoringLlmCall {{ ProjectId = {ProjectId}, Model = {Model}, Inputs = {Inputs.Count} }}";
 }

@@ -15,6 +15,7 @@ namespace Evidgate.Modules.Authoring.Infrastructure.Generation;
 internal sealed class GenerationRunJob(
     GenerationRunStore store,
     IAuthoringLlmGateway gateway,
+    GenerationRouting routing,
     Lazy<ContractSchemaSet> schemas)
 {
     private const int SettleAttempts = 3;
@@ -125,6 +126,7 @@ internal sealed class GenerationRunJob(
             work.Spec.Schema)
         {
             CallId = generationId,
+            MaxOutputTokens = routing.MaxOutputTokens(work.Spec),
             // Judged before settlement, so an answer this run would refuse is not charged to the organization.
             Accepts = content => GenerationOutput.Parse(
                 work.Spec,
