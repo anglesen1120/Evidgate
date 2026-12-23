@@ -68,8 +68,6 @@ public sealed class AiSettingsRecentSignInTests(DatabaseFixture fixture)
         await world.AgeAsync(world.Old, JustInside);
 
         (await RecentSignInWorld.SignedInRecentlyAsync(world.Old)).ShouldBeTrue();
-        var stopped = await AiSettingsHttp.SwitchAsync(world.Old, "\"0\"", "disabled", "maintenance");
-        stopped.Status.ShouldBe(HttpStatusCode.OK, stopped.Body);
         var ai = await RecentSignInWorld.PublishAiAsync(world.Old);
         ai.Status.ShouldBe(HttpStatusCode.OK, ai.Body);
         foreach (var provider in SignInProvider.All)
@@ -78,6 +76,9 @@ public sealed class AiSettingsRecentSignInTests(DatabaseFixture fixture)
             published.Status.ShouldBe(HttpStatusCode.OK, published.Body);
         }
 
+        await world.AgeAsync(world.Old, JustInside);
+        var stopped = await AiSettingsHttp.SwitchAsync(world.Old, "\"0\"", "disabled", "maintenance");
+        stopped.Status.ShouldBe(HttpStatusCode.OK, stopped.Body);
         await world.AgeAsync(world.Old, JustInside);
         var restored = await AiSettingsHttp.SwitchAsync(world.Old, "\"1\"", "shadow", "restore");
         restored.Status.ShouldBe(HttpStatusCode.OK, restored.Body);

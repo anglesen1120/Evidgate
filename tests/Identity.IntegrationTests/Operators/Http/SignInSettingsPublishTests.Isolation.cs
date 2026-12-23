@@ -31,7 +31,8 @@ public sealed partial class SignInSettingsPublishTests
         bare.Fields.GetProperty(SignInSettings.ClientId).GetString().ShouldBe(string.Empty);
         AssertApplied(bare.Json, string.Empty, "deployment");
         AssertSecret(bare.Json, configured: false, rotated: false);
-        paired.Fields.GetProperty(SignInSettings.ClientId).GetString().ShouldBe(provider.DeployedClientId);
+        paired.Fields.GetProperty(SignInSettings.ClientId).GetString().ShouldBe(
+            string.Empty, "the stored baseline was bootstrapped on the host with no pair");
         AssertApplied(paired.Json, provider.DeployedClientId, "deployment");
         AssertSecret(paired.Json, configured: true, rotated: false);
 

@@ -42,7 +42,9 @@ public sealed partial class PlatformSettingsDefinerTests
         (await SwitchAsync(auth, fresh, 0, "fresh-zero")).ShouldBe("set");
         (await CountAsync(owner, "public.healing_switch")).ShouldBe(1);
         (await CountAsync(owner, "public.platform_operator_audit", "action = 'healing.switch.console_set'")).ShouldBe(1);
-        (await CountAsync(owner, "public.platform_operator_audit")).ShouldBe(auditsBefore + 1);
+        (await CountAsync(owner, "public.platform_operator_audit", "action = 'healing.switch.system_set'")).ShouldBe(1);
+        (await CountAsync(owner, "public.platform_operator_audit")).ShouldBe(
+            auditsBefore + 2, "a console write audits the switch row and the console act");
         (await ScalarAsync<string>(
                 owner, "select mode || ':' || version::text from public.healing_switch where scope = 'system'", null))
             .ShouldBe("disabled:1");

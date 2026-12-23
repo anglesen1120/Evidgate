@@ -49,9 +49,11 @@ public sealed partial class AiSettingsGatewayTests
         handler.GatewayCalls[^1].Model.ShouldBe(AiSettingsDefaults.NewSmall);
 
         var before = await AiSettingsDb.SnapshotAsync(world.Database);
+        var current = await AiSettingsHttp.ViewAiAsync(actor);
+        current.Status.ShouldBe(HttpStatusCode.OK, current.Body);
         var wrong = await AiSettingsHttp.PublishAiAsync(
             actor,
-            AiSettingsHttp.SettingsEtag(published),
+            AiSettingsHttp.SettingsEtag(current),
             AiSettingsDefaults.BaselineSmall,
             AiSettingsDefaults.BaselineLarge,
             wrongKey);
