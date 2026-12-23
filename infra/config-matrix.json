@@ -4527,7 +4527,7 @@
     {
       "key": "EVIDGATE__AUTHORING__SCRIPTGENERATION__CAPS__PAGES",
       "scope": "runtime",
-      "consumers": ["api"],
+      "consumers": ["api", "worker"],
       "type": "integer",
       "requiredAtBoot": false,
       "constraints": {},
@@ -4547,7 +4547,7 @@
     {
       "key": "EVIDGATE__AUTHORING__SCRIPTGENERATION__CAPS__STEPS",
       "scope": "runtime",
-      "consumers": ["api"],
+      "consumers": ["api", "worker"],
       "type": "integer",
       "requiredAtBoot": false,
       "constraints": {},
@@ -4567,7 +4567,7 @@
     {
       "key": "EVIDGATE__AUTHORING__SCRIPTGENERATION__CAPS__SECONDS",
       "scope": "runtime",
-      "consumers": ["api"],
+      "consumers": ["api", "worker"],
       "type": "integer",
       "requiredAtBoot": false,
       "constraints": {},
@@ -4587,7 +4587,7 @@
     {
       "key": "EVIDGATE__AUTHORING__SCRIPTGENERATION__CAPS__DOMBYTES",
       "scope": "runtime",
-      "consumers": ["api"],
+      "consumers": ["api", "worker"],
       "type": "integer",
       "requiredAtBoot": false,
       "constraints": {},

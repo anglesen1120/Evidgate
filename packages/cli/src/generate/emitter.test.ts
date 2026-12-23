@@ -89,7 +89,9 @@ describe('emitScriptBody', () => {
 
     const imports = sourceFile.statements.filter(ts.isImportDeclaration);
     expect(imports).toHaveLength(1);
-    expect(imports[0]?.moduleSpecifier.text).toBe('@playwright/test');
+    expect(imports.map((node) => node.moduleSpecifier.getText(sourceFile))).toEqual([
+      "'@playwright/test'",
+    ]);
     expect(tokens.some((kind) => kind === ts.SyntaxKind.SingleLineCommentTrivia)).toBe(false);
     expect(tokens.some((kind) => kind === ts.SyntaxKind.MultiLineCommentTrivia)).toBe(false);
     expect(tokens.some((kind) => kind === ts.SyntaxKind.NoSubstitutionTemplateLiteral)).toBe(false);
