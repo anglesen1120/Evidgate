@@ -25,6 +25,10 @@ holds only the process-level contract.
   `--json` member order); 07.7.1 adds the advisory exit rule; 07.8.1 adds
   `gate --release --target`.
 - 03.5.1 records `evidgate init`.
+- 13.5.1-T1.5 adds §15: `generate` turns an approved manual test case into one
+  Playwright spec against one approved environment, and adds the five local
+  refusal codes `seed_unreadable`, `playwright_unavailable`, `origin_not_allowed`,
+  `exploration_failed` and `locator_policy_violation` to §5.
 - `manifests build` adds §14: build a manifest from a suite revision's execution
   plan and a Playwright list report, before `manifests upload` sends it.
 
@@ -108,8 +112,11 @@ records them here. Until then no command emits 10–19.
 - `EVIDGATE_API_TOKEN` (an `evg_<prefix>_<secret>` project API token) is read
   from the environment only. It is not a token source: it never counts toward
   the `missing_config` token-source entry, it is used only by a command that
-  says so (none does yet), and `resolveConfig` never reads it into
+  says so (`generate`, §15), and `resolveConfig` never reads it into
   `resolveTokenSource`. It is registered for redaction like the other tokens.
+- `generate` takes its case id, environment key, seed path and output directory only
+  from flags (`--case`, `--env`, `--seed`, `--out`); `--seed` and `--out` are not
+  configuration fields and `resolveConfig` never reads them.
 - `EVIDGATE_ENV`, after trim and lower-casing, must match
   `^[a-z0-9][a-z0-9._-]{0,31}$`. Otherwise exit 3 `invalid_config` with the
   message `invalid configuration: EVIDGATE_ENV: has an invalid value`; the
@@ -309,6 +316,11 @@ position (`#n`) rather than by value, is the server contract (05.1.1, openapi
 | `upload_checksum_mismatch`              | 3    | the file changed between the hash pass and the streaming PUT (size or digest), so the upload was aborted: no `complete`, never retried; the message names the mismatch, never the bytes (§12)                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `upload_put_failed`                     | 3    | the object store refused the PUT (its XML/text body is never echoed), or the presigned URL expired and no renewal was left; retried only for 408/429/5xx/transport (§12)                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `artifact_rejected`                     | 3    | `complete` committed `state: rejected`: the message names the artifact id and the server's `failure_code`, with no retry. A re-run asks `complete` again (a rejection is replayable), so a re-run never reports `ready` for rejected bytes (§12)                                                                                                                                                                                                                                                                                                                                                  |
+| `seed_unreadable`                       | 3    | `generate --seed` is missing, unreadable, not a regular file, larger than 256 KiB or does not export a default function; the message never carries seed text                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `playwright_unavailable`                | 3    | `generate` cannot resolve `@playwright/test` (>= 1.63) from the current working directory; the CLI never downloads a browser                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `origin_not_allowed`                    | 3    | `generate` refused a navigation, redirect, request, seed start or emitted URL outside the approved environment origin(s); nothing is written or registered                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `exploration_failed`                    | 3    | the exploration session exceeded a cap, the seed threw at runtime, or the binder returned an unusable step set; nothing is written or registered                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `locator_policy_violation`              | 3    | `generate` bound or received a locator outside the policy (XPath, `nth`, positional CSS, selector-engine prefix) or a malformed binding; nothing is written                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `internal_error`                        | 3    | an unexpected exception; the message is redacted, and the stack is printed only under `--verbose` (also redacted)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 An uncaught exception, an unhandled rejection or a stdout/stderr `'error'`
@@ -1829,3 +1841,54 @@ project that produced it. Sidecar identity sources are not supported.
 Removing or replacing the Pilot-0 script builder is also outside this command's
 scope. The Pilot-0 live build/upload path has **not been exercised against a real
 server**; these examples do not claim that live validation.
+
+## 15. Generate
+
+`evidgate generate --case <uuid> --env <key> [--seed <path>] --out <dir> [--json]`
+(13.5.1-T1.5) turns an approved manual test case into one Playwright spec
+against one approved environment. It never accepts a URL: the server resolves
+the case, the environment's base URL, allowed origins, revision hash and the
+exploration caps before any browser starts, and everything after that stays on
+the caller's machine.
+
+- **Credential.** The command sends the project API token (`EVIDGATE_API_TOKEN`)
+  as a bearer and exchanges no ingest token, so `requireToken` is false and a
+  missing `EVIDGATE_API_TOKEN` is the existing `missing_config` error.
+- **Flow.** `POST /v1/projects/{p}/generated-scripts/context` (once, `policy:
+none`) → resolve `@playwright/test` from the current working directory
+  (`playwright_unavailable` when it is absent or older than 1.63) → explore the
+  environment in a headless browser (a `--seed <path>` file runs first, so a
+  read or runtime failure is `seed_unreadable`) → bind each case step → emit
+  the spec → write `<script_id>.spec.ts` under the real `--out` directory →
+  register it with `POST /v1/projects/{p}/generated-scripts` (`policy: none`,
+  exactly one request) with `Idempotency-Key` equal to the fingerprint of the
+  emitted script identity.
+- A server refusal of the context route (or of registration) stops before any
+  browser starts (context route) and exits 3 with the server's `error.code` and
+  any `detail:` lines; registration is never retried.
+- **Output.** `--json` prints exactly one object line with the seven members
+  `script_id`, `state`, `content_hash`, `file`, `bound`, `unbound`,
+  `not_applicable`. Human mode prints the same members as `key=value` and one
+  line saying no page evidence is captured or uploaded. No step text, locator
+  value, URL path or token appears in any output; the `--seed` file is never
+  uploaded, logged or embedded.
+- **Unbound steps.** A step the binder cannot bind still generates: the emitted
+  script throws `evidgate: step N is unbound (<reason>)` at that step's
+  position (no `skip`/`fixme`, never a soft assertion, so later steps do not run
+  and the script is red), the server registers the script and keeps it
+  `draft`, and the command still exits 0; the counts say how many steps are
+  bound, unbound or not applicable.
+- **Write and register.** The file is written atomically with mode 0600 to
+  `<realpath(--out)>/<script_id>.spec.ts`; the file name comes only from the
+  script id, and the atomic replace swaps a symlink at that name instead of
+  writing through it. When registration fails, the file stays on disk, the
+  command exits 3 with the server's `error.code`, and nothing is retried.
+- **Locator policy.** The emitter refuses (exit 3 `locator_policy_violation`)
+  any CSS selector that is XPath, a `>>` chain, carries a selector-engine
+  prefix (`text=`, `role=`, `xpath=`, …) or is positional (`:nth-*`,
+  `:first*`, `:last*`, `:eq(`…); a step URL that is neither empty nor a
+  single-slash relative path is refused `origin_not_allowed`.
+- The guide in
+  [`docs/security/generate-playwright-script.md`](../docs/security/generate-playwright-script.md)
+  lists the destructive-word rule, what the origin guard cannot prove and the
+  emitted-code policy.

@@ -1,0 +1,5 @@
+{
+  "schema": "script-step-binding.v1",
+  "valid": true,
+  "comment": "a bound step carries its locator and an all-true check"
+}

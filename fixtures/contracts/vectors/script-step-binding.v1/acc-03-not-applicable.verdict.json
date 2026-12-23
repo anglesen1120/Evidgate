@@ -1,0 +1,5 @@
+{
+  "schema": "script-step-binding.v1",
+  "valid": true,
+  "comment": "a navigation step needs no element"
+}

@@ -1,0 +1,12 @@
+{
+  "schema": "script-step-binding.v1",
+  "valid": false,
+  "errors": [
+    {
+      "index": null,
+      "path": "/locator/strategy",
+      "reason": "enum"
+    }
+  ],
+  "comment": "position and XPath strategies do not exist"
+}
