@@ -17809,7 +17809,17 @@ components:
       type: object
       additionalProperties: false
       required:
-        [artifact_id, kind, media_type, file_name, bytes, state, scan_state, failure_code, created_at]
+        [
+          artifact_id,
+          kind,
+          media_type,
+          file_name,
+          bytes,
+          state,
+          scan_state,
+          failure_code,
+          created_at,
+        ]
       properties:
         artifact_id: { type: string, format: uuid }
         kind: { type: string, enum: [requirement_document, requirement_image] }
