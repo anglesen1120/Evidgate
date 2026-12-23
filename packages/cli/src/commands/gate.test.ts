@@ -183,15 +183,18 @@ describe('gate', () => {
     const { code } = await invoke(gateArgv(['--run', runId]), env, out, stub.fetchImpl);
 
     expect(code).toBe(2);
-    expect(out.stdout.join('')).toBe(
-      `gate: INCONCLUSIVE (run ${runId})\n  - suite_not_covered\n`,
-    );
+    expect(out.stdout.join('')).toBe(`gate: INCONCLUSIVE (run ${runId})\n  - suite_not_covered\n`);
   });
 
   it('exits 2 and prints suite_not_covered alongside other reasons in --json', async () => {
     const env = await devEnv(dirs);
     const stub = devStubFetch(() =>
-      decided(evaluated({ decision: 'INCONCLUSIVE', reasons: ['critical_not_executed', 'suite_not_covered'] })),
+      decided(
+        evaluated({
+          decision: 'INCONCLUSIVE',
+          reasons: ['critical_not_executed', 'suite_not_covered'],
+        }),
+      ),
     );
     const out = capture();
 
