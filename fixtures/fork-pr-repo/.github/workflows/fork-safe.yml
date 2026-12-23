@@ -28,7 +28,7 @@ jobs:
           node-version: '22'
       # One pinned package and no lockfile: the example has no dependencies of its
       # own, and the suite never launches a browser.
-      - run: 'npm install --no-save --no-package-lock --no-audit --no-fund @playwright/test@1.64.1'
+      - run: 'npm install --no-save --no-package-lock --no-audit --no-fund @playwright/test@1.66.1'
       # The runner itself starts the suite under `env -i` and fails when no report
       # was produced, so the credential-free claim is executed, not asserted.
       - run: './run-fork-context.sh'
