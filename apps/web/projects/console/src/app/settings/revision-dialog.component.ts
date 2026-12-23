@@ -1,6 +1,6 @@
 // One revision in full. Copying only fills the form: nothing is sent from here.
 
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { HlmButton } from '@evidgate/ui/button';
 import { HlmDialogImports } from '@evidgate/ui/dialog';
 import { AbsoluteTimeComponent } from '@web/shared/time/absolute-time.component';
@@ -9,7 +9,7 @@ import { escapeFormatChars } from '@web/shared/ui/values/ref-name-display';
 
 import type { SettingsHistoryItem } from '../api/operator-wire';
 import { ActorComponent } from './actor.component';
-import { fieldText, SETTINGS_GROUP } from './settings-group';
+import { shownValue, type SettingsGroup } from './settings-group';
 
 @Component({
   selector: 'ops-revision-dialog',
@@ -123,7 +123,7 @@ import { fieldText, SETTINGS_GROUP } from './settings-group';
   `,
 })
 export class RevisionDialogComponent {
-  private readonly group = inject(SETTINGS_GROUP);
+  readonly group = input.required<SettingsGroup>();
   readonly revision = input.required<SettingsHistoryItem | null>();
   readonly closed = output<void>();
   readonly copyValues = output<SettingsHistoryItem>();
@@ -136,7 +136,9 @@ export class RevisionDialogComponent {
   );
 
   protected lines(values: Readonly<Record<string, unknown>>): string[] {
-    return this.group.fields.map((field) => `${field.name}: ${fieldText(values[field.name])}`);
+    return this.group().fields.map(
+      (field) => `${field.name}: ${shownValue(field, values[field.name])}`,
+    );
   }
 
   protected shown(value: string | null): string {

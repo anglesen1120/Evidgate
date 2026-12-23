@@ -478,7 +478,17 @@ Both `evidgate_resolve` definers pin `search_path = ''`, qualify every relation 
 | `evidgate_resolve.magic_link_consume(bytea, bytea)` | `evidgate_app` | One conditional `UPDATE ... WHERE consumed_at IS NULL AND failed_attempts < 5 AND expires_at > now()` decides the single winner; a non-matching browser increments `failed_attempts` without consuming and the fifth attempt leaves the challenge dead; `account_disabled` and `no_membership` re-check the account and the admission rule after consumption; answers one row `(outcome, user_id)` with `ok`, `wrong_browser`, `gone`, `no_membership` or `account_disabled`. | None: the session and `auth.login` (`provider = email`) belong to the application's verify transaction. |
 | `evidgate.magic_link_cleanup(integer)` | `evidgate_worker_sched` | Bounded delete of challenges with `expires_at` and throttle windows with `window_started_at` older than 24 hours by the database clock, at most 10 000 per table and `for update skip locked`; returns the total number of rows deleted as an integer. | A T80 sweep observed through the task row, exempt like `session_cleanup` (`scripts/check-rls.py` deferral). |
 
-## 16. API token creator check (migration `0171`)
+## 16. Console sign-in age (migration `0169`)
+
+Owner-owned `SECURITY DEFINER` with `search_path = ''`, every relation qualified, `PUBLIC` and every other role revoked.
+
+| Function | Non-owner EXECUTE | Scope and return shape | Audit boundary |
+|---|---|---|---|
+| `evidgate.operator_signed_in_recently(bytea[])` | `evidgate_operator_auth` | True when a presented session hash belongs to the live session holder and that sign-in is no older than 15 minutes. | Read only. |
+
+`evidgate.healing_switch_set_system_operator` (§13) now asks it after the holder check and answers `sign_in_required` without writing anything.
+
+## 17. API token creator check (migration `0171`)
 
 Owner-owned `SECURITY DEFINER` with `search_path = ''`, every relation qualified, `PUBLIC` revoked.
 

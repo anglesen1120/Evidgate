@@ -21,8 +21,8 @@ internal static class OperatorSignInOutcome
 }
 
 /// <summary>
-/// The staff rows, reached only through the four functions the <c>evidgate_operator_auth</c> role may execute
-/// (migration 0154). It has its own data source: the application credential cannot call any of them.
+/// The staff rows, reached only through functions the <c>evidgate_operator_auth</c> role may execute. It has its own
+/// data source: the application credential cannot call any of them.
 /// </summary>
 internal sealed class OperatorSessionStore(IOptions<OperatorAuthOptions> options) : IAsyncDisposable
 {
@@ -69,6 +69,14 @@ internal sealed class OperatorSessionStore(IOptions<OperatorAuthOptions> options
         return await reader.ReadAsync(cancellationToken).ConfigureAwait(false)
             ? await ReadSessionAsync(reader, 0, cancellationToken).ConfigureAwait(false)
             : null;
+    }
+
+    /// <summary>Whether that session's sign-in is recent enough to write a secret or set the platform switch.</summary>
+    internal async Task<bool> SignedInRecentlyAsync(byte[][] tokenHashes, CancellationToken cancellationToken)
+    {
+        await using var command = _dataSource.Value.CreateCommand("select evidgate.operator_signed_in_recently(@hashes)");
+        command.Parameters.Add(Hashes("hashes", tokenHashes));
+        return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is true;
     }
 
     /// <summary>Revokes the session behind one of the hashes.</summary>

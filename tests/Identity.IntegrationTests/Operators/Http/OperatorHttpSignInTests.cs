@@ -37,11 +37,12 @@ public sealed class OperatorHttpSignInTests(DatabaseFixture fixture)
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Token));
         body.RootElement.EnumerateObject().Select(p => p.Name)
             .OrderBy(name => name, StringComparer.Ordinal)
-            .ShouldBe(["absolute_expires_at", "display_id", "idle_expires_at"]);
+            .ShouldBe(["absolute_expires_at", "display_id", "idle_expires_at", "signed_in_recently"]);
         body.RootElement.GetProperty("display_id").GetString()
             .ShouldBe((await host.OperatorIdAsync(subject)).ToString("D"));
         body.RootElement.GetProperty("idle_expires_at").GetString().ShouldNotBeNullOrEmpty();
         body.RootElement.GetProperty("absolute_expires_at").GetString().ShouldNotBeNullOrEmpty();
+        body.RootElement.GetProperty("signed_in_recently").GetBoolean().ShouldBeTrue("the session just signed in");
     }
 
     [Theory]

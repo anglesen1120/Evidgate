@@ -4,7 +4,6 @@ using Evidgate.Api.Endpoints;
 using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
-using Evidgate.BuildingBlocks.SharedKernel.Secrets;
 using Evidgate.Modules.Healing.Application;
 using Evidgate.Modules.Healing.Contracts;
 using Evidgate.Modules.Identity.Endpoints;
@@ -50,8 +49,8 @@ internal static class AiSettingsOperatorRoutes
         PlatformSettingsAdministration settings,
         AiModelCatalog catalog,
         HealingSystemSwitchReader switches,
-        IOptions<HealingProviderOptions> provider,
-        ISecretProvider secrets)
+        IHealingApplyPolicy apply,
+        IOptions<HealingProviderOptions> provider)
     {
         var models = await settings.ViewAsync(context, AiSettingsContract.Group, context.RequestAborted).ConfigureAwait(false);
         if (!models.IsSuccess)
@@ -69,48 +68,34 @@ internal static class AiSettingsOperatorRoutes
         // Each part carries the tag its own write expects; the response as a whole has none.
         context.Response.Headers.Remove(HeaderNames.ETag);
         var current = await switches.ReadAsync(context.RequestAborted).ConfigureAwait(false);
+        var cap = spend.Value.Applied[AiSettingsContract.DailyCapMicro];
+        var capMicro = cap.Value.GetInt64();
 
         return Result.Success(new AiSettingsResponse(
             new AiProviderResponse(provider.Value.ProviderName, provider.Value.Kind.ToString().ToLowerInvariant()),
             new AiCatalogResponse(
                 catalog.Version, [.. catalog.Models.Select(model => new AiModelResponse(model.Id, model.ReserveMicro))]),
             new AiModelSettingsResponse(
-                Tag(models.Value.Revision.Id), models.Value.Revision, models.Value.Fields,
-                await KeyStatusAsync(models.Value.Secrets, secrets, provider.Value, context.RequestAborted)
-                    .ConfigureAwait(false)),
+                Tag(models.Value.Revision.Id),
+                models.Value.Revision,
+                models.Value.Fields,
+                models.Value.Applied,
+                models.Value.Secrets),
             new AiDailyCapResponse(
-                Tag(spend.Value.Revision.Id), spend.Value.Revision, CapInForce(spend.Value.Fields, provider.Value), CapUnits),
+                Tag(spend.Value.Revision.Id),
+                spend.Value.Revision,
+                capMicro == AiSettingsGroups.UnboundedCapMicro ? null : capMicro,
+                cap.Source,
+                CapUnits),
             new AiSwitchResponse(
-                Tag(current?.Version ?? 0), current?.Mode, current?.Reason, current?.At, current?.Version ?? 0),
-            new AiPermissionsResponse(CanPublish: true, CanRaiseCap: false, CanSetSwitch: true)));
-    }
-
-    // A key the deployment supplies is in use until one is published, so it counts as configured.
-    private static async Task<IReadOnlyDictionary<string, SettingsSecretStatus>> KeyStatusAsync(
-        IReadOnlyDictionary<string, SettingsSecretStatus> published,
-        ISecretProvider secrets,
-        HealingProviderOptions provider,
-        CancellationToken cancellationToken)
-    {
-        if (published[AiSettingsContract.ProviderKey].Configured
-            || provider.Kind != HealingProviderKind.Http
-            || (await HealingLlmApiKeyHandler.ReadKeyAsync(secrets, provider, cancellationToken).ConfigureAwait(false))
-                .Fault is not null)
-        {
-            return published;
-        }
-
-        return new Dictionary<string, SettingsSecretStatus>(published, StringComparer.Ordinal)
-        {
-            [AiSettingsContract.ProviderKey] = new SettingsSecretStatus(true, null),
-        };
-    }
-
-    private static long? CapInForce(JsonElement fields, HealingProviderOptions provider)
-    {
-        var cap = AiSettingsGroups.EffectiveCapMicro(
-            fields.GetProperty(AiSettingsContract.DailyCapMicro).GetInt64(), provider);
-        return cap == AiSettingsGroups.UnboundedCapMicro ? null : cap;
+                Tag(current?.Version ?? 0),
+                current?.Mode,
+                current?.Reason,
+                current?.SetBy,
+                current?.At,
+                current?.Version ?? 0),
+            new AiPermissionsResponse(
+                CanPublish: true, CanRaiseCap: false, CanSetSwitch: true, CanEnable: apply.IsApplyEnabled)));
     }
 
     private static async Task<Result<SettingsView>> SetDailyCapAsync(
@@ -174,6 +159,7 @@ internal static class AiSettingsOperatorRoutes
                 context.Response.Headers.ETag = Tag(written.Switch!.Version);
                 return Result.Success(written.Switch);
             case HealingSystemSwitchRefusal.Invalid:
+            case HealingSystemSwitchRefusal.SignInRequired:
                 return Result.Failure<HealingSwitchView>(written.Error!);
             case HealingSystemSwitchRefusal.Stale:
                 return Result.Failure<HealingSwitchView>(
@@ -236,22 +222,26 @@ internal sealed record AiModelResponse(string Id, long ReserveMicro);
 /// <summary>The installed model catalog; the version is null and the list empty when none is configured.</summary>
 internal sealed record AiCatalogResponse(string? Version, IReadOnlyList<AiModelResponse> Models);
 
-/// <summary>The published model group; a secret shows only whether it is set and since when.</summary>
+/// <summary>
+/// The model group: the stored fields, the models calls use now and where each comes from, and a secret's status only.
+/// </summary>
 internal sealed record AiModelSettingsResponse(
     string Etag,
     SettingsRevisionHead Revision,
     JsonElement Fields,
+    IReadOnlyDictionary<string, SettingsAppliedValue> Applied,
     IReadOnlyDictionary<string, SettingsSecretStatus> Secrets);
 
-/// <summary>The daily ceiling in force; a null amount means none is set.</summary>
-internal sealed record AiDailyCapResponse(string Etag, SettingsRevisionHead Revision, long? DailyCapMicro, string Units);
+/// <summary>The daily ceiling in force and where it comes from; a null amount means none is set.</summary>
+internal sealed record AiDailyCapResponse(
+    string Etag, SettingsRevisionHead Revision, long? DailyCapMicro, string Source, string Units);
 
 /// <summary>The platform switch row; only the tag and version when it was never set.</summary>
 internal sealed record AiSwitchResponse(
-    string Etag, string? Mode, string? Reason, DateTimeOffset? At, int Version);
+    string Etag, string? Mode, string? Reason, Guid? SetBy, DateTimeOffset? At, int Version);
 
 /// <summary>What the signed-in operator may do here.</summary>
-internal sealed record AiPermissionsResponse(bool CanPublish, bool CanRaiseCap, bool CanSetSwitch);
+internal sealed record AiPermissionsResponse(bool CanPublish, bool CanRaiseCap, bool CanSetSwitch, bool CanEnable);
 
 /// <summary>The AI group as one read.</summary>
 internal sealed record AiSettingsResponse(

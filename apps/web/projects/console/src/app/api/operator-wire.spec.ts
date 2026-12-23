@@ -40,6 +40,7 @@ const SESSION_MEMBERS: readonly (readonly Step[])[] = [
   ['display_id'],
   ['idle_expires_at'],
   ['absolute_expires_at'],
+  ['signed_in_recently'],
 ];
 
 const SETTINGS_MEMBERS: readonly (readonly Step[])[] = [
@@ -73,6 +74,7 @@ describe('operator wire fixtures', () => {
       displayId: '0192f3a4-7b1c-7a55-9d3e-5b2f6c8e1a40',
       idleExpiresAt: '2026-12-23T09:30:00+00:00',
       absoluteExpiresAt: '2026-12-23T17:00:00+00:00',
+      signedInRecently: true,
     });
   });
 

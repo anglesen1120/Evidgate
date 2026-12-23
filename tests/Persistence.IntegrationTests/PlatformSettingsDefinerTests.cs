@@ -13,7 +13,7 @@ namespace Persistence.IntegrationTests;
 /// </summary>
 [Collection(PersistenceSuite.Name)]
 [Trait("Category", "Docker")]
-public sealed class PlatformSettingsDefinerTests
+public sealed partial class PlatformSettingsDefinerTests
 {
     private readonly PostgresPersistenceFixture _fixture;
 

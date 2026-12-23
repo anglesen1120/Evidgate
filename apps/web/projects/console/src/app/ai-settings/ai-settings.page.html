@@ -1,0 +1,134 @@
+<div class="grid gap-(--eg-space-5)">
+  <app-page-header [title]="title" [description]="description" />
+
+  @let state = ai.screen(); @switch (state.status) { @case ('loading') {
+  <app-loading-pattern [layout]="'form'" [busy]="true" />
+  } @case ('failed') { @if (state.status === 'failed') {
+  <ops-load-failure [error]="state.error" (retry)="load()" (back)="leave()" />
+  } } @case ('ready') { @if (ai.overview(); as overview) {
+  <ops-settings-notices [store]="models" />
+  @if (overview.systemSwitch.mode === 'disabled') {
+  <ops-banner
+    [tone]="'warning'"
+    [announce]="'status'"
+    [takesFocus]="ai.notice() === 'stopped'"
+    [heading]="stoppedHeading"
+  >
+    <p class="m-0" i18n="@@console.ai.stopped-body">No new AI call is sent.</p>
+    @if (overview.systemSwitch.setBy; as setBy) {
+    <p class="m-0">
+      <span i18n="@@console.ai.set-by-operator">Set by operator</span>
+      <ops-actor class="ms-(--eg-space-2)" [id]="setBy" [short]="true" />
+    </p>
+    } @if (overview.systemSwitch.reason; as reason) {
+    <p class="m-0"><span i18n="@@console.ai.stopped-reason">Reason</span>: {{ shown(reason) }}</p>
+    }
+  </ops-banner>
+  } @if (ai.notice() === 'restored') {
+  <ops-banner
+    [tone]="'success'"
+    [announce]="'status'"
+    [takesFocus]="true"
+    [heading]="restoredHeading"
+  >
+    <p class="m-0" i18n="@@console.ai.restored-body">New AI calls are sent again.</p>
+  </ops-banner>
+  } @if (ai.notice() === 'changed') {
+  <ops-banner [tone]="'warning'" [takesFocus]="true" [heading]="changedHeading">
+    <p class="m-0" i18n="@@console.ai.changed-body">
+      Someone else set the switch first, so your command did nothing. The current state is shown
+      below; run a command again only if it is still wanted.
+    </p>
+  </ops-banner>
+  }
+
+  <div
+    class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,22rem),1fr))] items-start gap-(--eg-space-5)"
+  >
+    @switch (models.screen().status) { @case ('loading') {
+    <app-loading-pattern [layout]="'form'" [busy]="true" />
+    } @case ('failed') { @if (failureOf(models); as error) {
+    <ops-load-failure
+      [error]="error"
+      [context]="models.group.context"
+      (retry)="models.load()"
+      (back)="leave()"
+    />
+    } } @case ('ready') {
+    <ops-current-value-form [store]="models">
+      <dl
+        panelFacts
+        class="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-(--eg-space-5) gap-y-(--eg-space-3) text-sm"
+      >
+        <dt class="text-muted-foreground" i18n="@@console.ai.provider">Provider</dt>
+        <dd class="m-0 font-semibold wrap-anywhere">
+          @switch (overview.provider.kind) { @case ('http') {
+          <span i18n="@@console.ai.provider-http">Anthropic API (fixed)</span>
+          @if (overview.provider.name; as host) {
+          <code class="block font-normal">{{ shown(host) }}</code>
+          } } @case ('none') {
+          <span i18n="@@console.ai.provider-none">None installed</span>
+          } @default {
+          <span i18n="@@console.ai.provider-offline">Offline test adapter</span>
+          } }
+        </dd>
+        <dt class="text-muted-foreground" i18n="@@console.ai.revision">Revision</dt>
+        <dd class="m-0 font-semibold">{{ models.current()?.view?.revision?.seq }}</dd>
+      </dl>
+    </ops-current-value-form>
+    } }
+    <div class="grid min-w-0 gap-(--eg-space-4)">
+      <ops-settings-notices [store]="cap" />
+      @switch (cap.screen().status) { @case ('loading') {
+      <app-loading-pattern [layout]="'form'" [busy]="true" />
+      } @case ('failed') { @if (failureOf(cap); as error) {
+      <ops-load-failure
+        [error]="error"
+        [context]="cap.group.context"
+        (retry)="cap.load()"
+        (back)="leave()"
+      />
+      } } @case ('ready') {
+      <ops-current-value-form [store]="cap">
+        @if (ceiling() || !overview.permissions.canRaiseCap) {
+        <div panelFacts class="grid gap-(--eg-space-3)">
+          @switch (ceiling()) { @case ('blocked') {
+          <ops-banner [tone]="'warning'" [announce]="'status'" [heading]="blockedHeading">
+            <p class="m-0" i18n="@@console.ai.cap-zero-body">
+              No AI call is sent until a higher cap is set.
+            </p>
+          </ops-banner>
+          } @case ('none') {
+          <ops-banner [tone]="'info'" [announce]="'status'" [heading]="noCeilingHeading">
+            <p class="m-0" i18n="@@console.ai.no-ceiling-body">
+              No paid AI provider is installed, so no daily ceiling applies.
+            </p>
+          </ops-banner>
+          } } @if (!overview.permissions.canRaiseCap) {
+          <p class="m-0 text-xs text-muted-foreground" i18n="@@console.ai.lower-only">
+            You can lower the cap. Raising it needs the billing:write permission.
+          </p>
+          }
+        </div>
+        }
+      </ops-current-value-form>
+      } }
+    </div>
+  </div>
+
+  <ops-ai-switch [store]="ai" [overview]="overview" />
+
+  @for (section of sections(); track section.store.group.id) { @if (section.store.current(); as
+  current) {
+  <section
+    class="grid gap-(--eg-space-4)"
+    [attr.aria-labelledby]="section.store.group.anchor + '-revisions'"
+  >
+    <h2 class="m-0 text-lg font-semibold" [id]="section.store.group.anchor + '-revisions'">
+      {{ section.heading }}
+    </h2>
+    <ops-revision-facts [view]="current.view" [headingLevel]="3" />
+    <ops-revision-history [store]="section.store" [headingLevel]="3" />
+  </section>
+  } } } } }
+</div>

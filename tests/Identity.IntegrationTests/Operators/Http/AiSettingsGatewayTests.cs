@@ -8,7 +8,7 @@ namespace Identity.IntegrationTests.Operators.Http;
 
 /// <summary>Published models and key drive the next gateway admission on every host without a restart.</summary>
 [Trait("Category", "Docker")]
-public sealed class AiSettingsGatewayTests(DatabaseFixture fixture)
+public sealed partial class AiSettingsGatewayTests(DatabaseFixture fixture)
 {
     [Fact]
     public async Task Published_models_and_key_drive_the_next_admitted_call_on_both_hosts_without_restart()

@@ -1,6 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { ConsoleUnderTest, must, page, SESSION_URL } from '../console.test-support';
+import { ConsoleUnderTest, must, page, SESSION_URL, settle } from '../console.test-support';
 import { requireSession } from '../session/session.guard';
 
 const BASE = '/internal/operator/console/en/';
@@ -14,7 +14,7 @@ function signInAddress(): string {
 async function open(query: Record<string, string>): Promise<ConsoleUnderTest> {
   const search = new URLSearchParams(query).toString();
   const app = ConsoleUnderTest.start(`/sign-in?${search}`);
-  await vi.waitFor(() => signInAddress());
+  await settle(() => signInAddress());
   return app;
 }
 
@@ -73,7 +73,7 @@ describe('sign-in', () => {
     ]);
     app.fail(await app.request('GET', SESSION_URL), 401, 'unauthenticated');
 
-    await vi.waitFor(() =>
+    await settle(() =>
       expect(signInAddress()).toBe(START + encodeURIComponent(`${BASE}settings/history`)),
     );
   });
