@@ -268,7 +268,7 @@ public sealed class OrgEntraTenantSettingsTests : IClassFixture<TenancyHostPool>
 
         patched.Status.ShouldBe(HttpStatusCode.OK);
         patched.Body.GetProperty("allowed_entra_tenant_ids").GetArrayLength().ShouldBe(16);
-        (await _fixture.ScalarAsync<long>(
+        (await _fixture.ScalarAsync<int>(
             database,
             $"select cardinality(allowed_entra_tenant_ids) from public.organization where id = '{org}'"))
             .ShouldBe(16);

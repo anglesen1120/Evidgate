@@ -159,6 +159,9 @@ public sealed partial class LoginFlowTests
             [("tenants", new[] { FakeEntraIdp.OtherTenantId }), ("id", orgId)],
             LoginCompletionTestHost.Token);
         idp.IdTokenOverride = null;
+        const string Refusal = "Entra tenant policy refused sign-in: tenant_not_admitted";
+        int Refusals() => logs.Entries.Count(entry => entry.Message.Contains(Refusal, StringComparison.Ordinal));
+        var refusalsBefore = Refusals();
         using (var notAdmitted = await host.SignInAsync(client, provider: Entra))
         {
             notAdmitted.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
@@ -166,9 +169,7 @@ public sealed partial class LoginFlowTests
         }
 
         refusedToken.ShouldNotBeNull();
-        logs.Entries.ShouldNotBeEmpty();
-        logs.Entries.ShouldContain(entry =>
-            entry.Message.Contains("Entra tenant policy refused sign-in: tenant_not_admitted", StringComparison.Ordinal));
+        Refusals().ShouldBe(refusalsBefore + 1);
         foreach (var text in logs.Entries.SelectMany(entry => entry.Texts))
         {
             text.ShouldNotContain(refusedToken!);

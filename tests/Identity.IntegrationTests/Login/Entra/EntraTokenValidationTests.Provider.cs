@@ -359,12 +359,13 @@ public sealed partial class EntraTokenValidationTests
         (await idp.Validator.ValidateAsync(idp.Mint(), FakeEntraIdp.DefaultNonce, TestContext.Current.CancellationToken))
             .Identity.ShouldNotBeNull();
 
-        measurements.ShouldNotBeEmpty("one Entra JWKS fetch is one measurement of evidgate_oidc_jwks_refresh_total");
+        // The counter is process-wide, so Google tests running beside this one land here too.
+        measurements.ShouldContain(
+            measurement => measurement.Provider == OidcLoginMetrics.Entra && measurement.Outcome == OidcLoginMetrics.Succeeded,
+            "one Entra JWKS fetch is one measurement of evidgate_oidc_jwks_refresh_total");
         foreach (var measurement in measurements)
         {
             measurement.Keys.ShouldBe([OidcLoginMetrics.OutcomeTag, OidcLoginMetrics.ProviderTag], ignoreOrder: true);
-            measurement.Provider.ShouldBe(OidcLoginMetrics.Entra);
-            measurement.Outcome.ShouldBe(OidcLoginMetrics.Succeeded);
         }
     }
 

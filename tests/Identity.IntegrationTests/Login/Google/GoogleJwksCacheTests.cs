@@ -226,10 +226,10 @@ public sealed class GoogleJwksCacheTests
         {
             measurement.Value.ShouldBe(1);
             measurement.Keys.ShouldBe(new[] { OidcLoginMetrics.OutcomeTag, OidcLoginMetrics.ProviderTag }, ignoreOrder: true);
-            measurement.Provider.ShouldBe(OidcLoginMetrics.Google);
         }
 
-        measurements.Any(measurement => measurement.Outcome == OidcLoginMetrics.Succeeded)
+        // The counter is process-wide, so Entra tests running beside this one land here too.
+        measurements.Any(measurement => measurement.Provider == OidcLoginMetrics.Google && measurement.Outcome == OidcLoginMetrics.Succeeded)
             .ShouldBeTrue("the fetch succeeded");
 
         // No kid, key material, token or subject can be in a tag: the tag set is two fixed names.
