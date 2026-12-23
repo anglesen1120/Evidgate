@@ -97,7 +97,6 @@ export class GenerationProgressStageComponent {
 
   protected readonly loadingLabel = $localize`:@@authoring.generation.run-loading:Loading the generation`;
   protected readonly cancelOpen = signal(false);
-  protected readonly unchanged = signal(false);
   protected readonly stepLabels = STEP_STATE_LABELS;
   protected readonly steps = computed(() => {
     const detail = this.run.detail();
@@ -129,10 +128,6 @@ export class GenerationProgressStageComponent {
 
   protected async cancel(): Promise<void> {
     if (!this.policy.allowsMutation()) return;
-    this.unchanged.set(false);
-    const answer = await this.run.cancel();
-    if (answer === null) return;
-    this.unchanged.set(!answer.changed);
-    await this.run.refresh();
+    if ((await this.run.cancel()) !== null) await this.run.refresh();
   }
 }

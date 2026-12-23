@@ -61,10 +61,15 @@ describe('generation models', () => {
     [{ opt_in: 'unavailable' as const }, 'opt_in_unavailable'],
     [{ cap_blocked: true }, 'cap_blocked'],
     [{ credit_cost_micro: Number.NaN }, 'cost_unavailable'],
-    [{ credits_available_micro: null }, 'balance_unavailable'],
-    [{ credits_available_micro: 0 }, 'credits_exhausted'],
+    [{ credits_available_micro: null, cap_blocked: true }, 'balance_unavailable'],
+    [{ credits_available_micro: 0, cap_blocked: true }, 'credits_exhausted'],
+    [{ credits_available_micro: 499, cap_blocked: true }, 'credits_exhausted'],
   ])('blocks the estimate for %o as %s', (overrides, kind) => {
     expect(estimateBlocking(estimate(overrides))?.kind).toBe(kind);
+  });
+
+  it('accepts a balance that exactly pays the cost', () => {
+    expect(estimateBlocking(estimate({ credits_available_micro: 500 }))).toBeNull();
   });
 
   it('accepts a healthy estimate and a cache hit with no displayed balance', () => {
@@ -211,6 +216,24 @@ describe('generation models', () => {
     );
     expect(limited.retryAfterSeconds).toBe(30);
   });
+
+  it('reads a 429 as used-up credit only for the quota and credit refusals', () => {
+    const limited = (overrides: Partial<ApiError>) =>
+      blockingOf(apiError({ kind: 'rate_limited', status: 429, ...overrides })).kind;
+    expect(limited({ code: 'quota_exceeded' })).toBe('credits_exhausted');
+    expect(
+      limited({ code: 'limit', details: [{ path: 'healing', reason: 'ai_credit_exhausted' }] }),
+    ).toBe('credits_exhausted');
+    expect(limited({ code: 'rate_limited' })).toBe('rate_limited');
+  });
+
+  it.each(['empty_input', 'invalid_text', 'secret_value_detected', 'size_limit_exceeded'])(
+    'gives the intake refusal %s its own state',
+    (reason) => {
+      const refusal = blockingOf(apiError({ details: [{ path: '/text', reason }] }));
+      expect(refusal).toMatchObject({ kind: reason, code: reason });
+    },
+  );
 
   it('classifies incomplete input before any request, with 10 items as the inclusive maximum', () => {
     expect(inputBlocking(input({ requirement: '   ' }))?.kind).toBe('empty_requirement');

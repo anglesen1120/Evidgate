@@ -43,7 +43,7 @@ describe('GenerationReviewStageComponent', () => {
     accept.mockResolvedValue({
       changed: true,
       accepted: [
-        { entity_kind: 'checklist_item', entity_id: 'c2', version_id: 'v', version_no: 1 },
+        { entity_kind: 'checklist_item', entity_id: 'c2', version_id: 'v', version_no: 2 },
       ],
     } satisfies AcceptGenerationResponse);
   });
@@ -95,7 +95,7 @@ describe('GenerationReviewStageComponent', () => {
   }
 
   it('accepts exactly the chosen drafts and re-reads the run', async () => {
-    const { root, box, click } = await setup();
+    const { root, box, draft, click } = await setup();
 
     await click(box('c2'));
     await click(root.querySelector('[data-accept]'));
@@ -106,6 +106,62 @@ describe('GenerationReviewStageComponent', () => {
     });
     await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
     expect(root.querySelector('[data-accepted]')?.textContent).toContain('Title c2');
+    expect(draft('c2').getAttribute('data-readiness')).toBe('accepted');
+  });
+
+  it.each([
+    ['not_a_draft', 'conflict', 409, true],
+    ['not_in_generation', 'validation', 422, true],
+    ['checklist_item_retired', 'validation', 422, false],
+  ] as const)(
+    'offers a reload after a %s refusal only if stale',
+    async (reason, kind, status, offered) => {
+      accept.mockRejectedValue(
+        apiFailure({ kind, status, retryable: false, details: [{ path: '/refs/0', reason }] }),
+      );
+      const { root, box, click } = await setup();
+      await click(box('c1'));
+      await click(root.querySelector('[data-accept]'));
+
+      const reload = root.querySelector('[data-refusal] button');
+      expect(reload !== null).toBe(offered);
+      if (!offered) return;
+      read.mockResolvedValue({
+        detail: detailWith([outputRef('checklist_item', 'c1'), outputRef('checklist_item', 'c2')]),
+        etag: '"2"',
+        retryAfterSeconds: null,
+      } satisfies GenerationRead);
+      await click(reload);
+
+      await vi.waitFor(() => expect(read).toHaveBeenCalled());
+    },
+  );
+
+  it('keeps the accept button off while the server asks to wait', async () => {
+    accept.mockRejectedValue(
+      apiFailure({ kind: 'rate_limited', status: 429, retryAfterSeconds: 30 }),
+    );
+    const { root, box, click } = await setup();
+    await click(box('c1'));
+    await click(root.querySelector('[data-accept]'));
+
+    await click(root.querySelector('[data-accept]'));
+
+    expect(root.querySelector<HTMLButtonElement>('[data-accept]')?.disabled).toBe(true);
+    expect(accept).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not offer to reload the drafts while an accept is in flight', async () => {
+    listChecklistItems.mockResolvedValue({ items: [checklistItem('c1')], complete: false });
+    accept.mockReturnValue(new Promise(() => undefined));
+    const { root, box, click } = await setup();
+    const reload = () => root.querySelector<HTMLButtonElement>('[data-read-failed] button');
+    expect(reload()?.disabled).toBe(false);
+
+    await click(box('c1'));
+    await click(root.querySelector('[data-accept]'));
+
+    expect(reload()?.disabled).toBe(true);
   });
 
   it('accepts nothing on a stale version, keeps the selection and reloads only on request', async () => {

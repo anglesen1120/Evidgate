@@ -6,7 +6,6 @@ import type { GenerationEstimateResponse, NodeDto } from '@evidgate/sdk';
 
 import { AiSettingsDataService } from '../../../core/data/ai-settings-data.service';
 import { AuthoringGenerationDataService } from '../../../core/data/authoring-generation-data.service';
-import type { ApiError } from '../../../core/http/api-error';
 import { SessionStore } from '../../../core/session/session.store';
 import { provideLayoutTestStubs } from '../../../shared/testing/layout.testing';
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow/narrow-mutation-policy';
@@ -21,91 +20,11 @@ import {
   RUN,
 } from './generation-stages.testing';
 import { BLOCKING_TEXT } from './generation-messages';
-import type { BlockingKind } from './generation-models';
+import { REFUSAL_CASES } from './generation-refusals.testing';
 import { GenerationPage } from './generation.page';
 
 const BASE = `/orgs/org-1/projects/${PROJECT}/generation`;
 
-interface RefusalCase {
-  readonly name: string;
-  readonly failure: Partial<ApiError>;
-  readonly kind: BlockingKind;
-}
-
-const REASON_REFUSALS: readonly (readonly [string, BlockingKind, string])[] = [
-  ['input_not_found', 'input_not_found', '/intake_id'],
-  ['image_input_not_supported', 'image_input_not_supported', '/input'],
-  ['input_state_invalid', 'input_state_invalid', '/intake_id'],
-  ['feature_node_mismatch', 'feature_node_mismatch', '/feature_node_id'],
-  ['feature_node_not_found', 'feature_node_not_found', '/feature_node_id'],
-  ['parent_kind_invalid', 'parent_kind_invalid', '/parent_id'],
-  ['required', 'items_required', '/checklist_item_ids'],
-  ['too_many_items', 'items_too_many', '/checklist_item_ids'],
-  ['duplicate', 'items_duplicate', '/checklist_item_ids'],
-  ['checklist_item_not_found', 'item_not_found', '/checklist_item_ids/0'],
-  ['checklist_item_retired', 'item_retired', '/checklist_item_ids/0'],
-  ['profile_not_found', 'profile_not_found', '/role_profile_ref'],
-  ['profile_retired', 'profile_retired', '/role_profile_ref'],
-  ['output_kind_not_allowed', 'output_kind_not_allowed', '/role_profile_ref'],
-  ['input_too_large', 'input_too_large', '/requirement'],
-  ['not_supported', 'not_supported', '/extra'],
-];
-
-const REFUSAL_CASES: readonly RefusalCase[] = [
-  {
-    name: 'ai_credit_exhausted',
-    kind: 'credits_exhausted',
-    failure: {
-      status: 429,
-      kind: 'rate_limited',
-      code: 'quota_exceeded',
-      retryable: false,
-      details: [{ path: 'healing', reason: 'ai_credit_exhausted' }],
-    },
-  },
-  {
-    name: 'healing_provider_not_approved',
-    kind: 'healing_provider_not_approved',
-    failure: {
-      status: 403,
-      kind: 'forbidden',
-      code: 'healing_provider_not_approved',
-      retryable: false,
-    },
-  },
-  {
-    name: 'healing_unavailable',
-    kind: 'healing_unavailable',
-    failure: { status: 503, kind: 'unavailable', code: 'healing_unavailable', retryable: false },
-  },
-  {
-    name: 'routing_unconfigured',
-    kind: 'routing_unconfigured',
-    failure: {
-      status: 503,
-      kind: 'unavailable',
-      code: 'unavailable',
-      retryable: false,
-      details: [{ path: '/routing', reason: 'routing_unconfigured' }],
-    },
-  },
-  {
-    name: 'idempotency_conflict',
-    kind: 'idempotency_conflict',
-    failure: { status: 409, kind: 'conflict', code: 'idempotency_conflict', retryable: false },
-  },
-  ...REASON_REFUSALS.map(([name, kind, path]) => ({
-    name,
-    kind,
-    failure: {
-      status: 422,
-      kind: 'validation',
-      code: 'request_invalid',
-      retryable: false,
-      details: [{ path, reason: name }],
-    } satisfies Partial<ApiError>,
-  })),
-];
 const NODE: NodeDto = {
   node_id: 'node-1',
   parent_id: null,
@@ -298,8 +217,8 @@ describe('GenerationPage', () => {
     ['opt_in_unavailable', { opt_in: 'unavailable' }],
     ['cap_blocked', { cap_blocked: true }],
     ['cost_unavailable', { credit_cost_micro: null }],
-    ['balance_unavailable', { credits_available_micro: null }],
-    ['credits_exhausted', { credits_available_micro: 0 }],
+    ['balance_unavailable', { credits_available_micro: null, cap_blocked: true }],
+    ['credits_exhausted', { credits_available_micro: 0, cap_blocked: true }],
   ] as const)('shows the %s sentence with manual authoring and no confirm', async (kind, patch) => {
     data.estimate.mockResolvedValue(estimate(patch as Partial<GenerationEstimateResponse>));
     await analyse();
@@ -319,6 +238,58 @@ describe('GenerationPage', () => {
     expect(blocked?.dataset['kind']).toBe('routing_unconfigured');
     expect(blocked?.textContent).toContain(BLOCKING_TEXT.routing_unconfigured.en);
     expect(find('[data-generation-generate]')).toBeNull();
+  });
+
+  it.each(['empty_input', 'secret_value_detected', 'size_limit_exceeded'] as const)(
+    'shows only the catalogued sentence for the intake refusal %s',
+    async (reason) => {
+      data.createIntake.mockRejectedValue(
+        apiFailure({
+          kind: 'validation',
+          status: 422,
+          code: 'request_invalid',
+          retryable: false,
+          details: [{ path: '/text', reason }],
+        }),
+      );
+      await analyse();
+      const lines = find('[data-generation-blocked]')!.querySelectorAll('p');
+      expect([...lines].map((line) => line.textContent?.trim())).toEqual([
+        BLOCKING_TEXT[reason].en,
+      ]);
+    },
+  );
+
+  it('says a burst limit as a wait, with the retry held back', async () => {
+    data.estimate.mockRejectedValue(
+      apiFailure({
+        kind: 'rate_limited',
+        status: 429,
+        code: 'rate_limited',
+        retryAfterSeconds: 30,
+      }),
+    );
+    await analyse();
+    const blocked = find('[data-generation-blocked]');
+    expect(blocked?.dataset['kind']).toBe('rate_limited');
+    expect(blocked?.textContent).toContain(BLOCKING_TEXT.rate_limited.en);
+    expect(find('app-retry-after')?.textContent).toContain('429');
+    expect(find('app-retry-after')?.textContent).toContain('Retry after: 30 s');
+    expect(find('app-retry-after button')).toHaveProperty('disabled', true);
+  });
+
+  it('keeps a retryable create disabled for the whole server wait', async () => {
+    data.create.mockRejectedValue(apiFailure({ retryAfterSeconds: 30 }));
+    await analyse();
+    await click('[data-generation-generate]');
+    await click('[data-preflight-confirm]');
+    await click('[data-stage-tab="input"]');
+    await click('[data-generation-analyse]');
+    expect(find('app-retry-after button')).toHaveProperty('disabled', true);
+    expect(find('app-retry-after')?.textContent).not.toContain('You can retry now');
+    expect(find('[data-generation-generate]')).toBeNull();
+    expect(data.estimate).toHaveBeenCalledTimes(1);
+    expect(data.create).toHaveBeenCalledTimes(1);
   });
 
   it('shows the same run after a reload with the run in the URL', async () => {

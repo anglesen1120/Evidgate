@@ -20,6 +20,7 @@ import {
 } from '../../../core/data/authoring-generation-data.service';
 import { isApiRequestError, type ApiError } from '../../../core/http/api-error';
 import { KeyedIntent } from '../../../core/http/keyed-intent';
+import { createRetryAfterWait } from '../../../core/http/retry';
 import { clampTimerDelay } from '../../../shared/time/timer-delay';
 import {
   blockingOf,
@@ -149,6 +150,7 @@ export const GenerationFlowStore = signalStore(
       createAbort: new AbortController(),
       intakeIntent: new KeyedIntent(),
       createIntent: new KeyedIntent(),
+      createWait: createRetryAfterWait(),
     },
   })),
   withComputed((store) => {
@@ -196,7 +198,10 @@ export const GenerationFlowStore = signalStore(
       canConfirm: computed(() => readyBase() && store.confirmedSignature() !== signature()),
       canCreate: computed(
         () =>
-          readyBase() && store.submission() === null && store.confirmedSignature() === signature(),
+          readyBase() &&
+          store.submission() === null &&
+          store.confirmedSignature() === signature() &&
+          store.io.createWait.ready(),
       ),
     };
   }),
@@ -209,6 +214,7 @@ export const GenerationFlowStore = signalStore(
       store.io.prepareAbort = new AbortController();
       store.io.createAbort.abort();
       store.io.createAbort = new AbortController();
+      store.io.createWait.clear();
       store.io.epoch += 1;
     }
 
@@ -314,6 +320,8 @@ export const GenerationFlowStore = signalStore(
     async function prepare(): Promise<void> {
       const projectId = store.projectId();
       if (projectId === null || store.preparing() || store.submitting()) return;
+      // Estimating the same input again must not end the server's wait; an edit does.
+      if (!store.io.createWait.ready()) return;
       const input = store.input();
       if (!store.canGenerate()) return;
       if (store.narrow() || inputBlocking(input) !== null) return;
@@ -358,6 +366,7 @@ export const GenerationFlowStore = signalStore(
         if (!isApiRequestError(error)) throw error;
         store.io.createIntent.settle(error.error);
         if (error.error.retryable) {
+          store.io.createWait.start(error.error.retryAfterSeconds);
           patchState(store, { submitting: false, lastError: error.error });
           return null;
         }

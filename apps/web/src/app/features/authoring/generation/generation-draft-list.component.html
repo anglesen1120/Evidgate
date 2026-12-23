@@ -7,6 +7,7 @@
     title="Some drafts could not be read"
     i18n-actionLabel="@@authoring.generation.reload"
     actionLabel="Reload"
+    [actionDisabled]="busy()"
     (action)="reloadRequested.emit()"
   />
 }

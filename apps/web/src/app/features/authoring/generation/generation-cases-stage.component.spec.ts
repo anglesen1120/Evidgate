@@ -114,7 +114,7 @@ describe('GenerationCasesStageComponent', () => {
     accept.mockResolvedValue({
       changed: true,
       accepted: [
-        { entity_kind: 'manual_test_case', entity_id: 'm2', version_id: 'v', version_no: 1 },
+        { entity_kind: 'manual_test_case', entity_id: 'm2', version_id: 'v', version_no: 2 },
       ],
     } satisfies AcceptGenerationResponse);
     const { root, click } = await setup(caseDetail(['m1', 'm2']));
@@ -133,6 +133,8 @@ describe('GenerationCasesStageComponent', () => {
     expect(accept.mock.calls[0]?.[2]).toEqual({
       refs: [{ entity_kind: 'manual_test_case', entity_id: 'm2', version_no: 1 }],
     });
+    expect(second.getAttribute('data-readiness')).toBe('accepted');
+    expect(second.textContent).toContain('Open the cart');
   });
 
   it('renders hostile case text as inert text', async () => {

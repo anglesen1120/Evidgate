@@ -30,12 +30,14 @@
         i18n-title="@@authoring.generation.refused-title"
         title="Nothing was accepted"
         [description]="text"
+        [actionLabel]="refusalAction()"
+        (action)="reload()"
       />
     } @else if (cooldown(); as error) {
       <app-retry-after
         [kind]="error.kind === 'unavailable' ? 'unavailable' : 'rate_limited'"
         [retryAfterSeconds]="error.retryAfterSeconds"
-        [retryEligible]="wait.ready()"
+        [retryEligible]="!review.waiting()"
         [busy]="review.accepting()"
         [code]="error.code"
         [requestId]="error.requestId"

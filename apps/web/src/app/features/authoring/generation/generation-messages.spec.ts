@@ -12,6 +12,7 @@ import {
   stageAnnouncement,
   transitionKey,
 } from './generation-messages';
+import { authoringIntakeText } from '../authoring-intake-messages';
 const LOCALES = ['vi', 'en'] as const;
 
 describe('generation messages', () => {
@@ -80,6 +81,17 @@ describe('generation messages', () => {
       for (const locale of LOCALES) {
         expect(blockingText(kind, locale).trim().length, `${kind}.${locale}`).toBeGreaterThan(0);
       }
+    }
+  });
+
+  it('says a refused text input with the intake catalogue sentence', () => {
+    for (const locale of LOCALES) {
+      expect(blockingText('secret_value_detected', locale)).toBe(
+        authoringIntakeText('secret_value_detected', locale),
+      );
+      expect(blockingText('rate_limited', locale)).not.toBe(
+        blockingText('credits_exhausted', locale),
+      );
     }
   });
 

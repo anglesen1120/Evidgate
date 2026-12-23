@@ -177,8 +177,8 @@ describe('GenerationFlowStore', () => {
       [{ opt_in: 'pending' }, 'opt_in_pending'],
       [{ opt_in: 'unavailable' }, 'opt_in_unavailable'],
       [{ credit_cost_micro: Number.NaN }, 'cost_unavailable'],
-      [{ credits_available_micro: 0 }, 'credits_exhausted'],
-      [{ credits_available_micro: null }, 'balance_unavailable'],
+      [{ credits_available_micro: 0, cap_blocked: true }, 'credits_exhausted'],
+      [{ credits_available_micro: null, cap_blocked: true }, 'balance_unavailable'],
     ];
     for (const [overrides, kind] of cases) {
       estimateCall.mockResolvedValueOnce(estimate(overrides));
@@ -267,6 +267,40 @@ describe('GenerationFlowStore', () => {
     await store.submit();
     expect(create).toHaveBeenCalledTimes(2);
     expect(create.mock.calls[1]?.[2]).toBe(key);
+  });
+
+  it('holds a retryable create until the server wait ends, even through a new estimate', async () => {
+    vi.useFakeTimers();
+    await checklistReady();
+    store.confirm();
+    create.mockRejectedValueOnce(
+      refusal({ kind: 'unavailable', status: 503, retryable: true, retryAfterSeconds: 30 }),
+    );
+    expect(await store.submit()).toBeNull();
+    expect(store.canCreate()).toBe(false);
+    await store.prepare();
+    expect(estimateCall).toHaveBeenCalledTimes(1);
+    expect(store.lastError()?.retryAfterSeconds).toBe(30);
+    expect(await store.submit()).toBeNull();
+    await vi.advanceTimersByTimeAsync(29_999);
+    expect(store.canCreate()).toBe(false);
+    expect(create).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(store.canCreate()).toBe(true);
+    expect(await store.submit()).toEqual(receipt);
+  });
+
+  it('drops the create wait when the input changes', async () => {
+    await checklistReady();
+    store.confirm();
+    create.mockRejectedValueOnce(
+      refusal({ kind: 'unavailable', status: 503, retryable: true, retryAfterSeconds: 30 }),
+    );
+    await store.submit();
+    store.setRequirement('Another requirement');
+    await store.prepare();
+    expect(store.confirm()).toBe(true);
+    expect(store.canCreate()).toBe(true);
   });
 
   it('ends the intent on a definitive refusal and requires a new confirmation', async () => {

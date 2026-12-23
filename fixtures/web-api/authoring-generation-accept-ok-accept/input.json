@@ -11,20 +11,20 @@
       {
         "entity_kind": "checklist_item",
         "entity_id": "018f0000-0000-7000-8000-0000b7424001",
-        "version_id": "018f0000-0000-7000-8000-0000b7425001",
-        "version_no": 1
+        "version_id": "018f0000-0000-7000-8000-0000b7425101",
+        "version_no": 2
       },
       {
         "entity_kind": "checklist_item",
         "entity_id": "018f0000-0000-7000-8000-0000b7424002",
-        "version_id": "018f0000-0000-7000-8000-0000b7425002",
-        "version_no": 1
+        "version_id": "018f0000-0000-7000-8000-0000b7425102",
+        "version_no": 2
       },
       {
         "entity_kind": "checklist_item",
         "entity_id": "018f0000-0000-7000-8000-0000b7424003",
-        "version_id": "018f0000-0000-7000-8000-0000b7425003",
-        "version_no": 1
+        "version_id": "018f0000-0000-7000-8000-0000b7425103",
+        "version_no": 2
       }
     ],
     "changed": true

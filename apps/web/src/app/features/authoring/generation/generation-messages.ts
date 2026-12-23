@@ -4,6 +4,7 @@
 // `features/authoring/authoring-intake-messages.ts`.
 import type { GenerationDetailDto } from '@evidgate/sdk';
 
+import { AUTHORING_INTAKE_TEXT } from '../authoring-intake-messages';
 import type { BlockingKind } from './generation-models';
 
 export type GenerationLocale = 'vi' | 'en';
@@ -209,6 +210,10 @@ export const BLOCKING_TEXT: Readonly<Record<BlockingKind, Localized>> = {
     vi: 'Đã hết tín dụng AI; không gửi yêu cầu tạo.',
     en: 'AI credits are exhausted; no generation request is sent.',
   },
+  rate_limited: {
+    vi: 'Đã gửi quá nhiều yêu cầu trong thời gian ngắn; hãy đợi rồi thử lại.',
+    en: 'Too many requests were sent in a short time; wait, then try again.',
+  },
   cap_blocked: {
     vi: 'Hạn mức tín dụng AI của tổ chức đã chạm giới hạn; không gửi yêu cầu tạo.',
     en: 'The organization credit cap is reached; no generation request is sent.',
@@ -257,6 +262,11 @@ export const BLOCKING_TEXT: Readonly<Record<BlockingKind, Localized>> = {
     vi: 'Chưa đọc được trạng thái đầu vào; hãy thử ước tính lại.',
     en: 'The input status could not be read; try estimating again.',
   },
+  // A refused text input has its own sentence in the intake catalogue.
+  empty_input: AUTHORING_INTAKE_TEXT['empty_input']!,
+  invalid_text: AUTHORING_INTAKE_TEXT['invalid_text']!,
+  secret_value_detected: AUTHORING_INTAKE_TEXT['secret_value_detected']!,
+  size_limit_exceeded: AUTHORING_INTAKE_TEXT['size_limit_exceeded']!,
   profile_not_found: {
     vi: 'Không tìm thấy hồ sơ vai trò cho yêu cầu này.',
     en: 'No role profile was found for this request.',

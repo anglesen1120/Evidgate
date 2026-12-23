@@ -79,11 +79,11 @@
           <app-request-state
             [status]="'error'"
             [error]="failure"
-            [retryEligible]="run.canCancel()"
+            [retryEligible]="run.canCancel() && !run.cancelWaiting()"
             (retry)="cancel()"
           />
         }
-        @if (unchanged()) {
+        @if (run.cancelUnchanged()) {
           <p
             class="m-0 text-sm"
             data-cancel-unchanged
@@ -99,7 +99,7 @@
             [variant]="'destructive'"
             class="min-h-(--eg-control-touch) justify-self-start"
             data-generation-cancel
-            [disabled]="run.canceling()"
+            [disabled]="run.canceling() || run.cancelWaiting()"
             [attr.aria-busy]="run.canceling()"
             (click)="askCancel()"
             i18n="@@authoring.generation.cancel-action"

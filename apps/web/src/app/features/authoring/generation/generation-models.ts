@@ -36,6 +36,7 @@ export type BlockingKind =
   | 'opt_in_pending'
   | 'opt_in_unavailable'
   | 'credits_exhausted'
+  | 'rate_limited'
   | 'cap_blocked'
   | 'estimate_unreadable'
   | 'cost_unavailable'
@@ -48,6 +49,10 @@ export type BlockingKind =
   | 'no_seed_profile'
   | 'intake_rejected'
   | 'intake_unreadable'
+  | 'empty_input'
+  | 'invalid_text'
+  | 'secret_value_detected'
+  | 'size_limit_exceeded'
   | 'profile_not_found'
   | 'profile_retired'
   | 'output_kind_not_allowed'
@@ -86,19 +91,22 @@ export function displayCostMicro(estimate: GenerationEstimateResponse): number |
 
 /**
  * What the estimate itself says blocks a confirmation. Request refusals and transport failures
- * arrive as a failed estimate and are classified from the error instead.
+ * arrive as a failed estimate and are classified from the error instead. The server raises
+ * `cap_blocked` whenever the balance cannot be read or cannot pay the cost, so those two more
+ * exact states are read first.
  */
 export function estimateBlocking(estimate: GenerationEstimateResponse): Blocking | null {
   if (estimate.opt_in === 'off') return blocked('opt_in_off', null);
   if (estimate.opt_in === 'pending') return blocked('opt_in_pending', null);
   if (estimate.opt_in === 'unavailable') return blocked('opt_in_unavailable', null);
-  if (estimate.cap_blocked) return blocked('cap_blocked', null);
   const cost = displayCostMicro(estimate);
   if (cost === null) return blocked('cost_unavailable', null);
-  if (estimate.cache_hit) return null;
-  if (estimate.credits_available_micro === null) return blocked('balance_unavailable', null);
-  if (estimate.credits_available_micro === 0) return blocked('credits_exhausted', null);
-  return null;
+  if (!estimate.cache_hit) {
+    const available = estimate.credits_available_micro;
+    if (available === null) return blocked('balance_unavailable', null);
+    if (available < cost) return blocked('credits_exhausted', null);
+  }
+  return estimate.cap_blocked ? blocked('cap_blocked', null) : null;
 }
 
 function blocked(kind: BlockingKind, code: string | null): Blocking {
@@ -124,6 +132,10 @@ const REFUSAL_BY_REASON: Readonly<Record<string, BlockingKind>> = {
   language_not_enabled: 'language_not_enabled',
   manual_case_not_found: 'manual_case_not_found',
   masked_value: 'masked_value',
+  empty_input: 'empty_input',
+  invalid_text: 'invalid_text',
+  secret_value_detected: 'secret_value_detected',
+  size_limit_exceeded: 'size_limit_exceeded',
 };
 
 const ITEM_REASON_BY_PATH: Readonly<Record<string, BlockingKind>> = {
@@ -165,7 +177,12 @@ export function blockingOf(error: ApiError, fallback: BlockingKind = 'unknown_re
     }
   }
   if (error.kind === 'rate_limited') {
-    return { kind: 'credits_exhausted', code: error.code, retryAfterSeconds };
+    // A 429 is also a plain burst limit; only the credit and quota refusals mean "used up".
+    const exhausted =
+      error.code === 'quota_exceeded' ||
+      error.details.some((detail) => detail.reason === 'ai_credit_exhausted');
+    const kind = exhausted ? 'credits_exhausted' : 'rate_limited';
+    return { kind, code: error.code, retryAfterSeconds };
   }
   if (error.kind === 'unavailable') {
     const routing = error.details.find((detail) => detail.path === '/routing');

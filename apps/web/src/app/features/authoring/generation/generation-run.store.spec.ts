@@ -4,6 +4,7 @@ import type { GenerationDetailDto } from '@evidgate/sdk';
 import { AuthoringGenerationDataService } from '../../../core/data/authoring-generation-data.service';
 import { ApiRequestError, type ApiError } from '../../../core/http/api-error';
 import { GenerationRunStore, RUN_FAST_POLL_MS, RUN_STILL_AFTER_MS } from './generation-run.store';
+import { outputRef } from './generation-stages.testing';
 import { deferred } from './generation.testing';
 
 function detail(
@@ -236,6 +237,60 @@ describe('GenerationRunStore', () => {
     expect(store.canCancel()).toBe(false);
     await vi.advanceTimersByTimeAsync(RUN_FAST_POLL_MS * 5);
     expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  it('publishes a run that finished before the cancel only from a full read', async () => {
+    read.mockResolvedValue({
+      detail: detail('running', 'generate'),
+      etag: '"2"',
+      retryAfterSeconds: null,
+    });
+    store.watch('project-1', 'g1');
+    await flush();
+    cancel.mockResolvedValueOnce({ state: 'succeeded', changed: false });
+    await store.cancel();
+    expect(store.detail()?.state).toBe('running');
+    expect(store.cancelUnchanged()).toBe(true);
+    expect(store.canCancel()).toBe(false);
+
+    read.mockRejectedValueOnce(apiFailure());
+    await store.refresh();
+    expect(store.error()?.kind).toBe('unavailable');
+    expect(store.detail()?.state).toBe('running');
+
+    const output_refs = [outputRef('checklist_item', 'c1')];
+    read.mockResolvedValue({
+      detail: { ...detail('succeeded', 'validate', 'ok'), output_refs },
+      etag: '"3"',
+      retryAfterSeconds: null,
+    });
+    await vi.advanceTimersByTimeAsync(RUN_FAST_POLL_MS);
+    expect(store.detail()?.state).toBe('succeeded');
+    expect(store.detail()?.output_refs).toEqual(output_refs);
+    expect(store.error()).toBeNull();
+  });
+
+  it('holds cancel for the Retry-After of a failed cancel, across later polls', async () => {
+    read.mockResolvedValue({
+      detail: detail('running', 'generate'),
+      etag: '"2"',
+      retryAfterSeconds: null,
+    });
+    store.watch('project-1', 'g1');
+    await flush();
+    cancel.mockRejectedValueOnce(apiFailure({ retryAfterSeconds: 30 }));
+    await store.cancel();
+    expect(store.cancelWaiting()).toBe(true);
+
+    await vi.advanceTimersByTimeAsync(RUN_FAST_POLL_MS * 2);
+    expect(store.cancelWaiting()).toBe(true);
+    expect(await store.cancel()).toBeNull();
+    expect(cancel).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(store.cancelWaiting()).toBe(false);
+    cancel.mockResolvedValueOnce({ state: 'canceled', changed: true });
+    expect(await store.cancel()).toEqual({ state: 'canceled', changed: true });
   });
 
   it('refuses cancel without generate permission and keeps the run readable', async () => {

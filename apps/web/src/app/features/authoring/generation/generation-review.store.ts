@@ -2,6 +2,7 @@
 // detail's `output_refs` (checklist items or manual test cases), marks each one ready,
 // read-failed or version-moved, and accepts exactly the chosen ready drafts with the detail's
 // ETag as `If-Match`. A 412 accepts nothing, keeps the selection and offers an explicit reload.
+// Accepting publishes a new version, so `accepted_refs` are matched to drafts by entity only.
 import { computed, inject } from '@angular/core';
 import {
   patchState,
@@ -23,6 +24,7 @@ import type {
 import { AuthoringGenerationDataService } from '../../../core/data/authoring-generation-data.service';
 import { ApiRequestError, isApiRequestError, type ApiError } from '../../../core/http/api-error';
 import { KeyedIntent } from '../../../core/http/keyed-intent';
+import { createRetryAfterWait } from '../../../core/http/retry';
 import { blockingOf, type Blocking } from './generation-models';
 import { readCaseDrafts, readChecklistDrafts, type MutableDraft } from './generation-review-reads';
 
@@ -100,10 +102,7 @@ function acceptedMatch(
   accepted: readonly GenerationAcceptedRef[],
 ): boolean {
   return accepted.some(
-    (item) =>
-      item.entity_kind === ref.entity_kind &&
-      item.entity_id === ref.entity_id &&
-      item.version_no === ref.version_no,
+    (item) => item.entity_kind === ref.entity_kind && item.entity_id === ref.entity_id,
   );
 }
 
@@ -165,6 +164,8 @@ export const GenerationReviewStore = signalStore(
       acceptIntent: new KeyedIntent(),
       sourceKey: '',
     },
+    /** Server `Retry-After` of the last refused accept. */
+    wait: createRetryAfterWait(),
   })),
   withComputed((store) => {
     const readyDrafts = computed(() =>
@@ -191,9 +192,11 @@ export const GenerationReviewStore = signalStore(
       readyDrafts,
       acceptRefs,
       blocking,
+      waiting: computed(() => !store.wait.ready()),
       canAccept: computed(
         () =>
           blocking() === null &&
+          store.wait.ready() &&
           !store.accepting() &&
           !store.loading() &&
           !store.stale() &&
@@ -216,6 +219,9 @@ export const GenerationReviewStore = signalStore(
       store.io.loadAbort = new AbortController();
       store.io.acceptAbort.abort();
       store.io.acceptAbort = new AbortController();
+      // The aborted accept never settles, so its busy state and cooldown end here.
+      store.wait.clear();
+      patchState(store, { accepting: false });
       return store.io.loadAbort;
     }
 
@@ -258,30 +264,23 @@ export const GenerationReviewStore = signalStore(
       requestCount: number,
     ): void {
       const acceptedKeys = new Set(
-        accepted.map((item) => `${draftKey(item.entity_kind, item.entity_id)}:${item.version_no}`),
+        accepted.map((item) => draftKey(item.entity_kind, item.entity_id)),
       );
       const drafts = store
         .drafts()
         .map((draft) =>
-          acceptedKeys.has(`${draft.key}:${draft.versionNo}`)
-            ? { ...draft, readiness: 'accepted' as const }
-            : draft,
+          acceptedKeys.has(draft.key) ? { ...draft, readiness: 'accepted' as const } : draft,
         );
-      const versions = new Map(store.drafts().map((draft) => [draft.key, draft.versionNo]));
       patchState(store, {
         accepting: false,
         drafts,
         accepted,
         acceptedRequestCount: requestCount,
-        selectedKeys: store.selectedKeys().filter((key) => {
-          const versionNo = versions.get(key);
-          return versionNo === undefined || !acceptedKeys.has(`${key}:${versionNo}`);
-        }),
+        selectedKeys: store.selectedKeys().filter((key) => !acceptedKeys.has(key)),
       });
     }
 
-    function refuseAccept(error: ApiRequestError, epoch: number, signal: AbortSignal): null {
-      if (stale(epoch, signal)) return null;
+    function refuseAccept(error: ApiRequestError): null {
       store.io.acceptIntent.settle(error.error);
       if (error.error.kind === 'precondition_failed') {
         patchState(store, {
@@ -291,6 +290,9 @@ export const GenerationReviewStore = signalStore(
           acceptError: error.error,
         });
         return null;
+      }
+      if (error.error.kind === 'rate_limited' || error.error.kind === 'unavailable') {
+        store.wait.start(error.error.retryAfterSeconds);
       }
       patchState(store, {
         accepting: false,
@@ -425,14 +427,15 @@ export const GenerationReviewStore = signalStore(
           commitAccepted(answer.accepted, refs.length);
           return answer.accepted;
         } catch (error) {
+          if (stale(epoch, signal)) return null;
           if (!isApiRequestError(error)) throw error;
-          return refuseAccept(error, epoch, signal);
+          return refuseAccept(error);
         }
       },
       dispose(): void {
         abortReads();
         store.io.acceptIntent.settle(null);
-        patchState(store, { loading: false, accepting: false });
+        patchState(store, { loading: false });
       },
     };
   }),

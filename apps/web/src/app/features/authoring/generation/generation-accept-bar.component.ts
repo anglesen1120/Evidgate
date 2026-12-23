@@ -3,7 +3,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  effect,
   ElementRef,
   inject,
   Injector,
@@ -12,7 +11,6 @@ import {
 } from '@angular/core';
 import { HlmButton } from '@evidgate/ui/button';
 
-import { createRetryAfterWait } from '../../../core/http/retry';
 import { RetryAfterComponent } from '../../../shared/ui/conflict/retry-after.component';
 import { InlineFeedbackComponent } from '../../../shared/ui/states/inline-feedback.component';
 import { blockingText, type GenerationLocale } from './generation-messages';
@@ -36,13 +34,18 @@ export class GenerationAcceptBarComponent {
   private readonly locale: GenerationLocale = inject(LOCALE_ID).startsWith('vi') ? 'vi' : 'en';
   protected readonly review = inject(GenerationReviewStore);
   private readonly outcome = viewChild.required<ElementRef<HTMLElement>>('outcome');
-  protected readonly wait = createRetryAfterWait();
+  private readonly reloadLabel = $localize`:@@authoring.generation.reload:Reload`;
 
   protected readonly readyCount = computed(() => this.review.readyDrafts().length);
   protected readonly selectedCount = computed(() => this.review.acceptRefs().length);
   protected readonly refusalText = computed(() => {
     const refusal = this.review.refusal();
     return refusal ? blockingText(refusal.kind, this.locale) : null;
+  });
+  /** These refusals mean the drafts on screen are out of date. */
+  protected readonly refusalAction = computed(() => {
+    const kind = this.review.refusal()?.kind;
+    return kind === 'not_a_draft' || kind === 'not_in_generation' ? this.reloadLabel : undefined;
   });
   /** A failure the server did not settle: the same request may be sent again. */
   protected readonly unsettled = computed(() => {
@@ -76,15 +79,6 @@ export class GenerationAcceptBarComponent {
     }));
     return { title, names };
   });
-
-  constructor() {
-    effect((onCleanup) => {
-      const error = this.cooldown();
-      if (error) this.wait.start(error.retryAfterSeconds);
-      else this.wait.clear();
-      onCleanup(() => this.wait.clear());
-    });
-  }
 
   protected async accept(): Promise<void> {
     const accepted = await this.review.accept();

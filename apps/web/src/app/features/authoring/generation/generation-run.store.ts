@@ -51,6 +51,8 @@ interface RunState {
   readonly canceling: boolean;
   readonly cancelError: ApiError | null;
   readonly cancelRefusal: Blocking | null;
+  /** The last cancel found the run already finished, so nothing was canceled. */
+  readonly cancelUnchanged: boolean;
   /** The localized transition line; empty until the first read. */
   readonly announcement: string;
 }
@@ -68,6 +70,7 @@ const EMPTY_STATE: RunState = {
   canceling: false,
   cancelError: null,
   cancelRefusal: null,
+  cancelUnchanged: false,
   announcement: '',
 };
 
@@ -81,6 +84,8 @@ export const GenerationRunStore = signalStore(
     data: inject(AuthoringGenerationDataService),
     doc: inject(DOCUMENT),
     wait: createRetryAfterWait(),
+    // Apart from `wait`: a successful poll clears that one.
+    cancelWait: createRetryAfterWait(),
     io: {
       timer: undefined as ReturnType<typeof setTimeout> | undefined,
       abort: new AbortController(),
@@ -102,11 +107,13 @@ export const GenerationRunStore = signalStore(
       watching: computed(() => store.runId() !== null),
       live,
       waiting: computed(() => !store.wait.ready()),
+      cancelWaiting: computed(() => !store.cancelWait.ready()),
       canCancel: computed(
         () =>
           store.canGenerate() &&
           !store.narrow() &&
           !store.canceling() &&
+          !store.cancelUnchanged() &&
           live() &&
           store.projectId() !== null &&
           store.runId() !== null,
@@ -242,6 +249,7 @@ export const GenerationRunStore = signalStore(
       store.io.cancelIntent.settle(null);
       store.io.lastAnnouncement = '';
       store.wait.clear();
+      store.cancelWait.clear();
       patchState(store, {
         ...EMPTY_STATE,
         locale: store.locale(),
@@ -297,6 +305,7 @@ export const GenerationRunStore = signalStore(
           }
           return null;
         }
+        if (!store.cancelWait.ready()) return null;
         const projectId = store.projectId() ?? '';
         const runId = store.runId() ?? '';
         const key = store.io.cancelIntent.keyFor({ projectId, runId });
@@ -313,9 +322,11 @@ export const GenerationRunStore = signalStore(
           );
           if (epoch !== store.io.epoch) return null;
           store.io.cancelIntent.settle(null);
-          patchState(store, { canceling: false });
+          patchState(store, { canceling: false, cancelUnchanged: !answer.changed });
           const detail = store.detail();
-          if (detail !== null) {
+          // A run that finished on its own has outputs and an outcome that the polled detail
+          // lacks: keep it live and let the next read publish the whole result.
+          if (detail !== null && (answer.state === 'canceled' || isLiveState(answer.state))) {
             const next = { ...detail, state: answer.state };
             patchState(store, { detail: next });
             announce(next);
@@ -330,6 +341,7 @@ export const GenerationRunStore = signalStore(
           if (epoch !== store.io.epoch) return null;
           if (!isApiRequestError(error)) throw error;
           store.io.cancelIntent.settle(error.error);
+          store.cancelWait.start(error.error.retryAfterSeconds);
           patchState(store, {
             canceling: false,
             cancelError: error.error,
@@ -345,6 +357,7 @@ export const GenerationRunStore = signalStore(
         stopListening();
         store.io.cancelIntent.settle(null);
         store.wait.clear();
+        store.cancelWait.clear();
       },
     };
   }),

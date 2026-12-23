@@ -6,6 +6,9 @@ export type MutableDraft = { -readonly [K in keyof ReviewDraft]: ReviewDraft[K] 
 
 type DraftReader = Pick<AuthoringGenerationDataService, 'listChecklistItems' | 'readManualCase'>;
 
+/** Most case reads in flight at once. */
+const CASE_READ_CONCURRENCY = 5;
+
 /** Fills checklist drafts from the list; accepted items are active by now and only named. */
 export async function readChecklistDrafts(
   data: DraftReader,
@@ -59,23 +62,40 @@ export async function readCaseDrafts(
       (draft.readiness === 'pending' || draft.readiness === 'accepted') &&
       draft.entityKind === 'manual_test_case',
   );
-  for (const draft of targets) {
-    try {
-      const read = await data.readManualCase(projectId, draft.entityId, signal);
+  // The readers share one iterator, so each case is taken once.
+  const queue = targets.values();
+  const reader = async (): Promise<void> => {
+    for (const draft of queue) {
       if (signal.aborted) return;
-      draft.code = read.code;
-      draft.title = read.title;
-      draft.priority = read.priority;
-      draft.precondition = read.precondition;
-      draft.steps = read.steps;
-      if (draft.readiness === 'accepted') continue;
-      draft.readiness =
-        read.state === 'draft' && read.version === draft.versionNo ? 'ready' : 'version_moved';
-    } catch (error) {
-      if (signal.aborted) return;
-      if (!isApiRequestError(error)) throw error;
-      if (draft.readiness === 'accepted') continue;
-      draft.readiness = error.error.kind === 'not_found' ? 'version_moved' : 'read_failed';
+      await readCaseDraft(data, projectId, draft, signal);
     }
+  };
+  await Promise.all(
+    Array.from({ length: Math.min(CASE_READ_CONCURRENCY, targets.length) }, reader),
+  );
+}
+
+async function readCaseDraft(
+  data: DraftReader,
+  projectId: string,
+  draft: MutableDraft,
+  signal: AbortSignal,
+): Promise<void> {
+  try {
+    const read = await data.readManualCase(projectId, draft.entityId, signal);
+    if (signal.aborted) return;
+    draft.code = read.code;
+    draft.title = read.title;
+    draft.priority = read.priority;
+    draft.precondition = read.precondition;
+    draft.steps = read.steps;
+    if (draft.readiness === 'accepted') return;
+    draft.readiness =
+      read.state === 'draft' && read.version === draft.versionNo ? 'ready' : 'version_moved';
+  } catch (error) {
+    if (signal.aborted) return;
+    if (!isApiRequestError(error)) throw error;
+    if (draft.readiness === 'accepted') return;
+    draft.readiness = error.error.kind === 'not_found' ? 'version_moved' : 'read_failed';
   }
 }

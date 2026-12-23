@@ -62,7 +62,7 @@ import type { Blocking } from './generation-models';
     }
     @if (blocking().retryAfterSeconds !== null && canRetry()) {
       <app-retry-after
-        [kind]="blocking().kind === 'credits_exhausted' ? 'rate_limited' : 'unavailable'"
+        [kind]="limited() ? 'rate_limited' : 'unavailable'"
         [retryAfterSeconds]="blocking().retryAfterSeconds"
         [retryEligible]="wait.ready()"
         (retry)="retry.emit()"
@@ -118,10 +118,16 @@ export class GenerationBlockedComponent {
   readonly retry = output<void>();
 
   protected readonly sentence = computed(() => blockingText(this.blocking().kind, this.locale()));
-  /** Intake refusals carry their own catalogued reason behind the generic state sentence. */
-  protected readonly reason = computed(() =>
-    authoringIntakeText(this.blocking().code, this.locale()),
-  );
+  /** An intake code adds its catalogued reason, unless the state sentence already is that reason. */
+  protected readonly reason = computed(() => {
+    const text = authoringIntakeText(this.blocking().code, this.locale());
+    return text === this.sentence() ? undefined : text;
+  });
+  /** Both answers are a 429; every other wait is a busy service. */
+  protected readonly limited = computed(() => {
+    const { kind } = this.blocking();
+    return kind === 'credits_exhausted' || kind === 'rate_limited';
+  });
 
   constructor() {
     // A new blocking state restarts the server's wait and moves focus to its heading.

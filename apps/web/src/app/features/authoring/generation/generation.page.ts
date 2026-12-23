@@ -220,6 +220,9 @@ export class GenerationPage {
     effect(() => {
       const detail = this.run.detail();
       if (detail === null || detail.state !== 'succeeded') return;
+      // A cancel in flight, or answered "already finished", stays on the progress step: that is
+      // where its answer is written.
+      if (this.run.canceling() || this.run.cancelUnchanged()) return;
       if (this.openedResult === detail.generation_id) return;
       untracked(() => {
         if (this.stage() !== 'progress') return;

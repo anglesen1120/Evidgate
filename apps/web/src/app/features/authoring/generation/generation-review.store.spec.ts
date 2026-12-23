@@ -40,6 +40,20 @@ function outputRef(
   };
 }
 
+/** An accept publishes the draft, so the answered version is past the draft's. */
+function published(
+  entityKind: GenerationOutputRef['entity_kind'],
+  entityId: string,
+  versionNo: number,
+): GenerationAcceptedRef {
+  return {
+    entity_kind: entityKind,
+    entity_id: entityId,
+    version_id: `v${versionNo}-${entityId}`,
+    version_no: versionNo,
+  };
+}
+
 function detailWith(
   refs: GenerationOutputRef[],
   accepted: GenerationAcceptedRef[] = [],
@@ -146,9 +160,7 @@ describe('GenerationReviewStore', () => {
         : Promise.reject(apiFailure({ kind: 'unavailable', status: 503 })),
     );
     accept.mockResolvedValue({
-      accepted: [
-        { entity_kind: 'checklist_item', entity_id: 'c1', version_id: 'v-c1', version_no: 2 },
-      ],
+      accepted: [published('checklist_item', 'c1', 3)],
       changed: true,
     });
     store.setRun('project-1', 'g1', detailWith(refs), '"7"');
@@ -188,20 +200,20 @@ describe('GenerationReviewStore', () => {
       Promise.resolve({
         items:
           options.state === 'active'
-            ? [{ ...checklistItem('c1', 2), state: 'active' as const, description: 'kept text' }]
+            ? [{ ...checklistItem('c1', 3), state: 'active' as const, description: 'kept text' }]
             : [],
         complete: true,
       }),
     );
     readManualCase.mockResolvedValue({
-      ...manualCase('m1', 2),
+      ...manualCase('m1', 3),
       state: 'approved',
       precondition: 'signed in',
       steps: [{ no: 1, action: 'open', expected: 'shown' }],
     });
     const accepted: GenerationAcceptedRef[] = [
-      { entity_kind: 'checklist_item', entity_id: 'c1', version_id: 'v-c1', version_no: 2 },
-      { entity_kind: 'manual_test_case', entity_id: 'm1', version_id: 'v-m1', version_no: 2 },
+      published('checklist_item', 'c1', 3),
+      published('manual_test_case', 'm1', 3),
     ];
     store.setRun(
       'p1',
@@ -267,9 +279,7 @@ describe('GenerationReviewStore', () => {
       retryAfterSeconds: null,
     });
     accept.mockResolvedValue({
-      accepted: [
-        { entity_kind: 'checklist_item', entity_id: 'c1', version_id: 'v-c1', version_no: 2 },
-      ],
+      accepted: [published('checklist_item', 'c1', 3)],
       changed: true,
     });
     await store.reload();
@@ -308,9 +318,7 @@ describe('GenerationReviewStore', () => {
     expect(store.canAccept()).toBe(true);
     const firstKey = accept.mock.calls[0]?.[4];
     accept.mockResolvedValue({
-      accepted: [
-        { entity_kind: 'checklist_item', entity_id: 'c1', version_id: 'v-c1', version_no: 2 },
-      ],
+      accepted: [published('checklist_item', 'c1', 3)],
       changed: true,
     });
     await store.accept();
@@ -339,6 +347,133 @@ describe('GenerationReviewStore', () => {
     store.toggle('checklist_item:c1');
     expect(store.blocking()).toBeNull();
     expect(store.canAccept()).toBe(true);
+  });
+
+  async function openOneItem(): Promise<void> {
+    listChecklistItems.mockResolvedValue({ items: [checklistItem('c1', 2)], complete: true });
+    store.setRun('project-1', 'g1', detailWith([outputRef('checklist_item', 'c1', 2)]), '"7"');
+    await settle();
+    store.toggle('checklist_item:c1');
+  }
+
+  it('reads a published draft as accepted and titled after accept and after the refresh', async () => {
+    const refs = [outputRef('checklist_item', 'c1', 1), outputRef('manual_test_case', 'm1', 1)];
+    const accepted = [published('checklist_item', 'c1', 2), published('manual_test_case', 'm1', 2)];
+    let publishedYet = false;
+    listChecklistItems.mockImplementation((_project, options) =>
+      Promise.resolve({
+        items:
+          (options.state === 'active') === publishedYet
+            ? [checklistItem('c1', publishedYet ? 2 : 1)]
+            : [],
+        complete: true,
+      }),
+    );
+    readManualCase.mockImplementation(() =>
+      Promise.resolve(
+        publishedYet ? { ...manualCase('m1', 2), state: 'approved' } : manualCase('m1', 1),
+      ),
+    );
+    accept.mockResolvedValue({ accepted, changed: true });
+    store.setRun('p1', 'g1', detailWith(refs), '"1"');
+    await settle();
+    store.selectAllReady();
+    const done = [
+      { readiness: 'accepted', title: 'Title c1' },
+      { readiness: 'accepted', title: 'Case m1' },
+    ];
+
+    await store.accept();
+    expect(store.drafts()).toMatchObject(done);
+    expect(store.selectedKeys()).toEqual([]);
+
+    publishedYet = true;
+    store.setRun('p1', 'g1', detailWith(refs, accepted), '"2"');
+    await settle();
+    expect(store.drafts()).toMatchObject(done);
+  });
+
+  it.each([
+    ['a reload', () => store.reload()],
+    [
+      'a newer run detail',
+      async () => {
+        store.setRun('project-1', 'g1', detailWith([outputRef('checklist_item', 'c1', 2)]), '"8"');
+        await settle();
+      },
+    ],
+  ])('unlocks the review when %s aborts a pending accept', async (_what, replace) => {
+    await openOneItem();
+    accept.mockImplementation(
+      (_project, _run, _body, _etag, _key, signal) =>
+        new Promise((_resolve, reject) => {
+          signal?.addEventListener('abort', () => reject(new DOMException('', 'AbortError')));
+        }),
+    );
+    read.mockResolvedValue({
+      detail: detailWith([outputRef('checklist_item', 'c1', 2)]),
+      etag: '"8"',
+      retryAfterSeconds: null,
+    });
+    const pending = store.accept();
+    expect(store.accepting()).toBe(true);
+
+    await replace();
+
+    await expect(pending).resolves.toBeNull();
+    expect(store.accepting()).toBe(false);
+    expect(store.canAccept()).toBe(true);
+  });
+
+  it('sends no second accept until the Retry-After wait is over', async () => {
+    await openOneItem();
+    vi.useFakeTimers();
+    try {
+      accept.mockRejectedValue(
+        apiFailure({
+          kind: 'rate_limited',
+          status: 429,
+          code: 'rate_limited',
+          retryAfterSeconds: 30,
+        }),
+      );
+      await store.accept();
+      expect(store.canAccept()).toBe(false);
+      await store.accept();
+      expect(accept).toHaveBeenCalledTimes(1);
+
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(store.canAccept()).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('reads at most five cases at once and still reads every one', async () => {
+    const ids = Array.from({ length: 12 }, (_, index) => `m${index}`);
+    const answers: (() => void)[] = [];
+    readManualCase.mockImplementation(
+      (_project, id) =>
+        new Promise((resolve) => {
+          answers.push(() => resolve(manualCase(id, 1)));
+        }),
+    );
+    store.setRun(
+      'p1',
+      'g1',
+      detailWith(ids.map((id) => outputRef('manual_test_case', id, 1))),
+      '"1"',
+    );
+    await vi.waitFor(() => expect(answers).toHaveLength(5));
+    expect(readManualCase).toHaveBeenCalledTimes(5);
+
+    for (let next = 0; next < ids.length; next += 1) {
+      await vi.waitFor(() => expect(answers.length).toBeGreaterThan(next));
+      expect(answers.length - next).toBeLessThanOrEqual(5);
+      answers[next]?.();
+    }
+    await settle();
+    expect(store.readyDrafts()).toHaveLength(12);
   });
 
   it('marks a failed checklist read and a missing case as unaccepting states', async () => {
