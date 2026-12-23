@@ -63,6 +63,42 @@ function maskPieces(word: string): string {
   });
 }
 
+/** One `key=value` (or bare) query/fragment pair; a value keeps its `/` and `=` whole. */
+function maskPair(pair: string): string {
+  const eq = pair.indexOf('=');
+  if (eq < 0) return looksSecret(pair) ? REDACTED : pair;
+  const key = pair.slice(0, eq);
+  const value = pair.slice(eq + 1);
+  if (value.length === 0) return pair;
+  const hit = keyLooksSecret(decoded(key)) || looksSecret(value) || looksSecret(pair);
+  return hit ? `${key}=${REDACTED}` : pair;
+}
+
+/** `?query` or `#fragment`: pairs are separated only by `&` and `;`. */
+function maskSection(section: string): string {
+  return (
+    section[0] +
+    section
+      .slice(1)
+      .split(/([&;])/u)
+      .map(maskPair)
+      .join('')
+  );
+}
+
+/** Everything from the first `?` or `#` of a word: the query, then the fragment. */
+function maskParams(rest: string): string {
+  const hash = rest[0] === '?' ? rest.indexOf('#') : -1;
+  if (hash > 0) return maskSection(rest.slice(0, hash)) + maskSection(rest.slice(hash));
+  return maskSection(rest);
+}
+
+function maskUrlish(core: string): string {
+  const cut = core.search(/[?#]/u);
+  if (cut < 0) return maskPieces(core);
+  return maskPieces(core.slice(0, cut)) + maskParams(core.slice(cut));
+}
+
 function maskWord(word: string): string {
   const [, lead = '', core = '', trail = ''] = WRAPPED.exec(word) ?? [];
   const keyed = KEY_COLON_VALUE.exec(core);
@@ -72,8 +108,8 @@ function maskWord(word: string): string {
   const whole = looksSecret(core);
   // A leading `/` marks a path, whose secret segment is masked in place.
   if (whole && !core.startsWith('/')) return `${lead}${REDACTED}${trail}`;
-  const pieces = maskPieces(word);
-  if (pieces !== word) return pieces;
+  const masked = maskUrlish(core);
+  if (masked !== core) return `${lead}${masked}${trail}`;
   return whole ? `${lead}${REDACTED}${trail}` : word;
 }
 
@@ -82,9 +118,12 @@ function maskText(text: string): string {
   return text.replace(USERINFO, `$1${REDACTED}@`).replace(WORD, maskWord);
 }
 
-/** True when the path, one of its segments, or a query/fragment value looks like a secret. */
-export function pathLooksSecret(path: string): boolean {
-  return valueLooksSecret(path) || maskText(path) !== path;
+/**
+ * True when the text, one of its words, path segments or query/fragment values looks like a
+ * secret: the one test for anything that would be printed or emitted (a name, a value, a path).
+ */
+export function textLooksSecret(text: string): boolean {
+  return valueLooksSecret(text) || maskText(text) !== text;
 }
 
 function maskQuoted(span: string, secrets: readonly string[]): string {
@@ -95,10 +134,17 @@ function maskQuoted(span: string, secrets: readonly string[]): string {
   return masked === inner ? span : `${span.slice(0, 1)}${masked}${span.slice(-1)}`;
 }
 
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+}
+
+/** Listed values are replaced only where they stand alone, never inside another word. */
 function maskUnquoted(text: string, secrets: readonly string[]): string {
   let listed = text;
   for (const secret of secrets) {
-    if (secret.length > 0) listed = listed.split(secret).join(REDACTED);
+    if (secret.length === 0) continue;
+    const alone = new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(secret)}(?![\\p{L}\\p{N}])`, 'gu');
+    listed = listed.replace(alone, REDACTED);
   }
   return maskText(listed);
 }

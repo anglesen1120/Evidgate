@@ -12,6 +12,8 @@ export class PlainSession implements ExplorationSession {
   readonly page: Page;
   /** Test seam: the budget `remainingMs` reports. */
   remaining: number;
+  /** Test seam: runs at every checkpoint, after the page settled. */
+  onCheckpoint: () => void = () => undefined;
   private readonly origin: string;
 
   constructor(page: Page, origin: string, remaining = 30_000) {
@@ -26,6 +28,7 @@ export class PlainSession implements ExplorationSession {
 
   async checkpoint(): Promise<void> {
     await this.page.waitForLoadState('load');
+    this.onCheckpoint();
   }
 
   takeRefusal(): boolean {
@@ -50,6 +53,7 @@ export function step(no: number, action: string, expected = ''): CaseStep {
 export interface BindOptions {
   readonly wrap?: (page: Page, session: () => PlainSession) => Page;
   readonly remaining?: number;
+  readonly onCheckpoint?: () => void;
   readonly inspect?: (page: Page) => Promise<void>;
 }
 
@@ -65,6 +69,7 @@ export async function bind(
   try {
     const wrapped = options.wrap?.(page, () => session) ?? page;
     const session: PlainSession = new PlainSession(wrapped, app.origin, options.remaining);
+    if (options.onCheckpoint !== undefined) session.onCheckpoint = options.onCheckpoint;
     const bound = await bindSteps(session, steps, CAPS);
     await options.inspect?.(page);
     return bound;

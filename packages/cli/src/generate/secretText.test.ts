@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { maskTitle, pathLooksSecret } from './secretText.js';
+import { maskTitle, textLooksSecret } from './secretText.js';
 
 describe('maskTitle', () => {
   it('masks a quoted secret-shaped value and listed secrets only', () => {
@@ -30,14 +30,14 @@ describe('maskTitle', () => {
   });
 });
 
-describe('pathLooksSecret', () => {
+describe('textLooksSecret', () => {
   it('flags a secret segment, query value or fragment anywhere in the path', () => {
     const token = 'a'.repeat(32);
-    expect(pathLooksSecret(`/reset/${token}`)).toBe(true);
-    expect(pathLooksSecret('/reset?token=hunter2')).toBe(true);
-    expect(pathLooksSecret('/reset?page=2&api_key=hunter2')).toBe(true);
-    expect(pathLooksSecret(`/reset#access_token=${token}`)).toBe(true);
-    expect(pathLooksSecret('/reset?page=2')).toBe(false);
-    expect(pathLooksSecret('')).toBe(false);
+    expect(textLooksSecret(`/reset/${token}`)).toBe(true);
+    expect(textLooksSecret('/reset?token=hunter2')).toBe(true);
+    expect(textLooksSecret('/reset?page=2&api_key=hunter2')).toBe(true);
+    expect(textLooksSecret(`/reset#access_token=${token}`)).toBe(true);
+    expect(textLooksSecret('/reset?page=2')).toBe(false);
+    expect(textLooksSecret('')).toBe(false);
   });
 });

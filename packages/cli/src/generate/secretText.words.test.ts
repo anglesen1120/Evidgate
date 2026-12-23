@@ -1,18 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
-import { maskTitle, pathLooksSecret } from './secretText.js';
+import { maskTitle, textLooksSecret } from './secretText.js';
 
 // "user:pass123456" style credential as padded base64 (ends in '==').
 const PADDED = 'dXNlcjpzZWNyZXRwYXNzMTIzNDU2Nzg5MDEyMzQ1Ng==';
 
 describe('padded and keyed secrets', () => {
   it('masks padded base64 in a query value and keeps the path flagged', () => {
-    expect(pathLooksSecret(`/cb?code=${PADDED}`)).toBe(true);
+    expect(textLooksSecret(`/cb?code=${PADDED}`)).toBe(true);
     expect(maskTitle(`Go to /cb?code=${PADDED}`)).toBe('Go to /cb?code=[redacted]');
   });
 
   it('masks a value that ends in = after a secret key', () => {
-    expect(pathLooksSecret('/reset?token=hunter2=')).toBe(true);
+    expect(textLooksSecret('/reset?token=hunter2=')).toBe(true);
     expect(maskTitle('Go to /reset?token=hunter2= now')).toBe('Go to /reset?token=[redacted] now');
   });
 
@@ -54,8 +54,53 @@ describe('secret shapes the piece split misses', () => {
 
   it('redacts a whole path flagged only as a whole, and every listed secret', () => {
     const wholeOnly = '/AbCd1234/EfGh5678/IjKl9012/MnOp3456';
-    expect(pathLooksSecret(wholeOnly)).toBe(true);
+    expect(textLooksSecret(wholeOnly)).toBe(true);
     expect(maskTitle(`Open ${wholeOnly} now`)).toBe('Open [redacted] now');
     expect(maskTitle('Open /files/a1b2 now', ['/files/a1b2'])).toBe('Open [redacted] now');
+  });
+});
+
+describe('query and fragment values', () => {
+  const slashy = 'AbCd1234/EfGh5678/IjKl9012+MnOp3456==';
+  const slashPadded = 'dXNlcjpz/ZWNyZXRwYXNz+MTIzNDU2Nzg5MDEyMzQ1Ng==';
+
+  it('masks a whole value that contains / and =', () => {
+    expect(textLooksSecret(`/cb?code=${slashy}`)).toBe(true);
+    expect(maskTitle(`Go to /cb?code=${slashy}`)).toBe('Go to /cb?code=[redacted]');
+    expect(maskTitle(`Go to /cb?code=${slashPadded}`)).toBe('Go to /cb?code=[redacted]');
+  });
+
+  it('masks the whole value of a secret key, slash included', () => {
+    expect(textLooksSecret('/reset?token=hunter2/rest')).toBe(true);
+    expect(maskTitle('Go to /reset?token=hunter2/rest')).toBe('Go to /reset?token=[redacted]');
+  });
+
+  it('keeps pairs separate and masks a fragment value', () => {
+    expect(maskTitle('Go to /a?page=2/3&token=x/y;sort=name#top')).toBe(
+      'Go to /a?page=2/3&token=[redacted];sort=name#top',
+    );
+    expect(maskTitle(`Go to /a?page=1#access_token=${slashy}`)).toBe(
+      'Go to /a?page=1#access_token=[redacted]',
+    );
+  });
+});
+
+describe('listed values', () => {
+  it('replaces a short listed value only where it stands alone', () => {
+    expect(maskTitle('Type "a" into the Password field', ['a'])).toBe(
+      'Type "[redacted]" into the Password field',
+    );
+    expect(maskTitle('Use hunter2 now', ['hunter2'])).toBe('Use [redacted] now');
+    expect(maskTitle('Use key=hunter2.', ['hunter2'])).toBe('Use key=[redacted].');
+  });
+});
+
+describe('a token inside a longer text', () => {
+  it('is flagged wherever it stands', () => {
+    const token = 'ghp_0123456789abcdef0123456789abcdef0123';
+    expect(textLooksSecret(`Copy ${token}`)).toBe(true);
+    expect(textLooksSecret(`my key ${token}`)).toBe(true);
+    expect(textLooksSecret('token:hunter2')).toBe(true);
+    expect(textLooksSecret('Display name')).toBe(false);
   });
 });

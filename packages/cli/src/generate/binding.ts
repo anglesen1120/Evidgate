@@ -11,7 +11,7 @@ import { asCliError } from './sessionDeadline.js';
 import { settleResolve, settleUntil } from './settle.js';
 import { readStep, type Action, type Assertion } from './stepRules.js';
 import { stepSecrets } from './stepSecrets.js';
-import { checkTarget, inputType, performAction } from './targetActions.js';
+import { checkTarget, inputType, performAction, refusal } from './targetActions.js';
 import type {
   BoundStep,
   CaseStep,
@@ -102,16 +102,23 @@ function classify(
   return notApplicable(no, title, 'navigation_only', operations);
 }
 
-async function stillVisible(
+type Absence = 'visible' | 'ambiguous' | 'absent';
+
+/**
+ * Probes exactly the emitted locators. Several hidden matches are not "absent": the emitted
+ * `toBeHidden` is strict and would fail on them.
+ */
+async function absenceOf(
   session: ExplorationSession,
-  groups: readonly (readonly Locator[])[],
-): Promise<boolean> {
-  for (const group of groups) {
-    for (const locator of group) {
-      if ((await countMatches(session.page, locator)).visible > 0) return true;
-    }
+  targets: readonly Locator[],
+): Promise<Absence> {
+  let ambiguous = false;
+  for (const target of targets) {
+    const counts = await countMatches(session.page, target);
+    if (counts.visible > 0) return 'visible';
+    if (counts.exact > 1) ambiguous = true;
   }
-  return false;
+  return ambiguous ? 'ambiguous' : 'absent';
 }
 
 /** Enabled state settles like visibility: a control that enables after a fetch is not refused. */
@@ -121,10 +128,7 @@ async function enabledNow(
 ): Promise<boolean> {
   const timeout = Math.min(TRIAL_TIMEOUT_MS, session.remainingMs());
   const read = (): Promise<boolean> =>
-    handle.isEnabled({ timeout }).catch((error) => {
-      if (isTimeout(error)) return false;
-      throw error;
-    });
+    handle.isEnabled({ timeout }).catch((error: unknown) => refusal(session, error));
   return settleUntil(session, read, (value) => value);
 }
 
@@ -142,12 +146,13 @@ async function bindAssertion(
     case 'absent': {
       // Probe exactly the locators the spec will assert on, so the check can fail for them.
       const targets = absenceTargets(assertion.name, assertion.roles);
-      const stillShown = await settleUntil(
+      const absence = await settleUntil(
         session,
-        () => stillVisible(session, [targets]),
-        (visible) => !visible,
+        () => absenceOf(session, targets),
+        (state) => state !== 'visible',
       );
-      if (stillShown) return { ok: false, reason: 'pre_check_failed' };
+      if (absence === 'visible') return { ok: false, reason: 'pre_check_failed' };
+      if (absence === 'ambiguous') return { ok: false, reason: 'ambiguous_match' };
       return {
         ok: true,
         ops: targets.map((target) => ({ op: 'expectHidden', target })),
@@ -187,10 +192,6 @@ async function bindAssertion(
       };
     }
   }
-}
-
-function isTimeout(error: unknown): boolean {
-  return error instanceof Error && error.name === 'TimeoutError';
 }
 
 function operationFor(action: Action, target: Locator): Operation {
@@ -266,11 +267,11 @@ async function bindElementAction(
       operations: [operationFor(action, resolution.locator)],
     };
   }
-  if (!(await performAction(session, handle, action))) {
-    return unbound(step.no, title, 'pre_check_failed');
-  }
+  const acted = await performAction(session, handle, action);
+  // A failed action may still have started a navigation: its origin and caps are checked too.
   await session.checkpoint();
   if (session.takeRefusal()) state.refusalUrl = session.page.url();
+  if (!acted) return unbound(step.no, title, 'pre_check_failed');
   const actionOps: Operation[] = [operationFor(action, resolution.locator)];
   if (assertion === null) return classify(step.no, title, actionOps, null);
   const extra = await bindAssertion(session, assertion, false);
@@ -289,7 +290,7 @@ async function bindOne(
   }
   const { action, assertion } = reading;
   const secrets = stepSecrets(action, assertion);
-  const title = maskTitle(step.action, secrets.values);
+  const title = maskTitle(step.action, secrets.mask);
   if (secrets.secret) return notApplicable(step.no, title, 'data_setup');
   if (state.blocked && action.kind !== 'goto') {
     return unbound(step.no, title, 'element_not_reached');

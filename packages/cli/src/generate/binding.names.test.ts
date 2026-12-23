@@ -59,7 +59,83 @@ describe('secret-shaped names', () => {
   });
 });
 
+describe('a secret inside a longer name or value', () => {
+  const token = 'ghp_0123456789abcdef0123456789abcdef0123';
+  const routes = {
+    '/': `<button>Copy ${token}</button><input aria-label="Note"><p>Your key: ${token}</p>`,
+  };
+
+  it('never binds or prints it', async () => {
+    const bound = await bind(
+      browser,
+      routes,
+      [
+        step(1, `Click the "Copy ${token}" button`),
+        step(2, `Type "my key ${token}" into the "Note" field`),
+        step(3, 'Type "token:hunter2" into the "Note" field'),
+        step(4, 'Open /', `The "Your key: ${token}" text is visible`),
+      ],
+      {
+        inspect: async (page) => {
+          expect(await page.locator('input').inputValue()).toBe('');
+        },
+      },
+    );
+    for (const item of bound) {
+      expect(item).toMatchObject({ state: 'not_applicable', reason: 'data_setup', operations: [] });
+    }
+    expect(JSON.stringify(bound)).not.toContain(token);
+    expect(JSON.stringify(bound)).not.toContain('hunter2');
+  });
+});
+
+describe('a value typed into a password-like field name', () => {
+  it('is data_setup and masked when the field is not found', async () => {
+    const bound = await bind(browser, { '/': '<p>empty</p>' }, [
+      step(1, 'Type "hunter2" into the "Password" field'),
+    ]);
+    expect(bound[0]).toEqual({
+      no: 1,
+      title: 'Type "[redacted]" into the "Password" field',
+      state: 'not_applicable',
+      reason: 'data_setup',
+      operations: [],
+    });
+  });
+
+  it('is never typed into a text input labelled Password', async () => {
+    const bound = await bind(
+      browser,
+      { '/': '<input type="text" aria-label="Password">' },
+      [step(1, 'Type "hunter2" into the "Password" field')],
+      {
+        inspect: async (page) => {
+          expect(await page.locator('input').inputValue()).toBe('');
+        },
+      },
+    );
+    expect(bound[0]).toMatchObject({
+      state: 'not_applicable',
+      reason: 'data_setup',
+      operations: [],
+    });
+    expect(JSON.stringify(bound)).not.toContain('hunter2');
+  });
+});
+
 describe('absence checks', () => {
+  it('does not accept several hidden matches the strict assertion would reject', async () => {
+    const routes = { '/': '<p>home</p>', '/page': '<p hidden>Err</p><p hidden>Err</p>' };
+    const bound = await bind(browser, routes, [step(1, 'Open /page', 'There is no "Err"')]);
+    expect(bound[0]).toMatchObject({ state: 'unbound', reason: 'ambiguous_match', operations: [] });
+  });
+
+  it('accepts one hidden match', async () => {
+    const routes = { '/': '<p>home</p>', '/page': '<p hidden>Err</p>' };
+    const bound = await bind(browser, routes, [step(1, 'Open /page', 'There is no "Err"')]);
+    expect(bound[0]).toMatchObject({ state: 'not_applicable', reason: 'assertion_on_absence' });
+  });
+
   it('probes only the role the step names, not a same-named link', async () => {
     const routes = { '/': '<p>home</p>', '/page': '<a href="/x">Edit</a>' };
     const bound = await bind(browser, routes, [

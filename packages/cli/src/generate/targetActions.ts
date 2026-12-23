@@ -8,14 +8,14 @@ import { capError } from './sessionDeadline.js';
 import type { Action } from './stepRules.js';
 import type { ExplorationSession } from './types.js';
 
-/** Upper bound of one live action, so a stuck control cannot use the whole session. */
+/** Upper bound of a live check, fill, select or hover, so a stuck control cannot use the whole session. */
 export const ACTION_TIMEOUT_MS = 5000;
 
 /**
  * Returns false for a refusal of this step; rethrows what ends the session: a CliError, a
  * closed page or browser, or an expired deadline.
  */
-function refusal(session: ExplorationSession, error: unknown): false {
+export function refusal(session: ExplorationSession, error: unknown): false {
   if (error instanceof CliError) throw error;
   if (session.remainingMs() <= 1) throw capError('seconds');
   const page = session.page;
@@ -61,7 +61,9 @@ export async function performAction(
   try {
     switch (action.kind) {
       case 'click':
-        await handle.click({ timeout });
+        // A click waits for the navigation it starts, which can be slow: the trial click
+        // already proved the control is actionable, so only the session budget bounds it.
+        await handle.click({ timeout: session.remainingMs() });
         break;
       case 'check':
         await handle.check({ timeout });

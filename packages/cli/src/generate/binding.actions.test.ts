@@ -1,7 +1,7 @@
 // Live action and pre-check failures: a Playwright error on one step leaves that step unbound
 // with a closed reason (and no browser text), while a closed page or spent deadline still ends
 // the session.
-import { chromium, type Browser } from '@playwright/test';
+import { chromium, type Browser, type Page } from '@playwright/test';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { CliError } from '../errors.js';
@@ -71,9 +71,35 @@ describe('an action the page cannot take', () => {
     expect(bound[1]?.state).toBe('bound');
   });
 
-  it('bounds one live action to five seconds however much budget is left', async () => {
-    let seen: number | undefined;
+  it('bounds a live fill to five seconds, but a click gets the whole remaining budget', async () => {
+    const seen: Record<string, number | undefined> = {};
+    const routes = { '/': '<button>Proceed</button><input aria-label="Email" type="text">' };
+    const wrap = (page: Page): Page =>
+      wrapRoleLocators(page, (real) => ({
+        click: (options) => {
+          if (options?.trial === true) return real.click(options);
+          seen.click = options?.timeout;
+          return Promise.reject(new Error('click failed'));
+        },
+        fill: (_value, options) => {
+          seen.fill = options?.timeout;
+          return Promise.reject(new Error('fill failed'));
+        },
+      }));
     const bound = await bind(
+      browser,
+      routes,
+      [step(1, 'Click the Proceed button'), step(2, 'Type "Ada" into the Email field')],
+      { wrap, remaining: 60_000 },
+    );
+    expect(bound.map((item) => item.reason)).toEqual(['pre_check_failed', 'pre_check_failed']);
+    expect(seen.fill).toBeLessThanOrEqual(5000);
+    expect(seen.click).toBeGreaterThan(5000);
+  });
+
+  it('still checkpoints after a failed action, so a fatal navigation ends the run', async () => {
+    let failed = false;
+    const run = bind(
       browser,
       { '/': '<button>Proceed</button>' },
       [step(1, 'Click the Proceed button')],
@@ -81,18 +107,32 @@ describe('an action the page cannot take', () => {
         wrap: (page) =>
           wrapRoleLocators(page, (real) => ({
             click: (options) => {
-              if (options?.trial !== true) {
-                seen = options?.timeout;
-                return Promise.reject(new Error('click failed'));
-              }
-              return real.click(options);
+              if (options?.trial === true) return real.click(options);
+              failed = true;
+              return Promise.reject(new Error('click failed'));
             },
           })),
-        remaining: 60_000,
+        onCheckpoint: () => {
+          if (failed) throw new CliError('off origin', { code: 'origin_not_allowed' });
+        },
+      },
+    );
+    await expect(run).rejects.toMatchObject({ code: 'origin_not_allowed' });
+  });
+
+  it('refuses an enabled check that fails with a browser error instead of ending the run', async () => {
+    const bound = await bind(
+      browser,
+      { '/': '<button>Proceed</button>' },
+      [step(1, 'Open /', 'The "Proceed" button is visible')],
+      {
+        wrap: (page) =>
+          wrapRoleLocators(page, () => ({
+            isEnabled: () => Promise.reject(new Error('strict mode violation')),
+          })),
       },
     );
     expect(bound[0]).toMatchObject({ state: 'unbound', reason: 'pre_check_failed' });
-    expect(seen).toBeLessThanOrEqual(5000);
   });
 
   it('refuses a step whose trial action throws, keeping the error text out of the output', async () => {
