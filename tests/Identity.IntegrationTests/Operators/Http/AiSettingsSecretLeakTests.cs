@@ -90,6 +90,67 @@ public sealed class AiSettingsSecretLeakTests(DatabaseFixture fixture)
         }
     }
 
+    [Fact]
+    public async Task Refused_stale_and_rolled_back_candidate_keys_appear_nowhere()
+    {
+        await using var world = await SettingsWorld.CreateAsync(fixture);
+        using var telemetry = new TelemetryCapture();
+        var logs = new CapturingLoggerProvider();
+        var wrong = AiSettingsDefaults.Marker("wrong");
+        var slow = AiSettingsDefaults.Marker("slow");
+        var stale = AiSettingsDefaults.Marker("stale");
+        var rolledBack = AiSettingsDefaults.Marker("rolled-back");
+        var handler = new FakeProviderHandler
+        {
+            // The provider echoes the key in its refusal, as a careless one might.
+            Responder = async (call, _, cancellationToken) =>
+            {
+                if (call.Key == slow)
+                {
+                    await Task.Delay(TimeSpan.FromMinutes(5), cancellationToken);
+                }
+
+                return call.Key == wrong
+                    ? FakeProviderHandler.Json(HttpStatusCode.Unauthorized, $$"""{"error":"{{call.Key}}"}""")
+                    : FakeProviderHandler.DefaultResponse(call);
+            },
+        };
+        var host = world.NewHost(AiSettingsDefaults.HostConfig(handler, logs: logs));
+        var actor = await world.SignInOperatorAsync(host);
+        var tag = AiSettingsHttp.SettingsEtag(await AiSettingsHttp.ViewAiAsync(actor));
+        Task<SettingsAnswer> PublishAsync(string etag, string key) => AiSettingsHttp.PublishAiAsync(
+            actor, etag, AiSettingsDefaults.NewSmall, AiSettingsDefaults.NewLarge, key);
+        var responses = new List<SettingsAnswer>();
+
+        var refused = await PublishAsync(tag, wrong);
+        refused.Status.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        var timedOut = await PublishAsync(tag, slow);
+        timedOut.Status.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        var outdated = await PublishAsync("\"999\"", stale);
+        outdated.Status.ShouldBe(HttpStatusCode.PreconditionFailed);
+        await AiSettingsDb.InjectAiAuditFailureAsync(host);
+        var failed = await PublishAsync(tag, rolledBack);
+        ((int)failed.Status).ShouldBeGreaterThanOrEqualTo(500);
+        await AiSettingsDb.RemoveAiAuditFailureAsync(host);
+        var history = await SettingsApi.SendOperatorAsync(
+            actor, HttpMethod.Get, AiSettingsDefaults.AiSettingsPath + "/history");
+        history.Status.ShouldBe(HttpStatusCode.OK);
+        responses.AddRange([refused, timedOut, outdated, failed, history, await AiSettingsHttp.ViewAiAsync(actor)]);
+
+        var texts = logs.Entries.SelectMany(entry => entry.Texts).Concat(telemetry.Texts).ToArray();
+        foreach (var key in new[] { wrong, slow, stale, rolledBack })
+        {
+            foreach (var value in new[] { key, AiSettingsDefaults.Sha256Hex(key) })
+            {
+                responses.ShouldAllBe(response => !response.Body.Contains(value, StringComparison.OrdinalIgnoreCase));
+                texts.ShouldAllBe(text => !text.Contains(value, StringComparison.OrdinalIgnoreCase));
+                (await SettingsScan.ScanForMarkerAsync(world.Database, value)).ShouldBe(0);
+            }
+
+            await AssertRawHashAbsentAsync(world.Database, AiSettingsDefaults.Sha256Hex(key));
+        }
+    }
+
     private static async Task AssertRawHashAbsentAsync(DatabaseFixture database, string sha)
     {
         var rawHash = await SettingsScan.SuperuserCountsAsync(

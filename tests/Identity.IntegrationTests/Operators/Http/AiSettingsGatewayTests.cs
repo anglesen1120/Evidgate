@@ -58,6 +58,39 @@ public sealed class AiSettingsGatewayTests(DatabaseFixture fixture)
     }
 
     [Fact]
+    public async Task Publishing_only_a_model_keeps_the_active_key_version()
+    {
+        await using var world = await SettingsWorld.CreateAsync(fixture);
+        var handler = new FakeProviderHandler();
+        var host = world.NewHost(AiSettingsDefaults.HostConfig(handler));
+        var actor = await world.SignInOperatorAsync(host);
+        var tenant = await AiSettingsGateway.SeedTenantAsync(host);
+        var baseline = await AiSettingsHttp.ViewAiAsync(actor);
+        var key = AiSettingsDefaults.Marker("kept");
+        var first = await AiSettingsHttp.PublishAiAsync(
+            actor,
+            AiSettingsHttp.SettingsEtag(baseline),
+            AiSettingsDefaults.BaselineSmall,
+            AiSettingsDefaults.BaselineLarge,
+            key);
+        first.Status.ShouldBe(HttpStatusCode.OK);
+        var secret = await AiSettingsDb.ActiveSecretIdAsync(world.Database);
+
+        var second = await AiSettingsHttp.PublishAiAsync(
+            actor,
+            AiSettingsHttp.SettingsEtag(await AiSettingsHttp.ViewAiAsync(actor)),
+            AiSettingsDefaults.NewSmall,
+            AiSettingsDefaults.NewLarge);
+
+        second.Status.ShouldBe(HttpStatusCode.OK);
+        (await AiSettingsDb.ActiveSecretIdAsync(world.Database)).ShouldBe(secret);
+        (await AiSettingsGateway.InvokeAdmittedAsync(host, tenant, AiSettingsDefaults.NewSmall))
+            .Status.ShouldBe(HealingLlmStatuses.Ok);
+        handler.GatewayCalls[^1].Key.ShouldBe(key);
+        handler.GatewayCalls[^1].Model.ShouldBe(AiSettingsDefaults.NewSmall);
+    }
+
+    [Fact]
     public async Task Unsupported_model_is_refused_with_422_and_leaves_the_active_revision_and_key_unchanged()
     {
         await using var world = await SettingsWorld.CreateAsync(fixture);

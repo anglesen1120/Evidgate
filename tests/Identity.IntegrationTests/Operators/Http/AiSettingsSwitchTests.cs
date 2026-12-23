@@ -231,8 +231,10 @@ public sealed class AiSettingsSwitchTests(DatabaseFixture fixture)
         (await AiSettingsDb.SnapshotAsync(world.Database)).ShouldBe(before);
     }
 
-    [Fact]
-    public async Task Restored_system_switch_still_refuses_a_project_switch_restriction()
+    [Theory]
+    [InlineData("tenant")]
+    [InlineData("project")]
+    public async Task Restored_system_switch_still_refuses_a_narrower_switch_restriction(string scope)
     {
         await using var world = await SettingsWorld.CreateAsync(fixture);
         var handler = new FakeProviderHandler();
@@ -260,10 +262,12 @@ public sealed class AiSettingsSwitchTests(DatabaseFixture fixture)
             select set_config('evidgate.org_id', @org_text, true);
             select set_config('evidgate.project_id', @project_text, true);
             insert into public.healing_switch (id, scope, org_id, project_id, mode, reason, set_by, at)
-            values (@id, 'project', @org, @project, 'disabled', 'project restriction', @set_by, now());
+            values (@id, @scope, @org, case when @scope = 'project' then @project end, 'disabled',
+                    'narrower restriction', @set_by, now());
             commit;
             """,
             ("id", Guid.CreateVersion7()),
+            ("scope", scope),
             ("org", tenant.OrgId),
             ("project", tenant.ProjectId),
             ("org_text", tenant.OrgId.ToString("D")),
