@@ -53,7 +53,7 @@ internal sealed class GenerationRouting(IOptionsMonitor<GenerationRoutingOptions
     /// </returns>
     public GenerationRoute? Resolve(string action, int inputCodePoints, int scopeItems)
     {
-        if (GenerationActionSpec.For(action) is null)
+        if (!GenerationActionSpec.IsServed(action))
         {
             return null;
         }

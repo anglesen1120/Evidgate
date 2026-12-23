@@ -8398,17 +8398,28 @@ paths:
     post:
       operationId: createAuthoringGeneration
       tags: [authoring]
-      summary: Queue a checklist or test case generation
+      summary: Queue a generation
       description: >-
         `authoring:generate`. `action = checklist` reads a ready intake (`intake_id`);
         `action = test_case` drafts manual test cases under 1 to 10 live checklist items of the
         project (`checklist_item_ids`, else `required`, `too_many_items` or `duplicate`; an unknown,
         deleted or foreign item is `checklist_item_not_found` and a retired one
-        `checklist_item_retired` at `/checklist_item_ids/{i}`). `rebuild` and `translate` answer 422
-        `request_invalid` with `details[].path = /action` and `reason = action_not_available` before
-        any row is written; an absent `action` is `required` and an unknown one `invalid`. A
+        `checklist_item_retired` at `/checklist_item_ids/{i}`). `action = rebuild` and
+        `action = translate` name 1 to 10 live items (`checklist_item_ids`) or cases
+        (`manual_case_ids`) of one kind (`mixed_kinds` at `/manual_case_ids`); a case that is unknown,
+        deleted or foreign is `manual_case_not_found`. A row whose own fields hold a value that is
+        masked before it is sent (an e-mail address, a phone number, a secret) is `masked_value` at
+        its index, for both actions and the estimate. A rebuild takes only AI drafts
+        (`not_a_draft`), refuses a draft a person edited unless `confirm_edited` is true
+        (`draft_edited`) and an item with live test cases (`item_has_cases`), replaces each draft with
+        a new one in one change and never reads a stored answer; a draft accepted, edited or deleted
+        while the run is queued or calling fails the run with `stale_target` and writes nothing. A
+        translate writes new drafts under the same parent and leaves its sources unchanged;
+        `target_language` is required and must be enabled in the AI settings
+        (`language_not_enabled`), and an answer that loses a step, number, placeholder, URL or quoted
+        identifier fails the run. An absent `action` is `required` and an unknown one `invalid`. A
         `run_note` stays refused with `details[].path = /run_note` and `reason = not_supported`, as
-        are `manual_case_ids`, `target_language` and the input member of the other action. A request
+        is a member another action reads. A request
         whose stored answer exists in the project is served from it: `cache_hit` is true,
         `credit_cost_micro` 0, no credit is checked and no call is placed. The body is a closed
         object; unknown members are 422 `unknown_field`, and a body over 64 KiB is 413
@@ -17955,9 +17966,8 @@ components:
       type: object
       description: >-
         The body of `POST /v1/projects/{p}/authoring/generations` and of its `estimate` route.
-        `checklist` and `test_case` are served; the other actions in the enum answer 422
-        `request_invalid` with reason `action_not_available`. `run_note` is accepted by the contract
-        and refused on these routes with reason `not_supported`.
+        A member the chosen action does not read is 422 `request_invalid` with reason `not_supported`.
+        `run_note` is accepted by the contract and refused on these routes with the same reason.
       additionalProperties: false
       required: [action, role_profile_ref]
       properties:
@@ -17973,6 +17983,7 @@ components:
           maxItems: 100
         feature_node_id: { type: string, format: uuid }
         target_language: { type: string, enum: [vi, en] }
+        confirm_edited: { type: boolean }
         role_profile_ref:
           $ref: '#/components/schemas/GenerationRoleProfileRef'
         run_note: { type: string, maxLength: 500 }
@@ -18155,6 +18166,14 @@ components:
         version_no: { type: integer, minimum: 1 }
         state: { type: string, enum: [draft, active, approved, retired] }
         priority_flagged: { type: boolean }
+        replaces_entity_id:
+          type: string
+          format: uuid
+          description: The draft a rebuild removed for this one.
+        source_entity_id:
+          type: string
+          format: uuid
+          description: The row a translation was made from.
     CancelGenerationResponse:
       type: object
       description: The 200 body of `POST /v1/projects/{p}/authoring/generations/{g}/cancel`.

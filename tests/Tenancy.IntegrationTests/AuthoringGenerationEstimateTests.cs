@@ -156,9 +156,9 @@ public sealed class AuthoringGenerationEstimateTests(PostgresTenancyFixture data
         {
             using var client = world.Api.CreateClient();
 
-            var rebuild = await EstimateAsync(world, client, GenerationBody(world, action: "rebuild"));
-            rebuild.Status.ShouldBe(HttpStatusCode.UnprocessableEntity);
-            ReasonOf(rebuild).ShouldBe("action_not_available");
+            var unknown = await EstimateAsync(world, client, GenerationBody(world, action: "publish"));
+            unknown.Status.ShouldBe(HttpStatusCode.UnprocessableEntity);
+            ReasonOf(unknown).ShouldBe("invalid");
 
             var missing = GenerationBody(world);
             missing["intake_id"] = Guid.CreateVersion7();

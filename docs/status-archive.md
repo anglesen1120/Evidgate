@@ -2279,3 +2279,10 @@ The batch-positions row closes because a split reads its new-item positions unde
 |Sweeper canary and retention store check limits (S730)|A tenant whose 5 newest or 5 oldest ready objects are all missing, or with more than 100 missing rows in one task, is reported (`retention_failures{step=canary}`) and nothing is rejected. Retention has no canary: a wrong but existing bucket could mark due rows `deleted`, leaving their objects to a later orphan sweep of the right bucket.|receiver: 06.4.5|
 |Sweeper can skip work or one audit record in edge cases (S730)|A page cut by the time budget still moves the cursor past it, and one page's ready-row range is capped at 2000 rows: the rest waits for a later cycle. A worker killed between an orphan delete and its audit write (batches of 100), or a `HEAD` that fails right after that delete, leaves the deletion without a record.|receiver: 06.4.5|
 |Retention deletion does not fail when the store only refuses deletes (S730)|A store that answers `HEAD` but refuses every `DELETE` leaves rows `pending_delete`, with warnings and `retention_failures{step=delete}`, and the task ends as done. The due read also scans every ready row of the tenant once per batch.|receiver: 06.4.5|
+
+## Moved from `docs/status-carried.md` by S737 (13.3.1-T3)
+
+| Item | Detail | Receiver |
+|---|---|---|
+| Checklist generation charges an answer the run then refuses (13.3.1-T2.5, S729) | The gateway settles once its own schema check passes; a later refusal in the run (node deleted or changed during the call, draft writer refusal) fails the generation with that cost kept, and no story code can refund it (AC19 asks a refund for a discarded result). | receiver: 13.3.1-T3.4 |
+| Lone surrogate in model output may throw in the gateway check (13.3.1, S733) | [INFERENCE, not run] `HealingLlmGateway` checks model content without `UnstorableJsonText.HasUnstorableText`, so an escaped lone surrogate would throw before the attempt settles: the run would end `llm_call_failed`, not `llm_schema_violation`, with the ledger call pending. The authoring parsers also validate outside their `try`. | receiver: 13.3.1-T3.4 |

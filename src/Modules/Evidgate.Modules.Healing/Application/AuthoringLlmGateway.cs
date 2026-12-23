@@ -16,6 +16,7 @@ internal sealed class AuthoringLlmGateway(
     HealingOptInStore optins,
     IHealingAvailabilityResolver availability,
     IPromptContextBuilder prompts,
+    IRedactionPipeline redaction,
     ITenantDb db,
     TimeProvider clock,
     IOptions<HealingProviderOptions> options) : IAuthoringLlmGateway
@@ -25,6 +26,17 @@ internal sealed class AuthoringLlmGateway(
 
     /// <summary>The embedded test-case response schema.</summary>
     internal const string TestCasesSchemaKey = "Evidgate.Modules.Healing.contracts.schemas.authoring-generation-test-cases.v1.json";
+
+    private const string TranslationSuffix = "-translation.v1.json";
+    private const string SchemaPrefix = "Evidgate.Modules.Healing.contracts.schemas.authoring-generation-";
+
+    private static readonly Lazy<string> ChecklistTranslationSchema = new(
+        () => ReadResource(SchemaPrefix + "checklist" + TranslationSuffix),
+        LazyThreadSafetyMode.ExecutionAndPublication);
+
+    private static readonly Lazy<string> TestCasesTranslationSchema = new(
+        () => ReadResource(SchemaPrefix + "test-cases" + TranslationSuffix),
+        LazyThreadSafetyMode.ExecutionAndPublication);
 
     private static readonly Lazy<string> ChecklistSchema = new(
         () => ReadResource(ChecklistSchemaKey),
@@ -97,12 +109,30 @@ internal sealed class AuthoringLlmGateway(
     }
 
     /// <inheritdoc />
+    public bool WouldMask(string text)
+    {
+        // Wrapped as the call wraps it, so the answer is the one the send would give.
+        string payload;
+        try
+        {
+            payload = prompts.Build("record", [new PromptSegment(PromptSegmentKind.Record, "record", text)]).Payload;
+        }
+        catch (ArgumentException)
+        {
+            // Too large once escaped to be sent at all; the call refuses it before any charge.
+            return false;
+        }
+
+        return !string.Equals(redaction.Redact(payload).Text, payload, StringComparison.Ordinal);
+    }
+
+    /// <inheritdoc />
     public async Task<AuthoringLlmReply> InvokeAsync(Guid orgId, AuthoringLlmCall request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
 
         var result = await gateway
-            .InvokeAsync(orgId, RequestFor(request), cancellationToken, request.CallId)
+            .InvokeAsync(orgId, RequestFor(request), cancellationToken, request.CallId, request.Accepts)
             .ConfigureAwait(false);
         if (!result.IsSuccess)
         {
@@ -181,6 +211,8 @@ internal sealed class AuthoringLlmGateway(
     {
         AuthoringOutputSchema.ChecklistV1 => ChecklistSchema.Value,
         AuthoringOutputSchema.TestCasesV1 => TestCasesSchema.Value,
+        AuthoringOutputSchema.ChecklistTranslationV1 => ChecklistTranslationSchema.Value,
+        AuthoringOutputSchema.TestCasesTranslationV1 => TestCasesTranslationSchema.Value,
         _ => throw new ArgumentOutOfRangeException(
             nameof(schema),
             schema,
