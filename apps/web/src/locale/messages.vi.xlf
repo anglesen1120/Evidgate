@@ -29614,14 +29614,6 @@
           <context context-type="linenumber">52,55</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="authoring.generation.fact-profile" datatype="html">
-        <source>Role profile used.</source>
-        <target>Hồ sơ vai trò được dùng.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/authoring/generation/generation-facts.component.ts</context>
-          <context context-type="linenumber">59,64</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="authoring.generation.fact-manual" datatype="html">
         <source> If any of these values is unavailable the AI call is blocked. Credits never block manual authoring. </source>
         <target> Nếu bất kỳ giá trị nào không có sẵn, lần gọi AI sẽ bị chặn. Tín dụng không bao giờ chặn soạn thủ công. </target>
@@ -30406,6 +30398,128 @@
           <context context-type="linenumber">151</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="authoring.ai-settings.role-profiles-link" datatype="html"><source>Role profiles</source><target>Hồ sơ vai trò</target></trans-unit>
+      <trans-unit id="authoring.generation.fact-profile-choice" datatype="html"><source>Role prompt of this request:</source><target>Prompt vai trò của yêu cầu này:</target></trans-unit>
+      <trans-unit id="authoring.generation.fact-run-note" datatype="html"><source> A one-run note is included. </source><target>Có kèm ghi chú cho một lượt chạy.</target></trans-unit>
+      <trans-unit id="authoring.generation.profile-default" datatype="html"><source>Platform default prompt (no role profile)</source><target>Prompt mặc định của nền tảng (không dùng hồ sơ vai trò)</target></trans-unit>
+      <trans-unit id="authoring.generation.profile-description" datatype="html"><source> The role profile and note are part of this request. Changing either needs a new estimate. </source><target>Hồ sơ vai trò và ghi chú là một phần của yêu cầu này. Thay đổi một trong hai đều cần ước tính lại.</target></trans-unit>
+      <trans-unit id="authoring.generation.profile-empty" datatype="html"><source> No role profile allows this output kind yet. The platform default prompt is used. </source><target>Chưa có hồ sơ vai trò nào cho phép loại đầu ra này. Prompt mặc định của nền tảng được dùng.</target></trans-unit>
+      <trans-unit id="authoring.generation.profile-issue-gone" datatype="html"><source>The chosen role profile no longer exists. Choose another one.</source><target>Hồ sơ vai trò đã chọn không còn tồn tại. Hãy chọn hồ sơ khác.</target></trans-unit>
+      <trans-unit id="authoring.generation.profile-issue-kind" datatype="html"><source>The chosen role profile does not allow this output kind. Choose another one.</source><target>Hồ sơ vai trò đã chọn không cho phép loại đầu ra này. Hãy chọn hồ sơ khác.</target></trans-unit>
+      <trans-unit id="authoring.generation.profile-issue-retired" datatype="html"><source>The chosen role profile is retired. Choose another one.</source><target>Hồ sơ vai trò đã chọn đã ngừng dùng. Hãy chọn hồ sơ khác.</target></trans-unit>
+      <trans-unit id="authoring.generation.profile-label" datatype="html"><source>Role profile</source><target>Hồ sơ vai trò</target></trans-unit>
+      <trans-unit id="authoring.generation.profile-loading" datatype="html"><source>Loading role profiles</source><target>Đang tải hồ sơ vai trò</target></trans-unit>
+      <trans-unit id="authoring.generation.profile-locked-narrow" datatype="html"><source>Choosing a role profile needs a larger screen.</source><target>Cần màn hình lớn hơn để chọn hồ sơ vai trò.</target></trans-unit>
+      <trans-unit id="authoring.generation.profile-locked-opt-in" datatype="html"><source>AI is not enabled for this organization, so the role profile cannot be changed.</source><target>Tổ chức chưa bật AI nên không thể đổi hồ sơ vai trò.</target></trans-unit>
+      <trans-unit id="authoring.generation.profile-locked-permission" datatype="html"><source>You do not have permission to generate (authoring:generate), so the role profile cannot be chosen.</source><target>Bạn không có quyền tạo nội dung (authoring:generate) nên không thể chọn hồ sơ vai trò.</target></trans-unit>
+      <trans-unit id="authoring.generation.profile-manage" datatype="html"><source> Manage role profiles </source><target>Quản lý hồ sơ vai trò</target></trans-unit>
+      <trans-unit id="authoring.generation.profile-newer" datatype="html"><source> Version <x id="INTERPOLATION" equiv-text="{{ version }}"/> is now the latest. This run keeps the version you chose until you choose again. </source><target>Phiên bản <x id="INTERPOLATION" equiv-text="{{ version }}"/> hiện là bản mới nhất. Lượt chạy này giữ phiên bản bạn đã chọn cho đến khi bạn chọn lại.</target></trans-unit>
+      <trans-unit id="authoring.generation.profile-retired-mark" datatype="html"><source> — retired, not usable for new runs </source><target>— đã ngừng dùng, không dùng được cho lượt chạy mới</target></trans-unit>
+      <trans-unit id="authoring.generation.profile-source-custom" datatype="html"><source>Custom profile</source><target>Hồ sơ tùy chỉnh</target></trans-unit>
+      <trans-unit id="authoring.generation.profile-source-none" datatype="html"><source>No role profile (translation)</source><target>Không dùng hồ sơ vai trò (bản dịch)</target></trans-unit>
+      <trans-unit id="authoring.generation.profile-source-seed" datatype="html"><source>Platform seed</source><target>Mẫu sẵn của nền tảng</target></trans-unit>
+      <trans-unit id="authoring.generation.profile-title" datatype="html"><source> How the generator writes </source><target>Cách trình tạo viết nội dung</target></trans-unit>
+      <trans-unit id="authoring.generation.profile-unreadable" datatype="html"><source> Listing role profiles needs authoring:read. The platform default prompt is used. </source><target>Cần quyền authoring:read để xem danh sách hồ sơ vai trò. Prompt mặc định của nền tảng được dùng.</target></trans-unit>
+      <trans-unit id="authoring.generation.ref-pinned-version" datatype="html"><source>Pinned version</source><target>Phiên bản đã ghim</target></trans-unit>
+      <trans-unit id="authoring.generation.ref-profile-id" datatype="html"><source>Profile ID</source><target>Mã hồ sơ</target></trans-unit>
+      <trans-unit id="authoring.generation.run-note-characters" datatype="html"><source>characters</source><target>ký tự</target></trans-unit>
+      <trans-unit id="authoring.generation.run-note-help" datatype="html"><source> Added to the role text for this run only and recorded redacted with the run. </source><target>Được thêm vào nội dung vai trò chỉ cho lượt chạy này và được lưu kèm lượt chạy ở dạng đã che dữ liệu nhạy cảm.</target></trans-unit>
+      <trans-unit id="authoring.generation.run-note-label" datatype="html"><source>One-run note (optional)</source><target>Ghi chú cho một lượt chạy (không bắt buộc)</target></trans-unit>
+      <trans-unit id="authoring.generation.run-note-needs-profile" datatype="html"><source> Choose a role profile to add a note. The platform default prompt takes none. </source><target>Hãy chọn một hồ sơ vai trò để thêm ghi chú. Prompt mặc định của nền tảng không nhận ghi chú.</target></trans-unit>
+      <trans-unit id="authoring.generation.selection-blocked" datatype="html"><source> Correct the role profile or run note above before estimating. </source><target>Hãy sửa hồ sơ vai trò hoặc ghi chú ở trên trước khi ước tính.</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.active" datatype="html"><source>Active</source><target>Đang dùng</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.at-announcement" datatype="html"><source>Character limit reached.</source><target>Đã đạt giới hạn ký tự.</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.author" datatype="html"><source>Author membership</source><target>Thành viên tạo phiên bản</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.back-to-list" datatype="html"><source>Back to role profiles</source><target>Quay lại danh sách hồ sơ vai trò</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.back-to-settings" datatype="html"><source>Back to AI settings</source><target>Quay lại cài đặt AI</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.cancel" datatype="html"><source> Cancel </source><target>Hủy</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.clone" datatype="html"><source>Clone</source><target>Nhân bản</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.cloned-from" datatype="html"><source>Cloned from platform template</source><target>Nhân bản từ mẫu của nền tảng</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.cloning" datatype="html"><source>Cloning…</source><target>Đang nhân bản…</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.column-actions" datatype="html"><source>Inspection</source><target>Xem xét</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.column-kinds" datatype="html"><source>Output types</source><target>Loại đầu ra</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.column-language" datatype="html"><source>Language</source><target>Ngôn ngữ</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.column-name" datatype="html"><source>Name</source><target>Tên</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.column-status" datatype="html"><source>Status</source><target>Trạng thái</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.column-updated" datatype="html"><source>Updated (UTC)</source><target>Cập nhật (UTC)</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.column-version" datatype="html"><source>Version</source><target>Phiên bản</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.compare-help" datatype="html"><source> To compare two versions, select one, then choose Compare on another. </source><target>Để so sánh hai phiên bản, hãy chọn một phiên bản rồi chọn So sánh ở phiên bản khác.</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.compare-version" datatype="html"><source>Compare with version <x id="VERSION" equiv-text="version"/></source><target>So sánh với phiên bản <x id="VERSION" equiv-text="version"/></target></trans-unit>
+      <trans-unit id="authoring.role-profiles.conflict-notice" datatype="html"><source> A newer version exists. Your draft is unchanged; reload the current version to continue. </source><target>Đã có phiên bản mới hơn. Bản nháp của bạn được giữ nguyên; hãy tải lại phiên bản hiện tại để tiếp tục.</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.counter" datatype="html"><source> <x id="INTERPOLATION" equiv-text="{{ count(value(member)) }}"/> / <x id="INTERPOLATION_1" equiv-text="{{ max }}"/> characters </source><target><x id="INTERPOLATION" equiv-text="{{ count(value(member)) }}"/> / <x id="INTERPOLATION_1" equiv-text="{{ max }}"/> ký tự</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.create" datatype="html"><source>Create profile</source><target>Tạo hồ sơ</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.created" datatype="html"><source>Profile created as version <x id="VERSION" equiv-text="base.version_no"/>.</source><target>Đã tạo hồ sơ ở phiên bản <x id="VERSION" equiv-text="base.version_no"/>.</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.current-version" datatype="html"><source> Current version </source><target>Phiên bản hiện tại</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.cursor-cycle" datatype="html"><source> The server repeated a page cursor. Change the page size to start again. </source><target>Máy chủ lặp lại con trỏ trang. Hãy đổi số mục mỗi trang để bắt đầu lại.</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.custom-heading" datatype="html"><source> Custom profiles </source><target>Hồ sơ tùy chỉnh</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.description" datatype="html"><source>Choose who generated items are written as: this project&apos;s custom profiles, or a copy of a platform template.</source><target>Chọn vai trò mà nội dung được viết theo: hồ sơ tùy chỉnh của dự án này, hoặc bản sao của một mẫu nền tảng.</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.diff-title" datatype="html"><source> Version comparison </source><target>So sánh phiên bản</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.diff-versions" datatype="html"><source> Version <x id="INTERPOLATION" equiv-text="{{ pair.before.version_no }}"/> → version <x id="INTERPOLATION_1" equiv-text="{{ pair.after.version_no }}"/> </source><target>Phiên bản <x id="INTERPOLATION" equiv-text="{{ pair.before.version_no }}"/> → phiên bản <x id="INTERPOLATION_1" equiv-text="{{ pair.after.version_no }}"/></target></trans-unit>
+      <trans-unit id="authoring.role-profiles.draft-kept" datatype="html"><source> Your draft is unchanged. </source><target>Bản nháp của bạn được giữ nguyên.</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.draft-retained" datatype="html"><source> Your unsaved changes are kept for a wider screen. </source><target>Thay đổi chưa lưu được giữ lại cho màn hình rộng hơn.</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.editor-description" datatype="html"><source>Every save appends a version; earlier versions stay as they were.</source><target>Mỗi lần lưu thêm một phiên bản; các phiên bản trước được giữ nguyên.</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.editor-title" datatype="html"><source>Role profile</source><target>Hồ sơ vai trò</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.empty-help" datatype="html"><source>Clone a platform template below, or create a profile from scratch.</source><target>Nhân bản một mẫu nền tảng bên dưới, hoặc tạo hồ sơ từ đầu.</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.empty-page" datatype="html"><source>No profiles on this page</source><target>Trang này không có hồ sơ</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.empty-title" datatype="html"><source>No custom profiles yet</source><target>Chưa có hồ sơ tùy chỉnh</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.field-description" datatype="html"><source>Description</source><target>Mô tả</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.field-instructions" datatype="html"><source>Style and priority instructions</source><target>Hướng dẫn về văn phong và ưu tiên</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.field-kinds" datatype="html"><source>Allowed output types</source><target>Loại đầu ra được phép</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.field-language" datatype="html"><source>Language</source><target>Ngôn ngữ</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.field-name" datatype="html"><source>Name</source><target>Tên</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.field-reason" datatype="html"><source>Save reason (optional)</source><target>Lý do lưu (không bắt buộc)</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.from-scratch" datatype="html"><source>Created from scratch</source><target>Tạo từ đầu</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.hash" datatype="html"><source>Content hash</source><target>Mã băm nội dung</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.history-caption" datatype="html"><source>Saved versions of this profile</source><target>Các phiên bản đã lưu của hồ sơ này</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.history-empty-page" datatype="html"><source> No versions on this page. </source><target>Trang này không có phiên bản.</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.history-order" datatype="html"><source> Newest version first. Saved versions cannot be edited. </source><target>Phiên bản mới nhất ở trên. Không thể sửa phiên bản đã lưu.</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.history-tab" datatype="html"><source> Version history </source><target>Lịch sử phiên bản</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.instructions-hint" datatype="html"><source> How this role writes and what it puts first. Do not paste passwords, keys or tokens. </source><target>Vai trò này viết thế nào và ưu tiên điều gì. Không dán mật khẩu, khóa hoặc token.</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.kind-checklist" datatype="html"><source>Checklist</source><target>Danh sách kiểm tra</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.kind-test-case" datatype="html"><source>Test case</source><target>Ca kiểm thử</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.language-placeholder" datatype="html"><source>Choose a language</source><target>Chọn ngôn ngữ</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.narrow-new" datatype="html"><source>Creating a profile needs a wider screen. Anything typed is kept.</source><target>Cần màn hình rộng hơn để tạo hồ sơ. Nội dung đã nhập được giữ lại.</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.new" datatype="html"><source>New profile</source><target>Hồ sơ mới</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.new-description" datatype="html"><source>Nothing is stored until you create the profile. It starts at version 1.</source><target>Chưa có gì được lưu cho đến khi bạn tạo hồ sơ. Hồ sơ bắt đầu từ phiên bản 1.</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.new-title" datatype="html"><source>New role profile</source><target>Hồ sơ vai trò mới</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.not-set" datatype="html"><source>Not set</source><target>Chưa đặt</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.origin" datatype="html"><source>Origin</source><target>Nguồn gốc</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.over-announcement" datatype="html"><source>Character limit exceeded. Shorten the field before saving.</source><target>Vượt giới hạn ký tự. Hãy rút ngắn trường này trước khi lưu.</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.panels" datatype="html"><source>Role profile panels</source><target>Các phần của hồ sơ vai trò</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.profile-tab" datatype="html"><source> Profile </source><target>Hồ sơ</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.reactivate" datatype="html"><source>Reactivate profile</source><target>Dùng lại hồ sơ</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.reactivate-description" datatype="html"><source> It can be chosen for new runs again. </source><target>Hồ sơ có thể được chọn lại cho lượt chạy mới.</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.reactivate-title" datatype="html"><source> Reactivate this profile? </source><target>Dùng lại hồ sơ này?</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.reactivated-outcome" datatype="html"><source>Profile reactivated in version <x id="VERSION" equiv-text="version"/>.</source><target>Đã dùng lại hồ sơ ở phiên bản <x id="VERSION" equiv-text="version"/>.</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.read-only-heading" datatype="html"><source> Saved profile — read-only </source><target>Hồ sơ đã lưu — chỉ đọc</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.reason-column" datatype="html"><source>Reason</source><target>Lý do</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.refresh-failed" datatype="html"><source> Refresh failed. The version read earlier and your draft are still here. </source><target>Không làm mới được. Phiên bản đã đọc trước đó và bản nháp của bạn vẫn còn.</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.retire" datatype="html"><source>Retire profile</source><target>Ngừng dùng hồ sơ</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.retire-blocked" datatype="html"><source> Save or discard your changes first. </source><target>Hãy lưu hoặc bỏ thay đổi trước.</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.retire-description" datatype="html"><source> It can no longer be chosen for new runs. Its versions and past runs stay, and you can reactivate it. </source><target>Hồ sơ sẽ không còn chọn được cho lượt chạy mới. Các phiên bản và lượt chạy trước được giữ, và bạn có thể dùng lại.</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.retire-title" datatype="html"><source>Retire this profile?</source><target>Ngừng dùng hồ sơ này?</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.retired" datatype="html"><source>Retired</source><target>Đã ngừng dùng</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.retired-outcome" datatype="html"><source>Profile retired in version <x id="VERSION" equiv-text="version"/>.</source><target>Đã ngừng dùng hồ sơ ở phiên bản <x id="VERSION" equiv-text="version"/>.</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.review-conflict" datatype="html"><source> Review conflict </source><target>Xem xung đột</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.save" datatype="html"><source>Save new version</source><target>Lưu phiên bản mới</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.saved" datatype="html"><source>Saved as version <x id="VERSION" equiv-text="version"/>.</source><target>Đã lưu thành phiên bản <x id="VERSION" equiv-text="version"/>.</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.saved-at" datatype="html"><source>Saved at (UTC)</source><target>Lưu lúc (UTC)</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.saved-not-loaded" datatype="html"><source> The new version was saved, but it could not be loaded. Retry to see it. </source><target>Phiên bản mới đã được lưu nhưng chưa tải được. Hãy thử lại để xem.</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.seed-instructions" datatype="html"><source> Instructions </source><target>Hướng dẫn</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.seeds-cut-off" datatype="html"><source> More templates exist than are shown here. </source><target>Còn nhiều mẫu hơn số đang hiển thị.</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.seeds-empty" datatype="html"><source> No platform templates are published. </source><target>Chưa có mẫu nền tảng nào được phát hành.</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.seeds-heading" datatype="html"><source> Platform templates </source><target>Mẫu của nền tảng</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.seeds-read-only" datatype="html"><source> Read-only. Cloning creates an independent custom profile that later template changes do not touch. </source><target>Chỉ đọc. Nhân bản sẽ tạo một hồ sơ tùy chỉnh độc lập, không bị ảnh hưởng khi mẫu thay đổi sau này.</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.select-version" datatype="html"><source>Select version <x id="VERSION" equiv-text="version"/> for comparison</source><target>Chọn phiên bản <x id="VERSION" equiv-text="version"/> để so sánh</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.stale" datatype="html"><source> Refresh failed. The profiles read earlier are still shown. </source><target>Không làm mới được. Các hồ sơ đã đọc trước đó vẫn được hiển thị.</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.stays-retired" datatype="html"><source> This profile stays retired after saving. </source><target>Hồ sơ này vẫn ở trạng thái ngừng dùng sau khi lưu.</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.table-caption" datatype="html"><source>Custom role profiles</source><target>Hồ sơ vai trò tùy chỉnh</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.title" datatype="html"><source>Role profiles</source><target>Hồ sơ vai trò</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.unchanged" datatype="html"><source>No changes; the current version is unchanged.</source><target>Không có thay đổi; phiên bản hiện tại được giữ nguyên.</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.version-read-only" datatype="html"><source> Version <x id="INTERPOLATION" equiv-text="{{ viewedNo() }}"/> — read-only </source><target>Phiên bản <x id="INTERPOLATION" equiv-text="{{ viewedNo() }}"/> — chỉ đọc</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.view-version" datatype="html"><source>View version <x id="VERSION" equiv-text="version"/></source><target>Xem phiên bản <x id="VERSION" equiv-text="version"/></target></trans-unit>
+      <trans-unit id="authoring.role-profiles.within-announcement" datatype="html"><source>Within the character limit.</source><target>Trong giới hạn ký tự.</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.write-denied" datatype="html"><source> You need project:write to create or change role profiles. You can read them. </source><target>Cần quyền project:write để tạo hoặc sửa hồ sơ vai trò. Bạn vẫn xem được.</target></trans-unit>
 </body>
   </file>
 </xliff>

@@ -3,6 +3,7 @@ import type { GenerationEstimateResponse } from '@evidgate/sdk';
 import { type ApiError } from '../../../core/http/api-error';
 import {
   blockingOf,
+  contentSignature,
   displayCostMicro,
   estimateBlocking,
   inputBlocking,
@@ -46,6 +47,8 @@ function input(overrides: Partial<GenerationInput> = {}): GenerationInput {
     selectedItemIds: [],
     document: null,
     attachmentPending: false,
+    roleProfile: null,
+    runNote: '',
     ...overrides,
   };
 }
@@ -143,7 +146,10 @@ describe('generation models', () => {
         apiError({ details: [{ path: '/feature_node_id', reason: 'feature_node_mismatch' }] }),
         'feature_node_mismatch',
       ],
-      [apiError({ details: [{ path: '/run_note', reason: 'not_supported' }] }), 'not_supported'],
+      [
+        apiError({ details: [{ path: '/run_note', reason: 'not_supported' }] }),
+        'note_not_supported',
+      ],
       [
         apiError({ details: [{ path: '/checklist_item_ids/0', reason: 'draft_edited' }] }),
         'draft_edited',
@@ -270,5 +276,19 @@ describe('generation models', () => {
       inputSignature(input()),
     );
     expect(inputSignature({ ...base, featureNodeId: null })).not.toBe(inputSignature(base));
+    const roleProfile = { profile_id: 'p1', version_no: 2, source: 'custom' as const };
+    expect(inputSignature({ ...base, roleProfile })).not.toBe(inputSignature(base));
+    expect(inputSignature({ ...base, roleProfile, runNote: 'note' })).not.toBe(
+      inputSignature({ ...base, roleProfile }),
+    );
+    expect(contentSignature({ ...base, roleProfile, runNote: 'note' })).toBe(
+      contentSignature(base),
+    );
+  });
+
+  it('keeps an unknown reason at the run note path tied to the note', () => {
+    expect(
+      blockingOf(apiError({ details: [{ path: '/run_note', reason: 'brand_new_reason' }] })),
+    ).toMatchObject({ kind: 'unknown_refusal', code: 'brand_new_reason', field: 'run_note' });
   });
 });

@@ -59,7 +59,6 @@ import fixture54 from '../../../../../../fixtures/web-api/authoring-generation-i
 import fixture55 from '../../../../../../fixtures/web-api/authoring-generation-input-ready-intake/input.json';
 import fixture56 from '../../../../../../fixtures/web-api/authoring-generation-input-ready-intake-status/input.json';
 import fixture57 from '../../../../../../fixtures/web-api/authoring-generation-input-ready-templates/input.json';
-import fixture58 from '../../../../../../fixtures/web-api/authoring-generation-no-qa-seed-templates/input.json';
 import fixture59 from '../../../../../../fixtures/web-api/authoring-generation-not-found-detail/input.json';
 import fixture60 from '../../../../../../fixtures/web-api/authoring-generation-opt-in-off-estimate/input.json';
 import fixture61 from '../../../../../../fixtures/web-api/authoring-generation-opt-in-pending-estimate/input.json';
@@ -96,6 +95,15 @@ import fixture89 from '../../../../../../fixtures/web-api/authoring-generation-u
 import fixture90 from '../../../../../../fixtures/web-api/authoring-generation-upload-scanning-input/input.json';
 import fixture91 from '../../../../../../fixtures/web-api/authoring-generation-upload-slow-url/input.json';
 import fixture94 from '../../../../../../fixtures/web-api/authoring-generation-upload-unavailable-url/input.json';
+import fixture95 from '../../../../../../fixtures/web-api/authoring-generation-empty-templates/input.json';
+import fixture96 from '../../../../../../fixtures/web-api/authoring-generation-profile-not-found-estimate/input.json';
+import fixture97 from '../../../../../../fixtures/web-api/authoring-generation-profile-retired-estimate/input.json';
+import fixture98 from '../../../../../../fixtures/web-api/authoring-generation-profile-kind-estimate/input.json';
+import fixture99 from '../../../../../../fixtures/web-api/authoring-generation-profile-secret-estimate/input.json';
+import fixture100 from '../../../../../../fixtures/web-api/authoring-generation-note-too-long-estimate/input.json';
+import fixture101 from '../../../../../../fixtures/web-api/authoring-generation-note-invalid-text-estimate/input.json';
+import fixture102 from '../../../../../../fixtures/web-api/authoring-generation-note-secret-estimate/input.json';
+import fixture103 from '../../../../../../fixtures/web-api/authoring-generation-note-redaction-estimate/input.json';
 import type { FixtureCatalogRow } from './fixture-document';
 
 export const FIXTURE_CATALOG_AUTHORING_GENERATION_ROWS: readonly FixtureCatalogRow[] = [
@@ -132,6 +140,7 @@ export const FIXTURE_CATALOG_AUTHORING_GENERATION_ROWS: readonly FixtureCatalogR
   { name: 'authoring-generation-create-refused-profile-create', document: fixture30 },
   { name: 'authoring-generation-credits-exhausted-estimate', document: fixture31 },
   { name: 'authoring-generation-empty-input-intake', document: fixture32 },
+  { name: 'authoring-generation-empty-templates', document: fixture95 },
   { name: 'authoring-generation-error-detail', document: fixture33 },
   { name: 'authoring-generation-estimate-unavailable-estimate', document: fixture34 },
   { name: 'authoring-generation-extraction-failed-intake', document: fixture35 },
@@ -157,11 +166,18 @@ export const FIXTURE_CATALOG_AUTHORING_GENERATION_ROWS: readonly FixtureCatalogR
   { name: 'authoring-generation-input-ready-intake', document: fixture55 },
   { name: 'authoring-generation-input-ready-intake-status', document: fixture56 },
   { name: 'authoring-generation-input-ready-templates', document: fixture57 },
-  { name: 'authoring-generation-no-qa-seed-templates', document: fixture58 },
   { name: 'authoring-generation-not-found-detail', document: fixture59 },
+  { name: 'authoring-generation-note-invalid-text-estimate', document: fixture101 },
+  { name: 'authoring-generation-note-redaction-estimate', document: fixture103 },
+  { name: 'authoring-generation-note-secret-estimate', document: fixture102 },
+  { name: 'authoring-generation-note-too-long-estimate', document: fixture100 },
   { name: 'authoring-generation-opt-in-off-estimate', document: fixture60 },
   { name: 'authoring-generation-opt-in-pending-estimate', document: fixture61 },
   { name: 'authoring-generation-opt-in-unavailable-estimate', document: fixture62 },
+  { name: 'authoring-generation-profile-kind-estimate', document: fixture98 },
+  { name: 'authoring-generation-profile-not-found-estimate', document: fixture96 },
+  { name: 'authoring-generation-profile-retired-estimate', document: fixture97 },
+  { name: 'authoring-generation-profile-secret-estimate', document: fixture99 },
   { name: 'authoring-generation-provider-not-approved-create', document: fixture63 },
   { name: 'authoring-generation-queued-detail', document: fixture64 },
   { name: 'authoring-generation-rate-limited-detail', document: fixture65 },

@@ -285,7 +285,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">73,77</context>
+          <context context-type="linenumber">84,88</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.history-order" datatype="html">
@@ -360,11 +360,11 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">433,436</context>
+          <context context-type="linenumber">444,447</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">448,451</context>
+          <context context-type="linenumber">459,462</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.after" datatype="html">
@@ -375,11 +375,11 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">437,440</context>
+          <context context-type="linenumber">448,451</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">452,455</context>
+          <context context-type="linenumber">463,466</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.language-diff" datatype="html">
@@ -663,23 +663,23 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">189,191</context>
+          <context context-type="linenumber">200,202</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">312,314</context>
+          <context context-type="linenumber">323,325</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">445,447</context>
+          <context context-type="linenumber">456,458</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.ts</context>
-          <context context-type="linenumber">166</context>
+          <context context-type="linenumber">172</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.ts</context>
-          <context context-type="linenumber">202</context>
+          <context context-type="linenumber">208</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.templates" datatype="html">
@@ -805,306 +805,313 @@
           <context context-type="linenumber">71</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="authoring.ai-settings.role-profiles-link" datatype="html">
+        <source>Role profiles</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
+          <context context-type="linenumber">39,46</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="authoring.ai-settings.stale" datatype="html">
         <source> Refresh failed. Previously loaded settings and your unsaved draft are retained. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">43,47</context>
+          <context context-type="linenumber">54,58</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.panels" datatype="html">
         <source>AI guidance panels</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">57,59</context>
+          <context context-type="linenumber">68,70</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.settings-tab" datatype="html">
         <source> Settings </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">66,70</context>
+          <context context-type="linenumber">77,81</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.configured-languages" datatype="html">
         <source> Configured output languages </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">82,85</context>
+          <context context-type="linenumber">93,96</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.loaded-templates" datatype="html">
         <source>Loaded templates</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">88,92</context>
+          <context context-type="linenumber">99,103</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.versions-on-page" datatype="html">
         <source>Versions on this page</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">94,98</context>
+          <context context-type="linenumber">105,109</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.counter" datatype="html">
         <source> <x id="INTERPOLATION" equiv-text="{{ count(value(field.key)) }}"/> / <x id="INTERPOLATION_1" equiv-text="{{ field.limit }}"/> characters </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">167,168</context>
+          <context context-type="linenumber">178,179</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.english" datatype="html">
         <source>English</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">208,210</context>
+          <context context-type="linenumber">219,221</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.vietnamese" datatype="html">
         <source>Vietnamese</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">211,214</context>
+          <context context-type="linenumber">222,225</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.read-only" datatype="html">
         <source> Saving requires project:write. You can read settings and history. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">226,229</context>
+          <context context-type="linenumber">237,240</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.missing-tag" datatype="html">
         <source> The server did not supply an ETag. Reload before saving. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">231,234</context>
+          <context context-type="linenumber">242,245</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.reload" datatype="html">
         <source> Reload settings </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">242,245</context>
+          <context context-type="linenumber">253,256</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.dirty" datatype="html">
         <source> Settings have unsaved changes. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">247,250</context>
+          <context context-type="linenumber">258,261</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.failed" datatype="html">
         <source> Could not save; your settings draft is retained. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">252,255</context>
+          <context context-type="linenumber">263,266</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.save" datatype="html">
         <source> Save new version </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">280,282</context>
+          <context context-type="linenumber">291,293</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.read-only-draft" datatype="html">
         <source> Read-only settings draft </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">298,300</context>
+          <context context-type="linenumber">309,311</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.draft-notice" datatype="html">
         <source> Unsaved desktop edits are retained, not saved. Widen the screen to edit. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">301,304</context>
+          <context context-type="linenumber">312,315</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.org-consent" datatype="html">
         <source> Organization AI consent </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">334,337</context>
+          <context context-type="linenumber">345,348</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.consent" datatype="html">
         <source> AI consent unavailable </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">343,345</context>
+          <context context-type="linenumber">354,356</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.consent-reason" datatype="html">
         <source> These settings do not report tenant consent. Saving guidance does not opt in to AI; manual authoring remains available. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">346,351</context>
+          <context context-type="linenumber">357,362</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.saving" datatype="html">
         <source>Saving settings…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">377,380</context>
+          <context context-type="linenumber">388,391</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.saved" datatype="html">
         <source>A new settings version was saved.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">381,385</context>
+          <context context-type="linenumber">392,396</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.unchanged" datatype="html">
         <source>No changes; the existing version is unchanged.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">386,393</context>
+          <context context-type="linenumber">397,404</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.preview-title" datatype="html">
         <source> Preview template replacement </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">415,418</context>
+          <context context-type="linenumber">426,429</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.preview-description" datatype="html">
         <source> Replace every guidance field in the draft only. Nothing is saved until Save new version. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">421,426</context>
+          <context context-type="linenumber">432,437</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.cancel" datatype="html">
         <source> Cancel </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">469,474</context>
+          <context context-type="linenumber">480,485</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.replace" datatype="html">
         <source> Replace draft </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">477,482</context>
+          <context context-type="linenumber">488,493</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.project-context" datatype="html">
         <source>Project context</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.ts</context>
-          <context context-type="linenumber">64</context>
+          <context context-type="linenumber">65</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.context-help" datatype="html">
         <source>Describe the project and its test environment.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.ts</context>
-          <context context-type="linenumber">65</context>
+          <context context-type="linenumber">66</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.generation-guidance" datatype="html">
         <source>Generation guidance</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.ts</context>
-          <context context-type="linenumber">69</context>
+          <context context-type="linenumber">70</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.guidance-help" datatype="html">
         <source>Define what cases cover, what to skip and how to write each step.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.ts</context>
-          <context context-type="linenumber">70</context>
+          <context context-type="linenumber">71</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.priority-criteria" datatype="html">
         <source>Priority criteria</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.ts</context>
-          <context context-type="linenumber">74</context>
+          <context context-type="linenumber">75</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.save-section" datatype="html">
         <source>Save a version</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.ts</context>
-          <context context-type="linenumber">76</context>
+          <context context-type="linenumber">77</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.title" datatype="html">
         <source>AI settings</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.ts</context>
-          <context context-type="linenumber">137</context>
+          <context context-type="linenumber">139</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.intro" datatype="html">
         <source>Project guidance for authored cases. Saving creates an immutable settings version.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.ts</context>
-          <context context-type="linenumber">138</context>
+          <context context-type="linenumber">140</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.language-required" datatype="html">
         <source>Select at least one output language.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.ts</context>
-          <context context-type="linenumber">182</context>
+          <context context-type="linenumber">188</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.server-field" datatype="html">
         <source>The server refused this field. Review its value before saving.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.ts</context>
-          <context context-type="linenumber">186</context>
+          <context context-type="linenumber">192</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.ts</context>
-          <context context-type="linenumber">266</context>
+          <context context-type="linenumber">272</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.over-limit" datatype="html">
         <source>Shorten this field before saving.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.ts</context>
-          <context context-type="linenumber">246</context>
+          <context context-type="linenumber">252</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.url-error" datatype="html">
         <source>Enter an absolute HTTP or HTTPS URL without credentials.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.ts</context>
-          <context context-type="linenumber">251</context>
+          <context context-type="linenumber">257</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.ts</context>
-          <context context-type="linenumber">253</context>
+          <context context-type="linenumber">259</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.over-announcement" datatype="html">
         <source>Character limit exceeded. Shorten the field before saving.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.ts</context>
-          <context context-type="linenumber">299</context>
+          <context context-type="linenumber">305</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.at-announcement" datatype="html">
         <source>Character limit reached.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.ts</context>
-          <context context-type="linenumber">301</context>
+          <context context-type="linenumber">307</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.within-announcement" datatype="html">
         <source>Within the character limit.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.ts</context>
-          <context context-type="linenumber">302</context>
+          <context context-type="linenumber">308</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.selection-summary" datatype="html">
@@ -2885,53 +2892,21 @@
         <source> Stored snapshot comparison · read-only </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/version-diff.component.ts</context>
-          <context context-type="linenumber">15,20</context>
+          <context context-type="linenumber">16,21</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.diff-versions" datatype="html">
         <source> Version <x id="INTERPOLATION" equiv-text="{{ before.view.version_no }}"/> → version <x id="INTERPOLATION_1" equiv-text="{{ after.view.version_no }}"/> </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/version-diff.component.ts</context>
-          <context context-type="linenumber">23,25</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="authoring.editor.diff-before" datatype="html">
-        <source>− Before</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/authoring/editor/version-diff.component.ts</context>
-          <context context-type="linenumber">32,34</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="authoring.editor.diff-unchanged" datatype="html">
-        <source>Unchanged</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/authoring/editor/version-diff.component.ts</context>
-          <context context-type="linenumber">34,37</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/authoring/editor/version-diff.component.ts</context>
-          <context context-type="linenumber">44,47</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="authoring.editor.diff-after" datatype="html">
-        <source>+ After</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/authoring/editor/version-diff.component.ts</context>
-          <context context-type="linenumber">42,44</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="authoring.editor.diff-empty" datatype="html">
-        <source>Both stored snapshots are empty.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/authoring/editor/version-diff.component.ts</context>
-          <context context-type="linenumber">52,60</context>
+          <context context-type="linenumber">24,26</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.snapshot-missing" datatype="html">
         <source>Not present in this snapshot</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/version-diff.component.ts</context>
-          <context context-type="linenumber">62</context>
+          <context context-type="linenumber">35</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.conflict-title" datatype="html">
@@ -3190,7 +3165,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-estimate-stage.component.html</context>
-          <context context-type="linenumber">118,123</context>
+          <context context-type="linenumber">119,124</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-outcome.component.ts</context>
@@ -3216,7 +3191,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-estimate-stage.component.html</context>
-          <context context-type="linenumber">136,141</context>
+          <context context-type="linenumber">137,142</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.cancel-description" datatype="html">
@@ -3532,29 +3507,29 @@
         <source> Estimating AI credits </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-estimate-stage.component.html</context>
-          <context context-type="linenumber">9,14</context>
+          <context context-type="linenumber">10,15</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.back-cases" datatype="html">
         <source>Back to test cases</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-estimate-stage.component.html</context>
-          <context context-type="linenumber">36,38</context>
+          <context context-type="linenumber">37,39</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-estimate-stage.component.html</context>
-          <context context-type="linenumber">166,168</context>
+          <context context-type="linenumber">181,183</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.back-input" datatype="html">
         <source>Back to input</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-estimate-stage.component.html</context>
-          <context context-type="linenumber">38,43</context>
+          <context context-type="linenumber">39,44</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-estimate-stage.component.html</context>
-          <context context-type="linenumber">168,175</context>
+          <context context-type="linenumber">183,190</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-progress-stage.component.html</context>
@@ -3565,168 +3540,182 @@
         <source> Credit estimate for test cases </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-estimate-stage.component.html</context>
-          <context context-type="linenumber">59,62</context>
+          <context context-type="linenumber">60,63</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.estimate-checklist-title" datatype="html">
         <source> Credit estimate for the checklist </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-estimate-stage.component.html</context>
-          <context context-type="linenumber">63,67</context>
+          <context context-type="linenumber">64,68</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.estimate-description" datatype="html">
         <source> Nothing is generated until you confirm this estimate. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-estimate-stage.component.html</context>
-          <context context-type="linenumber">68,72</context>
+          <context context-type="linenumber">69,73</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.selected-items" datatype="html">
         <source>Selected checklist items:</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-estimate-stage.component.html</context>
-          <context context-type="linenumber">74,79</context>
+          <context context-type="linenumber">75,80</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.submitting" datatype="html">
         <source> Requesting the generation… </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-estimate-stage.component.html</context>
-          <context context-type="linenumber">92,95</context>
+          <context context-type="linenumber">93,96</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.generate-cases" datatype="html">
         <source>Generate test cases</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-estimate-stage.component.html</context>
-          <context context-type="linenumber">105,107</context>
+          <context context-type="linenumber">106,108</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.generate-checklist" datatype="html">
         <source>Generate checklist</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-estimate-stage.component.html</context>
-          <context context-type="linenumber">107,113</context>
+          <context context-type="linenumber">108,114</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.estimate-used" datatype="html">
         <source> This estimate was already used to request a generation. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-estimate-stage.component.html</context>
-          <context context-type="linenumber">124,129</context>
+          <context context-type="linenumber">125,130</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.estimate-none" datatype="html">
         <source> No estimate exists for the current input. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-estimate-stage.component.html</context>
-          <context context-type="linenumber">142,145</context>
+          <context context-type="linenumber">143,147</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.selection-blocked" datatype="html">
+        <source> Correct the role profile or run note above before estimating. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-estimate-stage.component.html</context>
+          <context context-type="linenumber">152,155</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.estimate-now" datatype="html">
         <source> Estimate credits </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-estimate-stage.component.html</context>
-          <context context-type="linenumber">154,159</context>
+          <context context-type="linenumber">169,174</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.confirm-required" datatype="html">
         <source> Explicit confirmation is required. Manual authoring stays available. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-estimate-stage.component.html</context>
-          <context context-type="linenumber">178,185</context>
+          <context context-type="linenumber">193,200</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.estimating-label" datatype="html">
         <source>Estimating the AI credit cost</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-estimate-stage.component.ts</context>
-          <context context-type="linenumber">56</context>
+          <context context-type="linenumber">59</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.cost-label" datatype="html">
         <source> Estimated AI credits </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-facts.component.ts</context>
-          <context context-type="linenumber">18,21</context>
+          <context context-type="linenumber">19,22</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.balance-label" datatype="html">
         <source>AI credit balance:</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-facts.component.ts</context>
-          <context context-type="linenumber">22,27</context>
+          <context context-type="linenumber">23,28</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.cache-reuse" datatype="html">
         <source> This input already has a validated result. Confirming reuses it at 0 AI credits, and it still needs your review. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-facts.component.ts</context>
-          <context context-type="linenumber">28,33</context>
+          <context context-type="linenumber">29,34</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.fact-opt-in" datatype="html">
         <source>Organization AI opt-in.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-facts.component.ts</context>
-          <context context-type="linenumber">36,39</context>
+          <context context-type="linenumber">37,40</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.fact-permission" datatype="html">
         <source>Permission to generate is granted.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-facts.component.ts</context>
-          <context context-type="linenumber">41,45</context>
+          <context context-type="linenumber">42,46</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.fact-tier" datatype="html">
         <source>Model tier of this request.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-facts.component.ts</context>
-          <context context-type="linenumber">46,49</context>
+          <context context-type="linenumber">47,50</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.fact-schema" datatype="html">
         <source>Output schema version.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-facts.component.ts</context>
-          <context context-type="linenumber">52,55</context>
+          <context context-type="linenumber">53,55</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="authoring.generation.fact-profile" datatype="html">
-        <source>Role profile used.</source>
+      <trans-unit id="authoring.generation.fact-profile-choice" datatype="html">
+        <source>Role prompt of this request:</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-facts.component.ts</context>
-          <context context-type="linenumber">59,64</context>
+          <context context-type="linenumber">57,61</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.fact-run-note" datatype="html">
+        <source> A one-run note is included. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-facts.component.ts</context>
+          <context context-type="linenumber">63,68</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.fact-manual" datatype="html">
         <source> If any of these values is unavailable the AI call is blocked. Credits never block manual authoring. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-facts.component.ts</context>
-          <context context-type="linenumber">65,71</context>
+          <context context-type="linenumber">69,75</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.opt-in-on" datatype="html">
         <source>On</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-facts.component.ts</context>
-          <context context-type="linenumber">90</context>
+          <context context-type="linenumber">94</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.opt-in-off" datatype="html">
         <source>Off</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-facts.component.ts</context>
-          <context context-type="linenumber">92</context>
+          <context context-type="linenumber">96</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.opt-in-pending" datatype="html">
         <source>Pending</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-facts.component.ts</context>
-          <context context-type="linenumber">94</context>
+          <context context-type="linenumber">98</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.input-title" datatype="html">
@@ -3768,35 +3757,35 @@
         <source>Requirement text</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-input-stage.component.ts</context>
-          <context context-type="linenumber">118</context>
+          <context context-type="linenumber">119</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.attachment-field" datatype="html">
         <source>Attachment</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-input-stage.component.ts</context>
-          <context context-type="linenumber">130</context>
+          <context context-type="linenumber">131</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.node-label" datatype="html">
         <source>Feature node</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-input-stage.component.ts</context>
-          <context context-type="linenumber">140</context>
+          <context context-type="linenumber">143</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.node-placeholder" datatype="html">
         <source>Select a feature node</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-input-stage.component.ts</context>
-          <context context-type="linenumber">150</context>
+          <context context-type="linenumber">153</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.node-empty" datatype="html">
         <source>No feature node exists yet</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-input-stage.component.ts</context>
-          <context context-type="linenumber">151</context>
+          <context context-type="linenumber">154</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.leave-description" datatype="html">
@@ -3888,6 +3877,34 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-preflight-dialog.component.ts</context>
           <context context-type="linenumber">96</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.profile-default" datatype="html">
+        <source>Platform default prompt (no role profile)</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-profile.ts</context>
+          <context context-type="linenumber">39</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.profile-source-custom" datatype="html">
+        <source>Custom profile</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-profile.ts</context>
+          <context context-type="linenumber">42</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.profile-source-seed" datatype="html">
+        <source>Platform seed</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-profile.ts</context>
+          <context context-type="linenumber">43</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.profile-source-none" datatype="html">
+        <source>No role profile (translation)</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-profile.ts</context>
+          <context context-type="linenumber">45</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.progress-title" datatype="html">
@@ -4020,133 +4037,147 @@
         <source>ID</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
-          <context context-type="linenumber">14</context>
+          <context context-type="linenumber">15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.ref-profile-id" datatype="html">
+        <source>Profile ID</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
+          <context context-type="linenumber">16</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.ref-version" datatype="html">
         <source>Version</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
-          <context context-type="linenumber">15</context>
+          <context context-type="linenumber">17</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.ref-template-version" datatype="html">
         <source>Template version</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
-          <context context-type="linenumber">16</context>
+          <context context-type="linenumber">18</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.ref-content-hash" datatype="html">
         <source>Content hash</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
-          <context context-type="linenumber">17</context>
+          <context context-type="linenumber">19</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.ref-source" datatype="html">
         <source>Source</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
-          <context context-type="linenumber">18</context>
+          <context context-type="linenumber">20</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.ref-code" datatype="html">
         <source>Code</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
-          <context context-type="linenumber">19</context>
+          <context context-type="linenumber">21</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.ref-pinned-version" datatype="html">
+        <source>Pinned version</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
+          <context context-type="linenumber">25</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.provenance-title" datatype="html">
         <source> Run record </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
-          <context context-type="linenumber">44,47</context>
+          <context context-type="linenumber">57,60</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.created-at" datatype="html">
         <source>Created</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
-          <context context-type="linenumber">59,62</context>
+          <context context-type="linenumber">72,75</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.started-at" datatype="html">
         <source>Started</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
-          <context context-type="linenumber">63,66</context>
+          <context context-type="linenumber">76,79</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.finished-at" datatype="html">
         <source>Finished</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
-          <context context-type="linenumber">67,70</context>
+          <context context-type="linenumber">80,83</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.input-hash" datatype="html">
         <source>Input hash</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
-          <context context-type="linenumber">71,74</context>
+          <context context-type="linenumber">84,87</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.run-id" datatype="html">
         <source>Run</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
-          <context context-type="linenumber">106</context>
+          <context context-type="linenumber">119</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.settings-ref" datatype="html">
         <source>AI settings</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
-          <context context-type="linenumber">114</context>
+          <context context-type="linenumber">127</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.profile-ref" datatype="html">
         <source>Role profile</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
-          <context context-type="linenumber">119</context>
+          <context context-type="linenumber">132</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.model" datatype="html">
         <source>Model</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
-          <context context-type="linenumber">128</context>
+          <context context-type="linenumber">141</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.model-tier" datatype="html">
         <source>Model tier</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
-          <context context-type="linenumber">131</context>
+          <context context-type="linenumber">144</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.prompt-version" datatype="html">
         <source>Prompt version</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
-          <context context-type="linenumber">136</context>
+          <context context-type="linenumber">149</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.schema-version" datatype="html">
         <source>Output schema version</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
-          <context context-type="linenumber">141</context>
+          <context context-type="linenumber">154</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.cost-label-run" datatype="html">
         <source>AI credits spent</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
-          <context context-type="linenumber">146</context>
+          <context context-type="linenumber">159</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.remove-description" datatype="html">
@@ -4231,6 +4262,139 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-review-stage.component.html</context>
           <context context-type="linenumber">79,82</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.profile-title" datatype="html">
+        <source> How the generator writes </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-role-profile.component.html</context>
+          <context context-type="linenumber">9,12</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.profile-description" datatype="html">
+        <source> The role profile and note are part of this request. Changing either needs a new estimate. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-role-profile.component.html</context>
+          <context context-type="linenumber">12,16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.profile-retired-mark" datatype="html">
+        <source> — retired, not usable for new runs </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-role-profile.component.html</context>
+          <context context-type="linenumber">48,53</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.profile-unreadable" datatype="html">
+        <source> Listing role profiles needs authoring:read. The platform default prompt is used. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-role-profile.component.html</context>
+          <context context-type="linenumber">71,76</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.profile-empty" datatype="html">
+        <source> No role profile allows this output kind yet. The platform default prompt is used. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-role-profile.component.html</context>
+          <context context-type="linenumber">80,86</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.profile-newer" datatype="html">
+        <source> Version <x id="INTERPOLATION" equiv-text="{{ version }}"/> is now the latest. This run keeps the version you chose until you choose again. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-role-profile.component.html</context>
+          <context context-type="linenumber">89,91</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.profile-manage" datatype="html">
+        <source> Manage role profiles </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-role-profile.component.html</context>
+          <context context-type="linenumber">102,107</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.run-note-needs-profile" datatype="html">
+        <source> Choose a role profile to add a note. The platform default prompt takes none. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-role-profile.component.html</context>
+          <context context-type="linenumber">127,131</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.run-note-help" datatype="html">
+        <source> Added to the role text for this run only and recorded redacted with the run. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-role-profile.component.html</context>
+          <context context-type="linenumber">131,137</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.run-note-characters" datatype="html">
+        <source>characters</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-role-profile.component.html</context>
+          <context context-type="linenumber">140,144</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.profile-issue-kind" datatype="html">
+        <source>The chosen role profile does not allow this output kind. Choose another one.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-role-profile.component.ts</context>
+          <context context-type="linenumber">42</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.profile-issue-retired" datatype="html">
+        <source>The chosen role profile is retired. Choose another one.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-role-profile.component.ts</context>
+          <context context-type="linenumber">43</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.profile-issue-gone" datatype="html">
+        <source>The chosen role profile no longer exists. Choose another one.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-role-profile.component.ts</context>
+          <context context-type="linenumber">44</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.profile-loading" datatype="html">
+        <source>Loading role profiles</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-role-profile.component.ts</context>
+          <context context-type="linenumber">80</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.profile-locked-permission" datatype="html">
+        <source>You do not have permission to generate (authoring:generate), so the role profile cannot be chosen.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-role-profile.component.ts</context>
+          <context context-type="linenumber">131</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.profile-locked-narrow" datatype="html">
+        <source>Choosing a role profile needs a larger screen.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-role-profile.component.ts</context>
+          <context context-type="linenumber">134</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.profile-locked-opt-in" datatype="html">
+        <source>AI is not enabled for this organization, so the role profile cannot be changed.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-role-profile.component.ts</context>
+          <context context-type="linenumber">138</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.profile-label" datatype="html">
+        <source>Role profile</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-role-profile.component.ts</context>
+          <context context-type="linenumber">147</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.run-note-label" datatype="html">
+        <source>One-run note (optional)</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-role-profile.component.ts</context>
+          <context context-type="linenumber">155</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.run-live-title" datatype="html">
@@ -4377,14 +4541,14 @@
         <source>Generation steps</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation.page.html</context>
-          <context context-type="linenumber">104,106</context>
+          <context context-type="linenumber">105,107</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.step-label" datatype="html">
         <source>Step</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation.page.html</context>
-          <context context-type="linenumber">124,126</context>
+          <context context-type="linenumber">125,127</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.title" datatype="html">
@@ -4405,14 +4569,14 @@
         <source>Estimating the AI credit cost.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation.page.ts</context>
-          <context context-type="linenumber">160</context>
+          <context context-type="linenumber">161</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.announce-estimate" datatype="html">
         <source>The credit estimate is ready.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation.page.ts</context>
-          <context context-type="linenumber">167</context>
+          <context context-type="linenumber">168</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.import-export.field-name" datatype="html">
@@ -10489,6 +10653,785 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements.copy.ts</context>
           <context context-type="linenumber">28</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.back-to-list" datatype="html">
+        <source>Back to role profiles</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-editor.page.html</context>
+          <context context-type="linenumber">10,14</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.saved-not-loaded" datatype="html">
+        <source> The new version was saved, but it could not be loaded. Retry to see it. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-editor.page.html</context>
+          <context context-type="linenumber">31,34</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.refresh-failed" datatype="html">
+        <source> Refresh failed. The version read earlier and your draft are still here. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-editor.page.html</context>
+          <context context-type="linenumber">35,40</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.conflict-notice" datatype="html">
+        <source> A newer version exists. Your draft is unchanged; reload the current version to continue. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-editor.page.html</context>
+          <context context-type="linenumber">49,54</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.review-conflict" datatype="html">
+        <source> Review conflict </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-editor.page.html</context>
+          <context context-type="linenumber">59,65</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.narrow-new" datatype="html">
+        <source>Creating a profile needs a wider screen. Anything typed is kept.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-editor.page.html</context>
+          <context context-type="linenumber">67,71</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.panels" datatype="html">
+        <source>Role profile panels</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-editor.page.html</context>
+          <context context-type="linenumber">78,80</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.profile-tab" datatype="html">
+        <source> Profile </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-editor.page.html</context>
+          <context context-type="linenumber">87,91</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.history-tab" datatype="html">
+        <source> Version history </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-editor.page.html</context>
+          <context context-type="linenumber">94,97</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-history.component.html</context>
+          <context context-type="linenumber">5,7</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.read-only-heading" datatype="html">
+        <source> Saved profile — read-only </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-editor.page.html</context>
+          <context context-type="linenumber">110,114</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.draft-retained" datatype="html">
+        <source> Your unsaved changes are kept for a wider screen. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-editor.page.html</context>
+          <context context-type="linenumber">118,122</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.current-version" datatype="html">
+        <source> Current version </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-editor.page.html</context>
+          <context context-type="linenumber">136,139</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.reactivate" datatype="html">
+        <source>Reactivate profile</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-editor.page.html</context>
+          <context context-type="linenumber">162,165</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-editor.page.html</context>
+          <context context-type="linenumber">250,256</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.retire" datatype="html">
+        <source>Retire profile</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-editor.page.html</context>
+          <context context-type="linenumber">165,168</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-editor.page.html</context>
+          <context context-type="linenumber">248,250</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.retire-blocked" datatype="html">
+        <source> Save or discard your changes first. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-editor.page.html</context>
+          <context context-type="linenumber">174,178</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.retire-title" datatype="html">
+        <source>Retire this profile?</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-editor.page.html</context>
+          <context context-type="linenumber">213,215</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.retire-description" datatype="html">
+        <source> It can no longer be chosen for new runs. Its versions and past runs stay, and you can reactivate it. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-editor.page.html</context>
+          <context context-type="linenumber">215,219</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.reactivate-title" datatype="html">
+        <source> Reactivate this profile? </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-editor.page.html</context>
+          <context context-type="linenumber">220,223</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.reactivate-description" datatype="html">
+        <source> It can be chosen for new runs again. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-editor.page.html</context>
+          <context context-type="linenumber">223,230</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.cancel" datatype="html">
+        <source> Cancel </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-editor.page.html</context>
+          <context context-type="linenumber">237,242</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.retired" datatype="html">
+        <source>Retired</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-editor.page.ts</context>
+          <context context-type="linenumber">46</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-history.component.ts</context>
+          <context context-type="linenumber">41</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-history.component.ts</context>
+          <context context-type="linenumber">171</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-provenance.component.ts</context>
+          <context context-type="linenumber">30,32</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.page.html</context>
+          <context context-type="linenumber">90,92</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.active" datatype="html">
+        <source>Active</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-editor.page.ts</context>
+          <context context-type="linenumber">47</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-history.component.ts</context>
+          <context context-type="linenumber">42</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-history.component.ts</context>
+          <context context-type="linenumber">172</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-provenance.component.ts</context>
+          <context context-type="linenumber">32,37</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.page.html</context>
+          <context context-type="linenumber">92,96</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.new-title" datatype="html">
+        <source>New role profile</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-editor.page.ts</context>
+          <context context-type="linenumber">105</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.editor-title" datatype="html">
+        <source>Role profile</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-editor.page.ts</context>
+          <context context-type="linenumber">109</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.new-description" datatype="html">
+        <source>Nothing is stored until you create the profile. It starts at version 1.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-editor.page.ts</context>
+          <context context-type="linenumber">113</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.editor-description" datatype="html">
+        <source>Every save appends a version; earlier versions stay as they were.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-editor.page.ts</context>
+          <context context-type="linenumber">114</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.column-status" datatype="html">
+        <source>Status</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-editor.page.ts</context>
+          <context context-type="linenumber">134</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-history.component.ts</context>
+          <context context-type="linenumber">57</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-history.component.ts</context>
+          <context context-type="linenumber">168</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-provenance.component.ts</context>
+          <context context-type="linenumber">26,29</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.page.ts</context>
+          <context context-type="linenumber">135</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.unchanged" datatype="html">
+        <source>No changes; the current version is unchanged.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-editor.page.ts</context>
+          <context context-type="linenumber">216</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.created" datatype="html">
+        <source>Profile created as version <x id="VERSION" equiv-text="base.version_no"/>.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-editor.page.ts</context>
+          <context context-type="linenumber">220</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.saved" datatype="html">
+        <source>Saved as version <x id="VERSION" equiv-text="version"/>.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-editor.page.ts</context>
+          <context context-type="linenumber">226</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.retired-outcome" datatype="html">
+        <source>Profile retired in version <x id="VERSION" equiv-text="version"/>.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-editor.page.ts</context>
+          <context context-type="linenumber">228</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.reactivated-outcome" datatype="html">
+        <source>Profile reactivated in version <x id="VERSION" equiv-text="version"/>.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-editor.page.ts</context>
+          <context context-type="linenumber">230</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.not-set" datatype="html">
+        <source>Not set</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-facts.component.ts</context>
+          <context context-type="linenumber">54,58</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-history.component.ts</context>
+          <context context-type="linenumber">38</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-provenance.component.ts</context>
+          <context context-type="linenumber">69,76</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.language-placeholder" datatype="html">
+        <source>Choose a language</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-form.component.html</context>
+          <context context-type="linenumber">83,86</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.instructions-hint" datatype="html">
+        <source> How this role writes and what it puts first. Do not paste passwords, keys or tokens. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-form.component.html</context>
+          <context context-type="linenumber">137,143</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.draft-kept" datatype="html">
+        <source> Your draft is unchanged. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-form.component.html</context>
+          <context context-type="linenumber">209,214</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.create" datatype="html">
+        <source>Create profile</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-form.component.html</context>
+          <context context-type="linenumber">232,235</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.save" datatype="html">
+        <source>Save new version</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-form.component.html</context>
+          <context context-type="linenumber">234,238</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.stays-retired" datatype="html">
+        <source> This profile stays retired after saving. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-form.component.html</context>
+          <context context-type="linenumber">239,245</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.write-denied" datatype="html">
+        <source> You need project:write to create or change role profiles. You can read them. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-form.component.html</context>
+          <context context-type="linenumber">250,256</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.page.html</context>
+          <context context-type="linenumber">49,53</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.counter" datatype="html">
+        <source> <x id="INTERPOLATION" equiv-text="{{ count(value(member)) }}"/> / <x id="INTERPOLATION_1" equiv-text="{{ max }}"/> characters </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-form.component.html</context>
+          <context context-type="linenumber">263,265</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.over-announcement" datatype="html">
+        <source>Character limit exceeded. Shorten the field before saving.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-form.component.ts</context>
+          <context context-type="linenumber">208</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.at-announcement" datatype="html">
+        <source>Character limit reached.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-form.component.ts</context>
+          <context context-type="linenumber">210</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.within-announcement" datatype="html">
+        <source>Within the character limit.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-form.component.ts</context>
+          <context context-type="linenumber">211</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.history-order" datatype="html">
+        <source> Newest version first. Saved versions cannot be edited. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-history.component.html</context>
+          <context context-type="linenumber">8,12</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.compare-help" datatype="html">
+        <source> To compare two versions, select one, then choose Compare on another. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-history.component.html</context>
+          <context context-type="linenumber">56,59</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.history-empty-page" datatype="html">
+        <source> No versions on this page. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-history.component.html</context>
+          <context context-type="linenumber">86,91</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.cursor-cycle" datatype="html">
+        <source> The server repeated a page cursor. Change the page size to start again. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-history.component.html</context>
+          <context context-type="linenumber">103,110</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.page.html</context>
+          <context context-type="linenumber">149,155</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.version-read-only" datatype="html">
+        <source> Version <x id="INTERPOLATION" equiv-text="{{ viewedNo() }}"/> — read-only </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-history.component.html</context>
+          <context context-type="linenumber">119,121</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.diff-title" datatype="html">
+        <source> Version comparison </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-history.component.html</context>
+          <context context-type="linenumber">150,155</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.diff-versions" datatype="html">
+        <source> Version <x id="INTERPOLATION" equiv-text="{{ pair.before.version_no }}"/> → version <x id="INTERPOLATION_1" equiv-text="{{ pair.after.version_no }}"/> </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-history.component.html</context>
+          <context context-type="linenumber">172,174</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.author" datatype="html">
+        <source>Author membership</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-history.component.ts</context>
+          <context context-type="linenumber">96</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-provenance.component.ts</context>
+          <context context-type="linenumber">79</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.history-caption" datatype="html">
+        <source>Saved versions of this profile</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-history.component.ts</context>
+          <context context-type="linenumber">97</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.view-version" datatype="html">
+        <source>View version <x id="VERSION" equiv-text="version"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-history.component.ts</context>
+          <context context-type="linenumber">99</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.select-version" datatype="html">
+        <source>Select version <x id="VERSION" equiv-text="version"/> for comparison</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-history.component.ts</context>
+          <context context-type="linenumber">101</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.compare-version" datatype="html">
+        <source>Compare with version <x id="VERSION" equiv-text="version"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-history.component.ts</context>
+          <context context-type="linenumber">103</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.column-version" datatype="html">
+        <source>Version</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-history.component.ts</context>
+          <context context-type="linenumber">160</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-provenance.component.ts</context>
+          <context context-type="linenumber">22,25</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.page.ts</context>
+          <context context-type="linenumber">143</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.saved-at" datatype="html">
+        <source>Saved at (UTC)</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-history.component.ts</context>
+          <context context-type="linenumber">188</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-provenance.component.ts</context>
+          <context context-type="linenumber">50,53</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.column-actions" datatype="html">
+        <source>Inspection</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-history.component.ts</context>
+          <context context-type="linenumber">196</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.origin" datatype="html">
+        <source>Origin</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-provenance.component.ts</context>
+          <context context-type="linenumber">38,41</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.cloned-from" datatype="html">
+        <source>Cloned from platform template</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-provenance.component.ts</context>
+          <context context-type="linenumber">41,43</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.from-scratch" datatype="html">
+        <source>Created from scratch</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-provenance.component.ts</context>
+          <context context-type="linenumber">45,50</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.reason-column" datatype="html">
+        <source>Reason</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-provenance.component.ts</context>
+          <context context-type="linenumber">64,67</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.hash" datatype="html">
+        <source>Content hash</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-provenance.component.ts</context>
+          <context context-type="linenumber">80</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.seed-instructions" datatype="html">
+        <source> Instructions </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-seeds.component.ts</context>
+          <context context-type="linenumber">49,51</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.cloning" datatype="html">
+        <source>Cloning…</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-seeds.component.ts</context>
+          <context context-type="linenumber">70,73</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.clone" datatype="html">
+        <source>Clone</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-seeds.component.ts</context>
+          <context context-type="linenumber">72,81</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.field-name" datatype="html">
+        <source>Name</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.model.ts</context>
+          <context context-type="linenumber">23</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.field-description" datatype="html">
+        <source>Description</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.model.ts</context>
+          <context context-type="linenumber">24</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.field-language" datatype="html">
+        <source>Language</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.model.ts</context>
+          <context context-type="linenumber">25</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.field-kinds" datatype="html">
+        <source>Allowed output types</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.model.ts</context>
+          <context context-type="linenumber">26</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.field-instructions" datatype="html">
+        <source>Style and priority instructions</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.model.ts</context>
+          <context context-type="linenumber">27</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.field-reason" datatype="html">
+        <source>Save reason (optional)</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.model.ts</context>
+          <context context-type="linenumber">28</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.kind-checklist" datatype="html">
+        <source>Checklist</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.model.ts</context>
+          <context context-type="linenumber">32</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.kind-test-case" datatype="html">
+        <source>Test case</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.model.ts</context>
+          <context context-type="linenumber">33</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.back-to-settings" datatype="html">
+        <source>Back to AI settings</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.page.html</context>
+          <context context-type="linenumber">10,15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.new" datatype="html">
+        <source>New profile</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.page.html</context>
+          <context context-type="linenumber">22,27</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.page.html</context>
+          <context context-type="linenumber">32,38</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.custom-heading" datatype="html">
+        <source> Custom profiles </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.page.html</context>
+          <context context-type="linenumber">69,73</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.stale" datatype="html">
+        <source> Refresh failed. The profiles read earlier are still shown. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.page.html</context>
+          <context context-type="linenumber">107,111</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.seeds-heading" datatype="html">
+        <source> Platform templates </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.page.html</context>
+          <context context-type="linenumber">157,161</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.seeds-read-only" datatype="html">
+        <source> Read-only. Cloning creates an independent custom profile that later template changes do not touch. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.page.html</context>
+          <context context-type="linenumber">163,167</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.seeds-cut-off" datatype="html">
+        <source> More templates exist than are shown here. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.page.html</context>
+          <context context-type="linenumber">185,189</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.seeds-empty" datatype="html">
+        <source> No platform templates are published. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.page.html</context>
+          <context context-type="linenumber">190,198</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.title" datatype="html">
+        <source>Role profiles</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.page.ts</context>
+          <context context-type="linenumber">68</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.description" datatype="html">
+        <source>Choose who generated items are written as: this project&apos;s custom profiles, or a copy of a platform template.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.page.ts</context>
+          <context context-type="linenumber">69</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.table-caption" datatype="html">
+        <source>Custom role profiles</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.page.ts</context>
+          <context context-type="linenumber">70</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.empty-title" datatype="html">
+        <source>No custom profiles yet</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.page.ts</context>
+          <context context-type="linenumber">71</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.empty-help" datatype="html">
+        <source>Clone a platform template below, or create a profile from scratch.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.page.ts</context>
+          <context context-type="linenumber">72</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.empty-page" datatype="html">
+        <source>No profiles on this page</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.page.ts</context>
+          <context context-type="linenumber">73</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.column-name" datatype="html">
+        <source>Name</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.page.ts</context>
+          <context context-type="linenumber">111</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.column-language" datatype="html">
+        <source>Language</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.page.ts</context>
+          <context context-type="linenumber">121</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.column-kinds" datatype="html">
+        <source>Output types</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.page.ts</context>
+          <context context-type="linenumber">128</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.column-updated" datatype="html">
+        <source>Updated (UTC)</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.page.ts</context>
+          <context context-type="linenumber">151</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.editor.diff-before" datatype="html">
+        <source>− Before</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/version-diff-rows.component.ts</context>
+          <context context-type="linenumber">27,29</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.editor.diff-unchanged" datatype="html">
+        <source>Unchanged</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/version-diff-rows.component.ts</context>
+          <context context-type="linenumber">29,32</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/version-diff-rows.component.ts</context>
+          <context context-type="linenumber">39,42</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.editor.diff-after" datatype="html">
+        <source>+ After</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/version-diff-rows.component.ts</context>
+          <context context-type="linenumber">37,39</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.editor.diff-empty" datatype="html">
+        <source>Both stored snapshots are empty.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/version-diff-rows.component.ts</context>
+          <context context-type="linenumber">47,52</context>
         </context-group>
       </trans-unit>
       <trans-unit id="healingswitch.title" datatype="html">

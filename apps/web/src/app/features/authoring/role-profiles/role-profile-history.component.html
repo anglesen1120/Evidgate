@@ -1,0 +1,181 @@
+<div class="grid min-w-0 gap-(--eg-space-5)">
+  <section hlmCard data-role-history>
+    <header hlmCardHeader class="border-b border-border">
+      <h2 hlmCardTitle [size]="'section'" i18n="@@authoring.role-profiles.history-tab">
+        Version history
+      </h2>
+      <p class="m-0 text-sm text-muted-foreground" i18n="@@authoring.role-profiles.history-order">
+        Newest version first. Saved versions cannot be edited.
+      </p>
+    </header>
+    <div hlmCardContent class="grid min-w-0 gap-(--eg-space-4)">
+      <ng-template #timeCell let-row><app-absolute-time [value]="row.created_at" /></ng-template>
+      <ng-template #authorCell let-row
+        ><app-copyable-identifier [value]="row.author_membership_id" [label]="authorLabel"
+      /></ng-template>
+      <ng-template #actionCell let-row>
+        <div class="flex flex-wrap gap-(--eg-space-3)">
+          <button
+            appRowAction
+            type="button"
+            [icon]="'lucideInfo'"
+            [label]="viewLabel(row.version_no)"
+            [attr.aria-label]="viewLabel(row.version_no)"
+            [attr.aria-pressed]="viewedNo() === row.version_no"
+            [attr.data-role-version-view]="row.version_no"
+            (click)="view(row.version_no)"
+          ></button>
+          <button
+            appRowAction
+            type="button"
+            [icon]="'lucideCheck'"
+            [label]="selectLabel(row.version_no)"
+            [attr.aria-label]="selectLabel(row.version_no)"
+            [attr.aria-pressed]="selectedNo() === row.version_no"
+            [attr.data-role-version-select]="row.version_no"
+            (click)="selectedNo.set(row.version_no)"
+          ></button>
+          <button
+            appRowAction
+            type="button"
+            [icon]="'lucideFileDiff'"
+            [label]="compareLabel(row.version_no)"
+            [attr.aria-label]="compareLabel(row.version_no)"
+            [attr.data-role-version-compare]="row.version_no"
+            [attr.aria-describedby]="selectedNo() === null ? 'role-compare-help' : null"
+            [disabled]="selectedNo() === null || selectedNo() === row.version_no"
+            (click)="compareWith(row.version_no)"
+          ></button>
+        </div>
+      </ng-template>
+      <p
+        id="role-compare-help"
+        class="m-0 text-sm text-muted-foreground"
+        i18n="@@authoring.role-profiles.compare-help"
+      >
+        To compare two versions, select one, then choose Compare on another.
+      </p>
+      <app-request-state
+        [status]="pages.loaded() ? 'ready' : pages.error() ? 'error' : 'loading'"
+        [error]="pages.error()"
+        [retryEligible]="true"
+        [tableLoading]="true"
+        (retry)="pages.reload()"
+      >
+        @if (pages.error()) {
+          <app-request-state
+            [status]="'error'"
+            [error]="pages.error()"
+            [retryEligible]="true"
+            (retry)="pages.reload()"
+          />
+        }
+        @if (pages.rows().length) {
+          <app-data-table
+            [busy]="pages.busy()"
+            [progressAtPager]="true"
+            [rowHeight]="'default'"
+            [fitToContainer]="true"
+            [rows]="pages.rows()"
+            [columns]="columns()"
+            [rowId]="rowId"
+            [caption]="caption"
+          />
+        } @else {
+          <p class="m-0" i18n="@@authoring.role-profiles.history-empty-page">
+            No versions on this page.
+          </p>
+        }
+      </app-request-state>
+      <app-data-table-pager
+        [page]="pages.page()"
+        [pageSize]="pages.pageSize()"
+        [total]="null"
+        [count]="pages.rows().length"
+        [hasNext]="pages.hasNext()"
+        [busy]="pages.busy()"
+        (previous)="pages.previous()"
+        (next)="pages.next()"
+        (pageSizeChange)="pages.setSize($event)"
+      />
+      @if (pages.cycle()) {
+        <p role="alert" i18n="@@authoring.role-profiles.cursor-cycle">
+          The server repeated a page cursor. Change the page size to start again.
+        </p>
+      }
+    </div>
+  </section>
+
+  @if (viewedNo() !== null) {
+    <section hlmCard data-role-version-detail>
+      <header hlmCardHeader class="border-b border-border">
+        <h3
+          #detailHeading
+          hlmCardTitle
+          [size]="'subsection'"
+          tabindex="-1"
+          i18n="@@authoring.role-profiles.version-read-only"
+        >
+          Version {{ viewedNo() }} — read-only
+        </h3>
+      </header>
+      <div hlmCardContent class="grid min-w-0 gap-(--eg-space-5)">
+        <app-request-state
+          [status]="viewed.isLoading() ? 'loading' : viewed.error() ? 'error' : 'ready'"
+          [error]="viewedError()"
+          [retryEligible]="true"
+          (retry)="viewed.reload()"
+        >
+          @if (viewed.hasValue()) {
+            <div class="grid min-w-0 gap-(--eg-space-5)">
+              <app-role-profile-facts [content]="viewed.value().content" />
+              <app-role-profile-provenance [profile]="viewed.value()" />
+            </div>
+          }
+        </app-request-state>
+      </div>
+    </section>
+  }
+
+  @if (comparedNo() !== null) {
+    <section hlmCard data-role-diff>
+      <header hlmCardHeader class="border-b border-border">
+        <h3
+          #diffHeading
+          hlmCardTitle
+          [size]="'subsection'"
+          tabindex="-1"
+          i18n="@@authoring.role-profiles.diff-title"
+        >
+          Version comparison
+        </h3>
+      </header>
+      <div hlmCardContent class="min-w-0">
+        <app-request-state
+          [status]="
+            comparisonError()
+              ? 'error'
+              : baseline.isLoading() || compared.isLoading()
+                ? 'loading'
+                : 'ready'
+          "
+          [error]="comparisonError()"
+          [retryEligible]="true"
+          (retry)="baseline.reload(); compared.reload()"
+        >
+          @if (comparison(); as pair) {
+            <div class="grid min-w-0 gap-(--eg-space-4) @container/diff">
+              <p
+                class="m-0 text-sm text-muted-foreground tabular-nums"
+                i18n="@@authoring.role-profiles.diff-versions"
+              >
+                Version {{ pair.before.version_no }} → version {{ pair.after.version_no }}
+              </p>
+              <app-version-diff-rows [rows]="pair.rows" />
+            </div>
+          }
+        </app-request-state>
+      </div>
+    </section>
+  }
+</div>

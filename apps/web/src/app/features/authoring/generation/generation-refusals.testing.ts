@@ -28,6 +28,32 @@ const REASON_REFUSALS: readonly (readonly [string, BlockingKind, string])[] = [
   ['not_supported', 'not_supported', '/extra'],
 ];
 
+/** The same reason word means something else at the role profile and note paths. */
+const SELECTION_REFUSAL_CASES: readonly (readonly [string, BlockingKind, string])[] = [
+  ['invalid', 'profile_invalid', '/role_profile_ref'],
+  ['secret_value_detected', 'profile_secret', '/role_profile_ref'],
+  ['redaction_blocked', 'profile_redaction', '/role_profile_ref'],
+  ['too_long', 'note_too_long', '/run_note'],
+  ['invalid_text', 'note_invalid_text', '/run_note'],
+  ['secret_value_detected', 'note_secret', '/run_note'],
+  ['redaction_blocked', 'note_redaction', '/run_note'],
+  ['not_supported', 'note_not_supported', '/run_note'],
+];
+
+function reasonCase(name: string, reason: string, kind: BlockingKind, path: string): RefusalCase {
+  return {
+    name,
+    kind,
+    failure: {
+      status: 422,
+      kind: 'validation',
+      code: 'request_invalid',
+      retryable: false,
+      details: [{ path, reason }],
+    },
+  };
+}
+
 export const REFUSAL_CASES: readonly RefusalCase[] = [
   {
     name: 'ai_credit_exhausted',
@@ -71,15 +97,8 @@ export const REFUSAL_CASES: readonly RefusalCase[] = [
     kind: 'idempotency_conflict',
     failure: { status: 409, kind: 'conflict', code: 'idempotency_conflict', retryable: false },
   },
-  ...REASON_REFUSALS.map(([name, kind, path]) => ({
-    name,
-    kind,
-    failure: {
-      status: 422,
-      kind: 'validation',
-      code: 'request_invalid',
-      retryable: false,
-      details: [{ path, reason: name }],
-    } satisfies Partial<ApiError>,
-  })),
+  ...REASON_REFUSALS.map(([name, kind, path]) => reasonCase(name, name, kind, path)),
+  ...SELECTION_REFUSAL_CASES.map(([reason, kind, path]) =>
+    reasonCase(`${path} ${reason}`, reason, kind, path),
+  ),
 ];

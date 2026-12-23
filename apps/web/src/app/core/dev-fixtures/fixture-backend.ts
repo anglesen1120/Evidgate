@@ -88,6 +88,7 @@ import { AuthoringTreeFixtureScenario } from './fixture-authoring-tree';
 import { AuthoringCasesFixtureScenario } from './fixture-authoring-cases';
 import { AuthoringItemsFixtureScenario } from './fixture-authoring-items';
 import { AiSettingsFixtureScenario, aiSettingsPermissions } from './fixture-ai-settings';
+import { RoleProfileFixtureScenario } from './fixture-role-profile';
 import {
   AuthoringEditorFixtureScenario,
   authoringEditorPermissions,
@@ -139,6 +140,7 @@ export class FixtureHttpBackend implements HttpBackend {
   private readonly authoringCases = new AuthoringCasesFixtureScenario();
   private readonly authoringItems = new AuthoringItemsFixtureScenario();
   private readonly aiSettings = new AiSettingsFixtureScenario();
+  private readonly roleProfiles = new RoleProfileFixtureScenario();
   private readonly authoringPending = new AuthoringPendingFixtureScenario();
   private readonly authoringEditor = new AuthoringEditorFixtureScenario();
   private readonly requirements = new RequirementsFixtureScenario();
@@ -241,6 +243,10 @@ export class FixtureHttpBackend implements HttpBackend {
       this.toggles.variantFor(operation),
     );
     if (settings !== undefined) return settings;
+    const roleProfile = this.roleProfiles.entry(request, relativePath, (operation) =>
+      this.toggles.variantFor(operation),
+    );
+    if (roleProfile !== undefined) return roleProfile;
     const editor = this.authoringEditor.entry(request, relativePath, (operation) =>
       this.toggles.variantFor(operation),
     );

@@ -40,7 +40,7 @@ async function gate(document, word) {
 
 const detail = (reason) => ({ body: { error: { details: [{ path: '/steps', reason }] } } });
 
-test('the vocabulary holds exactly the sixteen documented reason words', () => {
+test('the vocabulary holds exactly the twenty documented reason words', () => {
   assert.deepEqual([...ERROR_DETAIL_REASONS].sort(), [
     'ai_credit_exhausted',
     'body_too_large',
@@ -50,7 +50,11 @@ test('the vocabulary holds exactly the sixteen documented reason words', () => {
     'duplicate_key',
     'input_state_invalid',
     'invalid_text',
+    'output_kind_not_allowed',
+    'profile_not_found',
+    'profile_quota_exceeded',
     'profile_retired',
+    'redaction_blocked',
     'routing_unconfigured',
     'secret_value_detected',
     'size_limit_exceeded',

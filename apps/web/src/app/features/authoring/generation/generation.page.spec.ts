@@ -7,6 +7,7 @@ import type { GenerationEstimateResponse, NodeDto } from '@evidgate/sdk';
 import { AiSettingsDataService } from '../../../core/data/ai-settings-data.service';
 import { AuthoringAttachmentDataService } from '../../../core/data/authoring-attachment-data.service';
 import { AuthoringGenerationDataService } from '../../../core/data/authoring-generation-data.service';
+import { RoleProfilesDataService } from '../../../core/data/role-profiles-data.service';
 import { SessionStore } from '../../../core/session/session.store';
 import { provideLayoutTestStubs } from '../../../shared/testing/layout.testing';
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow/narrow-mutation-policy';
@@ -21,6 +22,11 @@ import {
   PROJECT,
   RUN,
 } from './generation-stages.testing';
+import {
+  customProfile,
+  roleProfilesStub,
+  type RoleProfilesStub,
+} from './generation-profile.testing';
 import { BLOCKING_TEXT } from './generation-messages';
 import { REFUSAL_CASES } from './generation-refusals.testing';
 import { GenerationPage } from './generation.page';
@@ -57,7 +63,6 @@ describe('GenerationPage', () => {
   const data = {
     createIntake: vi.fn<AuthoringGenerationDataService['createIntake']>(),
     getIntake: vi.fn<AuthoringGenerationDataService['getIntake']>(),
-    seedRoleProfile: vi.fn<AuthoringGenerationDataService['seedRoleProfile']>(),
     estimate: vi.fn<AuthoringGenerationDataService['estimate']>(),
     create: vi.fn<AuthoringGenerationDataService['create']>(),
     read: vi.fn<AuthoringGenerationDataService['read']>(),
@@ -73,12 +78,6 @@ describe('GenerationPage', () => {
       state: 'ready',
       caps: {} as never,
       version: 1,
-    });
-    data.seedRoleProfile.mockResolvedValue({
-      ref: { profile_id: 'tpl-1', version_no: 3, source: 'seed' },
-      name: 'QA',
-      code: 'qa',
-      version: 3,
     });
     data.estimate.mockResolvedValue(estimate());
     data.create.mockResolvedValue({
@@ -101,7 +100,11 @@ describe('GenerationPage', () => {
 
   async function open(
     url: string,
-    options: { permissions?: readonly string[]; narrow?: boolean } = {},
+    options: {
+      permissions?: readonly string[];
+      narrow?: boolean;
+      profiles?: RoleProfilesStub;
+    } = {},
   ): Promise<HTMLElement> {
     const permissions = options.permissions ?? ['authoring:read', 'authoring:generate'];
     TestBed.configureTestingModule({
@@ -113,6 +116,7 @@ describe('GenerationPage', () => {
           },
         ]),
         { provide: AuthoringGenerationDataService, useValue: data },
+        { provide: RoleProfilesDataService, useValue: options.profiles ?? roleProfilesStub() },
         { provide: AuthoringAttachmentDataService, useValue: attachmentStub() },
         {
           provide: AuthoringDataService,
@@ -189,6 +193,36 @@ describe('GenerationPage', () => {
     await click('[data-preflight-cancel]');
     expect(data.create).not.toHaveBeenCalled();
     expect(TestBed.inject(Router).url).not.toContain('run=');
+  });
+
+  it('sends the chosen profile and note, kept out of storage and URL, then clears the note', async () => {
+    await open(`${BASE}?node=node-1`, { profiles: roleProfilesStub([customProfile()]) });
+    await type('A shopper can pay with a saved card.');
+    await click('[data-generation-analyse]');
+    await click('#generation-profile');
+    const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((item) =>
+      item.textContent?.includes('Web QA'),
+    );
+    option!.click();
+    await settle();
+    expect(find('[data-estimate-cost]')).toBeNull();
+    const note = find('[data-generation-run-note]') as HTMLTextAreaElement;
+    note.value = 'Cover the declined-card path';
+    note.dispatchEvent(new Event('input'));
+    await settle();
+    await click('[data-generation-reestimate]');
+    expect(find('[data-estimate-run-note]')).not.toBeNull();
+    await click('[data-generation-generate]');
+    await click('[data-preflight-confirm]');
+    expect(data.create.mock.calls[0]?.[1]).toMatchObject({
+      role_profile_ref: { profile_id: 'profile-1', version_no: 2, source: 'custom' },
+      run_note: 'Cover the declined-card path',
+    });
+    const stored = JSON.stringify([{ ...localStorage }, { ...sessionStorage }]);
+    expect(stored).not.toContain('declined-card');
+    expect(TestBed.inject(Router).url).not.toContain('declined');
+    await click('[data-stage-tab="estimate"]');
+    expect((find('[data-generation-run-note]') as HTMLTextAreaElement).value).toBe('');
   });
 
   it('requests one generation on a double confirm and binds the run to the URL', async () => {

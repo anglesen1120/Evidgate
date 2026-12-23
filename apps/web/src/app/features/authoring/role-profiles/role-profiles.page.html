@@ -1,0 +1,197 @@
+<div class="grid min-w-0 gap-(--eg-space-4)">
+  @if (back(); as link) {
+    <a
+      hlmBtn
+      [variant]="'link'"
+      [routerLink]="link"
+      class="justify-self-start px-0 pointer-coarse:min-h-(--eg-control-touch)"
+      data-role-back
+      i18n="@@authoring.role-profiles.back-to-settings"
+      >Back to AI settings</a
+    >
+  }
+  <app-page-header [title]="title" [description]="description">
+    <div appPageHeaderActions>
+      @if (!narrow() && createLink(); as link) {
+        @if (store.canWrite()) {
+          <a
+            hlmBtn
+            [routerLink]="link"
+            class="pointer-coarse:min-h-(--eg-control-touch)"
+            data-role-new
+            ><ng-container i18n="@@authoring.role-profiles.new">New profile</ng-container></a
+          >
+        } @else {
+          <button
+            hlmBtn
+            type="button"
+            disabled
+            [attr.aria-describedby]="'role-profiles-denied'"
+            data-role-new
+          >
+            <ng-container i18n="@@authoring.role-profiles.new">New profile</ng-container>
+          </button>
+        }
+      }
+    </div>
+  </app-page-header>
+  <app-desktop-required-notice class="empty:hidden" />
+  @if (!store.scope()) {
+    <app-forbidden-pattern />
+  } @else {
+    @if (!store.canWrite()) {
+      <p
+        id="role-profiles-denied"
+        class="m-0 text-sm text-muted-foreground"
+        data-role-denied
+        i18n="@@authoring.role-profiles.write-denied"
+      >
+        You need project:write to create or change role profiles. You can read them.
+      </p>
+    }
+    @if (store.failure(); as failure) {
+      <div data-role-clone-error class="grid min-w-0 gap-(--eg-space-2)">
+        @if (cloneProblem(); as problem) {
+          <p role="alert" class="m-0 text-(--eg-danger-fg)">{{ problem }}</p>
+        } @else {
+          <app-request-state
+            [status]="'error'"
+            [error]="failure"
+            [retryEligible]="store.retryWait.ready() && !!store.failedSeed()"
+            (retry)="store.failedSeed() && clone(store.failedSeed()!)"
+          />
+        }
+      </div>
+    }
+    <section hlmCard data-role-list>
+      <header hlmCardHeader class="border-b border-border">
+        <h2 hlmCardTitle [size]="'section'" i18n="@@authoring.role-profiles.custom-heading">
+          Custom profiles
+        </h2>
+      </header>
+      <div hlmCardContent class="grid min-w-0 gap-(--eg-space-4)">
+        <ng-template #nameCell let-row>
+          <a
+            hlmBtn
+            [variant]="'link'"
+            [routerLink]="profileLink(row.id)"
+            class="h-auto max-w-full justify-start px-0 text-start whitespace-normal wrap-anywhere pointer-coarse:min-h-(--eg-control-touch)"
+            [attr.data-role-profile]="row.id"
+            ><bdi>{{ escape(row.name) }}</bdi></a
+          >
+        </ng-template>
+        <ng-template #statusCell let-row>
+          <span
+            hlmBadge
+            [variant]="row.retired ? 'secondary' : 'outline'"
+            [attr.data-role-retired]="row.retired"
+          >
+            @if (row.retired) {
+              <ng-container i18n="@@authoring.role-profiles.retired">Retired</ng-container>
+            } @else {
+              <ng-container i18n="@@authoring.role-profiles.active">Active</ng-container>
+            }
+          </span>
+        </ng-template>
+        <ng-template #timeCell let-row><app-absolute-time [value]="row.updated_at" /></ng-template>
+        @let pages = store.profiles;
+        <app-request-state
+          [status]="listStatus()"
+          [error]="pages.error()"
+          [retryEligible]="true"
+          [tableLoading]="true"
+          (retry)="pages.reload()"
+        >
+          @if (pages.error()) {
+            <p i18n="@@authoring.role-profiles.stale">
+              Refresh failed. The profiles read earlier are still shown.
+            </p>
+            <app-request-state
+              [status]="'error'"
+              [error]="pages.error()"
+              [retryEligible]="true"
+              (retry)="pages.reload()"
+            />
+          }
+          @if (pages.rows().length) {
+            <app-data-table
+              [busy]="pages.busy()"
+              [progressAtPager]="true"
+              [rowHeight]="'default'"
+              [fitToContainer]="true"
+              [rows]="pages.rows()"
+              [columns]="columns()"
+              [rowId]="rowId"
+              [caption]="caption"
+            />
+          } @else {
+            <app-empty-pattern
+              [bare]="true"
+              [icon]="'lucideInbox'"
+              [title]="pages.page() === 1 ? emptyTitle : emptyPageTitle"
+              [description]="pages.page() === 1 ? emptyHelp : undefined"
+            />
+          }
+        </app-request-state>
+        <app-data-table-pager
+          [page]="pages.page()"
+          [pageSize]="pages.pageSize()"
+          [total]="null"
+          [count]="pages.rows().length"
+          [hasNext]="pages.hasNext()"
+          [busy]="pages.busy()"
+          (previous)="pages.previous()"
+          (next)="pages.next()"
+          (pageSizeChange)="pages.setSize($event)"
+        />
+        @if (pages.cycle()) {
+          <p role="alert" i18n="@@authoring.role-profiles.cursor-cycle">
+            The server repeated a page cursor. Change the page size to start again.
+          </p>
+        }
+      </div>
+    </section>
+    <section hlmCard data-role-seeds>
+      <header hlmCardHeader class="border-b border-border">
+        <h2 hlmCardTitle [size]="'section'" i18n="@@authoring.role-profiles.seeds-heading">
+          Platform templates
+        </h2>
+        <p
+          class="m-0 text-sm text-muted-foreground"
+          i18n="@@authoring.role-profiles.seeds-read-only"
+        >
+          Read-only. Cloning creates an independent custom profile that later template changes do
+          not touch.
+        </p>
+      </header>
+      <div hlmCardContent class="grid min-w-0 gap-(--eg-space-4)">
+        <app-request-state
+          [status]="seedStatus()"
+          [error]="store.seedError()"
+          [retryEligible]="true"
+          (retry)="store.seeds.reload()"
+        >
+          @if (seeds().length) {
+            <app-role-profile-seeds
+              [seeds]="seeds()"
+              [canClone]="store.canWrite() && store.retryWait.ready()"
+              [narrow]="narrow()"
+              [cloning]="store.cloning()"
+              [deniedId]="'role-profiles-denied'"
+              (clone)="clone($event)"
+            />
+            @if (seedsCutOff()) {
+              <p class="m-0 text-sm" i18n="@@authoring.role-profiles.seeds-cut-off">
+                More templates exist than are shown here.
+              </p>
+            }
+          } @else {
+            <p class="m-0" data-role-seeds-empty i18n="@@authoring.role-profiles.seeds-empty">
+              No platform templates are published.
+            </p>
+          }
+        </app-request-state>
+      </div>
+    </section>
+  }
+</div>
