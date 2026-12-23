@@ -52,6 +52,12 @@
     border-block-start: var(--eg-border-width) solid var(--eg-border);
   }
 
+  /* With no body between them, the header's rule and the footer's would draw two lines. */
+  .spartan-dialog-header:has(+ .spartan-dialog-footer) {
+    padding-block-end: 0;
+    border-block-end: 0;
+  }
+
   .spartan-dialog-title {
     margin: 0;
     font: var(--eg-weight-bold) var(--eg-text-lg) / var(--eg-leading-lg) var(--eg-font-display);

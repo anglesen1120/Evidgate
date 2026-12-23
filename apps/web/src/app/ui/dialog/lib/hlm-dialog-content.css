@@ -81,6 +81,16 @@ hlm-dialog-content[data-size] [data-slot='dialog-footer'] {
   padding: var(--eg-space-4) var(--eg-space-5);
 }
 
+/* Without a body the two sticky blocks meet, so only the grid gap separates them from the rule. */
+hlm-dialog-content[data-size] [data-slot='dialog-header']:has(+ [data-slot='dialog-footer']) {
+  margin-block-end: 0;
+  padding-block-end: 0;
+}
+
+hlm-dialog-content[data-size] [data-slot='dialog-header'] + [data-slot='dialog-footer'] {
+  margin-block-start: 0;
+}
+
 /* Keep the built-in Close above the heading, without moving its keyboard stop before the form. */
 hlm-dialog-content[data-size] > .spartan-dialog-close {
   position: sticky;

@@ -30,6 +30,8 @@ export const PENDING_COPY = {
   receiptVersions: $localize`:@@authoring.pending-changes.receipt-versions:Written versions`,
   receiptCommentOnly: $localize`:@@authoring.pending-changes.receipt-comment-only:This batch wrote no entity version because every change was a comment.`,
   receiptLineage: $localize`:@@authoring.pending-changes.receipt-lineage:Lineage`,
+  lineageFrom: $localize`:@@authoring.pending-changes.lineage-from:From item`,
+  lineageTo: $localize`:@@authoring.pending-changes.lineage-to:To item`,
   conflictTitle: $localize`:@@authoring.pending-changes.conflict-title:The batch changed before it was applied`,
   conflictBody: $localize`:@@authoring.pending-changes.conflict-body:Nothing was applied. Every queued change and the local reason are kept. Reload is an explicit read; there is no automatic retry or merge.`,
   conflictReload: $localize`:@@authoring.pending-changes.conflict-reload:Reload the queue`,

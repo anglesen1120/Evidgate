@@ -1,4 +1,4 @@
-<div class="grid min-w-0 gap-(--eg-space-4)">
+<div class="grid min-w-0 gap-(--eg-space-4)" data-role-editor>
   @if (listLink(); as link) {
     <a
       hlmBtn
@@ -65,6 +65,10 @@
             Review conflict
           </button>
         </div>
+      }
+      <!-- The form, which holds it on a wide screen, is removed on a narrow one. -->
+      @if (narrow()) {
+        <app-role-profile-scope-notice class="empty:hidden" />
       }
       @if (isNew()) {
         @if (narrow()) {
@@ -155,10 +159,18 @@
                         [attr.data-role-retire]="base.retired ? 'reactivate' : 'retire'"
                         [disabled]="store.contentDirty()"
                         [attr.aria-disabled]="
-                          store.saving() || store.outdated() || !store.retryWait.ready() || null
+                          !store.here() ||
+                          store.saving() ||
+                          store.outdated() ||
+                          !store.retryWait.ready() ||
+                          null
                         "
                         [attr.aria-describedby]="
-                          store.contentDirty() ? 'role-retire-blocked' : null
+                          store.contentDirty()
+                            ? 'role-retire-blocked'
+                            : store.unrestored()
+                              ? 'role-scope-lost'
+                              : null
                         "
                         (click)="askRetirement(!base.retired)"
                       >

@@ -40,6 +40,9 @@ interface EditorState {
   /** The version the last accepted write produced; ahead of the head until it is read again. */
   readonly savedVersion: number;
   readonly createdId: string;
+  readonly restoring: boolean;
+  /** The session could not be moved back to the opened project. */
+  readonly scopeLost: boolean;
 }
 
 const IDLE: Omit<EditorState, 'saving'> = {
@@ -48,6 +51,8 @@ const IDLE: Omit<EditorState, 'saving'> = {
   outcome: '',
   savedVersion: 0,
   createdId: '',
+  restoring: false,
+  scopeLost: false,
 };
 
 function apiError(failure: unknown): ApiError | null {
@@ -155,6 +160,7 @@ export const RoleProfileEditorStore = signalStore(
       return !!base && !sameDraft(store.draft(), draftOf(base.content));
     });
     return {
+      unrestored: computed(() => store.scopeLost() && !store.here()),
       outdated,
       contentDirty,
       dirty: computed(
@@ -275,6 +281,20 @@ export const RoleProfileEditorStore = signalStore(
       editReason(reason: string): void {
         store.reason.set(reason);
         if (store.retryWait.ready()) patchState(store, { failure: null, outcome: '' });
+      },
+      /** The destination's guards have already moved the session; staying has to move it back. */
+      async restoreScope(): Promise<void> {
+        const opened = store.scope();
+        if (!opened) return;
+        if (store.here()) return patchState(store, { scopeLost: false });
+        patchState(store, { restoring: true });
+        try {
+          const answer = await store.session.resolveScope(opened.org, opened.project);
+          // A newer navigation owns the scope then, and asks about the draft itself.
+          if (answer !== 'superseded') patchState(store, { scopeLost: !store.here() });
+        } finally {
+          patchState(store, { restoring: false });
+        }
       },
       /** The explicit reload of a conflict: the current head replaces the draft. */
       reloadConflict(): void {

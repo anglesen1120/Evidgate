@@ -36,6 +36,7 @@ import { FieldFeedbackComponent } from '../../../shared/forms/field-feedback.com
 import { FormErrorSummaryComponent } from '../../../shared/forms/form-error-summary.component';
 import { codePoints } from '../editor/editor.model';
 import { PENDING_COPY } from './pending-changes.copy';
+import { queueRefusal } from './pending-changes.refusals';
 import { PENDING_UI } from './pending-changes.ui-copy';
 import { PendingChangeTableComponent } from './pending-change-table.component';
 import { PendingChangesStore } from './pending-changes.store';
@@ -173,13 +174,10 @@ export class ChecklistReviewTabComponent {
       ]),
   });
   protected readonly retryKind = signal<'comment' | 'delete'>('comment');
-  protected readonly quota = computed(
-    () =>
-      this.store
-        .enqueueError()
-        ?.details.some((detail) => detail.reason === 'pending_limit_reached') ||
-      this.store.enqueueError()?.code === 'quota_exceeded',
-  );
+  protected readonly refusal = computed(() => {
+    const error = this.store.enqueueError();
+    return error ? queueRefusal(error) : null;
+  });
   protected readonly deniedWrite = computed(() => this.store.enqueueError()?.kind === 'forbidden');
   protected readonly blocked = computed(
     () =>
@@ -201,6 +199,8 @@ export class ChecklistReviewTabComponent {
     source: this.structural,
     computation: () => false,
   });
+  /** The tab's own reason as it stood when a merge or split dialog opened over it. */
+  private readonly formReason = linkedSignal({ source: this.scope, computation: () => '' });
   private readonly inspection = viewChild<ElementRef<HTMLElement>>('inspection');
   private focused: HTMLElement | null = null;
   constructor() {
@@ -239,7 +239,13 @@ export class ChecklistReviewTabComponent {
     if (!this.policy.allowsMutation() || this.blocked()) return;
     this.store.clearEnqueueError();
     this.queued.set(false);
+    this.formReason.set(this.reason());
     this.structural.set(kind);
+  }
+  /** Also fires when a queued change closes the dialog; only an abandoned one drops its edits. */
+  protected dismissStructural(): void {
+    if (!this.structuralDone()) this.reason.set(this.formReason());
+    this.structural.set(null);
   }
   protected async queueMerge({ survivorId, sourceIds }: PendingMerge): Promise<void> {
     await this.queueStructural((reason) => this.store.queueMerge(survivorId, sourceIds, reason));

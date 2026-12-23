@@ -94,7 +94,12 @@ public sealed partial class UsageQuotaGateTests
         first.Period.ShouldBe(transactionMonth);
         second.ShouldBe(first, "the transaction clock remains fixed when the host clock crosses a month boundary");
         second.Period.ShouldNotBe(clock.GetUtcNow().ToString("yyyy-MM", CultureInfo.InvariantCulture));
-        host.Statements.Snapshot().Count.ShouldBe(2, "each peek resolves the month in its one counter statement");
+        // The settings refresh runs on its own clock through the same data source and can land in this window.
+        var statements = host.Statements.Snapshot()
+            .Where(statement => !statement.Contains("platform_setting_effective", StringComparison.Ordinal))
+            .ToList();
+        statements.Count.ShouldBe(2,
+            "each peek resolves the month in its one counter statement: " + string.Join(" | ", statements));
         await scope.CommitAsync(token);
         (await world.CounterAsync(project: world.Project, period: transactionMonth)).ShouldNotBeNull().ShouldBe(before);
     }

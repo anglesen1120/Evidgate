@@ -141,6 +141,14 @@ app-request-state,
   margin: 0;
   min-inline-size: 0;
 }
+.lineage-end {
+  display: grid;
+  min-inline-size: 0;
+  gap: var(--eg-space-1);
+}
+.lineage-caption {
+  color: var(--eg-text-muted);
+}
 .inspection:empty {
   min-block-size: var(--eg-control-touch);
 }

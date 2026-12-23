@@ -335,8 +335,17 @@
           <div>
             <dt>{{ copy.receiptLineage }}</dt>
             <dd class="actions">
-              <app-copyable-identifier [value]="lineage.from_item_id" [label]="copy.sourceLabel" />
-              <app-copyable-identifier [value]="lineage.to_item_id" [label]="copy.targetLabel" />
+              <div class="lineage-end" data-lineage-end>
+                <span class="lineage-caption text-sm">{{ copy.lineageFrom }}</span>
+                <app-copyable-identifier
+                  [value]="lineage.from_item_id"
+                  [label]="copy.lineageFrom"
+                />
+              </div>
+              <div class="lineage-end" data-lineage-end>
+                <span class="lineage-caption text-sm">{{ copy.lineageTo }}</span>
+                <app-copyable-identifier [value]="lineage.to_item_id" [label]="copy.lineageTo" />
+              </div>
               <span>{{
                 lineage.relation === 'merged_into' ? copy.mergeLabel : copy.splitLabel
               }}</span>

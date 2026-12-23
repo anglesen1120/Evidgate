@@ -144,6 +144,7 @@ export class MergeQueueDialogComponent implements OnInit {
   protected readonly loading = signal(false);
   protected readonly loadFailed = signal(false);
   private readonly picked = signal<ReadonlySet<string>>(new Set());
+  private readonly unnamed = $localize`:@@authoring.pending-changes.merge-current-item:Item under review`;
   /** The item under review comes first and is always part of the merge. */
   protected readonly options = computed(() => {
     const current = this.itemId();
@@ -151,7 +152,7 @@ export class MergeQueueDialogComponent implements OnInit {
     const title =
       items.find((item) => item.item_id === current)?.title ??
       this.store.targetTitles()[current] ??
-      current;
+      this.unnamed;
     return [
       { id: current, title },
       ...items

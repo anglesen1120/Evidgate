@@ -142,6 +142,9 @@ export class RestoreHarness extends ComponentHarness {
   async busy() {
     return (await this.locatorFor('[aria-busy]')()).getAttribute('aria-busy');
   }
+  async errorPanels() {
+    return (await this.locatorForAll('app-request-state')()).length;
+  }
   async text() {
     return (await this.host()).text();
   }

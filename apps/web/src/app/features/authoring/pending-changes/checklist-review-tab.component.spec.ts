@@ -191,7 +191,7 @@ describe('ChecklistReviewTabComponent', () => {
         details: [
           {
             reason: kind === 'conflict' ? 'change_already_pending' : 'reason_required',
-            path: '/reason',
+            path: kind === 'conflict' ? '/target_id' : '/reason',
           },
         ],
       }),
@@ -204,16 +204,12 @@ describe('ChecklistReviewTabComponent', () => {
     expect(queue).toHaveBeenCalledTimes(1);
     expect(await ui.value('#review-comment')).toBe('Keep this comment');
     expect(await ui.value('#review-reason')).toBe('Retain the reason');
-    expect(await ui.textAt('[data-review-enqueue-error]')).toContain(
-      kind === 'conflict' ? PENDING_COPY.duplicatePending : pendingError(kind, status).message,
+    expect(await ui.textAt('[data-review-enqueue-error]')).toContain(PENDING_COPY.queueFailed);
+    expect(await ui.textAt('[data-review-enqueue-reason]')).toBe(
+      kind === 'conflict' ? PENDING_COPY.duplicatePending : PENDING_UI.reasonRejected,
     );
-    expect(await ui.text()).toContain(
-      kind === 'conflict'
-        ? PENDING_COPY.duplicatePending
-        : kind === 'validation'
-          ? PENDING_UI.reasonRejected
-          : '429',
-    );
+    expect(await ui.text()).not.toContain('reason_required');
+    expect(await ui.text()).not.toContain('change_already_pending');
     expect(await ui.count('[data-review-success]')).toBe(0);
   });
   it('projects selectable drafts when resizing narrow and restores them on desktop', async () => {
