@@ -219,8 +219,8 @@ public sealed class PlatformSettingsPublishTests
         var loserId = Guid.CreateVersion7();
         var winnerValues = Values("""{"max_lifetime_days":50}""");
         var loserValues = Values("""{"max_lifetime_days":51}""");
-        await using var winner = await OpenAsync(Named(_fixture.OperatorAuthConnectionString(database), "settings-winner"));
-        await using var loser = await OpenAsync(Named(_fixture.OperatorAuthConnectionString(database), "settings-loser"));
+        await using var winner = await OpenAsync(_fixture.OperatorAuthConnectionString(database));
+        await using var loser = await OpenAsync(_fixture.OperatorAuthConnectionString(database));
 
         await using var tx = await winner.BeginTransactionAsync(Token);
         var won = await PublishAsync(winner, hashes, group, baseline, winnerId, winnerValues, tx);
@@ -229,20 +229,16 @@ public sealed class PlatformSettingsPublishTests
         var loserTask = Task.Run(
             () => PublishAsync(loser, hashes, group, baseline, loserId, loserValues),
             Token);
+        // The owner cannot read another role's wait columns, so the block is read from the lock graph.
         var blocked = await WaitUntilAsync(
-            async () => await ScalarAsync<long>(
-                owner,
-                """
-                select count(*) from pg_stat_activity
-                 where datname = current_database() and application_name = 'settings-loser'
-                   and wait_event_type = 'Lock'
-                """,
-                null) == 1,
+            async () => await ScalarAsync<bool>(
+                owner, "select cardinality(pg_blocking_pids(@pid)) > 0", null, ("pid", loser.ProcessID)),
             TimeSpan.FromSeconds(5));
-        blocked.ShouldBeTrue("the second publish waits on the pointer row the first holds");
 
+        // Both publishes finish before any assertion can unwind: a connection disposed while busy hangs the run.
         await tx.CommitAsync(Token);
         var lost = await loserTask;
+        blocked.ShouldBeTrue("the second publish waits on the pointer row the first holds");
         lost.Outcome.ShouldBe("stale");
         lost.RevisionId.ShouldBe(winnerId, "the loser is told the winner's revision, never its submitted data");
 
@@ -330,7 +326,7 @@ public sealed class PlatformSettingsPublishTests
         (await CountAsync(scene.Owner, "public.platform_setting_notice", "group_name = 'atomic.publish'"))
             .ShouldBe(1, $"{label}: notice unchanged");
         (await CountAsync(scene.Owner, "public.platform_operator_audit", "setting_group = 'atomic.publish'"))
-            .ShouldBe(2, $"{label}: audit unchanged");
+            .ShouldBe(3, $"{label}: audit unchanged"); // baseline, secret stage and publish
         (await SecretStateAsync(scene.Owner, scene.Version)).ShouldBe("active", $"{label}: active secret unchanged");
     }
 
@@ -348,9 +344,6 @@ public sealed class PlatformSettingsPublishTests
             await Owner.DisposeAsync();
         }
     }
-
-    private static string Named(string connectionString, string name) =>
-        new NpgsqlConnectionStringBuilder(connectionString) { ApplicationName = name }.ConnectionString;
 
     private static Task<string> SecretStateAsync(NpgsqlConnection owner, Guid id) =>
         ScalarAsync<string>(
