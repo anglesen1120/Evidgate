@@ -219,7 +219,11 @@ describe('GenerationPage attachment', () => {
     expect(data.createIntake).not.toHaveBeenCalled();
     const described = field.getAttribute('aria-describedby')!.split(' ');
     expect(described).toHaveLength(2);
-    expect(document.getElementById(described[1]!)?.textContent).toContain('cannot be used');
+    const error = (): string => document.getElementById(described[1]!)?.textContent ?? '';
+    expect(error()).toContain('The file is not ready. Try again or remove it.');
+    // A refusal by the policy cannot be tried again.
+    await pick(new File(['notes'], 'notes.txt', { type: 'text/plain' }));
+    expect(error()).toContain('This file cannot be used.');
   });
 
   it('asks before removing the file and announces the removal', async () => {
@@ -234,6 +238,22 @@ describe('GenerationPage attachment', () => {
     await click('[data-remove-confirm]');
     await vi.waitFor(() => expect(phase()).toBe('empty'));
     await vi.waitFor(() => expect(announced()).toBe('The file was removed.'));
+    const text = find<HTMLTextAreaElement>('#generation-requirement')!;
+    text.value = 'Synthetic requirement';
+    text.dispatchEvent(new Event('input'));
+    await settle();
+    expect(announced()).not.toContain('removed');
+  });
+
+  it('does not repeat a cancelled upload after the user moved to another step', async () => {
+    sendingForever();
+    await open();
+    await pick(synthetic());
+    await click('[data-attachment-cancel]');
+    await vi.waitFor(() => expect(announced()).toBe('The upload was cancelled.'));
+    await click('[data-stage-tab="estimate"]');
+    await click('[data-stage-tab="input"]');
+    expect(announced()).not.toContain('cancelled');
   });
 
   it('leaves quietly while the analysis is still being prepared', async () => {

@@ -375,6 +375,10 @@ export const GenerationAttachmentStore = signalStore(
         void recordReference(projectId, artifactId, store.io.abort.signal);
       },
       remove: (): void => drop('removed'),
+      /** How the last file left is said once, not again after the user has moved on. */
+      forgetDropped(): void {
+        patchState(store, { dropped: null });
+      },
       dispose(): void {
         store.io.abort.abort();
         store.io.job = null;

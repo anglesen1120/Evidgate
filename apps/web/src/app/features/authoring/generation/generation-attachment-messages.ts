@@ -169,6 +169,10 @@ export const ATTACHMENT_NOTE_TEXT = {
   },
   cancelled: { vi: 'Đã hủy việc tải lên.', en: 'The upload was cancelled.' },
   removed: { vi: 'Đã gỡ tệp.', en: 'The file was removed.' },
+  notReady: {
+    vi: 'Tệp chưa sẵn sàng. Hãy thử lại hoặc gỡ tệp.',
+    en: 'The file is not ready. Try again or remove it.',
+  },
   unusable: {
     vi: 'Không thể dùng tệp này. Hãy gỡ tệp hoặc chọn tệp khác.',
     en: 'This file cannot be used. Remove it or choose another file.',

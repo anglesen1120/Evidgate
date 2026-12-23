@@ -26,6 +26,7 @@ import { featureChoices } from '../requirements/requirement-editor-choices';
 import { requirementBodyCount } from '../requirements/requirement-form';
 import { ATTACHMENT_NOTE_TEXT } from './generation-attachment-messages';
 import { GenerationAttachmentComponent } from './generation-attachment.component';
+import { canRetry } from './generation-attachment-models';
 import { GenerationAttachmentStore } from './generation-attachment.store';
 import { GenerationFlowStore } from './generation-flow.store';
 import { blockingText } from './generation-messages';
@@ -131,8 +132,10 @@ export class GenerationInputStageComponent {
       error: () => {
         const locale = this.flow.locale();
         if (this.flow.attachmentPending()) return blockingText('attachment_pending', locale);
-        // A refused file is never silently left out of the analysis.
-        return this.attachment.phase() === 'failed' ? ATTACHMENT_NOTE_TEXT.unusable[locale] : null;
+        // A failed file is never silently left out of the analysis.
+        const problem = this.attachment.problem();
+        if (this.attachment.phase() !== 'failed' || problem === null) return null;
+        return ATTACHMENT_NOTE_TEXT[canRetry(problem) ? 'notReady' : 'unusable'][locale];
       },
     },
     {

@@ -179,6 +179,7 @@ export class GenerationPage {
   constructor() {
     this.bindStores();
     this.followRun();
+    this.retireAttachmentNews();
     this.warnBeforeUnload();
     // Narrowing removes the controls that may hold focus; keep it on the page title.
     let wasDesktop = this.policy.canMutate();
@@ -225,6 +226,17 @@ export class GenerationPage {
       const etag = this.run.etag();
       if (detail === null || projectId === null || runId === null) return;
       untracked(() => this.review.setRun(projectId, runId, detail, etag));
+    });
+  }
+
+  /** The next edit or step ends the news that a file was cancelled or removed. */
+  private retireAttachmentNews(): void {
+    effect(() => {
+      this.stage();
+      this.flow.requirement();
+      this.flow.featureNodeId();
+      this.flow.outputKind();
+      untracked(() => this.attachment.forgetDropped());
     });
   }
 
