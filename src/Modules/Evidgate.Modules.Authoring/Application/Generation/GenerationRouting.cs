@@ -26,7 +26,7 @@ internal sealed class GenerationRoutingOptions
     public int? SmallMaxScopeItems { get; set; }
 
     /// <summary>The output ceilings: <c>...__ROUTING__MAXOUTPUTTOKENS__*</c>.</summary>
-    public GenerationOutputLimits MaxOutputTokens { get; } = new();
+    public GenerationOutputLimits MaxOutputTokens { get; init; } = new();
 }
 
 /// <summary>
