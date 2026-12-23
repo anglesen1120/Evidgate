@@ -952,6 +952,29 @@ public static partial class IsolationRouteCases
                 UnauthenticatedCode)),
         ]),
 
+        // Both magic-link routes are anonymous; this host has neither a public base URL nor a magic-link pepper,
+        // so each answers 503 before it reads a body, a tenant or a row.
+        Case("POST", "/v1/auth/magic-link/request", (route, w) =>
+        [
+            new(route, "link request stays pre-tenant: org B's member headers cannot select a tenant", runner => runner.PreTenantAnswerAsync(
+                route,
+                "link request stays pre-tenant: org B's member headers cannot select a tenant",
+                w,
+                new ProbeRequest(HttpMethod.Post, "/v1/auth/magic-link/request"),
+                StatusCodes.Status503ServiceUnavailable,
+                UnavailableCode)),
+        ]),
+        Case("POST", "/v1/auth/magic-link/verify", (route, w) =>
+        [
+            new(route, "link verify stays pre-tenant: org B's member headers cannot select a tenant", runner => runner.PreTenantAnswerAsync(
+                route,
+                "link verify stays pre-tenant: org B's member headers cannot select a tenant",
+                w,
+                new ProbeRequest(HttpMethod.Post, "/v1/auth/magic-link/verify"),
+                StatusCodes.Status503ServiceUnavailable,
+                UnavailableCode)),
+        ]),
+
         // 02.3.2-T2.1's session surface (02.3.2 §5): the caller IS the session the presented cookie proves, resolved
         // inside the definer from its HMAC, so org B's member headers cannot select a tenant on any of the four
         // routes. With no session cookie the request authenticator answers 401 `unauthenticated` before the handler
