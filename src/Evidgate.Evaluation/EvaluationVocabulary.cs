@@ -161,4 +161,10 @@ public enum EvaluationReason
 
     /// <summary>The run re-executes only part of its parent's plan: it never passes, it can only confirm a failure.</summary>
     SubsetRerun = 20,
+
+    /// <summary>
+    /// The run planned fewer than the pinned suite revision's required members under a policy that demands the whole
+    /// suite: it never passes.
+    /// </summary>
+    SuiteNotCovered = 21,
 }

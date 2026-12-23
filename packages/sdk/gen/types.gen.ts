@@ -995,7 +995,7 @@ export type Decision = unknown & {
      */
     missing: Array<'missing_shard' | 'count_mismatch' | 'artifact_missing' | 'build_mismatch' | 'unknown_status' | 'setup_error' | 'stale_epoch' | 'missing_result'> | null;
     /**
-     * Closed reason tokens (00 §8.6), ordered by token. `subset_rerun` marks a `failed_subset` rerun: a clean subset is never PASS.
+     * Closed reason tokens (00 §8.6), ordered by token. `subset_rerun` marks a `failed_subset` rerun: a clean subset is never PASS. `suite_not_covered` marks a run that planned fewer than the required cases of its pinned suite revision under a policy that demands the whole suite (an empty `required_cases`, or `required_suites` naming that suite): the decision is INCONCLUSIVE, never PASS; run the whole suite.
      */
     reasons: Array<string> | null;
     policy_hash: string | null;

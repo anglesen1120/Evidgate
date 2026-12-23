@@ -24,7 +24,8 @@ internal static class EvaluationPlanSql
                r.source_evidence_revision_id as "SourceEvidenceRevisionId",
                pe.execution_key as "ExecutionKey",
                pe.case_revision_id as "CaseRevisionId",
-               pe.required as "Required"
+               pe.required as "Required",
+               pe.variant_hash as "VariantHash"
           from public.run r
           join public.manifest m on m.org_id = r.org_id and m.id = r.manifest_id
           left join public.planned_execution pe on pe.org_id = r.org_id and pe.run_id = r.id

@@ -39,7 +39,8 @@ public sealed class RerunDecisionTests : IClassFixture<TenancyHostPool>
         evaluated.Decision.ShouldBe("INCONCLUSIVE");
         evaluated.Completeness.ShouldBe("complete");
         evaluated.Outcome.ShouldBe("all_passed");
-        evaluated.Reasons.ShouldBe(["subset_rerun"]);
+        // A rerun of the failed part plans less than the suite the policy demands, and says both.
+        evaluated.Reasons.ShouldBe(["subset_rerun", "suite_not_covered"]);
     }
 
     [Fact]

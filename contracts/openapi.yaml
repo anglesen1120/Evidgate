@@ -14888,7 +14888,19 @@ components:
         binding_state: { type: string, enum: [bound, unbound, not_applicable] }
         reason:
           type: string
-          enum: [navigation_only, data_setup, assertion_on_absence, ambiguous_match, no_candidate, element_not_reached, origin_refused, model_unmapped, pre_check_failed, capture_unavailable]
+          enum:
+            [
+              navigation_only,
+              data_setup,
+              assertion_on_absence,
+              ambiguous_match,
+              no_candidate,
+              element_not_reached,
+              origin_refused,
+              model_unmapped,
+              pre_check_failed,
+              capture_unavailable,
+            ]
         source: { type: string, enum: [rules, none] }
         locator: { $ref: '#/components/schemas/ScriptLocatorDto' }
         pre_action_check: { $ref: '#/components/schemas/ScriptPreActionCheckDto' }
@@ -14898,7 +14910,16 @@ components:
         The body of `POST /v1/projects/{p}/generated-scripts`, validated against
         `schemas/generated-script.v1.json`.
       additionalProperties: false
-      required: [manual_test_case_id, manual_test_case_version_no, environment_key, environment_revision_hash, content, content_hash, steps]
+      required:
+        [
+          manual_test_case_id,
+          manual_test_case_version_no,
+          environment_key,
+          environment_revision_hash,
+          content,
+          content_hash,
+          steps,
+        ]
       properties:
         manual_test_case_id: { type: string, format: uuid }
         manual_test_case_version_no: { type: integer, format: int32 }
@@ -14928,7 +14949,18 @@ components:
         version_no: { type: integer, format: int32 }
     GeneratedScriptListItemDto:
       type: object
-      required: [script_id, manual_case, environment_key, state, bound_count, unbound_count, not_applicable_count, lint_state, created_at]
+      required:
+        [
+          script_id,
+          manual_case,
+          environment_key,
+          state,
+          bound_count,
+          unbound_count,
+          not_applicable_count,
+          lint_state,
+          created_at,
+        ]
       properties:
         script_id: { type: string, format: uuid }
         manual_case: { $ref: '#/components/schemas/GeneratedScriptCaseRefDto' }
@@ -14949,7 +14981,18 @@ components:
         next_cursor: { type: [string, 'null'] }
     GeneratedScriptDetailDto:
       type: object
-      required: [script_id, manual_case, environment_key, state, version, content_hash, lint_state, steps, created_at]
+      required:
+        [
+          script_id,
+          manual_case,
+          environment_key,
+          state,
+          version,
+          content_hash,
+          lint_state,
+          steps,
+          created_at,
+        ]
       properties:
         script_id: { type: string, format: uuid }
         manual_case: { $ref: '#/components/schemas/GeneratedScriptCaseRefDto' }
@@ -16462,7 +16505,10 @@ components:
           type: [array, 'null']
           description: >-
             Closed reason tokens (00 §8.6), ordered by token. `subset_rerun` marks a
-            `failed_subset` rerun: a clean subset is never PASS.
+            `failed_subset` rerun: a clean subset is never PASS. `suite_not_covered` marks a
+            run that planned fewer than the required cases of its pinned suite revision under a
+            policy that demands the whole suite (an empty `required_cases`, or `required_suites`
+            naming that suite): the decision is INCONCLUSIVE, never PASS; run the whole suite.
           items:
             type: string
         policy_hash:

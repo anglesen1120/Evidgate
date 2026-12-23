@@ -27383,6 +27383,13 @@
           <context context-type="linenumber">48</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="runs.decision.reason.suite-not-covered" datatype="html">
+        <source>This run did not plan every case and variant its suite requires, and the policy demands the whole suite, so it cannot produce a passing decision. Run the whole suite.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/runs/detail/reason-explanation.ts</context>
+          <context context-type="linenumber">50</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="runs.detail.release.title" datatype="html">
         <source>Release</source>
         <context-group purpose="location">

@@ -134,6 +134,23 @@ internal sealed class CatalogContracts(ITenantDb db) : ICatalogContracts
             cancellationToken).ConfigureAwait(false);
 
     /// <inheritdoc />
+    public async ValueTask<SuiteCoverageCounts> GetSuiteCoverageAsync(
+        Guid orgId,
+        Guid suiteRevisionId,
+        IReadOnlyList<PlannedCaseVariant> planned,
+        CancellationToken cancellationToken)
+    {
+        // Property names are snake_case because jsonb_to_recordset matches the statement's column names.
+        var json = System.Text.Json.JsonSerializer.Serialize(
+            planned.Select(pair => new { case_revision_id = pair.CaseRevisionId, variant_hash = pair.VariantHash }));
+
+        return await db.QuerySingleOrDefaultAsync<SuiteCoverageCounts>(
+            EvaluationReadSql.LoadSuiteCoverage,
+            new { org_id = orgId, suite_revision_id = suiteRevisionId, planned = json },
+            cancellationToken).ConfigureAwait(false) ?? new SuiteCoverageCounts(0, 0);
+    }
+
+    /// <inheritdoc />
     public async ValueTask<IReadOnlyDictionary<Guid, EvaluationCaseIdentity>> GetEvaluationCasesAsync(
         Guid orgId,
         IReadOnlyCollection<Guid> caseRevisionIds,

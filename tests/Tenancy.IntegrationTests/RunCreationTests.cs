@@ -92,8 +92,8 @@ public sealed partial class RunCreationTests(PostgresTenancyFixture fixture, Ten
                 $"/v1/suites/{suite.Id()}/revisions",
                 admin,
                 maxRetries is { } retries
-                    ? (object)new { members = revisions.Select(id => new { case_revision_id = id }).ToArray(), retry_policy = new { max_retries = retries } }
-                    : new { members = revisions.Select(id => new { case_revision_id = id }).ToArray() },
+                    ? (object)new { members = SuiteMembers(revisions), retry_policy = new { max_retries = retries } }
+                    : new { members = SuiteMembers(revisions) },
                 NewKey());
             revision.Status.ShouldBe(HttpStatusCode.Created, revision.ErrorMessage);
 
@@ -120,6 +120,13 @@ public sealed partial class RunCreationTests(PostgresTenancyFixture fixture, Ten
             throw;
         }
     }
+
+    /// <summary>
+    /// Each case under the variant every <see cref="Manifest"/> plans first, so a manifest over all cases covers the
+    /// suite and its clean evidence can pass.
+    /// </summary>
+    private static object[] SuiteMembers(Guid[] revisions) =>
+        [.. revisions.Select(id => new { case_revision_id = id, @params = new { browser = "b0" } })];
 
     /// <summary>The host, org, project and caller headers that every world starts with.</summary>
     private sealed record Started(TenancyApiFactory Api, HttpClient Client, string Database, Guid User, Guid Org, Guid Project);

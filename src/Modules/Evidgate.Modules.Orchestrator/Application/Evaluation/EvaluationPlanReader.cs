@@ -34,12 +34,14 @@ internal sealed class EvaluationPlanReader(ITenantDb db) : IOrchestratorEvaluati
         var executions = new List<EvaluationPlannedExecution>(rows.Count);
         foreach (var row in rows)
         {
-            if (row.ExecutionKey is not { } executionKey || row.CaseRevisionId is not { } caseRevisionId)
+            if (row.ExecutionKey is not { } executionKey
+                || row.CaseRevisionId is not { } caseRevisionId
+                || row.VariantHash is not { } variantHash)
             {
                 continue;
             }
 
-            executions.Add(new EvaluationPlannedExecution(executionKey, caseRevisionId, row.Required is true));
+            executions.Add(new EvaluationPlannedExecution(executionKey, caseRevisionId, row.Required is true, variantHash));
         }
 
         var scope = new RunScopeInfo(header.RerunScope, header.SourceEvidenceRevisionId);
@@ -95,6 +97,8 @@ internal sealed class EvaluationPlanReader(ITenantDb db) : IOrchestratorEvaluati
         public Guid? CaseRevisionId { get; set; }
 
         public bool? Required { get; set; }
+
+        public string? VariantHash { get; set; }
     }
 
     /// <summary>One row as <see cref="EvaluationPlanSql.LoadHeader"/> returns it.</summary>
