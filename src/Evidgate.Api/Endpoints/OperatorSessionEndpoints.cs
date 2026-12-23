@@ -42,17 +42,22 @@ internal static class OperatorSessionEndpoints
             ? Results.Redirect(location)
             : result.ToHttpResult(context);
 
-    private static Result<OperatorSessionView> GetSessionAsync(HttpContext context)
+    private static async Task<Result<OperatorSessionView>> GetSessionAsync(
+        HttpContext context, OperatorSessions sessions, OperatorSessionStore store)
     {
         if (!context.Items.TryGetValue(OperatorIngressMiddleware.SessionItemKey, out var value)
-            || value is not OperatorSession session)
+            || value is not OperatorSession session
+            || sessions.PresentedHashes(context) is not { } hashes)
         {
             return Result.Failure<OperatorSessionView>(new Error(
                 ApiErrorCode.Unauthenticated, "sign in to the operator console", StatusCodes.Status401Unauthorized));
         }
 
         return Result.Success(new OperatorSessionView(
-            session.OperatorId.ToString("D"), session.IdleExpiresAt, session.AbsoluteExpiresAt));
+            session.OperatorId.ToString("D"),
+            session.IdleExpiresAt,
+            session.AbsoluteExpiresAt,
+            await store.SignedInRecentlyAsync(hashes, context.RequestAborted).ConfigureAwait(false)));
     }
 
     private static async Task<IResult> SignOutAsync(HttpContext context, OperatorSessions sessions)
@@ -63,4 +68,9 @@ internal static class OperatorSessionEndpoints
 }
 
 /// <summary>The session body: the operator id and the two server-side deadlines, never the token.</summary>
-public sealed record OperatorSessionView(string DisplayId, DateTimeOffset IdleExpiresAt, DateTimeOffset AbsoluteExpiresAt);
+/// <param name="DisplayId">The signed-in operator's id.</param>
+/// <param name="IdleExpiresAt">When the session ends if left unused.</param>
+/// <param name="AbsoluteExpiresAt">When the session ends whatever happens.</param>
+/// <param name="SignedInRecently">Whether a secret write or a switch command would pass the sign-in age check now.</param>
+public sealed record OperatorSessionView(
+    string DisplayId, DateTimeOffset IdleExpiresAt, DateTimeOffset AbsoluteExpiresAt, bool SignedInRecently);

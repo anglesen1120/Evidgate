@@ -88,7 +88,12 @@ internal static class AiSettingsOperatorRoutes
                 cap.Source,
                 CapUnits),
             new AiSwitchResponse(
-                Tag(current?.Version ?? 0), current?.Mode, current?.Reason, current?.At, current?.Version ?? 0),
+                Tag(current?.Version ?? 0),
+                current?.Mode,
+                current?.Reason,
+                current?.SetBy,
+                current?.At,
+                current?.Version ?? 0),
             new AiPermissionsResponse(
                 CanPublish: true, CanRaiseCap: false, CanSetSwitch: true, CanEnable: apply.IsApplyEnabled)));
     }
@@ -233,7 +238,7 @@ internal sealed record AiDailyCapResponse(
 
 /// <summary>The platform switch row; only the tag and version when it was never set.</summary>
 internal sealed record AiSwitchResponse(
-    string Etag, string? Mode, string? Reason, DateTimeOffset? At, int Version);
+    string Etag, string? Mode, string? Reason, Guid? SetBy, DateTimeOffset? At, int Version);
 
 /// <summary>What the signed-in operator may do here.</summary>
 internal sealed record AiPermissionsResponse(bool CanPublish, bool CanRaiseCap, bool CanSetSwitch, bool CanEnable);

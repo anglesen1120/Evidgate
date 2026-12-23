@@ -11,6 +11,7 @@ namespace Evidgate.Modules.Identity.Operators.Settings;
 /// <summary>Reading, publishing and listing the registered settings groups for a signed-in operator.</summary>
 internal sealed partial class PlatformSettingsAdministration(
     OperatorSessions sessions,
+    OperatorSessionStore staff,
     PlatformSettingsStore store,
     IPlatformSettings settings,
     IPlatformSecretProtector protector,
@@ -117,7 +118,7 @@ internal sealed partial class PlatformSettingsAdministration(
 
         // Asked before the group's check, which may send the new secret outside; staging asks the database again.
         if (request.Secrets.Values.Any(secret => !string.IsNullOrWhiteSpace(secret))
-            && !await store.SignedInRecentlyAsync(hashes, cancellationToken).ConfigureAwait(false))
+            && !await staff.SignedInRecentlyAsync(hashes, cancellationToken).ConfigureAwait(false))
         {
             return Refused(SignInRequired);
         }

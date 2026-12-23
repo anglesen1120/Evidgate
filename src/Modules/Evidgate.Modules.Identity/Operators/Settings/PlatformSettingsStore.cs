@@ -121,15 +121,6 @@ internal sealed class PlatformSettingsStore(OperatorSessionStore sessions)
         return await OutcomeAsync(command, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Whether the presented session's sign-in is recent enough to write a secret.</summary>
-    internal async Task<bool> SignedInRecentlyAsync(byte[][] hashes, CancellationToken cancellationToken)
-    {
-        await using var command = sessions.DataSource.CreateCommand(
-            "select evidgate.operator_signed_in_recently(@hashes)");
-        command.Parameters.Add(new NpgsqlParameter("hashes", NpgsqlDbType.Array | NpgsqlDbType.Bytea) { Value = hashes });
-        return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is true;
-    }
-
     /// <summary>Stores one staged secret version; returns the database's outcome.</summary>
     internal async Task<string> StageAsync(
         byte[][] hashes,

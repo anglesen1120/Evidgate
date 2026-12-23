@@ -59,6 +59,13 @@ internal sealed class RecentSignInWorld : IAsyncDisposable
 
     internal int OutsideRequests() => Handler.Calls.Count + Endpoint.Calls.Count;
 
+    internal static async Task<bool> SignedInRecentlyAsync(SettingsActor actor)
+    {
+        var answer = await SettingsApi.SendOperatorAsync(actor, HttpMethod.Get, "/internal/operator/session");
+        answer.Status.ShouldBe(HttpStatusCode.OK, answer.Body);
+        return answer.Json.GetProperty("signed_in_recently").GetBoolean();
+    }
+
     internal static async Task<SettingsAnswer> PublishAiAsync(SettingsActor actor)
     {
         var view = await AiSettingsHttp.ViewAiAsync(actor);
