@@ -60,7 +60,7 @@ function open(
 
 describe('authoring editor fixtures', () => {
   it('validates every editor document against OpenAPI and routes its operation', () => {
-    expect(FIXTURE_CATALOG_AUTHORING_EDITOR_ROWS.length).toBe(14);
+    expect(FIXTURE_CATALOG_AUTHORING_EDITOR_ROWS.length).toBe(15);
     for (const { name, document } of FIXTURE_CATALOG_AUTHORING_EDITOR_ROWS) {
       expect(
         VALIDATOR.validateResponse(document.operation_id, document.status, document.body).errors,

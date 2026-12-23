@@ -103,6 +103,14 @@ describe('RevisionChipComponent', () => {
     expect(root.querySelector('img, [title]')).toBeNull();
   });
 
+  it('keeps the label and the revision apart in the text a screen reader gets', async () => {
+    const fixture = TestBed.createComponent(RevisionChipComponent);
+    fixture.componentRef.setInput('revision', 3);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.textContent?.trim()).toBe('Revision r3');
+  });
+
   it('updates only when the owner supplies a different revision', async () => {
     const fixture = TestBed.createComponent(RevisionChipComponent);
     fixture.componentRef.setInput('revision', 3);

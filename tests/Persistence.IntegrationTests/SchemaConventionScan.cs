@@ -253,6 +253,10 @@ internal static class SchemaConventionScan
             "public.storage_usage_daily",
             SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
             "Append-only daily storage roll-up (migration 0159): the app role holds SELECT + INSERT, UPDATE and DELETE are revoked, and a row is never rewritten (first write wins), so it keeps created_at only — no updated_at/version and no version trigger. Its tenant key, composite project FK and RLS are NOT exempt."),
+        new SchemaExemption(
+            "public.invite_mail_secret",
+            SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
+            "Sealed invite tokens (migration 0166): a row is inserted and deleted, never updated (the app role holds no UPDATE), so it keeps created_at only — no updated_at/version and no version trigger. Its tenant key, composite membership FK and RLS are NOT exempt."),
     ];
 
     /// <summary>

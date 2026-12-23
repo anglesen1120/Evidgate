@@ -113,6 +113,7 @@ internal sealed class InviteMemberCommandHandler(
     IOutboxWriter outbox,
     InviteSecrets inviteSecrets,
     InviteSecretCarrier inviteSecretCarrier,
+    InviteMailSecrets inviteMailSecrets,
     TimeProvider clock)
     : ICommandHandler<InviteMemberCommand, Result<InviteIssuedView>>
 {
@@ -297,6 +298,11 @@ internal sealed class InviteMemberCommandHandler(
             InviteNotifications.InviteKind,
             view.Version,
             cancellationToken).ConfigureAwait(false);
+
+        // The sealed token only outlives this request when mail is on; the membership trigger deletes it on
+        // any later status or token change.
+        await inviteMailSecrets.SealAsync(orgId, view.Id, view.Version, mint.Full, cancellationToken)
+            .ConfigureAwait(false);
 
         // The token travels outside the Result, so the response store never holds it.
         inviteSecretCarrier.Token = mint.Full;

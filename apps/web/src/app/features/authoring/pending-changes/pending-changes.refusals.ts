@@ -1,5 +1,7 @@
 import type { AuthoringChangeListItem } from '@evidgate/sdk';
 import type { ApiError } from '../../../core/http/api-error';
+import { PENDING_COPY } from './pending-changes.copy';
+import { PENDING_UI } from './pending-changes.ui-copy';
 
 /** What a refused apply says about each change, keyed by change id. */
 export type ChangeRefusals = Readonly<Record<string, readonly string[]>>;
@@ -19,6 +21,49 @@ function sentence(reason: string): string {
     default:
       return $localize`:@@authoring.pending-changes.refused-other:The server refused this change: ${reason}:reason:.`;
   }
+}
+
+/** The reasons that mean something else while queueing than while applying; the rest are shared. */
+function queueSentence(path: string, reason: string): string {
+  if (path === '/reason') return PENDING_UI.reasonRejected;
+  switch (reason) {
+    case 'change_already_pending':
+      return PENDING_COPY.duplicatePending;
+    case 'payload_invalid':
+      return $localize`:@@authoring.pending-changes.queue-refused-payload:A value in this change is not accepted. Check what you entered and queue it again.`;
+    case 'target_deleted':
+      return $localize`:@@authoring.pending-changes.queue-refused-deleted:An item this change names was deleted. Cancel and reload before queueing again.`;
+    case 'comment_body_invalid':
+      return $localize`:@@authoring.pending-changes.queue-refused-comment:A comment needs 1 to 2,000 characters.`;
+    case 'merge_sources_min':
+      return $localize`:@@authoring.pending-changes.merge-too-few:Choose at least one other item to merge.`;
+    case 'merge_sources_max':
+      return $localize`:@@authoring.pending-changes.merge-too-many:Merge no more than 50 items at once.`;
+    case 'survivor_not_in_sources':
+      return $localize`:@@authoring.pending-changes.queue-refused-survivor:The surviving item must be one of the merged items.`;
+    case 'split_items_min':
+    case 'split_items_max':
+      return $localize`:@@authoring.pending-changes.queue-refused-split:A split needs 2 to 20 new items.`;
+    default:
+      return sentence(reason);
+  }
+}
+
+/**
+ * A refused queue request in the reader's language. Without details only the failure's own message
+ * says what happened; the pending limit needs no detail line.
+ */
+export function queueRefusal(error: ApiError): {
+  readonly title: string;
+  readonly lines: readonly string[];
+} {
+  const full =
+    error.code === 'quota_exceeded' ||
+    error.details.some((detail) => detail.reason === 'pending_limit_reached');
+  if (full) return { title: PENDING_UI.quota, lines: [] };
+  if (error.details.length === 0) return { title: error.message, lines: [] };
+  const lines = error.details.map((detail) => queueSentence(detail.path ?? '', detail.reason));
+  return { title: PENDING_COPY.queueFailed, lines: [...new Set(lines)] };
 }
 
 function writesItem(row: AuthoringChangeListItem, itemId: string): boolean {

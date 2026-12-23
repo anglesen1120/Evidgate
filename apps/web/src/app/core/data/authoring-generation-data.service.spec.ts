@@ -204,6 +204,22 @@ describe('AuthoringGenerationDataService', () => {
     });
   });
 
+  it('keeps the generation filter on every page of a walk', async () => {
+    const pending = service.listChecklistItems(
+      'project-1',
+      { state: 'draft', generationId: 'generation-1' },
+      SIGNAL,
+    );
+    const first = await takeRequest(http, `${BASE}/authoring/checklist-items`);
+    expect(first.request.urlWithParams).toContain('generation_id=generation-1');
+    expect(first.request.urlWithParams).toContain('state=draft');
+    first.flush(JSON.stringify({ items: [ITEM], next_cursor: 'c2' }), { headers: JSON_HEADERS });
+    const second = await takeRequest(http, `${BASE}/authoring/checklist-items`);
+    expect(second.request.urlWithParams).toContain('generation_id=generation-1');
+    second.flush(JSON.stringify({ items: [], next_cursor: null }), { headers: JSON_HEADERS });
+    await expect(pending).resolves.toEqual({ items: [ITEM], complete: true });
+  });
+
   it('marks an unbounded walk incomplete at the page bound and on a repeated cursor', async () => {
     const bounded = service.listChecklistItems('project-1', { state: 'draft' }, SIGNAL);
     for (let page = 1; page <= CHECKLIST_MAX_PAGES; page += 1) {

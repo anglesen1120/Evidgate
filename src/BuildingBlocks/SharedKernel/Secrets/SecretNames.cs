@@ -97,6 +97,9 @@ public static class SecretNames
     /// <summary>Connection string of <c>evidgate_operator</c>, the role that reads tenant data under a support grant.</summary>
     public const string OperatorDataConnectionString = "EVIDGATE__OPERATOR__DATACONNECTIONSTRING";
 
+    /// <summary>API key of the mail provider; read at send time and needed only while mail is on.</summary>
+    public const string ResendApiKey = "EVIDGATE__NOTIFICATIONS__RESENDAPIKEY";
+
     private static readonly string[] Names =
     [
         DatabaseConnectionString,
@@ -120,6 +123,7 @@ public static class SecretNames
         OperatorClientSecret,
         OperatorConnectionString,
         OperatorDataConnectionString,
+        ResendApiKey,
     ];
 
     /// <summary>Every known secret name; a name outside this list is rejected by the provider.</summary>

@@ -163,6 +163,8 @@ export const GenerationReviewStore = signalStore(
       acceptAbort: new AbortController(),
       acceptIntent: new KeyedIntent(),
       sourceKey: '',
+      /** The refused accept that started the running wait; shown again after a reload. */
+      waitError: null as ApiError | null,
     },
     /** Server `Retry-After` of the last refused accept. */
     wait: createRetryAfterWait(),
@@ -219,8 +221,7 @@ export const GenerationReviewStore = signalStore(
       store.io.loadAbort = new AbortController();
       store.io.acceptAbort.abort();
       store.io.acceptAbort = new AbortController();
-      // The aborted accept never settles, so its busy state and cooldown end here.
-      store.wait.clear();
+      // The aborted accept never settles, so its busy state ends here.
       patchState(store, { accepting: false });
       return store.io.loadAbort;
     }
@@ -234,8 +235,9 @@ export const GenerationReviewStore = signalStore(
       );
       patchState(store, { drafts, loading: true });
       try {
-        await readChecklistDrafts(store.data, projectId, drafts, 'pending', signal);
-        await readChecklistDrafts(store.data, projectId, drafts, 'accepted', signal);
+        const generationId = detail.generation_id;
+        await readChecklistDrafts(store.data, projectId, drafts, 'pending', signal, generationId);
+        await readChecklistDrafts(store.data, projectId, drafts, 'accepted', signal, generationId);
         await readCaseDrafts(store.data, projectId, drafts, signal);
       } catch {
         if (stale(epoch, signal)) return;
@@ -293,6 +295,7 @@ export const GenerationReviewStore = signalStore(
       }
       if (error.error.kind === 'rate_limited' || error.error.kind === 'unavailable') {
         store.wait.start(error.error.retryAfterSeconds);
+        store.io.waitError = error.error;
       }
       patchState(store, {
         accepting: false,
@@ -321,6 +324,7 @@ export const GenerationReviewStore = signalStore(
         store.io.sourceKey = key;
         const controller = abortReads();
         const epoch = store.io.epoch;
+        if (!sameRun) store.wait.clear();
         patchState(store, {
           projectId,
           runId,
@@ -329,7 +333,7 @@ export const GenerationReviewStore = signalStore(
           loading: true,
           stale: false,
           conflict: false,
-          acceptError: null,
+          acceptError: store.wait.ready() ? null : store.io.waitError,
           refusal: null,
           drafts: [],
           ...(sameRun ? {} : { selectedKeys: [], accepted: null, acceptedRequestCount: 0 }),
@@ -347,7 +351,7 @@ export const GenerationReviewStore = signalStore(
           loading: true,
           stale: false,
           conflict: false,
-          acceptError: null,
+          acceptError: store.wait.ready() ? null : store.io.waitError,
           refusal: null,
           accepted: null,
           acceptedRequestCount: 0,
@@ -390,6 +394,7 @@ export const GenerationReviewStore = signalStore(
       /** Forgets the run: once another run or none is open, nothing of it may be shown or accepted. */
       reset(): void {
         abortReads();
+        store.wait.clear();
         store.io.sourceKey = '';
         store.io.acceptIntent.settle(null);
         patchState(store, { ...EMPTY_STATE, canWrite: store.canWrite(), narrow: store.narrow() });
@@ -434,6 +439,7 @@ export const GenerationReviewStore = signalStore(
       },
       dispose(): void {
         abortReads();
+        store.wait.clear();
         store.io.acceptIntent.settle(null);
         patchState(store, { loading: false });
       },

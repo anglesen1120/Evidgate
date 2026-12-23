@@ -231,12 +231,14 @@
         <app-request-state
           [status]="'error'"
           [error]="failure"
-          [retryEligible]="store.retryWait.ready() && !locked()"
+          [retryEligible]="store.retryWait.ready() && !locked() && store.here()"
           [retryBusy]="store.saving()"
           (retry)="save()"
         />
       </div>
     }
+
+    <app-role-profile-scope-notice class="empty:hidden" />
 
     <div class="flex flex-wrap items-center gap-(--eg-space-3)">
       <button
@@ -246,10 +248,12 @@
         data-role-save
         [disabled]="!store.canWrite()"
         [attr.aria-disabled]="
-          store.saving() || store.outdated() || !store.retryWait.ready() || null
+          !store.here() || store.saving() || store.outdated() || !store.retryWait.ready() || null
         "
         [attr.aria-busy]="store.saving()"
-        [attr.aria-describedby]="store.canWrite() ? null : 'role-write-denied'"
+        [attr.aria-describedby]="
+          !store.canWrite() ? 'role-write-denied' : store.unrestored() ? 'role-scope-lost' : null
+        "
       >
         @if (isNew()) {
           <span i18n="@@authoring.role-profiles.create">Create profile</span>

@@ -133,6 +133,8 @@ public sealed partial class ResolverTests : HarnessTest
         ["evidgate.operator_grant_ok"] = "0115_identity_support_grant.sql:309",
         ["evidgate.operator_current_grant"] = "0158_identity_operator_support_access.sql",
         ["evidgate.operator_grant_lookup"] = "0158_identity_operator_support_access.sql",
+        ["evidgate.invite_recipient_locale"] = "0166_notification_email.sql",
+        ["evidgate.notification_retention"] = "0166_notification_email.sql",
         ["evidgate.support_grant_separation_guard"] = "0158_identity_operator_support_access.sql",
         ["evidgate.support_read_record"] = "0158_identity_operator_support_access.sql",
         ["evidgate.support_access_refused"] = "0158_identity_operator_support_access.sql",

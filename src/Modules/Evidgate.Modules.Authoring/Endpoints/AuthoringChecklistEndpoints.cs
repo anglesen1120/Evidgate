@@ -58,7 +58,8 @@ internal static class AuthoringChecklistEndpoints
             .WithSummary("Soft-delete a checklist item under If-Match (13.1.1)");
     }
 
-    /// <summary>Route 7: one page, optionally narrowed by <c>node_id</c>, <c>state</c> and <c>priority</c>.</summary>
+    /// <summary>Route 7: one page, optionally narrowed by <c>node_id</c>, <c>generation_id</c>, <c>state</c> and <c>priority</c>.</summary>
+    /// <remarks>A present but empty or malformed <c>generation_id</c> is refused, never read as "no filter".</remarks>
     private static async Task<Result<ChecklistItemListResponse>> ListAsync(
         Guid p,
         HttpContext context,
@@ -84,11 +85,27 @@ internal static class AuthoringChecklistEndpoints
             }
         }
 
+        Guid? generationId = null;
+        if (requestError is null && context.Request.Query.ContainsKey("generation_id"))
+        {
+            if (context.Request.Query["generation_id"].Count == 1
+                && AuthoringEndpointSupport.TryParseGuid(context.Request.Query["generation_id"][0], out var parsedGeneration))
+            {
+                generationId = parsedGeneration;
+            }
+            else
+            {
+                requestError = Error.Invalid(
+                    "generation_id must be the id of a generation", [new ErrorDetail("/generation_id", "invalid")]);
+            }
+        }
+
         // The pipeline authorizes the caller before the handler answers the query error.
         return await mediator.Send(
             new ListChecklistItemsQuery(
                 p,
                 nodeId,
+                generationId,
                 AuthoringEndpointSupport.Blank(context.Request.Query["state"]),
                 AuthoringEndpointSupport.Blank(context.Request.Query["priority"]),
                 AuthoringEndpointSupport.Blank(context.Request.Query["cursor"]),

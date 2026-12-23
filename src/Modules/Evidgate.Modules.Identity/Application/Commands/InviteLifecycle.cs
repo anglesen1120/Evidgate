@@ -52,6 +52,7 @@ internal sealed class ResendInviteCommandHandler(
     IOutboxWriter outbox,
     InviteSecrets inviteSecrets,
     InviteSecretCarrier inviteSecretCarrier,
+    InviteMailSecrets inviteMailSecrets,
     TimeProvider clock)
     : ICommandHandler<ResendInviteCommand, Result<InviteIssuedView>>
 {
@@ -148,6 +149,10 @@ internal sealed class ResendInviteCommandHandler(
             InviteNotifications.ResendKind,
             view.Version,
             cancellationToken).ConfigureAwait(false);
+
+        // SaveChanges already rotated the hash, so the old mint's sealed row is gone; this stores the new one.
+        await inviteMailSecrets.SealAsync(orgId, view.Id, view.Version, mint.Full, cancellationToken)
+            .ConfigureAwait(false);
 
         inviteSecretCarrier.Token = mint.Full;
 

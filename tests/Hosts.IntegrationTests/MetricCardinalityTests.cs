@@ -73,6 +73,8 @@ public sealed class MetricCardinalityTests
         "field",
         "step",
         "gate",
+        "template",
+        "result",
     };
 
     /// <summary>Id-shaped key names that must never become a label (they would be one series per row).</summary>
