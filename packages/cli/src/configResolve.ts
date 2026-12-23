@@ -75,6 +75,7 @@ export function resolveConfig(input: ResolveConfigInput): ResolvedConfig {
     cacheDir,
     env: environment,
     ...tokens,
+    apiToken: rawEnv(env, envNames.apiToken),
     spoolSettings: lazySpoolSettings(env),
     verbose: flags.verbose === true,
     json: flags.json === true,
@@ -161,6 +162,7 @@ export function formatConfigForVerbose(config: ResolvedConfig): string {
     `  env=${config.env ?? 'unset'}`,
     `  ingest_token=${maskSecret(config.ingestToken)}`,
     `  dev_token=${maskSecret(config.devToken)}`,
+    `  api_token=${maskSecret(config.apiToken)}`,
     // Paths and counts are not secrets: the operator needs to see which spool and cap a
     // send will use.
     ...spoolDumpLines(config),

@@ -105,6 +105,48 @@ internal static class IdentityAccessSql
         """;
 
     /// <summary>
+    /// Everything an API-token authentication needs in one statement. The creator's permissions come from the same
+    /// <see cref="MemberGrantJoin"/> as a member's, keyed by the creating membership row, so a member removed and
+    /// invited again (a new row) does not revive the token.
+    /// </summary>
+    internal static readonly string ApiToken = """
+        with token as (
+            select t.id, t.project_id, t.token_hmac, t.pepper_version, t.permissions, t.created_by, t.last_used_at
+              from public.api_token t
+             where t.org_id = @org_id
+               and t.id = @token_id
+        ),
+        active_member as (
+            select m.id
+              from public.membership m
+              join token t on t.created_by = m.id
+             where m.org_id = @org_id
+               and m.status = 'active'
+        )
+        select t.token_hmac,
+               t.pepper_version,
+               t.permissions,
+               array(
+                   select distinct rp.permission_code
+        """ + MemberGrantJoin + """
+               ) as creator_permissions,
+               (exists (select 1 from active_member)
+                and o.status = 'active'
+                and p.status = 'active'
+                and not evidgate.api_token_creator_disabled(t.id)) as live,
+               (t.last_used_at is null or t.last_used_at <= now() - interval '60 seconds') as touch_due,
+               exists (
+                   select 1
+                     from public.project route
+                    where route.org_id = @org_id
+                      and route.id = @route_project::uuid
+               ) as route_project_visible
+          from token t
+          join public.organization o on o.id = @org_id
+          join public.project p on p.org_id = @org_id and p.id = t.project_id
+        """;
+
+    /// <summary>
     /// The role codes of the caller's active membership (<c>GET /v1/me/permissions</c>): the same
     /// <see cref="MemberRoleJoin"/> as the grant statements, so the roles a caller sees are the rows
     /// that produce its permissions. A role with no grants still counts; codes are ordinal-sorted.

@@ -2374,3 +2374,11 @@ Moved verbatim from `docs/status-carried.md`. Body limits are declared per route
 |---|---|---|
 | Magic-link mail and screens are not built (02.3.4-T1, 02.3.4-T3, S753) | No `IMagicLinkMail` is registered, so the request route answers 503 `unavailable` in every deployment until 02.3.4-T2 registers one. AC2's mail half, AC11 and AC12 are open; the sign-in screens (T4) do not exist. [OPEN] | receiver: 02.3.4-T2, 02.3.4-T4 |
 | No cap on invite mail (02.10.1-T2, S752) | An admin who repeats resend, or cancel and invite, sends another mail each time to any address; no limit per recipient or organisation. Harmless while mail is off; must be closed before `notifications.email_enabled` is true. | receiver: 02.10.1-T3; runbook precondition |
+
+## Carried rows closed by S762 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+| API token use side not built (02.4.4-T2, S284) | #587 ships create/list/revoke and the resolver only; no C# caller. T2 must add: the bearer handler; `token_scope_mismatch`; use-time permission intersection keyed on the creator `(org_id, membership_id)` being active; HMAC verified before any revoked/expired status is revealed; deny-set refilter at use; project suspended/deleted check; audit of resolver calls (marker `lint: audit-deferred`); `last_used_at`; creator removed or re-invited must not revive a token | receiver: 02.4.4-T2 |
+| API token status codes (S284) | Create answers 200, not 201. `GET /v1/projects/{p}/api-tokens` for a foreign project answers 200 with an empty page while `DELETE .../{t}` answers 404, so the two disagree on existence leakage; both are tested as shipped | receiver: 02.4.4-T2 or contract owner |
+| R-F5 resolve_api_token timing/enumeration acceptance not recorded (S301) | Prefix and status are observable before the HMAC is checked; no acceptance or test. S741 bounds refused credentials per client address (`auth_failure`), and adds no timing equalisation. P3. [OPEN] `docs/security/resolver-review.md` §5 R-F5 | receiver: 02.4.4-T2 |

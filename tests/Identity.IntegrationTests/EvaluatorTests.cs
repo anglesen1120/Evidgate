@@ -441,6 +441,23 @@ public sealed class EvaluatorTests : CatalogueTestBase
         serviceAccess.MembershipId.ShouldBeNull("a service identity has no membership row to record as an actor");
     }
 
+    /// <summary>A token claiming a code of the deny set holds it neither in the verdict nor in the resolved set.</summary>
+    [Fact]
+    public async Task ApiToken_Never_Holds_A_Denied_Code_It_Claims()
+    {
+        var org = Guid.CreateVersion7();
+        var project = Guid.CreateVersion7();
+        var token = RequestPrincipal.ApiToken(
+            Guid.CreateVersion7(), project, [Permissions.Run.Read, Permissions.ApiToken.Read]);
+        var evaluator = new PermissionEvaluator(Fixture.Db);
+        var context = new RequestTenantContext(org, project);
+
+        (await evaluator.EvaluateAsync(Permissions.Run.Read, token, context, Token)).IsGranted.ShouldBeTrue();
+        (await evaluator.EvaluateAsync(Permissions.ApiToken.Read, token, context, Token))
+            .DenyCode.ShouldBe(ApiErrorCode.PermissionDenied);
+        (await evaluator.ResolveAsync(org, token, Token)).Codes.ShouldBe([Permissions.Run.Read]);
+    }
+
     private static ValueTask<PermissionDecision> EvaluateAsync(
         PermissionEvaluator evaluator,
         Guid org,

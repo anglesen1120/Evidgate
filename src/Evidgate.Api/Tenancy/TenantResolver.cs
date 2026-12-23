@@ -39,7 +39,7 @@ public sealed class TenantResolver(IMemberOrgResolver members)
             case PrincipalKind.Member when caller.Principal.UserId is { } userId:
                 return await ResolveMemberAsync(userId, requestedOrg, cancellationToken).ConfigureAwait(false);
 
-            case PrincipalKind.ServicePrincipal:
+            case PrincipalKind.ServicePrincipal or PrincipalKind.ApiToken:
                 return ResolveService(caller, requestedOrg);
 
             default:

@@ -11,6 +11,7 @@ export const envNames = {
   env: 'EVIDGATE_ENV',
   ingestToken: 'EVIDGATE_INGEST_TOKEN',
   devToken: 'EVIDGATE_DEV_TOKEN',
+  apiToken: 'EVIDGATE_API_TOKEN',
   cacheDir: 'EVIDGATE_CACHE_DIR',
   spoolDir: 'EVIDGATE_SPOOL_DIR',
   spoolMaxBytes: 'EVIDGATE_SPOOL_MAX_BYTES',
@@ -31,6 +32,7 @@ export const tokenSourceNames = `a token source: ${envNames.ingestToken} or ${en
 export function registerEnvSecrets(env: Readonly<Record<string, string | undefined>>): void {
   registerSecret(rawEnv(env, envNames.ingestToken));
   registerSecret(rawEnv(env, envNames.devToken));
+  registerSecret(rawEnv(env, envNames.apiToken));
 }
 
 /** Raw env read: an empty string counts as unset. */

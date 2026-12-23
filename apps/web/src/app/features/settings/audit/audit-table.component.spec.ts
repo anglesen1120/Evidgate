@@ -173,6 +173,7 @@ describe('AuditTableComponent', () => {
     ['agent', 'Agent'],
     ['platform_operator', 'Platform staff'],
     ['system', 'System'],
+    ['api_token', 'API token'],
   ])('renders the localized actor label for %s', async (actorType, label) => {
     const { root } = await render([
       row('actor', { actor_type: actorType as AuditEntryDto['actor_type'] }),

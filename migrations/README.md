@@ -1637,3 +1637,9 @@ target)` and `session_revoke_audit_append(org, actor, object_type, object_id, me
 - `public.notification_preference` (tenant; only `quota_warning`) and `public.invite_mail_admission` (tenant; rows older than 24 h go on the organisation's next admission). `evidgate.invite_mail_admit(text)` (invoker rights, `evidgate_app`) admits at most 3 invite mails per address and 50 per organisation in 24 hours, under a two-key advisory lock.
 - `public.notification` gains the terminal state `suppressed` (`pending|sending -> suppressed`); the guard, both CHECKs that list states, the blank-due index and `notification_retention` are redefined for it.
 - Locks: ACCESS EXCLUSIVE on `public.notification` while two CHECKs are added and one index is rebuilt; `lock_timeout` 5 s. Numbering: `0170` follows `0169`; the migrator refuses a gap. Deploy: the migrator before the API and Worker of this change.
+
+## Notes on the API token audit actor (`0171`)
+
+- `0171` widens `audit_log_actor_type_check` to admit `api_token`, so a bearer request authenticated by a project API token can be recorded in `audit_log`.
+- It adds `evidgate.api_token_creator_disabled(uuid)`: one boolean for a token id of the current organization (unknown or foreign = disabled), `security definer`, `search_path = ''`, EXECUTE for `evidgate_app` only. `evidgate_app` holds no privilege on `public."user"`.
+- Locks: the check is dropped and re-added NOT VALID and not validated (the old, narrower check already proved every existing row), so there is no table scan; `lock_timeout` is 5 s. Numbering: `0171` follows `0170`; the migrator refuses a gap. Deploy: the migrator before the API of this change. Rollback: deploy the previous API; the function and the wider check may stay.

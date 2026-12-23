@@ -196,8 +196,7 @@ public sealed class ApiTokenTests : IAsyncLifetime
         var userB = Guid.CreateVersion7();
         var orgB = await CreateOrgAsync(client, userB, "other-org");
         var foreign = await client.SendAsync(HttpMethod.Get, $"/v1/projects/{project}/api-tokens", Admin(userB, orgB));
-        foreign.Status.ShouldBe(HttpStatusCode.OK);
-        foreign.Body.GetProperty("items").GetArrayLength().ShouldBe(0);
+        foreign.Status.ShouldBe(HttpStatusCode.NotFound);
     }
 
     [Fact]
