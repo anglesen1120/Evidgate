@@ -97,9 +97,9 @@ internal sealed class EstimateGenerationQueryHandler(
         }
 
         var optIn = await OptInAsync(projectId, cancellationToken).ConfigureAwait(false);
-        if (prepared.ProfileRefusal is { } profileRefusal)
+        if (prepared.Refusal is { } refusal)
         {
-            return Result.Failure<GenerationEstimateResponse>(profileRefusal);
+            return Result.Failure<GenerationEstimateResponse>(refusal);
         }
 
         var quote = await planner.QuoteAsync(orgId, projectId, prepared, cancellationToken).ConfigureAwait(false);

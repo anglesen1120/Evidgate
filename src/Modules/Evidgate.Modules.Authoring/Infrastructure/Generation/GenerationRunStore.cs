@@ -29,7 +29,8 @@ internal enum RunClaimKind
 /// <param name="Spec">The row's action.</param>
 /// <param name="Source">What the run reads from the project.</param>
 /// <param name="SettingsText">The pinned settings document as prompt text.</param>
-/// <param name="ProfileText">The pinned role profile document as prompt text.</param>
+/// <param name="ProfileText">The pinned role profile document as prompt text, or null without a profile.</param>
+/// <param name="RunNote">The redacted note recorded for the run, or null.</param>
 /// <param name="CachedContent">The stored answer that serves the run instead of a call, or null.</param>
 /// <param name="Criteria">The priority criteria of the pinned settings, which the answer is judged with.</param>
 internal sealed record RunWork(
@@ -37,7 +38,8 @@ internal sealed record RunWork(
     GenerationActionSpec Spec,
     GenerationSource Source,
     string SettingsText,
-    string ProfileText,
+    string? ProfileText,
+    string? RunNote,
     string? CachedContent,
     AiSettingsPriorityCriteria Criteria);
 
@@ -76,6 +78,7 @@ internal sealed partial class GenerationRunStore(
     GenerationInputReader inputs,
     GenerationSourceReader sources,
     GenerationCache cache,
+    GenerationUseRecorder uses,
     IAuthoringLlmGateway gateway,
     Lazy<ContractSchemaSet> schemas,
     AuthoringCodeAllocator allocator,

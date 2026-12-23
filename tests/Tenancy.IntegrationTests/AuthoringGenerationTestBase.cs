@@ -33,6 +33,13 @@ public abstract partial class AuthoringGenerationTestBase(PostgresTenancyFixture
 
     private protected static CancellationToken Token => TestContext.Current.CancellationToken;
 
+    // A use row references the template by its content digest, so a seeded template carries the real one.
+    private static string HashOf(string profileJson)
+    {
+        using var document = JsonDocument.Parse(profileJson);
+        return RoleProfileDocument.Parse(document.RootElement, "/content").Document!.ContentHash(false);
+    }
+
     private protected static string NewHash() =>
         "sha256:" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture)
             + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture);
@@ -108,6 +115,12 @@ public abstract partial class AuthoringGenerationTestBase(PostgresTenancyFixture
         public long CallReserveMicro() => ReserveMicro;
 
         public bool WouldMask(string text) => Masks(text);
+
+        public Func<string, AuthoringRedaction> Redacts { get; set; } = text => new AuthoringRedaction(text, false);
+
+        public AuthoringRedaction Redact(string text) => Redacts(text);
+
+        public string RedactionVersion { get; set; } = "test-v1";
 
         public ValueTask<long?> AvailableCreditMicroAsync(Guid orgId, CancellationToken cancellationToken) =>
             ValueTask.FromResult(AvailableMicro);
@@ -218,10 +231,7 @@ public abstract partial class AuthoringGenerationTestBase(PostgresTenancyFixture
         var membership = Guid.CreateVersion7();
         var text = requirement ?? "Checkout requires the total to match the cart. " + Sentinel;
 
-        using var profileDoc = JsonDocument.Parse(ProfileJson);
-        var profileHash = RoleProfileDocument.Parse(profileDoc.RootElement, "/content").Document!.ContentHash(false);
-
-        await SeedRowsAsync(database, org, project, node, intake, template, user, membership, text, profileHash);
+        await SeedRowsAsync(database, org, project, node, intake, template, user, membership, text, HashOf(ProfileJson));
 
         var spy = new SpyGateway();
         spy.PersistCall = call => Fixture.ExecuteAsync(
@@ -266,7 +276,8 @@ public abstract partial class AuthoringGenerationTestBase(PostgresTenancyFixture
         string key = "key-1",
         Guid? profile = null,
         int? profileVersion = 1,
-        string? profileSource = RoleProfilePin.SeedSource)
+        string? profileSource = RoleProfilePin.SeedSource,
+        bool withProfile = true)
     {
         await using var scope = world.Api.Services.CreateAsyncScope();
         var provider = scope.ServiceProvider;
@@ -280,11 +291,11 @@ public abstract partial class AuthoringGenerationTestBase(PostgresTenancyFixture
                 action,
                 intake ?? world.Intake,
                 node,
-                profile ?? world.Template,
-                profileVersion,
+                withProfile ? profile ?? world.Template : null,
+                withProfile ? profileVersion : null,
                 note,
                 key,
-                profileSource),
+                withProfile ? profileSource : null),
             Token);
     }
 
@@ -390,11 +401,18 @@ public abstract partial class AuthoringGenerationTestBase(PostgresTenancyFixture
     }
 
     /// <summary>One custom role profile with a single version, as the owner writes it.</summary>
-    private protected async Task<Guid> SeedCustomProfileAsync(World world, string allowedKind, bool retired)
+    private protected async Task<Guid> SeedCustomProfileAsync(
+        World world, string allowedKind, bool retired, string? style = null, string? contentHash = null)
     {
         var profile = Guid.CreateVersion7();
         var content = ProfileJson.Replace("\"checklist\"]", $"\"{allowedKind}\"]", StringComparison.Ordinal);
-        var hash = NewHash();
+        if (style is not null)
+        {
+            content = content.Replace("\"Be precise\"", JsonSerializer.Serialize(style), StringComparison.Ordinal);
+        }
+
+        content = content.Replace("'", "''", StringComparison.Ordinal);
+        var hash = contentHash ?? NewHash();
         await Fixture.ExecuteAsync(
             world.Database,
             string.Create(
@@ -420,7 +438,7 @@ public abstract partial class AuthoringGenerationTestBase(PostgresTenancyFixture
                 CultureInfo.InvariantCulture,
                 $"""
                 insert into public.role_prompt_template (id, seed_code, seed_version, output_kind, locale, body, profile_defaults, content_hash, provenance)
-                values ('{template:D}', '{NewSeedCode()}', 1, 'test_case', 'en', 'body', '{content}'::jsonb, 'sha256:{new string('b', 64)}', 'seed');
+                values ('{template:D}', '{NewSeedCode()}', 1, 'test_case', 'en', 'body', '{content}'::jsonb, '{HashOf(content)}', 'seed');
                 """));
         return template;
     }

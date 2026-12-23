@@ -104,7 +104,7 @@ public sealed class AuthoringGenerationCacheTests(PostgresTenancyFixture databas
     [Fact]
     public async Task ContentAddressedAndScoped()
     {
-        var parts = new GenerationCacheKeyParts("a", "b", "c", "d", "checklist", "checklist", "v1", "v1", "model");
+        var parts = new GenerationCacheKeyParts("a", "b", "c", "d", "checklist", "checklist", "v1", "v1", "model", "rules-1");
         var org = Guid.CreateVersion7();
         var project = Guid.CreateVersion7();
         var key = GenerationCacheKey.Compute(org, project, parts);
@@ -122,6 +122,7 @@ public sealed class AuthoringGenerationCacheTests(PostgresTenancyFixture databas
             parts with { OutputSchemaVersion = "v2" },
             parts with { PromptVersion = "v2" },
             parts with { Model = "other" },
+            parts with { RedactionVersion = "rules-2" },
         ];
         changed.Select(other => GenerationCacheKey.Compute(org, project, other)).ShouldNotContain(key);
 

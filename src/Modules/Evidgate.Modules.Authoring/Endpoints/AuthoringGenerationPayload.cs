@@ -1,7 +1,6 @@
 using System.Text.Json;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Authoring.Application.Generation;
-using Evidgate.Modules.Authoring.Domain;
 
 namespace Evidgate.Modules.Authoring.Endpoints;
 
@@ -11,8 +10,6 @@ internal static class AuthoringGenerationPayload
 {
     /// <summary>The create body cap: 64 KiB.</summary>
     internal const int BodyCap = 64 * 1024;
-
-    private const int MaxRunNoteCodePoints = 500;
 
     private static readonly string[] Members =
     [
@@ -61,8 +58,7 @@ internal static class AuthoringGenerationPayload
             ?? ReadGuidArray(body, "checklist_item_ids", out checklistItemIds)
             ?? ReadGuidArray(body, "manual_case_ids", out manualCaseIds)
             ?? ReadBool(body, "confirm_edited", out confirmEdited)
-            ?? ReadProfileRef(body, out profileId, out profileVersionNo, out profileSource)
-            ?? RunNoteRefusal(runNote);
+            ?? ReadProfileRef(body, out profileId, out profileVersionNo, out profileSource);
         if (error is not null)
         {
             return Shape(projectId, idempotencyKey, error);
@@ -87,11 +83,6 @@ internal static class AuthoringGenerationPayload
             ? Shape(projectId, idempotencyKey, unsupported)
             : command;
     }
-
-    private static Error? RunNoteRefusal(string? runNote) =>
-        runNote is null || AuthoringText.Fits(runNote, MaxRunNoteCodePoints)
-            ? null
-            : GenerationErrors.Invalid("/run_note", "too_long", "the run note exceeds its length limit");
 
     // A served action refuses the members it does not read; an unknown action is answered by the handler.
     private static Error? OtherActionMember(StartGenerationCommand command)

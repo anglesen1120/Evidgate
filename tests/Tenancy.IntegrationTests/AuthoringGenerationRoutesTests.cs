@@ -15,7 +15,7 @@ public sealed partial class AuthoringChecklistGenerationTests
     private static readonly string[] RunStages = ["queued", "generate", "validate"];
 
     [Fact]
-    public async Task Create_RefusesAnUnknownActionAndARunNoteAndReplaysByKey()
+    public async Task Create_RefusesAnUnknownActionAndAnOverlongRunNoteAndReplaysByKey()
     {
         await using var world = await SeedWorldAsync();
         try
@@ -29,9 +29,9 @@ public sealed partial class AuthoringChecklistGenerationTests
             ReasonOf(otherAction).ShouldBe("invalid");
 
             var note = await client.SendAsync(
-                HttpMethod.Post, url, As(world), GenerationBody(world, note: "extra"), NewKey());
+                HttpMethod.Post, url, As(world), GenerationBody(world, note: new string('a', 501)), NewKey());
             note.Status.ShouldBe(HttpStatusCode.UnprocessableEntity);
-            ReasonOf(note).ShouldBe("not_supported");
+            ReasonOf(note).ShouldBe("too_long");
 
             (await GenerationsAsync(world)).ShouldBe(0);
             world.Spy.InvokeCalls.ShouldBe(0);
