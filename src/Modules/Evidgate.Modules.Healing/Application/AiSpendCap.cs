@@ -1,7 +1,6 @@
 using System.Globalization;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
-using Microsoft.Extensions.Options;
 
 namespace Evidgate.Modules.Healing.Application;
 
@@ -9,7 +8,7 @@ namespace Evidgate.Modules.Healing.Application;
 /// The platform's daily ceiling as one transaction sees it. The database holds the counter and does the check-and-add;
 /// this only states the ceiling before a reserve or settlement and reads whether that entry claimed the day's alert.
 /// </summary>
-internal sealed class AiSpendCap(ITenantDb db, IOptions<HealingProviderOptions> options)
+internal sealed class AiSpendCap(ITenantDb db)
 {
     /// <summary>The share of the ceiling that alerts, as the entry trigger applies it.</summary>
     internal const int AlertPercent = 80;
@@ -18,28 +17,20 @@ internal sealed class AiSpendCap(ITenantDb db, IOptions<HealingProviderOptions> 
 
     private const string Claimed = "select current_setting('evidgate.ai_spend_alert', true)";
 
-    /// <summary>
-    /// The ceiling in force: the configured one, none for an adapter that spends nothing, and zero (refuse every
-    /// reserve) for a real provider that has none, so a composition that skipped the boot validator spends nothing.
-    /// </summary>
-    private long? Cap => options.Value.GlobalDailyCap
-        ?? (options.Value.Kind == HealingProviderKind.Http ? 0 : null);
-
     /// <summary>States the ceiling to the open transaction, for the entries appended after it.</summary>
-    internal Task ArmAsync(CancellationToken cancellationToken) =>
-        db.ScalarAsync<string>(
-            Arm,
-            new { cap = Cap?.ToString(CultureInfo.InvariantCulture) ?? string.Empty },
-            cancellationToken);
+    /// <param name="capMicro">The ceiling the call was admitted with.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    internal Task ArmAsync(long capMicro, CancellationToken cancellationToken) =>
+        db.ScalarAsync<string>(Arm, new { cap = capMicro.ToString(CultureInfo.InvariantCulture) }, cancellationToken);
 
     /// <summary>
     /// The alert this transaction claimed, or null. At most one entry per UTC day claims it; deliver it only after the
     /// transaction committed.
     /// </summary>
-    internal async Task<SpendThresholdAlert?> ClaimedAlertAsync(CancellationToken cancellationToken)
+    internal async Task<SpendThresholdAlert?> ClaimedAlertAsync(long capMicro, CancellationToken cancellationToken)
     {
         var claimed = await db.ScalarAsync<string>(Claimed, null, cancellationToken).ConfigureAwait(false);
-        if (string.IsNullOrEmpty(claimed) || Cap is not { } cap)
+        if (string.IsNullOrEmpty(claimed))
         {
             return null;
         }
@@ -48,7 +39,7 @@ internal sealed class AiSpendCap(ITenantDb db, IOptions<HealingProviderOptions> 
         return new SpendThresholdAlert(
             DateOnly.ParseExact(parts[0], "yyyy-MM-dd", CultureInfo.InvariantCulture),
             long.Parse(parts[1], CultureInfo.InvariantCulture),
-            cap,
+            capMicro,
             AlertPercent);
     }
 }

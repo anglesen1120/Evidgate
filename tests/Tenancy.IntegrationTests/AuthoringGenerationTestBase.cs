@@ -110,10 +110,10 @@ public abstract partial class AuthoringGenerationTestBase(PostgresTenancyFixture
         public ValueTask<AuthoringLlmRefusal?> CheckAccessAsync(Guid projectId, CancellationToken cancellationToken) =>
             ValueTask.FromResult(Access);
 
-        public ValueTask<bool> HasCreditAsync(Guid orgId, CancellationToken cancellationToken) =>
+        public ValueTask<bool> HasCreditAsync(Guid orgId, string? model, CancellationToken cancellationToken) =>
             ValueTask.FromResult(Credit);
 
-        public long CallReserveMicro() => ReserveMicro;
+        public long CallReserveMicro(string? model) => ReserveMicro;
 
         public bool WouldMask(string text) => Masks(text);
 

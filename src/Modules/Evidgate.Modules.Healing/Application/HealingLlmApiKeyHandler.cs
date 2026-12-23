@@ -1,5 +1,6 @@
 using System.Net.Http.Headers;
 using Evidgate.BuildingBlocks.SharedKernel.Secrets;
+using Evidgate.Modules.Healing.Contracts;
 
 namespace Evidgate.Modules.Healing.Application;
 
@@ -11,6 +12,13 @@ internal sealed class HealingLlmApiKeyHandler(ISecretProvider secrets, HealingPr
 {
     /// <summary>The scheme the key is presented under.</summary>
     private const string Scheme = "Bearer";
+
+    /// <summary>The key a call was admitted with, carried on its own request instead of the configured secret.</summary>
+    internal static readonly HttpRequestOptionsKey<HealingProviderCredential> CredentialKey = new("evidgate.llm.credential");
+
+    /// <summary>A header value cannot carry CR, LF or NUL: the serializer would throw an exception no caller maps.</summary>
+    internal static bool IsPresentable(string? key) =>
+        !string.IsNullOrWhiteSpace(key) && key.AsSpan().IndexOfAny('\r', '\n', '\0') < 0;
 
     /// <summary>
     /// The key as it can be presented now, or why it cannot; the fault names the configuration key and never the
@@ -45,10 +53,9 @@ internal sealed class HealingLlmApiKeyHandler(ISecretProvider secrets, HealingPr
             return (null, $"the secret named in {HealingProviderKeys.ApiKeySecret} resolved to no value, so no request may leave");
         }
 
-        // A header value cannot carry CR, LF or NUL: the serializer would throw a FormatException no caller maps.
-        return key.AsSpan().IndexOfAny('\r', '\n', '\0') >= 0
-            ? (null, $"the secret named in {HealingProviderKeys.ApiKeySecret} carries a control character, so no request may leave")
-            : (key, null);
+        return IsPresentable(key)
+            ? (key, null)
+            : (null, $"the secret named in {HealingProviderKeys.ApiKeySecret} carries a control character, so no request may leave");
     }
 
     /// <inheritdoc />
@@ -58,7 +65,9 @@ internal sealed class HealingLlmApiKeyHandler(ISecretProvider secrets, HealingPr
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var (key, fault) = await ReadKeyAsync(secrets, options, cancellationToken).ConfigureAwait(false);
+        var (key, fault) = request.Options.TryGetValue(CredentialKey, out var admitted)
+            ? (admitted.Value, null)
+            : await ReadKeyAsync(secrets, options, cancellationToken).ConfigureAwait(false);
 
         // Nothing is sent without a usable key: an unauthenticated request would leave the configured endpoint and be
         // recorded as a provider attempt.
