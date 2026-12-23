@@ -59,6 +59,14 @@ public sealed partial class AuthoringChecklistGenerationTests
             missing.Error!.Details![0].Path.ShouldBe("/role_profile_ref");
             missing.Error.Details[0].Reason.ShouldBe("profile_not_found");
 
+            var sibling = Guid.CreateVersion7();
+            await Fixture.ExecuteAsync(
+                world.Database,
+                $"insert into public.project (id, org_id, name, slug) values ('{sibling:D}', '{world.Org:D}', 'S', '{Unique.Slug("sibling")}')");
+            var foreign = await SeedCustomProfileAsync(world, "checklist", retired: false, project: sibling);
+            var foreignReply = await StartAsync(world, key: "profile-foreign", profile: foreign);
+            foreignReply.Error!.Details![0].Reason.ShouldBe("profile_not_found");
+
             var retired = await SeedCustomProfileAsync(world, "checklist", retired: true);
             var retiredReply = await StartAsync(world, key: "profile-retired", profile: retired);
             retiredReply.Error!.Details![0].Reason.ShouldBe("profile_retired");

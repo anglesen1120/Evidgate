@@ -3,11 +3,12 @@ namespace Tenancy.IntegrationTests;
 public sealed partial class TenantGucTests
 {
     /// <summary>
-    /// One identity, its version and a pinned use row (migration 0145), written as the owner so the
-    /// fail-closed-zero and own-org-only reads have a row in each tenant table to hide or show.
+    /// One identity, its version and a pinned use row (migration 0145, pinned to the seeded generation by 0163),
+    /// written as the owner so the fail-closed-zero and own-org-only reads have a row in each tenant table to hide
+    /// or show.
     /// </summary>
     private static async Task SeedRoleProfilesAsync(
-        TenantScope scope, Guid orgId, Guid projectId, Guid authorMembershipId)
+        TenantScope scope, Guid orgId, Guid projectId, Guid authorMembershipId, Guid aiRunId)
     {
         var profileId = Guid.CreateVersion7();
         var versionId = Guid.CreateVersion7();
@@ -43,7 +44,7 @@ public sealed partial class TenantGucTests
             ("id", Guid.CreateVersion7()),
             ("org_id", orgId),
             ("project_id", projectId),
-            ("ai_run_id", Guid.CreateVersion7()),
+            ("ai_run_id", aiRunId),
             ("profile_id", profileId),
             ("content_hash", contentHash),
             ("run_note_hash", "sha256:" + new string('d', 64)));

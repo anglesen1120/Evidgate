@@ -42,8 +42,25 @@ public interface IAuthoringLlmGateway
     /// </summary>
     bool WouldMask(string text);
 
+    /// <summary>
+    /// The redaction of <paramref name="text"/> as the egress boundary masks it, and whether the residual pass refused
+    /// the payload. Pure; a blocked payload carries an empty text.
+    /// </summary>
+    AuthoringRedaction Redact(string text);
+
+    /// <summary>The rule-set version the redaction reports and hashes under.</summary>
+    string RedactionVersion { get; }
+
     /// <summary>Places one call. The caller holds no tenant scope or transaction open.</summary>
     Task<AuthoringLlmReply> InvokeAsync(Guid orgId, AuthoringLlmCall request, CancellationToken cancellationToken);
+}
+
+/// <summary>The masked text and whether the residual pass refused the payload.</summary>
+/// <param name="Text">The masked text; empty when blocked, so a caller that forgets to check cannot send the original.</param>
+/// <param name="Blocked">Whether the residual pass refused the payload.</param>
+public sealed record AuthoringRedaction(string Text, bool Blocked)
+{
+    public override string ToString() => $"AuthoringRedaction {{ Text = {Text.Length} chars, Blocked = {Blocked} }}";
 }
 
 /// <summary>The output shapes an authoring call may ask for; a caller never supplies schema text.</summary>

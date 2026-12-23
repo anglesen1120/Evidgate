@@ -42,7 +42,8 @@ public sealed class AuthoringGenerationCacheTests(PostgresTenancyFixture databas
             world.Spy.InvokeCalls.ShouldBe(1);
             (await LedgerAsync(world)).ShouldBe(ledger);
             (await CallRowsAsync(world)).ShouldBe(calls);
-            (await UseRowsAsync(world)).ShouldBe(uses);
+            (await UseRowsAsync(world)).ShouldBe(uses + 1);
+            (await CountAsync(world, $"select count(*)::int from public.role_profile_use where ai_run_id = '{second.Value.GenerationId:D}' and profile_id = '{world.Template:D}' and version_no = 1")).ShouldBe(1);
             (await RunStateAsync(world, second.Value.GenerationId)).ShouldBe("succeeded cache_hit 0 true true");
             (await Fixture.ScalarAsync<string>(
                 world.Database,
@@ -104,7 +105,7 @@ public sealed class AuthoringGenerationCacheTests(PostgresTenancyFixture databas
     [Fact]
     public async Task ContentAddressedAndScoped()
     {
-        var parts = new GenerationCacheKeyParts("a", "b", "c", "d", "checklist", "checklist", "v1", "v1", "model");
+        var parts = new GenerationCacheKeyParts("a", "b", "c", "d", "checklist", "checklist", "v1", "v1", "model", "rules-1");
         var org = Guid.CreateVersion7();
         var project = Guid.CreateVersion7();
         var key = GenerationCacheKey.Compute(org, project, parts);
@@ -122,6 +123,7 @@ public sealed class AuthoringGenerationCacheTests(PostgresTenancyFixture databas
             parts with { OutputSchemaVersion = "v2" },
             parts with { PromptVersion = "v2" },
             parts with { Model = "other" },
+            parts with { RedactionVersion = "rules-2" },
         ];
         changed.Select(other => GenerationCacheKey.Compute(org, project, other)).ShouldNotContain(key);
 

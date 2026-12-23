@@ -187,7 +187,7 @@ internal sealed record AiSettingsDocument(
             return null;
         }
 
-        if (SecretShape.ProseLooksSecret(text))
+        if (SecretShape.ModelTextLooksSecret(text))
         {
             details.Add(rootPath + "/" + name, "secret_value_detected");
 

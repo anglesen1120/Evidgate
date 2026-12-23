@@ -8616,15 +8616,32 @@ paths:
         `target_language` is required and must be enabled in the AI settings
         (`language_not_enabled`), and an answer that loses a step, number, placeholder, URL or quoted
         identifier fails the run. An absent `action` is `required` and an unknown one `invalid`. A
-        `run_note` stays refused with `details[].path = /run_note` and `reason = not_supported`, as
-        is a member another action reads. A request
+        member another action reads is `not_supported` at its own path. A request
         whose stored answer exists in the project is served from it: `cache_hit` is true,
-        `credit_cost_micro` 0, no credit is checked and no call is placed. The body is a closed
+        `credit_cost_micro` 0, no credit is checked and no call is placed. The stored-answer key
+        covers the action's inputs, the content hash of the AI settings and of the role text
+        sent, the hash of the redacted `run_note` and the version of the redaction rules, so a
+        changed note, role text or rule version never reuses an answer. The body is a closed
         object; unknown members are 422 `unknown_field`, and a body over 64 KiB is 413
-        `payload_too_large`. `role_profile_ref {profile_id?, version_no?, source}` is required
-        (`/role_profile_ref`, `required`); `source` is `custom` or `seed` and must match what the id
-        resolves to (`profile_not_found`). Refusals write no generation row, no credit hold and no
-        send, and run in this order: project scope (403 `project_scope_mismatch`), project
+        `payload_too_large`. `role_profile_ref {profile_id?, version_no?, source}` is optional.
+        Absent, the run uses the platform default prompt with no profile text and records
+        `{"source": "platform_default", "content_hash"}` (the hash of that prompt) as its role
+        profile pin, with no `role_profile_use` row. A `translate` ignores a sent
+        `role_profile_ref` and records `{"source": "none", "content_hash"}`. A sent ref needs
+        `profile_id` and `source` (`/role_profile_ref`, `required` or `invalid`); `source` is
+        `custom` or `seed` and must match what the id resolves to (`profile_not_found`).
+        `run_note` is a one-run addition to the role text: it is normalised to NFC and trimmed at
+        both ends, holds at most 500 code points (`too_long`) and no control or format character
+        except CR, LF and TAB (`invalid_text`), needs a `role_profile_ref`
+        (`/run_note`, `role_profile_required`) and is `not_supported` on `translate`. Only the
+        redacted note is stored (`role_profile_use.run_note`). A run records the AI settings
+        version it read in `ai_settings_use` and the role profile version in `role_profile_use`,
+        both keyed by the run (`ai_run_id`, the generation's run id). After the provider access
+        check and before the credit check, the role profile text and the note are screened: a
+        secret-shaped value is `secret_value_detected` (`/role_profile_ref` or `/run_note`) and
+        text that redaction cannot mask safely is `redaction_blocked` (`/run_note` or
+        `/role_profile_ref`). Refusals write no generation row, no credit hold
+        and no send, and run in this order: project scope (403 `project_scope_mismatch`), project
         existence (404 `not_found`), body validation, idempotent replay (same key and body answers
         the first 202; same key and another body is 409 `idempotency_conflict`), intake
         (`input_not_found`, `image_input_not_supported`, `input_state_invalid`,
@@ -8632,7 +8649,8 @@ paths:
         item reasons above), settings, role
         profile (`profile_not_found`, `profile_retired`, `output_kind_not_allowed`), input size
         (`input_too_large`), provider access (503 `healing_unavailable`,
-        403 `healing_provider_not_approved`), credit (429 `quota_exceeded` with detail
+        403 `healing_provider_not_approved`), secret and redaction screening
+        (`secret_value_detected`, `redaction_blocked`), credit (429 `quota_exceeded` with detail
         `ai_credit_exhausted`) and routing (503 `unavailable`, `/routing` `routing_unconfigured`).
         `credit_cost_micro` is what one call holds before it is sent, present on the first answer
         and on every replay; the row is `queued` and its run task is enqueued in the same
@@ -8728,8 +8746,9 @@ paths:
       description: >-
         `authoring:generate`. Takes the body of the create route and runs its checks and lookups in
         the same order without writing anything: no generation row, no credit hold, no send. The
-        refusals about the request (scope, project, body, inputs, role profile, size, routing) are
-        the create route's. Provider access and credit never refuse; they are reported:
+        refusals about the request (scope, project, body, inputs, role profile, size, secret and
+        redaction screening, routing) are the create route's. Provider access and credit never
+        refuse; they are reported:
         `opt_in` is `on`, `off` (not opted in), `pending` (an opt-in request awaits approval) or
         `unavailable` (the provider is switched off); `credits_available_micro` is null without an
         AI credit account; `cap_blocked` says the create would be refused for credit.
@@ -18234,9 +18253,10 @@ components:
       description: >-
         The body of `POST /v1/projects/{p}/authoring/generations` and of its `estimate` route.
         A member the chosen action does not read is 422 `request_invalid` with reason `not_supported`.
-        `run_note` is accepted by the contract and refused on these routes with the same reason.
+        `role_profile_ref` is optional (absent means the platform default prompt); `run_note` needs
+        it and is refused on `translate`. Both are screened for secrets and redacted before use.
       additionalProperties: false
-      required: [action, role_profile_ref]
+      required: [action]
       properties:
         action: { type: string, enum: [checklist, test_case, rebuild, translate] }
         intake_id: { type: string, format: uuid }
@@ -18253,7 +18273,10 @@ components:
         confirm_edited: { type: boolean }
         role_profile_ref:
           $ref: '#/components/schemas/GenerationRoleProfileRef'
-        run_note: { type: string, maxLength: 500 }
+        run_note:
+          type: string
+          maxLength: 500
+          description: A one-run note added to the role text; at most 500 code points, stored redacted.
     GenerationCreateResponse:
       type: object
       description: The 202 body of `POST /v1/projects/{p}/authoring/generations`, on the first answer and on every replay.
@@ -18403,7 +18426,9 @@ components:
         finished_at: { type: [string, 'null'], format: date-time }
         ai_run_id: { type: [string, 'null'], format: uuid }
         ai_settings_ref: { type: object }
-        role_profile_ref: { type: object }
+        role_profile_ref:
+          type: object
+          description: The role profile pin; `source` is `custom`, `seed`, `platform_default` or `none`, with its `content_hash`.
         prompt_version: { type: string }
         output_schema_version: { type: string }
         model: { type: string }

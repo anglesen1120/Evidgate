@@ -161,6 +161,8 @@ public sealed class RoleProfileRetentionTests
             """,
             ("id", version), ("org_id", org), ("project_id", project), ("profile_id", profile),
             ("content_hash", Hash('a')), ("author", member));
+        var customRun = await InsertGenerationAsync(connection, org, project);
+        var seedRun = await InsertGenerationAsync(connection, org, project);
         await ExecuteAsync(
             connection,
             """
@@ -170,7 +172,7 @@ public sealed class RoleProfileRetentionTests
             values (@id, @org_id, @project_id, @ai_run_id, @profile_id, 1, @content_hash, 'custom',
                     @profile_id, @run_note_hash)
             """,
-            ("id", useCustom), ("org_id", org), ("project_id", project), ("ai_run_id", Guid.CreateVersion7()),
+            ("id", useCustom), ("org_id", org), ("project_id", project), ("ai_run_id", customRun),
             ("profile_id", profile), ("content_hash", Hash('a')), ("run_note_hash", Hash('f')));
         await ExecuteAsync(
             connection,
@@ -181,9 +183,28 @@ public sealed class RoleProfileRetentionTests
             values (@id, @org_id, @project_id, @ai_run_id, @profile_id, 1, @content_hash, 'seed',
                     @seed_template_id, @run_note_hash)
             """,
-            ("id", useSeed), ("org_id", org), ("project_id", project), ("ai_run_id", Guid.CreateVersion7()),
+            ("id", useSeed), ("org_id", org), ("project_id", project), ("ai_run_id", seedRun),
             ("profile_id", seedReferenced), ("content_hash", Hash('b')),
             ("seed_template_id", seedReferenced), ("run_note_hash", Hash('f')));
+    }
+
+    /// <summary>A queued generation of the project, the run a pin row must name (0148, 0163).</summary>
+    private static async Task<Guid> InsertGenerationAsync(NpgsqlConnection connection, Guid org, Guid project)
+    {
+        var id = Guid.CreateVersion7();
+        await ExecuteAsync(
+            connection,
+            """
+            insert into public.authoring_generation
+                (id, org_id, project_id, action, intake_ids, input_refs, ai_settings_ref, role_profile_ref,
+                 output_kind, output_schema_version, prompt_version, model_tier, model, input_hash, cache_key,
+                 idempotency_key, request_hash)
+            values (@id, @org_id, @project_id, 'checklist', '[]'::jsonb, '{}'::jsonb, '{}'::jsonb, '{}'::jsonb,
+                    'checklist', 'v1', 'v1', 'small', 'model-a', @hash, @hash, @idempotency_key, @hash)
+            """,
+            ("id", id), ("org_id", org), ("project_id", project), ("hash", Hash('a')),
+            ("idempotency_key", "probe-" + id.ToString("N", CultureInfo.InvariantCulture)));
+        return id;
     }
 
     private static Task<int> InsertSeedAsync(NpgsqlConnection connection, Guid id, string code) =>

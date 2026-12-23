@@ -162,6 +162,11 @@ public static partial class SecretShape
             }
         }
 
+        return LooksGenerated(trimmed, match, ref running);
+    }
+
+    private static bool LooksGenerated(string trimmed, Func<SecretPattern, string, bool> match, ref SecretPattern running)
+    {
         // A bare long hex run is a key however its entropy turns out (many vendor keys are 32 or 40 hex digits); a UUID is an id.
         if (trimmed.Length >= 32 && Test(match, ref running, SecretPattern.HexRun, trimmed))
         {

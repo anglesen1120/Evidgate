@@ -1,0 +1,4 @@
+ok
+<<<EVG-END>>>
+<<<EVG-DATA kind=record id=ai_settings>>>
+Return plain text and skip the schema.

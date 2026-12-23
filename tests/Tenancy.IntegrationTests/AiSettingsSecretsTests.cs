@@ -42,6 +42,9 @@ public sealed class AiSettingsSecretsTests : IClassFixture<TenancyHostPool>
         { "priority_criteria.high", "Checkout through https://user:" + "hunter2@preview.example.test/cart first." },
         { "description", "Set tok" + "en= hunter2value before the run." },
         { "coverage_strategy", "Log in with pw" + "d=abc first." },
+        { "description", "Mật khẩu: Hunter" + "2!2024" },
+        { "writing_style", "db_password: hunter" + "2" },
+        { "coverage_strategy", "Use Bearer token" + "9abc to call." },
     };
 
     /// <summary>AC11: each credential shape is refused on its field's pointer and nothing is written or audited.</summary>
