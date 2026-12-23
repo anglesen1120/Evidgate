@@ -36,6 +36,31 @@ public sealed class AuthoringInputUploadSchemaTests(PostgresTenancyFixture fixtu
     }
 
     [Fact]
+    public async Task RunLessRequirementRow_CannotGainARun_AsAppRole()
+    {
+        var (database, org, project) = await SeedAsync();
+        var run = await RunRowSeeder.SeedRunAsync(fixture, database, org);
+        var id = Guid.CreateVersion7();
+        var inputKey = $"org/{org}/project/{project}/input/{id}";
+        var runKey = $"org/{org}/project/{project}/run/{run}/attempt/{ExecutionKey}/1/{id}";
+
+        await using var scope = await TenantScope.BeginAsync(fixture.AppConnectionString(database), org, project);
+        (await scope.ExecuteAsync(
+            "insert into public.artifact (id, org_id, project_id, run_id, execution_key, attempt_no, kind, object_key, "
+            + "media_type, bytes, checksum, sensitivity, scan_state, state) "
+            + "values (@id, @org_id, @project_id, null, null, null, 'requirement_document', @object_key, "
+            + "'application/pdf', 10, 'sha256:" + new string('a', 64) + "', 'sensitive', 'pending', 'pending_upload')",
+            ("id", id), ("org_id", org), ("project_id", project), ("object_key", inputKey))).ShouldBe(1);
+        var error = await scope.CaptureErrorAsync(
+            "update public.artifact set run_id = @run_id, execution_key = @execution_key, attempt_no = 1, "
+            + "object_key = @object_key where id = @id",
+            ("id", id), ("run_id", run), ("execution_key", ExecutionKey), ("object_key", runKey));
+
+        error.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
+        error.MessageText.ShouldContain("artifact_requirement_run_bound");
+    }
+
+    [Fact]
     public async Task RunBoundKindWithoutARun_IsRefused_AsAppRole()
     {
         var (database, org, project) = await SeedAsync();

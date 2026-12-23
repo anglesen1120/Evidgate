@@ -18,7 +18,7 @@ public sealed class AuthoringInputUploadRefusalTests(PostgresTenancyFixture fixt
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    private static readonly string[] CiScopes = ["artifact:write", "artifact:read"];
+    private static readonly string[] CiScopes = ["artifact:write"];
 
     private static byte[] Docx => Fx.Docx("The checkout total is shown in the header.");
 
@@ -26,19 +26,33 @@ public sealed class AuthoringInputUploadRefusalTests(PostgresTenancyFixture fixt
     public async Task ForeignOrg_IsRefused_AndStoresNothing()
     {
         await using var world = await StartAsync();
-        var (otherUser, otherOrg, _) = await world.OtherOrgAsync();
-        var before = await world.RowsAsync();
+        var (otherUser, otherOrg, otherProject) = await world.OtherOrgAsync();
         var otherCaller = world.As(otherUser, otherOrg);
+        var minted = await world.MintAsync(AuthoringInputUploadWorld.Document, AuthoringInputUploadWorld.DocxType, Docx);
+        ((int)minted.Status).ShouldBeInRange(200, 299, minted.ErrorMessage);
+        var artifact = minted.Id("artifact_id");
+        var foreignArtifact = (await world.MintAsync(
+            AuthoringInputUploadWorld.Document,
+            AuthoringInputUploadWorld.DocxType,
+            Docx,
+            otherCaller,
+            forProject: otherProject)).Id("artifact_id");
+        var before = await world.RowsAsync();
 
         var mint = await world.MintAsync(
             AuthoringInputUploadWorld.Document, AuthoringInputUploadWorld.DocxType, Docx, otherCaller);
         ((int)mint.Status).ShouldBeOneOf(403, 404);
 
-        var complete = await world.CompleteAsync(Guid.CreateVersion7(), otherCaller);
+        var complete = await world.CompleteAsync(artifact, otherCaller);
         ((int)complete.Status).ShouldBeOneOf(403, 404);
-        (await world.GetAsync(Guid.CreateVersion7(), otherCaller)).Status.ShouldBeOneOf(HttpStatusCode.Forbidden, HttpStatusCode.NotFound);
+        (await world.GetAsync(artifact, otherCaller)).Status.ShouldBeOneOf(HttpStatusCode.Forbidden, HttpStatusCode.NotFound);
+        (await world.CompleteAsync(foreignArtifact)).Status.ShouldBe(HttpStatusCode.NotFound);
+        (await world.GetAsync(foreignArtifact)).Status.ShouldBe(HttpStatusCode.NotFound);
 
         (await world.RowsAsync()).ShouldBe(before, "a refused caller must leave no artifact row behind");
+        (await world.ColumnAsync(artifact, "state")).ShouldBe("pending_upload");
+        (await store.ExistsAsync(world.InputKey(artifact))).ShouldBeFalse();
+        (await world.AuditAsync("artifact.complete", artifact)).ShouldBe(0);
     }
 
     [Fact]
@@ -226,11 +240,16 @@ public sealed class AuthoringInputUploadRefusalTests(PostgresTenancyFixture fixt
              insert into public.platform_operator (id, issuer, subject)
              values ('{operatorUser}', 'https://accounts.google.com', 'op-{operatorUser:N}');
              insert into public.support_grant
-                 (id, org_id, operator_user_id, scopes, project_ids, reason, approved_at, expires_at, created_at)
+                 (id, org_id, operator_user_id, scopes, project_ids, reason, expires_at, created_at)
              values ('{grant}', '{world.Org}', '{operatorUser}',
                      array['artifact:write','authoring:generate'], ARRAY['{world.Project}']::uuid[],
-                     'expired support grant', now() - interval '4 hours', now() - interval '1 hour',
-                     now() - interval '4 hours');
+                     'expired support grant', now() + interval '2 hours', now() - interval '4 hours');
+             set session_replication_role = replica;
+             update public.support_grant
+                set approved_at = created_at + interval '1 hour', approved_by = '{world.User}',
+                    expires_at = now() - interval '1 hour'
+              where id = '{grant}';
+             set session_replication_role = origin;
              """);
         return operatorUser;
     }

@@ -80,15 +80,26 @@ internal sealed class AuthoringInputUploadWorld(
         var user = Guid.CreateVersion7();
         var org = await CreateOrgAsync(client, user, Unique.Slug("input"));
         var project = await CreateProjectAsync(client, user, org, Unique.Slug("docs"));
-        var node = await client.SendAsync(
+        var module = await CreateNodeAsync(client, user, org, project, new { kind = "module", title = "Specifications" });
+        var feature = await CreateNodeAsync(
+            client, user, org, project, new { parent_id = module, kind = "feature", title = "Checkout" });
+        var category = await CreateNodeAsync(
+            client, user, org, project, new { parent_id = feature, kind = "category", title = "Cart" });
+
+        return new(api, client, fixture, store, database, user, org, project, category);
+    }
+
+    private static async Task<Guid> CreateNodeAsync(
+        HttpClient client, Guid user, Guid org, Guid project, object body)
+    {
+        var created = await client.SendAsync(
             HttpMethod.Post,
             $"/v1/projects/{project}/authoring/nodes",
             TenancyApiFactory.Resolved(user: user, orgHeader: org),
-            new { kind = "module", title = "Specifications" },
+            body,
             NewKey());
-        node.Status.ShouldBe(HttpStatusCode.Created, node.ErrorMessage);
-
-        return new(api, client, fixture, store, database, user, org, project, node.Id("node_id"));
+        created.Status.ShouldBe(HttpStatusCode.Created, created.ErrorMessage);
+        return created.Id("node_id");
     }
 
     internal static string Sha(byte[] body) => "sha256:" + Convert.ToHexStringLower(SHA256.HashData(body));

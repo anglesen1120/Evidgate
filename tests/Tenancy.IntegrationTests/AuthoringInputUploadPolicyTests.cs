@@ -151,6 +151,29 @@ public sealed class AuthoringInputUploadPolicyTests(PostgresTenancyFixture fixtu
     }
 
     [Fact]
+    public async Task UploadPolicy_ReturnsBothKindsWithTheirDefaultLimits()
+    {
+        await using var world = await StartAsync();
+
+        var answer = await world.Client.SendAsync(
+            HttpMethod.Get, $"/v1/projects/{world.Project}/authoring/inputs/upload-policy", world.Founder);
+
+        answer.Status.ShouldBe(HttpStatusCode.OK, answer.ErrorMessage);
+        var kinds = answer.Body.GetProperty("kinds").EnumerateArray().Select(kind => kind.Clone()).ToArray();
+        kinds.Length.ShouldBe(2);
+        kinds[0].GetProperty("kind").GetString().ShouldBe(AuthoringInputUploadWorld.Document);
+        kinds[0].GetProperty("enabled").GetBoolean().ShouldBeTrue();
+        kinds[0].GetProperty("max_bytes").GetInt64().ShouldBe(MaxDocumentBytes);
+        kinds[0].GetProperty("media_types").EnumerateArray().Select(type => type.GetString()).ShouldBe(
+            [AuthoringInputUploadWorld.DocxType, AuthoringInputUploadWorld.PdfType]);
+        kinds[1].GetProperty("kind").GetString().ShouldBe(AuthoringInputUploadWorld.Image);
+        kinds[1].GetProperty("enabled").GetBoolean().ShouldBeTrue();
+        kinds[1].GetProperty("max_bytes").GetInt64().ShouldBe(MaxImageBytes);
+        kinds[1].GetProperty("media_types").EnumerateArray().Select(type => type.GetString()).ShouldBe(
+            [AuthoringInputUploadWorld.PngType, "image/jpeg", "image/webp"]);
+    }
+
+    [Fact]
     public async Task QuotaReached_IsRefused429_AndStoresNothing()
     {
         await using var world = await StartAsync();
@@ -183,6 +206,8 @@ public sealed class AuthoringInputUploadPolicyTests(PostgresTenancyFixture fixtu
         (await world.ColumnAsync(artifact, "state")).ShouldBe("rejected");
         (await world.ColumnAsync(artifact, "failure_code")).ShouldBe(failureCode);
         (await store.ExistsAsync(world.InputKey(artifact))).ShouldBeFalse("a rejected upload never reaches its final key");
-        (await world.AuditAsync("artifact.complete", artifact)).ShouldBe(0);
+        (await store.ExistsAsync(world.StagingKey(artifact))).ShouldBeTrue(
+            "a rejected completion leaves the staging object for the orphan sweeper");
+        (await world.AuditAsync("artifact.complete", artifact)).ShouldBe(1);
     }
 }

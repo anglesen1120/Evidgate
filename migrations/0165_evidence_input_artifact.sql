@@ -9,10 +9,10 @@
 --   control characters, allowed only on a run-less row; artifact_object_key_shape_check gains the input key
 --   `org/<org>/project/<project>/input/<artifact id>` and now requires run_id for the run key (a null run_id made that
 --   branch NULL, which a CHECK treats as passing).
--- Order: after 0162; the migrator refuses a gap in the numbering.
--- Lock: ACCESS EXCLUSIVE on public.artifact for the whole transaction (column changes, one CHECK scan over every row,
---   the shape CHECK scan, two triggers); lock_timeout 5 s stops a deploy that queues behind a writer. Apply it in a
---   quiet window on a large table.
+-- Order: after 0164; the migrator refuses a gap in the numbering.
+-- Lock: ACCESS EXCLUSIVE on public.artifact for the whole transaction (column changes, one ALTER TABLE adding the
+--   three CHECK constraints over one scan of every row, two triggers); lock_timeout 5 s stops a deploy that queues
+--   behind a writer. Apply it in a quiet window on a large table.
 -- Rollback: delete the run-less rows (as evidgate_owner, after removing their authoring_intake rows), drop the two
 --   triggers, the function, artifact_run_scope_check and artifact_file_name_check, restore the 0028 shape CHECK, drop
 --   the file_name column and set NOT NULL on run_id, execution_key and attempt_no again.
@@ -24,30 +24,29 @@ alter table public.artifact
   alter column attempt_no drop not null,
   add column if not exists file_name text;
 
-alter table public.artifact drop constraint if exists artifact_run_scope_check;
-alter table public.artifact add constraint artifact_run_scope_check check (
-  (run_id is null
-    and execution_key is null
-    and attempt_no is null
-    and attempt_id is null
-    and kind in ('requirement_document', 'requirement_image'))
-  or (run_id is not null and execution_key is not null and attempt_no is not null));
-
-alter table public.artifact drop constraint if exists artifact_file_name_check;
-alter table public.artifact add constraint artifact_file_name_check check (
-  file_name is null
-  or (run_id is null
-      and char_length(file_name) between 1 and 200
-      and file_name !~ '[\u0001-\u001f\u007f-\u009f]'));
-
-alter table public.artifact drop constraint if exists artifact_object_key_shape_check;
-alter table public.artifact add constraint artifact_object_key_shape_check check (
-  object_key = 'pending/' || org_id::text || '/' || id::text
-  or (run_id is not null
-      and object_key = 'org/' || org_id::text || '/project/' || project_id::text || '/run/' || run_id::text
-           || '/attempt/' || execution_key || '/' || attempt_no::text || '/' || id::text)
-  or (run_id is null
-      and object_key = 'org/' || org_id::text || '/project/' || project_id::text || '/input/' || id::text));
+alter table public.artifact
+  drop constraint if exists artifact_run_scope_check,
+  add constraint artifact_run_scope_check check (
+    (run_id is null
+      and execution_key is null
+      and attempt_no is null
+      and attempt_id is null
+      and kind in ('requirement_document', 'requirement_image'))
+    or (run_id is not null and execution_key is not null and attempt_no is not null)),
+  drop constraint if exists artifact_file_name_check,
+  add constraint artifact_file_name_check check (
+    file_name is null
+    or (run_id is null
+        and char_length(file_name) between 1 and 200
+        and file_name !~ '[\u0001-\u001f\u007f-\u009f]')),
+  drop constraint if exists artifact_object_key_shape_check,
+  add constraint artifact_object_key_shape_check check (
+    object_key = 'pending/' || org_id::text || '/' || id::text
+    or (run_id is not null
+        and object_key = 'org/' || org_id::text || '/project/' || project_id::text || '/run/' || run_id::text
+             || '/attempt/' || execution_key || '/' || attempt_no::text || '/' || id::text)
+    or (run_id is null
+        and object_key = 'org/' || org_id::text || '/project/' || project_id::text || '/input/' || id::text));
 
 -- A requirement upload is a project input, never run evidence. The CHECK above admits a run-bound requirement row
 -- because rows written before this migration are such rows; this guard refuses a new one and any move of an existing

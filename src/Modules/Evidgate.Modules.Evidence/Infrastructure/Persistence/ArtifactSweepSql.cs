@@ -35,9 +35,10 @@ internal static class ArtifactSweepSql
            and not exists (select 1 from public.authoring_intake i
                             where i.org_id = @org_id and i.artifact_id = a.id and i.state in ('received', 'extracting'))
            and not exists (select 1 from public.authoring_intake u
-                            where u.org_id = @org_id and u.artifact_id = a.id
-                              and exists (select 1 from public.authoring_generation g
-                                           where g.org_id = @org_id and g.intake_ids @> jsonb_build_array(u.id)))
+                           where u.org_id = @org_id and u.project_id = a.project_id and u.artifact_id = a.id
+                             and exists (select 1 from public.authoring_generation g
+                                          where g.org_id = @org_id and g.project_id = a.project_id
+                                            and g.intake_ids @> jsonb_build_array(u.id)))
         """;
 
     internal const string MarkDue = """

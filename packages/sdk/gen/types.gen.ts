@@ -2341,12 +2341,14 @@ export type UploadUrlResponse = {
 };
 
 export type AuthoringInputUploadPolicy = {
-    kinds: Array<{
-        kind: 'requirement_document' | 'requirement_image';
-        enabled: boolean;
-        max_bytes: number;
-        media_types: Array<string>;
-    }>;
+    kinds: Array<AuthoringInputUploadPolicyKind>;
+};
+
+export type AuthoringInputUploadPolicyKind = {
+    kind: 'requirement_document' | 'requirement_image';
+    enabled: boolean;
+    max_bytes: number;
+    media_types: Array<string>;
 };
 
 export type AuthoringInputUploadRequest = {

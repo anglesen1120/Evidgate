@@ -17,8 +17,10 @@ namespace Tenancy.IntegrationTests;
 public sealed class AuthoringInputUploadAccessTests(PostgresTenancyFixture fixture, SeaweedFsStore store)
     : IClassFixture<SeaweedFsStore>
 {
-    [Fact]
-    public async Task ProducerUploadUrl_RefusesRequirementDocument()
+    [Theory]
+    [InlineData("requirement_document", AuthoringInputUploadWorld.DocxType)]
+    [InlineData("requirement_image", AuthoringInputUploadWorld.PngType)]
+    public async Task ProducerUploadUrl_RefusesRequirementKinds(string kind, string mediaType)
     {
         await using var world = await AuthoringInputUploadWorld.StartAsync(fixture, store);
         var host = TenancyApiFactory.WithPrincipal(
@@ -40,8 +42,8 @@ public sealed class AuthoringInputUploadAccessTests(PostgresTenancyFixture fixtu
                 producer_id = Guid.CreateVersion7(),
                 execution_key = new string('a', 64),
                 attempt_no = 1,
-                kind = "requirement_document",
-                media_type = AuthoringInputUploadWorld.DocxType,
+                kind,
+                media_type = mediaType,
                 bytes = 10,
                 sha256 = "sha256:" + new string('a', 64),
             },
@@ -51,6 +53,30 @@ public sealed class AuthoringInputUploadAccessTests(PostgresTenancyFixture fixtu
         answer.ErrorCode.ShouldBe("kind_unknown");
         (await world.RowsAsync()).ShouldBe(before);
         await host.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task AnotherGeneratingMember_CannotCompleteSomeoneElsesUpload_OwnerCan()
+    {
+        await using var world = await AuthoringInputUploadWorld.StartAsync(fixture, store);
+        var body = Fx.Docx("The checkout total is shown in the header.");
+        var minted = await world.MintAsync(AuthoringInputUploadWorld.Document, AuthoringInputUploadWorld.DocxType, body);
+        ((int)minted.Status).ShouldBeInRange(200, 299, minted.ErrorMessage);
+        var artifact = minted.Id("artifact_id");
+        (await AuthoringInputUploadWorld.PutAsync(minted, body)).IsSuccessStatusCode().ShouldBeTrue();
+        var other = await AddMemberAsync(fixture, world.Database, world.Org, "qa_engineer");
+
+        var refused = await world.CompleteAsync(artifact, world.As(other));
+
+        refused.Status.ShouldBe(HttpStatusCode.NotFound, "another member's upload is invisible to a generating member");
+        (await world.ColumnAsync(artifact, "state")).ShouldBe("pending_upload");
+        (await store.ExistsAsync(world.InputKey(artifact))).ShouldBeFalse();
+        (await world.AuditAsync("artifact.complete", artifact)).ShouldBe(0);
+
+        var owner = await world.CompleteAsync(artifact);
+
+        owner.Status.ShouldBe(HttpStatusCode.OK, owner.ErrorMessage);
+        owner.Text("state").ShouldBe("ready");
     }
 
     [Fact]

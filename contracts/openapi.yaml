@@ -17785,16 +17785,18 @@ components:
         kinds:
           type: array
           items:
-            type: object
-            additionalProperties: false
-            required: [kind, enabled, max_bytes, media_types]
-            properties:
-              kind: { type: string, enum: [requirement_document, requirement_image] }
-              enabled: { type: boolean }
-              max_bytes: { type: integer }
-              media_types:
-                type: array
-                items: { type: string }
+            $ref: '#/components/schemas/AuthoringInputUploadPolicyKind'
+    AuthoringInputUploadPolicyKind:
+      type: object
+      additionalProperties: false
+      required: [kind, enabled, max_bytes, media_types]
+      properties:
+        kind: { type: string, enum: [requirement_document, requirement_image] }
+        enabled: { type: boolean }
+        max_bytes: { type: integer }
+        media_types:
+          type: array
+          items: { type: string }
     AuthoringInputUploadRequest:
       type: object
       additionalProperties: false

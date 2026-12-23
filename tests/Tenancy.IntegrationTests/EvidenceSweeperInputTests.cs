@@ -37,4 +37,21 @@ public sealed class EvidenceSweeperInputTests(
         (await world.AuditsAsync()).ShouldBe(
             [$"artifact.swept_orphan|artifact|{unreferencedId:D}|system/system|"]);
     }
+
+    [Fact]
+    public async Task Sweep_StagingLeftoverOfRejectedInput_IsDeleted()
+    {
+        await using var world = await EvidenceSweeperWorld.StartAsync(fixture, store, hosts);
+        var rejected = await world.SeedInputAsync(state: ArtifactState.Rejected);
+        var stagingKey = world.StagingKey(rejected.ArtifactId);
+        await world.PutAsync(stagingKey, "partial"u8.ToArray());
+        world.Age(stagingKey, world.Clock.GetUtcNow() - TimeSpan.FromHours(49));
+
+        await world.RunAsync();
+
+        (await world.ObjectExistsAsync(stagingKey)).ShouldBeFalse(
+            "a rejected input's staging object is an orphan once past the grace period");
+        (await world.AuditsAsync()).ShouldBe(
+            [$"artifact.swept_orphan|artifact|{rejected.ArtifactId:D}|system/system|"]);
+    }
 }

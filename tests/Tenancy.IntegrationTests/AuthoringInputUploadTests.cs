@@ -74,6 +74,12 @@ public sealed class AuthoringInputUploadTests(PostgresTenancyFixture fixture, Se
             NewKey());
         created.Status.ShouldBe(HttpStatusCode.Accepted, created.ErrorMessage);
         var generation = created.Id("generation_id");
+        AuthoringLlmCall? sent = null;
+        spy.OnInvoke = call =>
+        {
+            sent = call;
+            return Task.CompletedTask;
+        };
 
         await RunGenerationAsync(world, generation);
 
@@ -84,6 +90,8 @@ public sealed class AuthoringInputUploadTests(PostgresTenancyFixture fixture, Se
         detail.Status.ShouldBe(HttpStatusCode.OK, detail.ErrorMessage);
         detail.Text("state").ShouldBe("succeeded");
         spy.InvokeCalls.ShouldBe(1, "the mock provider answers the one generation call");
+        sent.ShouldNotBeNull();
+        sent.Inputs.ShouldContain(input => input.Text.Contains("order total in the header", StringComparison.Ordinal));
     }
 
     private async Task<AuthoringInputUploadWorld> StartAsync(SpyGateway spy)

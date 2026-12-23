@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
+using Evidgate.BuildingBlocks.Pipeline.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Evidence.Application;
@@ -32,7 +33,7 @@ public static class AuthoringInputEndpoints
         var group = routes.MapGroup("/v1").WithTags("authoring");
 
         group.MapGet("/projects/{p:guid}/authoring/inputs/upload-policy", GetUploadPolicyAsync)
-            .Produces<AuthoringInputUploadPolicyView>(StatusCodes.Status200OK)
+            .Produces<AuthoringInputUploadPolicy>(StatusCodes.Status200OK)
             .WithSummary("Read the size and type limits of a project's requirement attachments");
 
         group.MapPost("/projects/{p:guid}/authoring/inputs/upload-url", RequestUploadUrlAsync)
@@ -54,33 +55,37 @@ public static class AuthoringInputEndpoints
     /// <c>GET /v1/projects/{p}/authoring/inputs/upload-policy</c>: the effective limits of the two requirement kinds.
     /// </summary>
     /// <param name="p">The project the path names.</param>
+    /// <param name="context">The request, for the tenant guard.</param>
     /// <param name="mediator">Dispatches the read.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
-    private static ValueTask<Result<AuthoringInputUploadPolicyView>> GetUploadPolicyAsync(
+    private static ValueTask<Result<AuthoringInputUploadPolicy>> GetUploadPolicyAsync(
         Guid p,
+        HttpContext context,
         IMediator mediator,
-        CancellationToken cancellationToken) =>
-        mediator.Send(new GetAuthoringInputUploadPolicy(p), cancellationToken);
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        RawBodyGuard.RequireAuthenticatedTenant(context.RequestServices);
+
+        return mediator.Send(new GetAuthoringInputUploadPolicy(p), cancellationToken);
+    }
 
     /// <summary>
     /// <c>POST /v1/projects/{p}/authoring/inputs/upload-url</c>: reads the capped body and dispatches the mint.
     /// </summary>
     /// <param name="p">The project the path names.</param>
     /// <param name="context">The request, for the body and the <c>Idempotency-Key</c>.</param>
-    /// <param name="principals">The caller's principal (member identity and credential id).</param>
     /// <param name="mediator">Dispatches the mint.</param>
     /// <param name="cancellationToken">Cancels the read and the command.</param>
     private static async Task<Result<UploadUrlResponse>> RequestUploadUrlAsync(
         Guid p,
         HttpContext context,
-        IRequestPrincipalAccessor principals,
         IMediator mediator,
         CancellationToken cancellationToken)
     {
-        if (principals.Current is not { } principal)
-        {
-            return Result.Failure<UploadUrlResponse>(EvidenceEndpoints.Unauthenticated);
-        }
+        ArgumentNullException.ThrowIfNull(context);
+        RawBodyGuard.RequireAuthenticatedTenant(context.RequestServices);
+        var principal = CallerOf(context);
 
         if (context.Request.ContentLength is { } declared && declared > UploadUrlLimits.MaxBodyBytes)
         {
@@ -134,30 +139,26 @@ public static class AuthoringInputEndpoints
     /// </summary>
     /// <param name="p">The project the path names.</param>
     /// <param name="a">The artifact the path names.</param>
-    /// <param name="context">The request, for the <c>Idempotency-Key</c> header.</param>
-    /// <param name="principals">The caller's principal.</param>
-    /// <param name="verifier">The endpoint-side permission gate and storage verification.</param>
+    /// <param name="context">The request, for the <c>Idempotency-Key</c> header and the verifier.</param>
     /// <param name="mediator">Dispatches the writer command.</param>
     /// <param name="cancellationToken">Cancels the verification and the command.</param>
     private static async Task<Result<CompleteResponse>> CompleteInputAsync(
         Guid p,
         Guid a,
         HttpContext context,
-        IRequestPrincipalAccessor principals,
-        ArtifactCompletionVerifier verifier,
         IMediator mediator,
         CancellationToken cancellationToken)
     {
-        if (principals.Current is not { } principal)
-        {
-            return Result.Failure<CompleteResponse>(EvidenceEndpoints.Unauthenticated);
-        }
+        ArgumentNullException.ThrowIfNull(context);
+        RawBodyGuard.RequireAuthenticatedTenant(context.RequestServices);
+        var principal = CallerOf(context);
 
         if (EvidenceEndpoints.IdempotencyKeyError(context) is { } keyError)
         {
             return Result.Failure<CompleteResponse>(keyError);
         }
 
+        var verifier = context.RequestServices.GetRequiredService<ArtifactCompletionVerifier>();
         var verdict = await verifier.VerifyInputAsync(p, a, principal, cancellationToken).ConfigureAwait(false);
         if (!verdict.IsSuccess)
         {
@@ -190,14 +191,22 @@ public static class AuthoringInputEndpoints
         IMediator mediator,
         CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(context);
+        RawBodyGuard.RequireAuthenticatedTenant(context.RequestServices);
+
         context.Response.Headers.CacheControl = "no-store";
         return mediator.Send(new GetAuthoringInput(p, a), cancellationToken);
     }
+
+    // The guard has proven a principal, so the lookup only narrows the type.
+    private static IRequestPrincipal CallerOf(HttpContext context) =>
+        context.RequestServices.GetRequiredService<IRequestPrincipalAccessor>().Current
+        ?? throw new TenantContextMissingException();
 }
 
 /// <summary>200 body of <c>GET /v1/projects/{p}/authoring/inputs/upload-policy</c>: the effective limits per kind.</summary>
 /// <param name="Kinds">One entry per requirement kind, in contract order.</param>
-public sealed record AuthoringInputUploadPolicyView(
+public sealed record AuthoringInputUploadPolicy(
     [property: JsonPropertyName("kinds")] IReadOnlyList<AuthoringInputUploadPolicyKind> Kinds);
 
 /// <summary>One requirement kind's effective upload limits.</summary>

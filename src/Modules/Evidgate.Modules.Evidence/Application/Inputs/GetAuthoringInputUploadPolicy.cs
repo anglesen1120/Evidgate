@@ -20,7 +20,7 @@ namespace Evidgate.Modules.Evidence.Application.Inputs;
 /// </summary>
 /// <param name="ProjectId">The project from the route.</param>
 internal sealed record GetAuthoringInputUploadPolicy(Guid ProjectId)
-    : IQuery<Result<AuthoringInputUploadPolicyView>>;
+    : IQuery<Result<AuthoringInputUploadPolicy>>;
 
 /// <summary>
 /// Handler of <see cref="GetAuthoringInputUploadPolicy"/>: the scope rule first, then the project's status so an
@@ -33,7 +33,7 @@ internal sealed class GetAuthoringInputUploadPolicyHandler(
     ITenantDbContextFactory<EvidenceDbContext> contexts,
     IRequestPrincipalAccessor principals,
     IRequestTenantContextAccessor tenant)
-    : IQueryHandler<GetAuthoringInputUploadPolicy, Result<AuthoringInputUploadPolicyView>>
+    : IQueryHandler<GetAuthoringInputUploadPolicy, Result<AuthoringInputUploadPolicy>>
 {
     /// <summary>The project's status, so a missing, erased or other-tenant project is the one 404.</summary>
     private const string ProjectStatusSql = """
@@ -47,7 +47,7 @@ internal sealed class GetAuthoringInputUploadPolicyHandler(
     private const string ProjectDeleted = "deleted";
 
     /// <inheritdoc />
-    public async ValueTask<Result<AuthoringInputUploadPolicyView>> Handle(
+    public async ValueTask<Result<AuthoringInputUploadPolicy>> Handle(
         GetAuthoringInputUploadPolicy query,
         CancellationToken cancellationToken)
     {
@@ -56,7 +56,7 @@ internal sealed class GetAuthoringInputUploadPolicyHandler(
         var context = tenant.Require();
         if (EvidenceProjectScope.Project(query.ProjectId, principals.Current?.ProjectScope, context.ProjectId) is { } mismatch)
         {
-            return Result.Failure<AuthoringInputUploadPolicyView>(mismatch);
+            return Result.Failure<AuthoringInputUploadPolicy>(mismatch);
         }
 
         var status = await db
@@ -67,7 +67,7 @@ internal sealed class GetAuthoringInputUploadPolicyHandler(
             .ConfigureAwait(false);
         if (status is null || string.Equals(status, ProjectDeleted, StringComparison.Ordinal))
         {
-            return Result.Failure<AuthoringInputUploadPolicyView>(EvidenceErrors.ProjectNotFound);
+            return Result.Failure<AuthoringInputUploadPolicy>(EvidenceErrors.ProjectNotFound);
         }
 
         var kinds = new List<AuthoringInputUploadPolicyKind>(ArtifactKind.InputKinds.Count);
@@ -84,6 +84,6 @@ internal sealed class GetAuthoringInputUploadPolicyHandler(
                 policy?.MediaTypes ?? []));
         }
 
-        return Result.Success(new AuthoringInputUploadPolicyView(kinds));
+        return Result.Success(new AuthoringInputUploadPolicy(kinds));
     }
 }
