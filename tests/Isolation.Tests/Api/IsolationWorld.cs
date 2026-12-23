@@ -1042,8 +1042,6 @@ public sealed class IsolationWorld
                 HttpStatusCode.NoContent).ConfigureAwait(false);
             var authoringRestorableCaseVersion = await DeletedVersionAsync(project, "manual_test_case", authoringRestorableCase, admin, org).ConfigureAwait(false);
 
-            var (manualRuns, manualRunCases, manualRunCase) = await SeedManualRunsAsync(project, org, admin, authoringItem).ConfigureAwait(false);
-
             var authoringVersion = (await SendAsync(
                 HttpMethod.Get,
                 $"/v1/projects/{project}/authoring/versions?limit=1",
@@ -1051,6 +1049,9 @@ public sealed class IsolationWorld
                 org,
                 body: null,
                 HttpStatusCode.OK).ConfigureAwait(false)).GetProperty("items")[0].GetProperty("version_id").GetGuid();
+
+            // Seeded after the version read above: the restore control replays that newest version and drafts a case.
+            var (manualRuns, manualRunCases, manualRunCase) = await SeedManualRunsAsync(project, org, admin, authoringItem).ConfigureAwait(false);
 
             // One queued comment per project, through the queue route like every other row here. The change
             // routes' isolation probes name it, so a scope that forgot the project would answer with this row

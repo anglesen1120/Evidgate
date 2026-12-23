@@ -45,19 +45,16 @@ public sealed partial class ManualRunSchemaTests : IClassFixture<TenancyHostPool
         appended.Status.ShouldBe(HttpStatusCode.Created, appended.ErrorMessage);
         var resultId = appended.Body.GetProperty("result_id").GetGuid();
 
-        await using (var scope = await TenantScope.BeginAsync(_fixture.AppConnectionString(world.Database), world.Org))
-        {
-            (await scope.CaptureErrorAsync($"update public.manual_result set status = 'failed' where id = '{resultId:D}'"))
-                .SqlState.ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
-            (await scope.CaptureErrorAsync($"delete from public.manual_result where id = '{resultId:D}'"))
-                .SqlState.ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
-            (await scope.CaptureErrorAsync($"update public.manual_run_case set authoring_version_id = gen_random_uuid() where id = '{runCaseId:D}'"))
-                .SqlState.ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
-            (await scope.CaptureErrorAsync($"update public.manual_run set state = 'closed', closed_at = now() where id = '{runId:D}'"))
-                .SqlState.ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
-            (await scope.CaptureErrorAsync($"delete from public.manual_run where id = '{runId:D}'"))
-                .SqlState.ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
-        }
+        (await AppRefusalAsync(world, $"update public.manual_result set status = 'failed' where id = '{resultId:D}'"))
+            .ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
+        (await AppRefusalAsync(world, $"delete from public.manual_result where id = '{resultId:D}'"))
+            .ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
+        (await AppRefusalAsync(world, $"update public.manual_run_case set authoring_version_id = gen_random_uuid() where id = '{runCaseId:D}'"))
+            .ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
+        (await AppRefusalAsync(world, $"update public.manual_run set state = 'closed', closed_at = now() where id = '{runId:D}'"))
+            .ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
+        (await AppRefusalAsync(world, $"delete from public.manual_run where id = '{runId:D}'"))
+            .ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
 
         (await CaptureSuperuserAsync(world, $"update public.manual_result set status = 'failed' where id = '{resultId:D}'"))
             .ShouldNotBeNull().SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
@@ -86,6 +83,13 @@ public sealed partial class ManualRunSchemaTests : IClassFixture<TenancyHostPool
         state.ShouldBe("closed");
         TestContext.Current.SendDiagnosticMessage(
             string.Create(CultureInfo.InvariantCulture, $"run={runId} app-role=42501 superuser=23514 state={state}"));
+    }
+
+    // A refused statement aborts its transaction, so every probe of the application role takes its own.
+    private async Task<string> AppRefusalAsync(ManualRunWorld world, string sql)
+    {
+        await using var scope = await TenantScope.BeginAsync(_fixture.AppConnectionString(world.Database), world.Org);
+        return (await scope.CaptureErrorAsync(sql)).SqlState;
     }
 
     private static async Task<PostgresException?> CaptureSuperuserAsync(ManualRunWorld world, string sql)

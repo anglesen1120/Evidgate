@@ -68,10 +68,12 @@ public sealed partial class ManualRunSchemaTests
         duplicatePin.SqlState.ShouldBe(PostgresErrorCodes.UniqueViolation);
         duplicatePin.ConstraintName.ShouldBe("manual_run_case_case_key");
 
+        // A case the run has not pinned, so only the version key can refuse the row.
+        var unpinned = await world.CreateCaseAsync(world.Item, "Schema boundary unpinned");
         var wrongVersion = await ProbeAsync($"""
             insert into public.manual_run_case
                 (id, org_id, project_id, manual_run_id, manual_test_case_id, authoring_version_id, position)
-            values (gen_random_uuid(), '{world.Org:D}', '{world.Project:D}', '{runId:D}', '{case2:D}', '{version1:D}', 99)
+            values (gen_random_uuid(), '{world.Org:D}', '{world.Project:D}', '{runId:D}', '{unpinned:D}', '{version1:D}', 99)
             """);
         wrongVersion.ShouldNotBeNull();
         wrongVersion.SqlState.ShouldBe(PostgresErrorCodes.ForeignKeyViolation);
@@ -135,26 +137,23 @@ public sealed partial class ManualRunSchemaTests
         (await ProbeAsync($"update public.manual_run set state = 'closed', closed_at = now() where id = '{runId:D}'"))
             .ShouldBeNull();
 
-        await using (var scope = await TenantScope.BeginAsync(_fixture.AppConnectionString(world.Database), world.Org))
-        {
-            (await scope.CaptureErrorAsync($"delete from public.manual_run_case where id = '{runCase1:D}'"))
-                .SqlState.ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
-            (await scope.CaptureErrorAsync($"""
-                insert into public.manual_run (id, org_id, project_id, name, build_label, state)
-                values (gen_random_uuid(), '{world.Org:D}', '{world.Project:D}', 'born closed', 'v1', 'closed')
-                """))
-                .SqlState.ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
-            (await scope.CaptureErrorAsync($"update public.manual_run set release_id = '{world.ActiveRelease:D}' where id = '{runId:D}'"))
-                .SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
-            (await scope.CaptureErrorAsync($"update public.manual_run set state = 'open', closed_at = null where id = '{runId:D}'"))
-                .SqlState.ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
-            (await scope.CaptureErrorAsync($"""
-                insert into public.manual_result
-                    (id, org_id, project_id, manual_run_id, manual_run_case_id, seq, status, executed_by)
-                values (gen_random_uuid(), '{world.Org:D}', '{world.Project:D}', '{runId:D}', '{runCase1:D}', 2, 'passed', '{memberId:D}')
-                """))
-                .SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
-        }
+        (await AppRefusalAsync(world, $"delete from public.manual_run_case where id = '{runCase1:D}'"))
+            .ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
+        (await AppRefusalAsync(world, $"""
+            insert into public.manual_run (id, org_id, project_id, name, build_label, state)
+            values (gen_random_uuid(), '{world.Org:D}', '{world.Project:D}', 'born closed', 'v1', 'closed')
+            """))
+            .ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
+        (await AppRefusalAsync(world, $"update public.manual_run set release_id = '{world.ActiveRelease:D}' where id = '{runId:D}'"))
+            .ShouldBe(PostgresErrorCodes.CheckViolation);
+        (await AppRefusalAsync(world, $"update public.manual_run set state = 'open', closed_at = null where id = '{runId:D}'"))
+            .ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
+        (await AppRefusalAsync(world, $"""
+            insert into public.manual_result
+                (id, org_id, project_id, manual_run_id, manual_run_case_id, seq, status, executed_by)
+            values (gen_random_uuid(), '{world.Org:D}', '{world.Project:D}', '{runId:D}', '{runCase1:D}', 2, 'passed', '{memberId:D}')
+            """))
+            .ShouldBe(PostgresErrorCodes.CheckViolation);
 
         var closedResult = await ProbeAsync($"""
             insert into public.manual_result

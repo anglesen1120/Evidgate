@@ -170,7 +170,6 @@ internal sealed class ManualRunWorld : IAsyncDisposable
     internal Task<Guid> AddMemberAsync(string? roleCode) =>
         RegistryApi.AddMemberAsync(_fixture, Database, Org, roleCode);
 
-    /// <summary>Seeds <paramref name="count"/> approved cases under one item, each with one version, coded <c>PREFIX-001..</c>.</summary>
     /// <summary>A run with one pinned case written past the routes, for a project the caller has no way to create one in.</summary>
     internal async Task<(Guid RunId, Guid RunCaseId)> SeedRunAsync(Guid org, Guid project, Guid caseId)
     {
@@ -186,6 +185,7 @@ internal sealed class ManualRunWorld : IAsyncDisposable
         return (runId, runCaseId);
     }
 
+    /// <summary>Seeds <paramref name="count"/> approved cases under one item, each with one version, coded <c>PREFIX-001..</c>.</summary>
     internal async Task<Guid[]> SeedBulkCasesAsync(Guid item, string codePrefix, int count)
     {
         var ids = Enumerable.Range(0, count).Select(_ => Guid.CreateVersion7()).ToArray();
@@ -216,7 +216,9 @@ internal sealed class ManualRunWorld : IAsyncDisposable
 
     private async Task<int> MoveAsync(string statePath, string state, string ifMatch)
     {
-        var moved = await Client.SendAsync(HttpMethod.Post, statePath, As(Admin), new { state }, NewKey(), ifMatch);
+        // Retiring is the one move that needs a reason.
+        object body = string.Equals(state, "retired", StringComparison.Ordinal) ? new { state, reason = "no longer run" } : new { state };
+        var moved = await Client.SendAsync(HttpMethod.Post, statePath, As(Admin), body, NewKey(), ifMatch);
         moved.Status.ShouldBe(HttpStatusCode.OK, moved.ErrorMessage);
         return moved.Body.GetProperty("version").GetInt32();
     }

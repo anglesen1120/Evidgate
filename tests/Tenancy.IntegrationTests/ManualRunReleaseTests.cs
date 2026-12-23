@@ -178,6 +178,8 @@ public sealed partial class ManualRunReleaseTests : IClassFixture<TenancyHostPoo
         var id = Guid.CreateVersion7();
         await world.ExecuteAsync(
             $"insert into public.release (id, org_id, project_id, name, created_by) values ('{id:D}', '{world.Org:D}', '{world.Project:D}', 'v1.2.0', 'seed');"
+            + " insert into public.release_component (id, org_id, release_id, component_key, digest, environment_revision_id) values"
+            + $" ('{Guid.CreateVersion7():D}', '{world.Org:D}', '{id:D}', 'api', 'sha256:' || repeat('4', 64), '{world.EnvironmentRevision:D}');"
             + $" update public.release set state = 'active' where id = '{id:D}';");
         return id;
     }
