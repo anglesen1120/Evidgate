@@ -48,7 +48,7 @@ optional while the platform default is recorded on every run, or require it once
 
 ## 4. Text that tries to instruct the model
 
-Text a tenant supplies (requirements, uploads, tracker titles and bodies, checklist and case text, role text, run note,
+Text a tenant supplies (requirements, uploads, tracker bug titles and keys, checklist and case text, role text, run note,
 AI settings) reaches the model and may try to instruct it. What keeps such text from changing the product is the
 structure above, not any detection:
 
@@ -72,7 +72,8 @@ happened".
   file name or an issue key. Severity is `info`. Read it with `GET /v1/orgs/{o}/security-events?type=injection_attempt`
   (`security_event:read`).
 - An event that cannot be stored is counted in `injection_event_lost_total`; the generation goes on.
-- A refused answer of a run canceled while its call was in flight is not recorded.
+- A refused answer of a run canceled while its call was in flight is not recorded. Nor is one followed by an accepted
+  answer whose ledger call is still open: the redelivered run no longer holds the refused one.
 
 ### Corpus and the re-run rule
 
