@@ -1,11 +1,15 @@
 namespace Evidgate.Modules.Identity.Login.MagicLink;
 
 /// <summary>
-/// The mail hand-off seam of the e-mail sign-in link. Internal with no production registration: the request
-/// route answers 503 while no implementation is composed, and a test registration captures what would be sent.
+/// The mail hand-off seam of the e-mail sign-in link. <see cref="MagicLinkMailDispatcher"/> is the production
+/// implementation; a test registration may replace it to capture what would be sent, and the request route answers
+/// 503 while the composed seam is unavailable.
 /// </summary>
 internal interface IMagicLinkMail
 {
+    /// <summary>Whether the seam can deliver right now; false makes the request route answer 503 before the body is read.</summary>
+    bool IsAvailable => true;
+
     /// <summary>Hands one message over; must return at once and never block the request on delivery.</summary>
     /// <param name="mail">The recipient, locale and one-time link.</param>
     void Post(MagicLinkMail mail);

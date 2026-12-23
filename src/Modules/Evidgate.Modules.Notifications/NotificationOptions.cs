@@ -20,6 +20,12 @@ internal sealed class NotificationOptions
     /// configuration, logs and options snapshots. The member also is what the config matrix derives the key from.
     /// </summary>
     public string? ResendApiKey { get; internal set; }
+
+    /// <summary>Set from <c>ISecretProvider</c>, never bound.</summary>
+    public string? SuppressionPepper { get; internal set; }
+
+    /// <summary>Set from <c>ISecretProvider</c>, never bound.</summary>
+    public string? ResendWebhookSecret { get; internal set; }
 }
 
 /// <summary>Reads the switch for the features that must know it before they ask for a mail.</summary>

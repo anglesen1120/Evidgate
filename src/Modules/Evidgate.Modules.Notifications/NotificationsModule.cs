@@ -35,7 +35,13 @@ internal static class NotificationsModule
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<NotificationOptions>>(
             new NotificationOptionsValidator(configuration, environment)));
 
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IPostConfigureOptions<NotificationOptions>, NotificationOptionsSecretPostConfigure>());
+
         services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<EmailSuppressions>();
+        services.TryAddSingleton<ISignInLinkMailer, SignInLinkMailer>();
+        services.TryAddScoped<IInviteMailAllowance, InviteMailAllowance>();
         services.TryAddSingleton<INotificationDeliverySettings, NotificationDeliverySettings>();
         services.TryAddSingleton<NotificationStore>();
         services.TryAddScoped<INotificationRequester, NotificationRequester>();

@@ -44,6 +44,8 @@ const EXPECTED = [
   // Email magic-link sign-in (02.3.4): anonymous pre-tenant browser routes, no catalogue permission.
   ['/auth/magic-link/request', 'post', 'none', 'v1'],
   ['/auth/magic-link/verify', 'post', 'none', 'v1'],
+  // Email provider bounce/complaint webhook: anonymous pre-tenant callback, no session, no catalogue permission.
+  ['/webhooks/email-provider', 'post', 'none', 'v1'],
   // Development-only sign-in of the seeded dev user: pre-tenant, anonymous, guarded by a config secret.
   ['/dev/session', 'post', 'none', 'v1'],
   ['/auth/link/{provider}', 'post', 'none', 'v1'],
@@ -109,6 +111,11 @@ const EXPECTED = [
   ['/orgs', 'post', 'authenticated', 'v1'],
   ['/orgs/{o}', 'get', 'organization:read', 'v1'],
   ['/orgs/{o}', 'patch', 'organization:write', 'v1'],
+  // The organization's optional mail preference (02.10.1): the read carries `organization:read`, the save
+  // `organization:write`. The PUT is naturally idempotent under If-Match (the second save of one value is a
+  // no-op at the same version), so it is exempt from `Idempotency-Key`.
+  ['/orgs/{o}/notification-preferences', 'get', 'organization:read', 'v1'],
+  ['/orgs/{o}/notification-preferences', 'put', 'organization:write', 'v1'],
   ['/orgs/{o}/projects', 'post', 'project:create', 'v1'],
   ['/orgs/{o}/projects', 'get', 'project:read', 'v1'],
   ['/projects/{p}', 'get', 'project:read', 'v1'],
@@ -433,9 +440,13 @@ const IDEM_EXEMPT = new Set([
   'post /projects/{p}/policies',
   'put /projects/{p}/retention',
   'put /projects/{p}/artifact-kind-policy/{kind}',
+  'put /orgs/{o}/notification-preferences',
   'post /auth/invite-token',
   'post /auth/magic-link/request',
   'post /auth/magic-link/verify',
+  // The provider webhook is idempotent by event id: a replacement request would reuse it, so the replay is the
+  // same event (204) and a different body under the same id is 409; no client-supplied key applies.
+  'post /webhooks/email-provider',
   'post /auth/link/{provider}',
   'delete /auth/link/pending',
   'post /auth/link/confirm',

@@ -34,6 +34,10 @@ namespace Evidgate.Modules.Identity.Contracts;
 /// The plaintext invite link token, present only on the response that minted it (JSON
 /// <c>invite_token</c>); null on an <c>Idempotency-Key</c> replay.
 /// </param>
+/// <param name="MailQueued">
+/// Whether this call filed a mail for the invite (JSON <c>mail_queued</c>): false when mail is off or the invite-mail
+/// cap refused it. The invite still stands in both cases.
+/// </param>
 public sealed record InviteIssuedView(
     Guid Id,
     Guid OrgId,
@@ -44,12 +48,14 @@ public sealed record InviteIssuedView(
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
     int Version,
-    string? InviteToken)
+    string? InviteToken,
+    bool MailQueued = false)
 {
     /// <summary>Projects a read row and the freshly minted token into the wire shape.</summary>
     /// <param name="membership">The membership as <c>MembershipReader</c> returned it inside the transaction.</param>
     /// <param name="inviteToken">The plaintext token this response mints, or null on a replay.</param>
-    public static InviteIssuedView From(MembershipView membership, string? inviteToken)
+    /// <param name="mailQueued">Whether this call filed a mail for the invite.</param>
+    public static InviteIssuedView From(MembershipView membership, string? inviteToken, bool mailQueued = false)
     {
         ArgumentNullException.ThrowIfNull(membership);
 
@@ -63,6 +69,7 @@ public sealed record InviteIssuedView(
             membership.CreatedAt,
             membership.UpdatedAt,
             membership.Version,
-            inviteToken);
+            inviteToken,
+            mailQueued);
     }
 }

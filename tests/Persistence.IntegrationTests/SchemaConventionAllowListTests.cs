@@ -42,6 +42,7 @@ public sealed class SchemaConventionAllowListTests
         ("public.role_permission", SchemaRule.CompositeForeignKey),
         ("public.membership_role", SchemaRule.CompositeForeignKey),
         ("public.usage_ledger_entry", SchemaRule.CompositeForeignKey),
+        ("public.invite_mail_admission", SchemaRule.AuditColumns | SchemaRule.VersionTrigger),
         ("public.evidence_revision", SchemaRule.AuditColumns | SchemaRule.VersionTrigger),
         ("public.evaluation", SchemaRule.AuditColumns | SchemaRule.VersionTrigger),
         ("public.project_ai_settings", SchemaRule.AuditColumns | SchemaRule.VersionTrigger),

@@ -61,6 +61,10 @@ internal sealed class MagicLinkHttpHost : WebApplicationFactory<Program>
     private readonly int _requestLimit;
     private readonly int _verifyLimit;
     private readonly string? _publicBaseUrl;
+    private readonly string _environment;
+    private readonly bool _emailEnabled;
+    private readonly string? _suppressionPepper;
+    private readonly Action<IServiceCollection>? _configureServices;
 
     private MagicLinkHttpHost(
         DatabaseFixture fixture,
@@ -69,9 +73,17 @@ internal sealed class MagicLinkHttpHost : WebApplicationFactory<Program>
         ILoggerProvider? logProvider,
         int requestLimit,
         int verifyLimit,
-        bool withPublicBaseUrl)
+        bool withPublicBaseUrl,
+        string environment,
+        bool emailEnabled,
+        string? suppressionPepper,
+        Action<IServiceCollection>? configureServices)
     {
         _publicBaseUrl = withPublicBaseUrl ? PublicBaseUrl : null;
+        _environment = environment;
+        _emailEnabled = emailEnabled;
+        _suppressionPepper = suppressionPepper;
+        _configureServices = configureServices;
         _connectionString = fixture.AppConnectionString;
         _magicPepper = withPepper
             ? Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))
@@ -102,19 +114,33 @@ internal sealed class MagicLinkHttpHost : WebApplicationFactory<Program>
         ILoggerProvider? logProvider = null,
         int requestLimit = 1000,
         int verifyLimit = 1000,
-        bool withPublicBaseUrl = true)
+        bool withPublicBaseUrl = true,
+        string environment = "Production",
+        bool emailEnabled = false,
+        string? suppressionPepper = null,
+        Action<IServiceCollection>? configureServices = null)
     {
         ArgumentNullException.ThrowIfNull(fixture);
 
         return new MagicLinkHttpHost(
-            fixture, withPepper, mail, logProvider, requestLimit, verifyLimit, withPublicBaseUrl);
+            fixture,
+            withPepper,
+            mail,
+            logProvider,
+            requestLimit,
+            verifyLimit,
+            withPublicBaseUrl,
+            environment,
+            emailEnabled,
+            suppressionPepper,
+            configureServices);
     }
 
     /// <inheritdoc />
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
-        builder.UseEnvironment("Production");
+        builder.UseEnvironment(_environment);
 
         var values = new Dictionary<string, string?>(StringComparer.Ordinal)
         {
@@ -124,6 +150,8 @@ internal sealed class MagicLinkHttpHost : WebApplicationFactory<Program>
             ["EVIDGATE:SESSION:IDLESECONDS"] = "600",
             ["EVIDGATE:SESSION:ABSOLUTESECONDS"] = "3600",
             ["EVIDGATE:Login:PublicBaseUrl"] = _publicBaseUrl,
+            ["EVIDGATE:Notifications:EmailEnabled"] = _emailEnabled ? "true" : "false",
+            ["EVIDGATE:Notifications:From"] = "Evidgate <no-reply@evidgate.test>",
             ["EVIDGATE:Login:StateLifetimeSeconds"] = "600",
             ["EVIDGATE:Login:RetryAfterSeconds"] = "30",
             ["EVIDGATE:Invite:Pepper"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)),
@@ -146,6 +174,22 @@ internal sealed class MagicLinkHttpHost : WebApplicationFactory<Program>
             values["EVIDGATE:MAGICLINK:PEPPER"] = _magicPepper;
         }
 
+        if (_suppressionPepper is not null)
+        {
+            values[Evidgate.BuildingBlocks.SharedKernel.Secrets.SecretNames.ToConfigurationKey(
+                Evidgate.BuildingBlocks.SharedKernel.Secrets.SecretNames.NotificationSuppressionPepper)] = _suppressionPepper;
+        }
+
+        if (_emailEnabled)
+        {
+            values.TryAdd(
+                Evidgate.BuildingBlocks.SharedKernel.Secrets.SecretNames.ToConfigurationKey(
+                    Evidgate.BuildingBlocks.SharedKernel.Secrets.SecretNames.NotificationSuppressionPepper),
+                Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)));
+            values[Evidgate.BuildingBlocks.SharedKernel.Secrets.SecretNames.ToConfigurationKey(
+                Evidgate.BuildingBlocks.SharedKernel.Secrets.SecretNames.ResendApiKey)] = "re_test_key";
+        }
+
         builder.ConfigureAppConfiguration((_, configuration) =>
             configuration.AddInMemoryCollection(values));
 
@@ -166,6 +210,8 @@ internal sealed class MagicLinkHttpHost : WebApplicationFactory<Program>
             {
                 services.AddSingleton(_logProvider);
             }
+
+            _configureServices?.Invoke(services);
         });
     }
 }

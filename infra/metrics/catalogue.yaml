@@ -432,7 +432,7 @@ entries:
     meter: evidgate
     kind: counter
     unit: '{notification}'
-    description: Notifications that reached a terminal outcome, counted once after the transaction commits, by closed template (invite, support_grant, quota_warning) and closed result (sent, failed, expired, dead_letter). Never an address, a domain or an id.
+    description: Notifications that reached a terminal outcome, counted once after the transaction commits, by closed template (invite, support_grant, quota_warning) and closed result (sent, failed, expired, dead_letter, suppressed). Never an address, a domain or an id.
     labels: [template, result]
     source: src/BuildingBlocks/Observability/EvidgateTelemetry.Notification.cs
 
@@ -588,13 +588,13 @@ entries:
     labels: []
     source: src/BuildingBlocks/Observability/EvidgateTelemetry.MagicLink.cs
 
-  - id: magic_link_mail_failures_total
-    instrument: evidgate_magic_link_mail_failures_total
+  - id: magic_link_mail_total
+    instrument: evidgate_magic_link_mail_total
     meter: evidgate
     kind: counter
-    unit: '{failure}'
-    description: Magic-link mail hand-offs that threw after the challenge was stored; the request still answers 202. No labels.
-    labels: []
+    unit: '{mail}'
+    description: Sign-in link mails by result (sent, failed for a provider refusal, throw or timeout, dropped for a full queue or shutdown, suppressed with no provider call); never an address, token or link.
+    labels: [result]
     source: src/BuildingBlocks/Observability/EvidgateTelemetry.MagicLink.cs
 
   # --- request budgets at the API edge ------------------------------------------------------

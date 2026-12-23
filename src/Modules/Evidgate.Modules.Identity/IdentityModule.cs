@@ -27,6 +27,7 @@ using FluentValidation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
 namespace Evidgate.Modules.Identity;
@@ -181,8 +182,9 @@ internal static class IdentityModule
 
     /// <summary>
     /// The e-mail one-time link sign-in: options with the pepper resolved through <c>ISecretProvider</c>, the
-    /// domain-separated HMACs, the 0167 store and both direct command handlers. The mail seam has no production
-    /// registration: the request route answers 503 until a host composes one.
+    /// domain-separated HMACs, the 0167 store, both direct command handlers and the one bounded background mail
+    /// dispatcher behind <see cref="IMagicLinkMail"/>. The dispatcher resolves the Notifications mailer optionally,
+    /// so a host that does not compose Notifications answers 503 on the request route.
     /// </summary>
     private static IServiceCollection AddMagicLink(this IServiceCollection services, IConfiguration configuration)
     {
@@ -199,6 +201,9 @@ internal static class IdentityModule
         services.TryAddSingleton<MagicLinkStore>();
         services.TryAddSingleton<RequestMagicLinkCommandHandler>();
         services.TryAddSingleton<VerifyMagicLinkCommandHandler>();
+        services.TryAddSingleton<MagicLinkMailDispatcher>();
+        services.TryAddSingleton<IMagicLinkMail>(static provider => provider.GetRequiredService<MagicLinkMailDispatcher>());
+        services.AddHostedService(static provider => provider.GetRequiredService<MagicLinkMailDispatcher>());
 
         return services;
     }
