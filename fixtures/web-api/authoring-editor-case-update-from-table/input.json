@@ -1,0 +1,13 @@
+{
+  "operation_id": "updateManualCase",
+  "variant": "from-table",
+  "status": 200,
+  "headers": {
+    "ETag": "\"6\""
+  },
+  "latency_ms": 0,
+  "body": {
+    "version": 6,
+    "changed": true
+  }
+}
