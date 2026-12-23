@@ -354,6 +354,13 @@ internal sealed class IngestEventBatchHandler(
             }
 
             capabilityId = capability.Value.CapabilityId;
+
+            if (capability.Value.Registered)
+            {
+                await ProducerCaptureControl
+                    .DeclareAsync(db, orgId, command.RunId, producerId, capability.Value.CaptureControl, cancellationToken)
+                    .ConfigureAwait(false);
+            }
         }
 
         // The audit decision of the batch (S-1), taken only now that the capability step is known: a batch that

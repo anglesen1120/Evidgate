@@ -77,6 +77,12 @@ namespace Evidgate.Modules.Orchestrator.Contracts;
 /// whose history is known and which has not transitioned yet; null is a run created before that table existed, whose
 /// history nothing can reconstruct. At most <c>64</c> items are served.
 /// </param>
+/// <param name="CaptureControl">
+/// What the run's producers declared about applying the capture configuration: <c>capture_uncontrolled</c> when any
+/// declared it cannot, <c>controlled</c> only when every slot declared it can, <c>unknown</c> otherwise. An
+/// observability label: it moves no state, completeness or decision.
+/// </param>
+/// <param name="CaptureConfigStored">False for a run created before runs stored their capture configuration.</param>
 public sealed record RunStateDto(
     Guid RunId,
     string State,
@@ -96,7 +102,9 @@ public sealed record RunStateDto(
     int AfterCancelEvents,
     IReadOnlyList<RunStateTransition>? StateHistory,
     RunAttemptCounts Counts,
-    RunAttemptPage ExecutionsPage)
+    RunAttemptPage ExecutionsPage,
+    string CaptureControl,
+    bool CaptureConfigStored)
 {
     /// <summary>
     /// The run's advisory label, derived from <see cref="RunRef.IsFork"/> and never stored separately: a fork run is

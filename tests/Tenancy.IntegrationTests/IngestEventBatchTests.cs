@@ -601,6 +601,153 @@ public sealed class IngestEventBatchTests : IClassFixture<TenancyHostPool>
     }
 
     [Fact]
+    public async Task first_send_capture_control_declared_false_and_absent_set_slot_labels()
+    {
+        await using var world = await IngestTestWorld.StartAsync(
+            _fixture, IngestTestWorld.Writer(), slots: 2, hosts: _hosts);
+
+        var falseAnswer = await PostEventsAsync(world, Batch(Carrier(world, 1, captureControl: false)));
+        falseAnswer.Status.ShouldBe(HttpStatusCode.OK, falseAnswer.ErrorMessage);
+        (await CaptureControlAsync(world, "shard-1")).ShouldBe("false");
+
+        // A second producer whose capability declares no capture_control honours the document: true.
+        var absentAnswer = await PostEventsAsync(
+            world, Batch(Carrier(world, 1, adapterName: "cypress", producerId: "shard-2", keyIndex: 1)));
+        absentAnswer.Status.ShouldBe(HttpStatusCode.OK, absentAnswer.ErrorMessage);
+        (await CaptureControlAsync(world, "shard-2")).ShouldBe("true");
+        (await CaptureControlAsync(world, "shard-1")).ShouldBe("false");
+    }
+
+    [Fact]
+    public async Task first_send_capture_control_true_cannot_revert_a_declared_false()
+    {
+        await using var world = await IngestTestWorld.StartAsync(
+            _fixture, IngestTestWorld.Writer(), slots: 1, hosts: _hosts);
+
+        var declared = await PostEventsAsync(world, Batch(Carrier(world, 1, captureControl: false)));
+        declared.Status.ShouldBe(HttpStatusCode.OK, declared.ErrorMessage);
+
+        // A later document for the same adapter declaring true conflicts with the stored capability; the
+        // slot keeps its false and no second capability row is written.
+        var later = await PostEventsAsync(world, Batch(Carrier(world, 1, captureControl: true)));
+        later.Status.ShouldBe(HttpStatusCode.Conflict);
+        later.ErrorCode.ShouldBe("capability_conflict");
+        (await world.CountAsync("adapter_capability", OrgScope(world))).ShouldBe(1);
+        (await CaptureControlAsync(world, "shard-1")).ShouldBe("false");
+    }
+
+    [Fact]
+    public async Task first_send_identical_resend_writes_no_slot_row()
+    {
+        await using var world = await IngestTestWorld.StartAsync(
+            _fixture, IngestTestWorld.Writer(), slots: 1, hosts: _hosts);
+        var envelope = Carrier(world, 1, captureControl: false);
+
+        var first = await PostEventsAsync(world, Batch(envelope));
+        first.Status.ShouldBe(HttpStatusCode.OK, first.ErrorMessage);
+        (await CaptureControlAsync(world, "shard-1")).ShouldBe("false");
+        var before = await SlotIdentityAsync(world, "shard-1");
+
+        // The identical resend is a duplicate event (no high-water update) and the slot statement writes no row.
+        var second = await PostEventsAsync(world, Batch(envelope));
+        second.Status.ShouldBe(HttpStatusCode.OK, second.ErrorMessage);
+        second.Body.GetProperty("duplicates").GetInt32().ShouldBe(1);
+
+        (await SlotIdentityAsync(world, "shard-1")).ShouldBe(before);
+        (await CaptureControlAsync(world, "shard-1")).ShouldBe("false");
+    }
+
+    [Fact]
+    public async Task first_send_without_capability_leaves_slot_capture_control_null()
+    {
+        await using var world = await IngestTestWorld.StartAsync(
+            _fixture, IngestTestWorld.Writer(), slots: 1, hosts: _hosts);
+
+        var answer = await PostEventsAsync(
+            world, Batch(Event(Guid.CreateVersion7(), KeyOf(world, 0), sequence: 1)));
+
+        answer.Status.ShouldBe(HttpStatusCode.OK, answer.ErrorMessage);
+        (await CaptureControlAsync(world, "shard-1")).ShouldBe("null");
+    }
+
+    [Fact]
+    public async Task first_send_capture_control_is_scoped_to_its_run_and_org()
+    {
+        await using var world = await IngestTestWorld.StartAsync(
+            _fixture, IngestTestWorld.Writer(), slots: 1, hosts: _hosts);
+
+        var declared = await PostEventsAsync(world, Batch(Carrier(world, 1, captureControl: false)));
+        declared.Status.ShouldBe(HttpStatusCode.OK, declared.ErrorMessage);
+        (await CaptureControlAsync(world, "shard-1")).ShouldBe("false");
+
+        var otherRun = await world.SeedOtherRunAsync(world.Org, planned: 1);
+        await IngestTestWorld.SeedSlotsAsync(_fixture, world.Database, world.Org, otherRun.RunId, 1, null);
+        var (otherOrg, _) = await world.CreateOtherOrgAsync(Unique.Slug("other"));
+        var otherOrgRun = await world.SeedOtherRunAsync(otherOrg, planned: 1);
+        await IngestTestWorld.SeedSlotsAsync(_fixture, world.Database, otherOrg, otherOrgRun.RunId, 1, null);
+
+        (await CaptureControlAsync(world, "shard-1", runId: otherRun.RunId)).ShouldBe("null");
+        (await CaptureControlAsync(world, "shard-1", runId: otherOrgRun.RunId, org: otherOrg)).ShouldBe("null");
+        (await CaptureControlAsync(world, "shard-1")).ShouldBe("false");
+    }
+
+    [Fact]
+    public async Task capture_control_trigger_refuses_revert_and_allows_null_transitions()
+    {
+        await using var world = await IngestTestWorld.StartAsync(
+            _fixture, IngestTestWorld.Writer(), slots: 2, hosts: _hosts);
+        var declared = await PostEventsAsync(world, Batch(Carrier(world, 1, captureControl: false)));
+        declared.Status.ShouldBe(HttpStatusCode.OK, declared.ErrorMessage);
+        (await CaptureControlAsync(world, "shard-1")).ShouldBe("false");
+
+        // A direct false -> true is refused by the guard trigger.
+        await using (var scope = await TenantScope.BeginAsync(
+            _fixture.AppConnectionString(world.Database), world.Org))
+        {
+            var error = await scope.CaptureErrorAsync(
+                $"update public.producer_slot set capture_control = true where org_id = '{world.Org:D}' "
+                + $"and run_id = '{world.RunId:D}' and producer_id = 'shard-1'");
+            error.SqlState.ShouldBe("23514");
+            error.MessageText.ShouldContain("producer_slot_capture_control_reverted");
+        }
+
+        // Legal control: NULL -> true is allowed, then true -> false is allowed, and false -> true is refused.
+        await using (var scope = await TenantScope.BeginAsync(
+            _fixture.AppConnectionString(world.Database), world.Org))
+        {
+            (await scope.ExecuteAsync(
+                $"update public.producer_slot set capture_control = true where org_id = '{world.Org:D}' "
+                + $"and run_id = '{world.RunId:D}' and producer_id = 'shard-2'")).ShouldBe(1);
+            await scope.CommitAsync();
+        }
+
+        (await CaptureControlAsync(world, "shard-2")).ShouldBe("true");
+
+        await using (var scope = await TenantScope.BeginAsync(
+            _fixture.AppConnectionString(world.Database), world.Org))
+        {
+            (await scope.ExecuteAsync(
+                $"update public.producer_slot set capture_control = false where org_id = '{world.Org:D}' "
+                + $"and run_id = '{world.RunId:D}' and producer_id = 'shard-2'")).ShouldBe(1);
+            await scope.CommitAsync();
+        }
+
+        (await CaptureControlAsync(world, "shard-2")).ShouldBe("false");
+        (await CaptureControlAsync(world, "shard-1")).ShouldBe("false");
+
+        await using (var scope = await TenantScope.BeginAsync(
+            _fixture.AppConnectionString(world.Database), world.Org))
+        {
+            var error = await scope.CaptureErrorAsync(
+                $"update public.producer_slot set capture_control = true where org_id = '{world.Org:D}' "
+                + $"and run_id = '{world.RunId:D}' and producer_id = 'shard-2'");
+            error.SqlState.ShouldBe("23514");
+        }
+
+        (await CaptureControlAsync(world, "shard-2")).ShouldBe("false");
+    }
+
+    [Fact]
     public async Task ordinary_batch_writes_no_audit_row()
     {
         await using var world = await IngestTestWorld.StartAsync(_fixture, IngestTestWorld.Writer(), hosts: _hosts);
@@ -615,32 +762,69 @@ public sealed class IngestEventBatchTests : IClassFixture<TenancyHostPool>
     }
 
     /// <summary>The sequence-1 <c>run.log</c> capability carrier of a run (04.7.1-T2.3), with a real execution key.</summary>
-    private static object Carrier(IngestTestWorld world, int major) => new
+    private static object Carrier(
+        IngestTestWorld world,
+        int major,
+        bool? captureControl = null,
+        string adapterName = "playwright",
+        string producerId = IngestTestWorld.ProducerId,
+        int keyIndex = 0)
     {
-        schema_version = 1,
-        event_id = Guid.CreateVersion7(),
-        producer_id = IngestTestWorld.ProducerId,
-        sequence = 1,
-        job_id = (Guid?)null,
-        epoch = 1,
-        execution_key = KeyOf(world, 0),
-        attempt_no = 1,
-        type = "run.log",
-        occurred_at = OccurredAt,
-        artifact_ids = Array.Empty<Guid>(),
-        ext = new
+        var supports = new Dictionary<string, object>(StringComparer.Ordinal)
         {
-            schema = $"playwright/{major}",
-            capability = new
+            ["discovery"] = true,
+            ["step_events"] = true,
+            ["retry"] = true,
+            ["cancel"] = true,
+        };
+        if (captureControl is { } declared)
+        {
+            supports["capture_control"] = declared;
+        }
+
+        return new
+        {
+            schema_version = 1,
+            event_id = Guid.CreateVersion7(),
+            producer_id = producerId,
+            sequence = 1,
+            job_id = (Guid?)null,
+            epoch = 1,
+            execution_key = KeyOf(world, keyIndex),
+            attempt_no = 1,
+            type = "run.log",
+            occurred_at = OccurredAt,
+            artifact_ids = Array.Empty<Guid>(),
+            ext = new
             {
-                protocol = new { major, minor = 0 },
-                engine = new { family = "playwright", version = "1.49.0" },
-                platforms = new[] { "linux-x64" },
-                supports = new { discovery = true, step_events = true, retry = true, cancel = true },
-                mode = "full",
+                schema = $"{adapterName}/{major}",
+                capability = new
+                {
+                    protocol = new { major, minor = 0 },
+                    engine = new { family = "playwright", version = "1.49.0" },
+                    platforms = new[] { "linux-x64" },
+                    supports,
+                    mode = "full",
+                },
             },
-        },
-    };
+        };
+    }
+
+    /// <summary>The slot's declared <c>capture_control</c> as text, or <c>null</c> for its unset state.</summary>
+    private static Task<string> CaptureControlAsync(
+        IngestTestWorld world,
+        string producerId,
+        Guid? runId = null,
+        Guid? org = null) =>
+        world.ScalarAsync<string>(
+            $"select coalesce(capture_control::text, 'null') from public.producer_slot "
+            + $"where org_id = '{org ?? world.Org:D}' and run_id = '{runId ?? world.RunId:D}' and producer_id = '{producerId}'");
+
+    /// <summary>The slot row's identity as the owner sees it: a no-op statement leaves xmin, updated_at and version.</summary>
+    private static Task<string> SlotIdentityAsync(IngestTestWorld world, string producerId) =>
+        world.ScalarAsync<string>(
+            $"select xmin::text || '|' || updated_at::text || '|' || version from public.producer_slot "
+            + $"where org_id = '{world.Org:D}' and run_id = '{world.RunId:D}' and producer_id = '{producerId}'");
 
     // ------------------------------------------------------------------ the stored payload
 

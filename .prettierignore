@@ -53,6 +53,9 @@ fixtures/contracts/vectors/event-envelope.v1/rej-15-batch-501-items.json
 fixtures/contracts/vectors/event-envelope.v1/rej-16-over-max-bytes.json
 fixtures/contracts/vectors/event-envelope.v1/rej-01-invalid-json.json
 
+# The server-assembled config.v1 vector is the builder's compact output, asserted byte for byte by the .NET suite.
+fixtures/contracts/vectors/config.v1/valid-server-document.json
+
 # 11.2.1-T1.2: a deliberately ambiguous workflow (a duplicate `on:` key) that the
 # recipe lint must refuse as `yaml-parse`; prettier's YAML parser refuses it too,
 # so prettier --check must skip it. The other ci-recipes fixtures stay checked.

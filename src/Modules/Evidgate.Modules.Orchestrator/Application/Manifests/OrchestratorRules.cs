@@ -20,6 +20,12 @@ internal static class OrchestratorErrors
     /// 422 <c>release_unresolvable</c> (05.2.1 AC10, T15): a request naming a <c>release</c> is syntactically valid but
     /// the <c>release</c>/<c>release_run</c> tables land with 05.6.1 at M2, so at M1 the field never resolves.
     /// </summary>
+    /// <summary>409 <c>capture_config_invalid</c>: the project's stored capture options do not form a valid <c>config.v1</c> document, so no run is created.</summary>
+    internal static Error CaptureConfigInvalid(IReadOnlyList<ErrorDetail> details) => Error.Conflict(
+        ApiErrorCode.CaptureConfigInvalid,
+        "the project's capture options do not form a valid configuration document",
+        details);
+
     internal static Error ReleaseUnresolvable => Error.Unprocessable(
         ApiErrorCode.ReleaseUnresolvable,
         "the release cannot be resolved at this milestone");
