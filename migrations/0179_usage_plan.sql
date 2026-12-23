@@ -28,7 +28,7 @@
 -- quota_limit is null before restoring NOT NULL; remove the contracts/rls-exceptions.txt line.
 set local lock_timeout = '5s';
 
--- lint: audit-deferred read-or-trigger evidgate.usage_plan_assignment_guard, evidgate.usage_plan_list, evidgate.usage_plan_history, evidgate.operator_grant_ok
+-- lint: audit-deferred read-or-trigger evidgate.usage_plan_list, evidgate.usage_plan_history, evidgate.operator_grant_ok
 
 create table if not exists public.usage_plan_revision (
   id uuid not null,
@@ -92,7 +92,6 @@ create or replace function evidgate.usage_plan_revision_guard() returns trigger
 -- History is never rewritten and never overtaken from below: a new row is always the org's current one.
 create or replace function evidgate.usage_plan_assignment_guard() returns trigger
   language plpgsql
-  security definer
   set search_path = ''
   as $$
   begin
@@ -132,8 +131,8 @@ create policy usage_plan_revision_owner on public.usage_plan_revision
   to evidgate_owner using (true) with check (true);
 drop policy if exists usage_plan_assignment_app_tenant on public.usage_plan_assignment;
 create policy usage_plan_assignment_app_tenant on public.usage_plan_assignment
-  for select to evidgate_app
-  using (org_id = evidgate.current_org_id());
+  for all to evidgate_app
+  using (org_id = evidgate.current_org_id()) with check (org_id = evidgate.current_org_id());
 drop policy if exists usage_plan_assignment_owner_backfill on public.usage_plan_assignment;
 create policy usage_plan_assignment_owner_backfill on public.usage_plan_assignment
   for all to evidgate_owner using (true) with check (true);
@@ -164,10 +163,26 @@ begin
 end
 $$;
 
-revoke all on function evidgate.usage_plan_results_limit(uuid)
+-- The AI ceiling a tenant read shows. No lock: a shown figure admits nothing.
+create or replace function evidgate.usage_plan_ai_credit_limit(p_org_id uuid)
+returns bigint
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select a.ai_credit_limit_micro
+    from public.usage_plan_assignment a
+   where a.org_id = p_org_id
+   order by a.seq desc
+   limit 1
+$$;
+
+revoke all on function evidgate.usage_plan_results_limit(uuid), evidgate.usage_plan_ai_credit_limit(uuid)
   from public, evidgate_app, evidgate_operator, evidgate_worker, evidgate_worker_sched,
        evidgate_platform_operator, evidgate_operator_auth;
-grant execute on function evidgate.usage_plan_results_limit(uuid) to evidgate_app;
+grant execute on function evidgate.usage_plan_results_limit(uuid), evidgate.usage_plan_ai_credit_limit(uuid)
+  to evidgate_app;
 
 -- A planned organization's counter may carry no operator cap. A cap, once set, still only rises.
 alter table public.quota_counter alter column quota_limit drop not null;

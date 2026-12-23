@@ -23,7 +23,8 @@ namespace Evidgate.Api.OperatorIngress;
 /// </summary>
 internal static class PlanOperatorRoutes
 {
-    private const string Plans = "/internal/operator/plans";
+    private const string Operator = "/internal/operator";
+    private const string Plans = "/plans";
 
     private static readonly Error SignInRequired = Error.Denied(
         "sign_in_required", "a plan change needs a sign-in from the last fifteen minutes; sign in again");
@@ -33,26 +34,26 @@ internal static class PlanOperatorRoutes
     {
         ArgumentNullException.ThrowIfNull(app);
 
-        var reads = app.MapGroup(Plans)
+        // Each group ends above the route's last segment, so no template carries a trailing slash.
+        var reads = app.MapGroup(Operator)
             .ExcludeFromDescription()
             .RequireOperatorAccess(OperatorAccess.Session)
             .AddEndpointFilter<ResultEndpointFilter>();
-        reads.MapGet(string.Empty, ListAsync);
-        reads.MapGet("/{code}", HistoryAsync);
+        reads.MapGet(Plans, ListAsync);
+        reads.MapGet(Plans + "/{code}", HistoryAsync);
 
-        var publish = app.MapGroup(Plans)
+        var publish = app.MapGroup(Operator)
             .ExcludeFromDescription()
             .RequireOperatorStaffCommand()
             .AddEndpointFilter<ResultEndpointFilter>();
-        publish.MapPut("/{code}", PublishAsync).WithMetadata(Body);
+        publish.MapPut(Plans + "/{code}", PublishAsync).WithMetadata(Body);
 
-        var assignment = app.MapGroup(
-                $"/internal/operator/orgs/{{{SupportOperatorRoutes.OrgParameter}:guid}}/plan-assignment")
+        var assignment = app.MapGroup($"{Operator}/orgs/{{{SupportOperatorRoutes.OrgParameter}:guid}}")
             .ExcludeFromDescription()
             .RequireOperatorBillingGrant(Permissions.Billing.Write)
             .AddEndpointFilter<ResultEndpointFilter>();
-        assignment.MapGet(string.Empty, ViewAsync);
-        assignment.MapPut(string.Empty, AssignAsync).WithMetadata(Body);
+        assignment.MapGet("/plan-assignment", ViewAsync);
+        assignment.MapPut("/plan-assignment", AssignAsync).WithMetadata(Body);
     }
 
     private static RequestBodyLimitMetadata Body =>

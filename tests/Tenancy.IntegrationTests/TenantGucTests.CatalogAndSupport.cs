@@ -26,6 +26,7 @@ public sealed partial class TenantGucTests
             insert into public.platform_operator (id, issuer, subject)
             values ('{operatorId}', 'https://accounts.google.com', 'op-{operatorId:N}');
             """);
+        var grantId = Guid.CreateVersion7();
         await scope.ExecuteAsync(
             """
             insert into public.support_grant
@@ -33,9 +34,38 @@ public sealed partial class TenantGucTests
             values (@id, @org_id, @operator_user_id, array['case:read'], array[@project_id]::uuid[],
                     'Tenant visibility positive control', now() + interval '1 hour')
             """,
-            ("id", Guid.CreateVersion7()),
+            ("id", grantId),
             ("org_id", orgId),
             ("project_id", projectId),
             ("operator_user_id", operatorId));
+        await SeedPlanAssignmentAsync(scope, orgId, grantId, operatorId);
+    }
+
+    private static async Task SeedPlanAssignmentAsync(TenantScope scope, Guid orgId, Guid grantId, Guid operatorId)
+    {
+        var revisionId = Guid.CreateVersion7();
+        await scope.ExecuteAsync(
+            """
+            insert into public.usage_plan_revision
+                (id, code, seq, label, results_limit, ai_credit_limit_micro, actor_id)
+            values (@id, @code, 1, 'Positive control', 5, 0, @actor)
+            """,
+            ("id", revisionId),
+            ("code", "p" + revisionId.ToString("N")),
+            ("actor", operatorId));
+        await scope.ExecuteAsync(
+            """
+            insert into public.usage_plan_assignment
+                (id, org_id, seq, plan_revision_id, results_limit, ai_credit_limit_micro, grant_id, operator_id,
+                 request_key, request_hash)
+            values (@id, @org_id, 1, @revision, 5, 0, @grant, @operator, @key, @hash)
+            """,
+            ("id", Guid.CreateVersion7()),
+            ("org_id", orgId),
+            ("revision", revisionId),
+            ("grant", grantId),
+            ("operator", operatorId),
+            ("key", "positive-control-" + revisionId.ToString("N")),
+            ("hash", new byte[32]));
     }
 }

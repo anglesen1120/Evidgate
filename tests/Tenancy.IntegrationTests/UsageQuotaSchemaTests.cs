@@ -51,7 +51,7 @@ public sealed partial class UsageQuotaSchemaTests
             "period:text:text:NO:",
             "metric:text:text:NO:",
             "used:numeric:numeric:NO:0",
-            "quota_limit:numeric:numeric:NO:",
+            "quota_limit:numeric:numeric:YES:",
             "warn_ratio:numeric:numeric:NO:0.8",
             "warned_at:timestamp with time zone:timestamptz:YES:",
             "blocked_at:timestamp with time zone:timestamptz:YES:",

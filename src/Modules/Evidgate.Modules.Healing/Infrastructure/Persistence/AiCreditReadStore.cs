@@ -24,12 +24,7 @@ internal static class AiCreditReadStore
     private const string AccountSql = """
         select balance_micro,
                reserved_micro,
-               least(period_cap_micro, (
-                 select a.ai_credit_limit_micro
-                   from public.usage_plan_assignment a
-                  where a.org_id = @org_id::uuid
-                  order by a.seq desc
-                  limit 1)) as period_cap_micro,
+               least(period_cap_micro, evidgate.usage_plan_ai_credit_limit(@org_id::uuid)) as period_cap_micro,
                case when period_start >= (@month_start at time zone 'utc')::date then period_spent_micro else 0 end
                  as period_spent_micro
           from public.ai_credit_account
