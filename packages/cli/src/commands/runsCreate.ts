@@ -25,8 +25,10 @@ import { createHash } from 'node:crypto';
 
 import { createRun, type CreateRunRequest, type RunRefRequest } from '@evidgate/sdk';
 
+import type { ExchangeDeps } from '../auth/exchange.js';
 import { getToken } from '../auth/getToken.js';
 import { deleteCachedToken } from '../auth/tokenCache.js';
+import type { ResolvedConfig } from '../config.js';
 import { callApi } from '../callApi.js';
 import { parseCreatedCaptureConfig } from '../captureConfig.js';
 import { createApiClient } from '../client.js';
@@ -169,44 +171,12 @@ export const runsCreateCommand: CommandDefinition = {
     }
 
     const { token } = await getToken(config, deps);
-    const client = createApiClient(config, token, deps.fetch ?? fetch);
     const body: CreateRunRequest = {
       manifest_id: manifestId,
       ...(release === undefined ? {} : { release }),
       ...(ref === undefined ? {} : { ref }),
     };
-    const result = await callApi(
-      (signal) =>
-        createRun({
-          client,
-          path: { p: config.project },
-          headers: { 'Idempotency-Key': idempotencyKey },
-          body,
-          signal,
-        }),
-      // The request carries an Idempotency-Key, so a transport failure, a 429 or a 5xx is
-      // retried with the SAME key and the SAME body: the server replays the stored run.
-      { policy: 'replay-safe', deps },
-    );
-    const response = result.response;
-    if (response === undefined) {
-      // A network error, a timeout or a refused redirect: the SDK returns no response.
-      throw transportError(result.error);
-    }
-    if (!response.ok) {
-      if (response.status === 401) {
-        // Best-effort: the server's error is the one that must surface, but a refused
-        // bearer must not be reused by the next command.
-        await deleteCachedToken(config).catch(() => undefined);
-      }
-      // A 409 `idempotency_conflict` (same key, different body) therefore reaches stderr as
-      // `evidgate: error idempotency_conflict` and exits 3.
-      throw serverErrorFromResponse(result.error, response, {
-        code: 'request_failed',
-        message: `the run create failed (HTTP ${response.status})`,
-      });
-    }
-    const created = readCreated(result.data);
+    const created = await requestRun(config, token, body, idempotencyKey, deps);
     if (config.json) {
       io.stdout(
         `${JSON.stringify({
@@ -219,11 +189,56 @@ export const runsCreateCommand: CommandDefinition = {
       io.stdout(`run_id=${created.runId} manifest_hash=${manifestHash} state=${created.state}\n`);
     }
     if (captureConfigOut !== undefined) {
-      await writeCaptureConfigOut(result.data, created.runId, captureConfigOut);
+      await writeCaptureConfigOut(created.data, created.runId, captureConfigOut);
     }
     return ExitCode.Ok;
   },
 };
+
+/** `POST /v1/projects/{p}/runs`; `data` is the raw 201 body, for its capture configuration. */
+export async function requestRun(
+  config: ResolvedConfig,
+  token: string,
+  body: CreateRunRequest,
+  idempotencyKey: string,
+  deps: ExchangeDeps,
+  /** The code a 2xx body that fails validation is refused with. */
+  invalidBodyCode = 'request_failed',
+): Promise<{ runId: string; state: string; data: unknown }> {
+  const client = createApiClient(config, token, deps.fetch ?? fetch);
+  const result = await callApi(
+    (signal) =>
+      createRun({
+        client,
+        path: { p: config.project },
+        headers: { 'Idempotency-Key': idempotencyKey },
+        body,
+        signal,
+      }),
+    // The request carries an Idempotency-Key, so a transport failure, a 429 or a 5xx is
+    // retried with the SAME key and the SAME body: the server replays the stored run.
+    { policy: 'replay-safe', deps },
+  );
+  const response = result.response;
+  if (response === undefined) {
+    // A network error, a timeout or a refused redirect: the SDK returns no response.
+    throw transportError(result.error);
+  }
+  if (!response.ok) {
+    if (response.status === 401) {
+      // Best-effort: the server's error is the one that must surface, but a refused
+      // bearer must not be reused by the next command.
+      await deleteCachedToken(config).catch(() => undefined);
+    }
+    // A 409 `idempotency_conflict` (same key, different body) therefore reaches stderr as
+    // `evidgate: error idempotency_conflict` and exits 3.
+    throw serverErrorFromResponse(result.error, response, {
+      code: 'request_failed',
+      message: `the run create failed (HTTP ${response.status})`,
+    });
+  }
+  return { ...readCreated(result.data, invalidBodyCode), data: result.data };
+}
 
 function usageError(message: string): CliError {
   return new CliError(message, { code: 'usage', hint: helpHint });
@@ -282,18 +297,18 @@ function refName(name: string): string {
 }
 
 /** Validates the 201 body; anything else is `request_failed` and the body is never echoed. */
-function readCreated(data: unknown): { runId: string; state: string } {
+function readCreated(data: unknown, code: string): { runId: string; state: string } {
   const body: Record<string, unknown> =
     typeof data === 'object' && data !== null ? (data as Record<string, unknown>) : {};
   const runId = body['run_id'];
   const state = body['state'];
   if (typeof runId !== 'string' || !uuidPattern.test(runId)) {
-    throw new CliError('the run create response was not valid', { code: 'request_failed' });
+    throw new CliError('the run create response was not valid', { code });
   }
   // A hostile or corrupt `state` (a newline, an ANSI escape, anything outside the enum's
   // shape) is a bad body, not something to print (§9 step 3).
   if (typeof state !== 'string' || !statePattern.test(state)) {
-    throw new CliError('the run create response was not valid', { code: 'request_failed' });
+    throw new CliError('the run create response was not valid', { code });
   }
   return { runId, state };
 }

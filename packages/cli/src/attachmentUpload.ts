@@ -27,6 +27,12 @@ import {
   openUploadFile,
   type ArtifactKind,
 } from './uploadPaths.js';
+import {
+  createDelegatedUploader,
+  delegationEnvName,
+  delegationEnvValue,
+  processChannel,
+} from './uploadDelegation.js';
 import { resolveUploadDeadlineMs } from './uploadRetry.js';
 
 // The kind union the caller maps into is the guard's own closed list (openapi
@@ -108,6 +114,15 @@ export interface AttachmentUploaderOptions {
  * malformed `EVIDGATE_UPLOAD_DEADLINE`, resolved once rather than per attachment).
  */
 export function createAttachmentUploader(options: AttachmentUploaderOptions): AttachmentUploader {
+  if (options.env[delegationEnvName] === delegationEnvValue) {
+    // No credential in this process by design, so no channel means no upload, never a fallback.
+    const channel = processChannel();
+    if (channel === undefined) {
+      throw new CliError('the upload delegate is not reachable', { code: 'missing_config' });
+    }
+    const deadline = options.deadlineMs ?? resolveUploadDeadlineMs(options.env);
+    return createDelegatedUploader(channel, deadline);
+  }
   const config: ResolvedConfig = resolveConfig({ env: options.env, requireToken: true });
   const cwd = options.cwd ?? process.cwd();
   const deps: UploadDeps = {

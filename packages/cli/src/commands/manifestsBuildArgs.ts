@@ -11,7 +11,7 @@ import { flagValue, uuidPattern } from './eventsSendArgs.js';
 import type { ParsedValues } from './index.js';
 
 /** `manifest.v1` target_env: 1–64 characters of lowercase letters, digits, `_` and `-`. */
-const targetEnvPattern = /^[a-z0-9][a-z0-9_-]{0,63}$/;
+export const targetEnvPattern = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 /** `manifest.v1` caps `matrix.target_envs` at 32 entries. */
 const maxTargetEnvs = 32;
 
