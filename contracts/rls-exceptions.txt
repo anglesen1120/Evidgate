@@ -50,6 +50,10 @@ public.platform_operator_audit platform # platform-scope operator audit (0105): 
 public.platform_operator platform # platform staff identity (0154): no org_id; one row per provisioned (issuer, subject) pair, written only by the `evidgate.platform_operator_manage` definer, which refuses a call made inside a tenant transaction; no runtime role holds a table privilege, only evidgate_owner through its policy
 public.platform_operator_session platform # platform staff sessions (0154): no org_id; written only by the `evidgate.operator_session_open|use|sign_out` and `evidgate.operator_sessions_end` definers, which refuse a tenant transaction; no runtime role holds a table privilege, only evidgate_owner through its policy
 public.gate_metric_snapshot platform # platform-scope gate metric snapshots (0155): no org_id, no customer business data and no table privilege for any runtime role; written only by the `evidgate.record_gate_metric_snapshot` definer (evidgate_worker_sched EXECUTE) and read only through the `evidgate.read_gate_metric_snapshots` definer (evidgate_app EXECUTE)
+public.platform_setting_revision platform # platform setting history (0162): no org_id and no table privilege for any runtime role; written only by the `evidgate.platform_setting_bootstrap|publish` definers (evidgate_operator_auth EXECUTE) and append-only
+public.platform_setting_current platform # the one current revision per settings group (0162): no org_id; moved only by the same definers, read by consumers through `evidgate.platform_setting_effective` (evidgate_app EXECUTE)
+public.platform_setting_notice platform # durable change notice written with each publish (0162): no org_id, no values; append-only
+public.platform_secret_version platform # versioned platform secrets (0162): no org_id; ciphertext only, no table privilege for any runtime role; staged by evidgate_operator_auth, read by evidgate_app and retired by evidgate_worker_sched through definers
 
 public.role            catalogue  # built-in rows have org_id NULL; a tenant-created role carries its own org
 public.role_permission catalogue  # built-in rows have org_id NULL, mirroring their role

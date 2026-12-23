@@ -26,8 +26,13 @@ public enum OperatorAccess
 /// For a tenant-scoped read, the permission a support grant must cover; without one the route stays closed.
 /// </param>
 /// <param name="ObjectType">What the tenant's audit row says was read; set together with <paramref name="Permission"/>.</param>
+/// <param name="SettingsPublish">True for the one platform command a signed-in operator may run: publishing a registered settings group.</param>
 public sealed record OperatorAccessMetadata(
-    OperatorAccess Access, bool AnonymousEntry = false, string? Permission = null, string? ObjectType = null);
+    OperatorAccess Access,
+    bool AnonymousEntry = false,
+    string? Permission = null,
+    string? ObjectType = null,
+    bool SettingsPublish = false);
 
 /// <summary>Route-builder helpers that attach <see cref="OperatorAccessMetadata"/>.</summary>
 public static class OperatorAccessExtensions
@@ -54,6 +59,18 @@ public static class OperatorAccessExtensions
 
         return builder.WithMetadata(
             new OperatorAccessMetadata(OperatorAccess.TenantScoped, Permission: permission, ObjectType: objectType));
+    }
+
+    /// <summary>
+    /// Declares a settings publish: a platform command the gate opens for a signed-in operator when the route's
+    /// <c>{group}</c> is a registered settings group. Every other platform command stays closed.
+    /// </summary>
+    public static TBuilder RequireOperatorSettingsPublish<TBuilder>(this TBuilder builder)
+        where TBuilder : IEndpointConventionBuilder
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+
+        return builder.WithMetadata(new OperatorAccessMetadata(OperatorAccess.PlatformCommand, SettingsPublish: true));
     }
 
     /// <summary>Marks the sign-in entry routes, which answer before any session exists.</summary>

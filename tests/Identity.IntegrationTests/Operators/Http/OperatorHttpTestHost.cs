@@ -69,6 +69,7 @@ internal sealed class OperatorHttpTestHost : WebApplicationFactory<Program>
     private readonly bool _includeAssurance;
     private readonly Dictionary<string, string?> _extraConfiguration;
     private readonly bool _tenantSurface;
+    private readonly Action<IServiceCollection>? _configureServices;
     private readonly ConcurrentDictionary<string, string> _challengeByCode = new(StringComparer.Ordinal);
 
     private string _currentToken = string.Empty;
@@ -80,9 +81,11 @@ internal sealed class OperatorHttpTestHost : WebApplicationFactory<Program>
         string? assuranceCheckedOn = "2026-10-20",
         bool includeAssurance = true,
         bool tenantSurface = false,
-        DateTimeOffset? clockStart = null)
+        DateTimeOffset? clockStart = null,
+        Action<IServiceCollection>? configureServices = null)
     {
         _tenantSurface = tenantSurface;
+        _configureServices = configureServices;
         _fixture = fixture;
         _connectionString = fixture.AppConnectionString;
         _operatorConnectionString = operatorConnectionString ?? fixture.OperatorAuthConnectionString;
@@ -475,6 +478,7 @@ internal sealed class OperatorHttpTestHost : WebApplicationFactory<Program>
                 .ConfigurePrimaryHttpMessageHandler(() =>
                     new GoogleTestHttpHandler((_, _) => Task.FromResult(
                         GoogleTestHttpHandler.Json(JwksJson))));
+            _configureServices?.Invoke(services);
         });
     }
 }
