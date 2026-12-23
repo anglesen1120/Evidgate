@@ -41,6 +41,38 @@ internal static class RunCaptureConfig
         return Result.Success(Encoding.UTF8.GetString(buffer.WrittenSpan));
     }
 
+    /// <summary>
+    /// Copies a stored <c>config.v1</c> document to <paramref name="runId"/>: every captured kind, cap and redaction
+    /// rule stays as the parent stored it, and only <c>run_id</c> changes, so a rerun never reads current options.
+    /// </summary>
+    internal static string RewriteRunId(string captureConfig, Guid runId)
+    {
+        using var document = JsonDocument.Parse(captureConfig);
+        var buffer = new ArrayBufferWriter<byte>();
+        using (var writer = new Utf8JsonWriter(buffer, new JsonWriterOptions
+        {
+            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        }))
+        {
+            writer.WriteStartObject();
+            foreach (var property in document.RootElement.EnumerateObject())
+            {
+                if (string.Equals(property.Name, "run_id", StringComparison.Ordinal))
+                {
+                    writer.WriteString("run_id", runId);
+                }
+                else
+                {
+                    property.WriteTo(writer);
+                }
+            }
+
+            writer.WriteEndObject();
+        }
+
+        return Encoding.UTF8.GetString(buffer.WrittenSpan);
+    }
+
     private static ArrayBufferWriter<byte> Write(Guid runId, Guid projectId, IReadOnlyList<CaptureOptionsKind> kinds)
     {
         // Relaxed escaping keeps a pattern readable as written: the default encoder would spell '+' or '<' as \uXXXX.

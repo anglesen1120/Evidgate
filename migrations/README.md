@@ -1630,3 +1630,8 @@ target)` and `session_revoke_audit_append(org, actor, object_type, object_id, me
 
 - `0169` replaces `evidgate.healing_switch_set_system_operator` so that a sign-in older than 15 minutes answers `sign_in_required` and writes nothing, and adds `evidgate.operator_signed_in_recently` (EXECUTE: `evidgate_operator_auth` only), which the API asks before a new secret is sent to an outside check. `healing_switch_set_system` and its `psql` path are unchanged.
 - Locks: none on tables; `lock_timeout` 5 s. Numbering: the migrator refuses a gap, so apply only on a tree that holds every number below `0169`. Deploy: the migrator before the API of this change. Rollback: roll the API back first (it calls the new function on a secret write), then restore the `0164` function and drop `operator_signed_in_recently`.
+
+## Notes on reruns and stuck-run repair (`0173`)
+
+- `0173` adds `public.run.source_evidence_revision_id` (the parent revision a `failed_subset` rerun was selected from), the guard `run_rerun_link_guard` (no writer changes `parent_run_id`, `rerun_scope` or that column after insert), the reason `subset_rerun`, the table `public.run_repair` (one `reconcile_retry` and one `stuck_alert` row per run) and `evidgate.stuck_runs` (EXECUTE: `evidgate_worker_sched` only).
+- Locks: ACCESS EXCLUSIVE on `public.run` for the transaction, plus one scan per index and one of `public.evaluation` for the check; `lock_timeout` 5 s. Numbering: the migrator refuses a gap, so apply only on a tree that holds every number below `0173`. Deploy: the migrator before the API and Worker of this change. Rollback: roll the applications back; the older ones ignore the column, the table and the function, but must not have written runs that depend on them.

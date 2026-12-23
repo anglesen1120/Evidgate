@@ -418,4 +418,13 @@ public static class ApiErrorCode
     /// <c>preferred_locale</c>), so nothing is written (02.3.1 AC9).
     /// </summary>
     public const string FieldNotPatchable = "field_not_patchable";
+
+    /// <summary>422: a rerun body misses <c>rerun_scope</c>, carries an unknown member, or names a scope other than <c>full</c>/<c>failed_subset</c> (05.5.1).</summary>
+    public const string InvalidScope = "invalid_scope";
+
+    /// <summary>422: a <c>failed_subset</c> rerun selected no failed, timed_out, error or blocked planned execution (05.5.1).</summary>
+    public const string RerunScopeEmpty = "rerun_scope_empty";
+
+    /// <summary>422: a <c>failed_subset</c> rerun's parent has no current evidence revision to select from (05.5.1).</summary>
+    public const string NoSourceRevision = "no_source_revision";
 }

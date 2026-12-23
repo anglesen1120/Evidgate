@@ -280,7 +280,8 @@ internal sealed partial class CreateRunCommandHandler(
         }
 
         // (4) derive the planned executions (server-side execution_key, shard assignment) before any write.
-        var (planned, refusal) = await DeriveAsync(command.ProjectId, manifest, ingestionLimits.Value, cancellationToken).ConfigureAwait(false);
+        var (planned, refusal) = await RunPlanDeriver.DeriveAsync(
+            catalog, command.ProjectId, manifest.Document, ingestionLimits.Value, cancellationToken).ConfigureAwait(false);
         if (refusal is not null)
         {
             return Result.Failure<RunCreateOutcome>(refusal);
@@ -359,7 +360,7 @@ internal sealed partial class CreateRunCommandHandler(
             identity,
             captureConfig);
 
-        async ValueTask<Result<int>> WriteExecutionsAsync(CancellationToken token)
+        async ValueTask<Result<IReadOnlyList<int>>> WriteExecutionsAsync(CancellationToken token)
         {
             try
             {
@@ -374,11 +375,11 @@ internal sealed partial class CreateRunCommandHandler(
             {
                 // The in-memory check above is the cheap path. With a fresh run id per create this cannot fire
                 // today; it stays as defence in depth should run ids ever be reused, and a test pins the 422 mapping.
-                return Result.Failure<int>(OrchestratorErrors.ExecutionKeyConflict(
+                return Result.Failure<IReadOnlyList<int>>(OrchestratorErrors.ExecutionKeyConflict(
                     [new ErrorDetail("/planned_executions", ApiErrorCode.ExecutionKeyConflict)]));
             }
 
-            return Result.Success<int>(set.ShardCount);
+            return Result.Success<IReadOnlyList<int>>(Enumerable.Range(1, set.ShardCount).ToArray());
         }
 
         // The binding writes its own audit row and outbox event, in this transaction: a run create that pinned a
@@ -415,5 +416,27 @@ internal sealed partial class CreateRunCommandHandler(
         }
 
         return Result.Success(new RunCreateOutcome(runId, "queued", identity.UnverifiedRef, captureConfig), 201);
+    }
+
+    private static Result<RunCreateOutcome> ManifestInvalid(IReadOnlyList<ErrorDetail> details) =>
+        Result.Failure<RunCreateOutcome>(
+            OrchestratorErrors.ManifestInvalid("the manifest cannot be used to create a run", details));
+
+    /// <summary>The manifest row the handler derives from (Dapper maps the snake_case columns).</summary>
+    private sealed class ManifestRow
+    {
+        public Guid SuiteRevisionId { get; set; }
+
+        public Guid? EnvironmentRevisionId { get; set; }
+
+        public string Document { get; set; } = string.Empty;
+    }
+
+    /// <summary>Whether the manifest's suite and environment revisions resolve in the project.</summary>
+    private sealed class RevisionRow
+    {
+        public bool SuiteKnown { get; set; }
+
+        public bool EnvironmentKnown { get; set; }
     }
 }

@@ -76,6 +76,14 @@ export type RunStateDto = {
      * False for a run created before runs stored their capture configuration; such a run has no document and no back-fill.
      */
     capture_config_stored: boolean;
+    /**
+     * The run this rerun was created from (`run.parent_run_id`, 05.5.1); null for an ordinary create.
+     */
+    parent_run_id: string | null;
+    /**
+     * The scope the rerun selected (`run.rerun_scope`, 05.5.1); null for an ordinary create.
+     */
+    rerun_scope: 'full' | 'failed_subset' | null;
     run_id: string;
     state: 'created' | 'queued' | 'running' | 'collecting' | 'complete' | 'incomplete' | 'canceled';
     /**
@@ -834,6 +842,9 @@ export type Decision = unknown & {
      * Null while pending, never `[]`; closed eight-code list.
      */
     missing: Array<'missing_shard' | 'count_mismatch' | 'artifact_missing' | 'build_mismatch' | 'unknown_status' | 'setup_error' | 'stale_epoch' | 'missing_result'> | null;
+    /**
+     * Closed reason tokens (00 §8.6), ordered by token. `subset_rerun` marks a `failed_subset` rerun: a clean subset is never PASS.
+     */
     reasons: Array<string> | null;
     policy_hash: string | null;
     manifest_hash: string | null;
@@ -7755,8 +7766,7 @@ export type GetRunDecisionResponse = GetRunDecisionResponses[keyof GetRunDecisio
 
 export type RerunRunData = {
     body: {
-        rerun_scope: string;
-        selection?: Array<string>;
+        rerun_scope: 'full' | 'failed_subset';
     };
     headers: {
         /**
@@ -7810,10 +7820,20 @@ export type RerunRunError = RerunRunErrors[keyof RerunRunErrors];
 
 export type RerunRunResponses = {
     /**
-     * Rerun created (`parent_run_id` set)
+     * Rerun created (`parent_run_id` and `rerun_scope` stored)
      */
     201: {
         run_id: string;
+        parent_run_id: string;
+        rerun_scope: 'full' | 'failed_subset';
+        state: 'queued';
+        unverified_ref: boolean;
+        /**
+         * The parent's stored capture configuration with only `run_id` rewritten; absent only when the parent stored none.
+         */
+        config?: {
+            [key: string]: unknown;
+        };
     };
 };
 

@@ -1551,8 +1551,8 @@ paths:
         a page may hold fewer than `limit` items while `next_cursor` is present,
         and the cursor always advances past every row the scan already read, so
         concatenating pages yields each matching run exactly once.
-        `rerun_label` and `reprocess_label` are `null` in every item until
-        05.5.1/05.5.2 serve them. Only `ref_name` is index-served, so the new
+        `rerun_label` and `reprocess_label` are `null` in every item; a rerun
+        is told apart by `parent_run_id` and `rerun_scope`. Only `ref_name` is index-served, so the new
         filters scan the project's rows (05.2.2 note).
       x-permission: run:read
       x-version: v1
@@ -2385,7 +2385,19 @@ paths:
     post:
       operationId: rerunRun
       tags: [runs]
-      summary: Create a rerun with `rerun_scope` + selection (parent_run_id set)
+      summary: Create a full or failed-subset rerun of a visible run (05.5.1)
+      description: >-
+        Creates a new run linked to the visible parent `{r}` (`parent_run_id` set, `rerun_scope`
+        stored). `full` derives every planned execution from the parent's manifest; `failed_subset`
+        selects on the server the parent's planned executions whose latest attempt admitted by the
+        parent's current evidence revision is `failed`, `timed_out`, `error` or `blocked`. The body
+        carries only `rerun_scope`; a missing member, an unknown member, or a value other than `full`
+        or `failed_subset` is 422 `invalid_scope`. A planned key with no admitted attempt is not
+        failed and is not selected; a failed-subset selection with no rows is 422 `rerun_scope_empty`;
+        a failed-subset parent with no current evidence revision is 422 `no_source_revision`.
+        A rerun inherits no release bindings. The Idempotency-Key is scoped by the operation and
+        parent id; the same key and body against another parent, or another scope, is 409
+        `idempotency_conflict`.
       x-permission: run:create
       x-version: v1
       parameters:
@@ -2398,17 +2410,15 @@ paths:
           application/json:
             schema:
               type: object
+              additionalProperties: false
               required: [rerun_scope]
               properties:
                 rerun_scope:
                   type: string
-                selection:
-                  type: array
-                  items:
-                    type: string
+                  enum: [full, failed_subset]
       responses:
         '201':
-          description: Rerun created (`parent_run_id` set)
+          description: Rerun created (`parent_run_id` and `rerun_scope` stored)
           headers:
             X-Request-Id:
               $ref: '#/components/headers/XRequestId'
@@ -2416,11 +2426,27 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [run_id]
+                required: [run_id, parent_run_id, rerun_scope, state, unverified_ref]
                 properties:
                   run_id:
                     type: string
                     format: uuid
+                  parent_run_id:
+                    type: string
+                    format: uuid
+                  rerun_scope:
+                    type: string
+                    enum: [full, failed_subset]
+                  state:
+                    type: string
+                    enum: [queued]
+                  unverified_ref:
+                    type: boolean
+                  config:
+                    type: object
+                    description: >-
+                      The parent's stored capture configuration with only `run_id` rewritten; absent
+                      only when the parent stored none.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -14322,6 +14348,8 @@ components:
           executions_page,
           capture_control,
           capture_config_stored,
+          parent_run_id,
+          rerun_scope,
         ]
       properties:
         capture_control:
@@ -14336,6 +14364,17 @@ components:
           description: >-
             False for a run created before runs stored their capture configuration; such a run
             has no document and no back-fill.
+        parent_run_id:
+          type: [string, 'null']
+          format: uuid
+          description: >-
+            The run this rerun was created from (`run.parent_run_id`, 05.5.1); null for an
+            ordinary create.
+        rerun_scope:
+          type: [string, 'null']
+          enum: [full, failed_subset, null]
+          description: >-
+            The scope the rerun selected (`run.rerun_scope`, 05.5.1); null for an ordinary create.
         run_id:
           type: string
           format: uuid
@@ -15642,6 +15681,9 @@ components:
               - missing_result
         reasons:
           type: [array, 'null']
+          description: >-
+            Closed reason tokens (00 §8.6), ordered by token. `subset_rerun` marks a
+            `failed_subset` rerun: a clean subset is never PASS.
           items:
             type: string
         policy_hash:

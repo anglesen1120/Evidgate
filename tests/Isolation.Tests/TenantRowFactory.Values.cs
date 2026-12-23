@@ -71,6 +71,8 @@ internal sealed partial class TenantRowFactory
             ("public.redaction_rule", "kind") => "trace",
             ("public.redaction_rule", "rule_type") => "header",
             ("public.producer_slot", "shard_index") => 1,
+            // run_repair.action is closed to the two repair steps the stuck-run sweep records.
+            ("public.run_repair", "action") => "reconcile_retry",
             // draft.kind and draft.base_commit carry checks: a declared kind and a 7 to 64 char lowercase hex sha.
             ("public.draft", "kind") => "ai",
             ("public.draft", "base_commit") => "abcdef1",

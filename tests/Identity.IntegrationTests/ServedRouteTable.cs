@@ -867,6 +867,11 @@ internal static class RouteRequests
         Add("POST", "/v1/runs/{r}/cancel", _ => new(HttpMethod.Post, $"/v1/runs/{Guid.CreateVersion7()}/cancel",
             new JsonObject { ["reason"] = "probe" }, IdempotencyKey: Key()));
 
+        // 05.5.1: rerun is an idempotent command on the run in the path; a fresh run id and key keep the probe
+        // side-effect free, and run:create (outside the service-role ceiling) refuses the service caller first.
+        Add("POST", "/v1/runs/{r}/rerun", _ => new(HttpMethod.Post, $"/v1/runs/{Guid.CreateVersion7()}/rerun",
+            new JsonObject { ["rerun_scope"] = "full" }, IdempotencyKey: Key()));
+
         // The reprocess route is a command on the run named in the path, and its body names a report of that run. The
         // recipe uses fresh ids, so a granted caller answers the one 404 `not_found` and nothing is created; the key is
         // mandatory because the route is an idempotent command, and `run:create` decides the gate before any read.

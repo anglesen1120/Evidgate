@@ -22,7 +22,11 @@ internal sealed record NewRun(
     TimeSpan CollectionTimeout,
     int LateWindowMinutes,
     RunIdentity Identity,
-    string? CaptureConfig);
+    string? CaptureConfig,
+    Guid? ParentRunId = null,
+    string? RerunScope = null,
+    Guid? SourceEvidenceRevisionId = null,
+    IReadOnlyDictionary<string, string>? AuditMetadata = null);
 
 /// <summary>
 /// The one writer of a new run, so every way of creating one commits the same rows: <c>run</c>, its planned
@@ -40,12 +44,12 @@ internal sealed class RunWriter(
     internal const string RunCreatedTaskType = "orchestrator.run.created";
 
     /// <param name="run">The run row's values.</param>
-    /// <param name="writeExecutions">Writes the planned executions and answers the number of shards to open.</param>
+    /// <param name="writeExecutions">Writes the planned executions and answers the 1-based shard indexes to open.</param>
     /// <param name="afterSlots">The caller's own writes that belong between the slots and the event.</param>
     /// <param name="cancellationToken">Cancellation.</param>
     internal async ValueTask<Result> WriteAsync(
         NewRun run,
-        Func<CancellationToken, ValueTask<Result<int>>> writeExecutions,
+        Func<CancellationToken, ValueTask<Result<IReadOnlyList<int>>>> writeExecutions,
         Func<CancellationToken, ValueTask>? afterSlots,
         CancellationToken cancellationToken)
     {
@@ -73,6 +77,9 @@ internal sealed class RunWriter(
                 is_fork = identity.IsFork,
                 unverified_ref = identity.UnverifiedRef,
                 capture_config = run.CaptureConfig,
+                parent_run_id = run.ParentRunId,
+                rerun_scope = run.RerunScope,
+                source_evidence_revision_id = run.SourceEvidenceRevisionId,
             },
             cancellationToken).ConfigureAwait(false);
 
@@ -119,7 +126,7 @@ internal sealed class RunWriter(
             $"orchestrator:run:{run.Id}:created",
             cancellationToken).ConfigureAwait(false);
 
-        audit.Describe(new AuditObject("run", run.Id.ToString("D"), ProjectId: run.ProjectId));
+        audit.Describe(new AuditObject("run", run.Id.ToString("D"), ProjectId: run.ProjectId, Metadata: run.AuditMetadata));
 
         scopes.Require().AfterCommit(() =>
             EvidgateTelemetry.RecordRunCreated(identity.TriggerEvent, identity.IsFork, identity.UnverifiedRef));

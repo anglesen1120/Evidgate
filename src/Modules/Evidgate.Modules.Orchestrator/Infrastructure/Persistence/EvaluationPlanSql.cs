@@ -20,6 +20,8 @@ internal static class EvaluationPlanSql
                r.is_fork as "IsFork",
                m.planned_count as "PlannedCount",
                r.suite_revision_id as "SuiteRevisionId",
+               r.rerun_scope as "RerunScope",
+               r.source_evidence_revision_id as "SourceEvidenceRevisionId",
                pe.execution_key as "ExecutionKey",
                pe.case_revision_id as "CaseRevisionId",
                pe.required as "Required"

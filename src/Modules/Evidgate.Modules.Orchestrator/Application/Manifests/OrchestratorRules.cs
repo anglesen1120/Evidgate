@@ -102,6 +102,22 @@ internal static class OrchestratorErrors
         ApiErrorCode.ForkRunNotBindable,
         "a fork run is advisory-only and cannot be bound to a release");
 
+    /// <summary>422 <c>invalid_scope</c>: a rerun body misses <c>rerun_scope</c>, carries an unknown member, or names another scope.</summary>
+    internal static Error InvalidScope(string message, IReadOnlyList<ErrorDetail> details) => Error.Unprocessable(
+        ApiErrorCode.InvalidScope,
+        message,
+        details);
+
+    /// <summary>422 <c>rerun_scope_empty</c>: no failed, timed_out, error or blocked execution exists under the parent's source revision.</summary>
+    internal static Error RerunScopeEmpty => Error.Unprocessable(
+        ApiErrorCode.RerunScopeEmpty,
+        "the parent run has no failed, timed_out, error or blocked planned execution under its current evidence revision");
+
+    /// <summary>422 <c>no_source_revision</c>: a failed-subset rerun needs a parent with a current evidence revision.</summary>
+    internal static Error NoSourceRevision => Error.Unprocessable(
+        ApiErrorCode.NoSourceRevision,
+        "the parent run has no current evidence revision to select a failed subset from");
+
     internal static Error RevisionConflict(int next) => new(
         ApiErrorCode.RevisionConflict,
         "the environment's next revision number is not the one the request expected",

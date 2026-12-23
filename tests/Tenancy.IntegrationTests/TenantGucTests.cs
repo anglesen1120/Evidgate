@@ -497,6 +497,16 @@ public sealed partial class TenantGucTests
             ("org_id", orgId),
             ("run_id", runId),
             ("requested_by", Guid.CreateVersion7()));
+        // The stuck-run sweep's repair marker (migration 0173), written as the app role like the rest of this seed:
+        // the row names the run and one of the two repair steps the sweep records.
+        await scope.ExecuteAsync(
+            """
+            insert into public.run_repair (id, org_id, run_id, action)
+            values (@id, @org_id, @run_id, 'reconcile_retry')
+            """,
+            ("id", Guid.CreateVersion7()),
+            ("org_id", orgId),
+            ("run_id", runId));
         await scope.ExecuteAsync(
             """
             insert into public.planned_execution

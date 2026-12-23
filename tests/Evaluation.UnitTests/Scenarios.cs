@@ -38,13 +38,15 @@ internal static class Scenarios
         IReadOnlyList<MissingReasonCode>? missing = null,
         int expectedExecutionCount = 1,
         bool suiteDeclaredEmpty = false,
-        bool advisoryOnly = false) => new(
+        bool advisoryOnly = false,
+        bool subsetRerun = false) => new(
             expectedExecutionCount,
             suiteDeclaredEmpty,
             missing ?? [],
             results ?? [Result(CaseStatus.Passed)])
         {
             AdvisoryOnly = advisoryOnly,
+            SubsetRerun = subsetRerun,
         };
 
     public static CaseResultInput Result(

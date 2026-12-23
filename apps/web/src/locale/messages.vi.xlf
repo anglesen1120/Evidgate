@@ -3317,6 +3317,7 @@
 <trans-unit id="runs.decision.reason.required-assertion-failed" datatype="html"><source>A required assertion failed.</source><target>Một điều kiện kiểm tra bắt buộc không đạt.</target></trans-unit>
 <trans-unit id="runs.decision.reason.scope-build-policy-pinned" datatype="html"><source>The pinned scope, build and policy passed evaluation.</source><target>Phạm vi, bản dựng và chính sách đã ghim đều đạt yêu cầu đánh giá.</target></trans-unit>
 <trans-unit id="runs.decision.reason.stale-epoch-only" datatype="html"><source>Only evidence from stale producer epochs was received.</source><target>Chỉ nhận được bằng chứng thuộc các kỳ producer đã cũ.</target></trans-unit>
+<trans-unit id="runs.decision.reason.subset-rerun" datatype="html"><source>This rerun re-executed only part of the plan and cannot produce a passing decision.</source><target>Lượt chạy lại này chỉ chạy lại một phần kế hoạch và không thể đưa ra quyết định đạt.</target></trans-unit>
 <trans-unit id="runs.decision.reason.unknown-required-artifact-kind" datatype="html"><source>The policy requires an unrecognized artifact kind.</source><target>Chính sách yêu cầu một loại artifact không được nhận diện.</target></trans-unit>
 <trans-unit id="runs.detail.not-provided" datatype="html"><source>Not provided</source><target>Chưa được cung cấp</target></trans-unit>
 <trans-unit id="runs.list.evidence-hint" datatype="html"><source>Open the run for evidence completeness.</source><target>Mở lượt chạy để xem độ đầy đủ của bằng chứng.</target></trans-unit>

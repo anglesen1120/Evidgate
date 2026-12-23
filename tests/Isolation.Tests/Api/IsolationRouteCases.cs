@@ -1149,6 +1149,11 @@ public static partial class IsolationRouteCases
         // CancelRunEndpointTests instead).
         ObjectCase("POST", "/v1/runs/{r}/cancel", p => [("run", p.RunId)], id =>
             new(HttpMethod.Post, $"/v1/runs/{id}/cancel", new JsonObject { ["reason"] = "isolation probe" })),
+        // 05.5.1: the rerun command names the parent run in its path, so the run decides the tenant and the
+        // service-role ceiling refuses run:create before the handler; no own control because a granted rerun
+        // would create rows in the suite's world.
+        ObjectCase("POST", "/v1/runs/{r}/rerun", p => [("run", p.RunId)], id =>
+            new(HttpMethod.Post, $"/v1/runs/{id}/rerun", new JsonObject { ["rerun_scope"] = "full" })),
         // The reprocess command addresses the run in the path and the report in the body. The probe names a fresh
         // report id, so the foreign answer is the handler's one 404 for a report of a run the caller cannot see, and
         // the body never becomes an oracle over an existing report.
