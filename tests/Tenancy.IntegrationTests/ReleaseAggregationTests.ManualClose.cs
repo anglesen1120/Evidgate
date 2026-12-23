@@ -4,6 +4,7 @@ using System.Net;
 using Evidgate.BuildingBlocks.Persistence.Outbox;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.Modules.Authoring.Contracts;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
@@ -16,17 +17,21 @@ public sealed partial class ReleaseAggregationTests
     [Fact]
     public async Task ManualClosedWakeUp_WithEqualInputs_KeepsDecisionRowsByteIdentical()
     {
-        await using var world = await RunCreationTests.StartAsync(_fixture, hosts: _hosts);
+        // The Api host carries no task registry; composing the queue without a hosted service lets the test deliver.
+        await using var world = await RunCreationTests.StartAsync(
+            _fixture,
+            services: services => services.AddEvidgateTasks(new ConfigurationBuilder().Build()),
+            hosts: _hosts);
         var release = await ReleaseIntegrationTests.ReleaseWithAsync(world, "manual-wake", "active", ("web", 'a'));
         var policy = await PolicyAsync(world, 'c');
         await BoundRunAsync(world, release, "web", 'a', policy, "PASS");
 
         // The first close's wake-up writes the decision, so the second one meets an existing decision.
-        await DeliverManualClosedAsync(world, await CloseBoundManualRunAsync(world, release, "WAKE-001"));
+        await DeliverManualClosedAsync(world, await CloseBoundManualRunAsync(world, release, "WAKE-001", position: 0));
         (await ScalarAsync<string>(world, release, "decision")).ShouldBe("PASS");
         var before = await DecisionRowsAsync(world, release);
 
-        await DeliverManualClosedAsync(world, await CloseBoundManualRunAsync(world, release, "WAKE-002"));
+        await DeliverManualClosedAsync(world, await CloseBoundManualRunAsync(world, release, "WAKE-002", position: 1));
 
         var after = await DecisionRowsAsync(world, release);
         after.ShouldBe(before);
@@ -35,7 +40,7 @@ public sealed partial class ReleaseAggregationTests
     }
 
     /// <summary>Seeds a one-case run bound to the release, closes it through the route and returns the stored event.</summary>
-    private async Task<string> CloseBoundManualRunAsync(RunCreationTests.World world, Guid release, string code)
+    private async Task<string> CloseBoundManualRunAsync(RunCreationTests.World world, Guid release, string code, int position)
     {
         var (node, item, testCase, version, run) =
             (Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7());
@@ -44,7 +49,7 @@ public sealed partial class ReleaseAggregationTests
             world.Database,
             $"""
             insert into public.feature_node (id, org_id, project_id, parent_id, kind, title, position)
-            values ('{node:D}', {tenant}, null, 'module', '{code}', 0);
+            values ('{node:D}', {tenant}, null, 'module', '{code}', {position});
             insert into public.checklist_item (id, org_id, project_id, feature_node_id, title, priority, state, source, position)
             values ('{item:D}', {tenant}, '{node:D}', 'Wake item', 'high', 'active', 'manual', 0);
             insert into public.manual_test_case (id, org_id, project_id, checklist_item_id, code, title, steps, priority, state, source)
