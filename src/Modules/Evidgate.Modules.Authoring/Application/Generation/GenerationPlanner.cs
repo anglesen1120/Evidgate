@@ -1,6 +1,8 @@
 using System.Globalization;
 using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Persistence.PlatformSettings;
+using Evidgate.BuildingBlocks.Pipeline.Authorization;
+using Evidgate.BuildingBlocks.Pipeline.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.BuildingBlocks.SharedKernel.Security;
 using Evidgate.Modules.Authoring.Contracts;
@@ -23,6 +25,8 @@ namespace Evidgate.Modules.Authoring.Application.Generation;
 /// <param name="ManualCaseIds">The case targets of a rebuild or translate.</param>
 /// <param name="TargetLanguage">The language a translate writes in.</param>
 /// <param name="ConfirmEdited">A rebuild may replace a draft a person edited.</param>
+/// <param name="RequirementIds">The requirements a checklist is generated from, beside or instead of the intake.</param>
+/// <param name="BugId">The tracker bug a test-case run writes regression cases for.</param>
 internal sealed record GenerationAsk(
     Guid ProjectId,
     string? Action,
@@ -35,7 +39,9 @@ internal sealed record GenerationAsk(
     IReadOnlyList<Guid>? ChecklistItemIds,
     IReadOnlyList<Guid>? ManualCaseIds = null,
     string? TargetLanguage = null,
-    bool? ConfirmEdited = null)
+    bool? ConfirmEdited = null,
+    IReadOnlyList<Guid>? RequirementIds = null,
+    Guid? BugId = null)
 {
     /// <summary>The note is tenant text: it never appears in a diagnostic.</summary>
     public override string ToString() => $"GenerationAsk {{ ProjectId = {ProjectId}, Action = {Action} }}";
@@ -93,17 +99,23 @@ internal sealed record GenerationQuote(GenerationRoute Route, string CacheKey, b
 /// The read-only steps of a generation request, in one order for the create and the estimate routes, so the estimate
 /// quotes what a create would do.
 /// </summary>
-internal sealed class GenerationPlanner(
+internal sealed partial class GenerationPlanner(
     GenerationInputReader inputs,
     GenerationSourceReader sources,
     GenerationRouting routing,
     IPlatformSettings platformSettings,
     GenerationCache cache,
     IAuthoringLlmGateway gateway,
-    Lazy<ContractSchemaSet> schemas)
+    Lazy<ContractSchemaSet> schemas,
+    IPermissionEvaluator permissions,
+    IRequestPrincipalAccessor principals,
+    IRequestTenantContextAccessor tenant)
 {
     /// <summary>The most items or cases one run names.</summary>
     internal const int MaxTargets = 10;
+
+    /// <summary>The most requirements one checklist run names.</summary>
+    internal const int MaxRequirements = 20;
 
     /// <summary>The longest run note, in code points, before and after redaction.</summary>
     internal const int MaxRunNoteCodePoints = 500;
@@ -119,10 +131,15 @@ internal sealed class GenerationPlanner(
             return actionError;
         }
 
+        if (SourceShape(ask) is { } sourceShape)
+        {
+            return sourceShape;
+        }
+
         var target = ask.Action switch
         {
-            GenerationActionSpec.ChecklistAction => ValidateIntake(ask),
-            GenerationActionSpec.TestCaseAction => ValidateIds("/checklist_item_ids", ask.ChecklistItemIds),
+            GenerationActionSpec.ChecklistAction => ValidateChecklist(ask),
+            GenerationActionSpec.TestCaseAction => ValidateTestCases(ask),
             _ => ValidateTargets(ask),
         };
         return target ?? ValidateProfileRef(ask) ?? ValidateRunNote(ask);
@@ -197,12 +214,19 @@ internal sealed class GenerationPlanner(
     {
         ArgumentNullException.ThrowIfNull(ask);
 
-        var spec = GenerationActionSpec.For(ask.Action, ask.OutputKind)!;
-        var (source, sourceError) = await ReadSourceAsync(orgId, ask, spec, cancellationToken).ConfigureAwait(false);
+        var baseSpec = GenerationActionSpec.For(ask.Action, ask.OutputKind)!;
+        if (await UnreadableSourceErrorAsync(ask, cancellationToken).ConfigureAwait(false) is { } unreadable)
+        {
+            return (null, unreadable);
+        }
+
+        var (source, sourceError) = await ReadSourceAsync(orgId, ask, baseSpec, cancellationToken).ConfigureAwait(false);
         if (source is null)
         {
             return (null, sourceError);
         }
+
+        var spec = baseSpec.For(source);
 
         var settings = await inputs.EffectiveSettingsAsync(orgId, ask.ProjectId, cancellationToken).ConfigureAwait(false);
         if (settings is null)
@@ -400,9 +424,17 @@ internal sealed class GenerationPlanner(
             return sources.TargetsAsync(orgId, ask.ProjectId, ask.Targets(), ask.FeatureNodeId, cancellationToken);
         }
 
-        return string.Equals(spec.Action, GenerationActionSpec.TestCaseAction, StringComparison.Ordinal)
-            ? sources.TestCasesAsync(orgId, ask.ProjectId, ask.ChecklistItemIds!, ask.FeatureNodeId, cancellationToken)
-            : sources.ChecklistAsync(orgId, ask.ProjectId, ask.IntakeId!.Value, ask.FeatureNodeId, cancellationToken);
+        if (string.Equals(spec.Action, GenerationActionSpec.TestCaseAction, StringComparison.Ordinal))
+        {
+            return ask.BugId is { } bugId
+                ? sources.BugAsync(orgId, ask.ProjectId, bugId, ask.ChecklistItemIds![0], ask.FeatureNodeId, cancellationToken)
+                : sources.TestCasesAsync(orgId, ask.ProjectId, ask.ChecklistItemIds!, ask.FeatureNodeId, cancellationToken);
+        }
+
+        return ask.RequirementIds is { } requirementIds
+            ? sources.ChecklistWithRequirementsAsync(
+                orgId, ask.ProjectId, IntakeRef(ask), requirementIds, ask.FeatureNodeId, cancellationToken)
+            : sources.ChecklistAsync(orgId, ask.ProjectId, IntakeRef(ask)!.Value, ask.FeatureNodeId, cancellationToken);
     }
 
     // One kind of id per request; a translate also names its language.
@@ -425,11 +457,6 @@ internal sealed class GenerationPlanner(
             ? GenerationErrors.Invalid("/target_language", "required", "a target language is required")
             : null;
     }
-
-    private static Error? ValidateIntake(GenerationAsk ask) =>
-        ask.IntakeId is null || ask.IntakeId == Guid.Empty
-            ? GenerationErrors.Invalid("/intake_id", "required", "an intake id is required")
-            : null;
 
     private static Error? ValidateIds(string path, IReadOnlyList<Guid>? ids)
     {

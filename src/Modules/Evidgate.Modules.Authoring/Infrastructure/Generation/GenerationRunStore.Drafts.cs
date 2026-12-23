@@ -40,7 +40,8 @@ internal sealed partial class GenerationRunStore
             return failure;
         }
 
-        var (changes, links) = Changes(row.Action, output, drafts, targets);
+        var pins = ParseInputRefs(row.InputRefs).RequirementVersionIds.Count;
+        var (changes, links) = Changes(row.Action, output, drafts, targets, pins);
         var context = fromCache
             ? new AuthoringAppendContext { Source = AuthoringSource.Ai, CacheHitGenerationId = row.Id }
             : new AuthoringAppendContext { Source = AuthoringSource.Ai, AiRunId = row.Id };
@@ -67,14 +68,20 @@ internal sealed partial class GenerationRunStore
 
     private sealed record Draft(EntityChange Create, bool PriorityFlagged);
 
-    private sealed record DraftLink(bool PriorityFlagged, string? Member, Guid? SourceId);
+    private sealed record DraftLink(
+        bool PriorityFlagged,
+        string? Member,
+        Guid? SourceId,
+        IReadOnlyList<string>? RequirementRefs = null,
+        int DroppedRequirementRefs = 0);
 
     // A rebuild removes each draft it replaces in the same batch, so one live draft per target remains.
     private static (List<EntityChange> Changes, Dictionary<Guid, DraftLink> Links) Changes(
         string action,
         GenerationOutput output,
         IReadOnlyList<Draft> drafts,
-        IReadOnlyList<GenerationTarget> targets)
+        IReadOnlyList<GenerationTarget> targets,
+        int pins)
     {
         var rebuild = string.Equals(action, GenerationActionSpec.RebuildAction, StringComparison.Ordinal);
         var kind = output.Cases.Count > 0 ? AuthoringEntityKind.ManualTestCase : AuthoringEntityKind.ChecklistItem;
@@ -90,8 +97,13 @@ internal sealed partial class GenerationRunStore
             }
 
             changes.Add(drafts[index].Create);
-            links[drafts[index].Create.EntityId] =
-                new DraftLink(drafts[index].PriorityFlagged, target is null ? null : member, target);
+            var refs = pins > 0 && index < output.Items.Count ? output.Items[index].SplitRefs(pins) : default;
+            links[drafts[index].Create.EntityId] = new DraftLink(
+                drafts[index].PriorityFlagged,
+                target is null ? null : member,
+                target,
+                refs.Kept,
+                refs.Dropped);
         }
 
         return (changes, links);
@@ -250,6 +262,19 @@ internal sealed partial class GenerationRunStore
             if (link.Member is not null)
             {
                 entry[link.Member] = link.SourceId!.Value.ToString("D", CultureInfo.InvariantCulture);
+            }
+
+            // Runs without pins write neither member, so their stored refs are unchanged.
+            if (link.RequirementRefs is not null)
+            {
+                var named = new JsonArray();
+                foreach (var label in link.RequirementRefs)
+                {
+                    named.Add(label);
+                }
+
+                entry["requirement_refs"] = named;
+                entry["dropped_requirement_refs"] = link.DroppedRequirementRefs;
             }
 
             refs.Add(entry);

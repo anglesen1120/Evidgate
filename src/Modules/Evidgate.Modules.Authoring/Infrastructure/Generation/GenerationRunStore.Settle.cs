@@ -223,7 +223,7 @@ internal sealed partial class GenerationRunStore
         }
 
         // A row queued under an older prompt or schema was answered by today's instructions: not worth keeping.
-        var spec = GenerationActionSpec.For(row.Action, row.OutputKind);
+        var spec = RunSpec(row);
         if (spec is null
             || !string.Equals(spec.PromptVersion, row.PromptVersion, StringComparison.Ordinal)
             || !string.Equals(spec.OutputSchemaVersion, row.OutputSchemaVersion, StringComparison.Ordinal)

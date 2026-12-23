@@ -14,7 +14,7 @@ internal static class AuthoringGenerationPayload
     private static readonly string[] Members =
     [
         "action", "intake_id", "checklist_item_ids", "manual_case_ids", "feature_node_id",
-        "target_language", "confirm_edited", "role_profile_ref", "run_note",
+        "target_language", "confirm_edited", "role_profile_ref", "run_note", "requirement_ids", "bug_id",
     ];
 
     private static readonly string[] ProfileRefMembers = ["profile_id", "version_no", "source"];
@@ -50,6 +50,8 @@ internal static class AuthoringGenerationPayload
         Guid? profileId = null;
         int? profileVersionNo = null;
         string? profileSource = null;
+        IReadOnlyList<Guid>? requirementIds = null;
+        Guid? bugId = null;
         var error = ReadString(body, "action", out var action)
             ?? ReadGuid(body, "intake_id", out intakeId)
             ?? ReadGuid(body, "feature_node_id", out featureNodeId)
@@ -58,6 +60,8 @@ internal static class AuthoringGenerationPayload
             ?? ReadGuidArray(body, "checklist_item_ids", out checklistItemIds)
             ?? ReadGuidArray(body, "manual_case_ids", out manualCaseIds)
             ?? ReadBool(body, "confirm_edited", out confirmEdited)
+            ?? ReadGuidArray(body, "requirement_ids", out requirementIds)
+            ?? ReadGuid(body, "bug_id", out bugId)
             ?? ReadProfileRef(body, out profileId, out profileVersionNo, out profileSource);
         if (error is not null)
         {
@@ -77,7 +81,9 @@ internal static class AuthoringGenerationPayload
             ChecklistItemIds: checklistItemIds,
             ManualCaseIds: manualCaseIds,
             TargetLanguage: targetLanguage,
-            ConfirmEdited: confirmEdited);
+            ConfirmEdited: confirmEdited,
+            RequirementIds: requirementIds,
+            BugId: bugId);
 
         return OtherActionMember(command) is { } unsupported
             ? Shape(projectId, idempotencyKey, unsupported)
@@ -93,6 +99,12 @@ internal static class AuthoringGenerationPayload
             return null;
         }
 
+        // A mixed source wins over every per-action rule.
+        if (command.BugId is not null && command.RequirementIds is not null)
+        {
+            return GenerationErrors.Invalid("/bug_id", "mixed_sources", "a run reads requirements or a bug, not both");
+        }
+
         var targeted = action is GenerationActionSpec.RebuildAction or GenerationActionSpec.TranslateAction;
         (string Path, bool Sent, bool Read)[] members =
         [
@@ -101,6 +113,8 @@ internal static class AuthoringGenerationPayload
             ("/manual_case_ids", command.ManualCaseIds is not null, targeted),
             ("/target_language", command.TargetLanguage is not null, action is GenerationActionSpec.TranslateAction),
             ("/confirm_edited", command.ConfirmEdited is not null, action is GenerationActionSpec.RebuildAction),
+            ("/requirement_ids", command.RequirementIds is not null, action is GenerationActionSpec.ChecklistAction),
+            ("/bug_id", command.BugId is not null, action is GenerationActionSpec.TestCaseAction),
         ];
         foreach (var (path, sent, read) in members)
         {

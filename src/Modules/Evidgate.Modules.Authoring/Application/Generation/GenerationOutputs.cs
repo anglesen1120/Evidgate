@@ -31,7 +31,12 @@ internal sealed record GenerationOutput(
         AiSettingsPriorityCriteria criteria)
     {
         var parsed = ParseByKind(spec, schemas, content, requested, criteria);
-        return parsed is null || !spec.IsTargeted ? parsed : parsed.Matched(spec.Action, targets);
+        if (parsed is null || (spec.MaxCases is { } max && parsed.Cases.Count > max))
+        {
+            return null;
+        }
+
+        return !spec.IsTargeted ? parsed : parsed.Matched(spec.Action, targets);
     }
 
     private static GenerationOutput? ParseByKind(

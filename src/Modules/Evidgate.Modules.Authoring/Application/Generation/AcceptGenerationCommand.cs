@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Messaging;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
@@ -37,7 +38,13 @@ internal sealed record GenerationAcceptedRef(string EntityKind, Guid EntityId, G
 /// <summary>The <c>200</c> answer of the accept route.</summary>
 /// <param name="Accepted">The published versions of every requested reference, in request order.</param>
 /// <param name="Changed">False when every requested reference was already accepted, so nothing was written.</param>
-internal sealed record AcceptGenerationResponse(IReadOnlyList<GenerationAcceptedRef> Accepted, bool Changed);
+/// <param name="LinksWritten">Requirement and bug links this call wrote; absent when the run has no such source.</param>
+/// <param name="LinksSkipped">Links the run named that were not written: the source is gone or the link existed.</param>
+internal sealed record AcceptGenerationResponse(
+    IReadOnlyList<GenerationAcceptedRef> Accepted,
+    bool Changed,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? LinksWritten = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? LinksSkipped = null);
 
 /// <summary>One reference of the accept body.</summary>
 /// <param name="EntityKind">The entity kind the caller names.</param>
