@@ -83,6 +83,8 @@ namespace Evidgate.Modules.Orchestrator.Contracts;
 /// flag, <c>unknown</c> otherwise. An observability label: it moves no state, completeness or decision.
 /// </param>
 /// <param name="CaptureConfigStored">False for a run created before runs stored their capture configuration.</param>
+/// <param name="ParentRunId">The run this rerun was created from, or null for an ordinary create (05.5.1).</param>
+/// <param name="RerunScope"><c>full</c> or <c>failed_subset</c> for a rerun, or null for an ordinary create.</param>
 public sealed record RunStateDto(
     Guid RunId,
     string State,
@@ -104,7 +106,9 @@ public sealed record RunStateDto(
     RunAttemptCounts Counts,
     RunAttemptPage ExecutionsPage,
     string CaptureControl,
-    bool CaptureConfigStored)
+    bool CaptureConfigStored,
+    Guid? ParentRunId,
+    string? RerunScope)
 {
     /// <summary>
     /// The run's advisory label, derived from <see cref="RunRef.IsFork"/> and never stored separately: a fork run is

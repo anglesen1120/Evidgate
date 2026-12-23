@@ -499,3 +499,11 @@ Owner-owned `SECURITY DEFINER` with `search_path = ''`, every relation qualified
 Which routes a verified token reaches is decided before the handler: `GET`/`HEAD` routes that name the token's own project as `{p}`, plus the reads marked `AllowApiToken()` whose handler confines rows to the principal's project (artifact metadata and download URL, report comparison, environment revision, run, run attempts, run evidence revisions, run decision, release, release decision). `/projects/{p}/authoring/intakes/{i}` and `/projects/{p}/authoring/generations/{g}` are closed because their answers read the organization-wide generation queue. Every other route answers `permission_denied`; the pinned list is `tests/Hosts.IntegrationTests/ApiTokenOpenRouteTableTests.cs`. Proposed default applied, owner review.
 
 Every refusal of a proven token writes `api_token.use_denied` and spends the client address's `auth_failure` budget; if the row cannot be written the request answers 503, so no refusal is answered without it. A refused sensitive download writes two rows: the artifact gate's denial and this one.
+
+## 18. Stuck-run scan (migration `0173`)
+
+Owner-owned `SECURITY DEFINER` with `search_path = ''`, every relation qualified, `PUBLIC` revoked.
+
+| Function | Non-owner EXECUTE | Scope and return shape | Audit boundary |
+|---|---|---|---|
+| `evidgate.stuck_runs(interval, integer)` | `evidgate_worker_sched` | Read-only cross-tenant scan of at most 200 non-terminal runs whose deadline and last state change are both older than the interval; returns `org_id`, `run_id` and the repair action only. No single tenant owns the probe. | Each repair runs in the run's own tenant transaction, under the run's row lock; the alert appends one audit row there. |

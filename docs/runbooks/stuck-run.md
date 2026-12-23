@@ -184,6 +184,7 @@ commit;
 - `RunReconcileContract.DeadlineIdempotencyKey` uses `…:reconcile:deadline` first and `…:reconcile:deadline:{attempt}` thereafter; `DeadlineMaxAttempts` is three. The run UUID must use the hyphenated lower-case form used in the key.
 - `dispatched_at` stays null until dispatch; `OutboxDispatcher.DispatchBatchAsync` queues the task and stamps dispatch in one transaction. The task key is `outbox:{outbox.id}` (`0006_platform_outbox`).
 - Ordinary first-finalize keys are `orchestrator:run:{run}:reconcile:{producer}` (`RunReconcileContract.IdempotencyKey`), inserted by `FinalizeShardCommandHandler` in the slot-close transaction. This query filters deadline keys; it does not show those ordinary keys.
+- The stuck-run sweep's one retry uses `orchestrator:run:{run}:reconcile:stuck` (`StuckRunSweeps.RetryIdempotencyKey`, §5.4). The `…reconcile:deadline%` filter above does not match it; widen the filter to `…reconcile:%` to see both kinds.
 
 ### 4.3 Is the sweep running at all?
 
@@ -206,6 +207,8 @@ commit;
 
 No rows warrants a platform investigation of registration, scheduler/database access, lookback and retention; it does not identify the failed component. Schedule fires enqueue directly through `TaskQueueWriter`, not through the outbox dispatcher. Actual cadence and component health remain drill-pending.
 
+The stuck-run sweep (`task_type = 'stuck_run_sweep'`) is queried the same way; it fires on the same `*/10 * * * *` cadence (§5.4).
+
 ## 5. Reconcile-or-cancel decision
 
 ### 5.0 The command surface this runbook relies on
@@ -220,6 +223,7 @@ This is the recovery-relevant surface, not an exhaustive endpoint catalogue. “
 | `POST /v1/runs/{r}/events` | producer credential satisfying the event contract | `IngestionEndpoints`, `IngestEventBatch` |
 | `orchestrator.run.reconcile` | automated tenant-bound task, not a manual HTTP action | `RunReconcileTaskHandler` |
 | `orchestrator.run.reconcile.deadline` | scheduled worker task | `ReconcileDeadlineSweepTask` |
+| `stuck_run_sweep` | scheduled worker task | `StuckRunSweepTaskHandler` |
 | Evidence finisher | internal comparison settlement, not a manual verdict command | `ReconcileFinisher` |
 | `GET /internal/operator/tasks/dead-letter`, `POST /internal/operator/tasks/dead-letter/{id}/replay` | registered as `TenantScoped`; 401 without a staff session, 403 with one, 404 off the operator origin | `OperatorEndpoints`, `OperatorIngressMiddleware`, `StaffSessionOperatorGate`; §7 |
 | `POST /v1/runs/{r}/reprocess` | stored-report reprocessing, not a stuck-run recovery instruction | `EvidenceEndpoints`; do not use it to manufacture a verdict |
@@ -278,6 +282,38 @@ Cancel already computes the windows and queues `orchestrator.run.cancel.kill` at
 ⚠️ **Drill pending:** cancellation is a proposed way to observe AC3's canceled settlement: confirm canceled state, one request row and caller-credited `run.state_changed` audit. Actual drill results remain unverified. Never infer executor termination from those rows.
 
 `OperatorEndpoints` also registers dead-letter list/replay, the healing switch and usage-operator reads (`MapUsageOperatorEndpoints`), not just the first two. `StaffSessionOperatorGate` admits only the staff-session class, so the tenant-scoped, billing and platform-command routes answer 401 without a staff session and 403 with one; they are not usable emergency routes (§7).
+
+### 5.4 Stuck-run repair: one retry, then one alert, then nothing
+
+`stuck_run_sweep` fires every ten minutes on the maintenance queue (`StuckRunSweeps`, `StuckRunSweepTaskHandler`) and reads candidates through `evidgate.stuck_runs(interval, 200)` as `evidgate_worker_sched` (`0173_orchestration_run_rerun_and_stuck_repair`). A run in `queued`, `running` or `collecting` is due when both its `collection_deadline_at` and its latest `run_state_event.occurred_at` are older than the ten-minute interval, on the database clock. `created`, `complete`, `incomplete` and `canceled` runs are never due.
+
+- **One retry.** A due run with no `reconcile_retry` row in `run_repair` gets that marker and one `orchestrator.run.reconcile` outbox row keyed `orchestrator:run:{run}:reconcile:stuck`, in the run's own tenant (`StuckRunSweeps.RetryIdempotencyKey`). The payload and task type are the collection-deadline sweep's; `RunReconciler` accepts it for the same overdue runs and decides the run once.
+- **One alert.** Once that retry marker is itself older than the interval and the run still has no state change and no `stuck_alert` row, the sweep writes the `stuck_alert` marker and one audit row in the same tenant transaction: action `drift_detected`, object `run` / the run id, reason `stuck_run` (metadata `reason`), actor `system`/`system`, project set. Nobody is paged.
+- **Then nothing.** A run with a `stuck_alert` row is not offered again, so no automatic retry repeats for it. A Worker crash between the repair and its commit rolls the whole transaction back and the next tick retries the action.
+- **Counter.** `evidgate_run_stuck_total` (`EvidgateTelemetry.RunStuckMetricName`, no labels) counts alerts after the transaction that wrote the marker and the audit row commits; the retry is not counted.
+
+What an operator does:
+
+1. Confirm the sweep fires (§4.3 with `stuck_run_sweep`), then read the run's repair markers and alert row:
+
+```sql
+-- Role: evidgate_app; run_repair SELECT and tenant policy, audit_log SELECT:
+-- 0173_orchestration_run_rerun_and_stuck_repair, 0015_identity_audit_log.
+start transaction read only;
+select set_config('evidgate.org_id', :'org_id', true);
+select action, created_at, updated_at
+  from public.run_repair
+ where org_id = :'org_id' and run_id = :'run_id'
+ order by created_at;
+select seq, action, actor_type, actor_id, object_type, object_id, metadata, project_id, created_at
+  from public.audit_log
+ where org_id = :'org_id' and action = 'drift_detected' and object_type = 'run' and object_id = :'run_id'
+ order by seq desc;
+commit;
+```
+
+2. If a `reconcile_retry` exists, follow its trigger chain and the reconcile's fate as in §5.1/§5.2 (key `…:reconcile:stuck` in §4.2's query). A retry that decided the run needs nothing.
+3. Before escalating, check the run's `…:reconcile:deadline…` tasks (§4.2): the deadline sweep may still hold one queued, active or waiting for a retry. If none is left and the run is still non-terminal with a `stuck_alert` row, escalate to the Orchestrator owner with the run id, the repair marker timestamps, the alert row's `seq` and the task rows' states. Do not hand-write state or evidence (§6).
 
 ## 6. Never produce evidence or fabricate a result (AC3)
 

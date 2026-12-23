@@ -167,6 +167,8 @@ export const RUN_STATE: RunStateDto = {
   executions_page: { items: [], next_cursor: null },
   capture_control: 'unknown',
   capture_config_stored: true,
+  parent_run_id: null,
+  rerun_scope: null,
 };
 
 /** The rejection a promise answered with, so a case can assert on it. */

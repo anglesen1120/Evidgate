@@ -63,7 +63,7 @@ internal sealed partial class CreateRunCommandHandler(
     IRequestTenantContextAccessor tenant,
     ICatalogContracts catalog,
     IPolicyContracts policies,
-    IProducerRegistry producers,
+    RunWriter writer,
     ICaptureOptionsReader captureOptionsReader,
     IOutboxWriter outbox,
     Lazy<ContractSchemaSet> schemas,
@@ -98,9 +98,6 @@ internal sealed partial class CreateRunCommandHandler(
 
     /// <summary>A run that replays a stored run's inputs (05.2.1-T5); refused until the grant store lands with 08.4.3.</summary>
     internal const string ReplayPurpose = "replay";
-
-    /// <summary>The outbox task type of the create event (00 §5.3); 05.3.1 owns its handler.</summary>
-    internal const string RunCreatedTaskType = "orchestrator.run.created";
 
     /// <summary>The planned_execution unique constraint a 23505 on the execution key names (migration 0031).</summary>
     internal const string ExecutionKeyConstraint = "planned_execution_run_execution_key";
@@ -283,7 +280,8 @@ internal sealed partial class CreateRunCommandHandler(
         }
 
         // (4) derive the planned executions (server-side execution_key, shard assignment) before any write.
-        var (planned, refusal) = await DeriveAsync(command.ProjectId, manifest, ingestionLimits.Value, cancellationToken).ConfigureAwait(false);
+        var (planned, refusal) = await RunPlanDeriver.DeriveAsync(
+            catalog, command.ProjectId, manifest.Document, ingestionLimits.Value, cancellationToken).ConfigureAwait(false);
         if (refusal is not null)
         {
             return Result.Failure<RunCreateOutcome>(refusal);
@@ -348,107 +346,67 @@ internal sealed partial class CreateRunCommandHandler(
 
         var captureConfig = builtCaptureConfig.Value;
 
-        await db.ExecuteAsync(
-            OrchestratorSql.InsertRun,
-            new
-            {
-                id = runId,
-                org_id = orgId,
-                project_id = command.ProjectId,
-                manifest_id = manifestId,
-                policy_revision_id = activePolicy?.PolicyRevisionId,
-                suite_revision_id = manifest.SuiteRevisionId,
-                environment_revision_id = environmentRevisionId,
-                components = components?.GetRawText() ?? "{}",
-                collection_timeout = collectionTimeout,
-                late_window_minutes = lateWindowMinutes,
-                ref_kind = identity.RefKind,
-                ref_name = identity.RefName,
-                pr_number = identity.PrNumber,
-                head_sha = identity.HeadSha,
-                base_sha = identity.BaseSha,
-                trigger_event = identity.TriggerEvent,
-                is_fork = identity.IsFork,
-                unverified_ref = identity.UnverifiedRef,
-                capture_config = captureConfig,
-            },
-            cancellationToken).ConfigureAwait(false);
-
-        try
-        {
-            await db.ExecuteAsync(
-                OrchestratorSql.InsertPlannedExecutions,
-                new { org_id = orgId, run_id = runId, rows = set.RowsJson },
-                cancellationToken).ConfigureAwait(false);
-        }
-        catch (PostgresException exception) when (
-            exception.SqlState == PostgresErrorCodes.UniqueViolation
-            && exception.ConstraintName == ExecutionKeyConstraint)
-        {
-            // The in-memory check above is the cheap path. With a fresh run id per create this cannot fire
-            // today; it stays as defence in depth should run ids ever be reused, and a test pins the 422 mapping.
-            return Result.Failure<RunCreateOutcome>(OrchestratorErrors.ExecutionKeyConflict(
-                [new ErrorDetail("/planned_executions", ApiErrorCode.ExecutionKeyConflict)]));
-        }
-
-        // One producer_slot per manifest shard, inside this transaction (T9/T13): its commit is what makes the run
-        // `queued`. A failure rolls the whole scope back (TenantTransactionBehaviour disposes it uncommitted).
-        var slots = await producers.RegisterSlotsAsync(runId, set.ShardCount, cancellationToken).ConfigureAwait(false);
-        if (!slots.IsSuccess)
-        {
-            return Result.Failure<RunCreateOutcome>(slots.Error!);
-        }
-
-        // The run's release binding, in the same transaction as the run, its executions and its slots: a failure after
-        // this point rolls the binding back with the run, and a caller that replayed its Idempotency-Key never reaches
-        // here at all (the idempotency stage answers the stored response).
-        if (bindReleaseId is { } boundReleaseId)
-        {
-            // The binding writes its own audit row and outbox event here, in this transaction: a run create that pinned a
-            // release changed the same rows an explicit bind would, so the chain must say so either way.
-            await RunReleaseBinding
-                .BindAsync(
-                    boundReleaseId,
-                    command.ProjectId,
-                    runId,
-                    orgId,
-                    components,
-                    db,
-                    outbox,
-                    audit,
-                    AuditActorResolver.From(principals.Current),
-                    cancellationToken)
-                .ConfigureAwait(false);
-        }
-
-        await outbox.EnqueueAsync(
-            RunCreatedTaskType,
-            JsonSerializer.Serialize(new
-            {
-                run_id = runId,
-                project_id = command.ProjectId,
-                manifest_id = manifestId,
-                // 05.2.2-T1.4: the identity block travels with the event (the same seven read-model members and the
-                // unverified label), so 07/09 need no second lookup. The three pre-existing members are unchanged, so
-                // an existing consumer keeps working.
-                @ref = new
-                {
-                    kind = identity.RefKind,
-                    name = identity.RefName,
-                    pr_number = identity.PrNumber,
-                    head_sha = identity.HeadSha,
-                    base_sha = identity.BaseSha,
-                    trigger_event = identity.TriggerEvent,
-                    is_fork = identity.IsFork,
-                },
-                unverified_ref = identity.UnverifiedRef,
-            }),
-            "run",
+        var run = new NewRun(
             runId,
-            $"orchestrator:run:{runId}:created",
-            cancellationToken).ConfigureAwait(false);
+            orgId,
+            command.ProjectId,
+            manifestId,
+            activePolicy?.PolicyRevisionId,
+            manifest.SuiteRevisionId,
+            environmentRevisionId,
+            components?.GetRawText() ?? "{}",
+            collectionTimeout,
+            lateWindowMinutes,
+            identity,
+            captureConfig);
 
-        audit.Describe(new AuditObject("run", runId.ToString("D"), ProjectId: command.ProjectId));
+        async ValueTask<Result<IReadOnlyList<int>>> WriteExecutionsAsync(CancellationToken token)
+        {
+            try
+            {
+                await db.ExecuteAsync(
+                    OrchestratorSql.InsertPlannedExecutions,
+                    new { org_id = orgId, run_id = runId, rows = set.RowsJson },
+                    token).ConfigureAwait(false);
+            }
+            catch (PostgresException exception) when (
+                exception.SqlState == PostgresErrorCodes.UniqueViolation
+                && exception.ConstraintName == ExecutionKeyConstraint)
+            {
+                // The in-memory check above is the cheap path. With a fresh run id per create this cannot fire
+                // today; it stays as defence in depth should run ids ever be reused, and a test pins the 422 mapping.
+                return Result.Failure<IReadOnlyList<int>>(OrchestratorErrors.ExecutionKeyConflict(
+                    [new ErrorDetail("/planned_executions", ApiErrorCode.ExecutionKeyConflict)]));
+            }
+
+            return Result.Success<IReadOnlyList<int>>(Enumerable.Range(1, set.ShardCount).ToArray());
+        }
+
+        // The binding writes its own audit row and outbox event, in this transaction: a run create that pinned a
+        // release changed the same rows an explicit bind would, so the chain must say so either way. A replayed
+        // Idempotency-Key never reaches here (the idempotency stage answers the stored response).
+        Func<CancellationToken, ValueTask>? bindRelease = bindReleaseId is { } boundReleaseId
+            ? token => RunReleaseBinding.BindAsync(
+                boundReleaseId,
+                command.ProjectId,
+                runId,
+                orgId,
+                components,
+                db,
+                outbox,
+                audit,
+                AuditActorResolver.From(principals.Current),
+                token)
+            : null;
+
+        var written = await writer
+            .WriteAsync(run, WriteExecutionsAsync, bindRelease, cancellationToken)
+            .ConfigureAwait(false);
+        if (!written.IsSuccess)
+        {
+            return Result.Failure<RunCreateOutcome>(written.Error!);
+        }
+
         activity?.SetTag("evidgate.run_id", runId.ToString("D"));
         if (identity.RefKind is { } refKind)
         {
@@ -457,9 +415,28 @@ internal sealed partial class CreateRunCommandHandler(
             activity?.SetTag("evidgate.run.ref_kind", refKind);
         }
 
-        scopes.Require().AfterCommit(() =>
-            EvidgateTelemetry.RecordRunCreated(identity.TriggerEvent, identity.IsFork, identity.UnverifiedRef));
-
         return Result.Success(new RunCreateOutcome(runId, "queued", identity.UnverifiedRef, captureConfig), 201);
+    }
+
+    private static Result<RunCreateOutcome> ManifestInvalid(IReadOnlyList<ErrorDetail> details) =>
+        Result.Failure<RunCreateOutcome>(
+            OrchestratorErrors.ManifestInvalid("the manifest cannot be used to create a run", details));
+
+    /// <summary>The manifest row the handler derives from (Dapper maps the snake_case columns).</summary>
+    private sealed class ManifestRow
+    {
+        public Guid SuiteRevisionId { get; set; }
+
+        public Guid? EnvironmentRevisionId { get; set; }
+
+        public string Document { get; set; } = string.Empty;
+    }
+
+    /// <summary>Whether the manifest's suite and environment revisions resolve in the project.</summary>
+    private sealed class RevisionRow
+    {
+        public bool SuiteKnown { get; set; }
+
+        public bool EnvironmentKnown { get; set; }
     }
 }

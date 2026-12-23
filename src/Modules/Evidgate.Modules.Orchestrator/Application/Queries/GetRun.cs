@@ -74,6 +74,7 @@ internal sealed class GetRunQueryHandler(
         select r.id as run_id, r.project_id, r.state, r.current_evidence_revision_id, r.version, r.purpose,
                r.ref_kind, r.ref_name, r.pr_number, r.head_sha, r.base_sha, r.trigger_event, r.is_fork, r.unverified_ref,
                r.capture_config is not null as capture_config_stored,
+               r.parent_run_id, r.rerun_scope,
                m.manifest_hash,
                r.suite_revision_id, r.policy_revision_id,
                er.id as environment_revision_id, er.environment_id, e.environment_key, er.revision_no, er.revision_hash,
@@ -203,7 +204,9 @@ internal sealed class GetRunQueryHandler(
             counts,
             executionsPage.Value,
             row.CaptureUncontrolled ? "capture_uncontrolled" : row.CaptureControlled ? "controlled" : "unknown",
-            row.CaptureConfigStored));
+            row.CaptureConfigStored,
+            row.ParentRunId,
+            row.RerunScope));
     }
 
     /// <summary>The bindings column of <see cref="RunStateById"/>: one item per stored binding, already ordered and bounded.</summary>
@@ -311,6 +314,10 @@ internal sealed class GetRunQueryHandler(
 
         /// <summary>True when the run stored its <c>config.v1</c> document.</summary>
         public bool CaptureConfigStored { get; set; }
+
+        public Guid? ParentRunId { get; set; }
+
+        public string? RerunScope { get; set; }
 
         /// <summary>The slot facts column of <see cref="ProducerSlotFactsSql.SlotFactsColumn"/>.</summary>
         public string ProducerSlots { get; set; } = "[]";

@@ -26,6 +26,7 @@ public sealed class ReasonCatalogueTests
         "scope_build_policy_pinned",
         "setup_error",
         "stale_epoch_only",
+        "subset_rerun",
         "unknown_required_artifact_kind",
         "unknown_status",
         "waiver_approved",

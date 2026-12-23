@@ -127,6 +127,7 @@ internal sealed class EvaluationInputReader(
                 .ToArray())
         {
             AdvisoryOnly = plan.IsFork,
+            SubsetRerun = plan.Scope.IsSubset,
             Attempts = AttemptHistory(cases, frozen.AttemptHistory, plan.Executions),
             MaxRetries = suite.MaxRetries,
         };

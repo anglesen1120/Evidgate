@@ -45,6 +45,12 @@ public sealed record EvidenceRevisionInput
     /// </summary>
     public bool AdvisoryOnly { get; init; }
 
+    /// <summary>
+    /// True when the run re-executes only the failed part of an earlier run: a confirmed failure still fails it, every
+    /// other outcome is held at inconclusive because the rest of the plan was not run again.
+    /// </summary>
+    public bool SubsetRerun { get; init; }
+
     /// <summary>The closed <c>missing[]</c> codes the reconciler recorded; duplicates are collapsed.</summary>
     public IReadOnlyList<MissingReasonCode> Missing
     {

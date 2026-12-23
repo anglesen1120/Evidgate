@@ -98,6 +98,15 @@ entries:
     labels: []
     source: src/Modules/Evidgate.Modules.Orchestrator/Application/Runs/ReconcileRunTask.cs
 
+  - id: stuck_run_alerts
+    instrument: evidgate_run_stuck_total
+    meter: evidgate
+    kind: counter
+    unit: '{run}'
+    description: Runs the stuck-run sweep escalated, one per alert row (action drift_detected, reason stuck_run) is committed with the stuck_alert marker after the sweep's one reconcile retry left the run past its deadline with no state change for a full interval. Counted after that transaction commits. No labels, since nobody is paged and the audit row is the record.
+    labels: []
+    source: src/Modules/Evidgate.Modules.Orchestrator/Application/Runs/StuckRunSweepTask.cs
+
   - id: runs_created
     instrument: evidgate_runs_created_total
     meter: evidgate

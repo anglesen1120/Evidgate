@@ -21,6 +21,10 @@ public static partial class AuditMetadata
         "run_id",
         // Written by the operator definers: which tenant-approved grant admitted the act.
         "support_grant_id",
+        // 05.5.1: a rerun audit row names its parent, scope and the evidence revision a subset selected from.
+        "parent_run_id",
+        "rerun_scope",
+        "source_evidence_revision_id",
         // 07.1.1-T4.1: the activation records which revision it moved the pointer from and the mode it stored.
         "previous_id",
         "mode",

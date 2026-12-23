@@ -11,6 +11,9 @@ public static partial class EvidgateTelemetry
     /// <summary>Counter of runs whose reconcile closed them without complete evidence.</summary>
     public const string RunIncompleteMetricName = "evidgate_run_incomplete_total";
 
+    /// <summary>Counter of runs the stuck-run sweep escalated after its one reconcile retry left them unmoved.</summary>
+    public const string RunStuckMetricName = "evidgate_run_stuck_total";
+
     /// <summary>Counter of artifacts a completion or parse verdict refused.</summary>
     public const string ArtifactFailureMetricName = "evidgate_artifact_failure_total";
 
@@ -18,6 +21,11 @@ public static partial class EvidgateTelemetry
         RunIncompleteMetricName,
         unit: "{run}",
         description: "Runs closed by a reconcile as incomplete (a planned shard or required result never arrived). No labels: the rate is per deployment, not per run.");
+
+    private static readonly Counter<long> RunsStuck = EvidgateMeter.Instance.CreateCounter<long>(
+        RunStuckMetricName,
+        unit: "{run}",
+        description: "Runs the stuck-run sweep escalated after one reconcile retry left them past their deadline with no state change for a full interval. No labels: a run counts once, and the alert row is the record.");
 
     private static readonly Counter<long> ArtifactFailures = EvidgateMeter.Instance.CreateCounter<long>(
         ArtifactFailureMetricName,
@@ -29,6 +37,12 @@ public static partial class EvidgateTelemetry
     /// denominator of the incomplete rate grows with every decision the platform actually made.
     /// </summary>
     public static void RecordRunIncomplete() => RunsIncomplete.Add(1);
+
+    /// <summary>
+    /// Counts one stuck run the sweep escalated: the <c>stuck_alert</c> marker and its audit row committed,
+    /// so the counter only ever counts a recorded alert.
+    /// </summary>
+    public static void RecordRunStuck() => RunsStuck.Add(1);
 
     /// <summary>
     /// Counts one artifact failure. <paramref name="stage"/> is the closed stage vocabulary
