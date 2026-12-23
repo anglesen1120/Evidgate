@@ -1,4 +1,3 @@
-using Evidgate.Modules.Identity.Tokens;
 using System.ComponentModel.DataAnnotations;
 
 namespace Evidgate.Modules.Identity.Options;
@@ -17,6 +16,6 @@ internal sealed class ApiTokenOptions
     /// The longest lifetime a created token may ask for, in days. This is the baseline: once the platform setting
     /// has a revision, the revision applies.
     /// </summary>
-    [Range(1, ApiTokenSettings.LifetimeCeilingDays)]
+    [Range(1, 3650)]
     public int MaxLifetimeDays { get; init; } = 365;
 }

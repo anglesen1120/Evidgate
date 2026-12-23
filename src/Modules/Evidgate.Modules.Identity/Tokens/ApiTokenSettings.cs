@@ -14,7 +14,7 @@ internal static class ApiTokenSettings
     /// <summary>The longest lifetime a new token may ask for; existing tokens keep the expiry they were given.</summary>
     public const string MaxLifetimeDays = "max_lifetime_days";
 
-    /// <summary>The ceiling neither configuration nor a published value passes.</summary>
+    /// <summary>The ceiling a published value cannot pass; the same number as the option's range.</summary>
     public const int LifetimeCeilingDays = 3650;
 
     /// <summary>The group as this host declares it, with the configured value as its baseline.</summary>
