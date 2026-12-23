@@ -68,6 +68,30 @@ public sealed partial class HealingLlmGatewayTests
         services.ServiceProvider.GetRequiredService<IAuthoringLlmGateway>().WouldMask(text).ShouldBe(expected);
     }
 
+    /// <summary>
+    /// The seam's redaction is the egress pipeline's: an email is masked in the returned text; a percent-encoded email
+    /// survives the first pass, so the residual scan refuses the payload and blocks it.
+    /// </summary>
+    [Fact]
+    public async Task AuthoringRedact_MasksEmail_AndBlocksPercentEncodedEmail()
+    {
+        await using var world = await StartAsync(_ => { });
+        await using var services = world.Provider.CreateAsyncScope();
+        var seam = services.ServiceProvider.GetRequiredService<IAuthoringLlmGateway>();
+
+        var email = seam.Redact("contact qa@example.com now");
+
+        email.Blocked.ShouldBeFalse();
+        email.Text.ShouldBe("contact [redacted:email] now");
+        email.ToString().ShouldNotContain("qa@example.com");
+        seam.RedactionVersion.ShouldBe(RedactionRules.Version);
+
+        var encoded = seam.Redact("contact qa%40example.com now");
+
+        encoded.Blocked.ShouldBeTrue();
+        encoded.Text.ShouldBeEmpty();
+    }
+
     /// <summary>Text too large to send once escaped is not a masked value, and the probe does not throw.</summary>
     [Fact]
     public async Task AuthoringProbe_WouldMask_TextTooLargeToSend_IsNotReportedMasked()

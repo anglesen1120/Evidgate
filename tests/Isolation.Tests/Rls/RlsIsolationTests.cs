@@ -395,22 +395,6 @@ public sealed partial class RlsIsolationTests : HarnessTest
                 await owner.ExecuteAsync(
                     "delete from public.healing_optin where org_id = any(@orgs)", ("orgs", orgIds));
             }
-            // A role profile use row pins a version and identity of its project: the owner sweep removes
-            // them child-first before the project itself (0145).
-            if (string.Equals(table, "public.role_profile_use", StringComparison.Ordinal))
-            {
-                await owner.ExecuteAsync(
-                    "delete from public.role_profile_version where project_id = any(@ids)", ("ids", projectIds));
-                await owner.ExecuteAsync(
-                    "delete from public.role_profile where project_id = any(@ids)", ("ids", projectIds));
-                // A version names its authoring membership, which names a platform user: both go with the seed.
-                await owner.ExecuteAsync(
-                    """
-                    with removed as (delete from public.membership where org_id = any(@orgs) returning user_id)
-                    delete from public."user" where id in (select user_id from removed)
-                    """,
-                    ("orgs", orgIds));
-            }
             if (guarded)
             {
                 await owner.ExecuteAsync("alter table public.support_grant enable trigger support_grant_guard");

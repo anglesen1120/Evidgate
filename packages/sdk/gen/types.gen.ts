@@ -2605,7 +2605,7 @@ export type GenerationRoleProfileRef = {
 };
 
 /**
- * The body of `POST /v1/projects/{p}/authoring/generations` and of its `estimate` route. A member the chosen action does not read is 422 `request_invalid` with reason `not_supported`. `run_note` is accepted by the contract and refused on these routes with the same reason.
+ * The body of `POST /v1/projects/{p}/authoring/generations` and of its `estimate` route. A member the chosen action does not read is 422 `request_invalid` with reason `not_supported`. `role_profile_ref` is optional (absent means the platform default prompt); `run_note` needs it and is refused on `translate`. Both are screened for secrets and redacted before use.
  */
 export type CreateGenerationRequest = {
     action: 'checklist' | 'test_case' | 'rebuild' | 'translate';
@@ -2615,7 +2615,10 @@ export type CreateGenerationRequest = {
     feature_node_id?: string;
     target_language?: 'vi' | 'en';
     confirm_edited?: boolean;
-    role_profile_ref: GenerationRoleProfileRef;
+    role_profile_ref?: GenerationRoleProfileRef;
+    /**
+     * A one-run note added to the role text; at most 500 code points, stored redacted.
+     */
     run_note?: string;
 };
 
@@ -2702,6 +2705,9 @@ export type GenerationDetailDto = {
     ai_settings_ref: {
         [key: string]: unknown;
     };
+    /**
+     * The role profile pin; `source` is `custom`, `seed`, `platform_default` or `none`, with its `content_hash`.
+     */
     role_profile_ref: {
         [key: string]: unknown;
     };

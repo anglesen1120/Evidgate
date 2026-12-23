@@ -105,14 +105,11 @@ internal sealed partial class TenantRowFactory
             var requiredBugLinkCase = string.Equals(table, "public.tracker_item_link", StringComparison.Ordinal)
                 && string.Equals(foreignKey.Name, "tracker_item_link_case_fk", StringComparison.Ordinal)
                 && !string.Equals(corruptedForeignKey, "tracker_item_link_catalog_fk", StringComparison.Ordinal);
-            // The exclusive CHECK (0145) makes the custom version the generated shape despite the nullable column.
-            var requiredProfileVersion = string.Equals(table, "public.role_profile_use", StringComparison.Ordinal)
-                && string.Equals(foreignKey.Name, "role_profile_use_version_fk", StringComparison.Ordinal);
             if (!(corruptedForeignKey is not null && corrupted)
                 && !requiredIntakeNode
                 && !requiredLinkItem
                 && !requiredBugLinkCase
-                && !requiredProfileVersion
+                && !IsRequiredPinReference(table, foreignKey.Name)
                 && ownColumns.Length > 0
                 && ownColumns.Any(column => !_schema.ColumnsOf(table).Single(c => string.Equals(c.Name, column, StringComparison.Ordinal)).NotNull))
             {
@@ -181,6 +178,8 @@ internal sealed partial class TenantRowFactory
                 }
             }
         }
+
+        await GivePinItsOwnRunAsync(table, org, corruptedForeignKey, values, cancellationToken);
 
         // checklist_item_lineage's two item keys resolve to the org's one cached item and its not-self CHECK (0150)
         // would refuse the row before any composite foreign key under test: the second key takes a sibling item.

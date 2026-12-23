@@ -27,7 +27,8 @@ public sealed class AuthoringGenerationRoutingTests
         "checklist",
         "v1",
         "v3",
-        "small-model");
+        "small-model",
+        "rules-1");
 
     [Fact]
     public void Resolve_SmallAtEachThresholdBoundAndLargeOnePast()
@@ -131,6 +132,7 @@ public sealed class AuthoringGenerationRoutingTests
             Parts with { OutputSchemaVersion = "v2" },
             Parts with { PromptVersion = "v4" },
             Parts with { Model = "large-model" },
+            Parts with { RedactionVersion = "rules-2" },
         };
         foreach (var variant in variants)
         {
