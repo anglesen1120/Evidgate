@@ -285,8 +285,8 @@ public abstract class MagicLinkSqlTestBase : TenantTest
     /// <summary>One scalar as the sweep role the scheduled task runs under.</summary>
     protected async Task<T> SchedScalarAsync<T>(string sql, params (string Name, object Value)[] values)
     {
-        await using var connection = new NpgsqlConnection(Fixture.OwnerConnectionString);
-        await connection.OpenAsync(Token);
+        var database = new NpgsqlConnectionStringBuilder(Fixture.AppConnectionString).Database!;
+        await using var connection = await Fixture.OpenSuperuserAsync(database, Token);
         await using (var role = new NpgsqlCommand("set role evidgate_worker_sched", connection))
         {
             await role.ExecuteNonQueryAsync(Token);
