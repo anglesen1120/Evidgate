@@ -46,6 +46,8 @@ export function decisionReasonExplanation(code: string): string | null {
       return $localize`:@@runs.decision.reason.advisory-only-run:This fork run is advisory only and cannot produce a passing decision.`;
     case 'subset_rerun':
       return $localize`:@@runs.decision.reason.subset-rerun:This rerun re-executed only part of the plan and cannot produce a passing decision.`;
+    case 'suite_not_covered':
+      return $localize`:@@runs.decision.reason.suite-not-covered:This run did not plan every case and variant its suite requires, and the policy demands the whole suite, so it cannot produce a passing decision. Run the whole suite.`;
     default:
       return null;
   }

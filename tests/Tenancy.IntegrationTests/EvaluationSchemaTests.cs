@@ -266,6 +266,7 @@ public sealed partial class EvaluationSchemaTests(PostgresTenancyFixture fixture
                 s => s with { Completeness = "incomplete", Missing = ["not_a_reason"], Decision = "INCONCLUSIVE" },
                 "evaluation_missing_check"),
             ("reasons", s => s with { Reasons = ["not_a_reason"] }, "evaluation_reasons_check"),
+            ("null reason", s => s with { Reasons = ["setup_error", null!] }, "evaluation_reasons_check"),
             ("null case", s => s with { QuarantinedCases = "{NULL}" }, "evaluation_quarantined_cases_check"),
             ("nested cases", s => s with { QuarantinedCases = "{{00000000-0000-0000-0000-000000000001}}" },
                 "evaluation_quarantined_cases_check"),
@@ -291,7 +292,8 @@ public sealed partial class EvaluationSchemaTests(PostgresTenancyFixture fixture
             Outcome = "no_results",
             Decision = "INCONCLUSIVE",
             Reasons = ["setup_error", "critical_not_executed", "flaky_budget_exceeded", "quarantined_case_failed",
-                "waiver_approved", "flaky_critical_retry_pass", "flaky_within_budget", "subset_rerun"],
+                "waiver_approved", "flaky_critical_retry_pass", "flaky_within_budget", "subset_rerun",
+                "suite_not_covered"],
             QuarantinedCases = "{00000000-0000-0000-0000-000000000001,00000000-0000-0000-0000-000000000002}",
             Mode = "shadow",
         })).ShouldBe(1);

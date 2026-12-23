@@ -2382,3 +2382,9 @@ Moved verbatim from `docs/status-carried.md`. Body limits are declared per route
 | API token use side not built (02.4.4-T2, S284) | #587 ships create/list/revoke and the resolver only; no C# caller. T2 must add: the bearer handler; `token_scope_mismatch`; use-time permission intersection keyed on the creator `(org_id, membership_id)` being active; HMAC verified before any revoked/expired status is revealed; deny-set refilter at use; project suspended/deleted check; audit of resolver calls (marker `lint: audit-deferred`); `last_used_at`; creator removed or re-invited must not revive a token | receiver: 02.4.4-T2 |
 | API token status codes (S284) | Create answers 200, not 201. `GET /v1/projects/{p}/api-tokens` for a foreign project answers 200 with an empty page while `DELETE .../{t}` answers 404, so the two disagree on existence leakage; both are tested as shipped | receiver: 02.4.4-T2 or contract owner |
 | R-F5 resolve_api_token timing/enumeration acceptance not recorded (S301) | Prefix and status are observable before the HMAC is checked; no acceptance or test. S741 bounds refused credentials per client address (`auth_failure`), and adds no timing equalisation. P3. [OPEN] `docs/security/resolver-review.md` §5 R-F5 | receiver: 02.4.4-T2 |
+
+## Carried rows closed by S766 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+| A manifest narrower than its suite can pass (13.5.2-T1, S764) | Reconciliation and evaluation count only the executions a manifest declares (`ReconcileSql.cs`, `CoreEvaluation.cs`, `RequiredScope.cs`), so any producer token can upload part of a suite and get `PASS`. `evidgate run` states `selected=N/M`, sends no release, and calls a subset run not a regression verdict. | receiver: 07 evaluator; check point: before the pilot |

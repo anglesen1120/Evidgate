@@ -81,6 +81,22 @@ public interface ICatalogContracts
     ValueTask<EvaluationSuite?> GetEvaluationSuiteAsync(Guid orgId, Guid suiteRevisionId, CancellationToken cancellationToken);
 
     /// <summary>
+    /// How many of the required members of <paramref name="suiteRevisionId"/> the <paramref name="planned"/> pairs
+    /// cover: a member counts once when any planned pair has its case revision and its variant hash, whatever target
+    /// environment the pair ran in. One statement however many members or pairs; a revision that is unknown or of
+    /// another tenant answers zero required and zero covered, and pairs that name another tenant's rows cover nothing.
+    /// </summary>
+    /// <param name="orgId">The caller's trusted tenant id, so the read is tenant-exact beyond row level security.</param>
+    /// <param name="suiteRevisionId">The suite revision the run pinned.</param>
+    /// <param name="planned">The (case revision, variant hash) pairs the run planned; may be empty.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    ValueTask<SuiteCoverageCounts> GetSuiteCoverageAsync(
+        Guid orgId,
+        Guid suiteRevisionId,
+        IReadOnlyList<PlannedCaseVariant> planned,
+        CancellationToken cancellationToken);
+
+    /// <summary>
     /// The case each of <paramref name="caseRevisionIds"/> belongs to, with its display name: one bounded
     /// statement however many ids. Ids that are unknown or of another tenant are simply absent from the answer, and an
     /// empty batch makes no round trip.

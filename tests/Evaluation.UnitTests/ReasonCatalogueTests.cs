@@ -27,6 +27,7 @@ public sealed class ReasonCatalogueTests
         "setup_error",
         "stale_epoch_only",
         "subset_rerun",
+        "suite_not_covered",
         "unknown_required_artifact_kind",
         "unknown_status",
         "waiver_approved",

@@ -83,4 +83,5 @@ public sealed record RunScopeInfo(string? RerunScope, Guid? SourceEvidenceRevisi
 /// <param name="ExecutionKey">The planned execution's key, the 64 lowercase hex the run planned.</param>
 /// <param name="CaseRevisionId">The <c>test_revision.id</c> the planned row carries, the key the case read takes.</param>
 /// <param name="Required">The planned row's <c>required</c>: a failed required execution decides the run, an optional one does not.</param>
-public sealed record EvaluationPlannedExecution(string ExecutionKey, Guid CaseRevisionId, bool Required);
+/// <param name="VariantHash">The planned row's <c>variant_hash</c>, which with the case revision names the suite member it runs.</param>
+public sealed record EvaluationPlannedExecution(string ExecutionKey, Guid CaseRevisionId, bool Required, string VariantHash);
