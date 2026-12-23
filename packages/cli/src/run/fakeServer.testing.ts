@@ -110,7 +110,10 @@ function answerEvents(
   seen: SeenRequest,
   response: ServerResponse,
 ): void {
-  if (state.faults.events === 'unknown-key') {
+  // Like the real server, a key that names no planned test is refused; the reporter's
+  // run notes of a suite without a recorded test carry the all-zero one.
+  const unplanned = seen.body.includes(`"execution_key":"${'0'.repeat(64)}"`);
+  if (state.faults.events === 'unknown-key' || unplanned) {
     refuse(response, 422, 'unknown_execution_key');
     return;
   }

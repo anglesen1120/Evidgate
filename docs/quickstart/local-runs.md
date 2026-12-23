@@ -86,10 +86,11 @@ A local run sends no commit ref and no release; it is reported as `origin=local`
 ## What the test process can see
 
 Your tests run with a short list of variables: `PATH`, `HOME`, `USERPROFILE`, `LANG`, `LC_ALL`,
-`PLAYWRIGHT_BROWSERS_PATH`, `DISPLAY`, `WAYLAND_DISPLAY`, the Windows system variables, and the
-`EVIDGATE_*` values the reporter needs. **No Evidgate token is in it**, and none of your other
-variables either. Set what your tests need in the Playwright config (`webServer.env`, or
-`process.env` assignments there).
+`TMPDIR`, `PLAYWRIGHT_BROWSERS_PATH`, `DISPLAY`, `WAYLAND_DISPLAY`, the Windows system variables,
+and the `EVIDGATE_*` values the reporter needs. **No Evidgate token is in it**, and none of your
+other variables either. The tests still run under your account: code in them can read your files,
+including the token cache, so run only tests you trust. Set what your tests need in the Playwright
+config (`webServer.env`, or `process.env` assignments there).
 
 Your own reporters, `testDir`, `webServer` and relative paths work as with `npx playwright test`.
 Sharded configs and custom reporter `producer_id`/`run_id` options are not supported.
@@ -110,7 +111,11 @@ Results are written to the spool before they are sent. After Ctrl-C, a crash, a 
 server error, **run the same command again**: it reaches the same run, sends what was recorded and
 does not run the tests twice. If nothing was recorded yet, the tests run for that run.
 
-- A different selection starts a new run; the old one is closed by the server's deadline.
+- With recorded results waiting, a different selection (other flags) is refused with
+  `run_mismatch`. With nothing recorded, it starts a new run and the server's deadline closes the
+  old one.
+- If global setup or the web server fails, nothing is recorded: fix it and run the same command
+  again.
 - To abandon an unfinished run, delete the `pointer.json` named in the error. The server closes the
   abandoned run when its deadline passes.
 - One `evidgate run` at a time per server and project.
@@ -143,9 +148,9 @@ does not run the tests twice. If nothing was recorded yet, the tests run for tha
 | `manifest_invalid` | The server refused the manifest. | Read the message. |
 | `manifest_too_large` | The manifest is above the size limit. | Select fewer tests. |
 | `run_not_created` | The server's answer to the run creation was unusable. | Run again; report it if it repeats. |
-| `run_mismatch` | The server answered with another run or a run that is not open. | Delete the pointer named in the message and run again. |
+| `run_mismatch` | The unfinished run has results of another selection, or the server answered with another or closed run. | Run with the same flags, or delete the pointer named in the message. |
 | `interrupted` | You stopped the run, or the test process was killed. | Run the same command again. |
-| `spool_missing` | The tests recorded nothing. | Fix the Playwright error above and run again. |
+| `spool_missing` | No test result was recorded, for example global setup or the web server failed. | Fix the Playwright error above and run again. |
 | `spool_corrupt` | A spool file is damaged. | Delete the spool of that run, then run again. |
 | `spool_locked` | Another command is using the spool. | Wait for it to finish. |
 | `spool_unsafe_path` | The spool directory is not safe to write. | Use a directory only you can write. |
@@ -180,3 +185,4 @@ These do not change the exit code; the run is delivered without that attachment.
 | `upload_aborted` | The run stopped before the upload finished. |
 | `upload_refused` | The request named another run or producer. |
 | `artifact_rejected` | The server rejected the file. |
+| `attachment_upload_failed` | An attachment was not delivered; the message names the reason. |

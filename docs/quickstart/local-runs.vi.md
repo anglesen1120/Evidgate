@@ -83,10 +83,11 @@ Run tại máy không gửi ref commit hay release; nó được ghi là `origin
 ## Tiến trình test thấy được gì
 
 Test của bạn chạy với một danh sách biến ngắn: `PATH`, `HOME`, `USERPROFILE`, `LANG`, `LC_ALL`,
-`PLAYWRIGHT_BROWSERS_PATH`, `DISPLAY`, `WAYLAND_DISPLAY`, các biến hệ thống của Windows, và các giá
-trị `EVIDGATE_*` mà reporter cần. **Không có token Evidgate nào**, và cũng không có biến nào khác
-của bạn. Hãy đặt thứ test cần trong cấu hình Playwright (`webServer.env`, hoặc gán `process.env`
-ở đó).
+`TMPDIR`, `PLAYWRIGHT_BROWSERS_PATH`, `DISPLAY`, `WAYLAND_DISPLAY`, các biến hệ thống của Windows,
+và các giá trị `EVIDGATE_*` mà reporter cần. **Không có token Evidgate nào**, và cũng không có biến
+nào khác của bạn. Test vẫn chạy dưới tài khoản của bạn: mã trong test đọc được tệp của bạn, kể cả
+bộ nhớ đệm token, nên chỉ chạy test bạn tin tưởng. Hãy đặt thứ test cần trong cấu hình Playwright
+(`webServer.env`, hoặc gán `process.env` ở đó).
 
 Reporter riêng, `testDir`, `webServer` và đường dẫn tương đối hoạt động như khi chạy
 `npx playwright test`. Không hỗ trợ cấu hình chia shard, cũng không hỗ trợ tùy chọn
@@ -108,7 +109,9 @@ Kết quả được ghi vào spool trước khi gửi. Sau khi nhấn Ctrl-C, b
 **chạy lại đúng lệnh đó**: lệnh quay lại đúng run cũ, gửi phần đã ghi và không chạy test hai lần.
 Nếu chưa ghi được gì, test sẽ chạy cho run đó.
 
-- Lựa chọn test khác đi sẽ tạo run mới; run cũ được máy chủ đóng khi hết hạn.
+- Khi còn kết quả chờ gửi, một lựa chọn khác (cờ khác) bị từ chối với `run_mismatch`. Nếu chưa ghi
+  được gì, lệnh tạo run mới và máy chủ đóng run cũ khi hết hạn.
+- Nếu global setup hoặc web server lỗi thì không có gì được ghi: sửa rồi chạy lại đúng lệnh.
 - Muốn bỏ một run dang dở, xóa tệp `pointer.json` được nêu trong lỗi. Máy chủ đóng run bị bỏ khi
   quá hạn.
 - Mỗi máy chủ và dự án chỉ chạy một `evidgate run` tại một thời điểm.
@@ -141,9 +144,9 @@ Nếu chưa ghi được gì, test sẽ chạy cho run đó.
 | `manifest_invalid` | Máy chủ từ chối manifest. | Đọc thông báo. |
 | `manifest_too_large` | Manifest vượt giới hạn kích thước. | Chọn ít test hơn. |
 | `run_not_created` | Câu trả lời khi tạo run không dùng được. | Chạy lại; báo lỗi nếu lặp lại. |
-| `run_mismatch` | Máy chủ trả về run khác hoặc run không còn mở. | Xóa tệp pointer được nêu rồi chạy lại. |
+| `run_mismatch` | Run dang dở có kết quả của lựa chọn khác, hoặc máy chủ trả về run khác hay đã đóng. | Chạy với đúng cờ cũ, hoặc xóa tệp pointer được nêu. |
 | `interrupted` | Bạn dừng run, hoặc tiến trình test bị tắt. | Chạy lại đúng lệnh. |
-| `spool_missing` | Test không ghi được gì. | Sửa lỗi Playwright ở trên rồi chạy lại. |
+| `spool_missing` | Không ghi được kết quả test nào, ví dụ global setup hoặc web server lỗi. | Sửa lỗi Playwright ở trên rồi chạy lại. |
 | `spool_corrupt` | Tệp spool bị hỏng. | Xóa spool của run đó rồi chạy lại. |
 | `spool_locked` | Lệnh khác đang dùng spool. | Chờ lệnh đó xong. |
 | `spool_unsafe_path` | Thư mục spool không an toàn để ghi. | Dùng thư mục chỉ bạn ghi được. |
@@ -178,3 +181,4 @@ Các cảnh báo này không đổi mã thoát; run được gửi mà thiếu t
 | `upload_aborted` | Run dừng trước khi tải xong. |
 | `upload_refused` | Yêu cầu nêu run hoặc producer khác. |
 | `artifact_rejected` | Máy chủ từ chối tệp. |
+| `attachment_upload_failed` | Một tệp đính kèm không gửi được; thông báo nêu lý do. |

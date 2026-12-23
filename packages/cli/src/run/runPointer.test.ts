@@ -1,4 +1,4 @@
-import { mkdtemp, rm, stat, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, stat, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -21,6 +21,7 @@ const pointer: RunPointer = {
   idempotencyKey: 'cd'.repeat(32),
   selected: 3,
   planned: 7,
+  selection: 'ef'.repeat(32),
   disabledKinds: ['video', 'trace'],
 };
 const created: RunPointer = { ...pointer, runId: '22222222-2222-4222-8222-222222222222' };
@@ -89,6 +90,7 @@ describe('run pointer', () => {
     ],
     ['a selected count that is text', JSON.stringify({ ...created, selected: '3' })],
     ['no planned count', JSON.stringify({ ...created, planned: undefined })],
+    ['no selection digest', JSON.stringify({ ...created, selection: undefined })],
     ['no disabled kinds', JSON.stringify({ ...created, disabledKinds: undefined })],
     [
       'a disabled kind that is not text',
@@ -116,6 +118,17 @@ describe('run pointer', () => {
     const error = await captureCliErrorAsync(() => readPointer(directory));
 
     expect(error.code).toBe('run_mismatch');
+  });
+
+  it('PreparePointerDirectory_DirectoryReplacedByASymlink_Refuses', async () => {
+    const elsewhere = join(spool, 'elsewhere');
+    await mkdir(elsewhere);
+    await rm(directory, { recursive: true });
+    await symlink(elsewhere, directory);
+
+    const error = await captureCliErrorAsync(() => preparePointerDirectory(directory));
+
+    expect(error.code).toBe('spool_unsafe_path');
   });
 
   it('PointerDirectory_SameServerAndProject_IsStableInsideTheSpool', () => {

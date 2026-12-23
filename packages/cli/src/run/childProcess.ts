@@ -9,6 +9,8 @@ import type { Io } from '../redact.js';
 const stopSignals: readonly NodeJS.Signals[] = ['SIGINT', 'SIGTERM', 'SIGHUP'];
 /** How long Playwright gets to close its browsers after the first stop signal. */
 const stopGraceMs = 30_000;
+/** How long the output pipes are still read once Playwright itself has exited. */
+const pipeWaitMs = 5_000;
 
 export interface ChildRunOptions {
   /** Node arguments: the Playwright entry script first, then its own arguments. */
@@ -21,6 +23,7 @@ export interface ChildRunOptions {
   /** When set, the child gets an IPC channel and this receives what it sends. */
   readonly onMessage?: (message: unknown, reply: (answer: Record<string, unknown>) => void) => void;
   readonly graceMs?: number;
+  readonly pipeWaitMs?: number;
 }
 
 export interface ChildRunResult {
@@ -41,8 +44,9 @@ function killTree(child: ChildProcess, signal: NodeJS.Signals): void {
   try {
     process.kill(-pid, signal);
   } catch (error) {
-    // The group is already empty.
-    if (!(error instanceof Error && 'code' in error && error.code === 'ESRCH')) throw error;
+    // The group is already empty; macOS says EPERM when only exiting processes are left.
+    const code = error instanceof Error && 'code' in error ? error.code : undefined;
+    if (code !== 'ESRCH' && code !== 'EPERM') throw error;
   }
 }
 
@@ -93,7 +97,15 @@ export async function runChild(options: ChildRunOptions): Promise<ChildRunResult
   child.on('close', () => closed.resolve());
   try {
     const result = await ended.promise;
+    // Something the tests detached may hold the pipes open for as long as it lives.
+    const abandon = setTimeout(() => {
+      child.stdout?.destroy();
+      child.stderr?.destroy();
+      if (child.connected) child.disconnect();
+      closed.resolve();
+    }, options.pipeWaitMs ?? pipeWaitMs);
     await closed.promise;
+    clearTimeout(abandon);
     return { ...result, interrupted };
   } finally {
     clearTimeout(grace);

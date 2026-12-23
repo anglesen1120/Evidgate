@@ -10,6 +10,8 @@ export const passedThroughEnv: readonly string[] = [
   'USERPROFILE',
   'LANG',
   'LC_ALL',
+  // Without it Playwright's compile cache lands in the shared `/tmp`.
+  'TMPDIR',
   'PLAYWRIGHT_BROWSERS_PATH',
   'DISPLAY',
   'WAYLAND_DISPLAY',
@@ -32,6 +34,8 @@ export interface ChildRunSettings {
   readonly project: string;
   readonly spoolDir: string;
   readonly targetEnv: string;
+  /** The reporter writes the spool, so it needs the same cap this command reads with. */
+  readonly spoolMaxBytes: number;
   /** Absent while only listing the tests: there is no run yet and nothing to upload. */
   readonly runId?: string;
 }
@@ -51,6 +55,7 @@ export function buildChildEnv(
   env['EVIDGATE_PROJECT'] = settings.project;
   env['EVIDGATE_SPOOL_DIR'] = settings.spoolDir;
   env['EVIDGATE_TARGET_ENV'] = settings.targetEnv;
+  env['EVIDGATE_SPOOL_MAX_BYTES'] = String(settings.spoolMaxBytes);
   if (settings.runId !== undefined) {
     env['EVIDGATE_RUN_ID'] = settings.runId;
     env[delegationEnvName] = delegationEnvValue;

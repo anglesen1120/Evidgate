@@ -3,14 +3,19 @@
 // process gets none. An unfinished run is resumed by the same command.
 import { resolveSpoolDir, spoolDirMissingError } from '../config.js';
 import { ExitCode } from '../exitCodes.js';
-import { listProducers } from '../spool.js';
+import { CliError } from '../errors.js';
 import { withSpoolLock } from '../spoolLockAcquire.js';
 
 import { deliverRun } from '../run/deliverRun.js';
-import { executeRun, localProducerId } from '../run/executeRun.js';
+import { executeRun, keepRecorded } from '../run/executeRun.js';
 import { openRun } from '../run/openRun.js';
 import { readRunArgs, runOptions } from '../run/runArgs.js';
-import { pointerDirectory, preparePointerDirectory, readPointer } from '../run/runPointer.js';
+import {
+  pointerDirectory,
+  preparePointerDirectory,
+  readPointer,
+  selectionDigest,
+} from '../run/runPointer.js';
 
 import type { RunJob } from '../run/openRun.js';
 import type { CommandContext, CommandDefinition } from './index.js';
@@ -18,13 +23,18 @@ import type { CommandContext, CommandDefinition } from './index.js';
 async function resumeOrStart(job: RunJob): Promise<void> {
   const previous = await readPointer(job.directory);
   const runId = previous?.runId;
-  if (previous !== undefined && runId !== undefined) {
-    // Recorded results are only sent: the tests never run twice for one run.
-    const producers = await listProducers(job.spoolDir, runId);
-    if (producers.includes(localProducerId)) {
-      await deliverRun(job, { ...previous, runId }, true);
-      return;
+  // Recorded results are only sent: the tests never run twice for one run.
+  if (previous !== undefined && runId !== undefined && (await keepRecorded(job, runId))) {
+    if (previous.selection !== selectionDigest(job.args, job.cwd)) {
+      throw new CliError(`the unfinished run ${runId} holds results of a different selection`, {
+        code: 'run_mismatch',
+        hint:
+          `run with the same flags to send them, or delete '${job.directory}/pointer.json' ` +
+          'to abandon that run',
+      });
     }
+    await deliverRun(job, { ...previous, runId }, true);
+    return;
   }
   const opened = await openRun(job, previous);
   await executeRun(job, opened);

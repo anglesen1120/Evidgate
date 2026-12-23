@@ -11,7 +11,7 @@ import { CliError } from '../errors.js';
 
 import { buildChildEnv } from './childEnv.js';
 import { locatePlaywright } from './playwrightLocate.js';
-import { writePointer } from './runPointer.js';
+import { selectionDigest, writePointer } from './runPointer.js';
 import { localManifestRefusal, selectTests } from './selection.js';
 
 import type { PlaywrightInstall } from './playwrightLocate.js';
@@ -45,6 +45,7 @@ export function childSettings(job: RunJob): {
   project: string;
   spoolDir: string;
   targetEnv: string;
+  spoolMaxBytes: number;
 } {
   const { config } = job.context;
   return {
@@ -52,6 +53,7 @@ export function childSettings(job: RunJob): {
     project: config.project,
     spoolDir: job.spoolDir,
     targetEnv: job.args.targetEnv,
+    spoolMaxBytes: config.spoolSettings().spoolMaxBytes,
   };
 }
 
@@ -73,6 +75,7 @@ async function declare(job: RunJob, selection: Selection, token: string): Promis
     idempotencyKey: randomBytes(32).toString('hex'),
     selected: manifest.executions,
     planned: plan.members.length,
+    selection: selectionDigest(job.args, job.cwd),
     disabledKinds: [],
   };
 }
@@ -97,6 +100,7 @@ async function create(job: RunJob, pointer: RunPointer, token: string): Promise<
   if (foreign || created.state !== 'queued') {
     throw new CliError('the run create answer names a run this spool did not open', {
       code: 'run_mismatch',
+      hint: `delete '${job.directory}/pointer.json' to start a new run`,
     });
   }
   return {
@@ -108,12 +112,13 @@ async function create(job: RunJob, pointer: RunPointer, token: string): Promise<
 
 export async function openRun(job: RunJob, previous: RunPointer | undefined): Promise<OpenedRun> {
   const { config, deps, env, io } = job.context;
-  const install = await locatePlaywright(job.cwd, job.args.config);
+  const childEnv = buildChildEnv(env, childSettings(job));
+  const install = await locatePlaywright(job.cwd, job.args.config, childEnv);
   const selection = await selectTests({
     install,
     args: job.args,
     cwd: job.cwd,
-    env: buildChildEnv(env, childSettings(job)),
+    env: childEnv,
     errorOutput: (text) => io.stderr(text),
   });
   const { token } = await getToken(config, deps);
@@ -125,7 +130,8 @@ export async function openRun(job: RunJob, previous: RunPointer | undefined): Pr
         'left for the server deadline to close\n',
     );
   }
-  const pending = same && previous !== undefined ? previous : declared;
+  const pending =
+    same && previous !== undefined ? { ...previous, selection: declared.selection } : declared;
   await writePointer(job.directory, pending);
   const pointer = await create(job, pending, token);
   await writePointer(job.directory, pointer);

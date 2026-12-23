@@ -90,7 +90,7 @@ describe('createUploadBroker', () => {
     const { broker, send, replies } = setup(uploader);
 
     send(message(7));
-    await broker.close(false);
+    await broker.close();
 
     expect(uploader.calls).toHaveLength(1);
     expect(uploader.calls[0]?.input).toMatchObject({
@@ -111,7 +111,7 @@ describe('createUploadBroker', () => {
 
     send(message(1, { producerId: 'shard-2' }));
     send(message(2));
-    await broker.close(false);
+    await broker.close();
 
     expect(replies).toMatchObject([
       { id: 1, ok: false, code: 'upload_refused' },
@@ -125,7 +125,7 @@ describe('createUploadBroker', () => {
     const { broker, send, replies } = setup(uploader);
 
     send(message(1, { runId: '00000000-0000-4000-8000-000000000000' }));
-    await broker.close(false);
+    await broker.close();
 
     expect(uploader.calls).toEqual([]);
     expect(replies).toEqual([]);
@@ -138,7 +138,7 @@ describe('createUploadBroker', () => {
       const { broker, send, replies } = setup(uploader);
 
       send(raw);
-      await broker.close(false);
+      await broker.close();
 
       expect(uploader.calls).toEqual([]);
       expect(replies).toEqual([]);
@@ -151,7 +151,7 @@ describe('createUploadBroker', () => {
 
     send(message(1, { kind: 'video' }));
     send(message(2, { kind: 'screenshot' }));
-    await broker.close(false);
+    await broker.close();
 
     expect(replies).toMatchObject([
       { id: 1, ok: false, code: 'capture_disabled' },
@@ -172,7 +172,7 @@ describe('createUploadBroker', () => {
     const { broker, send, replies } = setup(uploader);
 
     send(message(1));
-    await broker.close(false);
+    await broker.close();
 
     expect(replies).toEqual([
       { protocol: 'evidgate.upload.v1', id: 1, ok: false, code: 'upload_too_large' },
@@ -188,7 +188,7 @@ describe('createUploadBroker', () => {
     const { broker, send, replies } = setup(uploader);
 
     send(message(1));
-    await broker.close(false);
+    await broker.close();
 
     expect(replies).toEqual([
       { protocol: 'evidgate.upload.v1', id: 1, ok: false, code: 'upload_failed' },
@@ -206,7 +206,7 @@ describe('createUploadBroker', () => {
       await vi.waitFor(() => expect(uploader.held.length).toBeGreaterThan(released));
       uploader.held[released]?.resolve({ artifactId, bytes: 1 });
     }
-    await broker.close(false);
+    await broker.close();
 
     expect(uploader.maxInFlight).toBe(4);
     expect(uploader.calls).toHaveLength(10);
@@ -219,7 +219,8 @@ describe('createUploadBroker', () => {
 
     for (let id = 1; id <= maxDelegatedUploads; id += 1) send(message(id));
     send(message(maxDelegatedUploads + 1));
-    await broker.close(false);
+    await vi.waitFor(() => expect(replies).toHaveLength(maxDelegatedUploads + 1));
+    await broker.close();
 
     expect(uploader.calls).toHaveLength(maxDelegatedUploads);
     const over = replies.find((reply) => reply['id'] === maxDelegatedUploads + 1);
@@ -229,41 +230,34 @@ describe('createUploadBroker', () => {
 
   it('Handle_ProducerRefusedRequests_CountAgainstTheTotalBound', async () => {
     const uploader = new FakeUploader();
-    const { broker, send } = setup(uploader);
+    const { broker, send, replies } = setup(uploader);
 
     for (let id = 1; id <= 3; id += 1) send(message(id, { producerId: 'shard-9' }));
     for (let id = 4; id <= 3 + maxDelegatedUploads; id += 1) send(message(id));
-    await broker.close(false);
+    await vi.waitFor(() => expect(replies).toHaveLength(maxDelegatedUploads + 3));
+    await broker.close();
 
     // The bound is on what the child asks for, so a refused ask spends it too.
     expect(uploader.calls.length).toBe(maxDelegatedUploads - 3);
   });
 
-  it('Close_NotAbandoned_WaitsForRunningAndQueuedUploads', async () => {
-    const uploader = new FakeUploader(true);
+  it('Handle_MessageAfterClose_GetsNoReplyAndNoUpload', async () => {
+    const uploader = new FakeUploader();
     const { broker, send, replies } = setup(uploader);
-    for (let id = 1; id <= 6; id += 1) send(message(id));
 
-    let closed = false;
-    const closing = broker.close(false).then(() => (closed = true));
-    await Promise.resolve();
-    expect(closed).toBe(false);
-    for (let released = 0; released < 6; released += 1) {
-      await vi.waitFor(() => expect(uploader.held.length).toBeGreaterThan(released));
-      uploader.held[released]?.resolve({ artifactId, bytes: 1 });
-    }
-    await closing;
+    await broker.close();
+    send(message(1));
 
-    expect(replies).toHaveLength(6);
-    expect(uploader.calls.every((call) => call.ctx?.signal?.aborted === false)).toBe(true);
+    expect(uploader.calls).toEqual([]);
+    expect(replies).toEqual([]);
   });
 
-  it('Close_Abandoned_AbortsRunningUploadsAndDropsQueuedOnes', async () => {
+  it('Close_UploadsPending_AbortsRunningOnesAndDropsQueuedOnes', async () => {
     const uploader = new FakeUploader(true);
     const { broker, send, replies } = setup(uploader);
     for (let id = 1; id <= 6; id += 1) send(message(id));
 
-    await broker.close(true);
+    await broker.close();
 
     expect(uploader.calls).toHaveLength(4);
     expect(uploader.calls.every((call) => call.ctx?.signal?.aborted === true)).toBe(true);
@@ -275,6 +269,6 @@ describe('createUploadBroker', () => {
   it('Close_NothingPending_ResolvesAtOnce', async () => {
     const { broker } = setup(new FakeUploader());
 
-    await expect(broker.close(true)).resolves.toBeUndefined();
+    await expect(broker.close()).resolves.toBeUndefined();
   });
 });

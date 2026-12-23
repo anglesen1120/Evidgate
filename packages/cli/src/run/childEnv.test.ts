@@ -10,6 +10,7 @@ const settings: ChildRunSettings = {
   project: 'shop',
   spoolDir: '/spool',
   targetEnv: 'staging',
+  spoolMaxBytes: 1024,
 };
 const runId = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
 
@@ -45,6 +46,7 @@ describe('buildChildEnv', () => {
       'EVIDGATE_API_URL',
       'EVIDGATE_PROJECT',
       'EVIDGATE_SPOOL_DIR',
+      'EVIDGATE_SPOOL_MAX_BYTES',
       'EVIDGATE_TARGET_ENV',
     ]);
   });
@@ -55,6 +57,7 @@ describe('buildChildEnv', () => {
       EVIDGATE_PROJECT: 'other',
       EVIDGATE_SPOOL_DIR: '/elsewhere',
       EVIDGATE_TARGET_ENV: 'prod',
+      EVIDGATE_SPOOL_MAX_BYTES: '1',
     };
 
     const env = buildChildEnv(parent, settings, 'linux');
@@ -64,6 +67,7 @@ describe('buildChildEnv', () => {
       EVIDGATE_PROJECT: 'shop',
       EVIDGATE_SPOOL_DIR: '/spool',
       EVIDGATE_TARGET_ENV: 'staging',
+      EVIDGATE_SPOOL_MAX_BYTES: '1024',
     });
   });
 

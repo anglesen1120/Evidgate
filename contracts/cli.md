@@ -1855,7 +1855,9 @@ no `release` and no `ref`.
 
 - The test process receives an allow-listed environment and no credential. `--add-reporter` keeps
   the developer's reporters; it needs `@playwright/test` 1.63.0 or newer, checked before any
-  request. Arguments are passed as an array, never through a shell.
+  request by the installed reporter in a process with that same environment. Arguments are passed
+  as an array, never through a shell. The tests run under the developer's account, so the
+  allow-list is not a boundary against a test that reads that account's files or processes.
 - The reporter spools events; attachments are requested from the parent over the Node IPC channel
   (`EVIDGATE_ATTACHMENT_DELEGATE`, set only by this command). The parent treats every message as
   untrusted: closed schema, bounded size and count, the allowed directories of §12.4, and no token
@@ -1865,9 +1867,12 @@ no `release` and no `ref`.
 ### 15.3 State, resume and exit code
 
 - One pointer file per server and project under the spool directory (mode `0600`, written
-  atomically) holds the manifest and the idempotency key, written before the create request. The
-  same command after an interruption reaches the same run; recorded results are sent without
-  running the tests again. `run_closed` removes the pointer.
+  atomically) holds the manifest, the idempotency key and a digest of the selection flags, written
+  before the create request. The same command after an interruption reaches the same run; recorded
+  results are sent without running the tests again. A command with a different selection is
+  refused with `run_mismatch` while such results exist. `run_closed` removes the pointer.
+- Results are test events. A spool that holds only run notes (a failed global setup or web server,
+  or an interruption before the first test) is discarded, and the tests run again.
 - Exit `0` once the results are delivered, **including when tests failed**; exit `3` on every
   refusal, with `evidgate: error <code>: …` on stderr. The user guide lists the codes.
 

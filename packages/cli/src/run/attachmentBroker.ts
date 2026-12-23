@@ -22,8 +22,8 @@ export interface UploadBrokerOptions {
 export interface UploadBroker {
   /** Takes one raw IPC message; `reply` is called at most once, and only for a request. */
   readonly handle: (message: unknown, reply: (answer: Record<string, unknown>) => void) => void;
-  /** The child is gone: drop what has not started, abort the rest, and wait for it. */
-  readonly close: (abandoned: boolean) => Promise<void>;
+  /** The child is gone, so no reply can reach it: drop what has not started, abort the rest. */
+  readonly close: () => Promise<void>;
 }
 
 export function createUploadBroker(options: UploadBrokerOptions): UploadBroker {
@@ -60,7 +60,7 @@ export function createUploadBroker(options: UploadBrokerOptions): UploadBroker {
   return {
     handle: (message, reply) => {
       const request = readDelegatedRequest(message);
-      if (request === undefined) return;
+      if (request === undefined || controller.signal.aborted) return;
       if (accepted >= maxDelegatedUploads) {
         reply(delegatedReply({ id: request.id, ok: false, code: 'attachment_limit' }));
         return;
@@ -69,13 +69,10 @@ export function createUploadBroker(options: UploadBrokerOptions): UploadBroker {
       if (active.size < maxConcurrentUploads) start(request, reply);
       else queued.push(() => start(request, reply));
     },
-    close: async (abandoned) => {
-      if (abandoned) {
-        queued.length = 0;
-        controller.abort();
-      }
-      // A finishing upload starts the next queued one, so wait until nothing is left.
-      while (active.size > 0) await Promise.all(active);
+    close: async () => {
+      queued.length = 0;
+      controller.abort();
+      await Promise.all(active);
     },
   };
 }

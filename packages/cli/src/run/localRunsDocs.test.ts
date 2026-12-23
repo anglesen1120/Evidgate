@@ -29,8 +29,8 @@ const otherCommands: Record<string, true> = {
   manifest_variant_unrepresentable: true,
 };
 
-/** Codes the server sends that a local run acts on. */
-const serverCodes = ['run_closed', 'unknown_execution_key'];
+/** Codes a local run shows that these sources do not raise: the server's and the reporter's. */
+const outsideCodes = ['run_closed', 'unknown_execution_key', 'attachment_upload_failed'];
 
 /** Every code written as a literal in the CLI's own sources. */
 async function sourceCodes(): Promise<string[]> {
@@ -40,7 +40,7 @@ async function sourceCodes(): Promise<string[]> {
   const texts = await Promise.all(files.map((name) => readFile(join(source, name), 'utf8')));
   const literal = /(?:\bcode: |Code = |Code\(|spoolError\()'([a-z_]+)'/g;
   const codes = texts.flatMap((text) => [...text.matchAll(literal)].map((match) => match[1] ?? ''));
-  return [...new Set([...codes, ...serverCodes])].filter((code) => !(code in otherCommands));
+  return [...new Set([...codes, ...outsideCodes])].filter((code) => !(code in otherCommands));
 }
 
 describe.each(languages)('%s', (name) => {
