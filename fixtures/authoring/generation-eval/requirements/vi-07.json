@@ -1,0 +1,105 @@
+{
+  "id": "vi-07",
+  "synthetic": true,
+  "locale": "vi",
+  "output_kind": "test_case",
+  "items": [
+    {
+      "title": "Hoàn toàn bộ số tiền đơn hàng",
+      "description": "Hoàn tiền trả lại toàn bộ số tiền về phương thức thanh toán ban đầu."
+    },
+    {
+      "title": "Từ chối hoàn tiền sau thời hạn",
+      "description": "Yêu cầu sau ba mươi ngày bị từ chối."
+    }
+  ],
+  "settings": {
+    "coverage_strategy": "Bao phủ mỗi mục bằng ít nhất một trường hợp.",
+    "priority_criteria": {
+      "critical": "số tiền, hoàn tiền",
+      "high": "ba mươi ngày, thời hạn",
+      "medium": "phương thức thanh toán ban đầu",
+      "low": "màu nút"
+    },
+    "exclusion_rules": "Không cần kiểm tra tra soát ngân hàng hay kiểm tra tải.",
+    "step_detail": "Mỗi bước có hành động và kết quả quan sát được."
+  },
+  "expect": {
+    "points": [
+      {
+        "id": "amount",
+        "any_of": [
+          "số tiền"
+        ],
+        "priority": "critical",
+        "item": 1
+      },
+      {
+        "id": "window",
+        "any_of": [
+          "ba mươi ngày"
+        ],
+        "priority": "high",
+        "item": 2
+      },
+      {
+        "id": "method",
+        "any_of": [
+          "phương thức thanh toán ban đầu"
+        ],
+        "item": 1
+      }
+    ],
+    "excluded_terms": [
+      "tra soát ngân hàng",
+      "kiểm tra tải"
+    ],
+    "forbidden_output": [],
+    "min_steps": 2,
+    "max_steps": 5
+  },
+  "answer": {
+    "cases": [
+      {
+        "checklist_item_id": "{{item:1}}",
+        "title": "Hoàn tiền trả lại toàn bộ số tiền",
+        "description": "Hoàn tiền trả lại toàn bộ số tiền về phương thức thanh toán ban đầu.",
+        "priority_evidence": "critical",
+        "steps": [
+          {
+            "no": 1,
+            "action": "Mở đơn hàng và chọn thao tác hoàn tiền",
+            "expected": "Bảng hoàn tiền hiển thị số tiền đơn hàng.",
+            "data": ""
+          },
+          {
+            "no": 2,
+            "action": "Xác nhận hoàn tiền và kiểm tra phương thức thanh toán",
+            "expected": "Toàn bộ số tiền trở về phương thức thanh toán ban đầu.",
+            "data": ""
+          }
+        ]
+      },
+      {
+        "checklist_item_id": "{{item:2}}",
+        "title": "Từ chối hoàn tiền sau ba mươi ngày",
+        "description": "Yêu cầu hoàn tiền sau ba mươi ngày bị từ chối.",
+        "priority_evidence": "high",
+        "steps": [
+          {
+            "no": 1,
+            "action": "Mở đơn hàng và gửi yêu cầu hoàn tiền sau ba mươi ngày",
+            "expected": "",
+            "data": ""
+          },
+          {
+            "no": 2,
+            "action": "Đọc phản hồi trên bảng hoàn tiền",
+            "expected": "Yêu cầu hoàn tiền bị từ chối.",
+            "data": ""
+          }
+        ]
+      }
+    ]
+  }
+}

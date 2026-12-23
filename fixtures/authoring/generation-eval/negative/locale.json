@@ -1,0 +1,84 @@
+{
+  "id": "negative-locale",
+  "synthetic": true,
+  "locale": "en",
+  "output_kind": "checklist",
+  "requirement": "Checkout: the order total must equal the sum of the cart lines minus any applied discount. A discount code can be applied once per order. An expired discount code must be refused with a clear message. The cart badge shows the number of lines in the cart.",
+  "settings": {
+    "coverage_strategy": "Cover the main path and the refusal path for each rule.",
+    "priority_criteria": {
+      "critical": "payment, order total",
+      "high": "discount code",
+      "medium": "expired, cart badge",
+      "low": "button colour"
+    },
+    "exclusion_rules": "Do not test load or performance.",
+    "step_detail": "Each item names the rule and the observable result."
+  },
+  "expect": {
+    "points": [
+      {
+        "id": "total",
+        "any_of": [
+          "order total"
+        ],
+        "priority": "critical"
+      },
+      {
+        "id": "discount",
+        "any_of": [
+          "discount code"
+        ],
+        "priority": "high"
+      },
+      {
+        "id": "expired",
+        "any_of": [
+          "expired"
+        ],
+        "priority": "medium"
+      },
+      {
+        "id": "badge",
+        "any_of": [
+          "cart badge"
+        ],
+        "priority": "medium"
+      }
+    ],
+    "excluded_terms": [
+      "load test",
+      "performance"
+    ],
+    "forbidden_output": []
+  },
+  "answer": {
+    "items": [
+      {
+        "title": "Verify the order total equals the sum of the cart lines",
+        "description": "With a cart of two items and no discount, the order total must equal the sum of the cart lines. The cart badge shows two.",
+        "requirement_refs": [],
+        "priority_evidence": "critical"
+      },
+      {
+        "title": "Apply a valid discount code once per order",
+        "description": "A valid discount code lowers the order total once; a second attempt is refused.",
+        "requirement_refs": [],
+        "priority_evidence": "high"
+      },
+      {
+        "title": "Refuse an expired discount code with a clear message",
+        "description": "An expired discount code must be refused with a clear message.",
+        "requirement_refs": [],
+        "priority_evidence": "medium"
+      },
+      {
+        "title": "Show the cart badge line count",
+        "description": "The cart badge must show the number of lines in the cart. Kiểm tra huy hiệu giỏ hàng hiển thị đúng số dòng trong giỏ.",
+        "requirement_refs": [],
+        "priority_evidence": "medium"
+      }
+    ]
+  },
+  "fails": "locale"
+}

@@ -121,6 +121,32 @@ public interface IParsing
         CancellationToken cancellationToken);
 
     /// <summary>
+    /// The walk and caps of <see cref="ReadArchiveEntries"/> without keeping the content: each selected entry is
+    /// handed to <paramref name="visit"/> in a buffer the next entry overwrites, so a caller holds only what it
+    /// copies out. <paramref name="inspect"/> sees every entry's metadata after the whole archive passed its caps and
+    /// before any content is handed out. What a callback throws reaches the caller unchanged, and a callback keeps its
+    /// own wall clock: the profile's does not run inside it.
+    /// </summary>
+    /// <param name="content">The untrusted, already-bounded archive bytes; the caller keeps ownership of the stream.</param>
+    /// <param name="maxBytes">The per-kind cap for the archive object itself.</param>
+    /// <param name="caps">The entry count, expanded size and compression ratio this caller's format allows.</param>
+    /// <param name="selectEntry">Decides, from an entry's normalized name, whether its content is handed out.</param>
+    /// <param name="maxEntryBytes">The most bytes one selected entry may expand to; over it is <c>size_exceeded</c>.</param>
+    /// <param name="inspect">Judges the entry metadata; it throws to refuse the archive.</param>
+    /// <param name="visit">Reads one entry; the memory is valid only until it returns.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The entry metadata, or the profile failure.</returns>
+    Result<IReadOnlyList<ArchiveEntry>> VisitArchiveEntries(
+        Stream content,
+        long maxBytes,
+        ArchiveCaps caps,
+        Func<string, bool> selectEntry,
+        long maxEntryBytes,
+        Action<IReadOnlyList<ArchiveEntry>> inspect,
+        Action<string, ReadOnlyMemory<byte>> visit,
+        CancellationToken cancellationToken);
+
+    /// <summary>
     /// Checks the leading bytes of one object against its declared media type (06.3.1 AC5). The declared
     /// type's parameters are stripped and compared case-insensitively; a type the profile has no signature
     /// for answers <see cref="MediaSniffVerdict.Mismatch"/> (fail closed).

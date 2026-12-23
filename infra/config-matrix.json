@@ -4363,6 +4363,126 @@
         "prod": "environment"
       },
       "note": "`EVIDGATE:Authoring:Generation:Routing:SmallMaxScopeItems`: largest scope, in items, that still routes to the small tier (inclusive). A missing or non-positive value fails the route closed instead of defaulting."
+    },
+    {
+      "key": "EVIDGATE__AUTHORING__GENERATION__ROUTING__MAXOUTPUTTOKENS__CHECKLIST",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Authoring:Generation:Routing:MaxOutputTokens:Checklist`: most output tokens of a checklist from intake or requirement text; unset keeps 16384. The token hold uses the same number. A non-positive value fails the route closed."
+    },
+    {
+      "key": "EVIDGATE__AUTHORING__GENERATION__ROUTING__MAXOUTPUTTOKENS__TESTCASE",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Authoring:Generation:Routing:MaxOutputTokens:TestCase`: most output tokens of test cases for checklist items or a bug; unset keeps 32768. The token hold uses the same number. A non-positive value fails the route closed."
+    },
+    {
+      "key": "EVIDGATE__AUTHORING__GENERATION__ROUTING__MAXOUTPUTTOKENS__REBUILDCHECKLIST",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Authoring:Generation:Routing:MaxOutputTokens:RebuildChecklist`: most output tokens of a checklist rebuild; unset keeps 16384. The token hold uses the same number. A non-positive value fails the route closed."
+    },
+    {
+      "key": "EVIDGATE__AUTHORING__GENERATION__ROUTING__MAXOUTPUTTOKENS__REBUILDTESTCASE",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Authoring:Generation:Routing:MaxOutputTokens:RebuildTestCase`: most output tokens of a test-case rebuild; unset keeps 32768. The token hold uses the same number. A non-positive value fails the route closed."
+    },
+    {
+      "key": "EVIDGATE__AUTHORING__GENERATION__ROUTING__MAXOUTPUTTOKENS__TRANSLATECHECKLIST",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Authoring:Generation:Routing:MaxOutputTokens:TranslateChecklist`: most output tokens of a checklist translation; unset keeps 16384. The token hold uses the same number. A non-positive value fails the route closed."
+    },
+    {
+      "key": "EVIDGATE__AUTHORING__GENERATION__ROUTING__MAXOUTPUTTOKENS__TRANSLATETESTCASE",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Authoring:Generation:Routing:MaxOutputTokens:TranslateTestCase`: most output tokens of a test-case translation; unset keeps 32768. The token hold uses the same number. A non-positive value fails the route closed."
     }
   ]
 }

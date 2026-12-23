@@ -1,6 +1,7 @@
 using System.Collections.Frozen;
 using System.Globalization;
 using System.Text;
+using Evidgate.BuildingBlocks.SharedKernel.Security;
 
 namespace Evidgate.Modules.Healing.Application;
 
@@ -73,9 +74,9 @@ internal static class PromptTextEscaper
 
     private static void AppendRead(StringBuilder builder, int scalar, char first, char? low)
     {
-        switch (InvisibleCharacters.Classify(scalar))
+        switch (InvisibleCharacters.ReadInPrompt(scalar))
         {
-            case InvisibleKind.Space when scalar is not (0x2028 or 0x2029):
+            case InvisibleKind.Space:
                 builder.Append(' ');
                 break;
             case InvisibleKind.None:

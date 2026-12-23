@@ -1,20 +1,21 @@
 using System.Text.RegularExpressions;
 using Evidgate.BuildingBlocks.Observability.Redaction;
+using Evidgate.BuildingBlocks.SharedKernel.Security;
 
 namespace Evidgate.Modules.Healing.Application;
 
 /// <summary>
 /// The versioned rule catalogue of the egress redaction pipeline. Credentials, cookies, bearer headers and token shapes
 /// come from <see cref="SecretRedactor"/> (the one list of secret-shaped text the log path already uses); the classes a
-/// log never needed — personal data and typed input — are added here. Masking is a fixed marker per rule, so the same
-/// text always masks to the same bytes.
+/// log never needed — personal data, typed input and Vietnamese credential labels — are added here. Masking is a fixed
+/// marker per rule, so the same text always masks to the same bytes.
 /// </summary>
 internal static class RedactionRules
 {
     /// <summary>
     /// Changes whenever a rule is added, removed or changed, so a stored report says which catalogue produced it.
     /// </summary>
-    internal const string Version = "evg-redact-v3";
+    internal const string Version = "evg-redact-v4";
 
     private static readonly TimeSpan MatchTimeout = TimeSpan.FromMilliseconds(250);
 
@@ -83,7 +84,8 @@ internal static class RedactionRules
         new("api_key_shape", @"\b(?:(?:AKIA|ASIA)[0-9A-Z]{16}|sk-[A-Za-z0-9_\-]{20,}|xox[baprs]-[A-Za-z0-9\-]{10,}|AIza[0-9A-Za-z_\-]{35})"),
         new("bearer_token", @"\bbearer\s+[A-Za-z0-9._~+/=\-]{8,}", Replacement: "Bearer [redacted:bearer_token]", Prefilter: "earer"),
         new("email", @"[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)+", Prefilter: "@"),
-        new("phone", @"(?<!\d)(?:\+84|0)[\s.\-]?[2-9](?:[\s.\-]?\d){8,9}(?!\d)"),
+        new("labelled_credential", SecretShape.VietnameseLabelledCredentialPattern, ChosenValuesOnly: true),
+        new("phone", @"(?<!\d)(?:\+84|0)[\s.\-]?[2-9](?:[\s.\-]?\d){8,9}(?!\d)", KeepsRecordIds: true),
         new("phone", @"(?<![\w+])\+\d[\d\s.\-()]{8,16}\d"),
         new("input_value", @"(\bvalue\s*=\s*)""(?!\[redacted:input_value\]"")[^""]*""", Replacement: "$1\"[redacted:input_value]\"", Prefilter: "value"),
         new("input_value", @"(\bvalue\s*=\s*)'(?!\[redacted:input_value\]')[^']*'", Replacement: "$1'[redacted:input_value]'", Prefilter: "value"),
@@ -121,6 +123,7 @@ internal static class RedactionRules
         + "value=\"a\" value='a' value=a {\"value\":\"a\"} {value:'a'}\n"
         + "x.fill('a', 'b') x.fill('b') x.sendKeys('b')\n"
         + "a@b.cd Bearer abcdefgh AKIA" + "0000000000000000\n"
+        + "mật khẩu: abc123\n"
         + "-----BEGIN PRIVATE " + "KEY-----a-----END PRIVATE " + "KEY-----";
 
     // A compiled matcher is JIT-compiled by its first match, and that time counts against the match timeout: on a
@@ -369,8 +372,23 @@ internal static class RedactionRules
         }
     }
 
-    private sealed record Rule(string Id, string Pattern, string? Replacement = null, string? Prefilter = null)
+    // ChosenValuesOnly: group 1 is masked only when it reads as a chosen value, so policy prose stays readable.
+    // KeepsRecordIds: a match wholly inside a canonical UUID is digits of a record id the answer has to echo.
+    private sealed record Rule(
+        string Id,
+        string Pattern,
+        string? Replacement = null,
+        string? Prefilter = null,
+        bool ChosenValuesOnly = false,
+        bool KeepsRecordIds = false)
     {
+        private const int UuidLength = 36;
+
+        private static readonly Regex Uuid = new(
+            @"\G\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b",
+            RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase,
+            MatchTimeout);
+
         private readonly Regex _regex = new(
             Pattern,
             RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase,
@@ -390,6 +408,26 @@ internal static class RedactionRules
                 var matches = 0;
                 var result = _regex.Replace(text, match =>
                 {
+                    if (ChosenValuesOnly)
+                    {
+                        var value = match.Groups[1];
+                        var length = SecretShape.ChosenValueLength(value.ValueSpan);
+                        if (length == 0)
+                        {
+                            return match.Value;
+                        }
+
+                        matches++;
+                        var start = value.Index - match.Index;
+                        return string.Concat(
+                            match.Value.AsSpan(0, start), _marker, match.Value.AsSpan(start + length));
+                    }
+
+                    if (KeepsRecordIds && IsInsideUuid(text, match))
+                    {
+                        return match.Value;
+                    }
+
                     matches++;
                     return match.Result(_marker);
                 });
@@ -405,6 +443,20 @@ internal static class RedactionRules
                 counts["regex_timeout"] = counts.GetValueOrDefault("regex_timeout") + 1;
                 return "[redacted:regex_timeout]";
             }
+        }
+
+        private static bool IsInsideUuid(string text, Match match)
+        {
+            // Only a UUID starting this far back at most can hold the whole match; \G keeps each try in place.
+            for (var start = Math.Max(0, match.Index + match.Length - UuidLength); start <= match.Index; start++)
+            {
+                if (Uuid.IsMatch(text, start))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 }
