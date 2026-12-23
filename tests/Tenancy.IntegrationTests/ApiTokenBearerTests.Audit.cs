@@ -239,6 +239,20 @@ public sealed partial class ApiTokenBearerTests
             }));
         using var client = host.CreateClient();
 
+        var token = await CreateSecrecyTokenAsync(client, world);
+        var (listText, bodies) = await DriveSecrecyRequestsAsync(client, world, token);
+        var auditText = await DenialAuditTextAsync(world.Org);
+        var logTexts = logs.Entries.SelectMany(entry => entry.Texts).ToArray();
+        logTexts.ShouldNotBeEmpty();
+        probe.Texts.ShouldNotBeEmpty();
+        probe.SpanCount.ShouldBeGreaterThan(0);
+
+        IReadOnlyList<string> haystacks = [listText, auditText, .. bodies, .. logTexts, .. probe.Texts];
+        await AssertCredentialAbsentAsync(token, haystacks);
+    }
+
+    private static async Task<CreatedToken> CreateSecrecyTokenAsync(HttpClient client, World world)
+    {
         var create = await client.SendAsync(
             HttpMethod.Post,
             $"/v1/projects/{world.Project:D}/api-tokens",
@@ -250,8 +264,14 @@ public sealed partial class ApiTokenBearerTests
                 expires_at = DateTimeOffset.UtcNow.AddDays(2),
             });
         create.Status.ShouldBe(HttpStatusCode.OK, create.ErrorMessage);
-        var token = new CreatedToken(create.Id(), create.Text("token")!, create.Text("prefix")!);
+        return new CreatedToken(create.Id(), create.Text("token")!, create.Text("prefix")!);
+    }
 
+    private static async Task<(string ListText, string[] Bodies)> DriveSecrecyRequestsAsync(
+        HttpClient client,
+        World world,
+        CreatedToken token)
+    {
         var success = await client.SendAsync(
             HttpMethod.Get, $"/v1/projects/{world.Project:D}/runs", Bearer(token.Value));
         success.Status.ShouldBe(HttpStatusCode.OK, success.ErrorMessage);
@@ -278,21 +298,20 @@ public sealed partial class ApiTokenBearerTests
             success.Body.GetRawText(), scope.Body.GetRawText(), permission.Body.GetRawText(), unknown.Body.GetRawText(),
         };
         bodies.ShouldAllBe(body => body.Length > 0);
+        return (listText, bodies);
+    }
 
-        var auditText = await _fixture.ScalarAsync<string>(
+    private Task<string> DenialAuditTextAsync(Guid orgId) =>
+        _fixture.ScalarAsync<string>(
             _database,
             $"""
             select coalesce(string_agg(to_jsonb(a)::text, E'\n'), '')
               from public.audit_log a
-             where a.org_id = '{world.Org:D}' and a.action = 'api_token.use_denied'
+             where a.org_id = '{orgId:D}' and a.action = 'api_token.use_denied'
             """);
-        auditText.ShouldNotBeNullOrEmpty();
 
-        var logTexts = logs.Entries.SelectMany(entry => entry.Texts).ToArray();
-        logTexts.ShouldNotBeEmpty();
-        probe.Texts.ShouldNotBeEmpty();
-        probe.SpanCount.ShouldBeGreaterThan(0);
-
+    private async Task AssertCredentialAbsentAsync(CreatedToken token, IReadOnlyList<string> haystacks)
+    {
         var secret = token.Value[(token.Value.LastIndexOf('_') + 1)..];
         secret.Length.ShouldBe(43);
         var hmacHex = await _fixture.ScalarAsync<string>(
@@ -301,10 +320,6 @@ public sealed partial class ApiTokenBearerTests
             _database, $"select encode(token_hmac, 'base64') from public.api_token where id = '{token.Id:D}'");
         hmacHex.Length.ShouldBe(64);
 
-        var haystacks = new List<string> { listText, auditText };
-        haystacks.AddRange(bodies);
-        haystacks.AddRange(logTexts);
-        haystacks.AddRange(probe.Texts);
         foreach (var sensitive in new[] { token.Value, secret, hmacHex, hmacBase64 })
         {
             foreach (var haystack in haystacks)
