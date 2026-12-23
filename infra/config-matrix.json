@@ -983,7 +983,7 @@
       "consumers": ["api", "migrator", "worker"],
       "type": "integer",
       "requiredAtBoot": false,
-      "constraints": {"min": 0, "max": 300},
+      "constraints": { "min": 0, "max": 300 },
       "secret": false,
       "required": {
         "dev": false,
@@ -1003,7 +1003,7 @@
       "consumers": ["api", "migrator", "worker"],
       "type": "integer",
       "requiredAtBoot": false,
-      "constraints": {"min": 30, "max": 86400},
+      "constraints": { "min": 30, "max": 86400 },
       "secret": false,
       "required": {
         "dev": false,
@@ -1023,7 +1023,7 @@
       "consumers": ["api", "migrator", "worker"],
       "type": "integer",
       "requiredAtBoot": false,
-      "constraints": {"min": 1, "max": 3600},
+      "constraints": { "min": 1, "max": 3600 },
       "secret": false,
       "required": {
         "dev": false,
@@ -1043,7 +1043,7 @@
       "consumers": ["api", "migrator", "worker"],
       "type": "integer",
       "requiredAtBoot": false,
-      "constraints": {"min": 1, "max": 30},
+      "constraints": { "min": 1, "max": 30 },
       "secret": false,
       "required": {
         "dev": false,
@@ -1063,7 +1063,7 @@
       "consumers": ["api", "migrator", "worker"],
       "type": "integer",
       "requiredAtBoot": false,
-      "constraints": {"min": 1024, "max": 1048576},
+      "constraints": { "min": 1024, "max": 1048576 },
       "secret": false,
       "required": {
         "dev": false,
