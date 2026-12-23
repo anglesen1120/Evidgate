@@ -106,6 +106,7 @@ public sealed class HealingLlmGatewayRefusalTests
                 await cancel.CancelAsync();
                 return (string?)"2026-11-13";
             });
+        HealingLlmTestSeams.NoAlertClaimed(db);
         var provider = new SpyProvider();
         var gateway = Gateway(provider, db, scopes, HealingProviderKind.Http);
 

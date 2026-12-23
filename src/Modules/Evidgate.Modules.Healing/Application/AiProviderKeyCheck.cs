@@ -19,22 +19,23 @@ internal sealed class AiProviderKeyCheck(
     /// </summary>
     internal async Task<string?> RefusalAsync(string model, string key, CancellationToken cancellationToken)
     {
-        // The real adapter gets a client without the retry strategy; the offline one is already the registered seam.
-        var provider = options.Value.Kind == HealingProviderKind.Http
-            ? new HttpHealingLlmProvider(
-                services.GetRequiredService<IHttpClientFactory>().CreateClient(HealingLlmHttpClients.KeyCheck), llmOptions)
-            : services.GetRequiredService<IHealingLlmProvider>();
-        var request = new HealingLlmRequest(Guid.Empty, Purpose, null, null, model, Purpose, Prompt, null)
+        // An adapter that reaches no provider has no key to reject.
+        if (options.Value.Kind != HealingProviderKind.Http)
         {
-            Credential = new HealingProviderCredential(key),
-            MaxOutputTokens = 1,
-        };
+            return null;
+        }
+
+        // Its own adapter over a client without the retry strategy: the gateway serves tenants, and this send has none.
+        var provider = new HttpHealingLlmProvider(
+            services.GetRequiredService<IHttpClientFactory>().CreateClient(HealingLlmHttpClients.KeyCheck), llmOptions);
+        var request = new HealingLlmRequest(Guid.Empty, Purpose, null, null, model, Purpose, Prompt, null);
+        var call = new HealingProviderCall(new HealingProviderCredential(key), 1);
 
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         deadline.CancelAfter(llmOptions.Value.KeyCheckTimeout);
         try
         {
-            var result = await provider.InvokeAsync(request, deadline.Token).ConfigureAwait(false);
+            var result = await provider.InvokeAsync(request, call, deadline.Token).ConfigureAwait(false);
             return result.Status switch
             {
                 HealingLlmStatuses.Ok => null,

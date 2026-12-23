@@ -132,7 +132,8 @@ internal sealed partial class HealingLlmGateway
         {
             // Bring the provider's numbers inside the row's bounds before recording, so an unknown status or impossible cost cannot fail the INSERT.
             var answer = HealingLlmResultRules.Recordable(
-                await provider.InvokeAsync(request with { Payload = outcome.Text }, cancellationToken).ConfigureAwait(false));
+                await SendToProviderAsync(request with { Payload = outcome.Text }, credit.Admission, cancellationToken)
+                    .ConfigureAwait(false));
             return (answer, outcome, false, proof);
         }
         catch (HealingLlmNotSentException)
@@ -151,6 +152,13 @@ internal sealed partial class HealingLlmGateway
             throw;
         }
     }
+
+    // Only the admission supplies a key, and only an adapter that reaches a real provider can present one.
+    private Task<HealingLlmResult> SendToProviderAsync(
+        HealingLlmRequest request, AiAdmission admission, CancellationToken cancellationToken) =>
+        provider is IHealingAdmittedProvider admitted
+            ? admitted.InvokeAsync(request, new HealingProviderCall(admission.Credential, null), cancellationToken)
+            : provider.InvokeAsync(request, cancellationToken);
 
     /// <summary>
     /// Commits the attempt row and the usage together. A settlement that fails keeps the hold (see the catches), except

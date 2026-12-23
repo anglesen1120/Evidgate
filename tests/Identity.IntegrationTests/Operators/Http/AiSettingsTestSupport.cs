@@ -273,9 +273,9 @@ internal static class AiSettingsHttp
         view.Json.GetProperty("settings").GetProperty("etag").GetString()!;
 
     internal static string CapEtag(SettingsAnswer view) =>
-        view.Json.GetProperty("dailyCap").GetProperty("etag").GetString()!;
+        view.Json.GetProperty("daily_cap").GetProperty("etag").GetString()!;
 
-    internal static JsonElement SystemSwitch(SettingsAnswer view) => view.Json.GetProperty("systemSwitch");
+    internal static JsonElement SystemSwitch(SettingsAnswer view) => view.Json.GetProperty("system_switch");
 
     internal static string? ProblemPath(SettingsAnswer answer) => ProblemDetail(answer, "path");
 
@@ -328,6 +328,9 @@ internal static class AiSettingsGateway
             insert into public.ai_credit_account
               (id, org_id, balance_micro, reserved_micro, period_cap_micro, period_start, period_spent_micro)
             values (@account, @org, @balance, 0, null, date_trunc('month', now() at time zone 'utc')::date, @spent);
+            insert into public.healing_llm_budget
+              (id, org_id, project_id, period, period_start, period_cap_cost, period_cap_tokens, used_cost, used_tokens)
+            values (@budget, @org, @project, 'daily', (now() at time zone 'utc')::date, 1000, 10000000, 0, 0);
             commit;
             """,
             ("org", org), ("org_name", "ai-org-" + orgText[..8]), ("org_slug", "ai-org-" + orgText),
@@ -337,7 +340,8 @@ internal static class AiSettingsGateway
             ("org_text", orgText), ("project_text", projectText),
             ("provider", AiSettingsDefaults.ProviderHost), ("optin", Guid.CreateVersion7()),
             ("requested_by", Guid.CreateVersion7()), ("approved_by", Guid.CreateVersion7()),
-            ("account", Guid.CreateVersion7()), ("balance", balanceMicro), ("spent", periodSpentMicro));
+            ("account", Guid.CreateVersion7()), ("balance", balanceMicro), ("spent", periodSpentMicro),
+            ("budget", Guid.CreateVersion7()));
         return new AiTenant(org, project);
     }
 
@@ -370,7 +374,9 @@ internal static class AiSettingsGateway
         OperatorHttpTestHost host, AiTenant tenant, string model)
     {
         (await CheckAccessAsync(host, tenant)).HasValue.ShouldBeFalse("the project is admitted to call the provider");
-        return await InvokeAsync(host, tenant, model);
+        var reply = await InvokeAsync(host, tenant, model);
+        reply.RefusalReason.ShouldBeNull();
+        return reply;
     }
 }
 

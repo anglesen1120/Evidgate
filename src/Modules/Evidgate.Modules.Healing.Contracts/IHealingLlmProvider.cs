@@ -98,12 +98,6 @@ public sealed record HealingLlmRequest(
     string Payload,
     string? ResponseSchema)
 {
-    /// <summary>The key this call was admitted with; null to use the deployment's configured secret.</summary>
-    public HealingProviderCredential? Credential { get; init; }
-
-    /// <summary>A tighter output ceiling than the adapter's own; null keeps it.</summary>
-    public int? MaxOutputTokens { get; init; }
-
     /// <summary>
     /// The record's textual form without the two members that carry text (AC6). A request can reach a log line, an
     /// exception message or a debugger through <see cref="object.ToString"/> alone, so the prompt body and the declared
@@ -161,4 +155,20 @@ public interface IHealingLlmProvider
     /// status into <see cref="HealingLlmStatuses"/> instead of throwing them, so every attempt can be recorded.
     /// </returns>
     Task<HealingLlmResult> InvokeAsync(HealingLlmRequest request, CancellationToken cancellationToken);
+}
+
+/// <summary>What one admitted send carries beside the request; no caller of the gateway chooses any of it.</summary>
+/// <param name="Credential">The key the call was admitted with; null to use the deployment's configured secret.</param>
+/// <param name="MaxOutputTokens">A tighter output ceiling than the adapter's own; null keeps it.</param>
+public sealed record HealingProviderCall(HealingProviderCredential? Credential, int? MaxOutputTokens);
+
+/// <summary>An adapter that can present the admitted key to the provider.</summary>
+public interface IHealingAdmittedProvider : IHealingLlmProvider
+{
+    /// <summary>Invokes the provider once with what <paramref name="admitted"/> carries.</summary>
+    /// <param name="request">The call, with a payload the gateway has already masked.</param>
+    /// <param name="admitted">The admitted key and output ceiling.</param>
+    /// <param name="cancellationToken">Cancellation of the call.</param>
+    Task<HealingLlmResult> InvokeAsync(
+        HealingLlmRequest request, HealingProviderCall admitted, CancellationToken cancellationToken);
 }

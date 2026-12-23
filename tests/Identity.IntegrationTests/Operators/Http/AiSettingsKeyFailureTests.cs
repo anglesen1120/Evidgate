@@ -143,7 +143,7 @@ public sealed class AiSettingsKeyFailureTests(DatabaseFixture fixture)
         var previous = await AiSettingsHttp.ViewAiAsync(actor);
         var beforeRevision = await SettingsDb.CurrentRevisionAsync(world.Database, AiSettingsContract.Group);
         var beforeSecret = await AiSettingsDb.ActiveSecretIdAsync(world.Database);
-        var beforeAudits = await SettingsDb.AuditCountAsync(world.Database, AiSettingsContract.Group);
+        var beforeAudits = await SettingsDb.AuditCountAsync(world.Database, AiSettingsContract.Group, "platform_setting.publish");
         var candidate = AiSettingsDefaults.Marker("audit");
 
         try
@@ -159,7 +159,7 @@ public sealed class AiSettingsKeyFailureTests(DatabaseFixture fixture)
             ((int)failed.Status).ShouldBeGreaterThanOrEqualTo(500);
             (await SettingsDb.CurrentRevisionAsync(world.Database, AiSettingsContract.Group)).ShouldBe(beforeRevision);
             (await AiSettingsDb.ActiveSecretIdAsync(world.Database)).ShouldBe(beforeSecret);
-            (await SettingsDb.AuditCountAsync(world.Database, AiSettingsContract.Group)).ShouldBe(beforeAudits);
+            (await SettingsDb.AuditCountAsync(world.Database, AiSettingsContract.Group, "platform_setting.publish")).ShouldBe(beforeAudits);
             (await SettingsConsumer.ReadFreshSecretAsync(
                 host, AiSettingsContract.ProviderKey, AiSettingsContract.Group)).ShouldBe(previousKey);
             (await AiSettingsDb.ActiveSecretCountAsync(world.Database)).ShouldBe(1);

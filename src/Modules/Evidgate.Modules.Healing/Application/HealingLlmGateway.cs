@@ -184,9 +184,6 @@ internal sealed partial class HealingLlmGateway(
             return Refuse(refusal!);
         }
 
-        // Only the admission supplies a key: a caller's request never chooses one.
-        request = request with { Credential = admission.Credential };
-
         // Compiled before the first attempt: a declaration that does not compile is a caller bug, and refusing it here
         // keeps the provider, the budget and the table out of a failure that has nothing to do with them.
         var schema = HealingLlmResponseSchema.Compile(request.ResponseSchema);

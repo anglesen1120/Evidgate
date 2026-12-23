@@ -102,9 +102,10 @@ internal sealed class CountingSecretStore(string? value) : ISecretProvider
 }
 
 /// <summary>Records each request and blocks exactly the configured call until released.</summary>
-internal sealed class RecordingGateProvider : IHealingLlmProvider
+internal sealed class RecordingGateProvider : IHealingAdmittedProvider
 {
     private readonly ConcurrentQueue<HealingLlmRequest> _requests = new();
+    private readonly ConcurrentQueue<HealingProviderCall> _admitted = new();
     private readonly TaskCompletionSource<bool> _entered = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource<bool> _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private int _calls;
@@ -118,6 +119,15 @@ internal sealed class RecordingGateProvider : IHealingLlmProvider
     internal bool Entered => _entered.Task.IsCompleted;
 
     internal HealingLlmResult Answer { get; set; } = AiCallAdmissionTestSupport.Metered();
+
+    internal IReadOnlyList<HealingProviderCall> Admitted => _admitted.ToArray();
+
+    public Task<HealingLlmResult> InvokeAsync(
+        HealingLlmRequest request, HealingProviderCall admitted, CancellationToken cancellationToken)
+    {
+        _admitted.Enqueue(admitted);
+        return InvokeAsync(request, cancellationToken);
+    }
 
     public async Task<HealingLlmResult> InvokeAsync(HealingLlmRequest request, CancellationToken cancellationToken)
     {

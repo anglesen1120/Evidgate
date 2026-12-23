@@ -24,7 +24,7 @@ public sealed class AiSettingsCapRegressionTests(DatabaseFixture fixture)
         var noneView = await AiSettingsHttp.ViewAiAsync(noneActor);
 
         noneView.Status.ShouldBe(HttpStatusCode.OK);
-        noneView.Json.GetProperty("dailyCap").GetProperty("dailyCapMicro").ValueKind.ShouldBe(JsonValueKind.Null);
+        noneView.Json.GetProperty("daily_cap").GetProperty("daily_cap_micro").ValueKind.ShouldBe(JsonValueKind.Null);
         noneView.Json.GetProperty("settings").GetProperty("fields").GetProperty("small_model").GetString()
             .ShouldBe(string.Empty);
 
@@ -46,7 +46,7 @@ public sealed class AiSettingsCapRegressionTests(DatabaseFixture fixture)
         var view = await AiSettingsHttp.ViewAiAsync(actor);
 
         view.Status.ShouldBe(HttpStatusCode.OK);
-        view.Json.GetProperty("dailyCap").GetProperty("dailyCapMicro").GetInt64().ShouldBe(5_000_000);
+        view.Json.GetProperty("daily_cap").GetProperty("daily_cap_micro").GetInt64().ShouldBe(5_000_000);
         view.Json.GetProperty("catalog").GetProperty("version").GetString().ShouldBe(
             AiSettingsDefaults.CatalogVersion);
         view.Json.GetProperty("catalog").GetProperty("models").EnumerateArray().Select(m => m.GetProperty("id").GetString())

@@ -16,9 +16,10 @@ namespace Architecture.Tests;
 /// scan; a real call is then pinned separately by <see cref="The_allowed_file_carries_the_definer_call"/>.
 /// <c>migrations/</c> is excluded: the file that defines the function necessarily names it.
 /// <para>
-/// Five test files legitimately name it: <c>HealingSwitchSchemaTests</c> and its
+/// Six test files legitimately name it: <c>HealingSwitchSchemaTests</c> and its
 /// <c>PlatformOperator</c> part exercise the definer against a database (grants, the tenant-context refusal, the
-/// upsert, the audit row), <c>Isolation.Tests/Rls/ResolverTests</c> maps the function to the migration that defines it
+/// upsert, the audit row), <c>AiSettingsSwitchTests</c> drives the runbook's psql change next to the console route,
+/// <c>Isolation.Tests/Rls/ResolverTests</c> maps the function to the migration that defines it
 /// for the RLS resolver, <c>Migrator.IntegrationTests/PlatformOperatorUpgradeMigrationTests</c> asserts the 0105
 /// upgrade keeps the definer's grants, and this boundary test declares the needle and the allowlist. Any
 /// <em>other</em> test naming it fails the scan, because a test that can call the definer can also write the platform
@@ -40,6 +41,7 @@ public sealed class HealingSystemSwitchBoundaryTests
     private static readonly string[] AllowedTestFiles =
     [
         "tests/Architecture.Tests/HealingSystemSwitchBoundaryTests.cs",
+        "tests/Identity.IntegrationTests/Operators/Http/AiSettingsSwitchTests.cs",
         "tests/Isolation.Tests/Rls/ResolverTests.cs",
         "tests/Migrator.IntegrationTests/PlatformOperatorUpgradeMigrationTests.cs",
         "tests/Tenancy.IntegrationTests/HealingSwitchSchemaTests.PlatformOperator.cs",
@@ -68,7 +70,7 @@ public sealed class HealingSystemSwitchBoundaryTests
     {
         var text = File.ReadAllText(Path.Combine(SolutionLayout.RepoRoot, AllowedFile));
 
-        text.ShouldContain("from evidgate." + Needle + "(");
+        text.ShouldContain("from evidgate." + Needle + "_operator(");
     }
 
     private static List<string> Scan(string root)

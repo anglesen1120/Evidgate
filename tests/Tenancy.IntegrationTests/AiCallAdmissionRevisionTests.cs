@@ -42,9 +42,7 @@ public sealed class AiCallAdmissionRevisionTests(PostgresTenancyFixture fixture)
         result.IsSuccess.ShouldBeTrue();
         result.Value!.Result.Status.ShouldBe(HealingLlmStatuses.Ok);
         provider.Requests.ShouldHaveSingleItem().Model.ShouldBe(oldModel);
-        var first = provider.Requests[0];
-        first.Credential.ShouldNotBeNull();
-        first.Credential!.Value.ShouldBe("key-old");
+        provider.Admitted.ShouldHaveSingleItem().Credential.ShouldNotBeNull().Value.ShouldBe("key-old");
         (await world.ScalarAsync<string>(
             $"select model from public.healing_llm_call where org_id = '{tenant.Org:D}'")).ShouldBe(oldModel);
         (await world.ScalarAsync<long>(
@@ -59,8 +57,7 @@ public sealed class AiCallAdmissionRevisionTests(PostgresTenancyFixture fixture)
         next.IsSuccess.ShouldBeTrue();
         provider.Requests.Count.ShouldBe(2);
         provider.Requests[1].Model.ShouldBe(newModel);
-        provider.Requests[1].Credential.ShouldNotBeNull();
-        provider.Requests[1].Credential!.Value.ShouldBe("key-new");
+        provider.Admitted[1].Credential.ShouldNotBeNull().Value.ShouldBe("key-new");
         (await world.ScalarAsync<long>(
             $"""
             select amount_micro from public.ai_credit_entry

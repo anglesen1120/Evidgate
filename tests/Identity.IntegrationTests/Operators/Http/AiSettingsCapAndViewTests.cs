@@ -40,18 +40,18 @@ public sealed class AiSettingsCapAndViewTests(DatabaseFixture fixture)
             .ShouldBe(AiSettingsDefaults.BaselineLarge);
         settings.GetProperty("secrets").GetProperty(AiSettingsContract.ProviderKey)
             .GetProperty("configured").GetBoolean().ShouldBeTrue();
-        var dailyCap = json.GetProperty("dailyCap");
+        var dailyCap = json.GetProperty("daily_cap");
         dailyCap.GetProperty("etag").GetString()!.ShouldStartWith("\"");
-        dailyCap.GetProperty("dailyCapMicro").GetInt64().ShouldBe(AiSettingsDefaults.BaselineCapMicro);
+        dailyCap.GetProperty("daily_cap_micro").GetInt64().ShouldBe(AiSettingsDefaults.BaselineCapMicro);
         dailyCap.GetProperty("units").GetString().ShouldBe("micro_credit");
-        var systemSwitch = json.GetProperty("systemSwitch");
+        var systemSwitch = json.GetProperty("system_switch");
         systemSwitch.GetProperty("etag").GetString().ShouldBe("\"0\"");
         systemSwitch.GetProperty("version").GetInt32().ShouldBe(0);
         systemSwitch.GetProperty("mode").ValueKind.ShouldBe(System.Text.Json.JsonValueKind.Null);
         var permissions = json.GetProperty("permissions");
-        permissions.GetProperty("canPublish").GetBoolean().ShouldBeTrue();
-        permissions.GetProperty("canRaiseCap").GetBoolean().ShouldBeFalse();
-        permissions.GetProperty("canSetSwitch").GetBoolean().ShouldBeTrue();
+        permissions.GetProperty("can_publish").GetBoolean().ShouldBeTrue();
+        permissions.GetProperty("can_raise_cap").GetBoolean().ShouldBeFalse();
+        permissions.GetProperty("can_set_switch").GetBoolean().ShouldBeTrue();
     }
 
     [Fact]
@@ -68,7 +68,7 @@ public sealed class AiSettingsCapAndViewTests(DatabaseFixture fixture)
         lowered.Status.ShouldBe(HttpStatusCode.OK);
         lowered.Fields.GetProperty(AiSettingsContract.DailyCapMicro).GetInt64().ShouldBe(700_000);
         var afterLower = await AiSettingsHttp.ViewAiAsync(actor);
-        afterLower.Json.GetProperty("dailyCap").GetProperty("dailyCapMicro").GetInt64().ShouldBe(700_000);
+        afterLower.Json.GetProperty("daily_cap").GetProperty("daily_cap_micro").GetInt64().ShouldBe(700_000);
         await host.ExecuteOwnerSqlAsync(
             """
             insert into public.ai_spend_global (id, day, spent_micro)
@@ -83,7 +83,7 @@ public sealed class AiSettingsCapAndViewTests(DatabaseFixture fixture)
         belowSpend.Status.ShouldBe(HttpStatusCode.OK);
         belowSpend.Fields.GetProperty(AiSettingsContract.DailyCapMicro).GetInt64().ShouldBe(550_000);
         var finalView = await AiSettingsHttp.ViewAiAsync(actor);
-        finalView.Json.GetProperty("dailyCap").GetProperty("dailyCapMicro").GetInt64().ShouldBe(550_000);
+        finalView.Json.GetProperty("daily_cap").GetProperty("daily_cap_micro").GetInt64().ShouldBe(550_000);
     }
 
     [Fact]

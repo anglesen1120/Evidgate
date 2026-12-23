@@ -32,9 +32,9 @@ public sealed class AiSettingsSwitchTests(DatabaseFixture fixture)
         written.Json.GetProperty("scope").GetString().ShouldBe("system");
         written.Json.GetProperty("mode").GetString().ShouldBe("shadow");
         written.Json.GetProperty("reason").GetString().ShouldBe("first write");
-        written.Json.GetProperty("setBy").GetGuid().ShouldBe(operatorId);
+        written.Json.GetProperty("set_by").GetGuid().ShouldBe(operatorId);
         written.Json.GetProperty("version").GetInt32().ShouldBe(1);
-        written.Json.GetProperty("projectId").ValueKind.ShouldBe(JsonValueKind.Null);
+        written.Json.GetProperty("project_id").ValueKind.ShouldBe(JsonValueKind.Null);
         var view = await AiSettingsHttp.ViewAiAsync(actor);
         var current = AiSettingsHttp.SystemSwitch(view);
         current.GetProperty("mode").GetString().ShouldBe("shadow");

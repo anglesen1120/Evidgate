@@ -87,12 +87,19 @@ internal static class HealingLlmHttpClients
 /// the body outside the resilience pipeline. It holds no API key, logs nothing, and never
 /// puts the payload or the response in an exception message (S3, AC6).
 /// </remarks>
-internal sealed class HttpHealingLlmProvider(HttpClient client, IOptions<HealingLlmOptions> options) : IHealingLlmProvider
+internal sealed class HttpHealingLlmProvider(HttpClient client, IOptions<HealingLlmOptions> options)
+    : IHealingAdmittedProvider
 {
     /// <inheritdoc />
-    public async Task<HealingLlmResult> InvokeAsync(HealingLlmRequest request, CancellationToken cancellationToken)
+    public Task<HealingLlmResult> InvokeAsync(HealingLlmRequest request, CancellationToken cancellationToken) =>
+        InvokeAsync(request, new HealingProviderCall(null, null), cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<HealingLlmResult> InvokeAsync(
+        HealingLlmRequest request, HealingProviderCall admitted, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(admitted);
 
         // The prompt goes out and nowhere else: no log line, no exception message, no DB column (AC6).
         var body = JsonSerializer.Serialize(new
@@ -104,7 +111,7 @@ internal sealed class HttpHealingLlmProvider(HttpClient client, IOptions<Healing
 
             // The output ceiling the gateway held in the budget: the provider stops there, so the output a call can
             // bill never exceeds what the reservation counted for it.
-            max_tokens = request.MaxOutputTokens ?? options.Value.ReservedOutputTokens,
+            max_tokens = admitted.MaxOutputTokens ?? options.Value.ReservedOutputTokens,
         });
 
         using var content = new StringContent(body, Encoding.UTF8, "application/json");
@@ -117,7 +124,7 @@ internal sealed class HttpHealingLlmProvider(HttpClient client, IOptions<Healing
             deadline.CancelAfter(options.Value.TotalTimeout);
 
             using var message = new HttpRequestMessage(HttpMethod.Post, HealingLlmHttpClients.GeneratePath) { Content = content };
-            if (request.Credential is { } credential)
+            if (admitted.Credential is { } credential)
             {
                 message.Options.Set(HealingLlmApiKeyHandler.CredentialKey, credential);
             }

@@ -196,6 +196,7 @@ public sealed class HealingLlmGatewayEgressTests
     {
         db.ScalarAsync<string?>(Arg.Any<string>(), Arg.Any<object?>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<string?>("2026-11-13"));
+        HealingLlmTestSeams.NoAlertClaimed(db);
         return new HealingLlmGateway(
             provider,
             new HealingLlmCallRecorder(db, scopes, new AuditTrail()),
