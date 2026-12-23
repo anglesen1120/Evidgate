@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Text;
 using Evidgate.Testing;
 using Shouldly;
 using Xunit;
@@ -9,7 +10,7 @@ namespace Tenancy.IntegrationTests;
 /// <summary>
 /// <c>GET</c> and <c>PUT /v1/orgs/{o}/notification-preferences</c> over the real host: default read with
 /// version 0, save under <c>If-Match</c>, stale 412, unknown category 422, an audited write and another
-/// organization's route id 404.
+/// organization's route id 403.
 /// </summary>
 [Trait("Category", "Docker")]
 public sealed class NotificationPreferenceTests(PostgresTenancyFixture fixture)
@@ -74,6 +75,30 @@ public sealed class NotificationPreferenceTests(PostgresTenancyFixture fixture)
             ifMatch: "\"1\"");
         unknownCategory.Status.ShouldBe(HttpStatusCode.UnprocessableEntity);
         unknownCategory.ErrorCode.ShouldBe("request_invalid");
+
+        var restored = await client.SendAsync(
+            HttpMethod.Put,
+            url,
+            caller,
+            body: new { category = "quota_warning", enabled = true },
+            ifMatch: "\"1\"");
+        restored.Status.ShouldBe(HttpStatusCode.OK, restored.Body.ToString());
+        restored.Body.GetProperty("enabled").GetBoolean().ShouldBeTrue();
+        restored.Body.GetProperty("version").GetInt32().ShouldBe(2);
+        restored.ETag.ShouldBe("\"2\"");
+        (await fixture.ScalarAsync<long>(
+            database,
+            $"select count(*) from public.audit_log where org_id = '{org:D}' and action = 'notification.preference.update'"))
+            .ShouldBe(2);
+
+        using var loneSurrogate = new HttpRequestMessage(HttpMethod.Put, url)
+        {
+            Content = new StringContent("""{"category":"\ud800","enabled":false}""", Encoding.UTF8, "application/json"),
+        };
+        caller(loneSurrogate.Headers);
+        loneSurrogate.Headers.IfMatch.Add(new EntityTagHeaderValue("\"2\""));
+        using var unreadable = await client.SendAsync(loneSurrogate, TestContext.Current.CancellationToken);
+        unreadable.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
 
         var foreignRead = await client.SendAsync(
             HttpMethod.Get,

@@ -20,7 +20,8 @@ internal sealed class SignInLinkMailer : ISignInLinkMailer
     private readonly IOptions<NotificationOptions> _options;
     private readonly IServiceScopeFactory _scopes;
     private readonly EmailSuppressions _suppressions;
-    private readonly bool _senderConfigured;
+    private readonly ISecretProvider _secrets;
+    private readonly IHostEnvironment _environment;
 
     public SignInLinkMailer(
         IOptions<NotificationOptions> options,
@@ -39,13 +40,16 @@ internal sealed class SignInLinkMailer : ISignInLinkMailer
         _scopes = scopes;
         _suppressions = suppressions;
 
-        // Development captures mail; anywhere else a send without the provider key cannot succeed.
-        _senderConfigured = environment.IsDevelopment()
-            || !string.IsNullOrWhiteSpace(secrets.GetSecret(SecretNames.ResendApiKey));
+        _secrets = secrets;
+        _environment = environment;
     }
 
     /// <inheritdoc />
-    public bool IsAvailable => _options.Value.EmailEnabled && _suppressions.CanHash && _senderConfigured;
+    public bool IsAvailable => _options.Value.EmailEnabled && _suppressions.CanHash && SenderConfigured;
+
+    // Read each time, like the sender does. Development captures mail; elsewhere a send needs the provider key.
+    private bool SenderConfigured =>
+        _environment.IsDevelopment() || !string.IsNullOrWhiteSpace(_secrets.GetSecret(SecretNames.ResendApiKey));
 
     /// <inheritdoc />
     public async Task<SignInLinkMailOutcome> SendAsync(

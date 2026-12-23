@@ -227,6 +227,35 @@ public sealed class NotificationWebhookTests(PostgresTenancyFixture fixture)
     }
 
     [Fact]
+    public async Task SignedBodyWithALoneSurrogate_Is422_ChangesNothing()
+    {
+        await using var world = await StartAsync();
+        using var response = await PostAsync(world, NewId(), """{"type":"\ud800"}""");
+
+        await AssertCodeAsync(response, 422, "request_invalid");
+        (await CountAsync(world)).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task SignedComplaint_StopsTheNextSend_WithNoProviderCall()
+    {
+        await using var world = await StartAsync();
+        using var response = await PostAsync(world, NewId(), Complaint);
+        response.StatusCode.ShouldBe(System.Net.HttpStatusCode.NoContent);
+
+        await using var mail = NotificationTestWorld.Start(
+            fixture, world.Database.Name, emailEnabled: true, linkSource: new FakeNotificationLinkSource());
+        var org = await mail.SeedOrganizationAsync();
+        var id = await mail.EnqueueAndGetIdAsync(
+            org, NotificationSendTests.QuotaRequest("quota:after-complaint", "complaint@example.test"));
+
+        await mail.RunSendAsync(org, id);
+
+        (await mail.ReadAsync(id))!.State.ShouldBe("suppressed");
+        mail.Sender.Sends.ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task WebhookSecretUnset_Is503_EvenForASignedBody()
     {
         await using var world = await StartAsync(webhookSecret: null);

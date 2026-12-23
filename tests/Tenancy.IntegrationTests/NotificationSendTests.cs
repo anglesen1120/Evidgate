@@ -315,7 +315,7 @@ public sealed class NotificationSendTests(PostgresTenancyFixture fixture)
         source.ResolveCalls.ShouldBe(0);
     }
 
-    private static NotificationRequest QuotaRequest(string key, string recipient) =>
+    internal static NotificationRequest QuotaRequest(string key, string recipient) =>
         new(
             key,
             NotificationTemplates.QuotaWarning,

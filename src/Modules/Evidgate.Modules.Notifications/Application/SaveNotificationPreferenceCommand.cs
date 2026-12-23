@@ -14,7 +14,7 @@ namespace Evidgate.Modules.Notifications.Application;
 /// <summary>
 /// <c>PUT /v1/orgs/{o}/notification-preferences</c>: change one optional mail category under <c>If-Match</c>.
 /// </summary>
-/// <param name="OrgId">The org from the route; another org's id is 404.</param>
+/// <param name="OrgId">The org from the route; it must be the caller's own.</param>
 /// <param name="Category">The category to change; only <c>quota_warning</c> is accepted.</param>
 /// <param name="Enabled">False switches the category's mail off.</param>
 /// <param name="IfMatchVersion">The version the caller read; 0 before the first save.</param>

@@ -16,7 +16,7 @@ namespace Evidgate.Modules.Notifications.Endpoints;
 /// <summary>
 /// <c>GET</c> and <c>PUT /v1/orgs/{o}/notification-preferences</c>: the organisation's optional mail preference and
 /// its <c>ETag</c>, and the write under <c>If-Match</c>. The body is a closed object; other categories are 422, a
-/// stale tag is 412, and another organisation's id is 404. Authorization, the tenant transaction and the envelope
+/// stale tag is 412, and an organisation the caller is not acting in is refused 403. Authorization, the tenant transaction and the envelope
 /// stay the pipeline's and the host's.
 /// </summary>
 internal static class NotificationPreferenceEndpoints
@@ -137,6 +137,11 @@ internal static class NotificationPreferenceEndpoints
 
         using (document)
         {
+            if (!BoundedStreamBody.HasReadableText(bytes))
+            {
+                return (null, Refuse([new ErrorDetail("/", "invalid_json")]));
+            }
+
             var root = document.RootElement;
             if (root.ValueKind is not JsonValueKind.Object)
             {

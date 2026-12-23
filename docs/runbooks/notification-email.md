@@ -10,6 +10,7 @@ Mail is off in every environment. While it is off, notification rows stay `pendi
 
 - [ ] ⚠️ The web app must serve the invite accept page at `/invite` (it reads `#invite_token=…` and posts it to `POST /v1/auth/invite-token`). **It does not exist yet: an invite mail sent today links to a page that cannot accept it.**
 - [ ] A Resend account with a verified sending domain (SPF, DKIM, DMARC) and an API key limited to sending.
+- [ ] ⚠️ Open and click tracking are off on the sending domain: click tracking rewrites the sign-in link through the provider and can record the token.
 - [ ] `EVIDGATE__LOGIN__PUBLICBASEURL` holds the public origin of the web app. Links are built from it and from nothing else.
 - [ ] The [provider webhook](#provider-webhook) is registered, so bounces and complaints stop further mail.
 

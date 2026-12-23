@@ -14,7 +14,7 @@ namespace Evidgate.Modules.Notifications.Application;
 internal sealed record NotificationPreferenceView(string Category, bool Enabled, int Version);
 
 /// <summary><c>GET /v1/orgs/{o}/notification-preferences</c>: the organisation's optional mail preferences.</summary>
-/// <param name="OrgId">The org from the route; another org's id is 404.</param>
+/// <param name="OrgId">The org from the route; it must be the caller's own.</param>
 internal sealed record GetNotificationPreferencesQuery(Guid OrgId) : IQuery<Result<NotificationPreferenceView>>;
 
 /// <summary>

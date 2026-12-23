@@ -115,6 +115,11 @@ internal static class EmailProviderWebhookEndpoints
 
         using (document)
         {
+            if (!BoundedStreamBody.HasReadableText(body))
+            {
+                return (false, null);
+            }
+
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object
                 || !root.TryGetProperty("type", out var typeElement)

@@ -93,6 +93,7 @@ public sealed partial class InviteMailTests
                 Token))
             .ToArray();
         var responses = await Task.WhenAll(pending);
+        var accepted = 0;
         var queued = 0;
 
         foreach (var response in responses)
@@ -100,6 +101,7 @@ public sealed partial class InviteMailTests
             var body = await response.Content.ReadAsStringAsync(Token);
             if (response.StatusCode == HttpStatusCode.Accepted)
             {
+                accepted++;
                 using var document = JsonDocument.Parse(body);
                 if (document.RootElement.GetProperty("mail_queued").GetBoolean())
                 {
@@ -112,13 +114,15 @@ public sealed partial class InviteMailTests
             }
         }
 
-        queued.ShouldBeLessThanOrEqualTo(2, "the create already spent one of the three address slots");
+        accepted.ShouldBeGreaterThan(0, "at least one of the racing resends goes through");
+        queued.ShouldBe(Math.Min(2, accepted), "the create already spent one of the three address slots");
         var outbox = await OutboxCountAsync(org);
         var admissions = await ScalarOwnerAsync<long>(
             "select count(*) from public.invite_mail_admission where org_id = @org",
             ("org", org));
         outbox.ShouldBe(admissions, "every admitted mail has exactly one notify row");
-        outbox.ShouldBeLessThanOrEqualTo(3);
+        outbox.ShouldBe(1 + queued);
+        (await VerifyChainAsync(org)).ShouldBeNull("racing resends leave an intact audit chain");
     }
 
     private static async Task<HttpResponseMessage> PostInviteAsync(

@@ -59,6 +59,7 @@ public sealed class MagicLinkHttpMailTests(DatabaseFixture fixture, ITestOutputH
         }
 
         var mail = await sender.WaitForAsync(1);
+        sender.Count.ShouldBe(1, "one eligible request sends exactly one mail");
         var text = mail.Message.Text;
         var token = TokenFromLink(text);
         var link = LinkFromMail(mail.Message);
@@ -119,6 +120,34 @@ public sealed class MagicLinkHttpMailTests(DatabaseFixture fixture, ITestOutputH
         await RequestAndWaitAsync(client, sender, fallbackVi, acceptLanguage: "fr-FR,fr;q=0.9");
         sender.Last.Message.Subject.ShouldBe(VietnameseSubject, "an unsupported browser language falls back to vi");
         sender.Count.ShouldBe(3);
+    }
+
+    [Fact]
+    public async Task BlockedProvider_DoesNotDelayTheAnswer()
+    {
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var sender = new RecordingEmailSender { Hold = release.Task };
+        using var host = StartMailHost(sender, logs: null);
+        using var client = host.CreateClient();
+        const string address = "member-blocked-provider@example.test";
+        await SeedActiveMemberAsync(address);
+
+        var (response, _, blocked) = await RequestMeasuredAsync(client, address);
+        var (unknownResponse, _, unknown) = await RequestMeasuredAsync(client, "nobody@example.test");
+        using (response)
+        using (unknownResponse)
+        {
+            response.StatusCode.ShouldBe(HttpStatusCode.Accepted);
+            unknownResponse.StatusCode.ShouldBe(HttpStatusCode.Accepted);
+        }
+
+        sender.Count.ShouldBe(0, "both answers came while the provider was still holding the mail");
+        _output.WriteLine(
+            $"Answer with a blocked provider {blocked.TotalMilliseconds:F1} ms, unknown address {unknown.TotalMilliseconds:F1} ms");
+        blocked.ShouldBeLessThan(TimeSpan.FromSeconds(2));
+
+        release.SetResult();
+        await sender.WaitForCountAsync(1, Token);
     }
 
     [Fact]
@@ -283,6 +312,7 @@ public sealed class MagicLinkHttpMailTests(DatabaseFixture fixture, ITestOutputH
             union all select coalesce(string_agg(p::text, ' '), '') from public.notification_preference p
             union all select coalesce(string_agg(s::text, ' '), '') from public.email_suppression s
             union all select coalesce(string_agg(i::text, ' '), '') from public.invite_mail_admission i
+            union all select coalesce(string_agg(k::text, ' '), '') from public.task k
             """;
         await using var reader = await command.ExecuteReaderAsync(Token);
         var parts = new List<string>();
@@ -357,6 +387,9 @@ public sealed class MagicLinkHttpMailTests(DatabaseFixture fixture, ITestOutputH
 
         public Func<string, string, Exception>? Failure { get; set; }
 
+        /// <summary>A send does not finish until this completes.</summary>
+        public Task? Hold { get; set; }
+
         public int Count
         {
             get
@@ -413,7 +446,7 @@ public sealed class MagicLinkHttpMailTests(DatabaseFixture fixture, ITestOutputH
             }
         }
 
-        public Task<EmailSendResult> SendAsync(
+        public async Task<EmailSendResult> SendAsync(
             EmailMessage message,
             string idempotencyKey,
             CancellationToken cancellationToken)
@@ -423,6 +456,11 @@ public sealed class MagicLinkHttpMailTests(DatabaseFixture fixture, ITestOutputH
             if (Failure is { } failure)
             {
                 throw failure(message.Recipient, message.Text);
+            }
+
+            if (Hold is { } hold)
+            {
+                await hold.WaitAsync(cancellationToken);
             }
 
             int count;
@@ -435,7 +473,7 @@ public sealed class MagicLinkHttpMailTests(DatabaseFixture fixture, ITestOutputH
                 previous.TrySetResult();
             }
 
-            return Task.FromResult(new EmailSendResult(EmailSendOutcome.Sent, "test-" + count));
+            return new EmailSendResult(EmailSendOutcome.Sent, "test-" + count);
         }
     }
 

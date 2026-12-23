@@ -934,7 +934,7 @@ export const updateOrganization = <ThrowOnError extends boolean = false>(options
 /**
  * The organization's optional mail preferences and their version ETag
  *
- * The organization's optional mail preference; today only `quota_warning` can be switched off. An organization that never saved one reads the default (`enabled: true`, `version: 0`) with `ETag: "0"`. Another organization's id is 404.
+ * The organization's optional mail preference; today only `quota_warning` can be switched off. An organization that never saved one reads the default (`enabled: true`, `version: 0`) with `ETag: "0"`. An organization the caller is not acting in answers 403.
  */
 export const getNotificationPreferences = <ThrowOnError extends boolean = false>(options: Options<GetNotificationPreferencesData, ThrowOnError>): RequestResult<GetNotificationPreferencesResponses, GetNotificationPreferencesErrors, ThrowOnError> => (options.client ?? client).get<GetNotificationPreferencesResponses, GetNotificationPreferencesErrors, ThrowOnError>({
     security: [{
