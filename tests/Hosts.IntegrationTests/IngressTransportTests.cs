@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Evidgate.Api.Middleware;
 using Xunit;
 
 namespace Hosts.IntegrationTests;
@@ -111,6 +112,38 @@ public sealed class IngressTransportTests
         var response = await RawHttp.SendDeclaredAsync(host.Port, "/v1/roles", (2 * 1024 * 1024) + 1, "application/json");
 
         IngressAssertions.AssertEnvelope(response, 413, IngressAssertions.PayloadTooLarge);
+    }
+
+    [Fact]
+    public async Task Chunked_Body_Over_Json_Route_Limit_On_A_Signed_In_Route_Answers_413_Envelope()
+    {
+        await using var host = await StartAsync();
+
+        // Positive control: a small chunked JSON body on this signed-in route reaches the pre-auth refusal.
+        var small = await SendJsonChunkedAsync(host.Port, "/v1/roles", "{}"u8.ToArray());
+        Assert.True(small.Status is 400 or 422, $"expected the input refusal, got {small.Status}");
+
+        // The route's 1 MiB limit must hold for a chunked body (no Content-Length) as well as a declared one.
+        var body = new byte[RequestBodyLimitMiddleware.DefaultBodyBytes + 1];
+        var response = await SendJsonChunkedAsync(host.Port, "/v1/roles", body);
+
+        IngressAssertions.AssertEnvelope(response, 413, IngressAssertions.PayloadTooLarge);
+        Assert.Empty(response.Header("Retry-After"));
+    }
+
+    private static async Task<RawResponse> SendJsonChunkedAsync(int port, string route, byte[] body)
+    {
+        using var socket = await RawHttp.ConnectAsync("127.0.0.1", port);
+        await using var stream = socket.GetStream();
+        var head = $"POST {route} HTTP/1.1\r\nHost: probe\r\nContent-Type: application/json\r\n"
+            + "Transfer-Encoding: chunked\r\nConnection: close\r\n\r\n";
+        await stream.WriteAsync(Encoding.ASCII.GetBytes(head), TestContext.Current.CancellationToken);
+        await stream.WriteAsync(
+            Encoding.ASCII.GetBytes($"{body.Length:x}\r\n"),
+            TestContext.Current.CancellationToken);
+        await stream.WriteAsync(body, TestContext.Current.CancellationToken);
+        await stream.WriteAsync("\r\n0\r\n\r\n"u8.ToArray(), TestContext.Current.CancellationToken);
+        return await RawHttp.ReadUntilClosedAsync(stream, RawHttp.ReadDeadline);
     }
 
     private static async Task<RawResponse> SlowBodyAsync(int port, string head, IngressKestrelHost host)

@@ -127,6 +127,53 @@ public sealed class IngressAddressBudgetTests
         Assert.Equal(200, (int)other.StatusCode);
     }
 
+    [Fact]
+    public async Task AuthFailure_Budget_Admits_Again_After_The_Retry_After_Window()
+    {
+        await using var host = await StartAsync(new Dictionary<string, string?>(StringComparer.Ordinal)
+        {
+            ["EVIDGATE:ForwardedHeaders:KnownProxies"] = "127.0.0.1,::1",
+            ["EVIDGATE:Api:Ingress:AuthFailurePermits"] = "1",
+            ["EVIDGATE:Api:Ingress:AddressWindowSeconds"] = "5",
+        });
+        using var client = host.CreateClient();
+
+        using var first = await SendAsync(client, "GET", "/v1/me", AddressA, credential: true);
+        Assert.Equal(401, (int)first.StatusCode);
+        using var refused = await SendAsync(client, "GET", "/v1/me", AddressA, credential: true);
+        await IngressAssertions.AssertEnvelopeAsync(refused, 429, IngressAssertions.RateLimited, AddressA);
+        var retryAfter = IngressAssertions.RetryAfter(refused);
+        Assert.Equal(5, retryAfter);
+
+        await Task.Delay(
+            TimeSpan.FromSeconds(retryAfter) + TimeSpan.FromMilliseconds(250),
+            TestContext.Current.CancellationToken);
+
+        using var after = await SendAsync(client, "GET", "/v1/me", AddressA, credential: true);
+        Assert.Equal(401, (int)after.StatusCode);
+    }
+
+    [Fact]
+    public async Task Forwarded_For_From_An_Untrusted_Proxy_Does_Not_Escape_The_Address_Budget()
+    {
+        await using var host = await StartAsync(new Dictionary<string, string?>(StringComparer.Ordinal)
+        {
+            ["EVIDGATE:ForwardedHeaders:KnownProxies"] = "203.0.113.9",
+            ["EVIDGATE:Api:Ingress:AuthFailurePermits"] = "1",
+            ["EVIDGATE:Api:Ingress:AddressWindowSeconds"] = "60",
+        });
+        using var client = host.CreateClient();
+
+        using var first = await SendAsync(client, "GET", "/v1/me", AddressA, credential: true);
+        Assert.Equal(401, (int)first.StatusCode);
+
+        // Loopback is not a trusted hop here, so the rotated header cannot open a second address partition.
+        using var second = await SendAsync(client, "GET", "/v1/me", AddressB, credential: true);
+        await IngressAssertions.AssertEnvelopeAsync(
+            second, 429, IngressAssertions.RateLimited, AddressA, AddressB, "127.0.0.1", "::1");
+        IngressAssertions.RetryAfter(second);
+    }
+
     private static Task<IngressKestrelHost> StartAsync(IReadOnlyDictionary<string, string?> settings) =>
         IngressKestrelHost.StartAsync(DeadConnectionString, settings);
 
