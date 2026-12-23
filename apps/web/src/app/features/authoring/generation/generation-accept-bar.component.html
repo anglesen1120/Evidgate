@@ -1,0 +1,120 @@
+<div class="grid min-w-0 gap-(--eg-space-3)" data-accept-bar>
+  <div #outcome class="grid min-w-0 gap-(--eg-space-3)" tabindex="-1" data-accept-outcome>
+    @if (review.conflict()) {
+      <app-inline-feedback
+        data-conflict
+        [tone]="'warning'"
+        i18n-title="@@authoring.generation.conflict-title"
+        title="Nothing was accepted"
+        i18n-description="@@authoring.generation.conflict-description"
+        description="This generation changed after it was loaded. Your selection is kept. Reload to see the current drafts."
+        i18n-actionLabel="@@authoring.generation.reload"
+        actionLabel="Reload"
+        (action)="reload()"
+      />
+    } @else if (review.stale()) {
+      <app-inline-feedback
+        data-reload-failed
+        [tone]="'destructive'"
+        i18n-title="@@authoring.generation.reload-failed"
+        title="The drafts could not be reloaded"
+        [description]="review.acceptError()?.message"
+        i18n-actionLabel="@@authoring.generation.reload"
+        actionLabel="Reload"
+        (action)="reload()"
+      />
+    } @else if (refusalText(); as text) {
+      <app-inline-feedback
+        data-refusal
+        [tone]="'destructive'"
+        i18n-title="@@authoring.generation.refused-title"
+        title="Nothing was accepted"
+        [description]="text"
+      />
+    } @else if (cooldown(); as error) {
+      <app-retry-after
+        [kind]="error.kind === 'unavailable' ? 'unavailable' : 'rate_limited'"
+        [retryAfterSeconds]="error.retryAfterSeconds"
+        [retryEligible]="wait.ready()"
+        [busy]="review.accepting()"
+        [code]="error.code"
+        [requestId]="error.requestId"
+        (retry)="accept()"
+      />
+    } @else if (unsettled(); as error) {
+      <app-inline-feedback
+        data-unsettled
+        [tone]="'destructive'"
+        i18n-title="@@authoring.generation.unsettled-title"
+        title="The result of accepting is unknown"
+        i18n-description="@@authoring.generation.unsettled-description"
+        description="Choose Accept again to send the same request; it will not be applied twice."
+      >
+        <p class="m-0 text-sm wrap-anywhere">{{ error.code }} · {{ error.requestId }}</p>
+      </app-inline-feedback>
+    }
+    @if (accepted(); as result) {
+      <app-inline-feedback
+        data-accepted
+        [tone]="review.partial() ? 'warning' : 'success'"
+        [title]="result.title"
+      >
+        <ul class="m-0 ps-(--eg-space-5)">
+          @for (item of result.names; track item.id) {
+            <li class="wrap-anywhere">
+              <bdi>{{ item.name }}</bdi
+              >&ngsp;<span>{{ item.version }}</span>
+            </li>
+          }
+        </ul>
+      </app-inline-feedback>
+    }
+  </div>
+  @if (readyCount() > 0) {
+    <div class="flex min-w-0 flex-wrap items-center gap-(--eg-space-3)">
+      <p
+        class="m-0 text-sm tabular-nums"
+        data-selected-count
+        i18n="@@authoring.generation.selected"
+      >
+        Selected: {{ selectedCount() }} of {{ readyCount() }} ready drafts
+      </p>
+      <button
+        hlmBtn
+        [variant]="'outline'"
+        class="min-h-(--eg-control-touch)"
+        type="button"
+        data-select-all
+        [disabled]="review.accepting() || selectedCount() === readyCount()"
+        (click)="review.selectAllReady()"
+        i18n="@@authoring.generation.select-all"
+      >
+        Select all ready
+      </button>
+      <button
+        hlmBtn
+        [variant]="'outline'"
+        class="min-h-(--eg-control-touch)"
+        type="button"
+        data-clear
+        [disabled]="review.accepting() || selectedCount() === 0"
+        (click)="review.clearSelection()"
+        i18n="@@authoring.generation.clear-selection"
+      >
+        Clear selection
+      </button>
+      <button
+        hlmBtn
+        class="min-h-(--eg-control-touch) max-w-full whitespace-normal"
+        type="button"
+        data-accept
+        [disabled]="!review.canAccept()"
+        [attr.aria-busy]="review.accepting()"
+        (click)="accept()"
+        i18n="@@authoring.generation.accept"
+      >
+        Accept selected drafts
+      </button>
+    </div>
+  }
+</div>

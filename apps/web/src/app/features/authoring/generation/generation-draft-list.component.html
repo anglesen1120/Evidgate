@@ -1,0 +1,172 @@
+@if (anyUnreadable()) {
+  <app-inline-feedback
+    data-read-failed
+    [tone]="'warning'"
+    [announcement]="'off'"
+    i18n-title="@@authoring.generation.some-unreadable"
+    title="Some drafts could not be read"
+    i18n-actionLabel="@@authoring.generation.reload"
+    actionLabel="Reload"
+    (action)="reloadRequested.emit()"
+  />
+}
+<ul class="m-0 grid min-w-0 list-none gap-(--eg-space-3) p-0">
+  @for (draft of drafts(); track draft.key) {
+    <li
+      hlmCard
+      class="min-w-0 gap-(--eg-space-3) p-(--eg-space-4)"
+      [attr.data-draft]="draft.key"
+      [attr.data-readiness]="draft.readiness"
+    >
+      <div class="flex min-w-0 items-start gap-(--eg-space-3)">
+        @if (selectable()) {
+          <label
+            class="inline-flex min-h-(--eg-control-touch) min-w-(--eg-control-touch) cursor-pointer items-center justify-center"
+            [attr.for]="'generation-choose-' + draft.key"
+          >
+            <hlm-checkbox
+              [inputId]="'generation-choose-' + draft.key"
+              [aria-labelledby]="'generation-title-' + draft.key"
+              [aria-describedby]="
+                reasons[draft.readiness] ? 'generation-reason-' + draft.key : null
+              "
+              [checked]="selected().has(draft.key)"
+              [disabled]="draft.readiness !== 'ready' || busy()"
+              (checkedChange)="toggled.emit(draft.key)"
+            />
+          </label>
+        }
+        <div class="grid min-w-0 flex-1 gap-(--eg-space-2)">
+          <h3
+            class="m-0 text-base font-medium wrap-anywhere"
+            [id]="'generation-title-' + draft.key"
+          >
+            @if (draft.code) {
+              <bdi class="me-(--eg-space-2) font-mono text-sm">{{ draft.code }}</bdi
+              >&ngsp;
+            }
+            <bdi>{{ draft.title ?? untitled }}</bdi>
+          </h3>
+          <p class="m-0 flex min-w-0 flex-wrap items-center gap-(--eg-space-2) text-sm">
+            <app-status-pill [tone]="'info'" [label]="aiLabel" />
+            <app-status-pill
+              [tone]="stateTones[draft.readiness]"
+              [label]="stateLabels[draft.readiness]"
+            />
+            @if (draft.priority; as priority) {
+              <app-status-pill
+                [tone]="'neutral'"
+                [dimension]="priorityName"
+                [label]="priorityLabels[priority]"
+              />
+            }
+            @if (draft.priorityFlagged) {
+              <app-status-pill [tone]="'warning'" [label]="flaggedLabel" />
+            }
+          </p>
+        </div>
+      </div>
+      @if (reasons[draft.readiness]; as text) {
+        <p class="m-0 text-sm text-muted-foreground" [id]="'generation-reason-' + draft.key">
+          {{ text }}
+        </p>
+      }
+      @if (draft.description; as description) {
+        <p
+          class="m-0 text-sm whitespace-pre-wrap wrap-anywhere"
+          dir="auto"
+          [textContent]="description"
+        ></p>
+      }
+      @if (draft.entityKind === 'manual_test_case' && draft.code) {
+        <div class="grid min-w-0 gap-(--eg-space-2) text-sm">
+          <p class="m-0 font-medium" i18n="@@authoring.generation.precondition">Precondition</p>
+          @if (draft.precondition) {
+            <p
+              class="m-0 whitespace-pre-wrap wrap-anywhere"
+              dir="auto"
+              [textContent]="draft.precondition"
+            ></p>
+          } @else {
+            <p class="m-0 text-muted-foreground" i18n="@@authoring.generation.no-precondition">
+              None
+            </p>
+          }
+          <p class="m-0 font-medium" i18n="@@authoring.generation.steps">Steps</p>
+          <ol class="m-0 grid min-w-0 gap-(--eg-space-2) ps-(--eg-space-5)">
+            @for (step of draft.steps; track step.no) {
+              <li class="min-w-0">
+                <dl class="m-0 grid min-w-0 gap-(--eg-space-2) md:grid-cols-2">
+                  <div class="min-w-0">
+                    <dt class="text-muted-foreground" i18n="@@authoring.generation.step-action">
+                      Action
+                    </dt>
+                    <dd
+                      class="m-0 whitespace-pre-wrap wrap-anywhere"
+                      dir="auto"
+                      [textContent]="step.action"
+                    ></dd>
+                  </div>
+                  <div class="min-w-0">
+                    <dt class="text-muted-foreground" i18n="@@authoring.generation.step-expected">
+                      Expected result
+                    </dt>
+                    <dd
+                      class="m-0 whitespace-pre-wrap wrap-anywhere"
+                      dir="auto"
+                      [textContent]="step.expected"
+                    ></dd>
+                  </div>
+                  @if (step.data) {
+                    <div class="min-w-0">
+                      <dt class="text-muted-foreground" i18n="@@authoring.generation.step-data">
+                        Test data
+                      </dt>
+                      <dd
+                        class="m-0 whitespace-pre-wrap wrap-anywhere"
+                        dir="auto"
+                        [textContent]="step.data"
+                      ></dd>
+                    </div>
+                  }
+                </dl>
+              </li>
+            }
+          </ol>
+        </div>
+      }
+      @if (canQueue(draft)) {
+        <div>
+          <button
+            hlmBtn
+            [variant]="'outline'"
+            [size]="'sm'"
+            class="h-auto min-h-(--eg-control-touch) max-w-full whitespace-normal"
+            type="button"
+            data-queue
+            [attr.aria-describedby]="'generation-title-' + draft.key"
+            [attr.aria-expanded]="openItemId() === draft.entityId"
+            (click)="queueRequested.emit(draft.entityId)"
+            i18n="@@authoring.generation.queue-changes"
+          >
+            Queue changes
+          </button>
+        </div>
+      }
+      @if (draft.entityKind === 'manual_test_case' && caseRoute(); as route) {
+        <div>
+          <a
+            hlmBtn
+            [variant]="'link'"
+            class="h-auto min-h-(--eg-control-touch) max-w-full justify-start whitespace-normal px-0"
+            data-case-link
+            [routerLink]="route.concat(draft.entityId)"
+            [attr.aria-describedby]="'generation-title-' + draft.key"
+            i18n="@@authoring.generation.open-case"
+            >Open in the case editor</a
+          >
+        </div>
+      }
+    </li>
+  }
+</ul>
