@@ -57,6 +57,33 @@ describe('requirement link fixtures', () => {
     expect(all.items).toEqual(CHECKLIST_ITEMS.filter((row) => row.state === 'active'));
   });
 
+  it('lists no hand-written item as the output of a generation', () => {
+    const scenario = new AuthoringItemsFixtureScenario();
+    const url = `${ITEMS_PATH}?state=active&generation_id=${requirementId(1)}`;
+
+    expect(scenario.entry(new HttpRequest('GET', url), 'ok').document.body).toEqual({
+      items: [],
+      next_cursor: null,
+    });
+  });
+
+  it.each([
+    ['empty', 'generation_id='],
+    ['not a uuid', 'generation_id=not-a-uuid'],
+    ['repeated', `generation_id=${requirementId(1)}&generation_id=${requirementId(2)}`],
+  ])('refuses a %s generation_id like the route', (_what, param) => {
+    const scenario = new AuthoringItemsFixtureScenario();
+    const entry = scenario.entry(new HttpRequest('GET', `${ITEMS_PATH}?${param}`), 'ok');
+
+    expect(entry.document.status).toBe(422);
+    expect(entry.document.body).toMatchObject({
+      error: { code: 'request_invalid', details: [{ path: '/generation_id', reason: 'invalid' }] },
+    });
+    expect(
+      VALIDATOR.validateResponse('listChecklistItems', 422, entry.document.body).errors,
+    ).toEqual([]);
+  });
+
   it('links every listed item and coverage keeps each target', async () => {
     const page = await gateway.call((client) =>
       listChecklistItems({ client, path: { p: PROJECT }, query: { state: 'active' } }),

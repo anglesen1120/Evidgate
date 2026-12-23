@@ -16,6 +16,7 @@ export async function readChecklistDrafts(
   drafts: MutableDraft[],
   of: 'pending' | 'accepted',
   signal: AbortSignal,
+  generationId: string,
 ): Promise<void> {
   const targets = drafts.filter(
     (draft) => draft.readiness === of && draft.entityKind === 'checklist_item',
@@ -25,7 +26,7 @@ export async function readChecklistDrafts(
   try {
     const read = await data.listChecklistItems(
       projectId,
-      { state: of === 'pending' ? 'draft' : 'active', wanted },
+      { state: of === 'pending' ? 'draft' : 'active', generationId, wanted },
       signal,
     );
     const byId = new Map(read.items.map((item) => [item.item_id, item]));

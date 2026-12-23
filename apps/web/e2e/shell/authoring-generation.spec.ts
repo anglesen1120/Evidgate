@@ -67,6 +67,18 @@ async function createCalls(page: Page): Promise<number> {
   );
 }
 
+/** The `generation_id` of every checklist list the review asked for. */
+async function listedGenerations(page: Page): Promise<readonly (string | null)[]> {
+  const urls = await page.evaluate(
+    (key) => (window[key] ?? []).map((record) => record.url),
+    FIXTURE_REQUEST_LOG,
+  );
+  return urls
+    .map((url) => new URL(url, page.url()))
+    .filter((url) => url.pathname.endsWith('/authoring/checklist-items'))
+    .map((url) => url.searchParams.get('generation_id'));
+}
+
 /** Tabs forward until the focused element matches, so the path is one a keyboard user has. */
 async function tabTo(page: Page, selector: string): Promise<void> {
   for (let step = 0; step < 80; step += 1) {
@@ -91,6 +103,7 @@ for (const locale of ['vi', 'en'] as const) {
     await expect(page.locator('[data-draft]')).toHaveCount(3);
     await expect(page).toHaveURL(new RegExp(`run=${REVIEW}`));
     await expect(page.locator('[data-review-boundary]')).toBeVisible();
+    expect(await listedGenerations(page)).toContain(REVIEW);
     await expectNoA11yViolations(page, `${locale} generation review`);
     await acceptAll(page);
     await expectNoA11yViolations(page, `${locale} generation accepted`);

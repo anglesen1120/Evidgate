@@ -131,6 +131,10 @@ import { escapeFormatChars } from './ref-name-display';
     .compact .actions {
       flex-wrap: nowrap;
     }
+    /* Sized by its text, the preview pushes the buttons to the next line instead of being cut. */
+    .identifier:not(.compact) > .preview {
+      flex-basis: auto;
+    }
     .compact .actions {
       flex: none;
     }
@@ -146,9 +150,11 @@ import { escapeFormatChars } from './ref-name-display';
       text-overflow: ellipsis;
       white-space: nowrap;
     }
+    /* The head is a glyph longer than the tail, so equal columns would cut it even when all fits. */
     .preview-elided {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      grid-template-columns: minmax(0, auto) auto minmax(0, auto);
+      justify-content: start;
     }
     .preview-head,
     .preview-tail {

@@ -151,6 +151,30 @@ describe('GenerationReviewStageComponent', () => {
     expect(accept).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps the button off and the reason shown after unreadable drafts are reloaded', async () => {
+    listChecklistItems.mockResolvedValue({ items: [checklistItem('c1')], complete: false });
+    accept.mockRejectedValue(
+      apiFailure({ kind: 'rate_limited', status: 429, retryAfterSeconds: 30 }),
+    );
+    read.mockResolvedValue({
+      detail: detailWith([outputRef('checklist_item', 'c1'), outputRef('checklist_item', 'c2')]),
+      etag: '"1"',
+      retryAfterSeconds: null,
+    } satisfies GenerationRead);
+    const { root, store, box, click } = await setup();
+    await click(box('c1'));
+    await click(root.querySelector('[data-accept]'));
+
+    await click(root.querySelector('[data-read-failed] button'));
+    await vi.waitFor(() => expect(store.loading()).toBe(false));
+    await click(root.querySelector('[data-accept]'));
+
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(accept).toHaveBeenCalledTimes(1);
+    expect(root.querySelector<HTMLButtonElement>('[data-accept]')?.disabled).toBe(true);
+    expect(root.querySelector('app-retry-after')?.textContent).toContain('30');
+  });
+
   it('does not offer to reload the drafts while an accept is in flight', async () => {
     listChecklistItems.mockResolvedValue({ items: [checklistItem('c1')], complete: false });
     accept.mockReturnValue(new Promise(() => undefined));

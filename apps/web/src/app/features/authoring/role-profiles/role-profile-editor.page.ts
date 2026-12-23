@@ -33,6 +33,7 @@ import { RoleProfileFactsComponent } from './role-profile-facts.component';
 import { RoleProfileFormComponent } from './role-profile-form.component';
 import { RoleProfileHistoryComponent } from './role-profile-history.component';
 import { RoleProfileProvenanceComponent } from './role-profile-provenance.component';
+import { RoleProfileScopeNoticeComponent } from './role-profile-scope-notice.component';
 import { roleProfilesLink } from './role-profile-scope';
 import { FIELD_LABELS, kindsLabel, languageLabel, type ProfileDraft } from './role-profiles.model';
 
@@ -73,6 +74,7 @@ function conflictValues(draft: ProfileDraft | null, retired: boolean): readonly 
     RoleProfileFormComponent,
     RoleProfileHistoryComponent,
     RoleProfileProvenanceComponent,
+    RoleProfileScopeNoticeComponent,
     RouterLink,
   ],
   templateUrl: './role-profile-editor.page.html',
@@ -174,7 +176,7 @@ export class RoleProfileEditorPage {
   /** The route's deactivation question: unsaved text is never dropped without asking. */
   confirmLeave(): Promise<boolean> {
     // The conflict dialog already asks what to do with the draft.
-    if (this.store.conflictOpen()) return this.keepScope().then(() => false);
+    if (this.store.conflictOpen()) return this.store.restoreScope().then(() => false);
     if (!this.store.dirty()) return Promise.resolve(true);
     // A second navigation while the question is open takes the same answer.
     return (this.leaving ??= this.askToLeave());
@@ -198,7 +200,8 @@ export class RoleProfileEditorPage {
 
   protected askRetirement(retired: boolean): void {
     if (!this.store.canWrite() || !this.store.viewport.allowsMutation()) return;
-    if (this.store.saving() || this.store.outdated() || !this.store.retryWait.ready()) return;
+    if (!this.store.here() || this.store.saving()) return;
+    if (this.store.outdated() || !this.store.retryWait.ready()) return;
     this.confirming.set(retired);
   }
 
@@ -223,15 +226,8 @@ export class RoleProfileEditorPage {
     });
     const discard = (await firstValueFrom(ref.closed$, { defaultValue: false })) === true;
     this.leaving = null;
-    if (!discard) await this.keepScope();
+    if (!discard) await this.store.restoreScope();
     return discard;
-  }
-
-  /** The destination's guards have already moved the session; staying has to move it back. */
-  private async keepScope(): Promise<void> {
-    const opened = this.store.scope();
-    if (opened && !this.store.here())
-      await this.store.session.resolveScope(opened.org, opened.project);
   }
 
   private outcomeText(base: RoleProfile | undefined): string {

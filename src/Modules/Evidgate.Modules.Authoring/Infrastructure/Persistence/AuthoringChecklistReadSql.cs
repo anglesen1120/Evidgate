@@ -40,6 +40,40 @@ internal static class AuthoringChecklistReadSql
         limit @take
         """;
 
+    /// <summary>
+    /// <see cref="List"/> narrowed to the items one generation named in <c>output_refs</c>, scoped by org and project;
+    /// the bounded refs make the item side a primary-key lookup per ref rather than a walk of the project's items.
+    /// </summary>
+    internal const string ListByGeneration = """
+        select i.id as "ItemId",
+               i.feature_node_id as "NodeId",
+               i.title as "Title",
+               i.description as "Description",
+               i.priority as "Priority",
+               i.state as "State",
+               i.source as "Source",
+               i.position as "Position",
+               i.version as "Version"
+        from (select distinct (r.entry ->> 'entity_id')::uuid as item_id
+              from authoring_generation g
+              cross join lateral jsonb_array_elements(g.output_refs) as r(entry)
+              where g.id = @generation_id
+                and g.org_id = @org_id
+                and g.project_id = @project_id
+                and r.entry ->> 'entity_kind' = 'checklist_item') refs
+        join checklist_item i on i.id = refs.item_id
+        where i.org_id = @org_id
+          and i.project_id = @project_id
+          and i.deleted_at is null
+          and (@node_id::uuid is null or i.feature_node_id = @node_id::uuid)
+          and (@state::text is null or i.state = @state::text)
+          and (@priority::text is null or i.priority = @priority::text)
+          and (@after_position::integer is null
+               or (i.position, i.id) > (@after_position::integer, @after_id::uuid))
+        order by i.position, i.id
+        limit @take
+        """;
+
     /// <summary>One live item of the project; a soft-deleted or other-project row is simply absent (AC10).</summary>
     internal const string One = """
         select i.id as "ItemId",

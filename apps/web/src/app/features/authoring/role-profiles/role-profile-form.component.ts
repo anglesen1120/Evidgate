@@ -26,6 +26,7 @@ import {
 import { RequestStateComponent } from '../../../shared/ui/states/request-state.component';
 import { count } from '../ai-settings/ai-settings.model';
 import { RoleProfileEditorStore } from './role-profile-editor.store';
+import { RoleProfileScopeNoticeComponent } from './role-profile-scope-notice.component';
 import { copyLocale, reasonMessage } from './role-profiles.copy';
 import {
   FIELD_LABELS,
@@ -86,6 +87,7 @@ const COUNTED: readonly ProfileTextField[] = [
     HlmSelectImports,
     NgTemplateOutlet,
     RequestStateComponent,
+    RoleProfileScopeNoticeComponent,
   ],
   host: { class: 'block min-w-0' },
   templateUrl: './role-profile-form.component.html',

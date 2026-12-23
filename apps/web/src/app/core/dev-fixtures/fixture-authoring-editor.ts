@@ -244,6 +244,9 @@ export class AuthoringEditorFixtureScenario {
     variantFor: (operation: string) => string,
   ): FixtureEntry | undefined {
     const toggle = variantFor('updateManualCase');
+    // A case opened from the tree has no review state here, and its walk only needs the save to land.
+    if (toggle === 'from-table')
+      return this.answer('updateManualCase', { version: 6, changed: true }, 200, '"6"');
     if (toggle !== 'ok') return findFixtureEntry('updateManualCase', toggle);
     const state = this.state(project, caseId);
     if (state === undefined) return findFixtureEntry('updateManualCase', 'not-found');
