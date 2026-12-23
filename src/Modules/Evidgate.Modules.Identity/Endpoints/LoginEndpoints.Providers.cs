@@ -2,8 +2,10 @@ using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Identity.Ci;
 using Evidgate.Modules.Identity.Login;
+using Evidgate.Modules.Identity.Login.MagicLink;
 using Evidgate.Modules.Identity.Login.Settings;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Options;
 
 namespace Evidgate.Modules.Identity.Endpoints;
 
@@ -27,6 +29,8 @@ public static partial class LoginEndpoints
         IEnumerable<ILoginProvider> providers,
         LoginClients clients,
         ExchangeRateLimiter limiter,
+        MagicLinkSecrets magicLinkSecrets,
+        IOptions<LoginOptions> loginOptions,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -41,10 +45,12 @@ public static partial class LoginEndpoints
         }
 
         return Result.Success(new LoginProvidersResponse(
-            await LoginProviderCatalog.ListedNamesAsync(providers, clients, cancellationToken).ConfigureAwait(false)));
+            await LoginProviderCatalog.ListedNamesAsync(providers, clients, cancellationToken).ConfigureAwait(false),
+            MagicLinkEndpoints.IsRequestConfigured(context.RequestServices, magicLinkSecrets, loginOptions.Value)));
     }
 }
 
 /// <summary>The answer of <c>GET /v1/auth/providers</c>.</summary>
 /// <param name="Providers">The configured sign-in providers, each one of the closed set (<c>google</c>, <c>entra</c>).</param>
-internal sealed record LoginProvidersResponse(string[] Providers);
+/// <param name="MagicLink">Whether <c>POST /v1/auth/magic-link/request</c> would not answer 503 for configuration.</param>
+internal sealed record LoginProvidersResponse(string[] Providers, bool MagicLink);
