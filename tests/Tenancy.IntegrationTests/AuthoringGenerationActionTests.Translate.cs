@@ -172,7 +172,7 @@ public sealed partial class AuthoringGenerationActionTests
 
             world.Spy.InvokeCalls.ShouldBe(calls + 1);
             (await GenerationFactsAsync(world, generation)).ShouldBe("failed|llm_schema_violation|llm_schema_violation|0");
-            (await RunStateAsync(world, generation)).ShouldBe("failed error 0 false false");
+            (await RunStateAsync(world, generation)).ShouldBe("failed llm_schema_violation 0 false false");
             (await DomainAsync(world)).ShouldBe(domainBefore);
 
             // The gateway must refuse this answer before it settles, so the job hands it the same judgement.
