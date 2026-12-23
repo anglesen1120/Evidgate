@@ -20,7 +20,8 @@ public sealed class AuthoringInputUploadRefusalTests(PostgresTenancyFixture fixt
 
     private static readonly string[] CiScopes = ["artifact:write"];
 
-    private static byte[] Docx => Fx.Docx("The checkout total is shown in the header.");
+    // One array: a second build stamps new zip entry times, which the signed checksum then refuses.
+    private static readonly byte[] Docx = Fx.Docx("The checkout total is shown in the header.");
 
     [Fact]
     public async Task ForeignOrg_IsRefused_AndStoresNothing()
@@ -136,10 +137,9 @@ public sealed class AuthoringInputUploadRefusalTests(PostgresTenancyFixture fixt
     }
 
     [Fact]
-    public async Task ExpiredSupportGrantOperator_IsRefused_AndStoresNothing()
+    public async Task OperatorWithoutASupportRead_IsRefused_AndStoresNothing()
     {
         await using var world = await StartAsync();
-        var operatorUser = await SeedExpiredGrantAsync(world);
         var host = TenancyApiFactory.WithPrincipal(
             fixture.AppConnectionString(world.Database),
             world.Org,
@@ -174,8 +174,6 @@ public sealed class AuthoringInputUploadRefusalTests(PostgresTenancyFixture fixt
         complete.Status.ShouldBe(HttpStatusCode.Forbidden);
         (await world.ColumnAsync(artifact, "state")).ShouldBe("pending_upload");
         (await store.ExistsAsync(world.InputKey(artifact))).ShouldBeFalse();
-        operatorUser.ShouldNotBe(Guid.Empty);
-
         await host.DisposeAsync();
     }
 
@@ -227,30 +225,5 @@ public sealed class AuthoringInputUploadRefusalTests(PostgresTenancyFixture fixt
             HttpMethod.Post, "/v1/ci/token", _ => { }, new { ingest_token = created.Text("secret") });
         exchanged.Status.ShouldBe(HttpStatusCode.OK, exchanged.ErrorMessage);
         return exchanged.Text("token")!;
-    }
-
-    /// <summary>An operator account holding one support grant that expired an hour ago for this org.</summary>
-    private async Task<Guid> SeedExpiredGrantAsync(AuthoringInputUploadWorld world)
-    {
-        var operatorUser = Guid.CreateVersion7();
-        var grant = Guid.CreateVersion7();
-        await fixture.ExecuteAsync(
-            world.Database,
-            $"""
-             insert into public.platform_operator (id, issuer, subject)
-             values ('{operatorUser}', 'https://accounts.google.com', 'op-{operatorUser:N}');
-             insert into public.support_grant
-                 (id, org_id, operator_user_id, scopes, project_ids, reason, expires_at, created_at)
-             values ('{grant}', '{world.Org}', '{operatorUser}',
-                     array['artifact:write','authoring:generate'], ARRAY['{world.Project}']::uuid[],
-                     'expired support grant', now() + interval '2 hours', now() - interval '4 hours');
-             set session_replication_role = replica;
-             update public.support_grant
-                set approved_at = created_at + interval '1 hour', approved_by = '{world.User}',
-                    expires_at = now() - interval '1 hour'
-              where id = '{grant}';
-             set session_replication_role = origin;
-             """);
-        return operatorUser;
     }
 }

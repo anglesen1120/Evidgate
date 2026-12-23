@@ -87,7 +87,7 @@ public sealed class AuthoringInputUploadTests(PostgresTenancyFixture fixture, Se
             HttpMethod.Get,
             $"/v1/projects/{world.Project}/authoring/generations/{generation}",
             world.Founder);
-        detail.Status.ShouldBe(HttpStatusCode.OK, detail.ErrorMessage);
+        detail.Status.ShouldBe(HttpStatusCode.OK);
         detail.Text("state").ShouldBe("succeeded");
         spy.InvokeCalls.ShouldBe(1, "the mock provider answers the one generation call");
         sent.ShouldNotBeNull();

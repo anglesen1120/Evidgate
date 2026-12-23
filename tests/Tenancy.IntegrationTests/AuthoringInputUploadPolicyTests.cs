@@ -20,7 +20,8 @@ public sealed class AuthoringInputUploadPolicyTests(PostgresTenancyFixture fixtu
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    private static byte[] Docx => Fx.Docx("The checkout total is shown in the header.");
+    // One array: a second build stamps new zip entry times, which the signed checksum then refuses.
+    private static readonly byte[] Docx = Fx.Docx("The checkout total is shown in the header.");
 
     [Fact]
     public async Task TooLarge_AtMint_IsRefused413_AndNoRowIsStored()
