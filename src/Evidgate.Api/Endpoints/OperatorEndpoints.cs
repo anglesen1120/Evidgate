@@ -1,3 +1,4 @@
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Pipeline.Endpoints;
 using System.Security.Claims;
 using System.Text.Json;
@@ -44,7 +45,8 @@ public static class OperatorEndpoints
             .AddEndpointFilter<ResultEndpointFilter>();
 
         group.MapGetRuntimeBound("/dead-letter", ListDeadLetterAsync);
-        group.MapPostRuntimeBound("/dead-letter/{id:guid}/replay", ReplayDeadLetterAsync);
+        group.MapPostRuntimeBound("/dead-letter/{id:guid}/replay", ReplayDeadLetterAsync)
+            .WithoutRequestBody();
 
         // The platform-wide healing switch. The same gate and envelope filters as the task
         // routes, and the same ExcludeFromDescription posture: the operator surface is never in the served document.
@@ -53,7 +55,8 @@ public static class OperatorEndpoints
             .RequireOperatorAccess(OperatorAccess.PlatformCommand)
             .AddEndpointFilter<ResultEndpointFilter>();
 
-        healing.MapPost("/switch", SetHealingSwitchSystemAsync);
+        healing.MapPost("/switch", SetHealingSwitchSystemAsync)
+            .WithJsonBodyLimit();
 
         // The billing operator's audited reads (the invoice statement and its reconciliation). Same gate and
         // envelope, same exclusion from the served document; the routes own the org segment because an operator read

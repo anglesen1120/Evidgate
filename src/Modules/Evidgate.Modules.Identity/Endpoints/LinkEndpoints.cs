@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text.Json;
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Persistence.Audit;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
@@ -101,6 +102,7 @@ internal static class LinkEndpoints
         // would infer from the delegate's `Result` return type when the real success status is not 200 (the
         // 204 of the deletion), so the wrapper never reaches the served OpenAPI document.
         group.MapPost("/link/{provider}", StartAsync)
+            .WithJsonBodyLimit()
             .Produces<LinkStartResponse>(StatusCodes.Status200OK)
             .WithSummary("Start adding a second sign-in provider to the signed-in account (02.3.1-T2)");
 
@@ -109,11 +111,13 @@ internal static class LinkEndpoints
             .WithSummary("The second-provider link this session has staged and not confirmed yet (02.3.1-T2)");
 
         group.MapDelete("/link/pending", DeletePendingAsync)
+            .WithoutRequestBody()
             .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status200OK)
             .WithSummary("Discard the staged second-provider link of this session (02.3.1-T2)");
 
         group.MapPost("/link/confirm", ConfirmAsync)
+            .WithoutRequestBody()
             .Produces<LinkConfirmResponse>(StatusCodes.Status200OK)
             .WithSummary("Confirm the staged second-provider link and attach the identity to the signed-in account (02.3.1-T2)");
 

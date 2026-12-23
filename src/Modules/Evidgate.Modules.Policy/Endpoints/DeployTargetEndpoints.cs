@@ -1,3 +1,4 @@
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Pipeline.Endpoints;
 using System.Globalization;
 using System.Text.Json;
@@ -31,6 +32,7 @@ public static class DeployTargetEndpoints
             .WithSummary("A project's deploy targets in display order");
 
         group.MapPostRuntimeBound("/projects/{p}/deploy-targets", CreateAsync)
+            .WithJsonBodyLimit()
             .Accepts<DeployTargetCreateRequest>("application/json")
             .Produces<DeployTargetDto>(StatusCodes.Status201Created)
             .Produces(StatusCodes.Status200OK)
@@ -41,11 +43,13 @@ public static class DeployTargetEndpoints
             .WithSummary("One deploy target, with its ETag");
 
         group.MapPatchRuntimeBound("/projects/{p}/deploy-targets/{t}", UpdateAsync)
+            .WithJsonBodyLimit()
             .Accepts<JsonElement>("application/json")
             .Produces<DeployTargetDto>(StatusCodes.Status200OK)
             .WithSummary("Change a deploy target; If-Match is required, a stale one is 412");
 
         group.MapDelete("/projects/{p}/deploy-targets/{t}", DisableAsync)
+            .WithoutRequestBody()
             .Produces<DeployTargetDto>(StatusCodes.Status200OK)
             .WithSummary("Disable a deploy target (the row is kept); If-Match is required");
 

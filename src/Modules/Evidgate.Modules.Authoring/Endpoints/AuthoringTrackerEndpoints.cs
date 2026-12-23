@@ -1,4 +1,5 @@
 using System.Globalization;
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Authoring.Contracts;
@@ -25,6 +26,7 @@ internal static class AuthoringTrackerEndpoints
 
         // The consent starts with a POST that stores nothing about the tracker; the callback is a GET by protocol.
         v1.MapPost("/projects/{p}/tracker-connections/{provider}/authorize", AuthorizeAsync)
+            .WithoutRequestBody()
             .Produces<TrackerAuthorizeResponse>(StatusCodes.Status200OK)
             .WithSummary("Start connecting a tracker: answers the provider's consent URL");
 
@@ -38,6 +40,7 @@ internal static class AuthoringTrackerEndpoints
             .WithSummary("The project's tracker connections");
 
         v1.MapDelete("/projects/{p}/tracker-connections/{c}", DisconnectAsync)
+            .WithoutRequestBody()
             .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status200OK)
             .WithSummary("Disconnect a tracker connection and clear its stored tokens");
@@ -49,11 +52,13 @@ internal static class AuthoringTrackerEndpoints
             .WithSummary("The Jira sites or Linear teams the connection's token may read");
 
         v1.MapPost("/projects/{p}/tracker-connections/{c}/import-preview", PreviewImportAsync)
+            .WithJsonBodyLimit()
             .Accepts<TrackerImportRequest>("application/json")
             .Produces<TrackerImportPreviewResponse>(StatusCodes.Status200OK)
             .WithSummary("Read one page of issues and report what an import would do; nothing is stored");
 
         v1.MapPost("/projects/{p}/tracker-connections/{c}/import", ImportAsync)
+            .WithJsonBodyLimit()
             .Accepts<TrackerImportRequest>("application/json")
             .Produces<TrackerImportResponse>(StatusCodes.Status200OK)
             .WithSummary("Import issues as requirements and tracker items; never writes to the tracker");
@@ -61,6 +66,7 @@ internal static class AuthoringTrackerEndpoints
         // The sync routes: one running sync per connection, claimed in the database; the run itself happens in the
         // Worker, so the request only claims and queues and answers the same status body either way.
         v1.MapPost("/projects/{p}/tracker-connections/{c}/sync", SyncAsync)
+            .WithoutRequestBody()
             .Produces<TrackerSyncStatusDto>(StatusCodes.Status202Accepted)
             // Replaces the inferred 200 body of the result type; without it the served document gains extra schemas.
             .Produces(StatusCodes.Status200OK)

@@ -1,3 +1,4 @@
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
@@ -38,17 +39,20 @@ internal static class AuthoringChecklistEndpoints
         // `.Produces(200)` replaces that inferred response so the wrapper never reaches the served OpenAPI document
         // (`ServedDocumentTests` diffs the served schema names against `contracts/openapi.yaml`).
         authoring.MapPost("/checklist-items", CreateAsync)
+            .WithJsonBodyLimit()
             .Accepts<CreateChecklistItemRequest>("application/json")
             .Produces<CreateChecklistItemResponse>(StatusCodes.Status201Created)
             .Produces(StatusCodes.Status200OK)
             .WithSummary("Create a checklist item under a category or sub-category node (13.1.1)");
 
         authoring.MapPatch("/checklist-items/{i}", UpdateAsync)
+            .WithJsonBodyLimit()
             .Accepts<UpdateChecklistItemRequest>("application/json")
             .Produces<AuthoringChangeResponse>(StatusCodes.Status200OK)
             .WithSummary("Change a checklist item under If-Match; a move into retired needs a reason (13.1.1)");
 
         authoring.MapDelete("/checklist-items/{i}", DeleteAsync)
+            .WithJsonBodyLimit()
             .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status200OK)
             .WithSummary("Soft-delete a checklist item under If-Match (13.1.1)");

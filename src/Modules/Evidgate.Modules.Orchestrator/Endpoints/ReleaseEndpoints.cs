@@ -1,3 +1,4 @@
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
@@ -29,6 +30,7 @@ internal static class ReleaseEndpoints
         ArgumentNullException.ThrowIfNull(group);
 
         group.MapPost("/projects/{p}/releases", CreateReleaseAsync)
+            .WithJsonBodyLimit()
             .Produces<ReleaseCreated>(StatusCodes.Status201Created)
             .Produces(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status401Unauthorized)
@@ -50,6 +52,7 @@ internal static class ReleaseEndpoints
         // the bodiless `.Produces(200)` below replaces the response ASP.NET infers for the default status from that
         // return type, so `ResultOfReleaseBindResult` never reaches the served document (the create route does the same).
         group.MapPost("/releases/{id}/runs", BindReleaseRunAsync)
+            .WithJsonBodyLimit()
             .Produces<ReleaseBindResult>(StatusCodes.Status201Created)
             .Produces(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status401Unauthorized)

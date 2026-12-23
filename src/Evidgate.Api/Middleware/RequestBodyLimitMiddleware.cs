@@ -13,7 +13,7 @@ namespace Evidgate.Api.Middleware;
 public sealed class RequestBodyLimitMiddleware(RequestDelegate next)
 {
     /// <summary>The default body limit for a route that declares none: every body route below it counts its own cap.</summary>
-    public const long DefaultBodyBytes = 1024 * 1024;
+    public const long DefaultBodyBytes = RequestBodyLimitMetadata.JsonBodyBytes;
 
     /// <summary>
     /// How far past its cap a handler-refusing route may read before Kestrel stops it: more than one read

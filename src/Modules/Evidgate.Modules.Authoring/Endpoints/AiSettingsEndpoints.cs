@@ -1,3 +1,4 @@
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Authoring.Application;
@@ -43,6 +44,7 @@ internal static class AiSettingsEndpoints
             .WithSummary("The effective project AI settings and their version ETag");
 
         settings.MapPut(string.Empty, SaveAsync)
+            .WithJsonBodyLimit()
             .Produces<AiSettingsView>(StatusCodes.Status201Created)
             .Produces<AiSettingsView>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status412PreconditionFailed)

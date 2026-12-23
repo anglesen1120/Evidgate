@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Numerics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
@@ -40,10 +41,12 @@ public static class EvidenceEndpoints
         var group = routes.MapGroup("/v1").WithTags("artifacts");
 
         group.MapPost("/artifacts/upload-url", RequestUploadUrlAsync)
+            .WithBodyLimit(UploadUrlLimits.MaxBodyBytes)
             .Produces<UploadUrlResponse>(StatusCodes.Status200OK)
             .WithSummary("Request a presigned upload URL for an artifact (06.1.2)");
 
         group.MapPost("/artifacts/{a:guid}/complete", CompleteArtifactAsync)
+            .WithoutRequestBody()
             .Produces<CompleteResponse>(StatusCodes.Status200OK)
             .WithSummary("Verify an uploaded artifact and complete its upload (06.1.2)");
 
@@ -60,6 +63,7 @@ public static class EvidenceEndpoints
             .WithSummary("Compare one stored report's declared counters with the cases its parse observed");
 
         group.MapPost("/runs/{r:guid}/reprocess", ReprocessEndpoints.ReprocessAsync)
+            .WithJsonBodyLimit()
             .Produces<ReprocessResponse>(StatusCodes.Status202Accepted)
             .Produces(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status413PayloadTooLarge)
