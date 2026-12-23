@@ -96,6 +96,13 @@ public sealed record AuthoringLlmCall(
     /// </summary>
     public Guid? CallId { get; init; }
 
+    /// <summary>
+    /// A pure check of the raw answer the caller runs its own structure rules in: false means the caller cannot use
+    /// it. The gateway runs it after its schema check and before settling, so a false answer is a schema violation
+    /// (the tenant pays nothing, the call is retried once). It must not throw or touch state.
+    /// </summary>
+    public Func<string, bool>? Accepts { get; init; }
+
     public override string ToString() =>
         $"AuthoringLlmCall {{ ProjectId = {ProjectId}, Model = {Model}, Inputs = {Inputs.Count} }}";
 }

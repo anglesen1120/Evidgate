@@ -102,7 +102,7 @@ internal sealed class AuthoringLlmGateway(
         ArgumentNullException.ThrowIfNull(request);
 
         var result = await gateway
-            .InvokeAsync(orgId, RequestFor(request), cancellationToken, request.CallId)
+            .InvokeAsync(orgId, RequestFor(request), cancellationToken, request.CallId, request.Accepts)
             .ConfigureAwait(false);
         if (!result.IsSuccess)
         {
