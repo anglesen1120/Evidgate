@@ -13,7 +13,7 @@ namespace Persistence.IntegrationTests;
 /// </summary>
 [Collection(PersistenceSuite.Name)]
 [Trait("Category", "Docker")]
-public sealed class RoleProfileSchemaTests
+public sealed partial class RoleProfileSchemaTests
 {
     private static readonly string[] AllTables =
         ["role_prompt_template", "role_profile", "role_profile_version", "role_profile_use"];
@@ -122,7 +122,8 @@ public sealed class RoleProfileSchemaTests
         }
 
         (await HasPrivilegeAsync(connection, "evidgate_app", "public.role_profile_use", "SELECT")).ShouldBeTrue();
-        foreach (var privilege in new[] { "INSERT", "UPDATE", "DELETE" })
+        (await HasPrivilegeAsync(connection, "evidgate_app", "public.role_profile_use", "INSERT")).ShouldBeTrue();
+        foreach (var privilege in new[] { "UPDATE", "DELETE" })
         {
             (await HasPrivilegeAsync(connection, "evidgate_app", "public.role_profile_use", privilege))
                 .ShouldBeFalse($"the app role holds no {privilege} on the use table");
@@ -213,6 +214,7 @@ public sealed class RoleProfileSchemaTests
         var world = await SeedWorldAsync(connection);
         await InsertVersionAsync(connection, world.OrgA, world.ProjectA1, world.ProfileA1, 1, world.MemberA);
         (await CountUseAsync(connection, await InsertUseAsync(connection, world.OrgA, world.ProjectA1, world.ProfileA1, 1))).ShouldBe(1, "a valid sha256 run_note_hash is the positive control");
+        var refusedRun = await InsertGenerationAsync(connection, world.OrgA, world.ProjectA1);
         var refused = await Should.ThrowAsync<PostgresException>(() => ExecuteAsync(
             connection,
             """
@@ -223,7 +225,8 @@ public sealed class RoleProfileSchemaTests
                     @profile_id, @run_note_hash)
             """,
             ("id", Guid.CreateVersion7()), ("org_id", world.OrgA), ("project_id", world.ProjectA1),
-            ("ai_run_id", Guid.CreateVersion7()), ("profile_id", world.ProfileA1),
+            ("ai_run_id", refusedRun),
+            ("profile_id", world.ProfileA1),
             ("content_hash", Hash('a')), ("run_note_hash", "sha256:not-a-hash")));
         refused.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
         refused.ConstraintName.ShouldBe("role_profile_use_note_hash_check");
@@ -263,10 +266,12 @@ public sealed class RoleProfileSchemaTests
                     @seed_template_id, @run_note_hash) returning id
             """,
             ("id", Guid.CreateVersion7()), ("org_id", world.OrgA), ("project_id", world.ProjectA1),
-            ("ai_run_id", Guid.CreateVersion7()), ("profile_id", world.SeedId),
+            ("ai_run_id", await InsertGenerationAsync(connection, world.OrgA, world.ProjectA1)),
+            ("profile_id", world.SeedId),
             ("content_hash", world.SeedHash), ("seed_template_id", world.SeedId), ("run_note_hash", Hash('f')));
         (await CountUseAsync(connection, seedUse)).ShouldBe(1, "a direct seed pin is accepted");
 
+        var badRun = await InsertGenerationAsync(connection, world.OrgA, world.ProjectA1);
         var badSource = await Should.ThrowAsync<PostgresException>(() => ScalarAsync<Guid>(
             connection,
             """
@@ -277,7 +282,8 @@ public sealed class RoleProfileSchemaTests
                     @profile_id, @run_note_hash) returning id
             """,
             ("id", Guid.CreateVersion7()), ("org_id", world.OrgA), ("project_id", world.ProjectA1),
-            ("ai_run_id", Guid.CreateVersion7()), ("profile_id", world.ProfileA1),
+            ("ai_run_id", badRun),
+            ("profile_id", world.ProfileA1),
             ("content_hash", Hash('a')), ("run_note_hash", Hash('f'))));
         badSource.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
         badSource.ConstraintName.ShouldBe("role_profile_use_source_target_check");
@@ -427,74 +433,4 @@ public sealed class RoleProfileSchemaTests
         NpgsqlConnection connection, Guid org, Guid project, Guid profile, int versionNo, Guid author) =>
         await Should.ThrowAsync<PostgresException>(() =>
             InsertVersionAsync(connection, org, project, profile, versionNo, author));
-
-    private static async Task<Guid> InsertUseAsync(
-        NpgsqlConnection connection, Guid org, Guid project, Guid profile, int versionNo) =>
-        await ScalarAsync<Guid>(
-            connection,
-            """
-            insert into public.role_profile_use
-                (id, org_id, project_id, ai_run_id, profile_id, version_no, content_hash, source,
-                 custom_profile_id, run_note_hash)
-            values (@id, @org_id, @project_id, @ai_run_id, @profile_id, @version_no, @content_hash, 'custom',
-                    @profile_id, @run_note_hash)
-            returning id
-            """,
-            ("id", Guid.CreateVersion7()), ("org_id", org), ("project_id", project),
-            ("ai_run_id", Guid.CreateVersion7()), ("profile_id", profile), ("version_no", versionNo),
-            ("content_hash", Hash('a')), ("run_note_hash", Hash('f')));
-
-    private static async Task<PostgresException> InsertUseErrorAsync(
-        NpgsqlConnection connection, Guid org, Guid project, Guid profile, int versionNo) =>
-        await Should.ThrowAsync<PostgresException>(() =>
-            InsertUseAsync(connection, org, project, profile, versionNo));
-
-    private static async Task<long> CountUseAsync(NpgsqlConnection connection, Guid useId) =>
-        await ScalarAsync<long>(connection, "select count(*) from public.role_profile_use where id = @id", ("id", useId));
-
-    private static async Task<long> CountProfileAsync(NpgsqlConnection connection, Guid profileId) =>
-        await ScalarAsync<long>(connection, "select count(*) from public.role_profile where id = @id", ("id", profileId));
-
-    private static async Task<bool> HasPrivilegeAsync(NpgsqlConnection connection, string role, string table, string privilege) =>
-        await ScalarAsync<bool>(
-            connection,
-            "select has_table_privilege(@role, @table, @privilege)",
-            ("role", role), ("table", table), ("privilege", privilege));
-
-    private static string Hash(char fill) => "sha256:" + new string(fill, 64);
-
-    private static string Slug(string prefix) =>
-        $"{prefix}-{Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture)[..12]}";
-
-    private static async Task<int> ExecuteAsync(
-        NpgsqlConnection connection, string sql, params (string Name, object Value)[] values) =>
-        await ExecuteAsync(connection, transaction: null, sql, values);
-
-    private static async Task<int> ExecuteAsync(
-        NpgsqlConnection connection, NpgsqlTransaction? transaction, string sql, params (string Name, object Value)[] values)
-    {
-        await using var command = new NpgsqlCommand(sql, connection, transaction);
-        foreach (var (name, value) in values)
-        {
-            command.Parameters.AddWithValue(name, value);
-        }
-
-        return await command.ExecuteNonQueryAsync(Token);
-    }
-
-    private static async Task<T> ScalarAsync<T>(
-        NpgsqlConnection connection, string sql, params (string Name, object Value)[] values) =>
-        await ScalarAsync<T>(connection, transaction: null, sql, values);
-
-    private static async Task<T> ScalarAsync<T>(
-        NpgsqlConnection connection, NpgsqlTransaction? transaction, string sql, params (string Name, object Value)[] values)
-    {
-        await using var command = new NpgsqlCommand(sql, connection, transaction);
-        foreach (var (name, value) in values)
-        {
-            command.Parameters.AddWithValue(name, value);
-        }
-
-        return (T)(await command.ExecuteScalarAsync(Token))!;
-    }
 }

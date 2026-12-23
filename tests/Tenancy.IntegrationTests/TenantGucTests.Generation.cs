@@ -3,10 +3,11 @@ namespace Tenancy.IntegrationTests;
 public sealed partial class TenantGucTests
 {
     /// <summary>
-    /// One queued authoring generation (migration 0148) and one stored answer it produced (0156), written as the owner
-    /// so the fail-closed-zero and own-tenant-only reads have a row in each table to hide or show.
+    /// One queued authoring generation (migration 0148), its settings pin (0163) and one stored answer it produced
+    /// (0156), written as the owner so the fail-closed-zero and own-tenant-only reads have a row in each table to hide
+    /// or show.
     /// </summary>
-    private static async Task SeedGenerationAsync(TenantScope scope, Guid orgId, Guid projectId)
+    private static async Task<Guid> SeedGenerationAsync(TenantScope scope, Guid orgId, Guid projectId)
     {
         var hash = "sha256:" + new string('a', 64);
         var generationId = Guid.CreateVersion7();
@@ -37,5 +38,18 @@ public sealed partial class TenantGucTests
             ("project_id", projectId),
             ("hash", hash),
             ("generation_id", generationId));
+        await scope.ExecuteAsync(
+            """
+            insert into public.ai_settings_use
+                (id, org_id, project_id, ai_run_id, source, settings_id, version_no, content_hash,
+                 template_code, template_version)
+            values (@id, @org_id, @project_id, @ai_run_id, 'default_template', null, 0, @hash, 'default', 1)
+            """,
+            ("id", Guid.CreateVersion7()),
+            ("org_id", orgId),
+            ("project_id", projectId),
+            ("ai_run_id", generationId),
+            ("hash", hash));
+        return generationId;
     }
 }

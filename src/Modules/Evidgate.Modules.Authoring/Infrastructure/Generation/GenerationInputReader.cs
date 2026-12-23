@@ -165,8 +165,8 @@ internal sealed class GenerationInputReader(ITenantDb db)
         return null;
     }
 
-    // Whether the profile takes no more runs: its head version is retired, or it is gone.
-    private async Task<bool> RetiredAsync(Guid orgId, Guid projectId, Guid profileId, CancellationToken cancellationToken)
+    /// <summary>Whether the profile takes no more runs: its head version is retired, or it is gone.</summary>
+    internal async Task<bool> RetiredAsync(Guid orgId, Guid projectId, Guid profileId, CancellationToken cancellationToken)
     {
         var head = await db.QuerySingleOrDefaultAsync<RoleProfileSql.ProfileRow>(
             RoleProfileSql.Head,

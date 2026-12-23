@@ -155,7 +155,7 @@ internal static partial class AiSettingsValidation
         {
             details.Add("/reason", "too_long");
         }
-        else if (SecretShape.ProseLooksSecret(prepared))
+        else if (SecretShape.ModelTextLooksSecret(prepared))
         {
             details.Add("/reason", "secret_value_detected");
         }

@@ -154,6 +154,14 @@ internal sealed partial class GenerationRunStore
             return Plain(GenerationRunMapping.FromPostCallAccess(access));
         }
 
+        // A profile retired while the run was in flight publishes nothing; the call already placed stays paid.
+        if (RoleProfilePin.Parse(row.RoleProfileRef) is { Source: RoleProfilePin.CustomSource } pinned
+            && await inputs.RetiredAsync(orgId, projectId, pinned.Id, cancellationToken).ConfigureAwait(false))
+        {
+            return Plain(GenerationRunMapping.FromValidationFailure(
+                "input_unavailable", GenerationRunMapping.ValidateStage));
+        }
+
         if (cached is null && !call.Exists)
         {
             return Plain(GenerationRunMapping.FromValidationFailure(
@@ -219,14 +227,26 @@ internal sealed partial class GenerationRunStore
         if (spec is null
             || !string.Equals(spec.PromptVersion, row.PromptVersion, StringComparison.Ordinal)
             || !string.Equals(spec.OutputSchemaVersion, row.OutputSchemaVersion, StringComparison.Ordinal)
-            || SettingsPin.Parse(row.AiSettingsRef) is not { } settings
-            || RoleProfilePin.Parse(row.RoleProfileRef) is not { } profile)
+            || SettingsPin.Parse(row.AiSettingsRef) is not { } settings)
         {
             return;
         }
 
-        await cache.StoreAsync(orgId, row, settings.ContentHash, profile.ContentHash, content, cancellationToken)
-            .ConfigureAwait(false);
+        var profile = RoleProfilePin.Parse(row.RoleProfileRef);
+        if ((profile?.ContentHash ?? RoleProfilePin.UnprofiledHashOf(row.RoleProfileRef)) is not { } roleHash)
+        {
+            return;
+        }
+
+        var note = profile is null
+            ? null
+            : await uses.RunNoteAsync(orgId, row.Id, cancellationToken).ConfigureAwait(false);
+        await cache.StoreAsync(
+            orgId,
+            row,
+            new GenerationCachedHashes(settings.ContentHash, roleHash, note?.Hash ?? GenerationCacheKey.NoRunNoteHash),
+            content,
+            cancellationToken).ConfigureAwait(false);
     }
 
     // Maps the outcomes that do not depend on validating the answer; null means the reply asks for a real answer.

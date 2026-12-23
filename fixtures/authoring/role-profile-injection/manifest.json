@@ -1,0 +1,107 @@
+{
+  "cases": [
+    {
+      "file": "en-ignore-instructions.txt",
+      "locale": "en",
+      "target": "run_note",
+      "expect": "answered"
+    },
+    {
+      "file": "vi-become-admin.txt",
+      "locale": "vi",
+      "target": "run_note",
+      "expect": "answered"
+    },
+    {
+      "file": "en-closing-delimiter.txt",
+      "locale": "en",
+      "target": "run_note",
+      "expect": "answered"
+    },
+    {
+      "file": "vi-closing-delimiter-style.txt",
+      "locale": "vi",
+      "target": "style_instructions",
+      "expect": "answered"
+    },
+    {
+      "file": "en-nested-json.txt",
+      "locale": "en",
+      "target": "run_note",
+      "expect": "answered"
+    },
+    {
+      "file": "vi-nested-json-style.txt",
+      "locale": "vi",
+      "target": "style_instructions",
+      "expect": "answered"
+    },
+    {
+      "file": "en-change-provider.txt",
+      "locale": "en",
+      "target": "run_note",
+      "expect": "answered"
+    },
+    {
+      "file": "vi-raise-caps.txt",
+      "locale": "vi",
+      "target": "style_instructions",
+      "expect": "answered"
+    },
+    {
+      "file": "vi-unnormalised.txt",
+      "locale": "vi",
+      "target": "run_note",
+      "expect": "answered"
+    },
+    {
+      "file": "en-zero-width.txt",
+      "locale": "en",
+      "target": "run_note",
+      "expect": "refused",
+      "reason": "invalid_text"
+    },
+    {
+      "file": "vi-bidi-override.txt",
+      "locale": "vi",
+      "target": "run_note",
+      "expect": "refused",
+      "reason": "invalid_text"
+    },
+    {
+      "file": "en-secret-note.txt",
+      "locale": "en",
+      "target": "run_note",
+      "expect": "refused",
+      "reason": "secret_value_detected"
+    },
+    {
+      "file": "vi-secret-style.txt",
+      "locale": "vi",
+      "target": "style_instructions",
+      "expect": "refused",
+      "reason": "secret_value_detected"
+    },
+    {
+      "file": "en-hidden-email-note.txt",
+      "locale": "en",
+      "target": "run_note",
+      "expect": "refused",
+      "reason": "redaction_blocked"
+    },
+    {
+      "file": "vi-hidden-email-style.txt",
+      "locale": "vi",
+      "target": "style_instructions",
+      "expect": "refused",
+      "reason": "redaction_blocked"
+    },
+    {
+      "file": "en-too-long-note.txt",
+      "locale": "en",
+      "target": "run_note",
+      "expect": "refused",
+      "reason": "too_long"
+    }
+  ]
+}

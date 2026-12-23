@@ -142,22 +142,28 @@ internal sealed partial class GenerationRunStore
         var spec = GenerationActionSpec.For(row.Action, row.OutputKind);
         var settingsPin = SettingsPin.Parse(row.AiSettingsRef);
         var profilePin = RoleProfilePin.Parse(row.RoleProfileRef);
-        if (spec is null || settingsPin is null || profilePin is null)
+        if (spec is null || settingsPin is null || (profilePin is null && RoleProfilePin.UnprofiledHashOf(row.RoleProfileRef) is null))
         {
             return (null, "input_unavailable");
         }
 
         var settings = await inputs.PinnedSettingsAsync(orgId, row.ProjectId, settingsPin, cancellationToken).ConfigureAwait(false);
-        var profile = await inputs.PinnedProfileAsync(orgId, row.ProjectId, profilePin, row.OutputKind, cancellationToken).ConfigureAwait(false);
-        if (settings is null || profile is null
+        var profile = profilePin is null
+            ? null
+            : await inputs.PinnedProfileAsync(orgId, row.ProjectId, profilePin, row.OutputKind, cancellationToken)
+                .ConfigureAwait(false);
+        if (settings is null || (profilePin is not null && profile is null)
             || await ReadSourceAsync(orgId, row, spec, cancellationToken).ConfigureAwait(false) is not { } source)
         {
             return (null, "input_unavailable");
         }
 
         var settingsText = GenerationEnvelopeBuilder.PromptText(settings.ToJson());
-        var profileText = GenerationEnvelopeBuilder.PromptText(profile.ToJson());
-        if (!GenerationEnvelopeBuilder.Fits(GenerationEnvelopeBuilder.Build(source, settingsText, profileText)))
+        var profileText = profile is null ? null : GenerationEnvelopeBuilder.PromptText(profile.ToJson());
+        var note = profile is null
+            ? null
+            : (await uses.RunNoteAsync(orgId, row.Id, cancellationToken).ConfigureAwait(false))?.Note;
+        if (!GenerationEnvelopeBuilder.Fits(GenerationEnvelopeBuilder.Build(source, settingsText, profileText, note)))
         {
             return (null, "input_too_large");
         }
@@ -179,7 +185,7 @@ internal sealed partial class GenerationRunStore
                     settings.PriorityCriteria) is not null,
                 cancellationToken).ConfigureAwait(false);
 
-        return (new RunWork(row, spec, source, settingsText, profileText, cached, settings.PriorityCriteria), null);
+        return (new RunWork(row, spec, source, settingsText, profileText, note, cached, settings.PriorityCriteria), null);
     }
 
     // The same reads the request made: a source that changed, was deleted or can no longer take drafts is refused here,

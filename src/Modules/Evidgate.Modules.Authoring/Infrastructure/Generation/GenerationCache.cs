@@ -8,6 +8,12 @@ using Evidgate.Modules.Authoring.Infrastructure.Persistence;
 
 namespace Evidgate.Modules.Authoring.Infrastructure.Generation;
 
+/// <summary>The content digests an answer is stored under, beside its key.</summary>
+/// <param name="Settings">The digest of the pinned settings.</param>
+/// <param name="Role">The digest of the pinned role profile, or of the platform prompt without one.</param>
+/// <param name="RunNote">The digest of the redacted run note.</param>
+internal sealed record GenerationCachedHashes(string Settings, string Role, string RunNote);
+
 /// <summary>
 /// The validated answers of earlier runs, kept per project under their cache key. A stored answer is re-checked on
 /// every read, so one that no longer passes is a miss rather than an error.
@@ -53,19 +59,18 @@ internal sealed class GenerationCache(ITenantDb db, TimeProvider time)
     /// </summary>
     /// <param name="orgId">The organization of the open scope.</param>
     /// <param name="run">The producing run.</param>
-    /// <param name="settingsHash">The digest of the pinned settings.</param>
-    /// <param name="profileHash">The digest of the pinned role profile.</param>
+    /// <param name="hashes">The content digests of what the run was told.</param>
     /// <param name="content">The raw answer that passed validation.</param>
     /// <param name="cancellationToken">Cancellation.</param>
     internal async Task StoreAsync(
         Guid orgId,
         AuthoringGenerationSql.RunRow run,
-        string settingsHash,
-        string profileHash,
+        GenerationCachedHashes hashes,
         string content,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(run);
+        ArgumentNullException.ThrowIfNull(hashes);
 
         if (Encoding.UTF8.GetByteCount(content) > MaxContentBytes
             || !Storable(content)
@@ -88,9 +93,9 @@ internal sealed class GenerationCache(ITenantDb db, TimeProvider time)
                 prompt_version = run.PromptVersion,
                 model = run.Model,
                 input_hash = run.InputHash,
-                ai_settings_content_hash = settingsHash,
-                role_profile_content_hash = profileHash,
-                run_note_hash = GenerationCacheKey.NoRunNoteHash,
+                ai_settings_content_hash = hashes.Settings,
+                role_profile_content_hash = hashes.Role,
+                run_note_hash = hashes.RunNote,
                 output = content,
                 output_hash = digest,
                 producer_generation_id = run.Id,
