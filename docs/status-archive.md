@@ -2302,3 +2302,9 @@ The generation screen shows a vi and en sentence for each listed code.
 |Checklist run pins live on the generation row only (13.3.1-T2, S724)|AC20: the run writes no `role_profile_use` (no app INSERT grant) or `ai_settings_use` row, so use records and their retention sweep do not see generation runs.|13.2.2-T5|
 |Prose secret rule accepts some shapes (S728)|URL path segments and dotted words are judged for prefixes, JWTs and markers only (`xong.<32 hex>`, `artifacts/<hex>/x`); colon and spaced forms (`password:hunter2`, `Mật khẩu: Hunter2!2024`), dotted vendor tokens and a word-shaped value after a mid-sentence `Bearer` pass. A stored profile version cannot be edited away. Must close before a profile reaches a provider.|13.2.2-T5|
 |Role prompt use record has no writer (S728)|`role_profile_use` has no app INSERT grant, no AI gateway foreign key and no run-retention trigger, so AC21 is proved for owner sweeps only.|13.2.2-T5|
+
+## Moved from `docs/status-carried.md` by S748 (13.3.1-T1.5, 13.4.1-T4)
+
+| Item | Detail | Receiver |
+|---|---|---|
+| Generation screen has no attachment input (S742) | The web cannot upload a requirement file: the upload URL needs a run, producer and execution key, and `artifact.run_id` is NOT NULL. Design states oversized, unsupported, scanning, rejected attachment and extraction failure, and image references, are not built; empty input is. | receiver: a server lane for run-less upload under `authoring:generate`, then 13.4.1-T6 for the control |

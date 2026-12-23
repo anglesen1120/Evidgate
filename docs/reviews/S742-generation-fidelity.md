@@ -92,31 +92,33 @@ tests and were not re-rendered.
 Reference: `docs/design/web-ui-v3/43-generation.html`, rendered in a browser at 1440 and 390 in each
 `#fixture` state. App: fixtures build, `apps/web/e2e/shell/authoring-generation-attachment.spec.ts`.
 "Design" is `docs/design/web/authoring-generation.md`; its numbers are rows of the States table.
+The reference's state panels sit above the page and are static specimens (design Open points); the
+app reports each state inside the attachment group.
 
 | Reference element (state)                                               | App                                                                             | Verdict                                                                                    |
 | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | "Attachment" card beside the form; below it at 390                      | A labelled group between the requirement text and the feature node              | tracked: diff row (the side column holds Scope)                                            |
-| Label and native file input (desktop)                                   | "Choose file" / "Replace file" buttons over a hidden input                      | deviation: design system file control; the buttons carry the accessible name               |
+| Label and native file input (desktop)                                   | "Choose file" / "Replace file" buttons over a hidden input                      | match: a button opens the picker and the chosen name is shown                              |
 | Helper line naming DOCX, PDF, PNG, JPEG and "no file is uploaded"       | Hint plus the types and size caps the server returns                            | deviation: design state 2 (server cap) and Regions row 5 (supported types from the server) |
-| "No attachment" panel and card (no-file, empty)                         | Hint, limits and "Choose file" in the group                                     | match: design state 1 (the input stage explains what to supply)                            |
+| "No attachment" panel and card (no-file, empty)                         | Hint, limits and "Choose file" in the group                                     | deviation: design state 1 (the input stage explains what to supply; no separate panel)     |
 | File name in the card                                                   | Name, type and size                                                             | match                                                                                      |
 | Scan and extraction line (default, extraction)                          | One status sentence                                                             | match                                                                                      |
 | "Scanning and sensitivity are separate…" note                           | None                                                                            | tracked: diff row                                                                          |
-| "Remove attachment" outline button, full width                          | "Remove file" was a ghost button                                                | fixed (outline); it shares a row with "Replace file", so it is not full width              |
+| "Remove attachment" outline button, full width                          | "Remove file" was a ghost button                                                | fixed (outline); its width follows the card placement tracked above                        |
 | "Remove this attachment?" dialog: name, what stays, Cancel focused, red | No confirmation                                                                 | fixed (same order; Keep file focused, Escape returns to the opener)                        |
 | "Unsupported attachment" panel                                          | Error sentence and the supplied type inside the group                           | deviation: design state 3; the reference panels are static specimens (design Open points)  |
-| "Attachment rejected for size" panel                                    | Error sentence with the server cap; Analyse reports a linked field error        | fixed (design state 2: linked field error)                                                 |
-| "Scanning" panel                                                        | Status sentence and "Cancel upload"; Analyse reports the file is not ready      | match: design state 4                                                                      |
-| "Scan-rejected attachment" panel with "Remove rejected attachment"      | Error sentence, "Remove file" and "Replace file"; Analyse reports a field error | match: design state 5 (remove or replace only)                                             |
-| "Extraction failure" panel                                              | Sentence and `failure_code` in the group, announced                             | match: design state 6                                                                      |
-| "File cap unavailable" panel                                            | A failed policy read offers a retry; no file can be chosen (unit test)          | match                                                                                      |
+| "Attachment rejected for size" panel                                    | Error sentence with the server cap; Analyse reports a linked field error        | deviation: design state 2 (server cap and linked field error, the latter added here)       |
+| "Scanning" panel                                                        | Status sentence and "Cancel upload"; Analyse reports the file is not ready      | deviation: design state 4                                                                  |
+| "Scan-rejected attachment" panel with "Remove rejected attachment"      | Error sentence, "Remove file" and "Replace file"; Analyse reports a field error | deviation: design state 5 (remove or replace only)                                         |
+| "Extraction failure" panel                                              | Sentence and `failure_code` in the group, announced                             | deviation: design state 6                                                                  |
+| "File cap unavailable" panel                                            | A failed policy read offers a retry; no file can be chosen (unit test)          | deviation: design Regions row 5 (caps come from the server)                                |
 | Card scan line "Scan pending" / "Rejected · not extracted"              | Status or error sentence in the group                                           | match                                                                                      |
 | 390: card facts stay; no file input, no Remove                          | Facts and status stay; no choose, replace, remove or retry                      | match: design Responsive and accessibility (narrow is read-only)                           |
 
 App elements the reference lacks, because it uploads no file: progress bar with bytes sent, "Cancel
 upload", "Try again", "Upload the file again", the server code or storage status, the server's
 retry-after wait, the image-reference recording and the question before leaving during an upload
-(deviation: design states 4 and 5 describe a real upload).
+(deviation: design states 2 and 4 require a real upload: "reject before upload", then a scan).
 
 Fixed after the review of the first build: refusals are read from the error code; a wait the server
 asks for is shown instead of an inert "Try again"; a slow scan is a warning, not an error; the group
