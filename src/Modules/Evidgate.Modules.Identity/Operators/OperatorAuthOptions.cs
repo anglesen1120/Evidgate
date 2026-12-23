@@ -42,6 +42,13 @@ internal sealed class OperatorAuthOptions
     /// </summary>
     public string? DataConnectionString { get; internal set; }
 
+    /// <summary>
+    /// Where the built operator console is served from: a directory with one folder per locale and the CSP template
+    /// the web build wrote. A relative path is resolved against the content root. Absent files leave every console
+    /// path answering 404.
+    /// </summary>
+    public string? ConsoleDirectory { get; init; } = OperatorConsole.DefaultDirectory;
+
     /// <summary><see cref="Origin"/> as a URI, or null when it is absent.</summary>
     public Uri? OriginUri =>
         !string.IsNullOrWhiteSpace(Origin) && Uri.TryCreate(Origin, UriKind.Absolute, out var origin) ? origin : null;

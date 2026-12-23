@@ -36,6 +36,9 @@ const plugin = {
 /** The one scope every block shares: the Angular application, specs included. */
 const APPLICATION_FILES = ['apps/web/src/**/*.ts'];
 
+/** The operator console: the same HTTP and Trusted Types boundaries, its own HTTP owner. */
+const CONSOLE_FILES = 'apps/web/projects/console/src/**/*.ts';
+
 /** Directories that own HTTP; every other file must go through them. */
 const HTTP_OWNERS = [
   'apps/web/src/app/core/data/**/*.ts',
@@ -44,6 +47,7 @@ const HTTP_OWNERS = [
   // `EXEMPT_DIRECTORIES`), so the block must not apply to it either. Nothing here is built into a
   // production bundle: `angular.json`'s `fixtures` configuration is the only place it is imported.
   'apps/web/src/app/core/dev-fixtures/**/*.ts',
+  'apps/web/projects/console/src/app/api/**/*.ts',
 ];
 
 /** Added by ESLint's own globals rule after "Unexpected use of '<name>'." */
@@ -60,7 +64,7 @@ const SECRET_STORE_FILES = ['apps/web/src/app/features/settings/**/*.ts'];
 module.exports = [
   {
     name: 'evidgate/web-http-outside-core',
-    files: APPLICATION_FILES,
+    files: [...APPLICATION_FILES, CONSOLE_FILES],
     ignores: HTTP_OWNERS,
     plugins: { evidgate: plugin },
     // The import half is the local rule (an allow-list of names); the global half is
@@ -104,7 +108,7 @@ module.exports = [
   // artifact-viewer bridge, owned by 09.4.1-T5) is the rule's own allow-list, not a block.
   {
     name: 'evidgate/web-no-bypass-security-trust',
-    files: APPLICATION_FILES,
+    files: [...APPLICATION_FILES, CONSOLE_FILES],
     plugins: { evidgate: plugin },
     rules: { 'evidgate/no-bypass-security-trust': 'error' },
   },

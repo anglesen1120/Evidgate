@@ -1,4 +1,4 @@
-import { localeBundlePath } from '../../../shell/layout/locale-switcher.component';
+import { localeBundlePath } from '../../../shared/i18n/locale-bundle-path';
 import { decisionReasonExplanation } from './reason-explanation';
 import { runValueLabel, type RunValueKind } from './run-value-label';
 

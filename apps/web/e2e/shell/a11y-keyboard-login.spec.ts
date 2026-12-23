@@ -230,7 +230,7 @@ test.describe('sign-in, keyboard only (AC2, T1.2)', () => {
     page,
   }) => {
     // `stay`: the start request is aborted, so no document is committed and the page the app left on screen is the page
-    // asserted here — the provider disabled, one start request, the heading holding the ring.
+    // asserted here — the provider disabled, one start request, the heading holding focus.
     const starts = await stubProviderIdp(page, 'stay');
 
     await page.goto(withVariant(localePath('en', DEEP_LINK), ANONYMOUS_SESSION));
@@ -258,12 +258,10 @@ test.describe('sign-in, keyboard only (AC2, T1.2)', () => {
     await expect(google).toBeDisabled();
 
     // F-LOGIN-02: focus does not sink to `body`. It moves to the page's own heading — the element a
-    // Back return restores — and the ring is there to see while it waits.
+    // Back return restores — which, being a title, draws no ring.
     await expect(page.locator('#login-heading')).toBeFocused();
     expect(await activeElement(page)).toMatchObject({ tag: 'h1', id: 'login-heading' });
-    await expect(page.locator('#login-heading')).toHaveCSS('outline-style', 'solid');
-    await expect(page.locator('#login-heading')).toHaveCSS('outline-width', '2px');
-    await expect(page.locator('#login-heading')).toHaveCSS('outline-color', 'rgb(0, 107, 102)');
+    await expect(page.locator('#login-heading')).toHaveCSS('outline-style', 'none');
   });
 
   test('a completed round trip lands in the workspace with focus in the route region', async ({
@@ -316,11 +314,8 @@ test.describe('sign-in, keyboard only (AC2, T1.2)', () => {
     expect(await activeElement(page)).toMatchObject({ tag: 'h1', id: 'login-heading' });
     await expect(page.locator('#login-heading')).toHaveAttribute('tabindex', '-1');
 
-    // The indicator travels with the handoff, in a document where no key has been pressed: this
-    // Chromium matches `:focus-visible` for programmatic focus, so the ring below is the visible
-    // state a sighted visitor arrives at — not a UA default that a mouse-driven entry would lose.
-    await expect(page.locator('#login-heading')).toHaveCSS('outline-style', 'solid');
-    await expect(page.locator('#login-heading')).toHaveCSS('outline-color', 'rgb(0, 107, 102)');
+    // A title takes focus to be announced; it is not a control and draws no ring.
+    await expect(page.locator('#login-heading')).toHaveCSS('outline-style', 'none');
 
     // The order is unchanged: from the heading the next Tab is still the provider.
     await page.keyboard.press('Tab');
@@ -385,14 +380,11 @@ test.describe('sign-in, keyboard only (AC2, T1.2)', () => {
     expect(await page.evaluate(() => performance.timeOrigin)).toBe(timeOrigin);
 
     // F-LOGIN-01: the page owns the handoff for this entry too, so the heading — its focus target —
-    // holds the focus, and the ring below is the page's own focus style rather than a UA default.
+    // holds the focus, and as a title it draws no ring.
     await expect(page.locator('#login-heading')).toBeFocused();
     expect(await activeElement(page)).toMatchObject({ tag: 'h1', id: 'login-heading' });
     await expect(page.locator('#login-heading')).toHaveAttribute('tabindex', '-1');
-    await expect(page.locator('#login-heading')).toHaveCSS('outline-style', 'solid');
-    await expect(page.locator('#login-heading')).toHaveCSS('outline-width', '2px');
-    await expect(page.locator('#login-heading')).toHaveCSS('outline-offset', '2px');
-    await expect(page.locator('#login-heading')).toHaveCSS('outline-color', 'rgb(0, 107, 102)');
+    await expect(page.locator('#login-heading')).toHaveCSS('outline-style', 'none');
 
     // The order inside the page is unchanged: from the heading the next Tab is the provider.
     await page.keyboard.press('Tab');

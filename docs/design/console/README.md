@@ -1,6 +1,6 @@
 # Operator console: design (13.12.1-T1)
 
-**Status: waiting for owner approval.** A merge is not approval. No console screen is built before the owner approves this artifact.
+**Status: approved by the owner, 2026-12-23** (`console-design v1`). The approval is the owner's word, not the merge; console screens are built from this version.
 
 **Artifact version:** `console-design v1`, designed against server code at `9e5352278`. A changed screen, state or copy string raises the version and needs approval again.
 
@@ -339,12 +339,12 @@ Headless Chromium (Playwright), `file://`, last run after the last prototype edi
 
 | Id | Question | Recommended answer |
 |---|---|---|
-| Q-1 (OI-13-828) | How is an earlier revision restored? | "Copy these values into the form", then publish as a new revision against the current `If-Match`. History is never edited; a secret is never copied |
-| Q-2 (OI-13-823) | Which commands need a sign-in from the last 15 minutes, beyond secret writes? | Stop and restore AI, plan assignment, AI credit and organization deletion, enforced by the server. Keep idle 30 minutes and absolute 8 hours |
-| Q-3 (OI-13-824) | Which hostname and network exposure? | A dedicated hostname with no cookie scope shared with the customer origin, TLS at the operator ingress, plus an address allow-list at the pilot |
-| Q-4 (OI-13-825) | How are operator accounts added and removed? | An audited command run by the owner; no console screen. The console therefore has no user management |
-| Q-5 | Is the actor shown as an id or as a name? | As an id (`…a001` in tables, the full id in details), matching OI-13-827: revision history holds a pseudonymous staff id and no personal data |
-| Q-6 | Are the G2 screens approved now or with their tasks? | Approve layout and states now; approve each G2 screen's data again when its API exists |
+| Q-1 (OI-13-828) | How is an earlier revision restored? | "Copy these values into the form", then publish as a new revision against the current `If-Match`. History is never edited; a secret is never copied. **Approved, owner 2026-12-23.** |
+| Q-2 (OI-13-823) | Which commands need a sign-in from the last 15 minutes, beyond secret writes? | Stop and restore AI, plan assignment, AI credit and organization deletion, enforced by the server. Keep idle 30 minutes and absolute 8 hours. **Approved, owner 2026-12-23.** The task that opens each action enforces it. |
+| Q-3 (OI-13-824) | Which hostname and network exposure? | A dedicated hostname with no cookie scope shared with the customer origin, TLS at the operator ingress, plus an address allow-list at the pilot. **Approved, owner 2026-12-23.** The hostname and the allow-list are deployment work, not part of the console build. |
+| Q-4 (OI-13-825) | How are operator accounts added and removed? | An audited command run by the owner; no console screen. The console therefore has no user management. **Approved, owner 2026-12-23.** |
+| Q-5 | Is the actor shown as an id or as a name? | As an id (`…a001` in tables, the full id in details), matching OI-13-827: revision history holds a pseudonymous staff id and no personal data. **Approved, owner 2026-12-23.** |
+| Q-6 | Are the G2 screens approved now or with their tasks? | Approve layout and states now; approve each G2 screen's data again when its API exists. **Approved, owner 2026-12-23.** |
 
 Recorded elsewhere and drawn as their recommendations: OI-13-832, 833, 834, 835 (AI), 842, 843, 844 (sign-in and mail).
 

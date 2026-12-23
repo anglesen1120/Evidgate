@@ -7,13 +7,7 @@
     </span>
     <div class="min-w-0">
       @if (ownsPageHeading) {
-        <h1
-          hlmCardTitle
-          [size]="pageHeadingSize"
-          #heading
-          tabindex="-1"
-          class="m-0 focus-visible:outline-[var(--eg-focus-width)] focus-visible:outline-ring"
-        >
+        <h1 hlmCardTitle [size]="pageHeadingSize" #heading tabindex="-1" class="m-0">
           {{ copy.title }}
         </h1>
       } @else {
@@ -22,7 +16,7 @@
           [size]="pageHeadingSize"
           #heading
           tabindex="-1"
-          class="m-0 text-[length:var(--eg-leading-md)]! focus-visible:outline-[var(--eg-focus-width)] focus-visible:outline-ring"
+          class="m-0 text-[length:var(--eg-leading-md)]!"
         >
           {{ copy.title }}
         </h2>

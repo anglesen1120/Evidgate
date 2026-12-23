@@ -1,0 +1,112 @@
+<div class="grid gap-(--eg-space-5)">
+  <app-page-header [title]="store.group.title" [description]="store.group.description" />
+
+  @switch (store.screen().status) { @case ('loading') {
+  <app-loading-pattern [layout]="'form'" [busy]="true" />
+  } @case ('failed') { @if (failed()?.kind === 'forbidden') {
+  <ops-banner [tone]="'destructive'" [heading]="refusedHeading" [takesFocus]="true">
+    <p class="m-0" i18n="@@console.state.refused-body">
+      You are signed in, but this operator account may not open or change this screen. Nothing was
+      changed.
+    </p>
+    @if (requestId(); as id) {
+    <p class="m-0 text-xs">
+      <span i18n="@@console.revision.request">Request id</span>
+      <code class="ms-(--eg-space-2)">{{ id }}</code>
+    </p>
+    }
+    <button
+      type="button"
+      hlmBtn
+      [variant]="'outline'"
+      (click)="store.load()"
+      i18n="@@console.state.back"
+    >
+      Back to settings
+    </button>
+  </ops-banner>
+  } @else {
+  <ops-banner [tone]="'destructive'" [heading]="failedHeading" [takesFocus]="true">
+    <p class="m-0" i18n="@@console.error.unavailable">
+      The operator service is not available right now. Nothing was changed. Try again shortly.
+    </p>
+    @if (requestId(); as id) {
+    <p class="m-0 text-xs">
+      <span i18n="@@console.revision.request">Request id</span>
+      <code class="ms-(--eg-space-2)">{{ id }}</code>
+    </p>
+    }
+    <button
+      type="button"
+      hlmBtn
+      [variant]="'outline'"
+      (click)="store.load()"
+      i18n="@@console.state.try-again"
+    >
+      Try again
+    </button>
+  </ops-banner>
+  } } @case ('ready') { @if (store.conflict()) {
+  <ops-conflict-panel />
+  } @if (store.notice(); as notice) { @switch (notice.kind) { @case ('published') {
+  <ops-banner
+    [tone]="'success'"
+    [announce]="'status'"
+    [heading]="publishedHeading(notice.revision)"
+    [takesFocus]="true"
+  >
+    <p class="m-0">{{ store.group.published(notice.revision, notice.values) }}</p>
+  </ops-banner>
+  } @case ('copied') {
+  <ops-banner [tone]="'info'" [announce]="'status'">
+    <p class="m-0">{{ copiedText(notice.revision) }}</p>
+  </ops-banner>
+  } @case ('used-current') {
+  <ops-banner
+    [tone]="'info'"
+    [announce]="'status'"
+    [heading]="usedCurrentHeading"
+    [takesFocus]="true"
+  >
+    <p class="m-0" i18n="@@console.notice.used-current-body">
+      Your unsaved values were dropped and nothing was sent. Change a value to publish again.
+    </p>
+  </ops-banner>
+  } @case ('kept') {
+  <ops-banner [tone]="'info'" [announce]="'status'" [heading]="keptHeading" [takesFocus]="true">
+    <p class="m-0" i18n="@@console.notice.kept-body">
+      They are not saved. Publishing creates a new revision on top of the one now on the server.
+    </p>
+  </ops-banner>
+  } } } @if (store.failure(); as failure) { @if (failure.message) {
+  <ops-banner [tone]="'destructive'">
+    <p class="m-0">{{ failure.message }}</p>
+    @if (failure.requestId) {
+    <p class="m-0 text-xs">
+      <span i18n="@@console.revision.request">Request id</span>
+      <code class="ms-(--eg-space-2)">{{ failure.requestId }}</code>
+    </p>
+    } @if (failure.signInAgain) {
+    <ops-sign-in-again />
+    } @if (failure.unconfirmed) {
+    <button
+      type="button"
+      hlmBtn
+      [variant]="'outline'"
+      (click)="store.reread()"
+      i18n="@@console.publish.read-again"
+    >
+      Read the current values
+    </button>
+    }
+  </ops-banner>
+  } } @if (store.current(); as current) {
+  <div
+    class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,22rem),1fr))] items-start gap-(--eg-space-5)"
+  >
+    <ops-current-value-form />
+    <ops-revision-facts [view]="current.view" />
+  </div>
+  <ops-revision-history />
+  } } }
+</div>

@@ -14,7 +14,7 @@ import { HlmTooltip } from '@evidgate/ui/tooltip';
 import { SessionStore } from '../../core/session/session.store';
 import { ShellIconComponent } from './shell-icon.component';
 import type { PaletteAction } from './palette-index';
-import { ThemeService } from './theme.service';
+import { ThemeService } from '../../shared/theme/theme.service';
 import { projectSwitchTree } from './scope-route';
 
 const SHORTCUT_KEY = 'k';

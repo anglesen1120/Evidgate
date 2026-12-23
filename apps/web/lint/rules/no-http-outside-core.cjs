@@ -41,6 +41,8 @@ const EXEMPT_DIRECTORIES = [
   // interceptor — so it imports `@angular/common/http` for the same reason `core/http` does. It
   // ships in no production build: `dev-backend.ts` is the empty seam production compiles.
   'apps/web/src/app/core/dev-fixtures/',
+  // The operator console's one typed client; its wire shapes are not part of the public SDK.
+  'apps/web/projects/console/src/app/api/',
 ];
 
 /**

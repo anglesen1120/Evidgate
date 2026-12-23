@@ -3,7 +3,7 @@ import { Meta } from '@angular/platform-browser';
 import { HlmButton } from '@evidgate/ui/button';
 import { HlmTooltip } from '@evidgate/ui/tooltip';
 import { ShellIconComponent } from '../../shell/layout/shell-icon.component';
-import { ThemeService } from '../../shell/layout/theme.service';
+import { ThemeService } from '../../shared/theme/theme.service';
 import { AbsoluteTimeComponent } from '../../shared/time/absolute-time.component';
 import { PageHeaderComponent } from '../../shared/ui/page-header/page-header.component';
 import { ReportAnnouncer } from '../../shared/ui/report-document/report-announcer';
