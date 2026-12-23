@@ -305,6 +305,9 @@ public sealed class EvidenceCreateArtifactRecordQaTests : IClassFixture<TenancyH
     {
         await using var world = await StartAsync();
 
+        // The producer mint path captures run evidence only: the two requirement kinds are project inputs with no
+        // run and are refused by the producer path (they carry their static sensitive fallback in
+        // ArtifactSensitivity.ForKind, checked by the kind-defaults contract tests).
         var expected = new Dictionary<string, string>
         {
             [ArtifactKind.Trace] = ArtifactSensitivity.Sensitive,
@@ -315,14 +318,12 @@ public sealed class EvidenceCreateArtifactRecordQaTests : IClassFixture<TenancyH
             [ArtifactKind.Screenshot] = ArtifactSensitivity.Normal,
             [ArtifactKind.RawReport] = ArtifactSensitivity.Normal,
             [ArtifactKind.UiHierarchy] = ArtifactSensitivity.Normal,
-            [ArtifactKind.RequirementDocument] = ArtifactSensitivity.Sensitive,
-            [ArtifactKind.RequirementImage] = ArtifactSensitivity.Sensitive,
         };
 
         ArtifactKind.All.Count.ShouldBe(10);
         foreach (var kind in ArtifactKind.All)
         {
-            expected.ContainsKey(kind).ShouldBeTrue($"kind {kind} has no expected fallback");
+            expected.ContainsKey(kind).ShouldBe(!ArtifactKind.IsRequirement(kind), $"kind {kind} is miscategorised");
         }
 
         var run = await CreateRunAsync(world, world.Org);
@@ -332,6 +333,13 @@ public sealed class EvidenceCreateArtifactRecordQaTests : IClassFixture<TenancyH
             result.IsSuccess.ShouldBeTrue(kind);
 
             (await ColumnAsync(world, result.Value.ArtifactId, "sensitivity")).ShouldBe(sensitivity, $"fallback for {kind}");
+        }
+
+        foreach (var kind in ArtifactKind.InputKinds)
+        {
+            var refused = await MintAsync(world, Command(runId: run, kind: kind));
+            refused.IsSuccess.ShouldBeFalse($"the producer path refuses {kind}");
+            refused.Error!.Code.ShouldBe("kind_unknown", $"the producer path refuses {kind} as kind_unknown");
         }
     }
 

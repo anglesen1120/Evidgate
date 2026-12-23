@@ -185,6 +185,18 @@ and `body_ref` 1–512 characters, `path` relative with no backslash, parent seg
 unique paths, `body_sha` `sha256:<64 hex>`, `base_commit` `^[0-9a-f]{7,64}$`, and a `provenance` object of
 at most 4096 UTF-8 bytes. The list is a keyset page on `(created_at, id)` (`cursor`/`limit`, default 50, max 200) with an optional `status` filter.
 
+The requirement input routes record a member's attachment before any intake exists: `GET
+/v1/projects/{p}/authoring/inputs/upload-policy` (`authoring:generate`) answers the effective size and media-type limits
+of the two requirement kinds; `POST /v1/projects/{p}/authoring/inputs/upload-url` (`authoring:generate`, signed-in
+members) mints a run-less `requirement_document` or `requirement_image` artifact through the same kind policy,
+checksum and staging-key path as the producer upload, cleans `file_name` as data only, and answers `429 quota_exceeded`
+when the project's or organization's `artifact_gb_month` counter has no room; `POST
+/v1/projects/{p}/authoring/inputs/{a}/complete` (`authoring:generate`, only the member who asked for the URL) commits
+the verdict through the one shared completion writer, a repeated or concurrent call answers the stored outcome with no
+second audit row, and a run-bound row or another member's upload is `404 artifact_not_found`; the read at `GET
+/v1/projects/{p}/authoring/inputs/{a}` (`authoring:read`) answers the upload and scan state without content. The
+producer upload routes refuse the two requirement kinds (`422 kind_unknown`).
+
 The requirement intake pair (`POST /v1/projects/{p}/authoring/intakes`, `authoring:generate`, and `GET
 /v1/projects/{p}/authoring/intakes/{i}`, `authoring:read`) records one input of a project's generation: inline
 `text`, a `docx`/`pdf` artifact of kind `requirement_document`, or an `image` artifact of kind

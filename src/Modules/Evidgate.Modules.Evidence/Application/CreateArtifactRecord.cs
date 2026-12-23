@@ -110,6 +110,11 @@ internal sealed partial class CreateArtifactRecordHandler(
             return Result.Failure<ArtifactRecord>(EvidenceErrors.KindUnknown);
         }
 
+        if (ArtifactKind.IsRequirement(command.Kind))
+        {
+            return Result.Failure<ArtifactRecord>(EvidenceErrors.InputKindNotProducible);
+        }
+
         if (!ArtifactShape.IsChecksum(command.Checksum))
         {
             return Result.Failure<ArtifactRecord>(EvidenceErrors.ChecksumInvalid);
@@ -197,6 +202,11 @@ internal sealed class ArtifactMinter(
         string? sensitivity = null,
         RunPlanLookup? knownRun = null)
     {
+        if (ArtifactKind.IsRequirement(kind))
+        {
+            return Result.Failure<ArtifactRecord>(EvidenceErrors.InputKindNotProducible);
+        }
+
         if (string.IsNullOrEmpty(ownerCredentialId))
         {
             return Result.Failure<ArtifactRecord>(Error.Invalid("An artifact owner credential is required."));
@@ -238,6 +248,66 @@ internal sealed class ArtifactMinter(
                 scanState: ArtifactScanState.Pending,
                 state: ArtifactState.PendingUpload,
                 ownerCredentialId: ownerCredentialId),
+            cancellationToken).ConfigureAwait(false);
+
+        // A UUIDv7 collision would repeat the id and therefore the key: a bug, not a client conflict, so the
+        // unique violation is left to surface as an infrastructure fault rather than masked as a 409.
+        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        return Result.Success(new ArtifactRecord(artifactId, objectKey, ArtifactState.PendingUpload));
+    }
+
+    /// <summary>
+    /// Mints one requirement-input artifact for the project the route names: no run, execution key or attempt, the
+    /// final key <see cref="ArtifactKeyMinter.Input"/> mints for the input shape, and the owner recorded as the
+    /// member <c>user:&lt;userId&gt;</c> so only that member can complete it. The caller has already checked the
+    /// kind (one of the two requirement kinds), the kind policy's media-type allowlist and the size cap; the
+    /// resolved <paramref name="sensitivity"/> is stored as given.
+    /// </summary>
+    /// <param name="orgId">The owning organization.</param>
+    /// <param name="projectId">The project the route names.</param>
+    /// <param name="kind">One of the two requirement-input kinds.</param>
+    /// <param name="mediaType">The declared, policy-accepted media type.</param>
+    /// <param name="declaredBytes">The declared size, compared with the stored object at completion.</param>
+    /// <param name="checksum">The declared <c>sha256:&lt;64 lowercase hex&gt;</c> checksum.</param>
+    /// <param name="fileName">The cleaned file name, or null.</param>
+    /// <param name="owner">The member owner, <c>user:&lt;userId&gt;</c>.</param>
+    /// <param name="sensitivity">The sensitivity the kind policy resolved.</param>
+    /// <param name="cancellationToken">Cancels the insert.</param>
+    public async ValueTask<Result<ArtifactRecord>> MintInputAsync(
+        Guid orgId,
+        Guid projectId,
+        string kind,
+        string mediaType,
+        long declaredBytes,
+        string checksum,
+        string? fileName,
+        string owner,
+        string sensitivity,
+        CancellationToken cancellationToken)
+    {
+        if (!ArtifactKind.IsRequirement(kind))
+        {
+            return Result.Failure<ArtifactRecord>(EvidenceErrors.InputKindNotProducible);
+        }
+
+        var artifactId = Guid.CreateVersion7();
+        var objectKey = ArtifactKeyMinter.Input(orgId, projectId, artifactId);
+
+        await using var context = contexts.Create();
+        await context.Artifacts.AddAsync(
+            Artifact.CreateInput(
+                artifactId,
+                orgId,
+                projectId,
+                kind,
+                objectKey,
+                mediaType,
+                declaredBytes,
+                checksum,
+                sensitivity,
+                fileName,
+                owner),
             cancellationToken).ConfigureAwait(false);
 
         // A UUIDv7 collision would repeat the id and therefore the key: a bug, not a client conflict, so the

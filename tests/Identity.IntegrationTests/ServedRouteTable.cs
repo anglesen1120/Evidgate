@@ -1196,6 +1196,27 @@ internal static class RouteRequests
                 IdempotencyKey: Key()));
         Add("GET", "/v1/projects/{p}/authoring/intakes/{i}", ctx =>
             new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/authoring/intakes/{Guid.NewGuid():D}"));
+        // The requirement-attachment routes: the policy read answers the kind limits, the upload-url probe carries a
+        // well-formed body so a denied caller is refused by the permission stage, and the id routes address a fresh
+        // id, so a granted caller answers its one 404 `artifact_not_found` and records nothing.
+        Add("GET", "/v1/projects/{p}/authoring/inputs/upload-policy", ctx =>
+            new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/authoring/inputs/upload-policy"));
+        Add("POST", "/v1/projects/{p}/authoring/inputs/upload-url", ctx =>
+            new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/authoring/inputs/upload-url",
+                new JsonObject
+                {
+                    ["kind"] = "requirement_document",
+                    ["media_type"] = "application/pdf",
+                    ["bytes"] = 1024,
+                    ["sha256"] = "sha256:" + new string('b', 64),
+                    ["file_name"] = "probe.pdf",
+                },
+                IdempotencyKey: Key()));
+        Add("POST", "/v1/projects/{p}/authoring/inputs/{a}/complete", ctx =>
+            new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/authoring/inputs/{Guid.CreateVersion7():D}/complete",
+                IdempotencyKey: Key()));
+        Add("GET", "/v1/projects/{p}/authoring/inputs/{a}", ctx =>
+            new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/authoring/inputs/{Guid.CreateVersion7():D}"));
         Add("POST", "/v1/projects/{p}/authoring/intakes/{i}/spec-section", ctx =>
             new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/authoring/intakes/{Guid.NewGuid():D}/spec-section",
                 new JsonObject { ["title"] = "probe section" },

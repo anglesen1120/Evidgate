@@ -581,6 +581,17 @@ public static partial class IsolationRouteCases
         ObjectCaseWith("POST", "/v1/projects/{p}/authoring/intakes/{i}/spec-section", p => [("recorded intake", p.AuthoringIntakeId)],
             (id, p) => new(HttpMethod.Post, $"/v1/projects/{p.Id}/authoring/intakes/{id}/spec-section",
                 new JsonObject { ["title"] = "intruder section" }), (_, _) => []),
+        // The requirement-attachment routes: the policy read answers the static limits per kind, upload-url names
+        // the project in {p} and its shape-valid body carries no project object (no own 200 control: this host
+        // configures no object storage), and the two {a} routes name a persisted run-less input artifact of the
+        // project, so the own control answers the seeded object rather than a random id's 404.
+        ProjectCase("GET", "/v1/projects/{p}/authoring/inputs/upload-policy", p => new(HttpMethod.Get,
+            $"/v1/projects/{p}/authoring/inputs/upload-policy"), ownControl: true),
+        ProjectCase("POST", "/v1/projects/{p}/authoring/inputs/upload-url", p => InputUploadBody(p)),
+        .. InputArtifactCases("GET", "/v1/projects/{p}/authoring/inputs/{a}",
+            (id, p) => new(HttpMethod.Get, $"/v1/projects/{p.Id}/authoring/inputs/{id}")),
+        .. InputArtifactCases("POST", "/v1/projects/{p}/authoring/inputs/{a}/complete",
+            (id, p) => new(HttpMethod.Post, $"/v1/projects/{p.Id}/authoring/inputs/{id}/complete")),
         // Checklist generation: create and cancel need the generation gate, the reads the authoring read and accept
         // the authoring write. The probes name a queued generation of the victim project, so tenancy, not validation,
         // is what answers 404 for another org's or project's id.
@@ -1473,6 +1484,51 @@ public static partial class IsolationRouteCases
             ["feature_node_id"] = featureNode,
             ["text"] = "intruder requirement text",
         });
+
+    /// <summary>
+    /// The requirement-attachment upload body: the shape rules of the route, naming no project object, so a
+    /// foreign or sibling project is refused by tenancy and not by validation.
+    /// </summary>
+    private static ProbeRequest InputUploadBody(Guid project) =>
+        new(HttpMethod.Post, $"/v1/projects/{project}/authoring/inputs/upload-url", new JsonObject
+        {
+            ["kind"] = "requirement_document",
+            ["media_type"] = "application/pdf",
+            ["bytes"] = 512,
+            ["sha256"] = "sha256:" + new string('d', 64),
+            ["file_name"] = "isolation.pdf",
+        });
+
+    /// <summary>
+    /// <c>GET …/authoring/inputs/{a}</c> and <c>POST …/authoring/inputs/{a}/complete</c>: the artifact id is in the
+    /// path under a project. A foreign project's input id, another tenant's id and the sibling project's own input
+    /// id under the caller's project all answer the one 404 <c>artifact_not_found</c>; the caller's own seeded row
+    /// is the positive control (the complete answers the stored ready outcome without a storage call).
+    /// </summary>
+    private static IEnumerable<RouteCase> InputArtifactCases(
+        string method,
+        string template,
+        Func<Guid, IsolationProject, ProbeRequest> request)
+    {
+        yield return ObjectCaseWith(
+            method,
+            template,
+            p => [("requirement input", p.AuthoringInputArtifactId)],
+            (id, p) => request(id, p),
+            (route, w) =>
+            {
+                var own = w.Acme2.Projects[0];
+                var sibling = w.Acme2.Projects[1];
+                return
+                [
+                    Pair(route, "org A requirement input under own project", ProbeExpect.ArtifactNotFound, OrgBAdmin(w),
+                        request(w.Acme.Projects[0].AuthoringInputArtifactId, own), request(Guid.CreateVersion7(), own)),
+                    Pair(route, "sibling project api requirement input under own project", ProbeExpect.ArtifactNotFound, OrgBAdmin(w),
+                        request(sibling.AuthoringInputArtifactId, own), request(Guid.CreateVersion7(), own)),
+                ];
+            },
+            own: p => request(p.AuthoringInputArtifactId, p));
+    }
 
     /// <summary>
     /// The apply selection: one change of the project in the path, under an <c>If-Match</c> shaped like the order tag
@@ -2776,7 +2832,7 @@ public sealed class RouteProbeRunner
         ids.AddRange(org.Users.SelectMany(u => new[] { u.UserId, u.MembershipId }));
         foreach (var p in org.Projects)
         {
-            ids.AddRange([p.Id, p.ActiveTokenId, p.RevokedTokenId, p.EnvironmentRevisionId, p.ManifestId, p.ReleaseId]);
+            ids.AddRange([p.Id, p.ActiveTokenId, p.RevokedTokenId, p.EnvironmentRevisionId, p.ManifestId, p.ReleaseId, p.AuthoringInputArtifactId]);
             ids.AddRange(p.RunIds);
             ids.AddRange(p.CaseIds);
             ids.AddRange(p.CaseRevisions.SelectMany(revisions => revisions));
