@@ -4,7 +4,7 @@
 > Source: design §5 "Chính sách đánh giá release" (decision table, policy v1 rules, waiver, late evidence), §5 "Trình tự chuẩn", §6 "Toàn vẹn tenant và đồng thời" (one evaluation per evidence/policy pair), §9 (canary + shadow decisions).
 > Level: high-level plan; each story gets a detailed plan in `plans/features/` (00 §12) before build.
 
-> **Phases (CR-D-2):** the Milestone column holds the CR-D-2 phase (G1–G4) from [13 §4.4](13-product-phases.md); M0–M5 in this plan's prose refers to the pre-CR-D-2 sequence. Phase totals (raw): G1 1 · G2 11 · G3 0.5 · G4 21.25 person-days.
+> **Phases (CR-D-2):** the Milestone column holds the CR-D-2 phase (G1–G4) from [13 §4.4](13-product-phases.md); M0–M5 in this plan's prose refers to the pre-CR-D-2 sequence. Phase totals (raw): G1 1 · G2 12 · G3 0.5 · G4 21.25 person-days.
 
 ## 1. Purpose and scope
 
@@ -128,6 +128,7 @@
 | M16 | Only stale-epoch events received (superseded lease) | `incomplete` | `no_results` | `INCONCLUSIVE` | `stale_epoch_only` |
 | M17 | Retry fail → pass on a non-critical case, flaky budget exceeded (T27) | `complete` | `all_passed` | `INCONCLUSIVE` | `flaky_budget_exceeded` |
 | M18 | Failure on a critical case the caller tried to quarantine — write refused `422 critical_case_not_quarantinable`; if a snapshot still contains the entry the evaluator ignores it (T23) | `complete` | `has_failures` | `FAIL` | `required_assertion_failed` |
+| M20 | Policy demands the whole suite (`required_cases` empty, or `required_suites` names it) and the run's plan misses a required member (case revision + variant) of its pinned suite revision; every planned case passed. M19 is the replay row of story 07.2.2 (T4) | `complete` | `all_passed` | `INCONCLUSIVE` | `suite_not_covered` |
 
 - **Unit:** policy canonicalisation and hashing; each matrix row (M1–M18); reason-code emission; late-window arithmetic; flaky detection from attempts; waiver/quarantine transitions incl. illegal ones; exceptions-snapshot resolution and `exceptions_hash` stability (T24).
 - **Integration (real PostgreSQL):** concurrent duplicate evaluation writes one row and a shadow row never collides with the live row (T22); late evidence produces revision *n+1* while *n* stays byte-identical; `GET /v1/runs/{r}/decision` returns `pending` then the exact revision; release aggregation refuses a component whose digest does not match; an outbound webhook retry is idempotent by `event_id`; quarantining a critical-list case is refused 422 (T23).
@@ -167,13 +168,14 @@
 | 07.2.1-T1 | Evaluator core as a plain C# function over the three immutable inputs (evidence revision, policy revision, exceptions snapshot — T24) + evaluator version constant (pure, no clock/network) | M | V1 | G2 | 05.3.2-T5, 06.5.1-T1 |
 | 07.2.1-T2 | Completeness/outcome/decision computation + `reasons[]` catalogue | M | V1 | G2 | 07.2.1-T1 |
 
-#### Story 07.2.2 Persistence, idempotency and the decision matrix — acceptance: a duplicate write returns the existing row, a shadow evaluation writes its own row (T22), and every row of 00 §8.6 (M1–M18 in §7) is covered by a passing test.
+#### Story 07.2.2 Persistence, idempotency and the decision matrix — acceptance: a duplicate write returns the existing row, a shadow evaluation writes its own row (T22), and every row of 00 §8.6 (M1–M18 and M20 in §7) is covered by a passing test.
 | ID | Task | Size | Version | Milestone | Depends on |
 |---|---|---|---|---|---|
 | 07.2.2-T1 | Evaluation task handler in `Evidgate.Worker` (claims the `task` row 00 §5.3, loads inputs, INSERT guarded by the T22 unique key, returns winner on conflict), deterministic replay test | M | V1 | G2 | 07.2.1-T2, 01.5.1-T2, 01.5.1-T3 |
 | 07.2.2-T2 | Golden matrix tests M1–M18 (xUnit v3, table-driven, no DB/clock) + stored-row replay test | M | V1 | G4 | 07.2.1-T2 |
 | 07.2.2-T3 | Exceptions snapshot resolved at trigger time in the handler (active waiver/quarantine ids + `exceptions_as_of`) and stored as `exceptions_hash` on the evaluation (T24) | S | V1 | G4 | 07.2.2-T1, 07.3.1-T1, 07.3.1-T2 |
 | 07.2.2-T4 | Replay runs (`run.purpose = replay`, T67) are evaluated only with `mode = shadow`, never `live`, and never enter release aggregation (07.5.3); golden-matrix row + test | XS | V1 | G4 | 07.2.2-T1, 05.2.1-T5 |
+| 07.2.2-T5 | A run whose manifest is narrower than its pinned suite revision ends INCONCLUSIVE under a full-regression policy, never PASS | M | V1 | G2 | 07.2.2-T1, 05.5.1-T2 |
 
 ### Epic 07.3 Waivers and quarantine
 
@@ -317,16 +319,16 @@ Sibling story ids referenced above were checked against `scripts/plan_graph.py` 
 | Epic | V1 | V2 | V3 | Total |
 |---|---|---|---|---|
 | 07.1 Policy revision model | 3.0 | 0 | 0 | 3.0 |
-| 07.2 Evaluator | 4.75 | 0 | 0 | 4.75 |
+| 07.2 Evaluator | 5.75 | 0 | 0 | 5.75 |
 | 07.3 Waivers and quarantine | 3.5 | 0 | 0 | 3.5 |
 | 07.4 Flaky detection and budget | 2.5 | 0.5 | 0 | 3.0 |
 | 07.5 Late evidence, immutability and release decisions | 6.5 | 0.5 | 0 | 7.0 |
 | 07.6 CI integration and webhooks | 5.0 | 0.5 | 0 | 5.5 |
 | 07.7 Rollout: advisory, enforcing and shadow | 2.5 | 0 | 0 | 2.5 |
 | 07.8 Promotion gate for deployments | 4.5 | 0 | 0 | 4.5 |
-| **Total** | **32.25** | **1.5** | **0** | **33.75** |
+| **Total** | **33.25** | **1.5** | **0** | **34.75** |
 
-→ with 20 % buffer **40.5** person-days (one senior full-stack .NET + Angular developer, CR-D-1; 00 §6 units).
+→ with 20 % buffer **41.7** person-days (one senior full-stack .NET + Angular developer, CR-D-1; 00 §6 units).
 
 ## 13. Contract change requests
 
