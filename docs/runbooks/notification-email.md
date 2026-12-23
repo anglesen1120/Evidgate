@@ -39,6 +39,7 @@ At least once. The attempt is committed before the provider call, and every atte
 - Metrics `evidgate_notification_sent_total{template,result}` and `evidgate_notification_dead_letter_total` ([catalogue](../../infra/metrics/catalogue.yaml)).
 - A provider 5xx, timeout or 429 is retried with backoff (`Retry-After` is honoured up to one hour) and ends `dead_letter` after eight attempts, about 21 minutes without a provider wait. Another 4xx ends `failed` at once.
 - Mail switched on without a key does not wait: every row retries and ends `dead_letter`.
+- Rows ended by the retention task are **not** in these counters. Find them by `last_error_code` `outcome_unknown` or `expired_before_send`.
 - `failed` and `dead_letter` notifications are final. Replaying the dead-lettered task ([dead-letter runbook](dead-letter.md)) sends nothing; for an invite, an admin resends it.
 - Error codes are on the row (`last_error_code`). Logs carry the notification id, template, organisation id and recipient domain, never the address, body or link.
 

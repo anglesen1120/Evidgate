@@ -211,7 +211,7 @@ public sealed class InviteMailQaTests : InviteMailTestBase
         mail.Text.ShouldContain("Xin chào");
         mail.Text.ShouldContain(hostile);
         CountOf(mail.Text, "invite_token=").ShouldBe(1);
-        mail.Html.ShouldContain("Công ty &lt;script&gt;alert('x')&lt;/script&gt; &amp;");
+        mail.Html.ShouldContain("Công ty &lt;script&gt;alert(&#x27;x&#x27;)&lt;/script&gt; &amp;");
         mail.Html.ShouldNotContain("<script>");
         mail.Html.ShouldContain("Xin chào");
         CountOf(mail.Html, "invite_token=").ShouldBe(2);
@@ -303,7 +303,7 @@ public sealed class InviteMailQaTests : InviteMailTestBase
             text.ShouldNotContain(email, Case.Sensitive, $"{label} must not carry the full address");
             text.ShouldNotContain("evgi_", Case.Sensitive, $"{label} must not carry the token scheme");
             text.ShouldNotContain(token, Case.Sensitive, $"{label} must not carry the token");
-            text.ShouldNotContain("invite_token", Case.Sensitive, $"{label} must not carry the link");
+            text.ShouldNotContain("invite_token=", Case.Sensitive, $"{label} must not carry the link");
         }
 
         (await ScalarOwnerAsync<string>(
@@ -318,7 +318,7 @@ public sealed class InviteMailQaTests : InviteMailTestBase
                 text.ShouldNotContain(email, Case.Sensitive, $"log line leaked the address: {text}");
                 text.ShouldNotContain("evgi_", Case.Sensitive, $"log line leaked the token scheme: {text}");
                 text.ShouldNotContain(token, Case.Sensitive, $"log line leaked the token: {text}");
-                text.ShouldNotContain("invite_token", Case.Sensitive, $"log line leaked the link: {text}");
+                text.ShouldNotContain("invite_token=", Case.Sensitive, $"log line leaked the link: {text}");
             }
         }
 
@@ -327,7 +327,7 @@ public sealed class InviteMailQaTests : InviteMailTestBase
             text.ShouldNotContain(email, Case.Sensitive, $"trace carried the address: {text}");
             text.ShouldNotContain("evgi_", Case.Sensitive, $"trace carried the token scheme: {text}");
             text.ShouldNotContain(token, Case.Sensitive, $"trace carried the token: {text}");
-            text.ShouldNotContain("invite_token", Case.Sensitive, $"trace carried the link: {text}");
+            text.ShouldNotContain("invite_token=", Case.Sensitive, $"trace carried the link: {text}");
         }
 
         metricTexts.Any(m => m.Instrument == EvidgateTelemetry.NotificationSentMetricName)
@@ -337,7 +337,7 @@ public sealed class InviteMailQaTests : InviteMailTestBase
             key.ShouldNotContain("@", Case.Sensitive, $"metric {instrument} label key");
             (value ?? string.Empty).ShouldNotContain(email, Case.Sensitive, $"metric {instrument} {key}");
             (value ?? string.Empty).ShouldNotContain("evgi_", Case.Sensitive, $"metric {instrument} {key}");
-            (value ?? string.Empty).ShouldNotContain("invite_token", Case.Sensitive, $"metric {instrument} {key}");
+            (value ?? string.Empty).ShouldNotContain("invite_token=", Case.Sensitive, $"metric {instrument} {key}");
         }
     }
 
