@@ -12,7 +12,7 @@ namespace Hosts.IntegrationTests;
 public sealed class IngressAddressBudgetTests
 {
     private const string DeadConnectionString =
-        "Host=127.0.0.1;Port=1;Username=evidgate_app;Password=y;Database=evidgate;Timeout=2";
+        "Host=127.0.0.1;Port=1;Username=evidgate_app;Database=evidgate;Timeout=2";
 
     private const int AuthFailurePermits = 3;
 
