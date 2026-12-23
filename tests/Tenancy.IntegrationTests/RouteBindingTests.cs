@@ -63,19 +63,23 @@ public sealed class RouteBindingTests(PostgresTenancyFixture fixture, TenancyHos
             .ToList();
 
         var wrong = new List<string>();
+        var bound = 0;
         foreach (var route in routes)
         {
             var generated = route.Metadata.GetOrderedMetadata<System.CodeDom.Compiler.GeneratedCodeAttribute>()
                 .Any(code => code.Tool?.StartsWith("Microsoft.AspNetCore.Http.RequestDelegateGenerator", StringComparison.Ordinal) is true);
             var sensitive = route.Metadata.GetOrderedMetadata<IParameterBindingMetadata>()
                 .Any(parameter => BindsBodyOrTypedQuery(route, parameter.ParameterInfo, parameter.Name, isService));
+            bound += sensitive ? 1 : 0;
             if (generated == sensitive)
             {
                 wrong.Add($"{route.DisplayName}: generated={generated}, binds a body or typed query={sensitive}");
             }
         }
 
-        routes.ShouldNotBeEmpty();
+        // A host that stopped mapping a module would otherwise pass on whatever is left.
+        routes.Count.ShouldBeGreaterThanOrEqualTo(200);
+        bound.ShouldBeGreaterThanOrEqualTo(20);
         wrong.ShouldBeEmpty();
     }
 
