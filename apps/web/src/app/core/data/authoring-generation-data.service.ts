@@ -172,6 +172,8 @@ export class AuthoringGenerationDataService {
     options: {
       readonly state: ChecklistReadState;
       readonly nodeId?: string;
+      /** Only the items this generation produced, so the walk bound is not spent on other drafts. */
+      readonly generationId?: string;
       readonly wanted?: ReadonlySet<string>;
     },
     signal: AbortSignal,
@@ -187,6 +189,7 @@ export class AuthoringGenerationDataService {
           state: options.state,
           limit: CHECKLIST_PAGE_LIMIT,
           ...(options.nodeId === undefined ? {} : { node_id: options.nodeId }),
+          ...(options.generationId === undefined ? {} : { generation_id: options.generationId }),
           ...(cursor === undefined ? {} : { cursor }),
         },
         signal,

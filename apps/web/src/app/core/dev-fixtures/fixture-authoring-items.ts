@@ -96,8 +96,9 @@ export class AuthoringItemsFixtureScenario {
         document: { ...refusal, operation_id: 'listChecklistItems', variant, status: 422, body },
       };
     }
+    // Every item here was written by hand, so no generation produced any of them.
     const filtered =
-      variant === 'empty'
+      variant === 'empty' || query('generation_id') !== null
         ? []
         : CHECKLIST_ITEMS.filter((row) => !query('state') || row.state === query('state'));
     const body: ChecklistItemListResponse = {

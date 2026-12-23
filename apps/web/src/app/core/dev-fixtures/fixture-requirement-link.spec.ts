@@ -57,6 +57,16 @@ describe('requirement link fixtures', () => {
     expect(all.items).toEqual(CHECKLIST_ITEMS.filter((row) => row.state === 'active'));
   });
 
+  it('lists no hand-written item as the output of a generation', () => {
+    const scenario = new AuthoringItemsFixtureScenario();
+    const url = `${ITEMS_PATH}?state=active&generation_id=${requirementId(1)}`;
+
+    expect(scenario.entry(new HttpRequest('GET', url), 'ok').document.body).toEqual({
+      items: [],
+      next_cursor: null,
+    });
+  });
+
   it('links every listed item and coverage keeps each target', async () => {
     const page = await gateway.call((client) =>
       listChecklistItems({ client, path: { p: PROJECT }, query: { state: 'active' } }),
