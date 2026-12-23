@@ -27,6 +27,9 @@ import {
 
 const DEEP_LINK = `/orgs/${ORG_ACME}/projects/${PROJECT_STOREFRONT}/overview`;
 
+/** A server with Microsoft configured beside Google; the default list is Google alone. */
+const WITH_MICROSOFT = '&fixture.variant.listLoginProviders=both';
+
 /** The session read answers `401` after the first success: the scope read expires on the way in. */
 const EXPIRED_SCOPE = '?fixture.variant.listProjects=unauthenticated';
 
@@ -43,7 +46,7 @@ interface StartCall {
 }
 
 /** The provider button the login page renders for a human, by its label. */
-function providerButton(page: Page, provider: 'Google') {
+function providerButton(page: Page, provider: 'Google' | 'Microsoft') {
   return page.getByRole('button', { name: `Continue with ${provider}` });
 }
 
@@ -89,6 +92,53 @@ async function stubProviderIdp(page: Page, answer: 'land' | 'stay'): Promise<Sta
 }
 
 test.describe('sign-in, keyboard only (AC2, T1.2)', () => {
+  test('with Microsoft configured, Tab runs theme toggle, Google, Microsoft', async ({ page }) => {
+    const starts = await stubProviderIdp(page, 'stay');
+    await page.goto(
+      `${withVariant(localePath('en', '/login'), ANONYMOUS_SESSION)}${WITH_MICROSOFT}`,
+    );
+    const microsoft = providerButton(page, 'Microsoft');
+    await expect(microsoft).toBeVisible();
+
+    await walkToProviders(page);
+    await page.keyboard.press('Tab');
+    await expect(microsoft).toBeFocused();
+    await expect(microsoft).toHaveCSS('outline-style', 'solid');
+    await page.keyboard.press('Shift+Tab');
+    await expect(providerButton(page, 'Google')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+
+    await expect.poll(() => starts.length).toBe(1);
+    expect(starts[0]!.url.pathname).toBe('/v1/auth/oidc/entra/start');
+    await expect(microsoft).toBeDisabled();
+    await expect(providerButton(page, 'Google')).toBeDisabled();
+  });
+
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 1440, height: 900 },
+  ]) {
+    test(`a late provider list adds Microsoft without moving Google at ${viewport.width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await page.goto(
+        `${withVariant(localePath('en', '/login'), ANONYMOUS_SESSION)}${WITH_MICROSOFT}&fixture.latency=1500`,
+      );
+      const google = providerButton(page, 'Google');
+      const microsoft = providerButton(page, 'Microsoft');
+      await expect(google).toBeVisible();
+      // The development sign-in this build mounts also resizes the card; let it arrive first.
+      await expect(page.locator('app-dev-sign-in summary')).toBeVisible();
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      await expect(microsoft).toHaveCount(0);
+      const before = await google.boundingBox();
+
+      await expect(microsoft).toBeVisible();
+      expect(await google.boundingBox()).toEqual(before);
+    });
+  }
   test('a page load keeps browser focus and reaches preferences before the provider', async ({
     page,
   }) => {

@@ -82,6 +82,191 @@ public sealed class LoginProvidersRemovalMigrationTests(PostgresMigratorFixture 
         (await UsersAndMembershipsAsync(database)).ShouldBe(usersBefore);
     }
 
+    /// <summary>
+    /// The Entra half of 0161: the provider check admits <c>entra</c>, the three named
+    /// <c>organization.allowed_entra_tenant_ids</c> checks refuse the all-zero id, the personal-accounts
+    /// tenant, a NULL element and 17 ids, the admission definer answers the tenant policy, the upsert
+    /// function creates nothing for an unknown identity without an address, and a replay changes nothing.
+    /// </summary>
+    [Fact]
+    public async Task Migration_AddsEntraTenantPolicyColumnChecksAndDefiners()
+    {
+        const string PolicyOrg = "01980000-0000-7000-8000-000000000301";
+        const string PolicyUser = "01980000-0000-7000-8000-000000000302";
+        const string PolicyTenant = "11111111-1111-4111-8111-111111111111";
+        const string OtherTenant = "22222222-2222-4222-8222-222222222222";
+
+        using var migrations = TempMigrations.Create();
+        migrations.CopyReal([.. PostgresMigratorFixture.RealMigrationFileNames.Where(name => string.CompareOrdinal(name, FileName) < 0)]);
+        foreach (var gap in new[] { "0158_placeholder", "0159_placeholder", "0160_placeholder" })
+        {
+            migrations.Add(gap + ".sql", "select 1;");
+        }
+
+        var database = await fixture.CreateDatabaseAsync();
+        var owner = fixture.OwnerConnectionString(database);
+        var before = MigratorHarness.Run(migrations.Path, owner);
+        before.ExitCode.ShouldBe(MigratorExitCodes.Success, before.Transcript);
+
+        migrations.CopyReal(FileName);
+        var applied = MigratorHarness.Run(migrations.Path, owner);
+        applied.ExitCode.ShouldBe(MigratorExitCodes.Success, applied.Transcript);
+        applied.Result.AppliedNow.ShouldBe([FileName]);
+
+        var cancellation = TestContext.Current.CancellationToken;
+        await using (var connection = await fixture.OpenSuperuserAsync(database))
+        {
+            await PostgresMigratorFixture.ExecuteAsync(connection, $"""
+                insert into public.organization (id, name, slug) values ('{PolicyOrg}', 'entra-policy', 'entra-policy');
+                insert into public."user" (id, email, display_name) values ('{PolicyUser}', 'entra@example.com', 'Entra');
+                insert into public.user_identity (id, user_id, provider, subject, email_at_provider)
+                values (gen_random_uuid(), '{PolicyUser}', 'entra', 'tid:oid', 'entra@example.com');
+                insert into public.membership (id, org_id, user_id, invited_email, status)
+                values (gen_random_uuid(), '{PolicyOrg}', '{PolicyUser}', 'entra@example.com', 'active');
+                """);
+
+            // The provider check admits entra.
+            await using (var transaction = await connection.BeginTransactionAsync(cancellation))
+            {
+                await using var entra = new NpgsqlCommand($"""
+                    insert into public.user_identity (id, user_id, provider, subject)
+                    values (gen_random_uuid(), '{PolicyUser}', 'entra', 'tid:another')
+                    """, connection, transaction);
+                (await entra.ExecuteNonQueryAsync(cancellation)).ShouldBe(1);
+                await transaction.RollbackAsync(cancellation);
+            }
+
+            (await PostgresMigratorFixture.ScalarAsync<string>(
+                connection,
+                "select pg_get_constraintdef(oid) from pg_constraint where conname = 'user_identity_provider_check'"))
+                .ShouldContain("entra");
+
+            // Each named check refuses its value with 23514.
+            var refused = new (string Value, string Constraint)[]
+            {
+                ("array['00000000-0000-0000-0000-000000000000']::uuid[]", "organization_entra_tenants_reserved_check"),
+                ("array['9188040d-6c67-4c5b-b112-36a304b66dad']::uuid[]", "organization_entra_tenants_reserved_check"),
+                ($"array[null, '{PolicyTenant}']::uuid[]", "organization_entra_tenants_null_element_check"),
+                ("(select array_agg(gen_random_uuid()) from generate_series(1, 17))", "organization_entra_tenants_count_check"),
+            };
+            foreach (var (value, constraint) in refused)
+            {
+                await using var transaction = await connection.BeginTransactionAsync(cancellation);
+                await using var update = new NpgsqlCommand(
+                    $"update public.organization set allowed_entra_tenant_ids = {value} where id = '{PolicyOrg}'",
+                    connection,
+                    transaction);
+                var error = await Should.ThrowAsync<PostgresException>(() => update.ExecuteNonQueryAsync(cancellation));
+                error.SqlState.ShouldBe("23514", value);
+                error.ConstraintName.ShouldBe(constraint, value);
+                await transaction.RollbackAsync(cancellation);
+            }
+
+            // Sixteen ids, an empty list and null are admitted.
+            await using (var transaction = await connection.BeginTransactionAsync(cancellation))
+            {
+                await using var accepted = new NpgsqlCommand($"""
+                    update public.organization
+                       set allowed_entra_tenant_ids = (select array_agg(gen_random_uuid()) from generate_series(1, 16))
+                     where id = '{PolicyOrg}';
+                    """, connection, transaction);
+                (await accepted.ExecuteNonQueryAsync(cancellation)).ShouldBe(1);
+                await transaction.RollbackAsync(cancellation);
+            }
+
+            // The definer exists, pins search_path, is app-executable and closed to PUBLIC.
+            (await PostgresMigratorFixture.ScalarAsync<bool>(
+                connection,
+                """
+                select p.prosecdef
+                   and p.proconfig @> array['search_path=""']
+                   and has_function_privilege('evidgate_app', p.oid, 'execute')
+                   and not exists (
+                     select 1 from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+                      where a.grantee = 0)
+                  from pg_proc p
+                  join pg_namespace n on n.oid = p.pronamespace
+                 where n.nspname = 'evidgate_resolve'
+                   and p.proname = 'entra_tenant_admits_user'
+                   and pg_get_function_identity_arguments(p.oid) = 'p_user_id uuid, p_tenant_id uuid'
+                """))
+                .ShouldBeTrue("entra_tenant_admits_user is definer, search_path-pinned, app-executable, PUBLIC-closed");
+
+            // The admission policy: no list admits nobody; listing the tenant admits; empty clears; other tenant refused.
+            (await PostgresMigratorFixture.ScalarAsync<bool>(
+                connection,
+                $"select evidgate_resolve.entra_tenant_admits_user('{PolicyUser}', '{PolicyTenant}')"))
+                .ShouldBeFalse("an organization with no tenant list does not list the tenant");
+
+            await PostgresMigratorFixture.ExecuteAsync(connection, $"""
+                update public.organization set allowed_entra_tenant_ids = array['{PolicyTenant}']::uuid[] where id = '{PolicyOrg}'
+                """);
+            (await PostgresMigratorFixture.ScalarAsync<bool>(
+                connection,
+                $"select evidgate_resolve.entra_tenant_admits_user('{PolicyUser}', '{PolicyTenant}')"))
+                .ShouldBeTrue();
+            (await PostgresMigratorFixture.ScalarAsync<bool>(
+                connection,
+                $"select evidgate_resolve.entra_tenant_admits_user('{PolicyUser}', '{OtherTenant}')"))
+                .ShouldBeFalse("listing another tenant never helps");
+            (await PostgresMigratorFixture.ScalarAsync<bool>(
+                connection,
+                $"select evidgate_resolve.entra_tenant_admits_user('{PolicyUser}', null)"))
+                .ShouldBeFalse("a null tenant is never admitted");
+
+            await PostgresMigratorFixture.ExecuteAsync(
+                connection,
+                $"update public.organization set allowed_entra_tenant_ids = '{{}}'::uuid[] where id = '{PolicyOrg}'");
+            (await PostgresMigratorFixture.ScalarAsync<bool>(
+                connection,
+                $"select evidgate_resolve.entra_tenant_admits_user('{PolicyUser}', '{PolicyTenant}')"))
+                .ShouldBeFalse("an empty list admits nobody");
+
+            // The upsert: unknown identity with no address creates nothing; the known one still returns its row.
+            (await PostgresMigratorFixture.ScalarAsync<long>(
+                connection,
+                "select count(*) from evidgate_resolve.login_upsert_identity("
+                + "'entra', 'tid:no-address', null, 'Anonymous', gen_random_uuid(), gen_random_uuid())"))
+                .ShouldBe(0L);
+            (await PostgresMigratorFixture.ScalarAsync<long>(
+                connection,
+                "select count(*) from public.\"user\" where display_name = 'Anonymous'"))
+                .ShouldBe(0L);
+            (await PostgresMigratorFixture.ScalarAsync<long>(
+                connection,
+                "select count(*) from evidgate_resolve.login_upsert_identity("
+                + "'entra', 'tid:oid', null, 'Entra', gen_random_uuid(), gen_random_uuid())"))
+                .ShouldBe(1L);
+        }
+
+        // A replay changes nothing: no duplicate constraints, same columns.
+        await using (var replayConnection = await fixture.OpenSuperuserAsync(database))
+        {
+            await using var transaction = await replayConnection.BeginTransactionAsync(cancellation);
+            await using var replay = new NpgsqlCommand();
+            replay.Connection = replayConnection;
+            replay.Transaction = transaction;
+            replay.CommandText = await File.ReadAllTextAsync(
+                Path.Combine(PostgresMigratorFixture.RepoMigrationsPath, FileName), cancellation);
+            await replay.ExecuteNonQueryAsync(cancellation);
+            await transaction.CommitAsync(cancellation);
+        }
+
+        (await fixture.ScalarAsync<long>(
+            database,
+            """
+            select count(*) from pg_constraint
+             where conname in ('organization_entra_tenants_count_check',
+                               'organization_entra_tenants_null_element_check',
+                               'organization_entra_tenants_reserved_check')
+            """))
+            .ShouldBe(3L);
+
+        var second = MigratorHarness.Run(migrations.Path, owner);
+        second.ExitCode.ShouldBe(MigratorExitCodes.Success, second.Transcript);
+        second.Result.AppliedNow.ShouldBeEmpty();
+    }
+
     private static Task SeedAsync(NpgsqlConnection connection) => PostgresMigratorFixture.ExecuteAsync(connection, $"""
         insert into public.organization (id, name, slug) values ('{Org}', 'login-providers', 'login-providers');
         insert into public."user" (id, email, display_name) values

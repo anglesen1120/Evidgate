@@ -132,6 +132,22 @@ test.describe('sign-in (AC5, T5.1)', () => {
     expect(await webStorageEntries(page)).toEqual({ local: [], session: [] });
   });
 
+  test('the Microsoft button leaves for the entra start route with the same return target', async ({
+    page,
+  }) => {
+    const starts = await stubProviderIdp(page);
+
+    await page.goto(
+      `${withVariant(localePath('en', DEEP_LINK), ANONYMOUS_SESSION)}&fixture.variant.listLoginProviders=both`,
+    );
+    await expect.poll(() => new URL(page.url()).pathname).toBe('/en/login');
+    await page.getByRole('button', { name: 'Continue with Microsoft' }).click();
+    await expect.poll(() => starts.length).toBe(1);
+
+    expect(starts[0]!.url.pathname).toBe('/v1/auth/oidc/entra/start');
+    expect(starts[0]!.callback?.pathname).toBe('/en/auth/callback');
+  });
+
   test('a tampered returnUrl sends the visitor home instead of off the site', async ({ page }) => {
     const starts = await stubProviderIdp(page);
     const appHost = new URL(fixturesBaseUrl()).host;

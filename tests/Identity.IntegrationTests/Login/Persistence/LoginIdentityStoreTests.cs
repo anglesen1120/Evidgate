@@ -40,9 +40,9 @@ public sealed class LoginIdentityStoreTests : SessionTestBase
     [Fact]
     public async Task First_Login_Creates_User_And_Identity()
     {
-        var login = await _store.UpsertAsync(
+        var login = (await _store.UpsertAsync(
             Identity("google", "1024", "octocat@example.com", "The Octocat"),
-            Token);
+            Token)).ShouldNotBeNull();
 
         login.IsActive.ShouldBeTrue();
         login.UserId.ShouldNotBe(Guid.Empty);
@@ -75,18 +75,18 @@ public sealed class LoginIdentityStoreTests : SessionTestBase
     [Fact]
     public async Task Repeat_Login_Returns_The_Same_User_And_Never_Rewrites_The_Email()
     {
-        var first = await _store.UpsertAsync(
+        var first = (await _store.UpsertAsync(
             Identity("google", "2048", "original@example.com", "First Name"),
-            Token);
+            Token)).ShouldNotBeNull();
 
         // Arrange a last_login_at far in the past, so the refresh is observable without a clock race.
         await OwnerExecuteAsync(
             "update public.\"user\" set last_login_at = timestamptz '2020-01-01 00:00:00+00' where id = @id",
             ("id", first.UserId));
 
-        var second = await _store.UpsertAsync(
+        var second = (await _store.UpsertAsync(
             Identity("google", "2048", "changed@example.com", "Second Name"),
-            Token);
+            Token)).ShouldNotBeNull();
 
         second.UserId.ShouldBe(first.UserId);
         second.IsActive.ShouldBeTrue();
@@ -104,9 +104,9 @@ public sealed class LoginIdentityStoreTests : SessionTestBase
             ("user_id", first.UserId))).ShouldBe("changed@example.com");
 
         // A provider that stops sending a name must not erase the one we have.
-        var third = await _store.UpsertAsync(
+        var third = (await _store.UpsertAsync(
             Identity("google", "2048", "changed@example.com", null),
-            Token);
+            Token)).ShouldNotBeNull();
         third.UserId.ShouldBe(first.UserId);
 
         (await OwnerScalarAsync<string>(
@@ -125,12 +125,12 @@ public sealed class LoginIdentityStoreTests : SessionTestBase
     [Fact]
     public async Task Two_Google_Subjects_With_The_Same_Email_Are_Two_Users()
     {
-        var first = await _store.UpsertAsync(
+        var first = (await _store.UpsertAsync(
             Identity("google", "sub-3001", "shared@example.com", "Shared"),
-            Token);
-        var second = await _store.UpsertAsync(
+            Token)).ShouldNotBeNull();
+        var second = (await _store.UpsertAsync(
             Identity("google", "sub-3002", "shared@example.com", "Shared"),
-            Token);
+            Token)).ShouldNotBeNull();
 
         first.UserId.ShouldNotBe(second.UserId);
 
@@ -154,9 +154,9 @@ public sealed class LoginIdentityStoreTests : SessionTestBase
         var logins = await Task.WhenAll(
             Enumerable.Range(0, 16).Select(_ => _store.UpsertAsync(identity, Token).AsTask()));
 
-        var userId = logins[0].UserId;
-        logins.ShouldAllBe(login => login.UserId == userId);
-        logins.ShouldAllBe(login => login.IsActive);
+        var userId = logins[0].ShouldNotBeNull().UserId;
+        logins.ShouldAllBe(login => login != null && login.UserId == userId);
+        logins.ShouldAllBe(login => login != null && login.IsActive);
 
         (await OwnerScalarAsync<long>(
             "select count(*) from public.user_identity where provider = 'google' and subject = 'sub-race'"))
@@ -178,18 +178,18 @@ public sealed class LoginIdentityStoreTests : SessionTestBase
     [Fact]
     public async Task Disabled_User_Is_Reported_And_Not_Refreshed()
     {
-        var created = await _store.UpsertAsync(
+        var created = (await _store.UpsertAsync(
             Identity("google", "4001", "disabled@example.com", "Disabled"),
-            Token);
+            Token)).ShouldNotBeNull();
 
         await OwnerExecuteAsync(
             "update public.\"user\" set status = 'disabled', last_login_at = timestamptz '2020-01-01 00:00:00+00' "
             + "where id = @id",
             ("id", created.UserId));
 
-        var login = await _store.UpsertAsync(
+        var login = (await _store.UpsertAsync(
             Identity("google", "4001", "other@example.com", "Renamed"),
-            Token);
+            Token)).ShouldNotBeNull();
 
         login.UserId.ShouldBe(created.UserId);
         login.IsActive.ShouldBeFalse();
@@ -235,21 +235,48 @@ public sealed class LoginIdentityStoreTests : SessionTestBase
     public async Task Long_Or_Blank_Provider_Name_Is_Bounded_Not_Rejected()
     {
         var longName = new string('N', 201);
-        var longUser = await _store.UpsertAsync(
+        var longUser = (await _store.UpsertAsync(
             Identity("google", "7001", "long@example.com", longName),
-            Token);
+            Token)).ShouldNotBeNull();
 
         (await OwnerScalarAsync<string>(
             "select display_name from public.\"user\" where id = @id",
             ("id", longUser.UserId))).ShouldBe(new string('N', 200));
 
-        var blankUser = await _store.UpsertAsync(
+        var blankUser = (await _store.UpsertAsync(
             Identity("google", "7002", "blank@example.com", string.Empty),
-            Token);
+            Token)).ShouldNotBeNull();
 
         (await OwnerScalarAsync<bool>(
             "select display_name is null from public.\"user\" where id = @id",
             ("id", blankUser.UserId))).ShouldBeTrue();
+    }
+
+    /// <summary>
+    /// An unknown identity that brings no verified address creates nothing and returns no row: an account
+    /// needs a verified address. A known identity signs in without one.
+    /// </summary>
+    [Fact]
+    public async Task Unknown_Identity_Without_Address_Creates_Nothing_And_Known_One_Returns_Its_Row()
+    {
+        var created = (await _store.UpsertAsync(
+            Identity("entra", "tid:oid", "known@example.com", "Known"),
+            Token)).ShouldNotBeNull();
+
+        var anonymous = await _store.UpsertAsync(
+            new VerifiedIdentity("entra", "tid:unknown", Email: null, EmailVerified: false, DisplayName: "No Address"),
+            Token);
+        anonymous.ShouldBeNull("an unknown identity without a verified address creates no user");
+
+        (await OwnerScalarAsync<long>(
+            "select count(*) from public.\"user\" where display_name = 'No Address' "
+            + "and not exists (select 1 from public.user_identity ui where ui.user_id = public.\"user\".id)"))
+            .ShouldBe(0);
+
+        var known = await _store.UpsertAsync(
+            new VerifiedIdentity("entra", "tid:oid", Email: null, EmailVerified: false, DisplayName: "Known"),
+            Token);
+        known.ShouldNotBeNull().UserId.ShouldBe(created.UserId);
     }
 
     /// <summary>A verified identity of one provider, as a provider handler hands it over.</summary>

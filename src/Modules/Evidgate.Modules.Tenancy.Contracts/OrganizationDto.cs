@@ -16,6 +16,7 @@ namespace Evidgate.Modules.Tenancy.Contracts;
 /// <param name="Status">One of <c>active</c>, <c>suspended</c>, <c>deleted</c> (00 §8.9).</param>
 /// <param name="RetentionDefaultDays">Default retention for the org's projects; null when unset.</param>
 /// <param name="AllowedEmailDomains">Optional Google Workspace domain allowlist (FR-02-3); null when unset.</param>
+/// <param name="AllowedEntraTenantIds">Optional Microsoft Entra tenant allowlist; null when unset, empty admits nobody.</param>
 /// <param name="CreatedAt">Row creation, UTC.</param>
 /// <param name="UpdatedAt">Last write, UTC.</param>
 /// <param name="Version">Optimistic concurrency token (ETag source, 00 §9.1).</param>
@@ -28,6 +29,7 @@ public sealed record OrganizationDto(
     string Status,
     int? RetentionDefaultDays,
     string[]? AllowedEmailDomains,
+    Guid[]? AllowedEntraTenantIds,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
     int Version,

@@ -33,6 +33,7 @@ const EXPECTED = [
   // The federated-login browser routes are documented by 02 §4.2 and 00 §5.4.8 rather than by
   // the 00 §9.3 core table; they are listed here so the "no undocumented operation" rule below
   // keeps holding, and they are pre-tenant with no permission (02.3.1-T1.1).
+  ['/auth/providers', 'get', 'none', 'v1'],
   ['/auth/oidc/{provider}/start', 'get', 'none', 'v1'],
   ['/auth/oidc/{provider}/callback', 'get', 'none', 'v1'],
   // 02.3.1-T2's invite staging and explicit second-provider link (02 §4.2, 00 §5.4.8): the same

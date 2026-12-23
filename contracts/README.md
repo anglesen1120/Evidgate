@@ -75,7 +75,8 @@ Every operation declares:
   reserved for the routes that reach no tenant permission at all:
   `POST /v1/ci/token`, which must set `x-auth`
   naming the credential (`ingest_token`), and the pre-tenant browser routes
-  `GET /v1/auth/oidc/{provider}/start` and `/callback` (00 §5.4.8, 02 §4.2),
+  `GET /v1/auth/providers` (the configured sign-in providers, a closed list of
+  names), `GET /v1/auth/oidc/{provider}/start` and `/callback` (00 §5.4.8, 02 §4.2),
   which take no credential at all and set `x-auth: anonymous` with
   `security: []`. 02.3.1-T2 extends the same pre-tenant browser surface with
   `POST /v1/auth/invite-token` (invite staging, `x-auth: anonymous`,

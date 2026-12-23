@@ -25,6 +25,7 @@ namespace Evidgate.Modules.Tenancy.Application.Commands;
 /// <param name="Slug">New slug, or null.</param>
 /// <param name="RetentionDefaultDays">New default retention, or null.</param>
 /// <param name="AllowedEmailDomains">New domain allowlist, or null.</param>
+/// <param name="AllowedEntraTenantIds">New Entra tenant allowlist, or null (empty array clears it).</param>
 /// <param name="ExpectedVersion">The <c>version</c> the caller last read.</param>
 /// <param name="IdempotencyKey">The client's <c>Idempotency-Key</c> (00 §9.1).</param>
 internal sealed record UpdateOrganizationCommand(
@@ -33,6 +34,7 @@ internal sealed record UpdateOrganizationCommand(
     string? Slug,
     int? RetentionDefaultDays,
     IReadOnlyList<string>? AllowedEmailDomains,
+    IReadOnlyList<string>? AllowedEntraTenantIds,
     int ExpectedVersion,
     string IdempotencyKey)
     : ICommand<Result<OrganizationDto>>, IIdempotentCommand;
@@ -67,6 +69,16 @@ internal sealed class UpdateOrganizationCommandValidator : AbstractValidator<Upd
             .Must(TenancyRules.IsDomain)
             .WithErrorCode("invalid_format")
             .When(command => command.AllowedEmailDomains is { Count: <= TenancyRules.MaxEmailDomains });
+
+        RuleFor(command => command.AllowedEntraTenantIds)
+            .Must(ids => ids!.Count <= TenancyRules.MaxEntraTenants)
+            .WithErrorCode("too_many")
+            .When(command => command.AllowedEntraTenantIds is not null);
+
+        RuleForEach(command => command.AllowedEntraTenantIds)
+            .Must(TenancyRules.IsEntraTenantId)
+            .WithErrorCode("invalid_format")
+            .When(command => command.AllowedEntraTenantIds is { Count: <= TenancyRules.MaxEntraTenants });
 
         RuleFor(command => command.ExpectedVersion)
             .GreaterThan(0)
@@ -141,6 +153,12 @@ internal sealed class UpdateOrganizationCommandHandler(
         {
             // Stored normalised and de-duplicated, in the caller's order.
             organization.AllowedEmailDomains = [.. domains.Distinct(StringComparer.Ordinal)];
+        }
+
+        if (command.AllowedEntraTenantIds is { } tenants)
+        {
+            // Stored de-duplicated, in the caller's order; an empty array clears the list (admits nobody).
+            organization.AllowedEntraTenantIds = [.. tenants.Select(Guid.Parse).Distinct()];
         }
 
         if (context.ChangeTracker.HasChanges())

@@ -1,4 +1,5 @@
 using Npgsql;
+using NpgsqlTypes;
 
 namespace Evidgate.Modules.Identity.Login.Persistence;
 
@@ -34,7 +35,7 @@ internal sealed class NpgsqlLoginIdentityStore(NpgsqlDataSource dataSource) : IL
     private const int MaxDisplayNameLength = 200;
 
     /// <inheritdoc />
-    public async ValueTask<LoginUser> UpsertAsync(VerifiedIdentity identity, CancellationToken cancellationToken)
+    public async ValueTask<LoginUser?> UpsertAsync(VerifiedIdentity identity, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(identity);
 
@@ -43,7 +44,7 @@ internal sealed class NpgsqlLoginIdentityStore(NpgsqlDataSource dataSource) : IL
             + "@provider, @subject, @email, @display_name, @user_id, @identity_id)");
         command.Parameters.AddWithValue("provider", identity.Provider);
         command.Parameters.AddWithValue("subject", identity.Subject);
-        command.Parameters.AddWithValue("email", identity.Email);
+        command.Parameters.Add(new NpgsqlParameter("email", NpgsqlDbType.Text) { Value = (object?)identity.Email ?? DBNull.Value });
         command.Parameters.AddWithValue("display_name", (object?)BoundDisplayName(identity.DisplayName) ?? DBNull.Value);
         command.Parameters.AddWithValue("user_id", Guid.CreateVersion7());
         command.Parameters.AddWithValue("identity_id", Guid.CreateVersion7());
@@ -51,9 +52,9 @@ internal sealed class NpgsqlLoginIdentityStore(NpgsqlDataSource dataSource) : IL
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
         {
-            // The function returns exactly one row or raises; an empty result means the contract moved and
-            // a session must not be issued on a guess.
-            throw new InvalidOperationException("evidgate_resolve.login_upsert_identity returned no row");
+            // An unknown identity with no verified address: the function creates nothing and returns no
+            // row, so the caller refuses without a session (a known identity always returns its row).
+            return null;
         }
 
         return new LoginUser(

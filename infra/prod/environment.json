@@ -59,6 +59,14 @@
       "origin": "secret-store",
       "from": "provider secret store (10.1.1-T3), injected as an environment variable at deploy and resolved through ISecretProvider by GoogleLoginOptionsSecretPostConfigure (SecretNames.OidcGoogleClientSecret, 02.3.1-T1.2); prod's own Google client, never staging's (AC4). Not required: until both halves are present the Google routes answer 503"
     },
+    "EVIDGATE__OIDC__ENTRA__CLIENTID": {
+      "origin": "environment",
+      "from": "the prod Microsoft Entra application (client) id injected at deploy; plain configuration, never a secret. Optional: with neither this nor the client secret Entra sign-in is off; exactly one of the two fails the start-up"
+    },
+    "EVIDGATE__OIDC__ENTRA__CLIENTSECRET": {
+      "origin": "secret-store",
+      "from": "provider secret store, injected as an environment variable at deploy and resolved through ISecretProvider by EntraLoginOptionsSecretPostConfigure (SecretNames.OidcEntraClientSecret); prod's own app registration, never another environment's. Optional together with the client id"
+    },
     "EVIDGATE__OPERATOR__ORIGIN": {
       "origin": "environment",
       "from": "the prod operator ingress origin (https, no path), injected at deploy; plain configuration. Not required: without it staff sign-in is off. See docs/runbooks/operator-sign-in.md"

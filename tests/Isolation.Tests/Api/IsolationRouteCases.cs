@@ -849,6 +849,16 @@ public static partial class IsolationRouteCases
         // ---- Federated login (LoginEndpoints.cs:22-34, 02.3.1-T1.1): pre-tenant, no tenant data, no database -----
         // The isolation host configures no provider credential, so the two designed answers are exact and provable:
         // start refuses with 503 unavailable (unconfigured provider), callback with 401 token_invalid (no pending cookie).
+        Case("GET", "/v1/auth/providers", (route, w) =>
+        [
+            new(route, "provider list stays pre-tenant: org B's member headers cannot select a tenant", runner => runner.PreTenantAnswerAsync(
+                route,
+                "provider list stays pre-tenant: org B's member headers cannot select a tenant",
+                w,
+                new ProbeRequest(HttpMethod.Get, "/v1/auth/providers"),
+                StatusCodes.Status200OK,
+                expectedCode: null)),
+        ]),
         Case("GET", "/v1/auth/oidc/{provider}/start", (route, w) =>
         [
             new(route, "start stays pre-tenant: org B's member headers cannot select a tenant", runner => runner.PreTenantLoginAsync(

@@ -21,10 +21,16 @@ namespace Evidgate.Modules.Identity.Contracts;
 /// opt-in auto-bind reads it, and only when its domain part matches the verified
 /// address.
 /// </param>
+/// <param name="EntraTenantId">
+/// For an Entra ID account, the validated token's <c>tid</c>, or null. An org with
+/// <c>allowed_entra_tenant_ids</c> binds an Entra identity only when it lists this
+/// tenant; a null tenant id lists nothing.
+/// </param>
 public sealed record BindPendingMembershipsRequest(
     Guid UserId,
     string Provider,
     string VerifiedEmail,
     bool EmailVerified,
     string? InviteToken,
-    string? HostedDomain);
+    string? HostedDomain,
+    Guid? EntraTenantId = null);

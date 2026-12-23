@@ -54,7 +54,7 @@ internal sealed class NpgsqlLinkIdentityStore(NpgsqlDataSource dataSource, TimeP
         byte[]? sessionProof,
         string provider,
         string subject,
-        string email,
+        string? email,
         string? requestId,
         string? traceId,
         CancellationToken cancellationToken)
@@ -89,7 +89,7 @@ internal sealed class NpgsqlLinkIdentityStore(NpgsqlDataSource dataSource, TimeP
             command.Parameters.AddWithValue("now", clock.GetUtcNow().ToUniversalTime());
             command.Parameters.AddWithValue("provider", provider);
             command.Parameters.AddWithValue("subject", subject);
-            command.Parameters.AddWithValue("email", email);
+            command.Parameters.Add(new NpgsqlParameter("email", NpgsqlDbType.Text) { Value = (object?)email ?? DBNull.Value });
 
             // No profile name: the function has no argument for one, because a second provider's display name must
             // not rename an account whose name the login upsert (0042) owns.

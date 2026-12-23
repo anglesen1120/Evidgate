@@ -1,7 +1,7 @@
 namespace Evidgate.Modules.Identity.Login;
 
 /// <summary>
-/// One federated login provider (Google OIDC). The
+/// One federated login provider (Google, Microsoft Entra ID; both OIDC). The
 /// start/callback routes (<see cref="Evidgate.Modules.Identity.Endpoints.LoginEndpoints"/>) own the cookie, state, PKCE and redirect
 /// mechanics; a provider owns only what is provider-specific: the authorization URL, the code
 /// exchange and the verification of what the provider returns. Every outbound call a provider makes
@@ -10,8 +10,15 @@ namespace Evidgate.Modules.Identity.Login;
 /// </summary>
 internal interface ILoginProvider
 {
-    /// <summary>Route value of the provider (<c>google</c>); lower case.</summary>
+    /// <summary>Route value of the provider (<c>google</c>, <c>entra</c>); lower case.</summary>
     string Name { get; }
+
+    /// <summary>
+    /// Whether the provider exists for this deployment at all. A provider that is not offered is invisible: its
+    /// routes answer exactly like an unknown provider (404 <c>not_found</c>) and it is never listed. Google
+    /// is always offered and answers 503 while unconfigured; Entra is offered only once configured.
+    /// </summary>
+    bool IsOffered => true;
 
     /// <summary>Whether the provider is configured (client id and secret present). An unconfigured provider is answered with 503 <c>unavailable</c>.</summary>
     bool IsConfigured { get; }
@@ -45,9 +52,13 @@ internal sealed record LoginCallbackRequest(string Code, string CodeVerifier, st
 
 /// <summary>A provider-verified identity. <c>(Provider, Subject)</c> is the only identity key (D3).</summary>
 /// <param name="Provider">Provider name, lower case.</param>
-/// <param name="Subject">Provider subject (Google <c>sub</c>).</param>
-/// <param name="Email">Email at the provider; only ever bound when <paramref name="EmailVerified"/> is true.</param>
-/// <param name="EmailVerified">Provider-asserted verification; a handler returns an identity only when it is true.</param>
+/// <param name="Subject">Provider subject (Google <c>sub</c>; Entra <c>{tid}:{oid}</c>).</param>
+/// <param name="Email">
+/// Email at the provider, only ever bound when <paramref name="EmailVerified"/> is true. Null when the provider
+/// did not verify an address (an Entra identity without a verified e-mail): such an identity signs in and links
+/// by <c>(Provider, Subject)</c> alone and binds no invitation.
+/// </param>
+/// <param name="EmailVerified">Provider-asserted verification of <paramref name="Email"/>; false whenever it is null.</param>
 /// <param name="DisplayName">Optional display name.</param>
 /// <param name="HostedDomain">
 /// The hosted domain the provider asserted for this identity, ASCII lower-cased and trimmed: Google's
@@ -55,13 +66,19 @@ internal sealed record LoginCallbackRequest(string Code, string CodeVerifier, st
 /// were verified, and never from userinfo or a query value. Null when the provider asserted none, when the
 /// claim is not a string, or when it is longer than 253 characters (a DNS name's maximum).
 /// </param>
+/// <param name="EntraTenantId">
+/// The Microsoft Entra tenant (<c>tid</c>) the identity signed in from, taken from the verified ID token. Set
+/// only by Entra; null for every other provider. It is what an organization's Entra tenant allow list is
+/// matched against, never an e-mail domain.
+/// </param>
 internal sealed record VerifiedIdentity(
     string Provider,
     string Subject,
-    string Email,
+    string? Email,
     bool EmailVerified,
     string? DisplayName,
-    string? HostedDomain = null);
+    string? HostedDomain = null,
+    Guid? EntraTenantId = null);
 
 /// <summary>Why a provider completion failed. The callback maps these; none carries provider text.</summary>
 internal enum LoginFailure

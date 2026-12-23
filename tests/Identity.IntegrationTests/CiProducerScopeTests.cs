@@ -64,6 +64,8 @@ public sealed class CiProducerScopeTests(DatabaseFixture fixture) : CatalogueTes
                 "x-permission is 'none' (revoking a session acts on the caller's own credential; the admin path needs membership:write, checked inside the definer, 02.3.2-T2)",
             [("GET", "/v1/auth/link/pending")] =
                 "x-permission is 'none' (the staged link is the caller's own session state, 02.3.1-T2: no catalogue permission exists for it)",
+            [("GET", "/v1/auth/providers")] =
+                "x-permission is 'none' (the sign-in page's provider list: anonymous, pre-tenant, no credential at all)",
             [("GET", "/v1/auth/oidc/{provider}/callback")] =
                 "x-permission is 'none' (pre-tenant login callback, 02.3.1-T1.1: the browser holds only the pending-login cookie)",
             [("GET", "/v1/auth/oidc/{provider}/start")] =

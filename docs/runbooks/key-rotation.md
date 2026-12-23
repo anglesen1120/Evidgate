@@ -113,7 +113,7 @@ The GitHub App key and its custody procedure were removed by D-NO-GITHUB; only t
 | Database | The four connection-string keys and readers in §2.5. |
 | CI | `EVIDGATE__CI__SIGNINGKEY`, `EVIDGATE__CI__PEPPER`, `EVIDGATE__CI__PREVIOUSPEPPER`; `CiAuthOptionsSecretPostConfigure.PostConfigure` (§2.3 and §3.1). |
 | Object store | `EVIDGATE__OBJECT__ACCESSKEY`, `EVIDGATE__OBJECT__SECRETKEY` (`infra/config-matrix.json`); `ObjectStorageOptionsSecretPostConfigure.PostConfigure`. |
-| Human login | `EVIDGATE__OIDC__GOOGLE__CLIENTSECRET` (`infra/config-matrix.json`); `GoogleLoginSecrets`. |
+| Human login | `EVIDGATE__OIDC__GOOGLE__CLIENTSECRET` and, where Entra sign-in is on, `EVIDGATE__OIDC__ENTRA__CLIENTSECRET` (`infra/config-matrix.json`); `GoogleLoginSecrets`, `EntraLoginSecrets`. |
 | Platform staff | `EVIDGATE__OPERATOR__CLIENTSECRET` and `EVIDGATE__OPERATOR__CONNECTIONSTRING` (`infra/config-matrix.json`); `OperatorAuthOptionsSecretPostConfigure`; rotation in [operator sign-in](operator-sign-in.md#secret-rotation). |
 | Session and invite | `EVIDGATE__SESSION__PEPPER`, `EVIDGATE__SESSION__PREVIOUSPEPPER`, `EVIDGATE__INVITE__PEPPER` (`infra/config-matrix.json`); `SessionOptionsSecretPostConfigure.PostConfigure` and `InviteSecrets.Verify and InviteOptionsSecretPostConfigure.PostConfigure`. See §3. |
 **Who may rotate.** The platform environment owner controls environment secret delivery; the external provider's authorized administrator controls its credentials.

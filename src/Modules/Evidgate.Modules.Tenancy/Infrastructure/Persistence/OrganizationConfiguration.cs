@@ -59,6 +59,11 @@ internal sealed class OrganizationConfiguration : IEntityTypeConfiguration<Organ
             .HasColumnName("allowed_email_domains")
             .HasColumnType("text[]");
 
+        // uuid[] — the per-org Microsoft Entra tenant allowlist read by the login callback.
+        builder.Property(organization => organization.AllowedEntraTenantIds)
+            .HasColumnName("allowed_entra_tenant_ids")
+            .HasColumnType("uuid[]");
+
         builder.Property(organization => organization.CreatedAt)
             .HasColumnName("created_at")
             .HasDefaultValueSql("now()");

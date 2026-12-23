@@ -61,6 +61,7 @@ internal static class SessionsServiceCollectionExtensions
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<SessionSecrets>();
         services.TryAddSingleton<ILoginIdentityStore, NpgsqlLoginIdentityStore>();
+        services.TryAddSingleton<IEntraTenantAdmission, NpgsqlEntraTenantAdmission>();
 
         services.TryAddSingleton<ISessions, SessionStore>();
         services.TryAddSingleton<ISessionAuthentication, SessionAuthenticationStore>();

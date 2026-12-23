@@ -138,7 +138,7 @@ public sealed partial class IdentityLinkingTests : TenantTest
             byte[]? sessionProof,
             string provider,
             string subject,
-            string email,
+            string? email,
             string? requestId,
             string? traceId,
             CancellationToken cancellationToken) =>

@@ -1,10 +1,10 @@
 using System.Text.Json;
 using Polly;
 
-namespace Evidgate.Modules.Identity.Login.Google;
+namespace Evidgate.Modules.Identity.Login.Oidc;
 
 /// <summary>
-/// One rule (02.3.1-T1.2 / AC8) for "the provider could not answer": every Google call maps a failure to
+/// One rule for "the provider could not answer": every OIDC provider call maps a failure to
 /// <see cref="LoginFailure.ProviderUnavailable"/> (503 <c>unavailable</c> plus <c>Retry-After</c>) with this
 /// predicate, so the JWKS cache, the token validator and the token exchange cannot drift apart and let a
 /// provider failure escape as a 500.
@@ -17,13 +17,13 @@ namespace Evidgate.Modules.Identity.Login.Google;
 /// <see cref="OperationCanceledException"/>, so a plain catch list lets a pipeline timeout fail the
 /// request with a 500 and skips the refresh-window backoff.
 /// </remarks>
-internal static class GoogleProviderFailure
+internal static class OidcProviderFailure
 {
     /// <summary>
     /// True when <paramref name="exception"/> is a provider-side failure: a transport error, a timeout of
     /// ours or of the resilience pipeline, or a document the provider sent that cannot be used.
     /// </summary>
-    /// <param name="exception">The exception a Google call threw.</param>
+    /// <param name="exception">The exception an OIDC provider call threw.</param>
     /// <param name="callerToken">The token the caller passed in, which decides what a cancellation means.</param>
     internal static bool IsUnavailable(Exception exception, CancellationToken callerToken)
     {

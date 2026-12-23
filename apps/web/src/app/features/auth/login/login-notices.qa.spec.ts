@@ -4,6 +4,7 @@ import { APP_BASE_HREF } from '@angular/common';
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { LoginProvidersDataService } from '../../../core/data/login-providers-data.service';
 import { SessionStore } from '../../../core/session/session.store';
 import { LOCATION_NAVIGATE } from '../auth-flow';
 import { LOGIN_EXTENSION_LOADER } from './login-extension';
@@ -45,6 +46,10 @@ describe('Login notice boundaries with the real auth flow', () => {
         },
         { provide: LOCATION_NAVIGATE, useValue: navigate },
         { provide: LOGIN_EXTENSION_LOADER, useValue: () => Promise.resolve(null) },
+        {
+          provide: LoginProvidersDataService,
+          useValue: { list: () => Promise.resolve(['google']) },
+        },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(LoginPage);

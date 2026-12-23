@@ -81,6 +81,9 @@ internal sealed class MembershipBinder : IMembershipBinder
     /// <summary>The only provider whose hosted domain the auto-bind trusts (T75).</summary>
     private const string GoogleProvider = "google";
 
+    /// <summary>The provider whose bind is gated by the organization's Entra tenant allow list.</summary>
+    private const string EntraProvider = "entra";
+
     private const string PendingStatus = "pending";
     private const string ActiveStatus = "active";
 
@@ -179,9 +182,11 @@ internal sealed class MembershipBinder : IMembershipBinder
         // here (429 quota_exceeded), and it is reported after every candidate has been attempted.
         Error? refusal = null;
 
-        // The domain allowlist restricts Google logins only: any other provider is never gated,
-        // whatever its address. The flag is the provider the caller already told us.
+        // The domain allowlist restricts Google logins only and the tenant allowlist Entra logins
+        // only: any other provider is never gated, whatever its address. The flag is the provider the
+        // caller already told us.
         var domainGated = string.Equals(request.Provider, GoogleProvider, StringComparison.Ordinal);
+        var entraGated = string.Equals(request.Provider, EntraProvider, StringComparison.Ordinal);
 
         // (a) The invite secret: the only path that binds with any provider. A token that
         // does not parse is skipped like an absent one, and so is every secret while no
@@ -203,6 +208,8 @@ internal sealed class MembershipBinder : IMembershipBinder
                     secret,
                     via: ViaInviteSecret,
                     domainGated,
+                    entraGated,
+                    request.EntraTenantId,
                     cancellationToken).ConfigureAwait(false);
 
                 // A full org refuses its own row only: the auto-bind phase below still runs, and its
@@ -240,6 +247,8 @@ internal sealed class MembershipBinder : IMembershipBinder
                     secret: null,
                     via: ViaVerifiedDomain,
                     domainGated,
+                    entraGated,
+                    request.EntraTenantId,
                     cancellationToken).ConfigureAwait(false);
 
                 // The same rule inside the list: a full org does not end the loop, so a later org with
@@ -304,6 +313,8 @@ internal sealed class MembershipBinder : IMembershipBinder
     /// <param name="secret">The presented invite secret, or null for the auto-bind path.</param>
     /// <param name="via">Which path this is (<see cref="ViaInviteSecret"/> or <see cref="ViaVerifiedDomain"/>); also the audit row's <c>via</c>.</param>
     /// <param name="domainGated">Whether the org's <c>allowed_email_domains</c> gate applies (a <c>google</c> identity only).</param>
+    /// <param name="entraGated">Whether the org's <c>allowed_entra_tenant_ids</c> gate applies (an <c>entra</c> identity only).</param>
+    /// <param name="entraTenantId">The verified token's <c>tid</c>, or null.</param>
     /// <param name="cancellationToken">Cancellation.</param>
     private async ValueTask<BindAttempt> BindOneAsync(
         InviteCandidate candidate,
@@ -312,6 +323,8 @@ internal sealed class MembershipBinder : IMembershipBinder
         string? secret,
         string via,
         bool domainGated,
+        bool entraGated,
+        Guid? entraTenantId,
         CancellationToken cancellationToken)
     {
         await using var scope = await _scopes
@@ -401,28 +414,18 @@ internal sealed class MembershipBinder : IMembershipBinder
             return BindAttempt.NotBound;
         }
 
-        // The per-org domain allowlist (D-S81-Q3, AC5), read here because `SeatQuota.CheckAsync`
-        // has just taken the org row's `FOR NO KEY UPDATE` lock: the read is part of that same
-        // locked critical section, so a concurrent edit of the list cannot slip between the check
-        // and the bind (an `update` of the org row would have to wait for this transaction).
-        // Off-list means this org stays `pending` while the call's other orgs still bind; the
-        // seat answer is never reached, so a restricted identity learns nothing about the limit.
-        if (domainGated)
+        // The per-org allow lists (D-S81-Q3, AC5), read here because `SeatQuota.CheckAsync` has just
+        // taken the org row's `FOR NO KEY UPDATE` lock: the read is part of that same locked critical
+        // section, so a concurrent edit of either list cannot slip between the check and the bind (an
+        // `update` of the org row would have to wait for this transaction). Off-list means this org
+        // stays `pending` while the call's other orgs still bind; the seat answer is never reached, so
+        // a restricted identity learns nothing about the limit. An `entra` bind also needs the
+        // verified address the caller already required above AND an org that lists the token's tenant.
+        if (!await OrganizationAdmissionGate.AdmitsAsync(
+                _db, candidate.OrgId, domainGated, email, entraGated, entraTenantId, cancellationToken)
+            .ConfigureAwait(false))
         {
-            var organization = await _db
-                .QuerySingleOrDefaultAsync<OrganizationDomainRow>(
-                    """
-                    select allowed_email_domains
-                      from public.organization
-                     where id = @org_id
-                    """,
-                    new { org_id = candidate.OrgId },
-                    cancellationToken).ConfigureAwait(false);
-
-            if (!EmailDomainAllowlist.Admits(organization?.AllowedEmailDomains, email))
-            {
-                return BindAttempt.NotBound;
-            }
+            return BindAttempt.NotBound;
         }
 
         if (!seats.HasRoom)
@@ -503,14 +506,6 @@ internal sealed class MembershipBinder : IMembershipBinder
         byte[]? InviteTokenHash,
         int? InvitePepperVersion,
         DateTimeOffset? InviteExpiresAt);
-
-    /// <summary>
-    /// The one <c>organization</c> column the domain gate reads, bound by property name
-    /// (<c>MatchNamesWithUnderscores</c>) with the <c>text[]</c> type handler the tenant path
-    /// registers (<c>StringArrayTypeHandler</c>).
-    /// </summary>
-    /// <param name="AllowedEmailDomains">The org's allowlist, or null when it restricts nothing.</param>
-    private sealed record OrganizationDomainRow(string[]? AllowedEmailDomains);
 
     /// <summary>What one row's attempt produced: bound, not bound, or the refusal the call reports.</summary>
     /// <param name="IsBound">True when the row became <c>active</c> and its org committed.</param>

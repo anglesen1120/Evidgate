@@ -96,15 +96,30 @@
           class="login-providers grid min-w-0 gap-(--eg-space-3)"
           [attr.aria-busy]="auth.redirecting()"
         >
-          <button
-            hlmBtn
-            class="primary-provider h-auto w-full whitespace-normal"
-            type="button"
-            [disabled]="auth.redirecting()"
-            (click)="auth.start('google')"
-          >
-            {{ google }}
-          </button>
+          @if (offersGoogle()) {
+            <button
+              hlmBtn
+              class="primary-provider h-auto w-full whitespace-normal"
+              type="button"
+              [disabled]="auth.redirecting()"
+              (click)="auth.start('google')"
+            >
+              {{ google }}
+            </button>
+          }
+          @if (offersEntra()) {
+            <button
+              hlmBtn
+              [variant]="'outline'"
+              class="h-auto w-full whitespace-normal"
+              type="button"
+              [disabled]="auth.redirecting()"
+              (click)="auth.start('entra')"
+            >
+              <app-shell-icon [name]="'key'" />
+              {{ microsoft }}
+            </button>
+          }
         </div>
       </section>
       <section
@@ -134,4 +149,11 @@
       <p class="m-0 min-w-0">{{ credentialNote }}</p>
     </footer>
   </article>
+  <!-- Holds a second button's row, so the centred card does not move Google when one is added. -->
+  @if (!offersEntra()) {
+    <div
+      class="login-provider-reserve h-[calc(var(--eg-control-sm)+var(--eg-space-3))] max-md:h-[calc(var(--eg-control-touch)+var(--eg-space-3))] pointer-coarse:h-[calc(var(--eg-control-touch)+var(--eg-space-3))]"
+      aria-hidden="true"
+    ></div>
+  }
 </main>
