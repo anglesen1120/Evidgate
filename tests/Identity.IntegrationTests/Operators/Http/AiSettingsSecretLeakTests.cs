@@ -151,7 +151,7 @@ public sealed class AiSettingsSecretLeakTests(DatabaseFixture fixture)
         }
     }
 
-    private static async Task AssertRawHashAbsentAsync(DatabaseFixture database, string sha)
+    internal static async Task AssertRawHashAbsentAsync(DatabaseFixture database, string sha)
     {
         var rawHash = await SettingsScan.SuperuserCountsAsync(
             database,

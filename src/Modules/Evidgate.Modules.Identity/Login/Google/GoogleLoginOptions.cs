@@ -6,8 +6,8 @@ namespace Evidgate.Modules.Identity.Login.Google;
 /// <summary>
 /// Configuration of Google federated login bound from <c>EVIDGATE:OIDC:GOOGLE</c>.
 /// Both halves of the client credential are optional at boot: a host without them serves every other
-/// route and answers the Google routes with 503 <c>unavailable</c>
-/// (<see cref="GoogleLoginProvider.IsConfigured"/>).
+/// route and, until staff publish a client, answers the Google routes with 503 <c>unavailable</c>
+/// (<see cref="GoogleLoginProvider.DeploymentClient"/>).
 /// </summary>
 /// <remarks>
 /// <para>

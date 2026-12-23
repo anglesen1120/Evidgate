@@ -99,5 +99,5 @@ public sealed class GoogleResiliencePipelineTests
         "test-authorization-code",
         "test-code-verifier-0123456789abcdef",
         GoogleTestHarness.Nonce,
-        GoogleTestHarness.RedirectUri);
+        GoogleTestHarness.RedirectUri, GoogleTestHarness.Client);
 }

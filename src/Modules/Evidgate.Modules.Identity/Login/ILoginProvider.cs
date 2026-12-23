@@ -1,3 +1,5 @@
+using Evidgate.Modules.Identity.Login.Settings;
+
 namespace Evidgate.Modules.Identity.Login;
 
 /// <summary>
@@ -14,17 +16,23 @@ internal interface ILoginProvider
     string Name { get; }
 
     /// <summary>
-    /// Whether the provider exists for this deployment at all. A provider that is not offered is invisible: its
-    /// routes answer exactly like an unknown provider (404 <c>not_found</c>) and it is never listed. Google
-    /// is always offered and answers 503 while unconfigured; Entra is offered only once configured.
+    /// What a provider with no usable client answers. When true it is invisible: its routes answer exactly like an
+    /// unknown provider (404 <c>not_found</c>). When false (Google) they answer 503 <c>unavailable</c>. It is
+    /// never listed either way.
     /// </summary>
-    bool IsOffered => true;
+    bool HiddenWithoutClient => false;
 
-    /// <summary>Whether the provider is configured (client id and secret present). An unconfigured provider is answered with 503 <c>unavailable</c>.</summary>
-    bool IsConfigured { get; }
+    /// <summary>Whether the deployment's endpoints allow a sign-in at all, whatever client is in force.</summary>
+    bool HasEndpoints => true;
+
+    /// <summary>The platform settings group in which staff can publish this provider's client, if any.</summary>
+    string? SettingsGroup => null;
+
+    /// <summary>The client the deployment's own configuration gives, or null. It applies until staff publish a secret.</summary>
+    LoginClient? DeploymentClient { get; }
 
     /// <summary>Builds the provider's authorization URL for the start redirect. No network call.</summary>
-    /// <param name="request">State, nonce, PKCE challenge and the redirect URI registered at the provider.</param>
+    /// <param name="request">State, nonce, PKCE challenge, the redirect URI registered at the provider and the client id.</param>
     Uri BuildAuthorizationUrl(LoginAuthorizationRequest request);
 
     /// <summary>
@@ -41,14 +49,18 @@ internal interface ILoginProvider
 /// <param name="Nonce">Value the ID token must echo (OIDC providers).</param>
 /// <param name="CodeChallenge">PKCE S256 challenge of the verifier kept in the state cookie.</param>
 /// <param name="RedirectUri">Absolute callback URI of the platform.</param>
-internal sealed record LoginAuthorizationRequest(string State, string Nonce, string CodeChallenge, Uri RedirectUri);
+/// <param name="ClientId">The client this attempt signs in with.</param>
+internal sealed record LoginAuthorizationRequest(
+    string State, string Nonce, string CodeChallenge, Uri RedirectUri, string ClientId);
 
 /// <summary>Inputs of <see cref="ILoginProvider.CompleteAsync"/>.</summary>
 /// <param name="Code">Authorization code from the provider redirect.</param>
 /// <param name="CodeVerifier">PKCE verifier from the state cookie.</param>
 /// <param name="Nonce">Nonce from the state cookie, which the ID token must carry.</param>
 /// <param name="RedirectUri">The same redirect URI used at start.</param>
-internal sealed record LoginCallbackRequest(string Code, string CodeVerifier, string Nonce, Uri RedirectUri);
+/// <param name="Client">The client the attempt started with, which also the ID token's audience must be.</param>
+internal sealed record LoginCallbackRequest(
+    string Code, string CodeVerifier, string Nonce, Uri RedirectUri, LoginClient Client);
 
 /// <summary>A provider-verified identity. <c>(Provider, Subject)</c> is the only identity key (D3).</summary>
 /// <param name="Provider">Provider name, lower case.</param>

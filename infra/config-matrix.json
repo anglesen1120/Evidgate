@@ -660,7 +660,7 @@
         "staging": "environment",
         "prod": "environment"
       },
-      "note": "`EVIDGATE:OIDC:GOOGLE:ClientId` (02.3.1-T1.2): OAuth client id of the platform's own Google client; plain configuration, safe to log by name only and never a secret. Absent — or present without the client secret — leaves the provider unconfigured (`GoogleLoginProvider.IsConfigured`) and both Google routes answer 503 `unavailable` + `Retry-After`; there is no flag that enables login. dev sets neither credential (no https origin to complete a login on); staging and prod inject their own client id as a plain variable at deploy."
+      "note": "`EVIDGATE:OIDC:GOOGLE:ClientId` (02.3.1-T1.2): OAuth client id of the platform's own Google client; plain configuration, safe to log by name only and never a secret. This is the value used until staff publish a client in the `signin.google` settings group (`docs/runbooks/key-rotation.md` §2.8). Absent — or present without the client secret — with nothing published, both Google routes answer 503 `unavailable` + `Retry-After`; there is no flag that enables login. dev sets neither credential (no https origin to complete a login on); staging and prod inject their own client id as a plain variable at deploy."
     },
     {
       "key": "EVIDGATE__OIDC__GOOGLE__CLIENTSECRET",
@@ -680,7 +680,7 @@
         "staging": "secret-store",
         "prod": "secret-store"
       },
-      "note": "`EVIDGATE:OIDC:GOOGLE:ClientSecret` (02.3.1-T1.2): OAuth client secret of the Google login client, declared once in `SecretNames` (`OidcGoogleClientSecret`), resolved through `ISecretProvider` by `GoogleLoginOptionsSecretPostConfigure` — the property has an internal setter, so the binder never reads it from configuration — and never logged or put in an exception message. Absent with the client id, both Google routes answer 503 `unavailable` + `Retry-After` (no flag); staging and prod hold it in the provider secret store (10.1.1-T3), dev does not set it because the dev stack has no https origin to complete a login on."
+      "note": "`EVIDGATE:OIDC:GOOGLE:ClientSecret` (02.3.1-T1.2): OAuth client secret of the Google login client, declared once in `SecretNames` (`OidcGoogleClientSecret`), resolved through `ISecretProvider` by `GoogleLoginOptionsSecretPostConfigure` — the property has an internal setter, so the binder never reads it from configuration — and never logged or put in an exception message. Absent with the client id and nothing published, both Google routes answer 503 `unavailable` + `Retry-After` (no flag); a published secret replaces it (`docs/runbooks/key-rotation.md` §2.8); staging and prod hold it in the provider secret store (10.1.1-T3), dev does not set it because the dev stack has no https origin to complete a login on."
     },
     {
       "key": "EVIDGATE__OIDC__GOOGLE__ISSUER",
@@ -895,7 +895,7 @@
         "staging": "environment",
         "prod": "environment"
       },
-      "note": "`EVIDGATE:OIDC:ENTRA:ClientId`: application (client) id of the platform's own Microsoft Entra app registration (multi-tenant, work and school accounts); plain configuration, safe to log by name only and never a secret. Entra sign-in is optional per deployment: with neither this nor the client secret set, Entra does not exist — `GET /v1/auth/providers` does not list it and its start, callback and link routes answer 404 `not_found` exactly like an unknown provider. Exactly one of the two set fails the start-up and names the missing setting (`EntraLoginOptionsValidator`). dev sets neither (no registered redirect URI for a local https origin)."
+      "note": "`EVIDGATE:OIDC:ENTRA:ClientId`: application (client) id of the platform's own Microsoft Entra app registration (multi-tenant, work and school accounts); plain configuration, safe to log by name only and never a secret. Used until staff publish a client in the `signin.entra` settings group. Entra sign-in is optional per deployment: with neither this nor the client secret set, and nothing published, Entra does not exist — `GET /v1/auth/providers` does not list it and its start, callback and link routes answer 404 `not_found` exactly like an unknown provider. Exactly one of the two set fails the start-up and names the missing setting (`EntraLoginOptionsValidator`). dev sets neither (no registered redirect URI for a local https origin)."
     },
     {
       "key": "EVIDGATE__OIDC__ENTRA__CLIENTSECRET",
@@ -915,7 +915,7 @@
         "staging": "secret-store",
         "prod": "secret-store"
       },
-      "note": "`EVIDGATE:OIDC:ENTRA:ClientSecret`: client secret of the Entra login app registration, declared once in `SecretNames` (`OidcEntraClientSecret`), resolved through `ISecretProvider` by `EntraLoginOptionsSecretPostConfigure` — the property has an internal setter, so the binder never reads it from configuration — and never logged or put in an exception message. Set together with the client id or not at all; one without the other fails the start-up naming the missing setting."
+      "note": "`EVIDGATE:OIDC:ENTRA:ClientSecret`: client secret of the Entra login app registration, declared once in `SecretNames` (`OidcEntraClientSecret`), resolved through `ISecretProvider` by `EntraLoginOptionsSecretPostConfigure` — the property has an internal setter, so the binder never reads it from configuration — and never logged or put in an exception message. Set together with the client id or not at all; one without the other fails the start-up naming the missing setting. A published secret replaces it (`docs/runbooks/key-rotation.md` §2.8)."
     },
     {
       "key": "EVIDGATE__OIDC__ENTRA__AUTHORIZATIONENDPOINT",

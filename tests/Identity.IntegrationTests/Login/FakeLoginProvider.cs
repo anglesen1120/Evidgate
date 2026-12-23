@@ -1,4 +1,5 @@
 using Evidgate.Modules.Identity.Login;
+using Evidgate.Modules.Identity.Login.Settings;
 
 namespace Identity.IntegrationTests.Login;
 
@@ -23,11 +24,17 @@ internal sealed class FakeLoginProvider(string name) : ILoginProvider
     /// <summary>Route value this provider answers to.</summary>
     public string Name => name;
 
-    /// <inheritdoc />
+    /// <summary>Whether the deployment configured this provider's client.</summary>
     public bool IsConfigured { get; set; } = true;
 
     /// <inheritdoc />
-    public bool IsOffered { get; set; } = true;
+    public bool HiddenWithoutClient { get; set; }
+
+    /// <inheritdoc />
+    public bool HasEndpoints => true;
+
+    /// <inheritdoc />
+    public LoginClient? DeploymentClient => IsConfigured ? new LoginClient("fake-client", "fake-client-value", SecretVersion: null) : null;
 
     /// <summary>The outcome <see cref="CompleteAsync"/> answers when no <see cref="OnComplete"/> script is set.</summary>
     public LoginProviderResult Result { get; set; } = LoginProviderResult.Fail(LoginFailure.TokenInvalid);

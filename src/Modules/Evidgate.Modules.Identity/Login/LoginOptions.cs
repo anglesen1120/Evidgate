@@ -12,7 +12,7 @@ namespace Evidgate.Modules.Identity.Login;
 /// <para>
 /// <see cref="PublicBaseUrl"/> is optional at boot: a host without it serves every other route and
 /// answers both login routes with 503 <c>unavailable</c> plus <c>Retry-After</c>, exactly like a provider
-/// whose client credential is missing (<see cref="ILoginProvider.IsConfigured"/>). Absent covers null,
+/// that has no client (<see cref="ILoginProvider.DeploymentClient"/>). Absent covers null,
 /// empty and whitespace alike, so an injected empty value cannot fail the host at boot. A present value
 /// must be an absolute https URL; <see cref="LoginOptionsValidator"/> refuses it otherwise at boot and
 /// names the key only, never the value (00 §11 NFR-01-2).

@@ -1,4 +1,5 @@
 using Evidgate.Modules.Identity.Login.Oidc;
+using Evidgate.Modules.Identity.Login.Settings;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -29,35 +30,33 @@ internal sealed partial class EntraLoginProvider(
     public string Name => ProviderName;
 
     /// <inheritdoc />
-    /// <remarks>Both the client id and the client secret must be present and non-blank.</remarks>
-    public bool IsConfigured =>
-        !string.IsNullOrWhiteSpace(_options.ClientId) && !string.IsNullOrWhiteSpace(_options.ClientSecret);
-
-    /// <inheritdoc />
     /// <remarks>Entra exists only where an operator configured it: otherwise every route answers as for an unknown provider.</remarks>
-    public bool IsOffered => IsConfigured;
+    public bool HiddenWithoutClient => true;
 
     /// <inheritdoc />
-    public Uri BuildAuthorizationUrl(LoginAuthorizationRequest request) =>
-        OidcCodeExchange.BuildAuthorizationUrl(_options.AuthorizationEndpoint, _options.ClientId, Scope, request);
+    public string? SettingsGroup => SignInSettings.EntraGroup;
+
+    /// <inheritdoc />
+    public LoginClient? DeploymentClient => LoginClient.FromDeployment(_options.ClientId, _options.ClientSecret);
+
+    /// <inheritdoc />
+    public Uri BuildAuthorizationUrl(LoginAuthorizationRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return OidcCodeExchange.BuildAuthorizationUrl(_options.AuthorizationEndpoint, request.ClientId, Scope, request);
+    }
 
     /// <inheritdoc />
     public async Task<LoginProviderResult> CompleteAsync(LoginCallbackRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        if (!IsConfigured)
-        {
-            LogCompletionFailed(OidcLogCategory.Unconfigured);
-
-            return LoginProviderResult.Fail(LoginFailure.ProviderUnavailable);
-        }
-
         var exchange = await OidcCodeExchange
             .ExchangeAsync(
                 http,
                 new OidcExchangeSettings(
-                    _options.TokenEndpoint, _options.ClientId!, _options.ClientSecret!, _options.HttpTimeoutSeconds, _options.MaxResponseBytes),
+                    _options.TokenEndpoint, request.Client.ClientId, request.Client.ClientSecret, _options.HttpTimeoutSeconds, _options.MaxResponseBytes),
                 request,
                 cancellationToken)
             .ConfigureAwait(false);
@@ -69,7 +68,9 @@ internal sealed partial class EntraLoginProvider(
             return LoginProviderResult.Fail(exchangeFailure);
         }
 
-        var result = await validator.ValidateAsync(exchange.IdToken!, request.Nonce, cancellationToken).ConfigureAwait(false);
+        var result = await validator
+            .ValidateAsync(exchange.IdToken!, request.Nonce, request.Client.ClientId, cancellationToken)
+            .ConfigureAwait(false);
         if (result.Failure is { } verificationFailure)
         {
             LogCompletionFailed(

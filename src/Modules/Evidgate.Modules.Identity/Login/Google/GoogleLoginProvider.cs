@@ -1,4 +1,5 @@
 using Evidgate.Modules.Identity.Login.Oidc;
+using Evidgate.Modules.Identity.Login.Settings;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -48,30 +49,37 @@ internal sealed partial class GoogleLoginProvider(
 
     /// <inheritdoc />
     /// <remarks>
-    /// Every value must be present and non-blank: a blank deployment setting counts as absent, and a blank
-    /// endpoint would make the URLs built from it invalid, so the provider reports itself unconfigured and
-    /// the routes answer 503 <c>unavailable</c> instead of failing the request with a 500.
+    /// A blank endpoint would make the URLs built from it invalid, so the routes answer 503 <c>unavailable</c>
+    /// instead of failing the request with a 500.
     /// </remarks>
-    public bool IsConfigured =>
-        Configured(_options.ClientId)
-        && Configured(_options.ClientSecret)
-        && Configured(_options.Issuer)
+    public bool HasEndpoints =>
+        Configured(_options.Issuer)
         && Configured(_options.AuthorizationEndpoint)
         && Configured(_options.TokenEndpoint)
         && Configured(_options.JwksUri);
 
+    /// <inheritdoc />
+    public string? SettingsGroup => SignInSettings.GoogleGroup;
+
+    /// <inheritdoc />
+    public LoginClient? DeploymentClient => LoginClient.FromDeployment(_options.ClientId, _options.ClientSecret);
+
     private static bool Configured(string? value) => !string.IsNullOrWhiteSpace(value);
 
     /// <inheritdoc />
-    public Uri BuildAuthorizationUrl(LoginAuthorizationRequest request) =>
-        OidcCodeExchange.BuildAuthorizationUrl(_options.AuthorizationEndpoint, _options.ClientId, Scope, request);
+    public Uri BuildAuthorizationUrl(LoginAuthorizationRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return OidcCodeExchange.BuildAuthorizationUrl(_options.AuthorizationEndpoint, request.ClientId, Scope, request);
+    }
 
     /// <inheritdoc />
     public async Task<LoginProviderResult> CompleteAsync(LoginCallbackRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        if (!IsConfigured)
+        if (!HasEndpoints)
         {
             LogCompletionFailed(OidcLogCategory.Unconfigured);
 
@@ -82,7 +90,7 @@ internal sealed partial class GoogleLoginProvider(
             .ExchangeAsync(
                 http,
                 new OidcExchangeSettings(
-                    _options.TokenEndpoint, _options.ClientId!, _options.ClientSecret!, _options.HttpTimeoutSeconds, _options.MaxResponseBytes),
+                    _options.TokenEndpoint, request.Client.ClientId, request.Client.ClientSecret, _options.HttpTimeoutSeconds, _options.MaxResponseBytes),
                 request,
                 cancellationToken)
             .ConfigureAwait(false);
@@ -94,7 +102,9 @@ internal sealed partial class GoogleLoginProvider(
             return LoginProviderResult.Fail(exchangeFailure);
         }
 
-        var result = await validator.ValidateAsync(exchange.IdToken!, request.Nonce, cancellationToken).ConfigureAwait(false);
+        var result = await validator
+            .ValidateAsync(exchange.IdToken!, request.Nonce, request.Client.ClientId, cancellationToken)
+            .ConfigureAwait(false);
         if (result.Failure is { } verificationFailure)
         {
             LogCompletionFailed(
