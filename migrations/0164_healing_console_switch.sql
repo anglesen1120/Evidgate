@@ -61,7 +61,7 @@ begin
    where h.scope = 'system'
      for update;
 
-  if coalesce(v_current, 0) is distinct from p_expected_version then
+  if p_expected_version is null or coalesce(v_current, 0) <> p_expected_version then
     return query select 'stale'::text, null::text, null::text, null::uuid, null::timestamptz, null::integer;
     return;
   end if;
@@ -72,7 +72,7 @@ begin
       from evidgate.healing_switch_set_system(p_mode, p_reason, v_operator) s;
 
     -- With no row there was nothing to lock: a first write that lost to another one is undone, not applied over it.
-    if v_set.version is distinct from p_expected_version + 1 then
+    if v_set.version <> p_expected_version + 1 then
       raise exception 'healing switch: the system row changed' using errcode = 'EG412';
     end if;
 
