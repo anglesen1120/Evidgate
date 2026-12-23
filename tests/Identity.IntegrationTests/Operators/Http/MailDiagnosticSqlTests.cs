@@ -52,6 +52,31 @@ public sealed class MailDiagnosticSqlTests(DatabaseFixture fixture)
     }
 
     [Fact]
+    public async Task A_test_whose_task_ran_out_of_attempts_reads_as_failed_until_the_task_is_replayed()
+    {
+        await using var world = await MailDiagnosticWorld.CreateAsync(fixture);
+        var id = MailDiagnosticWorld.AcceptedId(await world.RequestAsync());
+
+        await SetTaskStateAsync(world, id, "dead_letter");
+
+        var dead = await world.GetAsync(id);
+        dead.Json.GetProperty("state").GetString().ShouldBe("failed", dead.Body);
+        dead.Json.GetProperty("failure_code").GetString().ShouldBe("attempts_exhausted", dead.Body);
+
+        await SetTaskStateAsync(world, id, "queued");
+
+        var replayed = await world.GetAsync(id);
+        replayed.Json.GetProperty("state").GetString().ShouldBe("queued", replayed.Body);
+    }
+
+    private static Task SetTaskStateAsync(MailDiagnosticWorld world, Guid id, string state) =>
+        SettingsDb.ExecuteAsync(
+            world.Database,
+            "update public.task set state = @state where idempotency_key = @key",
+            ("state", state),
+            ("key", "mail.diagnostic:" + id.ToString("D")));
+
+    [Fact]
     public async Task Every_role_holds_only_its_own_functions_and_nothing_directly()
     {
         await using var world = await MailDiagnosticWorld.CreateAsync(fixture);

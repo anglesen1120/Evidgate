@@ -52,36 +52,7 @@ internal sealed class ResendDomainProbe(IHttpClientFactory clients)
                 .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token)
                 .ConfigureAwait(false);
 
-            var status = (int)response.StatusCode;
-            if (status == 401)
-            {
-                var denied = await ReadAsync(response, deadline.Token).ConfigureAwait(false);
-                return denied.Status switch
-                {
-                    BodyRead.TimedOut => ResendDomainVerdict.TimedOut,
-                    BodyRead.Complete when ResendEmailSender.ReadErrorName(denied.Bytes) == RestrictedKeyName =>
-                        ResendDomainVerdict.SendOnlyKey,
-                    _ => ResendDomainVerdict.InvalidCredential,
-                };
-            }
-
-            if (status is 400 or 403)
-            {
-                return ResendDomainVerdict.InvalidCredential;
-            }
-
-            if (status != 200)
-            {
-                return ResendDomainVerdict.NotVerified;
-            }
-
-            var body = await ReadAsync(response, deadline.Token).ConfigureAwait(false);
-            return body.Status switch
-            {
-                BodyRead.TimedOut => ResendDomainVerdict.TimedOut,
-                BodyRead.Complete => Classify(body.Bytes, domain),
-                _ => ResendDomainVerdict.NotVerified,
-            };
+            return await VerdictAsync(response, domain, deadline.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
@@ -95,6 +66,41 @@ internal sealed class ResendDomainProbe(IHttpClientFactory clients)
         {
             return ResendDomainVerdict.NotVerified;
         }
+    }
+
+    private static async ValueTask<ResendDomainVerdict> VerdictAsync(
+        HttpResponseMessage response, string domain, CancellationToken cancellationToken)
+    {
+        var status = (int)response.StatusCode;
+        if (status == 401)
+        {
+            var denied = await ReadAsync(response, cancellationToken).ConfigureAwait(false);
+            return denied.Status switch
+            {
+                BodyRead.TimedOut => ResendDomainVerdict.TimedOut,
+                BodyRead.Complete when ResendEmailSender.ReadErrorName(denied.Bytes) == RestrictedKeyName =>
+                    ResendDomainVerdict.SendOnlyKey,
+                _ => ResendDomainVerdict.InvalidCredential,
+            };
+        }
+
+        if (status is 400 or 403)
+        {
+            return ResendDomainVerdict.InvalidCredential;
+        }
+
+        if (status != 200)
+        {
+            return ResendDomainVerdict.NotVerified;
+        }
+
+        var body = await ReadAsync(response, cancellationToken).ConfigureAwait(false);
+        return body.Status switch
+        {
+            BodyRead.TimedOut => ResendDomainVerdict.TimedOut,
+            BodyRead.Complete => Classify(body.Bytes, domain),
+            _ => ResendDomainVerdict.NotVerified,
+        };
     }
 
     private static ValueTask<BodyResult> ReadAsync(HttpResponseMessage response, CancellationToken cancellationToken) =>

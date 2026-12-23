@@ -6,7 +6,11 @@ using Microsoft.Extensions.Options;
 namespace Evidgate.Modules.Notifications.Email;
 
 /// <summary>The sender and key one mail may leave with, and the published revision they came from; null for the deployment pair.</summary>
-internal sealed record MailSenderBinding(string From, string ApiKey, Guid? RevisionId);
+internal sealed record MailSenderBinding(string From, string ApiKey, Guid? RevisionId)
+{
+    /// <summary>Keeps the key out of anything that formats the binding.</summary>
+    public override string ToString() => $"{nameof(MailSenderBinding)}(revision {RevisionId})";
+}
 
 /// <summary>Either one whole sender binding or the fixed code a refusal is reported under.</summary>
 internal readonly record struct MailSenderResolution(MailSenderBinding? Binding, string? FailureCode, bool Permanent)

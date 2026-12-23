@@ -92,7 +92,7 @@ internal sealed class CreateOrganizationCommandHandler(
             return Result.Failure<OrganizationDto>(TenancyErrors.OrgNotFound);
         }
 
-        // Read before the context (and its transaction) exists: no outside read runs inside the insert's transaction.
+        // The platform's own connection answers this; the organization copies it once and sign-in reads only the copy.
         var magicLinkEnabled = await signInDefaults
             .MagicLinkEnabledAsync(cancellationToken)
             .ConfigureAwait(false);

@@ -8,7 +8,7 @@ using Xunit;
 namespace Identity.IntegrationTests.MagicLink.Defaults;
 
 /// <summary>
-/// AC3's sign-in half: the magic-link routes read only the organization's own stored switch. A disabled
+/// The sign-in half: the magic-link routes read only the organization's own stored switch. A disabled
 /// organization still refuses with the non-enumerating 202 and no mail while the platform default is true, and
 /// an enabled organization still signs in while the platform default is false.
 /// </summary>

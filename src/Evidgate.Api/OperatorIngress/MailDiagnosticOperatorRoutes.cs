@@ -116,6 +116,17 @@ internal static class MailDiagnosticOperatorRoutes
                 Error.Conflict("mail_disabled", "outbound mail is off in this deployment"));
         }
 
+        return await EnqueueAsync(context, staff, tasks.Value, hashes, expected, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<Result<MailDiagnosticAccepted>> EnqueueAsync(
+        HttpContext context,
+        OperatorSessionStore staff,
+        TasksOptions tasks,
+        byte[][] hashes,
+        Guid expected,
+        CancellationToken cancellationToken)
+    {
         await using var command = staff.DataSource.CreateCommand(
             "select outcome, diagnostic_id, revision_id, retry_after_seconds "
             + "from evidgate.mail_diagnostic_request(@hashes, @expected, @queue, @request_id)");
@@ -123,7 +134,7 @@ internal static class MailDiagnosticOperatorRoutes
         command.Parameters.Add(new NpgsqlParameter("expected", NpgsqlDbType.Uuid) { Value = expected });
         command.Parameters.Add(new NpgsqlParameter("queue", NpgsqlDbType.Text)
         {
-            Value = TaskQueueRouting.QueueFor(tasks.Value, MailDiagnosticTaskHandler.Type),
+            Value = TaskQueueRouting.QueueFor(tasks, MailDiagnosticTaskHandler.Type),
         });
         command.Parameters.Add(new NpgsqlParameter("request_id", NpgsqlDbType.Text)
         {

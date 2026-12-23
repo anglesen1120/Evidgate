@@ -108,7 +108,8 @@ internal static partial class NotificationValidation
     /// <summary>The sender: a bare address, or <c>Name &lt;address&gt;</c> with a control-free display name.</summary>
     internal static bool IsValidSender(string? value)
     {
-        if (string.IsNullOrWhiteSpace(value) || value.Length > MaxSenderLength || HasControlCharacter(value))
+        if (string.IsNullOrWhiteSpace(value) || value.Length > MaxSenderLength
+            || Email.ResendEmailSender.ContainsControlOrSeparator(value))
         {
             return false;
         }

@@ -21,7 +21,7 @@ internal sealed partial class PlatformSettingsAdministration(
         ApiErrorCode.Unauthenticated, "sign in to the operator console", StatusCodes.Status401Unauthorized);
 
     internal static readonly Error SignInRequired = Error.Denied(
-        "sign_in_required", "writing a secret needs a sign-in from the last fifteen minutes; sign in again");
+        "sign_in_required", "this change needs a sign-in from the last fifteen minutes; sign in again");
 
     private static readonly Error UnknownGroup = Error.NotFound("no such settings group");
 

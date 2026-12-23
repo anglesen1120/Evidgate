@@ -16,7 +16,8 @@ internal sealed record MailDiagnosticPayload(Guid DiagnosticId);
 /// <summary>
 /// Sends the operator's test message through the live sender under the revision the row names. The recipient comes
 /// from the deployment at dispatch and is never stored, logged or answered; a redelivery re-sends the same
-/// idempotency key and finds the row already ended.
+/// idempotency key and finds the row already ended. A test is sent once: an unanswered or retryable provider
+/// result reads as failed, so staff see the first answer and ask again.
 /// </summary>
 internal sealed partial class MailDiagnosticTaskHandler(
     NpgsqlDataSource dataSource,
@@ -65,38 +66,45 @@ internal sealed partial class MailDiagnosticTaskHandler(
             return;
         }
 
+        var (state, code) = await AttemptAsync(payload.DiagnosticId, queued.RevisionId, cancellationToken)
+            .ConfigureAwait(false);
+        await FinishAsync(payload.DiagnosticId, state, code, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<(string State, string? Code)> AttemptAsync(
+        Guid diagnosticId, Guid revisionId, CancellationToken cancellationToken)
+    {
         await using var attempt = serviceScopes.CreateAsyncScope();
         var options = attempt.ServiceProvider.GetRequiredService<IOptions<NotificationOptions>>().Value;
-        var sender = attempt.ServiceProvider.GetRequiredService<IEmailSender>();
         var recipient = options.DiagnosticRecipient?.Trim();
 
         if (!options.EmailEnabled)
         {
-            await FinishAsync(payload.DiagnosticId, FailedState, "mail_disabled", cancellationToken).ConfigureAwait(false);
-            return;
+            return (FailedState, "mail_disabled");
         }
 
         if (string.IsNullOrEmpty(recipient) || !NotificationValidation.IsValidBareAddress(recipient))
         {
-            await FinishAsync(payload.DiagnosticId, FailedState, "diagnostic_recipient_missing", cancellationToken)
-                .ConfigureAwait(false);
-            return;
+            return (FailedState, "diagnostic_recipient_missing");
         }
 
         if (!suppressions.CanHash)
         {
-            await FinishAsync(payload.DiagnosticId, FailedState, "suppression_unavailable", cancellationToken)
-                .ConfigureAwait(false);
-            return;
+            return (FailedState, "suppression_unavailable");
         }
 
         if (await suppressions.IsSuppressedAsync(recipient, cancellationToken).ConfigureAwait(false))
         {
-            await FinishAsync(payload.DiagnosticId, SuppressedState, SuppressedCode, cancellationToken)
-                .ConfigureAwait(false);
-            return;
+            return (SuppressedState, SuppressedCode);
         }
 
+        var sender = attempt.ServiceProvider.GetRequiredService<IEmailSender>();
+        return await SendAsync(sender, recipient, diagnosticId, revisionId, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<(string State, string? Code)> SendAsync(
+        IEmailSender sender, string recipient, Guid diagnosticId, Guid revisionId, CancellationToken cancellationToken)
+    {
         EmailSendResult result;
         try
         {
@@ -107,9 +115,9 @@ internal sealed partial class MailDiagnosticTaskHandler(
                         Subject = Subject,
                         Text = Body,
                         Html = Html,
-                        ConfigurationRevision = queued.RevisionId,
+                        ConfigurationRevision = revisionId,
                     },
-                    "mail.diagnostic:" + payload.DiagnosticId.ToString("D"),
+                    "mail.diagnostic:" + diagnosticId.ToString("D"),
                     cancellationToken)
                 .ConfigureAwait(false);
         }
@@ -119,12 +127,10 @@ internal sealed partial class MailDiagnosticTaskHandler(
             result = new EmailSendResult(EmailSendOutcome.Permanent, ErrorCode: "send_error");
         }
 
-        var (state, code) = result.Outcome == EmailSendOutcome.Sent
-            ? (AcceptedState, (string?)null)
+        return result.Outcome == EmailSendOutcome.Sent
+            ? (AcceptedState, null)
             : (FailedState, NotificationValidation.NormalizeCode(
                 result.ErrorCode, result.Outcome == EmailSendOutcome.Retryable ? "provider_unavailable" : "provider_refused"));
-
-        await FinishAsync(payload.DiagnosticId, state, code, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<(Guid RevisionId, string State)?> ReadAsync(Guid id, CancellationToken cancellationToken)

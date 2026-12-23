@@ -255,30 +255,7 @@ public sealed class MailDiagnosticRouteTests(DatabaseFixture fixture)
             response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         }
 
-        // A member whose only stored role carries a billing permission (the evaluator filters staff
-        // permissions out of a member, so the effective grant is empty; still a member with that role).
-        var billingRole = Guid.CreateVersion7();
-        await SettingsDb.ExecuteAsync(
-            world.Database,
-            "insert into public.role (id, org_id, code, name, is_builtin, kind) values (@id, @org, 'billing_reader', 'Billing reader', false, 'member')",
-            ("id", billingRole), ("org", org));
-        await SettingsDb.ExecuteAsync(
-            world.Database,
-            "insert into public.role_permission (id, org_id, role_id, permission_code) values (@id, @org, @role, 'billing:read')",
-            ("id", Guid.CreateVersion7()), ("org", org), ("role", billingRole));
-        await SettingsDb.ExecuteAsync(
-            world.Database,
-            "delete from public.membership_role where org_id = @org and membership_id in (select id from public.membership where user_id = @user and org_id = @org)",
-            ("org", org), ("user", admin.UserId));
-        await SettingsDb.ExecuteAsync(
-            world.Database,
-            """
-            insert into public.membership_role (id, org_id, membership_id, role_id, granted_at, created_at, updated_at, version)
-            select gen_random_uuid(), @org, m.id, @role, now(), now(), now(), 1
-              from public.membership m
-             where m.user_id = @user and m.org_id = @org
-            """,
-            ("org", org), ("user", admin.UserId), ("role", billingRole));
+        await LeaveOnlyABillingRoleAsync(world, org, admin.UserId);
         using (var billing = await operatorClient.SendAsync(
                    OperatorHttpTenantCredentials.Request(
                        HttpMethod.Post, "/internal/operator/mail/diagnostics", admin, mutation: true),
@@ -298,6 +275,34 @@ public sealed class MailDiagnosticRouteTests(DatabaseFixture fixture)
         (await world.DiagnosticCountAsync()).ShouldBe(0);
         (await world.TaskCountAsync()).ShouldBe(0);
         world.Provider.EmailCalls.ShouldBe(callsBefore);
+    }
+
+    // The evaluator filters staff permissions out of a member, so the effective grant is empty; still a member
+    // with that role.
+    private static async Task LeaveOnlyABillingRoleAsync(MailDiagnosticWorld world, Guid org, Guid userId)
+    {
+        var billingRole = Guid.CreateVersion7();
+        await SettingsDb.ExecuteAsync(
+            world.Database,
+            "insert into public.role (id, org_id, code, name, is_builtin, kind) values (@id, @org, 'billing_reader', 'Billing reader', false, 'member')",
+            ("id", billingRole), ("org", org));
+        await SettingsDb.ExecuteAsync(
+            world.Database,
+            "insert into public.role_permission (id, org_id, role_id, permission_code) values (@id, @org, @role, 'billing:read')",
+            ("id", Guid.CreateVersion7()), ("org", org), ("role", billingRole));
+        await SettingsDb.ExecuteAsync(
+            world.Database,
+            "delete from public.membership_role where org_id = @org and membership_id in (select id from public.membership where user_id = @user and org_id = @org)",
+            ("org", org), ("user", userId));
+        await SettingsDb.ExecuteAsync(
+            world.Database,
+            """
+            insert into public.membership_role (id, org_id, membership_id, role_id, granted_at, created_at, updated_at, version)
+            select gen_random_uuid(), @org, m.id, @role, now(), now(), now(), 1
+              from public.membership m
+             where m.user_id = @user and m.org_id = @org
+            """,
+            ("org", org), ("user", userId), ("role", billingRole));
     }
 
     [Fact]

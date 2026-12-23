@@ -9,7 +9,7 @@ using Xunit;
 namespace Identity.IntegrationTests.MagicLink.Defaults;
 
 /// <summary>
-/// AC3 over the real operator settings route and the real organization routes: each organization copies the
+/// The real operator settings route and the real organization routes: each organization copies the
 /// platform default in force when it is created, existing and explicitly seeded rows never change, a tenant
 /// admin keeps the switch, and a publish racing a creation commits one value per organization.
 /// </summary>
@@ -99,57 +99,35 @@ public sealed class MagicLinkDefaultOrganizationTests(DatabaseFixture fixture)
     public async Task Publish_racing_a_creation_commits_one_value_per_organization()
     {
         await using var world = await SettingsWorld.CreateAsync(fixture);
-        var host = NewHost(world);
+        using var gate = new ParkedSignInDefaults.Gate();
+        var host = NewParkableHost(world, gate);
         var actor = await world.SignInOperatorAsync(host);
         using var client = host.CreateTenantClient();
         var (user, email) = await SeedCreatorAsync(host);
-
         var baseline = await SettingsApi.ViewAsync(actor, MagicLinkDefaultSetting.Group);
-        baseline.Status.ShouldBe(HttpStatusCode.OK);
         var off = await SettingsApi.PublishAsync(
             actor, baseline.ETag, MagicLinkDefaultSetting.PublishJson(false), MagicLinkDefaultSetting.Group);
         off.Status.ShouldBe(HttpStatusCode.OK);
         var before = await SettingsDb.StateAsync(world.Database, MagicLinkDefaultSetting.Group);
 
-        using var gate = new SemaphoreSlim(0);
-        var publish = Task.Run(
-            async () =>
-            {
-                await gate.WaitAsync(TestContext.Current.CancellationToken);
-                return await SettingsApi.PublishAsync(
-                    actor, off.ETag, MagicLinkDefaultSetting.PublishJson(true), MagicLinkDefaultSetting.Group);
-            },
-            TestContext.Current.CancellationToken);
-        var creations = Enumerable.Range(0, 4)
-            .Select(index => Task.Run(
-                async () =>
-                {
-                    await gate.WaitAsync(TestContext.Current.CancellationToken);
-                    return await MagicLinkDefaultHttp.CreateOrganizationAsync(
-                        client, user, email, Slug("race-" + index));
-                },
-                TestContext.Current.CancellationToken))
-            .ToArray();
-
-        gate.Release(creations.Length + 1);
-        var created = await Task.WhenAll(creations);
-        var published = await publish;
+        // The first creation is held after it read "off" and before its insert, while "on" is published.
+        gate.ParkNextRead();
+        var parked = MagicLinkDefaultHttp.CreateOrganizationAsync(client, user, email, Slug("race-parked"));
+        (await gate.WaitUntilParkedAsync(TestContext.Current.CancellationToken)).ShouldBeTrue("the first creation read the default");
+        var published = await SettingsApi.PublishAsync(
+            actor, off.ETag, MagicLinkDefaultSetting.PublishJson(true), MagicLinkDefaultSetting.Group);
         published.Status.ShouldBe(HttpStatusCode.OK);
-        created.Distinct().Count().ShouldBe(created.Length);
+        var overtaking = await MagicLinkDefaultHttp.CreateOrganizationAsync(client, user, email, Slug("race-after"));
+        gate.Release();
+        var held = await parked;
 
+        (await MagicLinkDefaultHttp.OrganizationMagicLinkAsync(world.Database, held))
+            .ShouldBeFalse("it keeps the one value it read before the publish committed");
+        (await MagicLinkDefaultHttp.OrganizationMagicLinkAsync(world.Database, overtaking))
+            .ShouldBeTrue("a creation after the publish takes the committed value");
         var after = await SettingsDb.StateAsync(world.Database, MagicLinkDefaultSetting.Group);
         after.Revisions.ShouldBe(before.Revisions + 1);
         after.CurrentRevision.ShouldBe(published.RevisionId);
-        foreach (var org in created)
-        {
-            // Every racing creation committed one of the two committed defaults (false before, true after).
-            (await MagicLinkDefaultHttp.OrganizationMagicLinkAsync(world.Database, org))
-                .ShouldBeOneOf(false, true);
-        }
-
-        var later = await MagicLinkDefaultHttp.CreateOrganizationAsync(client, user, email, Slug("after-race"));
-        (await MagicLinkDefaultHttp.OrganizationMagicLinkAsync(world.Database, later))
-            .ShouldBeTrue("a creation after the winning publish takes the committed true");
     }
 
     [Fact]
@@ -214,4 +192,14 @@ public sealed class MagicLinkDefaultOrganizationTests(DatabaseFixture fixture)
 
     private static string Slug(string prefix) =>
         prefix + "-" + Guid.CreateVersion7().ToString("N")[^8..];
+
+    private static OperatorHttpTestHost NewParkableHost(SettingsWorld world, ParkedSignInDefaults.Gate gate) =>
+        world.NewHost(new SettingsHostConfig
+        {
+            Services = services =>
+            {
+                services.AddSingleton<ICallerAuthenticator, HeaderMemberAuthenticator>();
+                gate.Wrap(services);
+            },
+        });
 }

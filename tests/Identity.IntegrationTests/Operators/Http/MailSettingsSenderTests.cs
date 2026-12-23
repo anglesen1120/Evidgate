@@ -1,6 +1,7 @@
 using System.Net;
 using Evidgate.BuildingBlocks.SharedKernel.Secrets;
 using Evidgate.BuildingBlocks.Persistence.PlatformSettings;
+using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.Modules.Notifications.Contracts;
 using Evidgate.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,7 +21,7 @@ public sealed class MailSettingsSenderTests(DatabaseFixture fixture)
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task Queued_mail_dispatched_after_a_publish_on_the_same_host_uses_the_new_sender_and_key()
+    public async Task The_next_send_after_a_publish_on_the_same_host_uses_the_new_sender_and_key()
     {
         await using var world = await SettingsWorld.CreateAsync(fixture);
         var handler = new MailProviderStubHandler();
@@ -49,6 +50,46 @@ public sealed class MailSettingsSenderTests(DatabaseFixture fixture)
         handler.SendCalls.Count.ShouldBe(2);
         handler.SendCalls[1].ApiKey.ShouldBe(secondKey);
         handler.SendCalls[1].From.ShouldBe(MailSettings.RotatedSender);
+    }
+
+    [Fact]
+    public async Task A_queued_mail_leaves_under_the_pair_in_force_when_the_worker_sends_it()
+    {
+        await using var world = await SettingsWorld.CreateAsync(fixture);
+        var handler = new MailProviderStubHandler();
+        var host = world.NewHost(MailSettings.HostConfig(handler));
+        var actor = await world.SignInOperatorAsync(host);
+        var first = await MailSettings.PublishValidAsync(actor, MailSettings.Marker("queued-old"));
+        var mail = await QueuedMail.CreateAsync(world.Database, host);
+        var retried = await mail.EnqueueAsync("retried@example.test");
+
+        handler.Responder = (call, _) => Task.FromResult(call.IsDomainList
+            ? MailProviderStubHandler.VerifiedBoth()
+            : MailProviderStubHandler.Json(HttpStatusCode.InternalServerError, "{}"));
+        await Should.ThrowAsync<TaskRetryException>(() => mail.RunAsync(retried));
+        handler.SendCalls.ShouldHaveSingleItem().From.ShouldBe(MailSettings.BaselineSender);
+
+        var secondKey = MailSettings.Marker("queued-new");
+        var second = await MailSettings.PublishAsync(
+            actor, first.ETag, MailSettings.PublishJson(MailSettings.RotatedSender, key: secondKey));
+        second.Status.ShouldBe(HttpStatusCode.OK, second.Body);
+        handler.Responder = null;
+        await mail.RunAsync(retried);
+
+        var sent = handler.SendCalls[^1];
+        sent.ApiKey.ShouldBe(secondKey);
+        sent.From.ShouldBe(MailSettings.RotatedSender);
+        sent.IdempotencyKey.ShouldBe(retried.ToString("D"), "a retry keeps the key of the first attempt");
+        (await mail.StateAsync(retried)).ShouldBe("sent");
+
+        await mail.RunAsync(retried);
+        handler.SendCalls.Count.ShouldBe(2, "a redelivered task sends nothing");
+
+        await mail.SuppressAsync("blocked@example.test");
+        var blocked = await mail.EnqueueAsync("blocked@example.test");
+        await mail.RunAsync(blocked);
+        handler.SendCalls.Count.ShouldBe(2, "a suppressed address is never sent to");
+        (await mail.StateAsync(blocked)).ShouldBe("suppressed");
     }
 
     [Fact]
@@ -123,6 +164,7 @@ public sealed class MailSettingsSenderTests(DatabaseFixture fixture)
         var sent = await sender.SendAsync(Message(revision: baseline.RevisionId), "seed-pin", Token);
 
         sent.Outcome.ShouldBe(EmailSendOutcome.Sent);
+        (await KeyConfiguredAsync(actor)).ShouldBeTrue("the deployment key is the one in use");
         var seed = handler.SendCalls.ShouldHaveSingleItem();
         seed.From.ShouldBe(MailSettings.BaselineSender);
         seed.ApiKey.ShouldBe(MailSettings.DeploymentKey);
@@ -169,6 +211,7 @@ public sealed class MailSettingsSenderTests(DatabaseFixture fixture)
         await SettingsConsumer.Of(host).RequireFreshAsync(MailSettings.Group, Token);
 
         (await mailer.IsAvailableAsync(Token)).ShouldBeFalse("no deployment key and no published key");
+        (await KeyConfiguredAsync(actor)).ShouldBeFalse();
 
         await MailSettings.PublishValidAsync(actor, MailSettings.Marker("published-only"));
 
@@ -201,6 +244,13 @@ public sealed class MailSettingsSenderTests(DatabaseFixture fixture)
     {
         result.Outcome.ShouldBe(EmailSendOutcome.Permanent);
         result.ErrorCode.ShouldBe(errorCode);
+    }
+
+    private static async Task<bool> KeyConfiguredAsync(SettingsActor actor)
+    {
+        var view = await MailSettings.ViewAsync(actor);
+        view.Status.ShouldBe(HttpStatusCode.OK, view.Body);
+        return view.Json.GetProperty("secrets").GetProperty(MailSettings.ApiKey).GetProperty("configured").GetBoolean();
     }
 
     private static EmailMessage Message(string recipient = "member@example.test", Guid? revision = null) => new()

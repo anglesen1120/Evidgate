@@ -1,4 +1,5 @@
 using Evidgate.BuildingBlocks.Persistence.PlatformSettings;
+using Evidgate.BuildingBlocks.SharedKernel.Secrets;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Http;
@@ -25,8 +26,8 @@ internal static class MailProviderSettings
     private const int MaxKeyLength = 512;
 
     /// <summary>
-    /// Registers the group, the check that proves a candidate pair against the provider, and the client that check
-    /// calls through. The resolver the senders use is registered with the sender.
+    /// Registers the group, the check that proves a candidate pair against the provider, the client that check
+    /// calls through, and the resolver the senders use.
     /// </summary>
     internal static IServiceCollection AddMailProviderSettings(this IServiceCollection services)
     {
@@ -47,6 +48,7 @@ internal static class MailProviderSettings
     private static PlatformSettingsGroup Declare(IServiceProvider services)
     {
         var configured = services.GetRequiredService<IOptions<NotificationOptions>>().Value.From?.Trim();
+        var secrets = services.GetRequiredService<ISecretProvider>();
         return new PlatformSettingsGroup(
             Group,
             schemaVersion: 1,
@@ -66,7 +68,16 @@ internal static class MailProviderSettings
                 // A configured sender this build would refuse is not shown as the baseline.
                 [SenderField] = NotificationValidation.IsValidSender(configured) ? configured! : string.Empty,
             },
-            secretSlots: [new PlatformSecretSlot(ApiKeySlot, MaxLength: MaxKeyLength, RefusesBlank: true)],
+            secretSlots:
+            [
+                new PlatformSecretSlot(
+                    ApiKeySlot,
+                    MaxLength: MaxKeyLength,
+                    RefusesBlank: true,
+                    Deployed: async cancellationToken => await secrets
+                        .GetSecretAsync(SecretNames.ResendApiKey, cancellationToken)
+                        .ConfigureAwait(false) is not null),
+            ],
             // Resolved at publish time: the check reads settings, whose reader is built from these declarations.
             check: (candidate, cancellationToken) => services
                 .GetRequiredService<MailProviderCheck>()
