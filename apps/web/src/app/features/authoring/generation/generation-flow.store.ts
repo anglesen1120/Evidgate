@@ -12,7 +12,11 @@ import {
   withProps,
   withState,
 } from '@ngrx/signals';
-import type { GenerationCreateResponse, GenerationEstimateResponse } from '@evidgate/sdk';
+import type {
+  CreateIntakeRequest,
+  GenerationCreateResponse,
+  GenerationEstimateResponse,
+} from '@evidgate/sdk';
 
 import {
   AuthoringGenerationDataService,
@@ -21,7 +25,7 @@ import {
 import { isApiRequestError, type ApiError } from '../../../core/http/api-error';
 import { KeyedIntent } from '../../../core/http/keyed-intent';
 import { createRetryAfterWait } from '../../../core/http/retry';
-import { clampTimerDelay } from '../../../shared/time/timer-delay';
+import { abortableDelay } from '../../../shared/time/abortable-delay';
 import {
   blockingOf,
   displayCostMicro,
@@ -31,6 +35,7 @@ import {
   inputSignature,
   MAX_TEST_CASE_ITEMS,
   type Blocking,
+  type DocumentSource,
   type GenerationInput,
   type OutputKind,
 } from './generation-models';
@@ -52,6 +57,16 @@ interface FlowState {
   readonly canGenerate: boolean;
   readonly narrow: boolean;
   readonly requirement: string;
+  readonly document: DocumentSource | null;
+  readonly attachmentPending: boolean;
+  /** The one intake an upload may have: the server refuses a second one for the same file. */
+  readonly documentIntake: {
+    readonly artifactId: string;
+    readonly nodeId: string;
+    readonly intakeId: string;
+  } | null;
+  /** The upload whose text extraction the server rejected. */
+  readonly extraction: { readonly artifactId: string; readonly code: string | null } | null;
   readonly featureNodeId: string | null;
   readonly outputKind: OutputKind;
   readonly selectedItemIds: readonly string[];
@@ -74,6 +89,10 @@ const EMPTY_STATE: FlowState = {
   canGenerate: true,
   narrow: false,
   requirement: '',
+  document: null,
+  attachmentPending: false,
+  documentIntake: null,
+  extraction: null,
   featureNodeId: null,
   outputKind: 'checklist',
   selectedItemIds: [],
@@ -104,6 +123,10 @@ const CLEARED_PREP = {
 const CLEARED_INPUT = {
   ...CLEARED_PREP,
   requirement: '',
+  document: null,
+  attachmentPending: false,
+  documentIntake: null,
+  extraction: null,
   featureNodeId: null,
   outputKind: 'checklist' as const,
   selectedItemIds: [],
@@ -111,34 +134,6 @@ const CLEARED_INPUT = {
   intakeSignature: null,
   submitting: false,
 };
-
-function toInput(
-  requirement: string,
-  featureNodeId: string | null,
-  outputKind: OutputKind,
-  selectedItemIds: readonly string[],
-): GenerationInput {
-  return { requirement, featureNodeId, outputKind, selectedItemIds };
-}
-
-/** The project's TS lib is ES2022, so the executor form returns the resolvers. */
-function delay(ms: number, signal: AbortSignal): Promise<boolean> {
-  if (signal.aborted) return Promise.resolve(false);
-  let resolve!: (value: boolean) => void;
-  const promise = new Promise<boolean>((done) => {
-    resolve = done;
-  });
-  const timer = setTimeout(() => {
-    signal.removeEventListener('abort', onAbort);
-    resolve(true);
-  }, clampTimerDelay(ms));
-  function onAbort(): void {
-    clearTimeout(timer);
-    resolve(false);
-  }
-  signal.addEventListener('abort', onAbort, { once: true });
-  return promise;
-}
 
 export const GenerationFlowStore = signalStore(
   withState(EMPTY_STATE),
@@ -154,14 +149,14 @@ export const GenerationFlowStore = signalStore(
     },
   })),
   withComputed((store) => {
-    const input = computed(() =>
-      toInput(
-        store.requirement(),
-        store.featureNodeId(),
-        store.outputKind(),
-        store.selectedItemIds(),
-      ),
-    );
+    const input = computed<GenerationInput>(() => ({
+      requirement: store.requirement(),
+      document: store.document(),
+      attachmentPending: store.attachmentPending(),
+      featureNodeId: store.featureNodeId(),
+      outputKind: store.outputKind(),
+      selectedItemIds: store.selectedItemIds(),
+    }));
     const signature = computed(() => inputSignature(input()));
     const estimateForInput = computed(() =>
       store.estimateSignature() === signature() ? store.estimate() : null,
@@ -238,6 +233,38 @@ export const GenerationFlowStore = signalStore(
       patchState(store, { ...CLEARED_PREP, ...changes });
     }
 
+    /** Why an uploaded document cannot be opened as this input, or null when it can. */
+    function documentRefusal(artifactId: string, nodeId: string): Blocking | null {
+      const failed = store.extraction();
+      if (failed?.artifactId === artifactId) {
+        return { kind: 'intake_rejected', code: failed.code, retryAfterSeconds: null };
+      }
+      const known = store.documentIntake();
+      return known?.artifactId === artifactId && known.nodeId !== nodeId
+        ? { kind: 'feature_node_mismatch', code: null, retryAfterSeconds: null }
+        : null;
+    }
+
+    async function createInput(
+      projectId: string,
+      input: GenerationInput,
+      nodeId: string,
+      signal: AbortSignal,
+    ): Promise<{ readonly intakeId: string; readonly state: string }> {
+      const source = input.document;
+      const known = store.documentIntake();
+      if (source !== null && known?.artifactId === source.artifactId) {
+        return { intakeId: known.intakeId, state: 'received' };
+      }
+      const body: CreateIntakeRequest =
+        source === null
+          ? { kind: 'text', feature_node_id: nodeId, text: input.requirement }
+          : { kind: source.kind, feature_node_id: nodeId, artifact_id: source.artifactId };
+      const key = store.io.intakeIntent.keyFor({ projectId, body });
+      const created = await store.data.createIntake(projectId, body, key, signal);
+      return { intakeId: created.intake_id, state: created.state };
+    }
+
     async function ensureIntake(
       projectId: string,
       input: GenerationInput,
@@ -249,32 +276,35 @@ export const GenerationFlowStore = signalStore(
       const cachedId = store.intakeId();
       if (cachedId !== null && store.intakeSignature() === signature) return cachedId;
       const nodeId = input.featureNodeId ?? '';
+      const artifactId = input.document?.artifactId;
+      const refused = artifactId === undefined ? null : documentRefusal(artifactId, nodeId);
+      if (refused !== null) {
+        setRefusal(signature, refused);
+        return undefined;
+      }
       try {
-        const key = store.io.intakeIntent.keyFor({
-          projectId,
-          featureNodeId: nodeId,
-          text: input.requirement,
-        });
-        const created = await store.data.createIntake(
-          projectId,
-          { kind: 'text', feature_node_id: nodeId, text: input.requirement },
-          key,
-          signal,
-        );
+        const created = await createInput(projectId, input, nodeId, signal);
         if (stale(epoch, signal)) return undefined;
         store.io.intakeIntent.settle(null);
+        if (artifactId !== undefined) {
+          const documentIntake = { artifactId, nodeId, intakeId: created.intakeId };
+          patchState(store, { documentIntake });
+        }
         let state: string = created.state;
         let failureCode: string | null = null;
         for (let n = 0; n < INTAKE_POLL_MAX && state !== 'ready' && state !== 'rejected'; n += 1) {
-          if (!(await delay(INTAKE_POLL_MS, signal))) return undefined;
-          const status = await store.data.getIntake(projectId, created.intake_id, signal);
+          if (!(await abortableDelay(INTAKE_POLL_MS, signal))) return undefined;
+          const status = await store.data.getIntake(projectId, created.intakeId, signal);
           if (stale(epoch, signal)) return undefined;
           state = status.state;
           failureCode = status.failure_code ?? null;
         }
         if (state === 'ready') {
-          patchState(store, { intakeId: created.intake_id, intakeSignature: signature });
-          return created.intake_id;
+          patchState(store, { intakeId: created.intakeId, intakeSignature: signature });
+          return created.intakeId;
+        }
+        if (state === 'rejected' && artifactId !== undefined) {
+          patchState(store, { extraction: { artifactId, code: failureCode } });
         }
         setRefusal(signature, {
           kind: state === 'rejected' ? 'intake_rejected' : 'intake_unreadable',
@@ -398,6 +428,21 @@ export const GenerationFlowStore = signalStore(
       },
       setRequirement(text: string): void {
         edit({ requirement: text, intakeId: null, intakeSignature: null });
+      },
+      /** What the attachment currently adds to the input; reported by its store. */
+      setAttachment(pending: boolean, document: DocumentSource | null): void {
+        if (
+          pending === store.attachmentPending() &&
+          document?.artifactId === store.document()?.artifactId
+        ) {
+          return;
+        }
+        edit({
+          attachmentPending: pending,
+          document,
+          intakeId: null,
+          intakeSignature: null,
+        });
       },
       setFeatureNode(featureNodeId: string | null): void {
         edit({ featureNodeId, intakeId: null, intakeSignature: null });

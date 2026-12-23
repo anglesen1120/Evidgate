@@ -12,7 +12,8 @@
         Requirement
       </h2>
       <p hlmCardDescription i18n="@@authoring.generation.input-description">
-        Paste the requirement text. Your input stays here while you move between steps.
+        Paste the requirement text or attach a file. Your input stays here while you move between
+        steps.
       </p>
     </div>
     <form hlmCardContent class="grid min-w-0 gap-(--eg-space-5)" (submit)="analyse($event)">
@@ -43,6 +44,7 @@
         </p>
         <app-field-feedback [field]="textField" />
       </div>
+      <app-generation-attachment [field]="attachmentField" />
       <div class="grid min-w-0 gap-(--eg-space-2)">
         <label hlmLabel [for]="nodeField.id">{{ nodeField.label }}</label>
         <app-request-state

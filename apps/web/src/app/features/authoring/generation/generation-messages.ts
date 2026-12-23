@@ -167,8 +167,12 @@ export const BLOCKING_TEXT: Readonly<Record<BlockingKind, Localized>> = {
     en: 'This view is read-only. Open a wider screen to edit or apply changes.',
   },
   empty_requirement: {
-    vi: 'Thêm yêu cầu trước khi ước tính.',
-    en: 'Add a requirement before estimating.',
+    vi: 'Thêm yêu cầu hoặc tệp được hỗ trợ trước khi ước tính.',
+    en: 'Add a requirement or supported attachment before estimating.',
+  },
+  attachment_pending: {
+    vi: 'Tệp đính kèm chưa sẵn sàng. Chờ tải lên và kiểm tra xong, hoặc gỡ tệp.',
+    en: 'The attachment is not ready yet. Wait for the upload and check to finish, or remove it.',
   },
   missing_feature_node: {
     vi: 'Chọn một nút tính năng trước khi ước tính.',

@@ -24,6 +24,7 @@ import { RequestStateComponent } from '../../../shared/ui/states/request-state.c
 import { AuthoringDataService } from '../authoring-data.service';
 import { featureChoices } from '../requirements/requirement-editor-choices';
 import { requirementBodyCount } from '../requirements/requirement-form';
+import { GenerationAttachmentComponent } from './generation-attachment.component';
 import { GenerationFlowStore } from './generation-flow.store';
 import { blockingText } from './generation-messages';
 import { GenerationScopeComponent } from './generation-scope.component';
@@ -39,6 +40,7 @@ import { GenerationScopeComponent } from './generation-scope.component';
     FieldFeedbackComponent,
     FormErrorSummaryComponent,
     RequestStateComponent,
+    GenerationAttachmentComponent,
     GenerationScopeComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -113,8 +115,16 @@ export class GenerationInputStageComponent {
       label: $localize`:@@authoring.generation.requirement-label:Requirement text`,
       describedBy: 'generation-requirement-count',
       error: () =>
-        this.flow.requirement().trim() === ''
+        this.flow.requirement().trim() === '' && this.flow.document() === null
           ? blockingText('empty_requirement', this.flow.locale())
+          : null,
+    },
+    {
+      id: 'generation-attachment',
+      label: $localize`:@@authoring.generation.attachment-field:Attachment`,
+      error: () =>
+        this.flow.attachmentPending()
+          ? blockingText('attachment_pending', this.flow.locale())
           : null,
     },
     {
@@ -127,7 +137,8 @@ export class GenerationInputStageComponent {
     },
   ]);
   protected readonly textField = this.feedback.fields[0]!;
-  protected readonly nodeField = this.feedback.fields[1]!;
+  protected readonly attachmentField = this.feedback.fields[1]!;
+  protected readonly nodeField = this.feedback.fields[2]!;
   protected readonly nodePlaceholder = $localize`:@@authoring.generation.node-placeholder:Select a feature node`;
   protected readonly emptyTreeTitle = $localize`:@@authoring.generation.node-empty:No feature node exists yet`;
 

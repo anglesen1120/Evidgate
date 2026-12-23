@@ -5,6 +5,22 @@
 import type { FixtureRoute } from './fixture-routes';
 
 export const GENERATION_ROUTES: readonly FixtureRoute[] = [
+  {
+    operationId: 'getAuthoringInputUploadPolicy',
+    method: 'GET',
+    path: '/projects/{p}/authoring/inputs/upload-policy',
+  },
+  {
+    operationId: 'createAuthoringInputUploadUrl',
+    method: 'POST',
+    path: '/projects/{p}/authoring/inputs/upload-url',
+  },
+  {
+    operationId: 'completeAuthoringInput',
+    method: 'POST',
+    path: '/projects/{p}/authoring/inputs/{a}/complete',
+  },
+  { operationId: 'getAuthoringInput', method: 'GET', path: '/projects/{p}/authoring/inputs/{a}' },
   { operationId: 'listRolePromptTemplates', method: 'GET', path: '/role-prompt-templates' },
   {
     operationId: 'createAuthoringIntake',

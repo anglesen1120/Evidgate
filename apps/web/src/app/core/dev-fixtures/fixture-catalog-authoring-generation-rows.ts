@@ -36,50 +36,63 @@ import fixture31 from '../../../../../../fixtures/web-api/authoring-generation-c
 import fixture32 from '../../../../../../fixtures/web-api/authoring-generation-empty-input-intake/input.json';
 import fixture33 from '../../../../../../fixtures/web-api/authoring-generation-error-detail/input.json';
 import fixture34 from '../../../../../../fixtures/web-api/authoring-generation-estimate-unavailable-estimate/input.json';
-import fixture35 from '../../../../../../fixtures/web-api/authoring-generation-forbidden-detail/input.json';
-import fixture36 from '../../../../../../fixtures/web-api/authoring-generation-forbidden-generate-cancel/input.json';
-import fixture37 from '../../../../../../fixtures/web-api/authoring-generation-forbidden-generate-create/input.json';
-import fixture38 from '../../../../../../fixtures/web-api/authoring-generation-forbidden-generate-estimate/input.json';
-import fixture39 from '../../../../../../fixtures/web-api/authoring-generation-forbidden-generate-intake/input.json';
-import fixture40 from '../../../../../../fixtures/web-api/authoring-generation-forbidden-items/input.json';
-import fixture41 from '../../../../../../fixtures/web-api/authoring-generation-forbidden-write-accept/input.json';
-import fixture42 from '../../../../../../fixtures/web-api/authoring-generation-gateway-unavailable-create/input.json';
-import fixture43 from '../../../../../../fixtures/web-api/authoring-generation-hostile-cases-detail/input.json';
-import fixture44 from '../../../../../../fixtures/web-api/authoring-generation-hostile-text-case/input.json';
-import fixture45 from '../../../../../../fixtures/web-api/authoring-generation-hostile-text-create/input.json';
-import fixture46 from '../../../../../../fixtures/web-api/authoring-generation-hostile-text-detail/input.json';
-import fixture47 from '../../../../../../fixtures/web-api/authoring-generation-hostile-text-items/input.json';
-import fixture48 from '../../../../../../fixtures/web-api/authoring-generation-hostile-text-tree/input.json';
-import fixture49 from '../../../../../../fixtures/web-api/authoring-generation-idempotency-conflict-create/input.json';
-import fixture50 from '../../../../../../fixtures/web-api/authoring-generation-input-ready-cancel/input.json';
-import fixture51 from '../../../../../../fixtures/web-api/authoring-generation-input-ready-create/input.json';
-import fixture52 from '../../../../../../fixtures/web-api/authoring-generation-input-ready-estimate/input.json';
-import fixture53 from '../../../../../../fixtures/web-api/authoring-generation-input-ready-intake/input.json';
-import fixture54 from '../../../../../../fixtures/web-api/authoring-generation-input-ready-intake-status/input.json';
-import fixture55 from '../../../../../../fixtures/web-api/authoring-generation-input-ready-templates/input.json';
-import fixture56 from '../../../../../../fixtures/web-api/authoring-generation-no-qa-seed-templates/input.json';
-import fixture57 from '../../../../../../fixtures/web-api/authoring-generation-not-found-detail/input.json';
-import fixture58 from '../../../../../../fixtures/web-api/authoring-generation-opt-in-off-estimate/input.json';
-import fixture59 from '../../../../../../fixtures/web-api/authoring-generation-opt-in-pending-estimate/input.json';
-import fixture60 from '../../../../../../fixtures/web-api/authoring-generation-opt-in-unavailable-estimate/input.json';
-import fixture61 from '../../../../../../fixtures/web-api/authoring-generation-provider-not-approved-create/input.json';
-import fixture62 from '../../../../../../fixtures/web-api/authoring-generation-queued-detail/input.json';
-import fixture63 from '../../../../../../fixtures/web-api/authoring-generation-rate-limited-detail/input.json';
-import fixture64 from '../../../../../../fixtures/web-api/authoring-generation-read-failed-case/input.json';
-import fixture65 from '../../../../../../fixtures/web-api/authoring-generation-read-failed-items/input.json';
-import fixture66 from '../../../../../../fixtures/web-api/authoring-generation-routing-unconfigured-create/input.json';
-import fixture67 from '../../../../../../fixtures/web-api/authoring-generation-running-create/input.json';
-import fixture68 from '../../../../../../fixtures/web-api/authoring-generation-running-detail/input.json';
-import fixture69 from '../../../../../../fixtures/web-api/authoring-generation-running-validate-detail/input.json';
-import fixture70 from '../../../../../../fixtures/web-api/authoring-generation-schema-invalid-create/input.json';
-import fixture71 from '../../../../../../fixtures/web-api/authoring-generation-schema-invalid-detail/input.json';
-import fixture72 from '../../../../../../fixtures/web-api/authoring-generation-secret-value-detected-intake/input.json';
-import fixture73 from '../../../../../../fixtures/web-api/authoring-generation-templates-unavailable-templates/input.json';
-import fixture74 from '../../../../../../fixtures/web-api/authoring-generation-timeout-detail/input.json';
-import fixture75 from '../../../../../../fixtures/web-api/authoring-generation-too-large-intake/input.json';
-import fixture76 from '../../../../../../fixtures/web-api/authoring-generation-unavailable-detail/input.json';
-import fixture77 from '../../../../../../fixtures/web-api/authoring-generation-unknown-code-create/input.json';
-import fixture78 from '../../../../../../fixtures/web-api/authoring-generation-unknown-code-detail/input.json';
+import fixture35 from '../../../../../../fixtures/web-api/authoring-generation-extraction-failed-intake/input.json';
+import fixture36 from '../../../../../../fixtures/web-api/authoring-generation-extraction-failed-intake-status/input.json';
+import fixture37 from '../../../../../../fixtures/web-api/authoring-generation-forbidden-detail/input.json';
+import fixture38 from '../../../../../../fixtures/web-api/authoring-generation-forbidden-generate-cancel/input.json';
+import fixture39 from '../../../../../../fixtures/web-api/authoring-generation-forbidden-generate-create/input.json';
+import fixture40 from '../../../../../../fixtures/web-api/authoring-generation-forbidden-generate-estimate/input.json';
+import fixture41 from '../../../../../../fixtures/web-api/authoring-generation-forbidden-generate-intake/input.json';
+import fixture42 from '../../../../../../fixtures/web-api/authoring-generation-forbidden-items/input.json';
+import fixture43 from '../../../../../../fixtures/web-api/authoring-generation-forbidden-write-accept/input.json';
+import fixture44 from '../../../../../../fixtures/web-api/authoring-generation-gateway-unavailable-create/input.json';
+import fixture45 from '../../../../../../fixtures/web-api/authoring-generation-hostile-cases-detail/input.json';
+import fixture46 from '../../../../../../fixtures/web-api/authoring-generation-hostile-text-case/input.json';
+import fixture47 from '../../../../../../fixtures/web-api/authoring-generation-hostile-text-create/input.json';
+import fixture48 from '../../../../../../fixtures/web-api/authoring-generation-hostile-text-detail/input.json';
+import fixture49 from '../../../../../../fixtures/web-api/authoring-generation-hostile-text-items/input.json';
+import fixture50 from '../../../../../../fixtures/web-api/authoring-generation-hostile-text-tree/input.json';
+import fixture51 from '../../../../../../fixtures/web-api/authoring-generation-idempotency-conflict-create/input.json';
+import fixture52 from '../../../../../../fixtures/web-api/authoring-generation-input-ready-cancel/input.json';
+import fixture53 from '../../../../../../fixtures/web-api/authoring-generation-input-ready-create/input.json';
+import fixture54 from '../../../../../../fixtures/web-api/authoring-generation-input-ready-estimate/input.json';
+import fixture55 from '../../../../../../fixtures/web-api/authoring-generation-input-ready-intake/input.json';
+import fixture56 from '../../../../../../fixtures/web-api/authoring-generation-input-ready-intake-status/input.json';
+import fixture57 from '../../../../../../fixtures/web-api/authoring-generation-input-ready-templates/input.json';
+import fixture58 from '../../../../../../fixtures/web-api/authoring-generation-no-qa-seed-templates/input.json';
+import fixture59 from '../../../../../../fixtures/web-api/authoring-generation-not-found-detail/input.json';
+import fixture60 from '../../../../../../fixtures/web-api/authoring-generation-opt-in-off-estimate/input.json';
+import fixture61 from '../../../../../../fixtures/web-api/authoring-generation-opt-in-pending-estimate/input.json';
+import fixture62 from '../../../../../../fixtures/web-api/authoring-generation-opt-in-unavailable-estimate/input.json';
+import fixture63 from '../../../../../../fixtures/web-api/authoring-generation-provider-not-approved-create/input.json';
+import fixture64 from '../../../../../../fixtures/web-api/authoring-generation-queued-detail/input.json';
+import fixture65 from '../../../../../../fixtures/web-api/authoring-generation-rate-limited-detail/input.json';
+import fixture66 from '../../../../../../fixtures/web-api/authoring-generation-read-failed-case/input.json';
+import fixture67 from '../../../../../../fixtures/web-api/authoring-generation-read-failed-items/input.json';
+import fixture68 from '../../../../../../fixtures/web-api/authoring-generation-routing-unconfigured-create/input.json';
+import fixture69 from '../../../../../../fixtures/web-api/authoring-generation-running-create/input.json';
+import fixture70 from '../../../../../../fixtures/web-api/authoring-generation-running-detail/input.json';
+import fixture71 from '../../../../../../fixtures/web-api/authoring-generation-running-validate-detail/input.json';
+import fixture72 from '../../../../../../fixtures/web-api/authoring-generation-schema-invalid-create/input.json';
+import fixture73 from '../../../../../../fixtures/web-api/authoring-generation-schema-invalid-detail/input.json';
+import fixture74 from '../../../../../../fixtures/web-api/authoring-generation-secret-value-detected-intake/input.json';
+import fixture75 from '../../../../../../fixtures/web-api/authoring-generation-templates-unavailable-templates/input.json';
+import fixture76 from '../../../../../../fixtures/web-api/authoring-generation-timeout-detail/input.json';
+import fixture77 from '../../../../../../fixtures/web-api/authoring-generation-too-large-intake/input.json';
+import fixture78 from '../../../../../../fixtures/web-api/authoring-generation-unavailable-detail/input.json';
+import fixture79 from '../../../../../../fixtures/web-api/authoring-generation-unknown-code-create/input.json';
+import fixture80 from '../../../../../../fixtures/web-api/authoring-generation-unknown-code-detail/input.json';
+import fixture81 from '../../../../../../fixtures/web-api/authoring-generation-upload-blocked-url/input.json';
+import fixture82 from '../../../../../../fixtures/web-api/authoring-generation-upload-denied-url/input.json';
+import fixture83 from '../../../../../../fixtures/web-api/authoring-generation-upload-quota-url/input.json';
+import fixture84 from '../../../../../../fixtures/web-api/authoring-generation-upload-ready-complete/input.json';
+import fixture85 from '../../../../../../fixtures/web-api/authoring-generation-upload-ready-input/input.json';
+import fixture86 from '../../../../../../fixtures/web-api/authoring-generation-upload-ready-policy/input.json';
+import fixture87 from '../../../../../../fixtures/web-api/authoring-generation-upload-ready-url/input.json';
+import fixture88 from '../../../../../../fixtures/web-api/authoring-generation-upload-refused-url/input.json';
+import fixture89 from '../../../../../../fixtures/web-api/authoring-generation-upload-rejected-complete/input.json';
+import fixture90 from '../../../../../../fixtures/web-api/authoring-generation-upload-scanning-input/input.json';
+import fixture91 from '../../../../../../fixtures/web-api/authoring-generation-upload-slow-url/input.json';
 import type { FixtureCatalogRow } from './fixture-document';
 
 export const FIXTURE_CATALOG_AUTHORING_GENERATION_ROWS: readonly FixtureCatalogRow[] = [
@@ -118,48 +131,61 @@ export const FIXTURE_CATALOG_AUTHORING_GENERATION_ROWS: readonly FixtureCatalogR
   { name: 'authoring-generation-empty-input-intake', document: fixture32 },
   { name: 'authoring-generation-error-detail', document: fixture33 },
   { name: 'authoring-generation-estimate-unavailable-estimate', document: fixture34 },
-  { name: 'authoring-generation-forbidden-detail', document: fixture35 },
-  { name: 'authoring-generation-forbidden-generate-cancel', document: fixture36 },
-  { name: 'authoring-generation-forbidden-generate-create', document: fixture37 },
-  { name: 'authoring-generation-forbidden-generate-estimate', document: fixture38 },
-  { name: 'authoring-generation-forbidden-generate-intake', document: fixture39 },
-  { name: 'authoring-generation-forbidden-items', document: fixture40 },
-  { name: 'authoring-generation-forbidden-write-accept', document: fixture41 },
-  { name: 'authoring-generation-gateway-unavailable-create', document: fixture42 },
-  { name: 'authoring-generation-hostile-cases-detail', document: fixture43 },
-  { name: 'authoring-generation-hostile-text-case', document: fixture44 },
-  { name: 'authoring-generation-hostile-text-create', document: fixture45 },
-  { name: 'authoring-generation-hostile-text-detail', document: fixture46 },
-  { name: 'authoring-generation-hostile-text-items', document: fixture47 },
-  { name: 'authoring-generation-hostile-text-tree', document: fixture48 },
-  { name: 'authoring-generation-idempotency-conflict-create', document: fixture49 },
-  { name: 'authoring-generation-input-ready-cancel', document: fixture50 },
-  { name: 'authoring-generation-input-ready-create', document: fixture51 },
-  { name: 'authoring-generation-input-ready-estimate', document: fixture52 },
-  { name: 'authoring-generation-input-ready-intake', document: fixture53 },
-  { name: 'authoring-generation-input-ready-intake-status', document: fixture54 },
-  { name: 'authoring-generation-input-ready-templates', document: fixture55 },
-  { name: 'authoring-generation-no-qa-seed-templates', document: fixture56 },
-  { name: 'authoring-generation-not-found-detail', document: fixture57 },
-  { name: 'authoring-generation-opt-in-off-estimate', document: fixture58 },
-  { name: 'authoring-generation-opt-in-pending-estimate', document: fixture59 },
-  { name: 'authoring-generation-opt-in-unavailable-estimate', document: fixture60 },
-  { name: 'authoring-generation-provider-not-approved-create', document: fixture61 },
-  { name: 'authoring-generation-queued-detail', document: fixture62 },
-  { name: 'authoring-generation-rate-limited-detail', document: fixture63 },
-  { name: 'authoring-generation-read-failed-case', document: fixture64 },
-  { name: 'authoring-generation-read-failed-items', document: fixture65 },
-  { name: 'authoring-generation-routing-unconfigured-create', document: fixture66 },
-  { name: 'authoring-generation-running-create', document: fixture67 },
-  { name: 'authoring-generation-running-detail', document: fixture68 },
-  { name: 'authoring-generation-running-validate-detail', document: fixture69 },
-  { name: 'authoring-generation-schema-invalid-create', document: fixture70 },
-  { name: 'authoring-generation-schema-invalid-detail', document: fixture71 },
-  { name: 'authoring-generation-secret-value-detected-intake', document: fixture72 },
-  { name: 'authoring-generation-templates-unavailable-templates', document: fixture73 },
-  { name: 'authoring-generation-timeout-detail', document: fixture74 },
-  { name: 'authoring-generation-too-large-intake', document: fixture75 },
-  { name: 'authoring-generation-unavailable-detail', document: fixture76 },
-  { name: 'authoring-generation-unknown-code-create', document: fixture77 },
-  { name: 'authoring-generation-unknown-code-detail', document: fixture78 },
+  { name: 'authoring-generation-extraction-failed-intake', document: fixture35 },
+  { name: 'authoring-generation-extraction-failed-intake-status', document: fixture36 },
+  { name: 'authoring-generation-forbidden-detail', document: fixture37 },
+  { name: 'authoring-generation-forbidden-generate-cancel', document: fixture38 },
+  { name: 'authoring-generation-forbidden-generate-create', document: fixture39 },
+  { name: 'authoring-generation-forbidden-generate-estimate', document: fixture40 },
+  { name: 'authoring-generation-forbidden-generate-intake', document: fixture41 },
+  { name: 'authoring-generation-forbidden-items', document: fixture42 },
+  { name: 'authoring-generation-forbidden-write-accept', document: fixture43 },
+  { name: 'authoring-generation-gateway-unavailable-create', document: fixture44 },
+  { name: 'authoring-generation-hostile-cases-detail', document: fixture45 },
+  { name: 'authoring-generation-hostile-text-case', document: fixture46 },
+  { name: 'authoring-generation-hostile-text-create', document: fixture47 },
+  { name: 'authoring-generation-hostile-text-detail', document: fixture48 },
+  { name: 'authoring-generation-hostile-text-items', document: fixture49 },
+  { name: 'authoring-generation-hostile-text-tree', document: fixture50 },
+  { name: 'authoring-generation-idempotency-conflict-create', document: fixture51 },
+  { name: 'authoring-generation-input-ready-cancel', document: fixture52 },
+  { name: 'authoring-generation-input-ready-create', document: fixture53 },
+  { name: 'authoring-generation-input-ready-estimate', document: fixture54 },
+  { name: 'authoring-generation-input-ready-intake', document: fixture55 },
+  { name: 'authoring-generation-input-ready-intake-status', document: fixture56 },
+  { name: 'authoring-generation-input-ready-templates', document: fixture57 },
+  { name: 'authoring-generation-no-qa-seed-templates', document: fixture58 },
+  { name: 'authoring-generation-not-found-detail', document: fixture59 },
+  { name: 'authoring-generation-opt-in-off-estimate', document: fixture60 },
+  { name: 'authoring-generation-opt-in-pending-estimate', document: fixture61 },
+  { name: 'authoring-generation-opt-in-unavailable-estimate', document: fixture62 },
+  { name: 'authoring-generation-provider-not-approved-create', document: fixture63 },
+  { name: 'authoring-generation-queued-detail', document: fixture64 },
+  { name: 'authoring-generation-rate-limited-detail', document: fixture65 },
+  { name: 'authoring-generation-read-failed-case', document: fixture66 },
+  { name: 'authoring-generation-read-failed-items', document: fixture67 },
+  { name: 'authoring-generation-routing-unconfigured-create', document: fixture68 },
+  { name: 'authoring-generation-running-create', document: fixture69 },
+  { name: 'authoring-generation-running-detail', document: fixture70 },
+  { name: 'authoring-generation-running-validate-detail', document: fixture71 },
+  { name: 'authoring-generation-schema-invalid-create', document: fixture72 },
+  { name: 'authoring-generation-schema-invalid-detail', document: fixture73 },
+  { name: 'authoring-generation-secret-value-detected-intake', document: fixture74 },
+  { name: 'authoring-generation-templates-unavailable-templates', document: fixture75 },
+  { name: 'authoring-generation-timeout-detail', document: fixture76 },
+  { name: 'authoring-generation-too-large-intake', document: fixture77 },
+  { name: 'authoring-generation-unavailable-detail', document: fixture78 },
+  { name: 'authoring-generation-unknown-code-create', document: fixture79 },
+  { name: 'authoring-generation-unknown-code-detail', document: fixture80 },
+  { name: 'authoring-generation-upload-blocked-url', document: fixture81 },
+  { name: 'authoring-generation-upload-denied-url', document: fixture82 },
+  { name: 'authoring-generation-upload-quota-url', document: fixture83 },
+  { name: 'authoring-generation-upload-ready-complete', document: fixture84 },
+  { name: 'authoring-generation-upload-ready-input', document: fixture85 },
+  { name: 'authoring-generation-upload-ready-policy', document: fixture86 },
+  { name: 'authoring-generation-upload-ready-url', document: fixture87 },
+  { name: 'authoring-generation-upload-refused-url', document: fixture88 },
+  { name: 'authoring-generation-upload-rejected-complete', document: fixture89 },
+  { name: 'authoring-generation-upload-scanning-input', document: fixture90 },
+  { name: 'authoring-generation-upload-slow-url', document: fixture91 },
 ];

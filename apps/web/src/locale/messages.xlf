@@ -2959,8 +2959,12 @@
           <context context-type="linenumber">24,27</context>
         </context-group>
         <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-accept-bar.component.ts</context>
+          <context context-type="linenumber">37</context>
+        </context-group>
+        <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-draft-list.component.html</context>
-          <context context-type="linenumber">10,13</context>
+          <context context-type="linenumber">10,14</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.reload-failed" datatype="html">
@@ -2981,35 +2985,35 @@
         <source>The result of accepting is unknown</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-accept-bar.component.html</context>
-          <context context-type="linenumber">49,51</context>
+          <context context-type="linenumber">51,53</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.unsettled-description" datatype="html">
         <source>Choose Accept again to send the same request; it will not be applied twice.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-accept-bar.component.html</context>
-          <context context-type="linenumber">51,54</context>
+          <context context-type="linenumber">53,56</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.selected" datatype="html">
         <source> Selected: <x id="INTERPOLATION" equiv-text="{{ selectedCount() }}"/> of <x id="INTERPOLATION_1" equiv-text="{{ readyCount() }}"/> ready drafts </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-accept-bar.component.html</context>
-          <context context-type="linenumber">80,82</context>
+          <context context-type="linenumber">82,84</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.select-all" datatype="html">
         <source> Select all ready </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-accept-bar.component.html</context>
-          <context context-type="linenumber">92,97</context>
+          <context context-type="linenumber">94,99</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.clear-selection" datatype="html">
         <source> Clear selection </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-accept-bar.component.html</context>
-          <context context-type="linenumber">104,108</context>
+          <context context-type="linenumber">106,110</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-checklist-picker.component.html</context>
@@ -3020,21 +3024,148 @@
         <source> Accept selected drafts </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-accept-bar.component.html</context>
-          <context context-type="linenumber">116,121</context>
+          <context context-type="linenumber">118,123</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.partial-title" datatype="html">
         <source>Only <x id="count" equiv-text="count"/> of <x id="requested" equiv-text="requested"/> chosen drafts were accepted</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-accept-bar.component.ts</context>
-          <context context-type="linenumber">67</context>
+          <context context-type="linenumber">70</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.accepted-title" datatype="html">
         <source>Accepted drafts: <x id="count" equiv-text="count"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-accept-bar.component.ts</context>
-          <context context-type="linenumber">68</context>
+          <context context-type="linenumber">71</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.attachment-title" datatype="html">
+        <source> Attachment </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-attachment.component.html</context>
+          <context context-type="linenumber">21,26</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.attachment-hint" datatype="html">
+        <source> One file. A document&apos;s text is used for the checklist. An image is kept for people and is not sent to the AI. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-attachment.component.html</context>
+          <context context-type="linenumber">28,36</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.attachment-limit" datatype="html">
+        <source> <x id="INTERPOLATION" equiv-text="{{ entry.types }}"/>: up to <x id="INTERPOLATION_1" equiv-text="{{ entry.size }}"/> </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-attachment.component.html</context>
+          <context context-type="linenumber">43,45</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.attachment-off" datatype="html">
+        <source>Attachments are turned off.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-attachment.component.html</context>
+          <context context-type="linenumber">46,53</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.attachment-progress" datatype="html">
+        <source>Upload progress</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-attachment.component.html</context>
+          <context context-type="linenumber">72,76</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.attachment-sent" datatype="html">
+        <source> <x id="INTERPOLATION" equiv-text="{{ sent() }}"/> of <x id="INTERPOLATION_1" equiv-text="{{ facts()?.size }}"/> sent </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-attachment.component.html</context>
+          <context context-type="linenumber">80,82</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.attachment-cap" datatype="html">
+        <source>Server limit: <x id="INTERPOLATION" equiv-text="{{ limit }}"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-attachment.component.html</context>
+          <context context-type="linenumber">93,95</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.attachment-supplied" datatype="html">
+        <source>Supplied file type:</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-attachment.component.html</context>
+          <context context-type="linenumber">97,99</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.attachment-type-unknown" datatype="html">
+        <source>unknown</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-attachment.component.html</context>
+          <context context-type="linenumber">99,105</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.server-code" datatype="html">
+        <source>Server code</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-attachment.component.html</context>
+          <context context-type="linenumber">107,111</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-attachment.component.html</context>
+          <context context-type="linenumber">130,134</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-blocked.component.ts</context>
+          <context context-type="linenumber">55,59</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.attachment-cancel" datatype="html">
+        <source> Cancel upload </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-attachment.component.html</context>
+          <context context-type="linenumber">160,166</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.attachment-retry" datatype="html">
+        <source> Try again </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-attachment.component.html</context>
+          <context context-type="linenumber">172,177</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.attachment-record" datatype="html">
+        <source> Record the image again </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-attachment.component.html</context>
+          <context context-type="linenumber">184,189</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.attachment-upload-again" datatype="html">
+        <source> Upload the file again </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-attachment.component.html</context>
+          <context context-type="linenumber">196,202</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.attachment-choose" datatype="html">
+        <source>Choose file</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-attachment.component.html</context>
+          <context context-type="linenumber">209,211</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.attachment-replace" datatype="html">
+        <source>Replace file</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-attachment.component.html</context>
+          <context context-type="linenumber">211,217</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.attachment-remove" datatype="html">
+        <source> Remove file </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-attachment.component.html</context>
+          <context context-type="linenumber">224,232</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.blocked-title" datatype="html">
@@ -3042,13 +3173,6 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-blocked.component.ts</context>
           <context context-type="linenumber">40,46</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="authoring.generation.server-code" datatype="html">
-        <source>Server code</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/authoring/generation/generation-blocked.component.ts</context>
-          <context context-type="linenumber">55,59</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.manual-authoring" datatype="html">
@@ -3063,7 +3187,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-outcome.component.ts</context>
-          <context context-type="linenumber">70,76</context>
+          <context context-type="linenumber">71,77</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation.page.html</context>
@@ -3219,63 +3343,63 @@
         <source>Some drafts could not be read</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-draft-list.component.html</context>
-          <context context-type="linenumber">7,10</context>
+          <context context-type="linenumber">7,11</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.precondition" datatype="html">
         <source>Precondition</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-draft-list.component.html</context>
-          <context context-type="linenumber">84,87</context>
+          <context context-type="linenumber">85,88</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.no-precondition" datatype="html">
         <source> None </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-draft-list.component.html</context>
-          <context context-type="linenumber">93,96</context>
+          <context context-type="linenumber">94,97</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.steps" datatype="html">
         <source>Steps</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-draft-list.component.html</context>
-          <context context-type="linenumber">96,98</context>
+          <context context-type="linenumber">97,99</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.step-action" datatype="html">
         <source> Action </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-draft-list.component.html</context>
-          <context context-type="linenumber">103,106</context>
+          <context context-type="linenumber">104,107</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.step-expected" datatype="html">
         <source> Expected result </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-draft-list.component.html</context>
-          <context context-type="linenumber">113,116</context>
+          <context context-type="linenumber">114,117</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.step-data" datatype="html">
         <source> Test data </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-draft-list.component.html</context>
-          <context context-type="linenumber">124,127</context>
+          <context context-type="linenumber">125,128</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.queue-changes" datatype="html">
         <source> Queue changes </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-draft-list.component.html</context>
-          <context context-type="linenumber">153,157</context>
+          <context context-type="linenumber">154,158</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.open-case" datatype="html">
         <source>Open in the case editor</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-draft-list.component.html</context>
-          <context context-type="linenumber">167,174</context>
+          <context context-type="linenumber">168,175</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.unreadable-title" datatype="html">
@@ -3606,59 +3730,94 @@
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.input-description" datatype="html">
-        <source> Paste the requirement text. Your input stays here while you move between steps. </source>
+        <source> Paste the requirement text or attach a file. Your input stays here while you move between steps. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-input-stage.component.html</context>
-          <context context-type="linenumber">15,18</context>
+          <context context-type="linenumber">15,19</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.characters" datatype="html">
         <source>characters</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-input-stage.component.html</context>
-          <context context-type="linenumber">42,46</context>
+          <context context-type="linenumber">43,47</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.analyse" datatype="html">
         <source> Analyse requirement </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-input-stage.component.html</context>
-          <context context-type="linenumber">98,100</context>
+          <context context-type="linenumber">100,102</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.analyse-note" datatype="html">
         <source> Opens the credit check first. Nothing is generated without your confirmation. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-input-stage.component.html</context>
-          <context context-type="linenumber">101,107</context>
+          <context context-type="linenumber">103,109</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.requirement-label" datatype="html">
         <source>Requirement text</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-input-stage.component.ts</context>
-          <context context-type="linenumber">113</context>
+          <context context-type="linenumber">115</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.attachment-field" datatype="html">
+        <source>Attachment</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-input-stage.component.ts</context>
+          <context context-type="linenumber">124</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.node-label" datatype="html">
         <source>Feature node</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-input-stage.component.ts</context>
-          <context context-type="linenumber">122</context>
+          <context context-type="linenumber">132</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.node-placeholder" datatype="html">
         <source>Select a feature node</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-input-stage.component.ts</context>
-          <context context-type="linenumber">131</context>
+          <context context-type="linenumber">142</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.node-empty" datatype="html">
         <source>No feature node exists yet</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-input-stage.component.ts</context>
-          <context context-type="linenumber">132</context>
+          <context context-type="linenumber">143</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.leave-description" datatype="html">
+        <source> The file has not finished uploading. Leaving now stops it, and the file has to be chosen again. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-leave-dialog.component.ts</context>
+          <context context-type="linenumber">39,43</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.leave-stay" datatype="html">
+        <source> Keep uploading </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-leave-dialog.component.ts</context>
+          <context context-type="linenumber">53,58</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.leave-confirm" datatype="html">
+        <source> Stop upload and leave </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-leave-dialog.component.ts</context>
+          <context context-type="linenumber">64,71</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.leave-title" datatype="html">
+        <source>Stop the upload and leave?</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-leave-dialog.component.ts</context>
+          <context context-type="linenumber">77</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.outcome-code" datatype="html">
@@ -3672,14 +3831,14 @@
         <source> Error code (server text) </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-outcome.component.ts</context>
-          <context context-type="linenumber">40,44</context>
+          <context context-type="linenumber">40,43</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.retry-preflight" datatype="html">
         <source> Check the estimate again </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-outcome.component.ts</context>
-          <context context-type="linenumber">60,66</context>
+          <context context-type="linenumber">61,67</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.preflight-description" datatype="html">
@@ -4169,56 +4328,56 @@
         <source> AI output stays unreviewed until a human acts </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation.page.html</context>
-          <context context-type="linenumber">48,51</context>
+          <context context-type="linenumber">49,52</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.unreviewed-description" datatype="html">
         <source> Every AI action shows the estimate, balance, organization opt-in and authoring:generate before it runs. Checklist suggestions go through pending changes, and generated test cases stay drafts until a person accepts them. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation.page.html</context>
-          <context context-type="linenumber">51,60</context>
+          <context context-type="linenumber">52,60</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.steps-label" datatype="html">
         <source>Generation steps</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation.page.html</context>
-          <context context-type="linenumber">99,101</context>
+          <context context-type="linenumber">104,106</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.step-label" datatype="html">
         <source>Step</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation.page.html</context>
-          <context context-type="linenumber">119,121</context>
+          <context context-type="linenumber">124,126</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.title" datatype="html">
         <source>Generate tests</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation.page.ts</context>
-          <context context-type="linenumber">113</context>
+          <context context-type="linenumber">127</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.description" datatype="html">
         <source>Turn a requirement into a reviewed checklist, then into test case drafts.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation.page.ts</context>
-          <context context-type="linenumber">114</context>
+          <context context-type="linenumber">128</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.announce-estimating" datatype="html">
         <source>Estimating the AI credit cost.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation.page.ts</context>
-          <context context-type="linenumber">146</context>
+          <context context-type="linenumber">160</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.announce-estimate" datatype="html">
         <source>The credit estimate is ready.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation.page.ts</context>
-          <context context-type="linenumber">153</context>
+          <context context-type="linenumber">167</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.import-export.field-name" datatype="html">

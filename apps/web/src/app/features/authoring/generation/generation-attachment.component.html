@@ -1,0 +1,245 @@
+<div
+  #region
+  [id]="field().id"
+  tabindex="-1"
+  role="group"
+  aria-labelledby="generation-attachment-title"
+  [attr.aria-describedby]="'generation-attachment-hint'"
+  class="grid min-w-0 gap-(--eg-space-3) rounded-(--eg-radius-md) border border-border p-(--eg-space-4) wrap-anywhere"
+  data-generation-attachment
+  [attr.data-phase]="store.phase()"
+  [attr.data-reason]="problem()?.reason ?? null"
+  (focusin)="focusIn()"
+  (focusout)="focusOut($event)"
+>
+  <div class="grid min-w-0 gap-(--eg-space-1)">
+    <h3
+      id="generation-attachment-title"
+      class="m-0 text-sm font-medium"
+      i18n="@@authoring.generation.attachment-title"
+    >
+      Attachment
+    </h3>
+    <p
+      id="generation-attachment-hint"
+      class="m-0 text-sm text-muted-foreground"
+      i18n="@@authoring.generation.attachment-hint"
+    >
+      One file. A document's text is used for the checklist. An image is kept for people and is not
+      sent to the AI.
+    </p>
+  </div>
+
+  @if (editable()) {
+    <app-request-state
+      [status]="limitsStatus()"
+      [error]="limitsError()"
+      [retryEligible]="true"
+      (retry)="limits.reload()"
+    >
+      <ul class="m-0 grid list-none gap-(--eg-space-1) p-0 text-sm text-muted-foreground">
+        @for (entry of allowed(); track entry.kind) {
+          <li data-attachment-limit i18n="@@authoring.generation.attachment-limit">
+            {{ entry.types }}: up to {{ entry.size }}
+          </li>
+        } @empty {
+          <li i18n="@@authoring.generation.attachment-off">Attachments are turned off.</li>
+        }
+      </ul>
+    </app-request-state>
+  }
+
+  @if (facts(); as file) {
+    <p class="m-0 flex min-w-0 flex-wrap gap-x-(--eg-space-2) text-sm" data-attachment-facts>
+      <bdi class="min-w-0 font-medium wrap-anywhere">{{ file.name }}</bdi>
+      @if (file.type !== '') {
+        <span>{{ file.type }}</span>
+      }
+      <span>{{ file.size }}</span>
+    </p>
+  }
+
+  @if (status(); as sentence) {
+    <p class="m-0 text-sm" data-attachment-status>{{ sentence }}</p>
+  }
+
+  @if (store.phase() === 'uploading') {
+    <div class="grid min-w-0 gap-(--eg-space-1)">
+      <progress
+        class="h-2 w-full accent-primary"
+        [value]="store.sentBytes()"
+        [max]="store.file()?.bytes ?? 0"
+        aria-label="Upload progress"
+        i18n-aria-label="@@authoring.generation.attachment-progress"
+      ></progress>
+      <p
+        class="m-0 text-sm text-muted-foreground"
+        data-attachment-progress
+        i18n="@@authoring.generation.attachment-sent"
+      >
+        {{ sent() }} of {{ facts()?.size }} sent
+      </p>
+    </div>
+  }
+
+  @if (problem(); as failure) {
+    <div
+      class="grid min-w-0 gap-(--eg-space-1) text-sm"
+      data-attachment-problem
+      [attr.data-reason]="failure.reason"
+    >
+      <p class="m-0 font-medium text-destructive">{{ failure.sentence }}</p>
+      @if (failure.limit; as limit) {
+        <p class="m-0" i18n="@@authoring.generation.attachment-cap">Server limit: {{ limit }}</p>
+      }
+      @if (suppliedType() !== null) {
+        <p class="m-0 flex flex-wrap gap-x-(--eg-space-2)" data-attachment-supplied>
+          <span i18n="@@authoring.generation.attachment-supplied">Supplied file type:</span>
+          @if (suppliedType() === '') {
+            <span i18n="@@authoring.generation.attachment-type-unknown">unknown</span>
+          } @else {
+            <bdi>{{ suppliedType() }}</bdi>
+          }
+        </p>
+      }
+      @if (failure.code; as code) {
+        <p class="m-0">
+          <span i18n="@@authoring.generation.server-code">Server code</span>
+          <code class="ms-(--eg-space-2)"
+            ><bdi>{{ code }}</bdi></code
+          >
+        </p>
+      }
+      @if (failure.detail; as detail) {
+        <p class="m-0">{{ detail }}</p>
+      }
+    </div>
+    @if (failure.reason === 'rate_limited' && editable()) {
+      <app-retry-after
+        [kind]="'rate_limited'"
+        [retryAfterSeconds]="failure.retryAfterSeconds"
+        [retryEligible]="store.retryWait.ready()"
+        (retry)="retry()"
+      />
+    }
+  }
+
+  @if (extraction(); as failure) {
+    <div class="grid min-w-0 gap-(--eg-space-1) text-sm" data-attachment-extraction>
+      <p class="m-0 font-medium text-destructive">{{ failure.sentence }}</p>
+      @if (failure.code; as code) {
+        <p class="m-0">
+          <span i18n="@@authoring.generation.server-code">Server code</span>
+          <code class="ms-(--eg-space-2)"
+            ><bdi>{{ code }}</bdi></code
+          >
+        </p>
+      }
+      @if (failure.detail; as detail) {
+        <p class="m-0">{{ detail }}</p>
+      }
+    </div>
+  }
+
+  @if (referenceNote(); as note) {
+    <p class="m-0 text-sm" data-attachment-reference>{{ note }}</p>
+  }
+  @if (otherNode(); as note) {
+    <p class="m-0 text-sm" data-attachment-other-node>{{ note }}</p>
+  }
+
+  @if (editable()) {
+    <div class="flex min-w-0 flex-wrap gap-(--eg-space-3)">
+      @if (store.busy()) {
+        <button
+          hlmBtn
+          type="button"
+          [variant]="'outline'"
+          class="min-h-(--eg-control-touch)"
+          data-attachment-cancel
+          [disabled]="store.phase() === 'cancelling'"
+          (click)="cancel()"
+          i18n="@@authoring.generation.attachment-cancel"
+        >
+          Cancel upload
+        </button>
+      } @else {
+        @if (problem()?.retry) {
+          <button
+            hlmBtn
+            type="button"
+            class="min-h-(--eg-control-touch)"
+            data-attachment-retry
+            (click)="retry()"
+            i18n="@@authoring.generation.attachment-retry"
+          >
+            Try again
+          </button>
+        }
+        @if (store.reference() === 'failed') {
+          <button
+            hlmBtn
+            type="button"
+            class="min-h-(--eg-control-touch)"
+            data-attachment-record
+            (click)="recordAgain()"
+            i18n="@@authoring.generation.attachment-record"
+          >
+            Record the image again
+          </button>
+        }
+        @if (otherNode() !== null) {
+          <button
+            hlmBtn
+            type="button"
+            class="min-h-(--eg-control-touch)"
+            data-attachment-upload-again
+            (click)="uploadAgain()"
+            i18n="@@authoring.generation.attachment-upload-again"
+          >
+            Upload the file again
+          </button>
+        }
+        <button
+          hlmBtn
+          type="button"
+          [variant]="'outline'"
+          class="min-h-(--eg-control-touch)"
+          data-attachment-choose
+          [disabled]="allowed().length === 0"
+          (click)="picker.click()"
+        >
+          @if (store.file() === null) {
+            <span i18n="@@authoring.generation.attachment-choose">Choose file</span>
+          } @else {
+            <span i18n="@@authoring.generation.attachment-replace">Replace file</span>
+          }
+        </button>
+        @if (store.file() !== null) {
+          <button
+            hlmBtn
+            type="button"
+            [variant]="'ghost'"
+            class="min-h-(--eg-control-touch)"
+            data-attachment-remove
+            (click)="remove()"
+            i18n="@@authoring.generation.attachment-remove"
+          >
+            Remove file
+          </button>
+        }
+      }
+    </div>
+    <input
+      #picker
+      type="file"
+      class="hidden"
+      tabindex="-1"
+      data-attachment-input
+      [accept]="accept()"
+      (change)="pick($event)"
+    />
+  }
+
+  <app-field-feedback [field]="field()" />
+</div>

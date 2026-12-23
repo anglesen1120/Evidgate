@@ -1,0 +1,18 @@
+{
+  "operation_id": "createAuthoringInputUploadUrl",
+  "variant": "denied",
+  "status": 403,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000a7480007"
+  },
+  "latency_ms": 0,
+  "body": {
+    "error": {
+      "code": "project_scope_mismatch",
+      "message": "Synthetic denial: the fixture credential belongs to a sibling project.",
+      "request_id": "018f0000-0000-7000-8000-0000a7480007",
+      "retryable": false,
+      "details": []
+    }
+  }
+}

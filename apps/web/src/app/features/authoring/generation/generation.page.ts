@@ -7,6 +7,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   effect,
   ElementRef,
   inject,
@@ -17,6 +18,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { combineLatest, map } from 'rxjs';
@@ -33,10 +35,14 @@ import { DesktopRequiredNoticeComponent } from '../../../shared/ui/narrow/deskto
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow/narrow-mutation-policy';
 import { HeaderActionsDirective, PageHeaderComponent } from '../../../shared/ui/page-header';
 import { LiveStatusComponent } from '../../../shared/ui/states/live-status.component';
+import { attachmentAnnouncement } from './generation-attachment-messages';
+import { GenerationAttachmentStore } from './generation-attachment.store';
 import { GenerationCasesStageComponent } from './generation-cases-stage.component';
 import { GenerationEstimateStageComponent } from './generation-estimate-stage.component';
 import { GenerationFlowStore } from './generation-flow.store';
 import { GenerationInputStageComponent } from './generation-input-stage.component';
+import { LeaveQuestion } from './generation-leave';
+import { GenerationLeaveDialogComponent } from './generation-leave-dialog.component';
 import { blockingText, type GenerationLocale, RUN_TEXT } from './generation-messages';
 import { GenerationProgressStageComponent } from './generation-progress-stage.component';
 import { GenerationReviewStageComponent } from './generation-review-stage.component';
@@ -69,10 +75,16 @@ import {
     GenerationCasesStageComponent,
     GenerationEstimateStageComponent,
     GenerationInputStageComponent,
+    GenerationLeaveDialogComponent,
     GenerationProgressStageComponent,
     GenerationReviewStageComponent,
   ],
-  providers: [GenerationFlowStore, GenerationRunStore, GenerationReviewStore],
+  providers: [
+    GenerationFlowStore,
+    GenerationAttachmentStore,
+    GenerationRunStore,
+    GenerationReviewStore,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './generation.page.html',
   host: { class: 'grid min-w-0 gap-(--eg-space-5) text-foreground' },
@@ -88,7 +100,9 @@ export class GenerationPage {
   protected readonly flow = inject(GenerationFlowStore);
   protected readonly run = inject(GenerationRunStore);
   private readonly review = inject(GenerationReviewStore);
+  private readonly attachment = inject(GenerationAttachmentStore);
   private readonly locale: GenerationLocale = inject(LOCALE_ID).startsWith('vi') ? 'vi' : 'en';
+  protected readonly leave = new LeaveQuestion();
   private readonly header = viewChild.required(PageHeaderComponent);
 
   private readonly scope = toSignal(
@@ -152,6 +166,14 @@ export class GenerationPage {
         ? ''
         : $localize`:@@authoring.generation.announce-estimate:The credit estimate is ready.`;
     }
+    if (this.stage() === 'input' && this.attachment.phase() !== 'empty') {
+      return attachmentAnnouncement(
+        this.attachment.phase(),
+        this.attachment.problem()?.reason ?? null,
+        this.attachment.file()?.kind === 'requirement_image',
+        this.locale,
+      );
+    }
     if (this.run.stillRunning()) return RUN_TEXT.stillRunning[this.locale];
     return this.run.announcement();
   });
@@ -161,6 +183,7 @@ export class GenerationPage {
   constructor() {
     this.bindStores();
     this.followRun();
+    this.warnBeforeUnload();
     // Narrowing removes the controls that may hold focus; keep it on the page title.
     let wasDesktop = this.policy.canMutate();
     afterRenderEffect(() => {
@@ -179,6 +202,7 @@ export class GenerationPage {
       untracked(() => {
         const locale = this.locale;
         this.flow.configure({ projectId, locale, canGenerate, narrow });
+        this.attachment.configure(projectId);
         this.run.configure({ locale, canGenerate, narrow });
         this.review.configure({ canWrite, narrow });
       });
@@ -232,6 +256,22 @@ export class GenerationPage {
     });
   }
 
+  /** True unless a file is still being sent and the user chooses to stay. */
+  confirmLeave(): boolean | Promise<boolean> {
+    return this.attachment.transferring() ? this.leave.ask() : true;
+  }
+
+  private warnBeforeUnload(): void {
+    const view = inject(DOCUMENT).defaultView;
+    const warn = (event: BeforeUnloadEvent): void => {
+      if (!this.attachment.transferring()) return;
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    view?.addEventListener('beforeunload', warn);
+    inject(DestroyRef).onDestroy(() => view?.removeEventListener('beforeunload', warn));
+  }
+
   protected select(value: unknown): void {
     if (typeof value === 'string' && isGenerationStage(value)) this.stage.set(value);
   }
@@ -263,7 +303,8 @@ export class GenerationPage {
 
   /** A retry is a new preflight; without the typed input the user starts from its own step. */
   protected retry(): void {
-    if (this.flow.input().requirement.trim() !== '' || this.flow.selectedItemIds().length > 0) {
+    const typed = this.flow.requirement().trim() !== '' || this.flow.document() !== null;
+    if (typed || this.flow.selectedItemIds().length > 0) {
       void this.estimate();
       return;
     }

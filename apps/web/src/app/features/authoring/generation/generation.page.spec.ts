@@ -5,11 +5,13 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import type { GenerationEstimateResponse, NodeDto } from '@evidgate/sdk';
 
 import { AiSettingsDataService } from '../../../core/data/ai-settings-data.service';
+import { AuthoringAttachmentDataService } from '../../../core/data/authoring-attachment-data.service';
 import { AuthoringGenerationDataService } from '../../../core/data/authoring-generation-data.service';
 import { SessionStore } from '../../../core/session/session.store';
 import { provideLayoutTestStubs } from '../../../shared/testing/layout.testing';
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow/narrow-mutation-policy';
 import { AuthoringDataService } from '../authoring-data.service';
+import { attachmentStub } from './generation-attachment.testing';
 import {
   apiFailure,
   checklistItem,
@@ -111,6 +113,7 @@ describe('GenerationPage', () => {
           },
         ]),
         { provide: AuthoringGenerationDataService, useValue: data },
+        { provide: AuthoringAttachmentDataService, useValue: attachmentStub() },
         {
           provide: AuthoringDataService,
           useValue: { listTree: () => Promise.resolve({ items: [NODE], next_cursor: null }) },

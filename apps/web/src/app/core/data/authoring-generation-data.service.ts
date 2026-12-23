@@ -17,8 +17,8 @@ import {
   type CancelGenerationResponse,
   type ChecklistItemDto,
   type CreateGenerationRequest,
+  type CreateIntakeRequest,
   type CreateIntakeResponse,
-  type CreateIntakeTextRequest,
   type GenerationCreateResponse,
   type GenerationDetailDto,
   type GenerationEstimateResponse,
@@ -78,7 +78,7 @@ export class AuthoringGenerationDataService {
 
   createIntake(
     projectId: string,
-    body: CreateIntakeTextRequest,
+    body: CreateIntakeRequest,
     idempotencyKey: string,
     signal: AbortSignal,
   ): Promise<CreateIntakeResponse> {
