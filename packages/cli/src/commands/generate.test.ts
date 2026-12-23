@@ -255,6 +255,25 @@ describe('generate command', () => {
     expect(content.startsWith(`// evidgate.script: ${String(summary['script_id'])}\n`)).toBe(true);
   }, 60_000);
 
+  it('exits 0 and registers the draft when a step cannot be bound', async () => {
+    const steps = [{ no: 1, action: 'Click the Nowhere button', expected: '' }];
+    const stub = stubFetch((call) => {
+      if (call.url.endsWith('/generated-scripts/context')) {
+        return jsonResponse(200, contextBody(app.origin, steps));
+      }
+      const body = call.json as { content: string; content_hash: string };
+      return registered(body.content, body.content_hash);
+    });
+    const out = capture();
+    const code = await main(argv(['--json']), baseEnv(app.origin), out.io, {
+      fetch: stub.fetchImpl,
+    });
+    expect(code, out.stderr.join('')).toBe(0);
+    const summary = JSON.parse(out.stdout.join('')) as Record<string, unknown>;
+    expect(summary).toMatchObject({ state: 'draft', bound: 0, unbound: 1 });
+    expect(stub.calls).toHaveLength(2);
+  }, 60_000);
+
   it('keeps the file and exits 3 with the server code when registration fails, with one POST', async () => {
     const steps = [{ no: 1, action: 'Click Save', expected: 'Saved' }];
     const stub = stubFetch((call) => {
