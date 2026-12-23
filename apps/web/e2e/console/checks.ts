@@ -132,6 +132,13 @@ export async function expectSoundScreen(
   problems: readonly string[],
   context: string,
 ): Promise<void> {
+  const titleRing = await page.evaluate(() => {
+    const element = document.activeElement;
+    return element?.matches('h1, h2, h3, h4, h5, h6') === true
+      ? getComputedStyle(element).outlineStyle
+      : 'none';
+  });
+  expect(titleRing, `${context}: the focused title draws a ring`).toBe('none');
   expect(await sidewaysOverflow(page), `${context}: sideways overflow`).toBeLessThanOrEqual(0);
   expect(problems, `${context}: console errors and CSP violations`).toEqual([]);
   const unnamed = (await controlNames(page)).filter((node) => node.name === '');

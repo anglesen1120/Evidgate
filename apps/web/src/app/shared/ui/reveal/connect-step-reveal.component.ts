@@ -31,7 +31,6 @@ let nextRevealId = 0;
       <h3
         hlmCardTitle
         [size]="subsectionHeadingSize"
-        class="focus-visible:outline-[length:var(--eg-focus-width)] focus-visible:outline-ring focus-visible:outline-offset-[var(--eg-focus-offset)]"
         #headingControl
         [id]="headingId"
         tabindex="-1"
