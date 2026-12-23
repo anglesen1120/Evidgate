@@ -285,7 +285,7 @@
         "staging": "default",
         "prod": "default"
       },
-      "note": "`EVIDGATE:Api:Ingress`: 401 answers one client address may cause per address window with an Authorization header or session cookie before further such requests answer 429 without a credential lookup. Default 600; a value outside 1..1000000 fails the boot naming this key."
+      "note": "`EVIDGATE:Api:Ingress`: credentials one client address may present per address window that a signed-in route does not accept, before such requests answer 429 without a credential lookup. Default 600; a value outside 1..1000000 fails the boot naming this key."
     },
     {
       "key": "EVIDGATE__API__INGRESS__ADDRESSWINDOWSECONDS",

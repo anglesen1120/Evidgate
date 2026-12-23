@@ -236,7 +236,7 @@ public static partial class ApiHost
         app.UseMiddleware<ManagementPortMiddleware>();
         app.UseMiddleware<RequestBodyLimitMiddleware>();
         // Before any credential is looked up: the budgets of an address.
-        app.UseMiddleware<AddressLimitMiddleware>();
+        app.UseMiddleware<AnonymousBudgetMiddleware>();
 
         // D6: a route/method the pipeline rejects on its own (404/405) leaves the
         // response body-less, so wrap those statuses in the 00 §9.2 envelope too.

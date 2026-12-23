@@ -18,6 +18,7 @@ public sealed record RequestBodyLimitMetadata(long? Bytes, string? SchemaKey, bo
 {
     /// <summary>The limit of a route that reads a JSON body and has no smaller cap of its own, and the host default.</summary>
     public const long JsonBodyBytes = 1024 * 1024;
+
     /// <summary>The effective limit for the route, or null when none is declared or the handler owns it.</summary>
     /// <param name="schemas">The loaded contract schemas.</param>
     /// <returns>The byte limit.</returns>

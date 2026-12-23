@@ -4,15 +4,17 @@ using Evidgate.Api.Middleware;
 using Evidgate.Api.Tenancy;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
+using Evidgate.Modules.Identity.Ci;
+using Evidgate.Modules.Identity.Sessions.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Net.Http.Headers;
 
 namespace Evidgate.Api.Ingress;
 
-/// <summary>What an authenticated request spends before its handler runs, and how a refusal is answered.</summary>
+/// <summary>What a request on a route that looks credentials up spends, and how a refusal is answered.</summary>
 internal static class IngressAdmission
 {
     private const string PresignSuffix = "/upload-url";
-    private const string UnauthenticatedKey = "evidgate.ingress.unauthenticated";
 
     /// <summary>
     /// The budget of a read or of an upload-URL issuance, or null when the request is admitted. The partition comes
@@ -33,30 +35,38 @@ internal static class IngressAdmission
         }
         else if (tenant is not null && IsPresignIssuance(context.GetEndpoint()))
         {
-            // The caller's share first: a caller over it must not spend the organization's budget.
-            var share = tenant.ProjectId is { } project ? $"p:{project:N}" : Caller(caller);
+            // The caller's share first: a caller over it must not spend the organization's budget. By kind: a
+            // member is one person whichever project the route names, a service token's share is its project's.
+            var share = caller.Principal.Kind != PrincipalKind.Member && tenant.ProjectId is { } project
+                ? $"p:{project:N}"
+                : Caller(caller);
             refusal = limiter.Refuse(IngressPolicy.CallerPresign, $"{Org(tenant.OrgId)}/{share}")
                 ?? limiter.Refuse(IngressPolicy.OrgPresign, Org(tenant.OrgId));
         }
 
-        if (refusal is not { } refused)
-        {
-            return null;
-        }
-
-        SetRetryAfter(context, refused);
-        var error = new Error(
-            ErrorEnvelopeWriter.CodeForStatus(refused.Status),
-            ErrorEnvelopeWriter.MessageForStatus(refused.Status),
-            refused.Status);
-
-        return Result.Failure(error).ToHttpResult(context);
+        return Answer(context, refusal);
     }
 
-    /// <summary>Records that authentication ran and recognized no caller.</summary>
-    public static void MarkUnauthenticated(HttpContext context) => context.Items[UnauthenticatedKey] = true;
+    /// <summary>
+    /// Before any credential lookup: the refusal for an address that keeps presenting refused credentials, or
+    /// null. Only routes that look a credential up ask, so anonymous and sign-in routes are never turned away.
+    /// </summary>
+    public static IResult? RefuseGuessing(this IngressLimiter limiter, HttpContext context) =>
+        PresentsCredential(context.Request)
+            ? Answer(context, limiter.Refuse(IngressPolicy.AuthFailure, AddressOf(limiter, context), permits: 0))
+            : null;
 
-    public static bool EndedUnauthenticated(HttpContext context) => context.Items.ContainsKey(UnauthenticatedKey);
+    /// <summary>Counts a presented credential the lookup did not accept against the client address.</summary>
+    public static void ChargeRefusedCredential(this IngressLimiter limiter, HttpContext context)
+    {
+        if (PresentsCredential(context.Request))
+        {
+            limiter.Charge(IngressPolicy.AuthFailure, AddressOf(limiter, context));
+        }
+    }
+
+    public static string AddressOf(IngressLimiter limiter, HttpContext context) =>
+        limiter.AddressPartition(ClientIp.LimiterKey(context));
 
     /// <summary>Writes a refusal from middleware, where no endpoint result exists.</summary>
     public static Task WriteRefusalAsync(HttpContext context, IngressRefusal refusal)
@@ -75,6 +85,25 @@ internal static class IngressAdmission
         && route.RoutePattern.RawText is { } pattern
         && pattern.EndsWith(PresignSuffix, StringComparison.Ordinal)
         && route.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods.Contains(HttpMethods.Post) == true;
+
+    private static IResult? Answer(HttpContext context, IngressRefusal? refusal)
+    {
+        if (refusal is not { } refused)
+        {
+            return null;
+        }
+
+        SetRetryAfter(context, refused);
+        var error = new Error(
+            ErrorEnvelopeWriter.CodeForStatus(refused.Status),
+            ErrorEnvelopeWriter.MessageForStatus(refused.Status),
+            refused.Status);
+
+        return Result.Failure(error).ToHttpResult(context);
+    }
+
+    private static bool PresentsCredential(HttpRequest request) =>
+        request.Headers.ContainsKey(HeaderNames.Authorization) || request.Cookies.ContainsKey(SessionCookieNames.Session);
 
     private static void SetRetryAfter(HttpContext context, IngressRefusal refusal) =>
         context.Response.Headers.RetryAfter = refusal.RetryAfterSeconds.ToString(CultureInfo.InvariantCulture);

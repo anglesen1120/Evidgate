@@ -1,5 +1,4 @@
 using System.Net.Http;
-using System.Text;
 using Xunit;
 
 namespace Hosts.IntegrationTests;
@@ -56,7 +55,7 @@ public sealed class IngressAddressBudgetTests
     }
 
     [Fact]
-    public async Task Invalid_Body_With_A_Bad_Credential_Spends_The_AuthFailure_Budget()
+    public async Task An_Exhausted_Address_With_An_Old_Session_Cookie_Still_Reaches_Anonymous_Routes()
     {
         await using var host = await StartAsync(new Dictionary<string, string?>(StringComparer.Ordinal)
         {
@@ -66,13 +65,22 @@ public sealed class IngressAddressBudgetTests
         });
         using var client = host.CreateClient();
 
-        // The invalid body is refused 422 before authentication; the request still presented a credential to nobody.
-        using var invalid = await SendAsync(client, "POST", "/v1/roles", AddressA, credential: true, json: "{}");
-        Assert.Equal(422, (int)invalid.StatusCode);
+        // Anonymous routes look no credential up, so they neither count one nor turn one away.
+        for (var i = 0; i < 3; i++)
+        {
+            using var browsing = await SendAsync(
+                client, "GET", "/openapi/v1.json", AddressA, credential: false, staleCookie: true);
+            Assert.Equal(200, (int)browsing.StatusCode);
+        }
 
+        using var first = await SendAsync(client, "GET", "/v1/me", AddressA, credential: true);
+        Assert.Equal(401, (int)first.StatusCode);
         using var refused = await SendAsync(client, "GET", "/v1/me", AddressA, credential: true);
         await IngressAssertions.AssertEnvelopeAsync(refused, 429, IngressAssertions.RateLimited, AddressA);
-        IngressAssertions.RetryAfter(refused);
+
+        using var after = await SendAsync(
+            client, "GET", "/openapi/v1.json", AddressA, credential: false, staleCookie: true);
+        Assert.Equal(200, (int)after.StatusCode);
     }
 
     [Fact]
@@ -101,7 +109,7 @@ public sealed class IngressAddressBudgetTests
         IngressKestrelHost.StartAsync(DeadConnectionString, settings);
 
     private static async Task<HttpResponseMessage> SendAsync(
-        HttpClient client, string method, string path, string address, bool credential, string? json = null)
+        HttpClient client, string method, string path, string address, bool credential, bool staleCookie = false)
     {
         using var request = new HttpRequestMessage(new HttpMethod(method), path);
         request.Headers.TryAddWithoutValidation("X-Forwarded-For", address);
@@ -110,9 +118,9 @@ public sealed class IngressAddressBudgetTests
             request.Headers.TryAddWithoutValidation("Authorization", "Bearer not-a-token");
         }
 
-        if (json is not null)
+        if (staleCookie)
         {
-            request.Content = new StringContent(json, Encoding.UTF8, "application/json");
+            request.Headers.TryAddWithoutValidation("Cookie", "__Host-evidgate_session=long-gone");
         }
 
         return await client.SendAsync(request, TestContext.Current.CancellationToken);

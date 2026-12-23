@@ -44,12 +44,19 @@ public sealed class TenantResolutionFilter(
         var http = context.HttpContext;
         var browserCallback = IsBrowserCallback(http);
 
+        // Before any lookup, so an address that keeps presenting refused credentials costs no database work.
+        if (limiter.RefuseGuessing(http) is { } guessing)
+        {
+            return browserCallback ? AuthoringTrackerEndpoints.RedirectToIncompletePage(http) : guessing;
+        }
+
         // 02.3.2-T1 (D2): a credential the host RECOGNISES and refuses answers its own code — 401
         // session_expired / session_revoked, 403 account_disabled — instead of the generic 401 the pipeline
         // produces for a caller it never resolved. Asked before authentication, because authenticating would
         // only say "no caller" and lose the reason. A tracker callback browser gets the one generic page.
         if (await RefusalAsync(http).ConfigureAwait(false) is { } refusal)
         {
+            limiter.ChargeRefusedCredential(http);
             return browserCallback
                 ? AuthoringTrackerEndpoints.RedirectToIncompletePage(http)
                 : Result.Failure(refusal).ToHttpResult(http);
@@ -59,7 +66,7 @@ public sealed class TenantResolutionFilter(
 
         if (caller is null)
         {
-            IngressAdmission.MarkUnauthenticated(http);
+            limiter.ChargeRefusedCredential(http);
             return await ContinueAsync(http, context, next, browserCallback).ConfigureAwait(false);
         }
 
