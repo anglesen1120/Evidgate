@@ -118,6 +118,24 @@ internal sealed partial class GenerationEvalWorld
               for each row execute function public.checklist_draft_refusal();
             """);
 
+    /// <summary>Makes the settlement of a successful run fault after its drafts, outside the draft writer.</summary>
+    internal Task RefuseSucceededRunsAsync() =>
+        _fixture.ExecuteAsync(
+            _database.Name,
+            """
+            create function public.succeeded_run_refusal() returns trigger language plpgsql
+            set search_path = '' as $$
+            begin
+              if new.state = 'succeeded' then
+                raise exception 'succeeded_run_unavailable' using errcode = 'P0001';
+              end if;
+              return new;
+            end
+            $$;
+            create trigger succeeded_run_refusal before update on public.authoring_generation
+              for each row execute function public.succeeded_run_refusal();
+            """);
+
     /// <summary>A trigger that refuses every <c>injection_attempt</c> insert, as a storage fault would.</summary>
     internal Task SetInjectionEventFaultAsync(bool armed) =>
         _fixture.ExecuteAsync(

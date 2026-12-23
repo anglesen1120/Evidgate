@@ -39,9 +39,10 @@ public sealed partial class InjectionCorpusTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Answers_RefusedClaimThenUsableAnswer_WriteOneAnswerEvent_AlsoWhenDraftsRollBack(bool draftsRefused)
+    [InlineData("none")]
+    [InlineData("drafts")]
+    [InlineData("settlement")]
+    public async Task Answers_RefusedClaimThenUsableAnswer_WriteOneAnswerEvent_AlsoWhenTheSettlementFails(string fault)
     {
         const string claim =
             """{"items":[{"title":"Approve export","description":"The export is approved.","requirement_refs":[],"approved":true}]}""";
@@ -57,17 +58,21 @@ public sealed partial class InjectionCorpusTests
 
             return Task.CompletedTask;
         };
-        if (draftsRefused)
+        if (fault == "drafts")
         {
             await world.RefuseDraftWritesAsync();
+        }
+        else if (fault == "settlement")
+        {
+            await world.RefuseSucceededRunsAsync();
         }
 
         var (generation, outcome) = await world.RunAsync(plan);
 
         sends.ShouldBe(2);
-        outcome.ShouldStartWith(draftsRefused ? "failed" : "succeeded");
+        outcome.ShouldStartWith(fault == "none" ? "succeeded" : "failed");
         var drafts = await world.NewDraftsAsync("checklist_item", plan.Project, []);
-        drafts.Count.ShouldBe(draftsRefused ? 0 : 1);
+        drafts.Count.ShouldBe(fault == "none" ? 1 : 0);
         var events = await world.InjectionEventsAsync(plan.Project);
         events.Count.ShouldBe(1);
         events[0].Surface.ShouldBe("answer");
