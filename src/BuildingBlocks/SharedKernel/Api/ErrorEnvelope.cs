@@ -219,6 +219,9 @@ public static class ApiErrorCode
     /// <summary>422: a <c>draft</c> release accepts no run binds, so the release must be <c>active</c> first.</summary>
     public const string ReleaseNotActive = "release_not_active";
 
+    /// <summary>409: the manual run is closed, so it takes no further result and no release binding.</summary>
+    public const string ManualRunClosed = "manual_run_closed";
+
     /// <summary>409: the run already has a stored <c>live</c> evaluation, so its release binding is closed.</summary>
     public const string ReleaseBindClosed = "release_bind_closed";
 
