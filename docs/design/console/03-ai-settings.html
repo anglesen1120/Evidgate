@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="../web-ui-v3/assets/components-v3.css">
 <link rel="stylesheet" href="console.css">
 </head>
-<body data-nav="ai" data-states="default loading empty error success invalid stale stale-current stale-kept stale-published refused expired reauth reauth-command stopped shadow confirm-disable confirm-restore" data-hide="loading error expired">
+<body data-nav="ai" data-states="default loading empty error success success-cap invalid stale stale-current stale-kept stale-published refused expired reauth reauth-command stopped shadow confirm-disable confirm-restore" data-hide="loading error expired">
 <a class="v3-skip" href="#content" data-vi="Bỏ qua đến nội dung">Skip to content</a>
 <main id="content" tabindex="-1">
   <div class="c-head">
@@ -24,13 +24,18 @@
       <h2 tabindex="-1" data-focus data-vi="Đã công bố">Published</h2>
       <p data-vi="Thay đổi áp dụng từ lượt gọi AI tiếp theo. Khoá bí mật bạn đã nhập (nếu có) đã được xoá trống.">The change applies from the next AI call. Any secret you typed has been cleared.</p>
     </div>
+    <div class="c-banner c-banner--success" role="status" data-when="success-cap">
+      <h2 tabindex="-1" data-focus data-vi="Đã lưu hạn mức chi">Spend cap saved</h2>
+      <p data-vi="Hạn mức mới áp dụng cho lượt gọi AI tiếp theo. Số đã chi trong ngày không bị đặt lại.">The new cap applies to the next AI call. Today’s spend is not reset.</p>
+    </div>
     <div class="c-banner c-banner--danger" role="alert" data-when="refused">
       <h2 tabindex="-1" data-focus data-vi="Không được phép đổi hạn mức chi">You may not change the spend cap</h2>
       <p data-vi="Thao tác này cần quyền billing:write. Không có gì bị thay đổi.">This needs the billing:write permission. Nothing was changed.</p>
+      <p class="c-hint"><span data-vi="Mã yêu cầu">Request id</span> <code>req-example-0007</code></p>
     </div>
     <div class="c-banner c-banner--warning" role="status" data-when="stopped">
       <h2 tabindex="-1" data-focus data-vi="AI đang bị dừng trên toàn nền tảng">AI is stopped platform-wide</h2>
-      <p data-vi="Không có lượt gọi AI mới nào được gửi đi. Đặt lại bởi người vận hành …a001, lý do: diễn tập.">No new AI call is sent. Set by operator …a001, reason: drill.</p>
+      <p data-vi="Không có lượt gọi AI mới nào được gửi đi. Do người vận hành …a001 đặt, lý do: diễn tập.">No new AI call is sent. Set by operator …a001, reason: drill.</p>
     </div>
 
     <div class="c-cols">
@@ -65,12 +70,15 @@
           </div>
           <div class="v3-field">
             <label class="c-field-label" for="cap" data-vi="Hạn mức (đơn vị micro, số nguyên)">Cap (integer micro-units)</label>
-            <input class="v3-input" id="cap" type="number" inputmode="numeric" min="0" step="1" value="25000000" aria-describedby="cap-hint" data-unless="empty">
+            <input class="v3-input" id="cap" type="number" inputmode="numeric" min="0" step="1" value="25000000" aria-describedby="cap-hint" data-unless="empty invalid">
+            <input class="v3-input" type="number" inputmode="numeric" min="0" step="1" value="-5" aria-label="Cap (integer micro-units)" data-label-vi="Hạn mức (đơn vị micro, số nguyên)" aria-invalid="true" aria-describedby="cap-error cap-hint" data-when="invalid">
+            <p id="cap-error" class="v3-field-error" data-when="invalid" data-vi="Nhập số nguyên từ 0 trở lên. Hạn mức hiện tại vẫn được dùng.">Enter a whole number of 0 or more. The current cap is still in use.</p>
             <input class="v3-input" type="number" inputmode="numeric" min="0" step="1" aria-label="Cap (integer micro-units)" data-label-vi="Hạn mức (đơn vị micro, số nguyên)" aria-describedby="cap-hint" data-when="empty">
             <p id="cap-hint" class="c-hint" data-vi="Tính theo ngày UTC (OI-13-833). Đổi hạn mức không đặt lại số đã chi trong ngày. Cảnh báo ở 80%, một lần mỗi ngày.">Counted per UTC day (OI-13-833). Changing the cap does not reset today’s spend. Alert at 80%, once a day.</p>
           </div>
           <div class="c-actions c-actions--end">
-            <button type="button" class="v3-btn v3-btn--primary" data-go="success" data-vi="Lưu hạn mức">Save cap</button>
+            <button type="button" class="v3-btn v3-btn--primary" data-go="success-cap" data-unless="refused" data-vi="Lưu hạn mức">Save cap</button>
+            <button type="button" class="v3-btn v3-btn--primary" disabled data-when="refused" data-vi="Lưu hạn mức">Save cap</button>
           </div>
         </form>
       </section>
@@ -93,7 +101,11 @@
         <div class="c-actions">
           <button type="button" class="v3-btn v3-btn--destructive" data-opens="confirm-disable" data-returns="reauth-command" data-unless="stopped" data-vi="Dừng AI…">Stop AI…</button>
           <button type="button" class="v3-btn v3-btn--primary" data-opens="confirm-restore" data-when="stopped" data-vi="Khôi phục AI…">Restore AI…</button>
-          <a class="v3-btn" href="02-settings.html" data-keep="default" data-vi="Lịch sử bản sửa đổi">Revision history</a>
+        </div>
+        <div class="c-actions c-history">
+          <button type="button" class="v3-btn" disabled aria-describedby="history-hint" data-vi="Lịch sử bản sửa đổi">Revision history</button>
+          <span class="v3-badge v3-pending c-later">later: 13.12.2-T2.2</span>
+          <p id="history-hint" class="c-hint" data-vi="Cùng danh sách và chi tiết như ở màn hình cấu hình token; chưa vẽ riêng cho nhóm này.">Same list and details as on the token settings screen; not drawn for this group.</p>
         </div>
       </div>
     </section>
@@ -116,13 +128,14 @@
   </div>
 </dialog>
 
-<dialog class="v3-dialog v3-dialog--view" id="dlg-confirm-restore" aria-labelledby="restore-title">
+<dialog class="v3-dialog v3-dialog--view" id="dlg-confirm-restore" aria-labelledby="restore-title" aria-describedby="restore-text restore-hint">
   <div class="v3-dialog__header"><h2 id="restore-title" data-vi="Khôi phục AI?">Restore AI?</h2></div>
   <form class="v3-body c-form" novalidate>
+    <p id="restore-text" data-vi="Sau khi khôi phục, mọi tổ chức lại gửi được lượt gọi AI mới.">Once restored, every organization can send new AI calls again.</p>
     <fieldset aria-describedby="restore-hint">
       <legend data-vi="Chọn chế độ">Choose a mode</legend>
-      <label class="c-check"><input type="radio" name="mode" value="enabled"><span data-vi="enabled — sửa chữa được áp dụng"><code>enabled</code> — repairs are applied</span></label>
-      <label class="c-check"><input type="radio" name="mode" value="shadow"><span data-vi="shadow — chỉ đề xuất, không áp dụng">shadow — proposals only, nothing applied</span></label>
+      <label class="c-check"><input type="radio" name="mode" value="enabled"><span><code>enabled</code> — <span data-vi="sửa chữa được áp dụng">repairs are applied</span></span></label>
+      <label class="c-check"><input type="radio" name="mode" value="shadow"><span><code>shadow</code> — <span data-vi="chỉ đề xuất, không áp dụng">proposals only, nothing applied</span></span></label>
     </fieldset>
     <p id="restore-hint" class="c-hint" data-vi="Không chọn sẵn (OI-13-834). Nút khôi phục chỉ chạy sau khi bạn chọn.">No preselection (OI-13-834). Restore runs only after you choose.</p>
     <div class="v3-field">
@@ -138,7 +151,8 @@
 
 <script>
   window.CONSOLE = {
-    stale: { secret: true, revision: '00000000-0000-7000-8000-000000000003', rows: [['#model', 'Model', 'Mô hình', 'example-model-b', 'example-model-a'], ['#cap', 'Daily cap (micro-units)', 'Hạn mức ngày (đơn vị micro)', '30000000', '20000000']] },
+    dialogBase: { 'confirm-restore': 'stopped' },
+    stale: { secret: true, revision: '00000000-0000-7000-8000-000000000003', rows: [['#model', 'Model', 'Mô hình', 'example-model-b', 'example-model-a']] },
   };
   document.querySelectorAll('input[name=mode]').forEach((radio) =>
     radio.addEventListener('change', () => {

@@ -64,11 +64,16 @@
 
       <section class="v3-panel" aria-labelledby="bounds-title">
         <div class="v3-panel__header"><h2 id="bounds-title" data-vi="Bản đang dùng và giới hạn cứng">Active revision and hard limits</h2></div>
+        <div class="v3-pad c-actions c-history">
+          <button type="button" class="v3-btn" disabled aria-describedby="history-hint" data-vi="Lịch sử bản sửa đổi">Revision history</button>
+          <span class="v3-badge v3-pending c-later">later: 13.12.6-T2.1</span>
+          <p id="history-hint" class="c-hint" data-vi="Cùng danh sách và chi tiết như ở màn hình cấu hình token; chưa vẽ riêng cho nhóm này.">Same list and details as on the token settings screen; not drawn for this group.</p>
+        </div>
         <dl class="v3-pad c-facts">
           <dt data-vi="Bản sửa đổi">Revision</dt><dd data-unless="success newer">2</dd><dd data-when="success newer" data-unless="stale-published">3</dd><dd data-when="stale-published">4</dd>
           <dt data-vi="Trần số việc đồng thời (chỉ đọc)">Concurrency ceiling (read only)</dt><dd data-vi="4 (ví dụ)">4 (example)</dd>
           <dt data-vi="Trần thời gian chạy (chỉ đọc)">Timeout ceiling (read only)</dt><dd data-vi="30 phút (ví dụ)">30 minutes (example)</dd>
-          <dt data-vi="Công bố lần cuối">Last published</dt><dd data-unless="success newer"><time datetime="2030-01-07T11:00Z">2030-01-07 11:00 UTC</time></dd><dd data-when="success stale-published"><time datetime="2030-01-12T09:00Z">2030-01-12 09:00 UTC</time></dd><dd data-when="newer" data-unless="stale-published"><time datetime="2030-01-12T08:55Z">2030-01-12 08:55 UTC</time></dd>
+          <dt data-vi="Công bố lần cuối">Last published</dt><dd data-unless="success newer"><time datetime="2030-01-07T11:00Z">2030-01-07 11:00 UTC</time></dd><dd data-when="success stale-published"><time datetime="2030-01-12T14:00Z">2030-01-12 14:00 UTC</time></dd><dd data-when="newer" data-unless="stale-published"><time datetime="2030-01-12T13:55Z">2030-01-12 13:55 UTC</time></dd>
         </dl>
       </section>
     </div>

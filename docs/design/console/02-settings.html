@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="../web-ui-v3/assets/components-v3.css">
 <link rel="stylesheet" href="console.css">
 </head>
-<body data-nav="settings" data-states="default loading empty error success invalid stale stale-current stale-kept stale-published refused expired expiring revision">
+<body data-nav="settings" data-states="default loading empty error success invalid stale stale-current stale-kept stale-published refused expired expiring revision copied">
 <a class="v3-skip" href="#content" data-vi="Bỏ qua đến nội dung">Skip to content</a>
 <main id="content" tabindex="-1">
   <div class="c-head">
@@ -21,12 +21,13 @@
   <div class="c-stack" data-content>
     <div class="c-banner c-banner--success" role="status" data-when="stale-published">
       <h2 tabindex="-1" data-focus data-vi="Đã công bố bản sửa đổi 5">Revision 5 published</h2>
-      <p data-vi="Thời hạn tối đa mới là 180 ngày. Bản sửa đổi 4 vẫn còn trong lịch sử.">The new maximum lifetime is 180 days. Revision 4 stays in history.</p>
+      <p data-days data-vi="Thời hạn tối đa mới là 180 ngày. Bản sửa đổi 4 vẫn còn trong lịch sử.">The new maximum lifetime is 180 days. Revision 4 stays in history.</p>
     </div>
     <div class="c-banner c-banner--success" role="status" data-when="success">
       <h2 tabindex="-1" data-focus data-vi="Đã công bố bản sửa đổi số 4">Revision 4 published</h2>
-      <p data-vi="Thời hạn tối đa mới là 180 ngày. Bản sửa đổi số 3 vẫn còn trong lịch sử.">The new maximum lifetime is 180 days. Revision 3 stays in history.</p>
+      <p data-days data-vi="Thời hạn tối đa mới là 180 ngày. Bản sửa đổi số 3 vẫn còn trong lịch sử.">The new maximum lifetime is 180 days. Revision 3 stays in history.</p>
     </div>
+    <div class="c-banner c-banner--info" role="status" id="copied" hidden></div>
 
     <div class="c-cols">
       <section class="v3-panel" aria-labelledby="current-title">
@@ -36,9 +37,9 @@
         <form class="v3-pad c-form" novalidate>
           <div class="v3-field">
             <label class="c-field-label" for="lifetime" data-vi="Thời hạn tối đa của token API (ngày)">Maximum API token lifetime (days)</label>
-            <input class="v3-input" id="lifetime" type="number" inputmode="numeric" min="1" max="3650" value="90" aria-describedby="lifetime-hint" data-invalid-field data-unless="invalid success empty">
-            <input class="v3-input" type="number" inputmode="numeric" min="1" max="3650" value="730" aria-label="Maximum API token lifetime (days)" data-label-vi="Thời hạn tối đa của token API (ngày)" aria-describedby="lifetime-hint" data-when="empty">
-            <input class="v3-input" type="number" inputmode="numeric" min="1" max="3650" value="180" aria-label="Maximum API token lifetime (days)" data-label-vi="Thời hạn tối đa của token API (ngày)" aria-describedby="lifetime-hint" data-when="success">
+            <input class="v3-input" id="lifetime" type="number" inputmode="numeric" min="1" max="3650" value="90" aria-describedby="lifetime-hint" data-invalid-field data-lifetime data-unless="invalid success empty">
+            <input class="v3-input" type="number" inputmode="numeric" min="1" max="3650" value="730" aria-label="Maximum API token lifetime (days)" data-label-vi="Thời hạn tối đa của token API (ngày)" aria-describedby="lifetime-hint" data-lifetime data-when="empty">
+            <input class="v3-input" type="number" inputmode="numeric" min="1" max="3650" value="180" aria-label="Maximum API token lifetime (days)" data-label-vi="Thời hạn tối đa của token API (ngày)" aria-describedby="lifetime-hint" data-lifetime data-when="success">
             <input class="v3-input" type="number" inputmode="numeric" value="5000" aria-label="Maximum API token lifetime (days)" data-label-vi="Thời hạn tối đa của token API (ngày)" aria-invalid="true" aria-describedby="lifetime-error lifetime-hint" data-when="invalid">
             <p id="lifetime-error" class="v3-field-error" data-when="invalid" data-vi="Nhập số nguyên từ 1 đến 3650. Chưa có gì được lưu.">Enter a whole number from 1 to 3650. Nothing was saved.</p>
             <p id="lifetime-hint" class="c-hint" data-vi="Từ 1 đến 3650. Công bố tạo một bản sửa đổi mới; bản cũ không bị sửa.">From 1 to 3650. Publishing creates a new revision; old ones are never edited.</p>
@@ -66,7 +67,7 @@
           <dt data-vi="Phiên bản lược đồ">Schema version</dt><dd>1</dd>
           <dt data-vi="Người thực hiện">Actor</dt><dd><span data-vi="Người vận hành">Operator</span> <code>00000000-0000-4000-8000-00000000a001</code></dd>
           <dt data-vi="Mã yêu cầu">Request id</dt><dd><code>req-example-0004</code></dd>
-          <dt data-vi="Thời điểm">Time</dt><dd><time datetime="2030-01-12T09:00Z">2030-01-12 09:00 UTC</time></dd>
+          <dt data-vi="Thời điểm">Time</dt><dd><time datetime="2030-01-12T14:00Z">2030-01-12 14:00 UTC</time></dd>
         </dl>
         <dl class="v3-pad c-facts" data-when="newer" data-unless="stale-published">
           <dt data-vi="Số thứ tự">Sequence</dt><dd>4</dd>
@@ -74,7 +75,7 @@
           <dt data-vi="Phiên bản lược đồ">Schema version</dt><dd>1</dd>
           <dt data-vi="Người thực hiện">Actor</dt><dd><span data-vi="Người vận hành">Operator</span> <code>00000000-0000-4000-8000-00000000a002</code></dd>
           <dt data-vi="Mã yêu cầu">Request id</dt><dd><code>req-example-0004</code></dd>
-          <dt data-vi="Thời điểm">Time</dt><dd><time datetime="2030-01-12T08:55Z">2030-01-12 08:55 UTC</time></dd>
+          <dt data-vi="Thời điểm">Time</dt><dd><time datetime="2030-01-12T13:55Z">2030-01-12 13:55 UTC</time></dd>
         </dl>
         <dl class="v3-pad c-facts" data-when="stale-published">
           <dt data-vi="Số thứ tự">Sequence</dt><dd>5</dd>
@@ -82,7 +83,7 @@
           <dt data-vi="Phiên bản lược đồ">Schema version</dt><dd>1</dd>
           <dt data-vi="Người thực hiện">Actor</dt><dd><span data-vi="Người vận hành">Operator</span> <code>00000000-0000-4000-8000-00000000a001</code></dd>
           <dt data-vi="Mã yêu cầu">Request id</dt><dd><code>req-example-0005</code></dd>
-          <dt data-vi="Thời điểm">Time</dt><dd><time datetime="2030-01-12T09:00Z">2030-01-12 09:00 UTC</time></dd>
+          <dt data-vi="Thời điểm">Time</dt><dd><time datetime="2030-01-12T14:00Z">2030-01-12 14:00 UTC</time></dd>
         </dl>
         <dl class="v3-pad c-facts" data-unless="empty success newer">
           <dt data-vi="Số thứ tự">Sequence</dt><dd>3</dd>
@@ -108,23 +109,23 @@
           <tbody>
             <tr data-when="stale-published">
               <th scope="row"><span class="v3-cell-label" data-vi="Số">No.</span>5</th>
-              <td><span class="v3-cell-label" data-vi="Thời điểm">Time</span><time datetime="2030-01-12T09:00Z">2030-01-12 09:00 UTC</time></td>
+              <td><span class="v3-cell-label" data-vi="Thời điểm">Time</span><time datetime="2030-01-12T14:00Z">2030-01-12 14:00 UTC</time></td>
               <td><span class="v3-cell-label" data-vi="Người thực hiện">Actor</span><code>…a001</code></td>
-              <td><span class="v3-cell-label" data-vi="Thay đổi (ngày)">Change (days)</span>120 → 180</td>
+              <td data-days><span class="v3-cell-label" data-vi="Thay đổi (ngày)">Change (days)</span>120 → 180</td>
               <td><span class="v3-table__actions"><button type="button" class="v3-btn" data-opens="revision" aria-label="View revision 5" data-label-vi="Xem bản sửa đổi 5" data-vi="Xem">View</button></span></td>
             </tr>
             <tr data-when="newer">
               <th scope="row"><span class="v3-cell-label" data-vi="Số">No.</span>4</th>
-              <td><span class="v3-cell-label" data-vi="Thời điểm">Time</span><time datetime="2030-01-12T08:55Z">2030-01-12 08:55 UTC</time></td>
+              <td><span class="v3-cell-label" data-vi="Thời điểm">Time</span><time datetime="2030-01-12T13:55Z">2030-01-12 13:55 UTC</time></td>
               <td><span class="v3-cell-label" data-vi="Người thực hiện">Actor</span><code>…a002</code></td>
               <td><span class="v3-cell-label" data-vi="Thay đổi (ngày)">Change (days)</span>90 → 120</td>
               <td><span class="v3-table__actions"><button type="button" class="v3-btn" data-opens="revision" aria-label="View revision 4" data-label-vi="Xem bản sửa đổi 4" data-vi="Xem">View</button></span></td>
             </tr>
             <tr data-when="success">
               <th scope="row"><span class="v3-cell-label" data-vi="Số">No.</span>4</th>
-              <td><span class="v3-cell-label" data-vi="Thời điểm">Time</span><time datetime="2030-01-12T09:00Z">2030-01-12 09:00 UTC</time></td>
+              <td><span class="v3-cell-label" data-vi="Thời điểm">Time</span><time datetime="2030-01-12T14:00Z">2030-01-12 14:00 UTC</time></td>
               <td><span class="v3-cell-label" data-vi="Người thực hiện">Actor</span><code>…a001</code></td>
-              <td><span class="v3-cell-label" data-vi="Thay đổi (ngày)">Change (days)</span>90 → 180</td>
+              <td data-days><span class="v3-cell-label" data-vi="Thay đổi (ngày)">Change (days)</span>90 → 180</td>
               <td><span class="v3-table__actions"><button type="button" class="v3-btn" data-opens="revision" aria-label="View revision 4" data-label-vi="Xem bản sửa đổi 4" data-vi="Xem">View</button></span></td>
             </tr>
             <tr data-unless="empty">
@@ -180,7 +181,7 @@
   </div>
   <div class="v3-form__footer">
     <button type="button" class="v3-btn" data-close autofocus data-vi="Đóng">Close</button>
-    <button type="button" class="v3-btn" data-go="default" data-vi="Chép giá trị này vào biểu mẫu">Copy these values into the form</button>
+    <button type="button" class="v3-btn" data-copy data-vi="Chép giá trị này vào biểu mẫu">Copy these values into the form</button>
   </div>
 </dialog>
 
@@ -221,7 +222,43 @@
     });
     document.getElementById('rev-title').textContent = `${document.documentElement.lang === 'vi' ? 'Bản sửa đổi' : 'Revision'} ${n}`;
   });
+  const lifetime = () => [...document.querySelectorAll('[data-lifetime]')].find((input) => !input.closest('[hidden]'));
+
+  /* Copying fills the form and publishes nothing. */
+  function copyIntoForm(revision, value) {
+    const field = lifetime();
+    field.value = value;
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    const notice = document.getElementById('copied');
+    notice.textContent =
+      document.documentElement.lang === 'vi'
+        ? `Đã chép giá trị của bản sửa đổi ${revision} vào biểu mẫu. Chưa công bố gì.`
+        : `The value of revision ${revision} is now in the form. Nothing is published.`;
+    notice.hidden = false;
+    field.focus();
+  }
+  document.addEventListener('click', (event) => {
+    if (!event.target.closest('[data-copy]')) return;
+    const dialog = document.getElementById('dlg-revision');
+    const value = dialog.querySelectorAll('dd')[1].textContent.split(':')[1].trim();
+    const revision = document.getElementById('rev-title').textContent.match(/\d+/)[0];
+    /* After the shared close handler, which returns focus to the row. */
+    dialog.addEventListener('close', () => copyIntoForm(revision, value), { once: true });
+    dialog.close();
+  });
+  document.addEventListener('DOMContentLoaded', () => {
+    if (document.body.dataset.ready === 'copied') copyIntoForm('2', '365');
+    const days = new URLSearchParams(location.search).get('days');
+    if (!/^\d{1,4}$/.test(days || '')) return;
+    lifetime().value = days;
+    for (const el of document.querySelectorAll('[data-days]')) {
+      const text = el.tagName === 'TD' ? el.lastChild : el.firstChild;
+      text.textContent = text.textContent.replace('180', days);
+    }
+  });
+
   window.CONSOLE = {
+    carry: () => `days=${encodeURIComponent(lifetime().value)}`,
     stale: { revision: '00000000-0000-7000-8000-000000000004', rows: [['#lifetime', 'Maximum API token lifetime (days)', 'Thời hạn tối đa của token API (ngày)', '180', '120']] },
   };
 </script>

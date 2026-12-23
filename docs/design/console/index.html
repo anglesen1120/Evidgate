@@ -22,11 +22,11 @@
   /* The state list of every screen, kept in step with each page's data-states by the render check. */
   const SCREENS = [
     ['01-sign-in.html', 'G1', 'Sign-in and session', 'Đăng nhập và phiên', 'default loading refused attempt unavailable throttled closed signed-out expired'],
-    ['02-settings.html', 'G1', 'Settings and history', 'Cấu hình và lịch sử', 'default loading empty error success invalid stale stale-current stale-kept stale-published refused expired expiring revision'],
-    ['03-ai-settings.html', 'G1', 'AI settings', 'Cấu hình AI', 'default loading empty error success invalid stale stale-current stale-kept stale-published refused expired reauth reauth-command stopped shadow confirm-disable confirm-restore'],
-    ['04-customer-sign-in.html', 'G1 + G2', 'Customer sign-in and mail', 'Đăng nhập khách hàng và thư', 'default loading empty error success invalid stale stale-current stale-kept stale-published refused expired reauth test-queued test-accepted test-failed'],
-    ['05-plans.html', 'G2', 'Plans and quotas', 'Gói và hạn mức', 'default loading empty error success invalid stale stale-current stale-kept stale-published refused expired reauth-command exhausted confirm-assign assigned approval'],
-    ['06-tenants.html', 'G2', 'Tenants and support', 'Tổ chức và hỗ trợ', 'default loading empty error success invalid refused expired pending granted grant-expired reauth-command confirm-delete delete-queued delete-running delete-done delete-failed'],
+    ['02-settings.html', 'G1', 'Settings and history', 'Cấu hình và lịch sử', 'default loading empty error success invalid stale stale-current stale-kept stale-published refused expired expiring revision copied'],
+    ['03-ai-settings.html', 'G1', 'AI settings', 'Cấu hình AI', 'default loading empty error success success-cap invalid stale stale-current stale-kept stale-published refused expired reauth reauth-command stopped shadow confirm-disable confirm-restore'],
+    ['04-customer-sign-in.html', 'G1 + G2', 'Customer sign-in and mail', 'Đăng nhập khách hàng và thư', 'default loading empty error success success-entra success-other invalid stale stale-current stale-kept stale-published refused expired reauth test-queued test-accepted test-failed'],
+    ['05-plans.html', 'G2', 'Plans and quotas', 'Gói và hạn mức', 'default loading empty error success invalid stale stale-current stale-kept stale-published refused expired reauth-command exhausted confirm-assign assigned approval new-plan published-new published-starter no-grant grant-expired'],
+    ['06-tenants.html', 'G2', 'Tenants and support', 'Tổ chức và hỗ trợ', 'default loading empty error success invalid refused expired pending granted granted-read grant-expired reauth-command confirm-delete delete-queued delete-running delete-done delete-failed'],
     ['07-hosted-runner.html', 'G2', 'Hosted runner', 'Runner được lưu trữ', 'default loading empty error success invalid stale stale-current stale-kept stale-published refused expired'],
   ];
   const vi = new URLSearchParams(location.search).get('lang') === 'vi';

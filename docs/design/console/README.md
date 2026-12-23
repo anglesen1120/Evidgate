@@ -48,7 +48,7 @@ Operator ingress only; every path below starts with `/internal/operator`. Wire n
 | `PUT settings/{group}` | open | `If-Match` required. Only group registered: `identity.api_token` (`max_lifetime_days`, 1..3650). No secret slot yet |
 | `POST support-grants`, `GET support-grants/mine` | open | Scope `project:read`, 1..100 project ids, reason up to 1000 characters, at most 72 hours, `Idempotency-Key` |
 | `GET orgs/{o}/projects` | open with an approved grant | |
-| `healing/switch`, billing quota and statements, usage ledger, reconciliation, invoice worksheet, cost, dead-letter and webhook replay | mapped, **closed by the operator gate** | A signed-in operator is refused today |
+| `healing/switch`, billing quota and statements, usage ledger, reconciliation, invoice worksheet, cost, dead-letter and webhook replay, `GET gate-metrics`, `GET gate-metrics/{gate}/latest` | mapped, **closed by the operator gate** | A signed-in operator is refused today |
 | `GET orgs`, `GET orgs/{o}/usage`, `POST orgs/{o}/deletion`, `GET hosted-runner/settings`, `PUT ai-spend/global-cap`, `POST orgs/{o}/ai-credit`, plan catalog, mail test send | **do not exist** | Planned |
 
 Session: idle 30 minutes, absolute 8 hours. Writing a secret needs a sign-in from the last 15 minutes (403 `sign_in_required`). Two-step verification happens at Google Workspace; the console has no code screen and receives no MFA claim.
@@ -58,6 +58,10 @@ Session: idle 30 minutes, absolute 8 hours. Writing a secret needs a sign-in fro
 Console client routes are a proposal for 13.12.1-T4.1, under `/internal/operator/console/`. There is one operator role, `platform_operator`. **Platform** means it applies to the whole deployment. **Grant** means an organization administrator must first approve a support grant; the console cannot approve it.
 
 "Proposed" marks a route name that no plan fixes yet; the receiving task owns the final name.
+
+Revision history is drawn once, for `identity.api_token`. The AI, customer sign-in and mail, plan and hosted-runner screens show a disabled "Revision history" control marked `later:`; each receiving task draws that group's list and details in the same layout.
+
+A support-access badge in the top bar appears only on views that show one organization's data (plans with an organization chosen, and an opened organization). Platform views show none.
 
 ### 3.1 Sign-in, settings and history (G1)
 
@@ -81,7 +85,7 @@ Console client routes are a proposal for 13.12.1-T4.1, under `/internal/operator
 | Publish model and key | `PUT settings/{group}` | group planned | platform, recent sign-in for the key | 13.12.2-T1.2, screen T2.1 |
 | Daily spend cap ("cap not set" when empty, UTC day) | `PUT ai-spend/global-cap` | planned | platform (`billing:write`) | 13.12.2-T1.3, screen T2.2 |
 | Stop AI; restore as `enabled` or `shadow`, no preselection | `POST healing/switch` | mapped, closed to operators | platform | 13.12.2-T1.4, screen T2.2 |
-| Revision history of this group | `GET settings/{group}/history` | group planned | platform | 13.12.2-T2.2 |
+| Revision history of this group (`later:`, not drawn) | `GET settings/{group}/history` | group planned | platform | 13.12.2-T2.2 |
 
 ### 3.3 Customer sign-in and mail (`/console/customer-sign-in`)
 
@@ -94,15 +98,18 @@ Changes affect customers only. Operator sign-in does not change here.
 | G2: magic-link default for new organizations | `PUT settings/{group}` | group planned | platform | 13.12.3-T3.1, screen T4.1 |
 | G2: mail sender (provider fixed: Resend) and API key | `PUT settings/{group}` | group planned | platform, recent sign-in for the key | 13.12.3-T3.2, screen T4.1 |
 | G2: send a test message to the deployment's mailbox | `POST mail/test` | proposed | platform, rate limited | 13.12.3-T3.4, screen T4.2 |
+| Revision history of each group (`later:`, not drawn) | `GET settings/{group}/history` | group planned | platform | 13.12.3-T2.1 |
 
 ### 3.4 Plans and quotas (G2, `/console/plans`)
 
 | Action or data | API route | Status | Who | Receiving task |
 |---|---|---|---|---|
 | Plan catalog and revisions | `GET plans` | proposed | platform | 13.12.4-T1.1, screen T3.1 |
-| Publish a plan revision | `PUT plans/{plan}` with `If-Match` | proposed | platform | 13.12.4-T1.1, screen T3.1 |
-| Read an organization's assignment and use | `GET orgs/{o}/plan` | proposed | grant | 13.12.4-T2.1, screen T3.2 |
-| Assign a plan revision | `PUT orgs/{o}/plan` with `If-Match` and idempotency key | proposed | grant | 13.12.4-T2.1, screen T3.2 |
+| Publish a revision of a chosen plan, or a new plan id | `PUT plans/{plan}` with `If-Match` | proposed | platform (`billing:write`) | 13.12.4-T1.1, screen T3.1 |
+| Plan revision history (`later:`, not drawn) | proposed by the task | proposed | platform | 13.12.4-T3.1 |
+| Organizations the operator may choose | `GET support-grants/mine` (approved rows) | exists | platform, own rows | 13.12.4-T3.2 |
+| Read an organization's assignment and use (results, runner minutes, AI credit) | `GET orgs/{o}/plan` | proposed | grant (billing read) | 13.12.4-T2.1, screen T3.2 |
+| Assign a plan revision | `PUT orgs/{o}/plan` with `If-Match` and idempotency key | proposed | grant (`billing:write`) | 13.12.4-T2.1, screen T3.2 |
 | Grant AI credit (second approver above the threshold) | `POST orgs/{o}/ai-credit` | planned (08.5.5-T5) | grant (`billing:write`) | 13.12.4-T2.2, screen T3.2 |
 
 ### 3.5 Tenants and support (G2, `/console/tenants`)
@@ -110,20 +117,22 @@ Changes affect customers only. Operator sign-in does not change here.
 | Action or data | API route | Status | Who | Receiving task |
 |---|---|---|---|---|
 | Organization directory: id and status only | `GET orgs` | planned | platform | 13.12.5-T1.1, T1.2, screen T3.1 |
-| Projects of one organization | `GET orgs/{o}/projects` | exists | grant | 13.12.5-T3.1 |
-| Organization usage; unavailable is never zero | `GET orgs/{o}/usage` | planned | grant | 13.12.5-T1.3, screen T3.1 |
+| Projects of one organization | `GET orgs/{o}/projects` | exists | grant with `project:read` | 13.12.5-T3.1 |
+| Organization usage for one period (period selector `later:`); unavailable is never zero | `GET orgs/{o}/usage` | planned | grant with `usage:read` scope; without it the panel says so | 13.12.5-T1.3, screen T3.1 |
+| Request `usage:read` and `tenant_deletion` scopes (drawn disabled) | `POST support-grants` | planned: only `project:read` is accepted today | platform | 13.12.5-T2.1 |
 | File a support request | `POST support-grants` | exists | platform (grants nothing until approved) | 13.12.5-T2.1, screen T3.1 |
 | My requests | `GET support-grants/mine` | exists | platform, own rows | 13.12.5-T2.1, screen T3.1 |
-| Withdraw own request or grant | `POST support-grants/{id}/relinquish` | proposed (no control drawn) | own grant | 13.12.5-T2.1 |
-| Request deletion, with the administrator's one-time token | `POST orgs/{o}/deletion` | planned | grant with `tenant_deletion` scope | 13.12.5-T2.2, screen T3.2 |
-| Deletion job status | `GET orgs/{o}/deletion` | planned | grant | 13.12.5-T2.2, screen T3.2 |
+| Withdraw own request or relinquish own grant (drawn disabled) | `POST support-grants/{id}/relinquish` | proposed | own grant | 13.12.5-T2.1 |
+| Request deletion, with the administrator's one-time token | `POST orgs/{o}/deletion` | planned | grant with `tenant_deletion` scope; without it the button is off | 13.12.5-T2.2, screen T3.2 |
+| Deletion job status (the screen polls; "Check status" reads it at once) | `GET orgs/{o}/deletion/{job}` | proposed | grant | 13.12.5-T2.2, screen T3.2 |
 
 ### 3.6 Hosted runner (G2, `/console/hosted-runner`)
 
 | Action or data | API route | Status | Who | Receiving task |
 |---|---|---|---|---|
 | Active revision, bounds, approved images | `GET hosted-runner/settings` | planned | platform | 13.12.6-T1.1, T1.2, screen T2.1 |
-| Publish concurrency, timeout and image digests | `PUT hosted-runner/settings` with `If-Match` | proposed | platform | 13.12.6-T1.2, screen T2.2 |
+| Publish concurrency, timeout and image digests | `PUT hosted-runner/settings` with `If-Match` | planned | platform | 13.12.6-T1.2, screen T2.2 |
+| Revision history (`later:`, not drawn) | proposed by the task | proposed | platform | 13.12.6-T2.1 |
 
 ## 4. State matrix
 
@@ -135,13 +144,13 @@ Changes affect customers only. Operator sign-in does not change here.
 | loading | yes | yes | yes | yes | yes | yes | yes |
 | empty | n/a: no collection | yes (only revision 1: a read creates it, so history is never empty) | yes (cap and key not set) | yes (never configured) | yes (no plan) | yes | yes |
 | error | `unavailable`, `attempt`, `throttled`, `closed` | yes | yes | yes | yes | yes | yes |
-| success | `signed-out` | yes | yes | yes | yes | yes | yes |
+| success | `signed-out` | yes | yes + `success-cap` | yes (Google) + `success-entra`, `success-other` | yes + `published-starter`, `published-new` | yes | yes |
 | invalid (field) | n/a: no field | yes | yes | yes | yes | yes | yes |
 | stale revision | n/a: no revision | yes + `stale-current`, `stale-kept`, `stale-published` | same four | same four | same four | n/a: no revisioned resource | same four |
-| refused | yes | yes | yes | yes | yes | yes (no grant) | yes |
+| refused | yes | yes | yes (spend cap) | yes | yes (one organization; the catalog stays) | yes (no grant) | yes |
 | expired session | yes | yes, plus `expiring` | yes | yes | yes | yes | yes |
 | recent sign-in | n/a: it is the sign-in | n/a: group has no secret | `reauth` (secret), `reauth-command` | `reauth` | `reauth-command` | `reauth-command` | n/a: no secret, not destructive |
-| other | — | `revision` | `stopped`, `shadow`, `confirm-disable`, `confirm-restore` | `test-queued`, `test-accepted`, `test-failed` | `exhausted`, `confirm-assign`, `assigned`, `approval` | `pending`, `granted`, `grant-expired`, `confirm-delete`, `delete-queued`, `delete-running`, `delete-done`, `delete-failed` | — |
+| other | — | `revision`, `copied` | `stopped`, `shadow`, `confirm-disable`, `confirm-restore` | `test-queued`, `test-accepted`, `test-failed` | `exhausted`, `confirm-assign`, `assigned`, `approval`, `new-plan`, `no-grant`, `grant-expired` | `pending`, `granted`, `granted-read`, `grant-expired`, `confirm-delete`, `delete-queued`, `delete-running`, `delete-done`, `delete-failed` | — |
 
 ## 5. Behaviour specification
 
@@ -149,22 +158,25 @@ Changes affect customers only. Operator sign-in does not change here.
 
 | Server answer | Console behaviour |
 |---|---|
-| Callback 403 (unknown, disabled or wrong Workspace tenant) | One message; never say which check failed |
-| Callback 401 `token_invalid` | `attempt`: start again |
-| Callback 503 (provider unavailable or not configured) | `unavailable`: nobody is signed in |
-| Callback 403, attestation missing, expired or future | `closed` |
-| 429 with `Retry-After` | `throttled`: state the wait from the header |
+| `auth/callback` 403 (unknown, disabled or wrong Workspace tenant) | One message; never say which check failed |
+| `auth/callback` 401 `token_invalid` | `attempt`: start again |
+| `auth/callback` 503, provider unavailable | `unavailable`: nobody is signed in |
+| `auth/start` and `auth/callback` 503, sign-in not configured | `unavailable`: nobody is signed in |
+| `auth/start` and `auth/callback` 403, attestation missing, expired or future | `closed` |
+| `auth/start`, `auth/callback` or another call: 429 with `Retry-After` | `throttled`: state the wait from the header |
 | 401 on any call | Session loss (5.2) |
 | 403 `sign_in_required` | Re-sign-in dialog (5.5) |
-| 403, other | `refused`: nothing was read or changed, show the request id |
+| 403, other | `refused`: nothing was read or changed, show the request id. A refusal of one panel (spend cap, one organization's billing) leaves the panels the operator may read |
 | 403 `csrf_failed` | Treat as `error`: re-read the session, then let the person retry |
-| 422 `settings_check_failed`, 400 | Field error; the working value stays in use |
+| 422 `request_invalid` (a value outside the group's definition) | Field error at the `details` pointer; the working value stays in use |
+| 422 `settings_check_failed` (no registered group declares a check yet), 400 | Field error; the working value stays in use |
 | 409 `secret_unavailable` | Secret field error; the secret is discarded |
 | 412 `precondition_failed` | Stale comparison (5.3) |
 | 428 `precondition_required` | A console defect: show `error`, never retry without `If-Match` |
-| Support request: `scope_not_allowed`, `grant_window_invalid`, `grant_window_too_long`, `too_many_open_requests`, idempotency conflict, 404 | Message beside the field or above the form; input that is not secret is kept |
+| Support request: `request_invalid`, `scope_not_allowed`, `grant_window_invalid`, `grant_window_too_long`, `too_many_open_requests`, idempotency conflict, 404 | Message beside the field or above the form; input that is not secret is kept |
+| Support request: 422 `secret_value_detected` (the reason looks like a credential) | Field error on the reason. The text stays in the field so the person can remove the credential; the console does not log or store it |
 
-The two auth callback refusals and the others above arrive as JSON, not as a redirect to a page. 13.12.1-T4.2 must decide how the console presents them (open item O-1).
+Refusals at `auth/start` and `auth/callback` arrive as JSON, not as a redirect to a page. 13.12.1-T4.2 must decide how the console presents them (open item O-1).
 
 ### 5.2 Session expiry
 
@@ -188,7 +200,7 @@ Both choices lead to a screen that shows the newer revision in the revision pane
 | `stale-current` | the server's current values | off until a value changes |
 | `stale-kept` | the unsaved draft | creates the revision after the newer one (`stale-published`) |
 
-Secrets are empty in all three.
+Secrets are empty in all three. Any later outcome reached from these screens keeps showing the newer revision. On the AI screen the daily cap is its own route, so it is not part of the comparison.
 
 ### 5.4 Write-only secret field
 
@@ -301,9 +313,9 @@ Calculated from [`tokens.css`](../../../apps/web/src/styles/tokens.css) with the
 
 Headless Chromium (Playwright), `file://`, last run after the last prototype edit.
 
-- 7 surface pages, 103 states, plus the index.
-- 352 renders: each page's default state at 1440 and 390 × light and dark × en and vi (64); each of the 96 other states at 1440 light en, 390 light en and 390 dark vi (288).
-- axe run on all 352 renders: 0 violations.
+- 7 surface pages, 113 states, plus the index.
+- 382 renders: each page's default state at 1440 and 390 × light and dark × en and vi (64); each of the 106 other states at 1440 light en, 390 light en and 390 dark vi (318).
+- axe run on all 382 renders: 0 violations.
 - 0 horizontal scroll at 390 px, 0 controls under 24 px, 0 duplicate ids, 0 secret inputs with a value.
 - 4 findings, all on the index in Vietnamese: it lists the English `state` ids on purpose.
 
@@ -339,9 +351,9 @@ Recorded elsewhere and drawn as their recommendations: OI-13-832, 833, 834, 835 
 
 | Id | Item | Receiver |
 |---|---|---|
-| O-1 | Auth callback refusals are JSON responses; the console has no page to receive them | 13.12.1-T4.2 |
+| O-1 | Refusals at `auth/start` and `auth/callback` are JSON responses; the console has no page to receive them | 13.12.1-T4.2 |
 | O-2 | Sign-in return allows only `/internal/operator/session` and `/internal/operator/`, so re-sign-in cannot return to the screen | 13.12.1-T4.2 |
 | O-3 | The operator gate admits only session routes, registered settings publish and granted tenant reads; each planned action needs an explicit admission | the receiving task of each action |
-| O-4 | Proposed route names in section 3 need confirming against `contracts/` | 13.12.3-T3.4, 13.12.4-T1.1, 13.12.4-T2.1, 13.12.5-T2.1, 13.12.6-T1.2 |
+| O-4 | Proposed route names in section 3 need confirming against `contracts/` | 13.12.3-T3.4, 13.12.4-T1.1, 13.12.4-T2.1, 13.12.4-T3.1, 13.12.5-T2.1, 13.12.5-T2.2, 13.12.6-T2.1 |
 | O-5 | A 412 returns no values, so the console needs one more `GET` for the comparison; a failed re-read must show `error`, not an empty comparison | 13.12.1-T4.3 |
 | O-6 | Real screen reader and zoom (200 %, 400 %) passes | 13.12.1-T4.4 |

@@ -16,7 +16,10 @@
   const hideOn = (body.dataset.hide || 'loading error refused expired').split(' ');
   /* Every screen reached after a 412 shows the revision that someone else published. */
   const NEWER = ['stale', 'stale-current', 'stale-kept', 'stale-published'];
-  const tokens = NEWER.includes(content) ? [content, 'newer'] : [content];
+  /* A later outcome reached from a stale screen keeps showing that newer revision. */
+  const afterStale = params.get('after') === 'stale';
+  const newer = afterStale || NEWER.includes(content);
+  const tokens = newer ? [content, 'newer'] : [content];
 
   const esc = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   const L = (en, vi) => `<span data-vi="${esc(vi)}">${esc(en)}</span>`;
@@ -27,6 +30,15 @@
     empty: ['Empty', 'Trống'],
     error: ['Error', 'Lỗi'],
     success: ['Success', 'Thành công'],
+    'success-cap': ['Spend cap saved', 'Đã lưu hạn mức chi'],
+    'success-entra': ['Entra ID published', 'Đã công bố Entra ID'],
+    'success-other': ['Default or mail published', 'Đã công bố mặc định hoặc thư'],
+    copied: ['Earlier values copied', 'Đã chép giá trị cũ'],
+    'new-plan': ['New plan draft', 'Bản nháp gói mới'],
+    'published-new': ['New plan published', 'Đã công bố gói mới'],
+    'published-starter': ['Starter revision published', 'Đã công bố bản sửa đổi starter'],
+    'no-grant': ['No support grant', 'Chưa có quyền hỗ trợ'],
+    'granted-read': ['Grant without usage or deletion', 'Quyền không gồm mức dùng và xoá'],
     invalid: ['Invalid input', 'Dữ liệu không hợp lệ'],
     stale: ['Stale revision', 'Bản sửa đổi đã cũ'],
     'stale-current': ['Stale: current values used', 'Bản cũ: đã dùng giá trị hiện tại'],
@@ -132,7 +144,7 @@
   function sharedStates(main) {
     if (body.dataset.shared === 'off') return;
     const panel = document.createElement('div');
-    panel.className = 'c-stack';
+    panel.className = 'c-stack c-shared';
     const requestId = `<p class="c-hint">${L('Request id', 'Mã yêu cầu')} <code>req-example-0007</code></p>`;
     let html = '';
     if (state === 'loading') {
@@ -257,11 +269,11 @@
   /* The form keeps the unsaved draft until the operator chooses the current values. A form that
      matches the server again cannot publish until something changes. */
   function staleForm() {
-    if (!NEWER.includes(content) || !cfg.stale) return;
+    if (!newer || !cfg.stale) return;
     const current = content === 'stale-current';
     for (const [selector, , , yours, theirs] of cfg.stale.rows) {
       const field = document.querySelector(selector);
-      field.value = current ? theirs : yours;
+      field.value = current || !NEWER.includes(content) ? theirs : yours;
       if (!current) continue;
       field.form.querySelectorAll('[data-go="success"]').forEach((button) => {
         button.disabled = true;
@@ -312,6 +324,17 @@
     document.querySelectorAll('[data-label-vi]').forEach((el) => el.setAttribute('aria-label', el.dataset.labelVi));
   }
 
+  /* A publish from any screen after a 412 lands on the revision after the newer one. A page's
+     `carry` hands the values it published to the outcome screen. */
+  function advance(next) {
+    const extra = [];
+    if (cfg.carry && next === 'success') extra.push(cfg.carry());
+    if (newer && next === 'success') next = 'stale-published';
+    else if (newer && next !== 'default' && !next.startsWith('stale')) extra.push('after=stale');
+    const target = url(here, next);
+    location.assign(extra.length ? target + (target.includes('?') ? '&' : '?') + extra.join('&') : target);
+  }
+
   function openDialog(name, opener) {
     const dialog = document.getElementById('dlg-' + name);
     if (!dialog) return;
@@ -347,8 +370,7 @@
       if (!el) return;
       if (el.dataset.go !== undefined) {
         discardSecrets();
-        /* A publish from any screen after a 412 lands on the revision after the newer one. */
-        go(el.dataset.go === 'success' && NEWER.includes(content) ? 'stale-published' : el.dataset.go);
+        advance(el.dataset.go);
       } else if (el.dataset.opens) openDialog(el.dataset.opens, el);
       else if (el.dataset.close !== undefined) el.closest('dialog').close();
       else if (el.dataset.toggleLang !== undefined) setParam('lang', lang === 'vi' ? '' : 'vi');
@@ -362,8 +384,8 @@
 
     if (dialogState) openDialog(state, null);
     else {
-      const target = document.querySelector('[data-focus]:not([hidden])');
-      if (target && !target.closest('[hidden]')) target.focus({ preventScroll: true });
+      const target = [...document.querySelectorAll('[data-focus]')].find((el) => !el.closest('[hidden]'));
+      if (target) target.focus({ preventScroll: true });
     }
     body.dataset.ready = state;
   }

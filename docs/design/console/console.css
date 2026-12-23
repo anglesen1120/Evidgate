@@ -86,6 +86,9 @@ main:focus {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--eg-space-5);
 }
+.c-shared {
+  margin-block-end: var(--eg-space-5);
+}
 .c-cols {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
@@ -136,6 +139,12 @@ main:focus {
 }
 .c-actions--end {
   justify-content: flex-end;
+}
+.c-history {
+  align-items: center;
+}
+.c-history .c-hint {
+  flex-basis: 100%;
 }
 .c-check {
   display: flex;
