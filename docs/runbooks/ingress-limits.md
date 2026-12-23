@@ -1,0 +1,50 @@
+# Request limits of the Api
+
+The Api limits what a request may cost and how often a caller may make it. None of this needs a WAF. A managed WAF or CDN stays `[OPEN]` on O3, see [the decision record](../decisions/10.11.1-waf-edge-decision-record.md). Set [forwarded headers](forwarded-headers.md) correctly first: the address budgets are keyed on the client address.
+
+## Server limits
+
+Applied by Kestrel before a route runs.
+
+| Limit | Default | Answer |
+|---|---|---|
+| Request body | the route's own limit, otherwise 1 MiB | 413 `payload_too_large` |
+| Request header size / count | 32 KiB / 100 | 431 |
+| Time to send the headers | 30 s | connection closed |
+| Idle connection | 130 s | connection closed |
+| Request body and response data rate | 240 bytes/s after a 5 s grace | connection closed, or 408 |
+
+Every `POST`, `PUT`, `PATCH` and `DELETE` route declares its body limit; a test fails for a route that does not. Reference: [KestrelServerLimits](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.server.kestrel.core.kestrelserverlimits?view=aspnetcore-10.0). A 431 or a timeout is answered by the server itself and carries no error envelope.
+
+There is no byte ceiling on responses. Lists are capped at 200 items.
+
+## Request budgets
+
+Fixed windows. A refusal is 429 `rate_limited` with `Retry-After` in seconds.
+
+| Budget | Counts | Partition | Default |
+|---|---|---|---|
+| `org_read` | authenticated `GET` and `HEAD` | organization; the caller when the request names none | 6000 per 60 s |
+| `caller_presign` | upload URL requests | project token, or member | 1200 per 60 s |
+| `org_presign` | upload URL requests | organization | 3000 per 60 s |
+| `anonymous` | the OpenAPI document | client address | 600 per 60 s |
+| `auth_failure` | requests that present a token or a session cookie that is not accepted | client address | 600 per 60 s |
+
+Sign-in, account link, invitation, CI token exchange, shared report, development session and operator sign-in keep their own budgets in PostgreSQL (`EVIDGATE__IDENTITY__RATELIMITS__*`), shared by all Api instances. The per-project ingest quota is unchanged. Health and metrics routes are never limited. Operator routes keep their own rules.
+
+Once an address is over `auth_failure`, every request from it that presents a credential answers 429 until the window ends, including valid ones. Behind a shared NAT, raise `AUTHFAILUREPERMITS`.
+
+Keys are `EVIDGATE__API__INGRESS__*`, listed with their ranges in `infra/config-matrix.json`. They are read at start: change and restart.
+
+## More than one Api instance
+
+The budgets in this table are held in each process. With N instances behind a load balancer a caller can use up to N times each number. Divide the settings by N, or accept the multiplier. The PostgreSQL budgets are not affected.
+
+## Failures
+
+If a budget cannot be checked, `org_read` lets the request through and every other budget answers 503 with `Retry-After`. Log event 1210 names the budget.
+
+## Watch
+
+- `evidgate_ingress_rejected_total{kind,code}`: a rise in `org_read` or `org_presign` means a client loops or the budget is too small for real use. `auth_failure` means refused credentials from one address: a broken CI secret or a guessing attempt.
+- `evidgate_ingress_limit_keys`: partitions held. Addresses share at most `MAXADDRESSPARTITIONS` partitions, and an idle partition is dropped after about 10 s.

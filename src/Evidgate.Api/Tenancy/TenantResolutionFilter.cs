@@ -1,4 +1,5 @@
 using Evidgate.Api.Endpoints;
+using Evidgate.Api.Ingress;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
@@ -26,7 +27,8 @@ public sealed class TenantResolutionFilter(
     TenantResolver resolver,
     IRequestTenantContextAccessor tenants,
     IRequestTenantContextSetter tenantSetter,
-    IRequestPrincipalSetter principalSetter) : IEndpointFilter
+    IRequestPrincipalSetter principalSetter,
+    IngressLimiter limiter) : IEndpointFilter
 {
     /// <inheritdoc />
     public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
@@ -57,6 +59,7 @@ public sealed class TenantResolutionFilter(
 
         if (caller is null)
         {
+            IngressAdmission.MarkUnauthenticated(http);
             return await ContinueAsync(http, context, next, browserCallback).ConfigureAwait(false);
         }
 
@@ -64,7 +67,8 @@ public sealed class TenantResolutionFilter(
 
         if (http.GetEndpoint()?.Metadata.GetMetadata<TenantlessEndpointMetadata>() is not null)
         {
-            return await ContinueAsync(http, context, next, browserCallback).ConfigureAwait(false);
+            return limiter.RefuseAuthenticated(http, caller, tenant: null)
+                ?? await ContinueAsync(http, context, next, browserCallback).ConfigureAwait(false);
         }
 
         if (RequestedOrg(http, allowHeader: caller.Principal.Kind == PrincipalKind.Member) is not { } requested)
@@ -72,7 +76,8 @@ public sealed class TenantResolutionFilter(
             // No org named: the pipeline's own authorization stage refuses the request (fail-closed), so a route
             // that declares a permission answers 403 for a caller without it instead of a pre-tenant 400. A
             // callback whose state names no org therefore never reaches a handler, and nothing is consumed.
-            return await ContinueAsync(http, context, next, browserCallback).ConfigureAwait(false);
+            return limiter.RefuseAuthenticated(http, caller, tenant: null)
+                ?? await ContinueAsync(http, context, next, browserCallback).ConfigureAwait(false);
         }
 
         var resolved = await resolver.ResolveAsync(caller, requested.Org, http.RequestAborted).ConfigureAwait(false);
@@ -87,7 +92,9 @@ public sealed class TenantResolutionFilter(
         var tenant = (ResolvedTenant)resolved.SuccessValue!;
         using var tenantScope = tenantSetter.Publish(tenant.OrgId, tenant.ProjectId);
 
-        return await ContinueAsync(http, context, next, browserCallback).ConfigureAwait(false);
+        // After the tenant is proven and before the route does any work of its own.
+        return limiter.RefuseAuthenticated(http, caller, tenant)
+            ?? await ContinueAsync(http, context, next, browserCallback).ConfigureAwait(false);
     }
 
     /// <summary>Only the tracker callback route, only GET, and only a browser navigation by Accept.</summary>
