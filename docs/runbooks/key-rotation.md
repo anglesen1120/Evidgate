@@ -140,6 +140,18 @@ The GitHub App key and its custody procedure were removed by D-NO-GITHUB; only t
 
 **Fail closed.** With the default `EVIDGATE__ISOLATION__SELFCHECK=Required`, `DataProtectionKeyRingStartupCheck` fails startup if the key table is unreachable. Explicit `Disabled` skips that startup check; it does not introduce an ephemeral or file-ring fallback (`IsolationSelfCheckOptions`, `DataProtectionKeyRepository`). A login callback whose replay write fails answers 503 `unavailable` + `Retry-After` and never calls the provider (`LoginEndpoints.Callback`, `LoginErrors.Unavailable`).
 
+### 2.8 Platform setting secrets and values
+
+**Where they live.** `public.platform_secret_version` (migration `0162`) holds ciphertext sealed by the Data Protection key ring (§2.7) under a purpose bound to the group, slot and version id. No registered production group has a secret slot yet; the sign-in, mail and AI groups bring the first ones. Until then nothing in this section rotates a live key, and every existing environment secret stays where §2 and §3 say.
+
+**Rotate.** A signed-in operator whose session is younger than 15 minutes reads `GET /internal/operator/settings/{group}`, then sends `PUT` with that `ETag` as `If-Match` and the new value under `secrets.<slot>`; a slot left out or sent blank keeps its version. Both hosts pick the new version up without a restart: a consumer that requires freshness on its next operation, any other when the `pg_notify` notice arrives or, when it was missed, at the next 30-second pointer poll. A `412` means someone else published first: read again and repeat. A refused or failed publish leaves the old version active.
+
+**Retirement and rollback.** The hourly `platform_secret.retire` task erases the ciphertext of superseded versions and of staged versions older than an hour. The active version is never erased. There is no revert: publish the previous value again, which the operator has to supply for a secret.
+
+**Value baseline.** The first operator read of a group stores the configured value as its first revision; from then on the revision applies and a later environment change is ignored. Each host logs one warning, at its first successful read after start-up, naming the configuration key (never a value) when the two differ. The API token maximum lifetime (`EVIDGATE:ApiToken:MaxLifetimeDays`) is such a value; token creation answers `503` when the current revision cannot be read.
+
+**Key ring loss.** A secret sealed under a deleted ring key (§2.7 emergency reset) cannot be opened: publish each platform secret again after the reset.
+
 ## 3. Pepper rotation — T4.2 written half
 
 T5 [DECISION] requires new tokens to use the new pepper version while older versions verify until their last token expires (`plans/features/README.md`). This is a requirement, not proof that AC5 has been achieved. The shipped code supports **at most two live versions per class**: one current and one previous pepper for CI/ingest (`CiSecrets`) and sessions (`SessionSecrets`); invites have the current pepper only (`InviteSecrets.Verify and InviteOptionsSecretPostConfigure.PostConfigure`). There is no `pepper_vN` ring beyond that, and `HashWithVersion` returns `null` for any version that is neither current nor previous (`CiSecrets.HashWithVersion`), so a second rotation before the first window drains strands the older version. [OPEN O-D] Receiver for a wider CI window: 02.4.2 (no task exists today); sessions' two-candidate limit is [DECISION D-S85-D4] (`plans/features/02-identity-tenancy/02.3.2-sessions-and-revocation.md`), so drain it before rotating again. Project API tokens use the same CI pepper; their verifier is not shipped (§3.4).

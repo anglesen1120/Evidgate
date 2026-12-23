@@ -83,13 +83,16 @@ public static class TasksServiceCollectionExtensions
         services.AddTaskHandler<AuthoringChangePurgePayload, AuthoringChangePurgeTaskHandler>();
         services.AddTaskHandler<TaskSweepPayload, TaskSweepTaskHandler>();
         services.AddTaskHandler<Audit.VerifyAuditChainPayload, Audit.VerifyAuditChainTaskHandler>();
+        services.AddTaskHandler<
+            PlatformSettings.PlatformSecretRetirePayload, PlatformSettings.PlatformSecretRetireTaskHandler>();
 
-        // The two schedules the queue owns. Registering them here means
+        // The schedules the queue owns. Registering them here means
         // every Worker fires them without a leader — the unique fire key decides.
         services.AddTaskSchedule(EvidgateSweeps.IdempotencyPurge);
         services.AddTaskSchedule(AuthoringChangeSweeps.Purge);
         services.AddTaskSchedule(EvidgateSweeps.TaskSweep);
         services.AddTaskSchedule(Audit.AuditSweeps.VerifyChain);
+        services.AddTaskSchedule(PlatformSettings.PlatformSecretRetireTaskHandler.Schedule);
 
         return services;
     }

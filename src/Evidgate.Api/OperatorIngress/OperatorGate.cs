@@ -1,3 +1,4 @@
+using Evidgate.BuildingBlocks.Persistence.PlatformSettings;
 using Evidgate.Modules.Identity.Operators;
 using Microsoft.Extensions.Options;
 
@@ -15,12 +16,14 @@ public interface IOperatorGate
 
 /// <summary>
 /// The real gate, for requests the staff session authenticated. It admits the <see cref="OperatorAccess.Session"/>
-/// class, and a tenant-scoped <c>GET</c> that declares the permission a support grant must cover and names its
-/// organization; the grant itself is checked by the route's filter. Everything else stays closed: a route that
-/// declares no permission, every write, billing and platform commands. Tests substitute their own
+/// class, a publish of a registered settings group, and a tenant-scoped <c>GET</c> that declares the permission a
+/// support grant must cover and names its organization; the grant itself is checked by the route's filter.
+/// Everything else stays closed: a route that declares no permission, every other write, billing and every other
+/// platform command. Tests substitute their own
 /// <see cref="IOperatorGate"/>.
 /// </summary>
-internal sealed class StaffSessionOperatorGate(IOptions<OperatorAuthOptions> options) : IOperatorGate
+internal sealed class StaffSessionOperatorGate(IOptions<OperatorAuthOptions> options, IPlatformSettings settings)
+    : IOperatorGate
 {
     /// <inheritdoc />
     public ValueTask<bool> IsOperatorAsync(HttpContext httpContext)
@@ -40,9 +43,16 @@ internal sealed class StaffSessionOperatorGate(IOptions<OperatorAuthOptions> opt
 
         var signedIn = httpContext.User.Identity is { IsAuthenticated: true, AuthenticationType: OperatorSessions.AuthenticationType };
 
-        return ValueTask.FromResult(
-            signedIn && (metadata.Access == OperatorAccess.Session || IsGrantedRead(httpContext, metadata)));
+        return ValueTask.FromResult(signedIn
+            && (metadata.Access == OperatorAccess.Session
+                || IsSettingsPublish(httpContext, metadata)
+                || IsGrantedRead(httpContext, metadata)));
     }
+
+    private bool IsSettingsPublish(HttpContext context, OperatorAccessMetadata metadata) =>
+        metadata is { Access: OperatorAccess.PlatformCommand, SettingsPublish: true }
+        && context.Request.RouteValues[PlatformSettingsOperatorRoutes.GroupParameter] is string group
+        && settings.Find(group) is not null;
 
     private bool IsGrantedRead(HttpContext context, OperatorAccessMetadata metadata) =>
         metadata is { Access: OperatorAccess.TenantScoped, Permission: not null, ObjectType: not null }

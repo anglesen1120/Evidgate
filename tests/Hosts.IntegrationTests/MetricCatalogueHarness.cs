@@ -5,6 +5,7 @@ using System.Runtime.CompilerServices;
 using Dapper;
 using Evidgate.BuildingBlocks.Observability;
 using Evidgate.BuildingBlocks.Persistence.Outbox;
+using Evidgate.BuildingBlocks.Persistence.PlatformSettings;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.SharedKernel.Security;
 using Microsoft.AspNetCore.Builder;
@@ -220,6 +221,8 @@ internal sealed class MetricCatalogueHarness : IAsyncDisposable
             EvidgateTelemetry.RecordStorageRollupFailure();
             EvidgateTelemetry.RecordGateMetricSnapshotWritten("g1", "g1_exports", "written");
             EvidgateTelemetry.RecordGateMetricRead("g1");
+            PlatformSettingsMetrics.RecordPublished();
+            PlatformSettingsMetrics.RecordApplied(TimeSpan.FromMilliseconds(1));
             SecretShapeMetrics.RecordTimeout(SecretPattern.Jwt);
 
             // The classes that own the remaining instruments create them in a static constructor.
