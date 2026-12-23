@@ -1,3 +1,4 @@
+using Evidgate.BuildingBlocks.Pipeline.Endpoints;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Identity.Application.Commands;
 using Evidgate.Modules.Identity.Application.Queries;
@@ -76,12 +77,12 @@ public static class IdentityEndpoints
         // which Contract.Tests' served-document diff reports as an undocumented DTO.
         // Declaring the default status explicitly keeps the served document to the wire
         // shapes: 201 `RoleView` on success, the 00 §9.2 envelope otherwise.
-        group.MapPost("/roles", CreateRoleAsync)
+        group.MapPostRuntimeBound("/roles", CreateRoleAsync)
             .Produces<RoleView>(StatusCodes.Status201Created)
             .Produces(StatusCodes.Status200OK)
             .WithSummary("Create a custom role (flagged off in V1: 403, 02)");
 
-        group.MapPatch("/roles/{r}", UpdateRoleAsync)
+        group.MapPatchRuntimeBound("/roles/{r}", UpdateRoleAsync)
             .Produces<RoleView>(StatusCodes.Status200OK)
             .WithSummary("Rename a custom role and/or add grants to it (flagged, 02)");
 

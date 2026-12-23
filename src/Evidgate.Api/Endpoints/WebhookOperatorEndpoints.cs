@@ -1,3 +1,4 @@
+using Evidgate.BuildingBlocks.Pipeline.Endpoints;
 using System.Security.Claims;
 using Evidgate.Api.OperatorIngress;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
@@ -26,7 +27,7 @@ internal static class WebhookOperatorEndpoints
             .RequireOperatorAccess(OperatorAccess.TenantScoped)
             .AddEndpointFilter<ResultEndpointFilter>();
 
-        group.MapPost("/{event_id:guid}/replay", ReplayAsync);
+        group.MapPostRuntimeBound("/{event_id:guid}/replay", ReplayAsync);
     }
 
     private static async Task<Result<WebhookReplayResult>> ReplayAsync(

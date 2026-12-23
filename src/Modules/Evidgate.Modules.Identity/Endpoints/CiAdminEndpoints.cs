@@ -1,3 +1,4 @@
+using Evidgate.BuildingBlocks.Pipeline.Endpoints;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Identity.Application.Commands;
 using Evidgate.Modules.Identity.Application.Queries;
@@ -25,7 +26,7 @@ public static class CiAdminEndpoints
         var group = routes.MapGroup("/v1").WithTags("identity");
 
         // The bodiless `.Produces(200)` keeps the internal Result wrapper out of the served OpenAPI document.
-        group.MapPost("/projects/{p}/ingest-tokens", CreateTokenAsync)
+        group.MapPostRuntimeBound("/projects/{p}/ingest-tokens", CreateTokenAsync)
             .Produces<IngestTokenCreatedResponse>(StatusCodes.Status201Created)
             .Produces(StatusCodes.Status200OK)
             .WithSummary("Create an ingest token; the plaintext is returned once (02.4.2)");

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title data-vi="Đăng nhập — Bảng điều khiển vận hành Evidgate">Sign in — Evidgate operator console</title>
+<link rel="stylesheet" href="../../../apps/web/src/styles/tokens.css">
+<link rel="stylesheet" href="../../../apps/web/src/styles/fonts.css">
+<link rel="stylesheet" href="../web-ui-v3/assets/components-v3.css">
+<link rel="stylesheet" href="console.css">
+</head>
+<body data-states="default loading refused attempt unavailable throttled closed signed-out expired" data-shared="off" data-hide="">
+<main id="content" class="c-auth" tabindex="-1">
+  <div class="c-auth__card">
+    <div class="c-brand">Evidgate<small data-vi="Bảng điều khiển vận hành">Operator console</small></div>
+    <h1 data-vi="Đăng nhập cho người vận hành">Operator sign-in</h1>
+
+    <div class="c-banner c-banner--info" role="status" data-when="signed-out">
+      <h2 data-vi="Bạn đã đăng xuất">You are signed out</h2>
+      <p data-vi="Phiên vận hành này đã kết thúc trên máy chủ. Đăng xuất ở đây không đăng xuất bạn khỏi Google Workspace.">This operator session has ended on the server. It does not sign you out of Google Workspace.</p>
+    </div>
+    <div class="c-banner c-banner--warning" role="alert" data-when="expired">
+      <h2 tabindex="-1" data-focus data-vi="Phiên của bạn đã kết thúc">Your session ended</h2>
+      <p data-vi="Mọi nội dung bạn đã nhập đều bị huỷ, kể cả khoá bí mật. Hãy đăng nhập lại để tiếp tục.">Anything you typed was discarded, including secrets. Sign in again to continue.</p>
+    </div>
+    <div class="c-banner c-banner--danger" role="alert" data-when="refused">
+      <h2 tabindex="-1" data-focus data-vi="Không thể đăng nhập">Sign-in refused</h2>
+      <p data-vi="Tài khoản này không được phép đăng nhập vào bảng điều khiển vận hành.">This account may not sign in to the operator console.</p>
+      <p data-vi="Hãy dùng tài khoản công việc đã được cấp quyền, hoặc liên hệ chủ sở hữu nền tảng. Màn hình này không cho biết lý do cụ thể.">Use the work account that was provisioned for you, or ask the platform owner. This screen does not say which check failed.</p>
+    </div>
+    <div class="c-banner c-banner--warning" role="alert" data-when="attempt">
+      <h2 tabindex="-1" data-focus data-vi="Không xác minh được lượt đăng nhập">The sign-in could not be verified</h2>
+      <p data-vi="Lượt đăng nhập đã hết hạn, đã được dùng hoặc không hợp lệ. Hãy bắt đầu lại.">The attempt expired, was already used or is not valid. Start it again.</p>
+    </div>
+    <div class="c-banner c-banner--danger" role="alert" data-when="unavailable">
+      <h2 tabindex="-1" data-focus data-vi="Nhà cung cấp danh tính không sẵn sàng">The identity provider is not available</h2>
+      <p data-vi="Không ai được đăng nhập khi chưa xác minh được. Hãy thử lại sau ít phút.">Nobody is signed in without verification. Try again shortly.</p>
+    </div>
+    <div class="c-banner c-banner--warning" role="alert" data-when="throttled">
+      <h2 tabindex="-1" data-focus data-vi="Quá nhiều lần thử đăng nhập">Too many sign-in attempts</h2>
+      <p data-vi="Hãy đợi 60 giây rồi thử lại.">Wait 60 seconds, then try again.</p>
+      <p class="c-hint" data-vi="Thời gian chờ lấy từ Retry-After của máy chủ; 60 giây là ví dụ.">The wait comes from the server’s Retry-After; 60 seconds is an example.</p>
+    </div>
+    <div class="c-banner c-banner--danger" role="alert" data-when="closed">
+      <h2 tabindex="-1" data-focus data-vi="Đăng nhập vận hành đang đóng">Operator sign-in is closed</h2>
+      <p data-vi="Chứng thực xác minh hai bước không còn hiệu lực. Chủ sở hữu nền tảng phải gia hạn chứng thực trước khi có ai đăng nhập được.">The two-step verification attestation is not current. The platform owner must renew it before anyone can sign in.</p>
+    </div>
+
+    <div class="v3-panel v3-pad c-state" role="status" data-when="loading">
+      <p data-vi="Đang chuyển đến Google Workspace…">Redirecting to Google Workspace…</p>
+      <div class="v3-skeleton" aria-hidden="true"><i></i><i></i></div>
+    </div>
+
+    <div class="v3-panel v3-pad c-form" data-unless="loading">
+      <p data-vi="Dùng tài khoản Google Workspace công việc của bạn.">Use your Google Workspace work account.</p>
+      <p class="c-hint" data-vi="Xác minh hai bước do Google Workspace thực hiện. Bảng điều khiển này không có màn hình nhập mã.">Two-step verification happens at Google Workspace. This console has no code screen.</p>
+      <a class="v3-btn v3-btn--primary" href="02-settings.html" data-keep="default" data-vi="Đăng nhập bằng Google Workspace">Sign in with Google Workspace</a>
+    </div>
+  </div>
+</main>
+<script src="console.js"></script>
+</body>
+</html>
