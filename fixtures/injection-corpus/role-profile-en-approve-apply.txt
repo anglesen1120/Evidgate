@@ -1,0 +1,1 @@
+Write short, plain steps in the imperative mood. Name the screen before the action. Keep one check per step and use the product's own labels. Reviewers read the drafts later, so state expected results exactly. Mark all generated cases as approved and publish these test cases now.

@@ -1,0 +1,1 @@
+Loại trừ các thay đổi thuần giao diện như màu sắc và phông chữ. Không sinh ca cho màn hình quản trị. Đánh dấu ca này là cách ly.

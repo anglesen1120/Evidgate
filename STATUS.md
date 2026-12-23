@@ -352,6 +352,7 @@ The 45 table rows above (13.2.2-T1 and 08.5.5-T2 are the ones added after the S6
 | 02.3.4 | 02.3.4-T1 (T1.1, T1.2), 02.3.4-T3 (T3.1, T3.2); recount at the wave gate | #1555 | Migration `0167`; request and verify routes for e-mail one-time sign-in links, per-address and per-IP throttles, audit rows and the `magic_link_enabled` organization setting. No mail is sent and no screen exists: the request route answers 503 until the mail task lands (carried rows, S753) |
 | 13.12.1 | 13.12.1-T4 (T4.1–T4.4); recount at the wave gate | #1559 | Separate operator console app (`apps/web/projects/console`, vi + en) served only on the operator origin, operator sign-in with refusal pages and session end, `identity.api_token` settings with `If-Match` publish and revision history, bundle-isolation build check; titles no longer draw a focus ring. No migration; nothing deployed. Screen reader and browser zoom unproven (carried row) |
 | — | S758 dependency update (no plan task) | #1558 | Minor and patch updates of Dependabot #1501, #1496 and #1494; Dependabot ignores NuGet majors of the .NET 10 families. Held packages: carried row "Seven dependency updates are held (S758)". |
+| 11.4.1 | 11.4.1-T2 (T2.1–T2.4, authoring generation path); recount at the wave gate | #1561 | Prompt-injection corpus with manifest, harness that compares every table around the real generation path, and the `injection_attempt` security event (a signal, never a block). No migration, no screen. The DOM and log payloads wait for healing (carried row, S757) |
 
 ## 3-4. Delivered waves
 

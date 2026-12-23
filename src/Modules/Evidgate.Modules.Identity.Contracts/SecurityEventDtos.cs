@@ -9,7 +9,7 @@ namespace Evidgate.Modules.Identity.Contracts;
 /// </summary>
 /// <param name="Id">Row id.</param>
 /// <param name="ProjectId">The project the event belongs to, if it belongs to one.</param>
-/// <param name="Type">auth_failure | cross_tenant_probe | secret_scanner_alert | kill_switch_used | support_access.</param>
+/// <param name="Type">auth_failure | cross_tenant_probe | secret_scanner_alert | kill_switch_used | support_access | injection_attempt.</param>
 /// <param name="Severity">info | warning | critical.</param>
 /// <param name="Actor"><c>{kind, id}</c> of whoever caused the event.</param>
 /// <param name="Details">Ids, hashes and counts only — never a raw payload, a secret or a reason text.</param>

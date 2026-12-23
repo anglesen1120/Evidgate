@@ -95,7 +95,7 @@ internal sealed class GenerationRunJob(
         catch (Exception)
         {
             var outcome = await store
-                .FailSettledAsync(orgId, projectId, generationId, SettlementFailedCode, CancellationToken.None)
+                .FailSettledAsync(orgId, projectId, generationId, SettlementFailedCode, answer.Claim, CancellationToken.None)
                 .ConfigureAwait(false);
             if (outcome == SettleResult.Deferred)
             {
@@ -110,11 +110,7 @@ internal sealed class GenerationRunJob(
         RunWork work,
         CancellationToken cancellationToken)
     {
-        var envelope = GenerationEnvelopeBuilder.Build(work.Source, work.SettingsText, work.ProfileText, work.RunNote);
-        if (!GenerationEnvelopeBuilder.Fits(envelope))
-        {
-            return new RunAnswer(null, "input_too_large", null);
-        }
+        InjectionSignal? claim = null;
 
         // The generation id is the call id, so a call whose answer is lost can still be found in the ledger.
         var call = new AuthoringLlmCall(
@@ -122,7 +118,7 @@ internal sealed class GenerationRunJob(
             work.Row.Model,
             work.Row.PromptVersion,
             work.Spec.Instructions,
-            envelope.Inputs,
+            work.Envelope.Inputs,
             work.Spec.Schema)
         {
             CallId = generationId,
@@ -135,11 +131,13 @@ internal sealed class GenerationRunJob(
                 work.Source.ChecklistItemIds,
                 work.Source.Targets,
                 work.Criteria) is not null,
+            OnRefused = content => claim ??= InjectionDetector.ScanRefusedAnswer(content),
         };
 
         try
         {
-            return new RunAnswer(await gateway.InvokeAsync(orgId, call, cancellationToken).ConfigureAwait(false), null, null);
+            var reply = await gateway.InvokeAsync(orgId, call, cancellationToken).ConfigureAwait(false);
+            return new RunAnswer(reply, null, null) { Claim = claim };
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -148,7 +146,7 @@ internal sealed class GenerationRunJob(
         catch (Exception)
         {
             // The token is fixed: exception messages could carry tenant data and are never logged or stored.
-            return new RunAnswer(null, "llm_call_failed", null);
+            return new RunAnswer(null, "llm_call_failed", null) { Claim = claim };
         }
     }
 }

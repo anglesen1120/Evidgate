@@ -144,7 +144,13 @@ internal sealed class AuthoringLlmGateway(
 
         var result = await gateway
             .InvokeAsync(
-                orgId, RequestFor(request), cancellationToken, request.CallId, request.Accepts, request.MaxOutputTokens)
+                orgId,
+                RequestFor(request),
+                cancellationToken,
+                request.CallId,
+                request.Accepts,
+                request.MaxOutputTokens,
+                request.OnRefused)
             .ConfigureAwait(false);
         if (!result.IsSuccess)
         {
