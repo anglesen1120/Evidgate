@@ -1,6 +1,7 @@
 using Evidgate.BuildingBlocks.Observability;
 using Evidgate.BuildingBlocks.Persistence.Audit;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
+using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Messaging;
 using Evidgate.BuildingBlocks.SharedKernel.Modules;
@@ -27,6 +28,9 @@ internal sealed record RevokeSupportGrantCommand(Guid GrantId, string Idempotenc
 [AuditedAction("support_grant.revoke")]
 internal sealed class RevokeSupportGrantCommandHandler(
     ITenantDbContextFactory<IdentityDbContext> contexts,
+    ITenantScopeAccessor scopes,
+    IRequestPrincipalAccessor principals,
+    ITenantDb db,
     TimeProvider clock,
     IAuditTrail audit)
     : ICommandHandler<RevokeSupportGrantCommand, Result>
@@ -35,6 +39,11 @@ internal sealed class RevokeSupportGrantCommandHandler(
     public async ValueTask<Result> Handle(RevokeSupportGrantCommand command, CancellationToken cancellationToken)
     {
         using var activity = EvidgateTelemetry.StartModuleActivity(ModuleName.Identity, nameof(RevokeSupportGrantCommand));
+
+        if (principals.Current is not { Kind: PrincipalKind.Member, UserId: { } revoker })
+        {
+            return Result.Failure(Error.Forbidden("support grants are revoked by an authenticated member"));
+        }
 
         var now = clock.GetUtcNow();
         await using var context = contexts.Create();
@@ -68,6 +77,8 @@ internal sealed class RevokeSupportGrantCommandHandler(
             return Result.Failure(SupportGrantErrors.GrantAlreadyRevoked);
         }
 
+        await SupportAccessEvents.RecordAsync(
+            db, scopes.Require().OrgId, revoker, SupportAccessEvents.Revoked, grant.Id, cancellationToken).ConfigureAwait(false);
         audit.Describe(new AuditObject("support_grant", grant.Id.ToString("D")));
 
         return Result.Success(StatusCodes.Status200OK);

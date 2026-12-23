@@ -574,8 +574,8 @@ public sealed class IsolationWorld
         /// operator's and is not mapped in this host, so no route of this world can file one and only the owner seam
         /// can. Three rows, and three distinct operator accounts, so the approve and revoke probes never touch one row —
         /// the suite's world is shared by every test in the collection, and a mutated grant would change what a later
-        /// test reads. The operator accounts are real <c>public."user"</c> rows because the table's FK requires them;
-        /// they hold no membership, which is what an operator account is.
+        /// test reads. The operator accounts are <c>public.platform_operator</c> rows (0158's FK), with no tenant
+        /// membership, which is what an operator account is.
         /// </summary>
         /// <param name="org">The tenant the grants open.</param>
         private async Task<IReadOnlyList<Guid>> SeedSupportGrantsAsync(Guid org)
@@ -595,7 +595,8 @@ public sealed class IsolationWorld
 
                 await using var insert = new NpgsqlCommand(
                     """
-                    insert into public."user" (id, email) values (@operator, @email);
+                    insert into public.platform_operator (id, issuer, subject)
+                    values (@operator, 'https://accounts.google.com', @operator::text);
                     insert into public.support_grant
                         (id, org_id, operator_user_id, scopes, project_ids, reason, expires_at, created_at)
                     values
@@ -605,7 +606,6 @@ public sealed class IsolationWorld
                     connection);
 
                 insert.Parameters.AddWithValue("operator", operatorUser);
-                insert.Parameters.AddWithValue("email", $"operator-{operatorUser:N}@example.test");
                 insert.Parameters.AddWithValue("id", grant);
                 insert.Parameters.AddWithValue("org_id", org);
                 insert.Parameters.AddWithValue("reason", reason);

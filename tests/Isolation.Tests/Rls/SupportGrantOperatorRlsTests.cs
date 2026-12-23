@@ -1,4 +1,3 @@
-using Npgsql;
 using Shouldly;
 using Xunit;
 
@@ -47,8 +46,10 @@ public sealed partial class SupportGrantOperatorRlsTests
         await _fixture.ExecuteAsync(database, $"""
             insert into public.organization (id, name, slug) values
               ('{OrgA}', 'A', 'sg-org-a'), ('{OrgB}', 'B', 'sg-org-b');
-            insert into public."user" (id, email) values
-              ('{Operator}', 'op@sg.test'), ('{OtherOperator}', 'op2@sg.test'), ('{Approver}', 'admin@sg.test');
+            insert into public.platform_operator (id, issuer, subject) values
+              ('{Operator}', 'https://accounts.google.com', 'op-sg-1'),
+              ('{OtherOperator}', 'https://accounts.google.com', 'op-sg-2');
+            insert into public."user" (id, email) values ('{Approver}', 'admin@sg.test');
             insert into public.project (id, org_id, name, slug, case_prefix) values
               ('{ProjectA1}', '{OrgA}', 'A1', 'a1', 'AA'),
               ('{ProjectA2}', '{OrgA}', 'A2', 'a2', 'AB'),
@@ -58,19 +59,18 @@ public sealed partial class SupportGrantOperatorRlsTests
               (uuidv7(), '{OrgA}', '{ProjectA2}', uuidv7(), 'a2', 'pytest', 'aaaaaaa'),
               (uuidv7(), '{OrgB}', '{ProjectB1}', uuidv7(), 'b1', 'pytest', 'aaaaaaa');
             insert into public.membership (id, org_id, user_id, invited_email, status) values
-              (uuidv7(), '{OrgA}', '{Approver}', 'admin@sg.test', 'active'),
-              (uuidv7(), '{OrgA}', '{Operator}', 'op@sg.test', 'active');
+              (uuidv7(), '{OrgA}', '{Approver}', 'admin@sg.test', 'active');
             insert into public.membership_role (id, org_id, membership_id, role_id)
             select uuidv7(), m.org_id, m.id, r.id
               from public.membership m
               join public.role r on r.org_id is null and r.is_builtin and r.code = 'tenant_admin'
-             where m.org_id = '{OrgA}' and m.user_id in ('{Approver}', '{Operator}');
+             where m.org_id = '{OrgA}' and m.user_id = '{Approver}';
             """);
         (await _fixture.ScalarAsync<int>(database, $"""
             select count(*)::int from public.membership_role mr
               join public.role r on r.id = mr.role_id
              where mr.org_id = '{OrgA}' and r.code = 'tenant_admin'
-            """)).ShouldBe(2, "the world must hold the approvers the approval facts need");
+            """)).ShouldBe(1, "the world must hold the approver the approval facts need");
         return database;
     }
 
@@ -281,61 +281,114 @@ public sealed partial class SupportGrantOperatorRlsTests
     }
 
     [Fact]
-    public async Task Definers_Are_Hardened_And_Callable_Only_By_The_Operator()
+    public async Task Definers_Are_Hardened_And_Callable_Only_By_Their_Role()
     {
         var database = await WorldAsync();
         var rows = await _fixture.ColumnAsync<string>(database, """
             select p.proname || '|' || pg_catalog.pg_get_userbyid(p.proowner) || '|' || p.prosecdef || '|' || p.provolatile::text
                    || '|' || coalesce(array_to_string(p.proconfig, ','), '')
                    || '|' || (select count(*) from aclexplode(p.proacl) a where a.grantee = 0)
-                   || '|' || has_function_privilege('evidgate_operator', p.oid, 'execute')
                    || '|' || has_function_privilege('evidgate_app', p.oid, 'execute')
                    || '|' || has_function_privilege('evidgate_worker', p.oid, 'execute')
+                   || '|' || has_function_privilege('evidgate_worker_sched', p.oid, 'execute')
+                   || '|' || has_function_privilege('evidgate_operator', p.oid, 'execute')
+                   || '|' || has_function_privilege('evidgate_operator_auth', p.oid, 'execute')
                    || '|' || has_function_privilege('evidgate_platform_operator', p.oid, 'execute')
               from pg_catalog.pg_proc p
               join pg_catalog.pg_namespace n on n.oid = p.pronamespace
              where n.nspname = 'evidgate'
-               and p.proname in ('operator_grant_id', 'operator_grant_ok', 'operator_grant_org',
-                                 'operator_grant_read_projects', 'resolve_active_grant')
+               and p.proname in ('support_grant_separation_guard', 'operator_current_grant',
+                                 'operator_grant_org', 'operator_grant_id', 'operator_grant_read_projects',
+                                 'operator_grant_ok', 'operator_grant_lookup', 'audit_append_event',
+                                 'audit_append_user_event', 'support_access_event', 'support_read_record',
+                                 'support_access_refused', 'operator_session_holder',
+                                 'support_grant_file', 'support_grant_mine')
              order by p.proname
             """);
 
-        const string Tail = "|evidgate_owner|true|s|search_path=\"\"|0|true|false|false|false";
+        static string Row(string name, string op, string auth, string volatility = "s", string settings = "") =>
+            name + "|evidgate_owner|true|" + volatility + "|search_path=\"\"" + settings + "|0|false|false|false|" + op
+            + "|" + auth + "|false";
         rows.ShouldBe(
         [
-            "operator_grant_id" + Tail,
-            "operator_grant_ok" + Tail,
-            "operator_grant_org" + Tail,
-            "operator_grant_read_projects" + Tail,
-            "resolve_active_grant" + Tail,
+            "audit_append_event|evidgate_owner|false|v|search_path=\"\"|0|false|false|false|false|false|false",
+            "audit_append_user_event|evidgate_owner|false|v|search_path=\"\"|0|false|false|false|false|false|false",
+            Row("operator_current_grant", "false", "false"),
+            Row("operator_grant_id", "true", "false"),
+            Row("operator_grant_lookup", "true", "false"),
+            Row("operator_grant_ok", "true", "false"),
+            Row("operator_grant_org", "true", "false"),
+            Row("operator_grant_read_projects", "true", "false"),
+            Row("operator_session_holder", "false", "false"),
+            "support_access_event|evidgate_owner|false|v|search_path=\"\"|0|false|false|false|false|false|false",
+            Row("support_access_refused", "true", "false", "v"),
+            Row("support_grant_file", "false", "true", "v", ",lock_timeout=2000"),
+            Row("support_grant_mine", "false", "true"),
+            "support_grant_separation_guard|evidgate_owner|true|v|search_path=\"\"|0|false|false|false|false|false|false",
+            Row("support_read_record", "true", "false", "v", ",lock_timeout=2000"),
         ]);
     }
 
     [Fact]
-    public async Task ResolveActiveGrant_Returns_Only_The_Callers_Valid_Grants()
+    public async Task OperatorGrantLookup_ReturnsApprovedRowsOfOneOperatorAndOrg()
     {
         var database = await WorldAsync();
         var org = Guid.CreateVersion7();
         await _fixture.ExecuteAsync(database, $"insert into public.organization (id, name, slug) values ('{org}', 'R', 'sg-r-{org.ToString("N")[..8]}')");
         var valid = await GrantAsync(database, org, Operator, State.Approved, projects: [ProjectA1]);
-        await GrantAsync(database, org, Operator, State.Expired);
-        await GrantAsync(database, org, Operator, State.Revoked);
+        var expired = await GrantAsync(database, org, Operator, State.Expired);
+        var revoked = await GrantAsync(database, org, Operator, State.Revoked);
         await GrantAsync(database, org, Operator, State.Requested);
-        await GrantAsync(database, org, OtherOperator, State.Approved);
+        var other = await GrantAsync(database, org, OtherOperator, State.Approved);
 
         await using var scope = await OperatorAsync(_fixture, database, null, Operator);
-        var ids = await scope.ScalarAsync<string>(
-            "select string_agg(grant_id::text, ',') from evidgate.resolve_active_grant(@u, @o)", ("u", Operator), ("o", org));
-        ids.ShouldBe(valid.ToString());
-        (await scope.ScalarAsync<int>(
-            "select count(*)::int from evidgate.resolve_active_grant(@u, @o)", ("u", Operator), ("o", Guid.CreateVersion7()))).ShouldBe(0);
+        var rows = await _fixture.ColumnAsync<string>(database, $"""
+            select grant_id::text || ':' || active::text
+              from evidgate.operator_grant_lookup('{Operator}', '{org}')
+             order by grant_id
+            """);
+        // Every live grant and only the ended one that expires last (the revoked one outlives the expired one).
+        rows.ShouldBe([$"{revoked}:false", $"{valid}:true"], ignoreOrder: true);
+        rows.ShouldNotContain($"{expired}:false");
+        (await _fixture.ScalarAsync<int>(database, $"""
+            select count(*)::int from evidgate.operator_grant_lookup('{Operator}', '{Guid.CreateVersion7()}')
+            """)).ShouldBe(0);
+        rows.ShouldNotContain(row => row.StartsWith(other.ToString(), StringComparison.Ordinal));
+    }
 
-        // Another operator's id as the argument, or no claim at all, lists nothing.
-        (await scope.ScalarAsync<int>(
-            "select count(*)::int from evidgate.resolve_active_grant(@u, @o)", ("u", OtherOperator), ("o", org))).ShouldBe(0);
-        await using var unclaimed = await TenantScope.BeginAsync(_fixture.OperatorConnectionString(database));
-        (await unclaimed.ScalarAsync<int>(
-            "select count(*)::int from evidgate.resolve_active_grant(@u, @o)", ("u", Operator), ("o", org))).ShouldBe(0);
+    [Fact]
+    public async Task OperatorGrantLookup_GrantExpiringAtExactStatementBoundary_IsClosed()
+    {
+        var database = await WorldAsync();
+        // Its own org: the lookup reports every live grant of the pair, and the shared world holds others.
+        var org = Guid.CreateVersion7();
+        await _fixture.ExecuteAsync(database, $"insert into public.organization (id, name, slug) values ('{org}', 'S', 'sg-s-{org.ToString("N")[^8..]}')");
+        var grant = await GrantAsync(database, org, Operator, State.Approved, projects: [ProjectA1]);
+        await using var connection = await _fixture.OpenSuperuserAsync(database);
+        await using var command = connection.CreateCommand();
+        command.CommandText = $"""
+            set local session_replication_role = replica;
+            do $$
+            declare
+              v_active boolean;
+              v_current integer;
+            begin
+              update public.support_grant set expires_at = statement_timestamp() where id = '{grant}';
+              select bool_or(active) into v_active
+                from evidgate.operator_grant_lookup('{Operator}', '{org}');
+              if v_active is not false then
+                raise exception 'a grant expiring at the statement boundary stayed active';
+              end if;
+              perform set_config('evidgate.support_grant_id', '{grant}', true);
+              perform set_config('evidgate.operator_user_id', '{Operator}', true);
+              select count(*) into v_current from evidgate.operator_current_grant();
+              if v_current <> 0 then
+                raise exception 'operator_current_grant admitted a grant expiring at the statement boundary';
+              end if;
+            end
+            $$;
+            """;
+        await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]

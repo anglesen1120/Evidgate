@@ -1553,6 +1553,13 @@ target)` and `session_revoke_audit_append(org, actor, object_type, object_id, me
 - Purge order (owner erasure): delete `case_import_identity` rows before the `run`, `test_case` or `project` rows they name (`23503` otherwise).
 - Locks: one new table only; `lock_timeout` is 5 s. Numbering: the migrator refuses a gap, so apply only on a tree that holds every number below `0157` (sibling lanes land first). Rollback: drop the trigger and `evidgate.case_import_identity_guard()`, then the table.
 
+## Notes on operator support access (`0158`)
+
+- `0158` repoints `support_grant.operator_user_id` at `public.platform_operator`, drops the `approver <> operator` CHECK, adds `request_key`/`request_hash` (one idempotency key per operator) and the trigger `support_grant_separation_guard`, which refuses an approval by the user whose linked Google identity is the requesting operator's, or any approval when the operator's issuer is not Google. It stops, changing nothing, when a grant names an operator that is not provisioned.
+- Functions: the `0115` grant predicates now also require the operator to be enabled; `resolve_active_grant` is replaced by `operator_grant_lookup`; `audit_append_event` is the `0101` chain writer with the actor kind as a parameter; `support_read_record` writes the `support.read` audit row and the `support_access` event inside the read transaction and raises `EG001` when the grant is no longer live.
+- Grants: `evidgate_operator_auth` gains `EXECUTE` on `support_grant_file` and `support_grant_mine`; `evidgate_operator` gains `EXECUTE` on `operator_grant_lookup`, `support_read_record` and `support_access_refused`. No table privilege changes; the application and worker roles gain nothing.
+- Locks: `ACCESS EXCLUSIVE` on `support_grant` with one foreign-key and one CHECK validation over support requests only, `ACCESS EXCLUSIVE` on `public."user"` (dropping the old foreign key) and `SHARE ROW EXCLUSIVE` on `platform_operator` (adding the new one), all held to the end of the migration, so apply it in a quiet window; `lock_timeout` is 5 s. Rollback is in the file header.
+
 ## Notes on the storage usage roll-up (`0159`)
 
 - `0159` adds `public.storage_usage_daily`: one row per organization, project and closed UTC day (`bytes_stored`, `objects`, `byte_seconds`, `gb_month`, `artifact_failures`, and `egress_bytes`, which is null with `egress_unavailable_reason = 'unavailable'` because nothing measures downloads), `unique (org_id, id)`, `unique (org_id, project_id, day)` and a composite foreign key to `public.project`. It also adds `artifact_project_state_idx (org_id, project_id, state, updated_at)`.

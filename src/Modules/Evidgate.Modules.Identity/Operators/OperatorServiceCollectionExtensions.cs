@@ -33,6 +33,8 @@ internal static class OperatorServiceCollectionExtensions
         services.TryAddSingleton<OperatorSessionStore>();
         services.TryAddSingleton<OperatorSessions>();
         services.TryAddSingleton<OperatorSignIn>();
+        services.TryAddSingleton<SupportGrantRequests>();
+        services.TryAddSingleton<SupportGrantAccess>();
 
         return services;
     }

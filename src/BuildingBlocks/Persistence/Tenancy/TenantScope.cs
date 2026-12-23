@@ -1,5 +1,7 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Text;
+using Evidgate.BuildingBlocks.Persistence.Audit;
 using Npgsql;
 
 namespace Evidgate.BuildingBlocks.Persistence.Tenancy;
@@ -18,15 +20,18 @@ internal sealed class TenantScope : ITenantScope
     private readonly List<Action> afterCommit = [];
     private ScopeState _state = ScopeState.Pending;
     private bool _disposed;
+    private readonly SupportReadGrant? _support;
 
     internal TenantScope(
         Guid orgId,
         Guid? projectId,
-        bool readOnlyTransaction)
+        bool readOnlyTransaction,
+        SupportReadGrant? support = null)
     {
         OrgId = orgId;
         ProjectId = projectId;
         IsReadOnly = readOnlyTransaction;
+        _support = support;
     }
 
     /// <inheritdoc />
@@ -100,7 +105,10 @@ internal sealed class TenantScope : ITenantScope
             // one per statement, and the values stay bound parameters — the key
             // names are the only literals, and they are constants.
             var sql = new StringBuilder();
-            if (IsReadOnly)
+
+            // A support read writes its audit row at commit, so its transaction stays read-write; the operator role
+            // holds no table write privilege either way.
+            if (IsReadOnly && _support is null)
             {
                 sql.Append("set transaction read only; ");
             }
@@ -110,6 +118,13 @@ internal sealed class TenantScope : ITenantScope
             if (ProjectId is not null)
             {
                 sql.Append(", set_config('evidgate.project_id', @project_id, true)");
+            }
+
+            if (_support is not null)
+            {
+                sql.Append(", set_config('evidgate.support_grant_id', @grant_id, true)")
+                    .Append(", set_config('evidgate.operator_user_id', @operator_id, true)")
+                    .Append(", set_config('statement_timeout', '10000', true)");
             }
 
             await ExecuteAsync(
@@ -125,6 +140,12 @@ internal sealed class TenantScope : ITenantScope
                         parameters.AddWithValue(
                             "project_id",
                             projectId.ToString("D", CultureInfo.InvariantCulture));
+                    }
+
+                    if (_support is { } support)
+                    {
+                        parameters.AddWithValue("grant_id", support.GrantId.ToString("D", CultureInfo.InvariantCulture));
+                        parameters.AddWithValue("operator_id", support.OperatorId.ToString("D", CultureInfo.InvariantCulture));
                     }
                 },
                 cancellationToken).ConfigureAwait(false);
@@ -146,6 +167,11 @@ internal sealed class TenantScope : ITenantScope
         if (!IsActive)
         {
             throw new InvalidOperationException("The tenant scope is no longer open: a scope commits at most once.");
+        }
+
+        if (_support is not null)
+        {
+            await RecordSupportReadAsync(_support, cancellationToken).ConfigureAwait(false);
         }
 
         await _transaction!.CommitAsync(cancellationToken).ConfigureAwait(false);
@@ -233,6 +259,34 @@ internal sealed class TenantScope : ITenantScope
         command.CommandText = sql;
         bind?.Invoke(command.Parameters);
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    // The database re-checks the grant here: a grant that ended after the reads fails the commit, so partial or
+    // unrecorded data never leaves the transaction.
+    private async Task RecordSupportReadAsync(SupportReadGrant support, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await ExecuteAsync(
+                "select evidgate.support_read_record(@object_type, @object_id, @project_id, @request_id, @trace_id)",
+                parameters =>
+                {
+                    parameters.AddWithValue("object_type", support.ObjectType);
+                    parameters.AddWithValue("object_id", (ProjectId ?? OrgId).ToString("D", CultureInfo.InvariantCulture));
+                    parameters.Add(new NpgsqlParameter<Guid?>("project_id", ProjectId));
+                    parameters.Add(new NpgsqlParameter<string?>("request_id", support.RequestId));
+                    parameters.Add(new NpgsqlParameter<string?>("trace_id", Activity.Current?.TraceId.ToHexString()));
+                },
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch (PostgresException exception) when (exception.SqlState == "EG001")
+        {
+            throw new SupportGrantEndedException(exception);
+        }
+        catch (PostgresException exception) when (exception.SqlState == PostgresErrorCodes.LockNotAvailable)
+        {
+            throw new AuditBusyException(exception);
+        }
     }
 
     private static TenantScopeMissingException NotOpen() => new(

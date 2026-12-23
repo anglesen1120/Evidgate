@@ -146,6 +146,10 @@ public static class ArchitectureRules
         // The anonymous shared-report read resolves its tenant from the opaque share-token prefix,
         // then publishes the resolved org and project.
         "Evidgate.Api.Endpoints.SharedReportEndpoints",
+
+        // A tenant-scoped operator read publishes the org and project the support grant names,
+        // only after the grant lookup admitted the request.
+        "Evidgate.Api.OperatorIngress.OperatorGrantFilter",
     };
 
     /// <summary>

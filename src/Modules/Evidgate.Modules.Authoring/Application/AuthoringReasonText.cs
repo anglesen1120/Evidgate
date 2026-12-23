@@ -14,9 +14,6 @@ internal static class AuthoringReasonText
 
     private const string Ellipsis = "…";
 
-    // What wraps a token without being part of it: brackets, quotes, sentence and markdown marks.
-    private static readonly char[] WrapperEdges = "{}!?*~|\"'()[]<>,;`.:".ToCharArray();
-
     // Hangul fillers and the empty braille cell are letters or symbols by category, yet render blank.
     private const string BlankLooking = "\u115F\u1160\u2800\u3164\uFFA0";
 
@@ -56,7 +53,7 @@ internal static class AuthoringReasonText
             return Refuse("too_long", $"the reason must be at most {RequirementRules.MaximumReasonCodePoints} characters");
         }
 
-        if (SecretShape.ProseLooksSecret(trimmed) || SecretShape.ProseLooksSecret(Unwrapped(trimmed)))
+        if (SecretShape.ReasonLooksSecret(trimmed))
         {
             return Refuse("secret_value_detected", "the reason looks like a credential; remove it and send the request again");
         }
@@ -148,20 +145,6 @@ internal static class AuthoringReasonText
     private static bool HasVisibleText(string text) => text.EnumerateRunes().Any(rune =>
         (Rune.IsLetterOrDigit(rune) || Rune.IsPunctuation(rune) || Rune.IsSymbol(rune))
         && !(rune.IsBmp && BlankLooking.Contains((char)rune.Value, StringComparison.Ordinal)));
-
-    /// <summary>
-    /// The text with every word's wrapping removed, and non-ASCII marks (curly quotes, ellipsis, zero-width space)
-    /// read as spaces. The shared rule trims fewer of these, and a stored reason can never be deleted. Inner ASCII
-    /// punctuation stays, so a digest or a URL is still read as one word.
-    /// </summary>
-    private static string Unwrapped(string text)
-    {
-        var spaced = string.Concat(text.EnumerateRunes()
-            .Select(rune => rune.IsAscii || Rune.IsLetterOrDigit(rune) ? rune.ToString() : " "));
-        return string.Join(
-            ' ',
-            spaced.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Select(word => word.Trim(WrapperEdges)));
-    }
 
     private static Error Refuse(string reason, string message) =>
         Error.Invalid(message, [new ErrorDetail("/reason", reason)]);

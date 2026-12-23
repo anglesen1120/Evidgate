@@ -308,7 +308,7 @@ public sealed partial class TenantGucTests
             values ('{aiMembership}', '{orgId}', '{aiAuthor}', 'author-{aiAuthor:N}@example.test', 'active')
             """);
         await SeedDraftAsync(scope, orgId, projectId, aiMembership);
-        await SeedSupportGrantAsync(scope, orgId, projectId, aiAuthor);
+        await SeedSupportGrantAsync(database, scope, orgId, projectId, aiAuthor);
         await scope.ExecuteAsync(
             """
             insert into public.project_ai_settings

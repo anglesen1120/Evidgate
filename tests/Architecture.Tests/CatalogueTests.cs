@@ -88,6 +88,13 @@ public sealed class CatalogueTests
     ];
 
     /// <summary>
+    /// Catalogue codes whose only consumer is the operator ingress, which is outside the served OpenAPI document
+    /// and the tenant pipeline. <c>support:grant</c> belongs to <c>platform_operator</c> alone, and the signed-in
+    /// operator session is what admits the request route. A code that gains a handler or spec operation must leave.
+    /// </summary>
+    private static readonly string[] OperatorIngressOnlyCodes = ["support:grant"];
+
+    /// <summary>
     /// The <c>reserved</c> codes whose only reference is a spec <c>x-permission</c>:
     /// the operation is in <c>contracts/openapi.yaml</c> before its handler ships, so
     /// the code is neither handler-referenced nor unreferenced. The catalogue's own
@@ -190,6 +197,8 @@ public sealed class CatalogueTests
 
         PendingV1Consumers.ShouldNotBeEmpty(
             "the V1-pending classification must be non-empty, or the two-way rule is vacuous");
+        OperatorIngressOnlyCodes.ShouldNotBeEmpty(
+            "the operator-ingress-only classification must be non-empty, or it would be dead weight");
 
         var features = Path.Combine(SolutionLayout.RepoRoot, "plans", "features");
         foreach (var pending in PendingV1Consumers)
@@ -204,7 +213,8 @@ public sealed class CatalogueTests
             catalogue,
             handlerCodes,
             specCodes,
-            PendingV1Consumers.Select(pending => pending.Code).ToList());
+            PendingV1Consumers.Select(pending => pending.Code).ToList(),
+            OperatorIngressOnlyCodes);
 
         violations.ShouldBeEmpty(
             "every catalogue code with no consumer must be tagged reserved: true or classified as a V1-pending "
@@ -315,6 +325,32 @@ public sealed class CatalogueTests
                 [new("run:create", Reserved: false)], ["run:create"], [], ["not_a:permission"])
             .ShouldHaveSingleItem()
             .ShouldContain("not_a:permission");
+
+        // Operator-ingress-only codes: an unreferenced code is clean, while a reserved, referenced, pending
+        // or undeclared one is a violation.
+        CatalogueDriftRules.UnreferencedMustBeReserved(
+                [new("support:grant", Reserved: false)], [], [], [], ["support:grant"])
+            .ShouldBeEmpty("an operator-ingress-only code is unreferenced by handlers and the spec by design");
+
+        CatalogueDriftRules.UnreferencedMustBeReserved(
+                [new("support:grant", Reserved: true)], [], [], [], ["support:grant"])
+            .ShouldHaveSingleItem()
+            .ShouldContain("reserved");
+
+        CatalogueDriftRules.UnreferencedMustBeReserved(
+                [new("support:grant", Reserved: false)], ["support:grant"], [], [], ["support:grant"])
+            .ShouldHaveSingleItem()
+            .ShouldContain("operator-ingress-only");
+
+        CatalogueDriftRules.UnreferencedMustBeReserved(
+                [new("support:grant", Reserved: false)], [], [], ["support:grant"], ["support:grant"])
+            .ShouldHaveSingleItem()
+            .ShouldContain("both");
+
+        CatalogueDriftRules.UnreferencedMustBeReserved(
+                [new("run:create", Reserved: false)], ["run:create"], [], [], ["support:grant"])
+            .ShouldHaveSingleItem()
+            .ShouldContain("support:grant");
 
         // Guard four: the spec-only allowance. A reserved code referenced only by the
         // spec is the pinned shape; one that gains a handler leaves it (and is the
@@ -546,7 +582,8 @@ public sealed class CatalogueTests
             IReadOnlyCollection<CatalogueCode> catalogue,
             IReadOnlyCollection<string> handlerCodes,
             IReadOnlyCollection<string> specCodes,
-            IReadOnlyCollection<string> pendingCodes)
+            IReadOnlyCollection<string> pendingCodes,
+            IReadOnlyCollection<string>? operatorIngressCodes = null)
         {
             ArgumentNullException.ThrowIfNull(catalogue);
             ArgumentNullException.ThrowIfNull(handlerCodes);
@@ -556,17 +593,37 @@ public sealed class CatalogueTests
             var handlers = handlerCodes.ToHashSet(StringComparer.Ordinal);
             var spec = specCodes.ToHashSet(StringComparer.Ordinal);
             var pending = pendingCodes.ToHashSet(StringComparer.Ordinal);
+            var operatorOnly = (operatorIngressCodes ?? []).ToHashSet(StringComparer.Ordinal);
             var violations = new List<string>();
 
             foreach (var entry in catalogue.OrderBy(row => row.Code, StringComparer.Ordinal))
             {
                 var referenced = handlers.Contains(entry.Code) || spec.Contains(entry.Code);
                 var isPending = pending.Contains(entry.Code);
+                var isOperatorOnly = operatorOnly.Contains(entry.Code);
 
-                if (!referenced && !entry.Reserved && !isPending)
+                if (!referenced && !entry.Reserved && !isPending && !isOperatorOnly)
                 {
                     violations.Add(
                         $"'{entry.Code}' is referenced by no handler and no x-permission, so it must be tagged reserved: true or classified as a V1-pending consumer (AC2)");
+                }
+
+                if (referenced && isOperatorOnly)
+                {
+                    violations.Add(
+                        $"'{entry.Code}' is classified as operator-ingress-only but a handler or spec operation references it; remove it from the operator list (AC2)");
+                }
+
+                if (entry.Reserved && isOperatorOnly)
+                {
+                    violations.Add(
+                        $"'{entry.Code}' is classified as operator-ingress-only but is tagged reserved: true (AC2)");
+                }
+
+                if (isPending && isOperatorOnly)
+                {
+                    violations.Add(
+                        $"'{entry.Code}' is classified as both V1-pending and operator-ingress-only; keep one (AC2)");
                 }
 
                 if (entry.Reserved && handlers.Contains(entry.Code))
@@ -594,6 +651,12 @@ public sealed class CatalogueTests
             {
                 violations.Add(
                     $"'{code}' is classified as a V1-pending consumer but is not a contracts/permissions.json code (AC2)");
+            }
+
+            foreach (var code in operatorOnly.Except(catalogueCodes, StringComparer.Ordinal).Order(StringComparer.Ordinal))
+            {
+                violations.Add(
+                    $"'{code}' is classified as operator-ingress-only but is not a contracts/permissions.json code (AC2)");
             }
 
             return violations;
