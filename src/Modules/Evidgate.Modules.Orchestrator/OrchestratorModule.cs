@@ -119,6 +119,11 @@ internal static class OrchestratorModule
         services.AddTaskHandler<ReconcileDeadlineSweepPayload, ReconcileDeadlineSweepTaskHandler>();
         services.AddTaskSchedule(ReconcileDeadlineSweeps.Sweep);
 
+        // The stuck-run sweep, and the schedule that fires it: a run the deadline sweep's reconcile could not move
+        // gets one more retry and then one alert row, never a page. Registered in both hosts like every module piece.
+        services.AddTaskHandler<StuckRunSweepPayload, StuckRunSweepTaskHandler>();
+        services.AddTaskSchedule(StuckRunSweeps.Sweep);
+
         return services;
     }
 }

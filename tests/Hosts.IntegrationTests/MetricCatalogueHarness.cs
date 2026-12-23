@@ -203,6 +203,7 @@ internal sealed class MetricCatalogueHarness : IAsyncDisposable
         internal async Task MeasureAsync(CancellationToken cancellationToken)
         {
             EvidgateTelemetry.RecordRunIncomplete();
+            EvidgateTelemetry.RecordRunStuck();
             EvidgateTelemetry.RecordRunCreated("push", isFork: false, unverifiedRef: false);
             EvidgateTelemetry.RecordAuthoringApply("applied");
             EvidgateTelemetry.RecordRoleTextRefused("name", "too_long");
