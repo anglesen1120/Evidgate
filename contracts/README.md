@@ -137,7 +137,10 @@ with no second audit row. A decision that lost a race to a concurrent change is
 or was cut short is the retryable `503 unavailable`, nothing written; either route also
 answers that same retryable `503 unavailable` (with `Retry-After`) when the
 organization's audit chain is busy.
-`POST /v1/support-grants` (request) stays declared but unserved in this scope.
+The operator's request is not a `/v1` route and is not in this contract: a platform operator
+files it with `POST /internal/operator/support-grants` on the operator origin (session cookie,
+`Idempotency-Key`), and `operator_user_id` in a grant is that operator's `platform_operator` id.
+`support:grant` stays in the permission catalogue.
 
 The healing AI opt-in surface (08.5.3-T3) is the org's two-person consent to send healing context to the
 deployment's configured provider: `GET /v1/orgs/{o}/healing/optin-requests` (`healing:triage`) is a keyset

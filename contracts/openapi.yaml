@@ -5570,50 +5570,6 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '503':
           $ref: '#/components/responses/Unavailable'
-  /support-grants:
-    post:
-      operationId: requestSupportGrant
-      tags: [support]
-      summary: Request operator access with scope + expiry (02)
-      x-permission: support:grant
-      x-version: v1
-      parameters:
-        - $ref: '#/components/parameters/IdempotencyKey'
-        - $ref: '#/components/parameters/XsrfToken'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [org_id, scope, expires_at]
-              properties:
-                org_id:
-                  type: string
-                  format: uuid
-                scope:
-                  type: string
-                expires_at:
-                  type: string
-                  format: date-time
-      responses:
-        '201':
-          description: Support grant requested
-          headers:
-            X-Request-Id:
-              $ref: '#/components/headers/XRequestId'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '422':
-          $ref: '#/components/responses/Unprocessable'
-        '429':
-          $ref: '#/components/responses/RateLimited'
-        '503':
-          $ref: '#/components/responses/Unavailable'
   /support-grants/{g}/approve:
     post:
       operationId: approveSupportGrant
@@ -16706,6 +16662,7 @@ components:
         operator_user_id:
           type: string
           format: uuid
+          description: The requesting platform operator's id (`platform_operator.id`), not a tenant user id.
         scopes:
           type: array
           items:

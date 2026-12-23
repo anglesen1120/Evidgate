@@ -109,6 +109,10 @@
       "origin": "env-file",
       "from": ".env.dev, Username=evidgate_operator_auth with the __EVIDGATE_OPERATOR_AUTH_PASSWORD__ placeholder replaced by up.sh; only the Api uses it (the Worker is started without it), and nothing signs in until the other settings are present"
     },
+    "EVIDGATE__OPERATOR__DATACONNECTIONSTRING": {
+      "origin": "env-file",
+      "from": ".env.dev, Username=evidgate_operator with the __EVIDGATE_OPERATOR_PASSWORD__ placeholder replaced by up.sh; only the Api uses it (the Worker is started without it). Without it every tenant-scoped operator route is denied"
+    },
     "EVIDGATE__TRACKERS__JIRACLOUD__CLIENTID": {
       "origin": "default",
       "from": "not set: no Atlassian OAuth app is registered for a local https origin, so Jira Cloud stays unavailable and its authorize route answers 409 tracker_provider_unavailable (13.10.4)"

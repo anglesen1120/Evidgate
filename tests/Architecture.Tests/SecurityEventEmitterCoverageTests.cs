@@ -28,7 +28,7 @@ public sealed class SecurityEventEmitterCoverageTests
     /// </summary>
     private static readonly string[] KnownGaps =
     [
-        "auth_failure", "cross_tenant_probe", "secret_scanner_alert", "kill_switch_used", "support_access",
+        "auth_failure", "cross_tenant_probe", "secret_scanner_alert", "kill_switch_used",
     ];
 
     private static readonly Regex InsertIntoTable =

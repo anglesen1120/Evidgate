@@ -94,6 +94,9 @@ public static class SecretNames
     /// <summary>Connection string of <c>evidgate_operator_auth</c>, the role behind staff sign-in and sessions.</summary>
     public const string OperatorConnectionString = "EVIDGATE__OPERATOR__CONNECTIONSTRING";
 
+    /// <summary>Connection string of <c>evidgate_operator</c>, the role that reads tenant data under a support grant.</summary>
+    public const string OperatorDataConnectionString = "EVIDGATE__OPERATOR__DATACONNECTIONSTRING";
+
     private static readonly string[] Names =
     [
         DatabaseConnectionString,
@@ -116,6 +119,7 @@ public static class SecretNames
         DevLoginSecret,
         OperatorClientSecret,
         OperatorConnectionString,
+        OperatorDataConnectionString,
     ];
 
     /// <summary>Every known secret name; a name outside this list is rejected by the provider.</summary>

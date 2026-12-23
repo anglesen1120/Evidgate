@@ -36,6 +36,12 @@ internal sealed class OperatorAuthOptions
     /// <summary>Connection string of the <c>evidgate_operator_auth</c> role, resolved through <see cref="ISecretProvider"/>.</summary>
     public string? ConnectionString { get; internal set; }
 
+    /// <summary>
+    /// Connection string of the <c>evidgate_operator</c> role, resolved through <see cref="ISecretProvider"/>. Absent,
+    /// staff sign-in still works and every tenant-scoped operator route stays refused.
+    /// </summary>
+    public string? DataConnectionString { get; internal set; }
+
     /// <summary><see cref="Origin"/> as a URI, or null when it is absent.</summary>
     public Uri? OriginUri =>
         !string.IsNullOrWhiteSpace(Origin) && Uri.TryCreate(Origin, UriKind.Absolute, out var origin) ? origin : null;
@@ -116,6 +122,7 @@ internal sealed class OperatorAuthOptionsSecretPostConfigure(ISecretProvider sec
 
         options.ClientSecret = secrets.GetSecret(SecretNames.OperatorClientSecret);
         options.ConnectionString = secrets.GetSecret(SecretNames.OperatorConnectionString);
+        options.DataConnectionString = secrets.GetSecret(SecretNames.OperatorDataConnectionString);
     }
 }
 
@@ -148,6 +155,7 @@ internal sealed class OperatorAuthOptionsValidator(IOptions<LoginOptions> login,
         }
 
         CheckConnectionString(failures, options.ConnectionString);
+        CheckDataConnectionString(failures, options.DataConnectionString);
 
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
     }
@@ -214,6 +222,30 @@ internal sealed class OperatorAuthOptionsValidator(IOptions<LoginOptions> login,
                 || Uri.CheckHostName(domain) != UriHostNameType.Dns))
         {
             failures.Add($"{OperatorAuthOptions.SectionName}:HostedDomain must be one domain name, such as example.com");
+        }
+    }
+
+    /// <summary>The login that may read under a grant; any other would bypass the grant policies.</summary>
+    private const string DataRole = "evidgate_operator";
+
+    private static void CheckDataConnectionString(List<string> failures, string? connectionString)
+    {
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            return;
+        }
+
+        const string key = $"{OperatorAuthOptions.SectionName}:{nameof(OperatorAuthOptions.DataConnectionString)}";
+        try
+        {
+            if (!string.Equals(new NpgsqlConnectionStringBuilder(connectionString).Username, DataRole, StringComparison.Ordinal))
+            {
+                failures.Add($"{key} must sign in as {DataRole}");
+            }
+        }
+        catch (ArgumentException)
+        {
+            failures.Add($"{key} is not a PostgreSQL connection string");
         }
     }
 

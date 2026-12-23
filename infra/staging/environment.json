@@ -99,6 +99,10 @@
       "origin": "secret-store",
       "from": "provider secret store: a staging-only evidgate_operator_auth credential, injected as an environment variable at deploy; only the Api resolves it and the role can execute the four operator-session functions and nothing else. Not required: without it staff sign-in is off"
     },
+    "EVIDGATE__OPERATOR__DATACONNECTIONSTRING": {
+      "origin": "secret-store",
+      "from": "provider secret store: a staging-only evidgate_operator credential, injected as an environment variable at deploy; only the Api resolves it and it serves an operator's tenant read under an approved, time-boxed support grant. Not required: without it support access is off"
+    },
     "EVIDGATE__TRACKERS__JIRACLOUD__CLIENTID": {
       "origin": "environment",
       "from": "the staging Atlassian OAuth app client id injected at deploy (13.10.4); plain configuration, never a secret. Not required: without it, or without the secret and redirect URI, Jira Cloud stays unavailable and its authorize route answers 409"

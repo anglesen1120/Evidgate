@@ -1,0 +1,136 @@
+using Shouldly;
+using Xunit;
+
+namespace Isolation.Tests;
+
+/// <summary>
+/// The operator policies as a catalogue read from <c>pg_policies</c>, not from a list in this file: a table that
+/// gains an operator policy joins every fact below at once, and a table whose policy vanishes turns the known-four
+/// check red. Each table must hold rows the valid grant can read, otherwise a zero-row answer proves nothing.
+/// </summary>
+public sealed partial class SupportGrantOperatorRlsTests
+{
+    private static readonly string[] OperatorPolicyTables =
+    [
+        "public.support_grant",
+        "public.organization",
+        "public.project",
+        "public.test_case",
+    ];
+
+    private async Task<IReadOnlyList<string>> OperatorPolicyCatalogueAsync(string database)
+    {
+        var tables = await _fixture.ColumnAsync<string>(database, """
+            select distinct quote_ident(schemaname) || '.' || quote_ident(tablename)
+              from pg_catalog.pg_policies
+             where 'evidgate_operator'::name = any (roles)
+               and tablename <> 'rls_probe' -- the test template of 0003: no tenant data, its policy predates grants
+             order by 1
+            """);
+        tables.ShouldNotBeEmpty("no table names a policy for evidgate_operator");
+        foreach (var known in OperatorPolicyTables)
+        {
+            tables.ShouldContain(known, "an operator read policy has disappeared");
+        }
+
+        return tables;
+    }
+
+    private async Task<Dictionary<string, int>> VisibleRowsAsync(
+        string database, IReadOnlyList<string> tables, Guid? grant, Guid? user)
+    {
+        await using var scope = await OperatorAsync(_fixture, database, grant, user);
+        var counts = new Dictionary<string, int>();
+        foreach (var table in tables)
+        {
+            counts[table] = await scope.ScalarAsync<int>($"select count(*)::int from {table}");
+        }
+
+        return counts;
+    }
+
+    [Fact]
+    public async Task OperatorPolicyCatalogue_EveryTable_ReadsOnlyUnderTheValidGrant()
+    {
+        var database = await WorldAsync();
+        var tables = await OperatorPolicyCatalogueAsync(database);
+
+        var own = await GrantAsync(database, OrgA, Operator, State.Approved, projects: [ProjectA1]);
+        var foreign = await GrantAsync(database, OrgA, OtherOperator, State.Approved, projects: [ProjectA1]);
+        var expired = await GrantAsync(database, OrgA, Operator, State.Expired, projects: [ProjectA1]);
+        var revoked = await GrantAsync(database, OrgA, Operator, State.Revoked, projects: [ProjectA1]);
+        var requested = await GrantAsync(database, OrgA, Operator, State.Requested, projects: [ProjectA1]);
+
+        foreach (var table in tables)
+        {
+            (await _fixture.ScalarAsync<int>(database, $"select count(*)::int from {table}"))
+                .ShouldBeGreaterThan(0, $"{table} holds no row: seed one so the zero-row facts mean something");
+        }
+
+        var control = await VisibleRowsAsync(database, tables, own, Operator);
+        foreach (var table in tables)
+        {
+            control[table].ShouldBeGreaterThan(0, $"{table}: the valid grant reads no row, so the refusals below prove nothing");
+        }
+
+        var refused = new (string Case, Guid? Grant, Guid? User)[]
+        {
+            ("no settings", null, null),
+            ("a forged grant id", Guid.CreateVersion7(), Operator),
+            ("another operator's grant", foreign, Operator),
+            ("an expired grant", expired, Operator),
+            ("a revoked grant", revoked, Operator),
+            ("a requested grant", requested, Operator),
+        };
+        foreach (var (name, grant, user) in refused)
+        {
+            var visible = await VisibleRowsAsync(database, tables, grant, user);
+            visible.Where(pair => pair.Value != 0).Select(pair => $"{pair.Key}={pair.Value}")
+                .ShouldBeEmpty($"{name} must read no row of any operator-policy table");
+        }
+    }
+
+    [Fact]
+    public async Task OperatorPolicyCatalogue_EveryTable_RefusesInsertUpdateAndDeleteEvenWithAValidGrant()
+    {
+        var database = await WorldAsync();
+        var tables = await OperatorPolicyCatalogueAsync(database);
+        var grant = await GrantAsync(database, OrgA, Operator, State.Approved, "{case:*}", [ProjectA1]);
+
+        foreach (var table in tables)
+        {
+            var column = await _fixture.ScalarAsync<string>(database, $"""
+                select quote_ident(attname) from pg_catalog.pg_attribute
+                 where attrelid = '{table}'::regclass and attnum > 0 and not attisdropped
+                 order by attnum limit 1
+                """);
+            var before = await SnapshotAsync(database, table);
+
+            // The grant is valid and reads rows here: the refusal is the privilege, not an empty result.
+            await using (var control = await OperatorAsync(_fixture, database, grant, Operator))
+            {
+                (await control.ScalarAsync<int>($"select count(*)::int from {table}")).ShouldBeGreaterThan(0, table);
+            }
+
+            // A refused statement aborts its transaction, so each one gets its own scope.
+            foreach (var sql in new[]
+            {
+                $"insert into {table} default values",
+                $"update {table} set {column} = {column}",
+                $"delete from {table}",
+            })
+            {
+                await using var scope = await OperatorAsync(_fixture, database, grant, Operator);
+                (await scope.CaptureErrorAsync(sql)).SqlState.ShouldBe("42501", sql);
+            }
+
+            (await SnapshotAsync(database, table)).ShouldBe(before, $"{table} changed under a refused write");
+        }
+    }
+
+    private Task<string> SnapshotAsync(string database, string table) =>
+        _fixture.ScalarAsync<string>(database, $"""
+            select count(*)::text || ':' || coalesce(md5(string_agg(x::text, '|' order by x::text)), '')
+              from {table} x
+            """);
+}

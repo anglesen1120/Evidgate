@@ -16,8 +16,16 @@ public sealed partial class TenantGucTests
             ("author_membership_id", authorMembershipId));
     }
 
-    private static async Task SeedSupportGrantAsync(TenantScope scope, Guid orgId, Guid projectId, Guid operatorUserId)
+    private async Task SeedSupportGrantAsync(
+        string database, TenantScope scope, Guid orgId, Guid projectId, Guid operatorUserId)
     {
+        var operatorId = Guid.CreateVersion7();
+        await _fixture.ExecuteAsync(
+            database,
+            $"""
+            insert into public.platform_operator (id, issuer, subject)
+            values ('{operatorId}', 'https://accounts.google.com', 'op-{operatorId:N}');
+            """);
         await scope.ExecuteAsync(
             """
             insert into public.support_grant
@@ -28,6 +36,6 @@ public sealed partial class TenantGucTests
             ("id", Guid.CreateVersion7()),
             ("org_id", orgId),
             ("project_id", projectId),
-            ("operator_user_id", operatorUserId));
+            ("operator_user_id", operatorId));
     }
 }

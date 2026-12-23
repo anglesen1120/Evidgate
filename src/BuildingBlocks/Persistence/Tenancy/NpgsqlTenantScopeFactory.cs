@@ -15,12 +15,16 @@ public sealed class NpgsqlTenantScopeFactory : ITenantScopeFactory
 {
     private readonly NpgsqlDataSource _dataSource;
     private readonly AsyncLocal<TenantScope?> _ambient = new();
+    private readonly ISupportReadAccessor? _support;
 
     /// <summary>Creates the factory over the app-role data source registered by <c>AddEvidgatePersistence</c>.</summary>
-    public NpgsqlTenantScopeFactory(NpgsqlDataSource dataSource)
+    /// <param name="dataSource">The app-role pool.</param>
+    /// <param name="support">Where an operator request publishes its grant; a host without one never leaves the app role.</param>
+    public NpgsqlTenantScopeFactory(NpgsqlDataSource dataSource, ISupportReadAccessor? support = null)
     {
         ArgumentNullException.ThrowIfNull(dataSource);
         _dataSource = dataSource;
+        _support = support;
     }
 
     /// <inheritdoc />
@@ -49,9 +53,15 @@ public sealed class NpgsqlTenantScopeFactory : ITenantScopeFactory
         // opened it. Publishing it here, synchronously, is what makes the scope
         // visible to the caller's continuation; OpenAsync then fills the same object
         // in place and only then marks it active.
-        var scope = new TenantScope(orgId, projectId, readOnlyTransaction);
+        var support = _support?.Current;
+        if (support is not null && support.OrgId != orgId)
+        {
+            throw new InvalidOperationException("A support grant opens a scope of its own organization only.");
+        }
+
+        var scope = new TenantScope(orgId, projectId, readOnlyTransaction, support);
         _ambient.Value = scope;
 
-        return scope.OpenAsync(_dataSource, cancellationToken);
+        return scope.OpenAsync(support?.DataSource ?? _dataSource, cancellationToken);
     }
 }
