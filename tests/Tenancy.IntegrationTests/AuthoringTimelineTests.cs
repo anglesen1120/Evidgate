@@ -769,7 +769,8 @@ public sealed class AuthoringTimelineTests
     /// (<c>created_at desc, id desc</c>) and the per-entity history order (one entity's rows, newest first). The entity
     /// index is a <b>lookup</b> index (<c>org_id, project_id, entity_kind, entity_id, version_no</c>), so a per-entity page
     /// still sorts the handful of rows it found — the assertion is the index and the absence of a sequential scan, not
-    /// the absence of a sort.
+    /// the absence of a sort. The unique key on <c>(org_id, project_id, entity_id, id)</c> (<c>migrations/0172</c>) is a
+    /// second entity lookup, and the planner may take either.
     /// </remarks>
     [Fact]
     public async Task Timeline_UsesDeclaredIndexes()
@@ -798,11 +799,14 @@ public sealed class AuthoringTimelineTests
         unfiltered.NodeTypes.ShouldNotContain("Seq Scan");
         unfiltered.NodeTypes.ShouldNotContain("Sort", "the order comes from the index");
 
-        // The per-entity history: the entity prefix of `authoring_version_entity_key` is the index condition.
+        // The per-entity history: the entity prefix of one of the two entity keys is the index condition.
         var perEntity = await ExplainAsync(connection, transaction, AuthoringVersionReadSql.EntityPage, world,
             entityKind: "feature_node", entityId: entity, from: null, to: null);
 
-        perEntity.IndexNames.ShouldContain("authoring_version_entity_key");
+        perEntity.IndexNames.ShouldContain(
+            index => index == "authoring_version_entity_key"
+                || index == "authoring_version_org_project_entity_id_key",
+            "one entity's rows are read through an entity key");
         perEntity.NodeTypes.ShouldNotContain("Seq Scan");
 
         // The bounded range: a one-minute window of the timeline is a short backward range scan.
