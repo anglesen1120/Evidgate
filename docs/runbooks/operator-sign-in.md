@@ -16,10 +16,13 @@ Available now:
 | `GET /internal/operator/auth/callback` | completes it and opens the session |
 | `GET /internal/operator/session` | returns `display_id`, `idle_expires_at`, `absolute_expires_at` and nothing else |
 | `POST /internal/operator/session/sign-out` | ends the session; needs the antiforgery proof of that same session |
+| `GET, HEAD /internal/operator/console/{**path}` | the staff console pages and build files under the operator origin (see [Serving the console](#serving-the-console)) |
+
+A refused browser sign-in lands on the console's sign-in page with a fixed reason; every other caller keeps the JSON answer.
 
 Not available yet:
 
-- **No console bundle.** Nothing serves a staff web application; the session route is the only page a signed-in person can open. ⚠️ Whether the browser can be steered through the sign-in without it depends on the ingress hostname, which is still `[OPEN]` (OI-13-824 in `plans/features/13-product-phases/13.12.1-console-shell-and-operator-sign-in.md`).
+- **The console's host name and edge address allow-list** are deployment work; the ingress host is still `[OPEN]` (OI-13-824 in `plans/features/13-product-phases/13.12.1-console-shell-and-operator-sign-in.md`).
 - **Every other operator route stays closed.** A signed-in operator is still refused by every operator route that opens a tenant scope (for example the dead-letter list and replay), except the one grant-scoped read described in [Support access](#support-access). Signing in grants no tenant, billing or support permission.
 - **No step-up** before destructive commands (OI-13-823 is `[OPEN]`).
 
@@ -44,12 +47,37 @@ All are optional at boot; a present value that is malformed fails the boot, nami
 | `EVIDGATE__OPERATOR__CLIENTSECRET` | secret of that client (secret store); must differ from the customer client's secret |
 | `EVIDGATE__OPERATOR__HOSTEDDOMAIN` | the one Workspace domain the ID token's `hd` claim must equal |
 | `EVIDGATE__OPERATOR__ASSURANCE__CHECKEDBY`, `…__CHECKEDON` (yyyy-MM-dd), `…__EVIDENCE` | the 2-step verification attestation (see below) |
+| `EVIDGATE__OPERATOR__CONSOLEDIRECTORY` | directory of the built console, default `operator-console` relative to the content root (see [Serving the console](#serving-the-console)) |
 | `EVIDGATE__OPERATOR__CONNECTIONSTRING` | connection string of the `evidgate_operator_auth` role (secret store) |
 | `EVIDGATE__OPERATOR__DATACONNECTIONSTRING` | connection string of the `evidgate_operator` role, used only to serve a read under an approved support grant (secret store; see [Support access](#support-access)). Optional: absent means support access is off. |
 
 The role `evidgate_operator_auth` is created by migration 0154 without login. `scripts/env/bootstrap-db.sh <env> credentials` (and `scripts/dev/db-init.sh` in dev) gives it LOGIN and the password `EVIDGATE_OPERATOR_AUTH_PASSWORD`. It can execute the four operator-session functions plus the two that file and list a person's own support requests, and has no table privilege. The dev stack sets only the connection strings, so sign-in stays off there.
 
 The role `evidgate_operator` comes from migration 0001 without login; the same two scripts, and the review stack's `db-init grants`, give it LOGIN and the password `EVIDGATE_OPERATOR_PASSWORD`. The data connection string must use `Username=evidgate_operator` (any other user fails the boot, naming the key). Only the Api holds it: the dev stack starts the Worker without it, and the review stack does not inject it, so there is no review-host env upgrade for it (`EVIDGATE_OPERATOR_PASSWORD` is already in every `.env.review`).
+
+## Serving the console
+
+The staff console is a second web build, served by the Api host on the operator origin under `/internal/operator/console/` and nowhere else: any other host name, a forged `X-Forwarded-Host` included, gets the same 404 as every operator route. The console is served through the same operator ingress, so it is off the public OpenAPI document and opens no tenant scope.
+
+- **Directory.** `EVIDGATE__OPERATOR__CONSOLEDIRECTORY` (default `operator-console`, a relative path resolved against the host content root) holds `en/` and `vi/` (each with `index.html`, hashed `.js`/`.css`, `theme-init.js`, `media/` and `fonts-licences/`) and `csp-template.txt`. The web build writes the template as one line: the CSP header value with the literal `{nonce}` where the per-response nonce goes. The server holds no directive list of its own.
+- **Presence.** The console counts as present only when both locale `index.html` files and a template with `{nonce}` and `frame-ancestors 'none'` exist. Otherwise every console path answers 404, one warning is logged at start and the host starts normally. The console is checked once at start.
+- **Paths.** `/internal/operator/console` and `/internal/operator/console/{**path}` answer `GET` and `HEAD` with no credential. A path without a leading `en` or `vi` segment redirects 302 to the same path under the default locale `vi`, query kept (same choice as the review stack's nginx). A file that exists is served with its content type; a path without a file extension is a deep link and answers that locale's `index.html` with a fresh nonce written where `index.html` carries `__CSP_NONCE__`. A missing file with an extension is a 404. Traversal, encoded separators and odd segments never leave the locale directory.
+- **Cache.** Build files whose name carries the Angular content hash (for example `main-JOOPAYKZ.js`, `styles-EL7W4UZS.css`, `…-NRMW37G5.woff2`) answer `Cache-Control: private, max-age=31536000, immutable`. Everything else — `index.html`, `theme-init.js`, licence texts — answers `no-store`; the document carries a per-response nonce, so a stored copy must never be replayed.
+- **Headers.** Every console response carries the CSP from `csp-template.txt` with the fresh nonce (style-src only; the build ships no inline scripts), `Referrer-Policy: no-referrer` and `X-Content-Type-Options: nosniff`.
+- **Refused sign-in.** When `auth/start` or `auth/callback` refuses a browser navigation (`Sec-Fetch-Mode: navigate`, or that header absent and `Accept` names `text/html`) and the console is present, the answer is a 302 to `/internal/operator/console/<en|vi>/sign-in?reason=<code>[&wait=<whole seconds>][&returnUrl=<console path>]`, with the locale from `Accept-Language` (default `vi`). The reason is one of a fixed list; no provider text, e-mail, code, token or exception message is ever put in the address or the log:
+
+| Refusal | `reason` |
+|---|---|
+| attempt budget refused (429) | `throttled`, plus `wait` from `Retry-After` |
+| attestation missing, expired or in the future (403) | `closed` |
+| sign-in not configured / session store unavailable (503) | `unavailable` |
+| the account may not sign in (tenant mismatch, unknown or disabled operator) | `refused` |
+| pending state missing, expired, replayed or mismatched, provider error or rejected code | `attempt` |
+
+  Every other caller (a script call, a JSON request, any request while the console is absent) keeps the JSON answer the route gave before, and `Retry-After` is not sent on the redirect.
+- **Return path.** `returnUrl` accepts `/internal/operator/session`, `/internal/operator/`, or a console path starting `/internal/operator/console/` of at most 200 characters built only from ASCII letters, digits, `_`, `-` and single `/` (no `//`, scheme, backslash, percent-encoding, dot segment or control character). Anything else, or an absent value, returns to `/internal/operator/console/` when the console is present and `/internal/operator/session` otherwise.
+
+Deployment work still open: the operator ingress host name and its address allow-list at the edge are not part of this repository state.
 
 ## Create the Google Workspace client
 

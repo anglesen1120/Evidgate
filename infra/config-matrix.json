@@ -1378,6 +1378,26 @@
       "note": "`EVIDGATE:OIDC:ENTRA:MaxResponseBytes`: largest provider response body the server reads, in bytes; default 65536, and a longer body is refused unread rather than buffered. No environment provides it."
     },
     {
+      "key": "EVIDGATE__OPERATOR__CONSOLEDIRECTORY",
+      "scope": "runtime",
+      "consumers": ["api", "migrator", "worker"],
+      "type": "string",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Operator:ConsoleDirectory`: directory of the built operator console served under `/internal/operator/console/`, default `operator-console`; a relative path resolves against the content root. It holds one folder per locale (`en/`, `vi/`, each with `index.html` carrying `__CSP_NONCE__`), the hashed build files, `theme-init.js`, `media/` and `fonts-licences/`, plus `csp-template.txt`, the one-line CSP header value the web build wrote with the literal `{nonce}` where the per-response nonce goes. The console counts as present only when both locale `index.html` files and a template with `{nonce}` and `frame-ancestors 'none'` exist; otherwise every console path answers 404, one warning is logged at start and the host still starts. Serving, cache and refusal redirects: docs/runbooks/operator-sign-in.md."
+    },
+    {
       "key": "EVIDGATE__OPERATOR__ORIGIN",
       "scope": "runtime",
       "consumers": ["api", "migrator", "worker"],

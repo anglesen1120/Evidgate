@@ -33,6 +33,12 @@ internal sealed class OperatorSignIn
     /// <summary>Lifetime of one pending sign-in.</summary>
     internal static readonly TimeSpan StateLifetime = TimeSpan.FromMinutes(10);
 
+    /// <summary>The detail path of the refusal that closes sign-in until the attestation is current.</summary>
+    internal const string AssurancePointer = "/operator/assurance";
+
+    /// <summary>Where the callback leaves the pending return path, so a refusal can offer the same page again.</summary>
+    internal static readonly object PendingReturnKey = new();
+
     private const string Provider = "operator";
 
     private const int MaxCodeLength = 2048;
@@ -48,6 +54,7 @@ internal sealed class OperatorSignIn
     private readonly OperatorSessions _sessions;
     private readonly OperatorSessionStore _store;
     private readonly TimeProvider _clock;
+    private readonly OperatorConsole _console;
 
     public OperatorSignIn(
         IOptions<OperatorAuthOptions> options,
@@ -60,7 +67,8 @@ internal sealed class OperatorSignIn
         ExchangeRateLimiter limiter,
         OperatorSessions sessions,
         OperatorSessionStore store,
-        TimeProvider clock)
+        TimeProvider clock,
+        OperatorConsole console)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(customer);
@@ -76,6 +84,7 @@ internal sealed class OperatorSignIn
         _sessions = sessions;
         _store = store;
         _clock = clock;
+        _console = console;
     }
 
     /// <summary>Writes the pending-sign-in cookie and redirects to the provider.</summary>
@@ -107,7 +116,7 @@ internal sealed class OperatorSignIn
             state,
             nonce,
             verifier,
-            OperatorPaths.ResolveReturn(context.Request.Query["returnUrl"]),
+            OperatorPaths.ResolveReturn(context.Request.Query["returnUrl"], _console.IsPresent),
             _clock.GetUtcNow(),
             LoginStatePayload.PurposeLogin,
             LinkUserId: null));
@@ -140,7 +149,9 @@ internal sealed class OperatorSignIn
 
         var query = context.Request.Query;
         var code = query["code"].ToString();
-        if (_cookie.Unprotect(presented) is not { } pending
+        var pending = _cookie.Unprotect(presented);
+        context.Items[PendingReturnKey] = pending?.ReturnUrl;
+        if (pending is null
             || pending.Provider != Provider
             || !LoginAttemptSecrets.FixedTimeEquals(pending.State, query["state"].ToString())
             || query.ContainsKey("error")
@@ -243,7 +254,7 @@ internal sealed class OperatorSignIn
                 ApiErrorCode.Forbidden,
                 "operator sign-in is closed until the two-step verification attestation is current",
                 StatusCodes.Status403Forbidden,
-                Details: [new ErrorDetail("/operator/assurance", reason)]),
+                Details: [new ErrorDetail(AssurancePointer, reason)]),
             reason);
     }
 
