@@ -13,7 +13,7 @@ namespace Evidgate.Modules.Identity.Login.MagicLink;
 /// briefly before dropping and counting what is left. No link or address is stored, and a lost message is never
 /// retried: the visitor can request a new link.
 /// </summary>
-internal sealed partial class MagicLinkMailDispatcher : BackgroundService, IMagicLinkMail
+internal sealed partial class MagicLinkMailDispatcher : IHostedService, IMagicLinkMail, IDisposable
 {
     internal const int QueueCapacity = 256;
 
@@ -28,6 +28,7 @@ internal sealed partial class MagicLinkMailDispatcher : BackgroundService, IMagi
     private readonly ILogger<MagicLinkMailDispatcher> _logger;
     private readonly Channel<MagicLinkMail> _channel;
     private readonly CancellationTokenSource _hardStop = new();
+    private Task _workers = Task.CompletedTask;
     private bool _disposed;
 
     public MagicLinkMailDispatcher(
@@ -68,41 +69,37 @@ internal sealed partial class MagicLinkMailDispatcher : BackgroundService, IMagi
     }
 
     /// <inheritdoc />
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    public Task StartAsync(CancellationToken cancellationToken)
     {
+        // Started here, not from a background body: a stop that follows at once must still find senders to drain.
+        var hardStop = _hardStop.Token;
         var workers = new Task[SenderCount];
         for (var index = 0; index < workers.Length; index++)
         {
-            workers[index] = Task.Run(WorkerAsync, CancellationToken.None);
+            workers[index] = Task.Run(() => WorkerAsync(hardStop), CancellationToken.None);
         }
 
-        try
-        {
-            await Task.Delay(Timeout.Infinite, stoppingToken).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException)
-        {
-        }
+        _workers = Task.WhenAll(workers);
+        return Task.CompletedTask;
+    }
 
+    /// <inheritdoc />
+    public async Task StopAsync(CancellationToken cancellationToken)
+    {
         _channel.Writer.TryComplete();
 
-        var all = Task.WhenAll(workers);
+#pragma warning disable VSTHRD003 // These are this service's own senders, started in StartAsync.
         var drained = await Task.WhenAny(
-            all,
-            Task.Delay(DrainTimeout, _clock, CancellationToken.None)).ConfigureAwait(false);
+            _workers,
+            Task.Delay(DrainTimeout, _clock, cancellationToken)).ConfigureAwait(false);
 
-        if (drained != all)
+        if (drained != _workers)
         {
             await _hardStop.CancelAsync().ConfigureAwait(false);
         }
 
-        try
-        {
-            await all.ConfigureAwait(false);
-        }
-        catch (OperationCanceledException)
-        {
-        }
+        await _workers.ConfigureAwait(false);
+#pragma warning restore VSTHRD003
 
         while (_channel.Reader.TryRead(out _))
         {
@@ -111,7 +108,7 @@ internal sealed partial class MagicLinkMailDispatcher : BackgroundService, IMagi
     }
 
     /// <inheritdoc />
-    public override void Dispose()
+    public void Dispose()
     {
         // The container hands this one instance out under three registrations and disposes it once for each.
         if (_disposed)
@@ -123,30 +120,29 @@ internal sealed partial class MagicLinkMailDispatcher : BackgroundService, IMagi
         _channel.Writer.TryComplete();
         _hardStop.Cancel();
         _hardStop.Dispose();
-        base.Dispose();
     }
 
-    private async Task WorkerAsync()
+    private async Task WorkerAsync(CancellationToken hardStop)
     {
         var reader = _channel.Reader;
         try
         {
-            while (await reader.WaitToReadAsync(_hardStop.Token).ConfigureAwait(false))
+            while (await reader.WaitToReadAsync(hardStop).ConfigureAwait(false))
             {
                 while (reader.TryRead(out var mail))
                 {
-                    await SendOneAsync(mail).ConfigureAwait(false);
+                    await SendOneAsync(mail, hardStop).ConfigureAwait(false);
                 }
             }
         }
-        catch (OperationCanceledException) when (_hardStop.IsCancellationRequested)
+        catch (OperationCanceledException) when (hardStop.IsCancellationRequested)
         {
         }
     }
 
-    private async Task SendOneAsync(MagicLinkMail mail)
+    private async Task SendOneAsync(MagicLinkMail mail, CancellationToken hardStop)
     {
-        if (_hardStop.IsCancellationRequested)
+        if (hardStop.IsCancellationRequested)
         {
             EvidgateTelemetry.RecordMagicLinkMail("dropped");
             return;
@@ -160,7 +156,7 @@ internal sealed partial class MagicLinkMailDispatcher : BackgroundService, IMagi
         }
 
         using var timeout = new CancellationTokenSource(SendTimeout, _clock);
-        using var linked = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, _hardStop.Token);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, hardStop);
         try
         {
             var outcome = await mailer
@@ -174,7 +170,7 @@ internal sealed partial class MagicLinkMailDispatcher : BackgroundService, IMagi
                 _ => "failed",
             });
         }
-        catch (OperationCanceledException) when (_hardStop.IsCancellationRequested)
+        catch (OperationCanceledException) when (hardStop.IsCancellationRequested)
         {
             EvidgateTelemetry.RecordMagicLinkMail("dropped");
         }

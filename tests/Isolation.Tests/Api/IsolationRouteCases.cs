@@ -396,6 +396,9 @@ public static partial class IsolationRouteCases
         ]),
         OrgCase("GET", "/v1/orgs/{o}", o => new(HttpMethod.Get, $"/v1/orgs/{o}"), ownControl: true),
         OrgCase("PATCH", "/v1/orgs/{o}", o => new(HttpMethod.Patch, $"/v1/orgs/{o}", new JsonObject { ["name"] = "Intruder" }, "\"1\"")),
+        OrgCase("GET", "/v1/orgs/{o}/notification-preferences", o => new(HttpMethod.Get, $"/v1/orgs/{o}/notification-preferences"), ownControl: true),
+        OrgCase("PUT", "/v1/orgs/{o}/notification-preferences", o => new(HttpMethod.Put, $"/v1/orgs/{o}/notification-preferences",
+            new JsonObject { ["category"] = "quota_warning", ["enabled"] = false }, "\"0\"")),
         OrgCase("POST", "/v1/orgs/{o}/projects", o => new(HttpMethod.Post, $"/v1/orgs/{o}/projects", new JsonObject { ["name"] = "intruder", ["slug"] = "intruder" })),
         OrgCase("GET", "/v1/orgs/{o}/projects", o => new(HttpMethod.Get, $"/v1/orgs/{o}/projects")),
         ProjectCase("GET", "/v1/projects/{p}", p => new(HttpMethod.Get, $"/v1/projects/{p}"), ownControl: true),
@@ -910,6 +913,28 @@ public static partial class IsolationRouteCases
                 }),
                 StatusCodes.Status204NoContent,
                 expectedCode: null)),
+        ]),
+        // This host configures no magic-link pepper, so the route answers 503 before reading the body or any tenant.
+        Case("POST", "/v1/auth/magic-link/request", (route, w) =>
+        [
+            new(route, "magic-link request stays pre-tenant: org B's member headers cannot select a tenant", runner => runner.PreTenantAnswerAsync(
+                route,
+                "magic-link request stays pre-tenant: org B's member headers cannot select a tenant",
+                w,
+                new ProbeRequest(HttpMethod.Post, "/v1/auth/magic-link/request", new JsonObject { ["email"] = "intruder@example.test" }),
+                StatusCodes.Status503ServiceUnavailable,
+                UnavailableCode)),
+        ]),
+        // This host configures no magic-link pepper, so the route answers 503 before reading the body or any tenant.
+        Case("POST", "/v1/auth/magic-link/verify", (route, w) =>
+        [
+            new(route, "magic-link verify stays pre-tenant: org B's member headers cannot select a tenant", runner => runner.PreTenantAnswerAsync(
+                route,
+                "magic-link verify stays pre-tenant: org B's member headers cannot select a tenant",
+                w,
+                new ProbeRequest(HttpMethod.Post, "/v1/auth/magic-link/verify", new JsonObject { ["token"] = new string('A', 43) }),
+                StatusCodes.Status503ServiceUnavailable,
+                UnavailableCode)),
         ]),
         Case("POST", "/v1/auth/link/{provider}", (route, w) =>
         [

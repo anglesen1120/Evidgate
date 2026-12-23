@@ -11,7 +11,7 @@ namespace Evidgate.Modules.Notifications.Application;
 /// <param name="Category">The category, one of <see cref="NotificationPreferenceCategories"/>.</param>
 /// <param name="Enabled">False stops that category's mail; the default is true.</param>
 /// <param name="Version">The stored version, the <c>ETag</c> source; 0 before the first save.</param>
-public sealed record NotificationPreferenceView(string Category, bool Enabled, int Version);
+internal sealed record NotificationPreferenceView(string Category, bool Enabled, int Version);
 
 /// <summary><c>GET /v1/orgs/{o}/notification-preferences</c>: the organisation's optional mail preferences.</summary>
 /// <param name="OrgId">The org from the route; another org's id is 404.</param>

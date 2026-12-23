@@ -79,14 +79,14 @@ public sealed class NotificationPreferenceTests(PostgresTenancyFixture fixture)
             HttpMethod.Get,
             $"/v1/orgs/{otherOrg:D}/notification-preferences",
             caller);
-        foreignRead.Status.ShouldBe(HttpStatusCode.NotFound);
+        foreignRead.Status.ShouldBe(HttpStatusCode.Forbidden);
         var foreignWrite = await client.SendAsync(
             HttpMethod.Put,
             $"/v1/orgs/{otherOrg:D}/notification-preferences",
             caller,
             body: new { category = "quota_warning", enabled = false },
             ifMatch: "\"0\"");
-        foreignWrite.Status.ShouldBe(HttpStatusCode.NotFound);
+        foreignWrite.Status.ShouldBe(HttpStatusCode.Forbidden);
 
         var otherRows = await fixture.ScalarAsync<long>(
             database,

@@ -198,7 +198,8 @@ public sealed class MagicLinkHttpMailTests(DatabaseFixture fixture, ITestOutputH
         (await OwnerScalarAsync("select count(*) from public.notification")).ShouldBe(0);
 
         sender.Failure = (_, _) => new InvalidOperationException("provider unavailable");
-        (await mailer.SendAsync(allowed, "en", link, Token)).ShouldBe(SignInLinkMailOutcome.Failed);
+        // The fault reaches the dispatcher, which counts it and logs its type only.
+        await Should.ThrowAsync<InvalidOperationException>(() => mailer.SendAsync(allowed, "en", link, Token));
         sender.Failure = null;
     }
 
