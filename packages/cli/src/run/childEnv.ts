@@ -1,6 +1,6 @@
-// The environment of the spawned Playwright process is an allow-list, never a filtered copy:
-// that process runs test code, which must not be able to read a credential this command
-// holds. What a test needs beyond this list belongs in the Playwright config's own `env`.
+// The Playwright process gets an allow-listed environment, never a filtered copy, and no token
+// there or over IPC. Not a sandbox: test code runs as the developer and can read what that
+// account can. What a test needs beyond this list belongs in the Playwright config's `env`.
 import { delegationEnvName, delegationEnvValue } from '../uploadDelegation.js';
 
 /** Passed through when the parent has them. */

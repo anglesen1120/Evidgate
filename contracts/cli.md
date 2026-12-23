@@ -1853,11 +1853,11 @@ no `release` and no `ref`.
 
 ### 15.2 Test process and attachments
 
-- The test process receives an allow-listed environment and no credential. `--add-reporter` keeps
+- The test process receives an allow-listed environment and no token, there or over IPC. `--add-reporter` keeps
   the developer's reporters; it needs `@playwright/test` 1.63.0 or newer, checked before any
   request by the installed reporter in a process with that same environment. Arguments are passed
-  as an array, never through a shell. The tests run under the developer's account, so the
-  allow-list is not a boundary against a test that reads that account's files or processes.
+  as an array, never through a shell. The tests run under the developer's account, so this is not
+  a sandbox: a test can still read that account's files and processes.
 - The reporter spools events; attachments are requested from the parent over the Node IPC channel
   (`EVIDGATE_ATTACHMENT_DELEGATE`, set only by this command). The parent treats every message as
   untrusted: closed schema, bounded size and count, the allowed directories of §12.4, and no token

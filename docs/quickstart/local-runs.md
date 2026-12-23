@@ -88,9 +88,9 @@ A local run sends no commit ref and no release; it is reported as `origin=local`
 Your tests run with a short list of variables: `PATH`, `HOME`, `USERPROFILE`, `LANG`, `LC_ALL`,
 `TMPDIR`, `PLAYWRIGHT_BROWSERS_PATH`, `DISPLAY`, `WAYLAND_DISPLAY`, the Windows system variables,
 and the `EVIDGATE_*` values the reporter needs. **No Evidgate token is in it**, and none of your
-other variables either. The tests still run under your account: code in them can read your files,
-including the token cache, and the environment of the `evidgate run` process, so run only tests you
-trust. Set what your tests need in the Playwright
+other variables either; no token is sent to the tests over IPC. This is not a sandbox: the tests run
+under your account and can read your files, including the token cache, and the environment of the
+`evidgate run` process, so run only tests you trust. Set what your tests need in the Playwright
 config (`webServer.env`, or `process.env` assignments there).
 
 Your own reporters, `testDir`, `webServer` and relative paths work as with `npx playwright test`.
