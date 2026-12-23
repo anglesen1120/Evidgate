@@ -35,6 +35,35 @@ public sealed partial class ManualRunReleaseTests
             string.Create(CultureInfo.InvariantCulture, $"bind close-first: bind={(int)refused.Status} release=null state=closed"));
     }
 
+    /// <summary>A bind that already holds the run row lands before a close that arrives while it is in flight.</summary>
+    [Fact]
+    public async Task Bind_RacingClose_BindFirstLandsBeforeTheClose()
+    {
+        await using var world = await ManualRunWorld.StartAsync(_fixture, _hosts);
+        var runId = (await CreateRunAsync(world)).RunId;
+
+        // A lock on the release row stalls the update's foreign key check, so the bind sits holding the run lock.
+        await using var holder = await _fixture.OpenSuperuserAsync(world.Database);
+        await using var stall = await holder.BeginTransactionAsync(TestContext.Current.CancellationToken);
+        await PostgresTenancyFixture.ExecuteAsync(holder, $"select 1 from public.release where id = '{world.ActiveRelease:D}' for update");
+        var holderPid = await PostgresTenancyFixture.ScalarAsync<int>(holder, "select pg_backend_pid()");
+        var pendingBind = BindAsync(world, runId, world.ActiveRelease);
+        var bindPid = await WaitForWaiterBlockedByAsync(world, holderPid);
+        var pendingClose = world.ExecuteAsync(CloseSql(runId));
+        await WaitForWaiterBlockedByAsync(world, bindPid);
+        pendingClose.IsCompleted.ShouldBeFalse("the close waits for the bind that holds the run lock");
+        await stall.CommitAsync(TestContext.Current.CancellationToken);
+
+        var bound = await pendingBind;
+        await pendingClose;
+        bound.Status.ShouldBe(HttpStatusCode.OK, bound.ErrorMessage);
+        (await world.ScalarAsync<string>($"select release_id::text from public.manual_run where id = '{runId:D}'"))
+            .ShouldBe(world.ActiveRelease.ToString("D"));
+        (await world.ScalarAsync<string>($"select state from public.manual_run where id = '{runId:D}'")).ShouldBe("closed");
+        TestContext.Current.SendDiagnosticMessage(
+            string.Create(CultureInfo.InvariantCulture, $"bind-first: close waited, bind={(int)bound.Status} state=closed"));
+    }
+
     /// <summary>Bind refuses unknown, missing and non-uuid bodies; the three write roles bind while viewer and no-role are refused.</summary>
     [Fact]
     public async Task Bind_BodyShapeAndPermissionMatrix()
