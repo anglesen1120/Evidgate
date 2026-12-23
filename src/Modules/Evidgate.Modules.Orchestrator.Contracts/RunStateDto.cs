@@ -79,8 +79,8 @@ namespace Evidgate.Modules.Orchestrator.Contracts;
 /// </param>
 /// <param name="CaptureControl">
 /// What the run's producers declared about applying the capture configuration: <c>capture_uncontrolled</c> when any
-/// declared it cannot, <c>controlled</c> only when every slot declared it can, <c>unknown</c> otherwise. An
-/// observability label: it moves no state, completeness or decision.
+/// declared it cannot, <c>controlled</c> once every slot registered a capability that declares it can or omits the
+/// flag, <c>unknown</c> otherwise. An observability label: it moves no state, completeness or decision.
 /// </param>
 /// <param name="CaptureConfigStored">False for a run created before runs stored their capture configuration.</param>
 public sealed record RunStateDto(

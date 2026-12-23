@@ -306,7 +306,7 @@ internal sealed class GetRunQueryHandler(
         /// <summary>True when any slot declared <c>capture_control</c> false: the document cannot be honoured.</summary>
         public bool CaptureUncontrolled { get; set; }
 
-        /// <summary>True when the run has slots and every one declared <c>capture_control</c> true.</summary>
+        /// <summary>True when the run has slots and every one registered a capability that does not declare false.</summary>
         public bool CaptureControlled { get; set; }
 
         /// <summary>True when the run stored its <c>config.v1</c> document.</summary>

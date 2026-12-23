@@ -2,7 +2,7 @@
 // disables is skipped with exit 0 before any token, network or artifact file open; an
 // enabled kind uploads unchanged; a bad or foreign config is a usage error (fail closed)
 // before any request (contracts/cli.md §12).
-import { writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -343,5 +343,155 @@ describe('artifacts upload --capture-config', () => {
 
     expect(store.calls).toHaveLength(0);
     expect(out.stderr.join('')).toContain('--capture-config must be a non-empty path');
+  });
+
+  it('refuses_a_directory_capture_config_before_any_request', async () => {
+    const root = rootDir();
+    const dir = join(root, 'capture-dir');
+    await mkdir(dir, { recursive: true });
+    const store = stubFetch(() => jsonResponse(500, {}));
+    const out = capture();
+
+    expect(
+      await main(
+        [
+          'artifacts',
+          'upload',
+          '--run',
+          runId,
+          '--file',
+          join(root, 'never-opened.zip'),
+          '--kind',
+          'trace',
+          '--execution-key',
+          executionKey,
+          '--dir',
+          root,
+          '--capture-config',
+          dir,
+        ],
+        devEnv(),
+        out.io,
+        { fetch: store.fetchImpl },
+      ),
+    ).toBe(3);
+
+    expect(store.calls).toHaveLength(0);
+    expect(out.stderr.join('')).toContain('--capture-config could not be read');
+  });
+
+  it('reads_a_config_exactly_at_131072_bytes_and_refuses_it_as_invalid_not_oversize', async () => {
+    const root = rootDir();
+    const atCap = await writeConfig(root, 'at-cap.json', 'x'.repeat(131_072));
+    const store = stubFetch(() => jsonResponse(500, {}));
+    const out = capture();
+
+    expect(
+      await main(
+        [
+          'artifacts',
+          'upload',
+          '--run',
+          runId,
+          '--file',
+          join(root, 'never-opened.zip'),
+          '--kind',
+          'trace',
+          '--execution-key',
+          executionKey,
+          '--dir',
+          root,
+          '--capture-config',
+          atCap,
+        ],
+        devEnv(),
+        out.io,
+        { fetch: store.fetchImpl },
+      ),
+    ).toBe(3);
+
+    expect(store.calls).toHaveLength(0);
+    expect(out.stderr.join('')).toContain('--capture-config is not a valid config.v1 document');
+  });
+
+  it('compares_the_document_run_id_case_insensitively_and_skips_the_disabled_kind', async () => {
+    const root = rootDir();
+    const config = await writeConfig(
+      root,
+      'upper.json',
+      JSON.stringify(captureConfigDoc(runId.toUpperCase(), { trace: { capture_enabled: false } })),
+    );
+    const store = stubFetch(() => jsonResponse(500, {}));
+    const out = capture();
+
+    expect(
+      await main(
+        [
+          'artifacts',
+          'upload',
+          '--run',
+          runId,
+          '--file',
+          join(root, 'never-opened.zip'),
+          '--kind',
+          'trace',
+          '--execution-key',
+          executionKey,
+          '--dir',
+          root,
+          '--capture-config',
+          config,
+        ],
+        devEnv(),
+        out.io,
+        { fetch: store.fetchImpl },
+      ),
+    ).toBe(0);
+
+    expect(store.calls).toHaveLength(0);
+    expect(store.exchanges).toHaveLength(0);
+    expect(out.stdout.join('')).toBe(
+      'kind=trace state=skipped reason=capture_disabled file=never-opened.zip\n',
+    );
+  });
+
+  it('repeated_capture_config_flag_is_a_usage_error_before_any_request', async () => {
+    const root = rootDir();
+    const config = await writeConfig(
+      root,
+      'capture.json',
+      JSON.stringify(captureConfigDoc(runId, { trace: { capture_enabled: false } })),
+    );
+    const store = stubFetch(() => jsonResponse(500, {}));
+    const out = capture();
+
+    expect(
+      await main(
+        [
+          'artifacts',
+          'upload',
+          '--run',
+          runId,
+          '--file',
+          join(root, 'never-opened.zip'),
+          '--kind',
+          'trace',
+          '--execution-key',
+          executionKey,
+          '--dir',
+          root,
+          '--capture-config',
+          config,
+          '--capture-config',
+          config,
+        ],
+        devEnv(),
+        out.io,
+        { fetch: store.fetchImpl },
+      ),
+    ).toBe(3);
+
+    expect(store.calls).toHaveLength(0);
+    expect(out.stderr.join('')).toContain('--capture-config may be given only once');
   });
 });

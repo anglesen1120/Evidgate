@@ -1,7 +1,7 @@
 // `runs create --capture-config-out <path>`: the server's `config.v1` document is validated
 // against the pinned run id and written atomically with mode 0600, after the run id has
 // been printed so a missing or bad document never loses the run (contracts/cli.md §9).
-import { readFile, stat } from 'node:fs/promises';
+import { chmod, lstat, readFile, stat, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -179,5 +179,97 @@ describe('runs create --capture-config-out', () => {
 
     await expect(invoke(createArgv(), env, out, stub.fetchImpl)).resolves.toBe(0);
     expect(out.stdout.join('')).toContain(`run_id=${runId}`);
+  });
+
+  it('capture_config_out_replaces_a_symlink_without_touching_its_target', async () => {
+    const env = await devEnv();
+    const root = await tempDir();
+    const victim = join(root, 'victim.txt');
+    await writeFile(victim, 'keep-me', 'utf8');
+    const outPath = join(root, 'capture-config.json');
+    await symlink(victim, outPath);
+    const doc = captureConfigDoc();
+    const stub = stubDevFetch(() => created({ config: doc }));
+    const out = capture();
+
+    await expect(
+      invoke(createArgv(['--capture-config-out', outPath]), env, out, stub.fetchImpl),
+    ).resolves.toBe(0);
+
+    const stats = await lstat(outPath);
+    expect(stats.isSymbolicLink()).toBe(false);
+    expect(stats.isFile()).toBe(true);
+    expect(stats.mode & 0o777).toBe(0o600);
+    expect(await readFile(victim, 'utf8')).toBe('keep-me');
+    expect(JSON.parse(await readFile(outPath, 'utf8'))).toStrictEqual(doc);
+  });
+
+  it('capture_config_out_replaces_an_existing_world_readable_file_with_0600', async () => {
+    const env = await devEnv();
+    const outPath = join(await tempDir(), 'existing.json');
+    await writeFile(outPath, '{"old":true}', 'utf8');
+    await chmod(outPath, 0o644);
+    const doc = captureConfigDoc();
+    const stub = stubDevFetch(() => created({ config: doc }));
+    const out = capture();
+
+    await expect(
+      invoke(createArgv(['--capture-config-out', outPath]), env, out, stub.fetchImpl),
+    ).resolves.toBe(0);
+
+    expect((await stat(outPath)).mode & 0o777).toBe(0o600);
+    expect(JSON.parse(await readFile(outPath, 'utf8'))).toStrictEqual(doc);
+  });
+
+  it('capture_config_out_directory_path_is_write_failed_after_printing_run_id', async () => {
+    const env = await devEnv();
+    const dirPath = await tempDir();
+    const stub = stubDevFetch(() => created({ config: captureConfigDoc() }));
+    const out = capture();
+
+    await expect(
+      invoke(createArgv(['--capture-config-out', dirPath]), env, out, stub.fetchImpl),
+    ).resolves.toBe(3);
+
+    expect(out.stdout.join('')).toContain(`run_id=${runId}`);
+    expect(out.stderr.join('')).toContain('evidgate: error write_failed: ');
+    expect((await stat(dirPath)).isDirectory()).toBe(true);
+  });
+
+  it('capture_config_out_with_a_control_character_is_a_usage_error_before_any_request', async () => {
+    const env = await devEnv();
+    const stub = stubDevFetch(() => created({ config: captureConfigDoc() }));
+    const out = capture();
+
+    await expect(
+      invoke(
+        createArgv(['--capture-config-out', join('bad', 'line\n.json')]),
+        env,
+        out,
+        stub.fetchImpl,
+      ),
+    ).resolves.toBe(3);
+
+    expect(stub.calls).toHaveLength(0);
+    expect(out.stderr.join('')).toContain('--capture-config-out must be a non-empty path');
+  });
+
+  it('capture_config_out_repeated_flag_is_a_usage_error_before_any_request', async () => {
+    const env = await devEnv();
+    const outPath = join(await tempDir(), 'capture.json');
+    const stub = stubDevFetch(() => created({ config: captureConfigDoc() }));
+    const out = capture();
+
+    await expect(
+      invoke(
+        createArgv(['--capture-config-out', outPath, '--capture-config-out', `${outPath}.2`]),
+        env,
+        out,
+        stub.fetchImpl,
+      ),
+    ).resolves.toBe(3);
+
+    expect(stub.calls).toHaveLength(0);
+    expect(out.stderr.join('')).toContain('--capture-config-out may be given only once');
   });
 });

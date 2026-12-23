@@ -1607,8 +1607,9 @@ paths:
         `If-Match`) and
         `purpose` (`regular`/`replay`, T67). `capture_control` is the run's label for the capture
         configuration (`capture_uncontrolled` once any producer slot declared `capture_control:
-        false` when it registered its capability, `controlled` only when every slot declared
-        `true`, `unknown` otherwise; it changes no state, completeness or decision), and
+        false` when it registered its capability, `controlled` once every slot registered a
+        capability that declares `true` or omits the flag, `unknown` otherwise; it changes no
+        state, completeness or decision), and
         `capture_config_stored` is `false` for a run created before runs stored the document. The identity block
         `ref` (branch/tag/PR, 05.2.2-T1) is returned with all members present,
         `null` where unknown, plus `unverified_ref` (`true` for producer-declared
@@ -14176,8 +14177,8 @@ components:
           enum: [unknown, controlled, capture_uncontrolled]
           description: >-
             `capture_uncontrolled` when any producer slot declared `capture_control: false`
-            at capability registration, `controlled` only when every slot declared `true`,
-            `unknown` otherwise. An observability label only.
+            at capability registration, `controlled` once every slot registered a capability
+            that declares `true` or omits the flag, `unknown` otherwise. An observability label only.
         capture_config_stored:
           type: boolean
           description: >-

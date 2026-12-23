@@ -69,7 +69,7 @@ export type IncidentPage = {
 
 export type RunStateDto = {
     /**
-     * `capture_uncontrolled` when any producer slot declared `capture_control: false` at capability registration, `controlled` only when every slot declared `true`, `unknown` otherwise. An observability label only.
+     * `capture_uncontrolled` when any producer slot declared `capture_control: false` at capability registration, `controlled` once every slot registered a capability that declares `true` or omits the flag, `unknown` otherwise. An observability label only.
      */
     capture_control: 'unknown' | 'controlled' | 'capture_uncontrolled';
     /**

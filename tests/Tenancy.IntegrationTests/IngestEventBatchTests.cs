@@ -692,6 +692,49 @@ public sealed class IngestEventBatchTests : IClassFixture<TenancyHostPool>
     }
 
     [Fact]
+    public async Task first_send_capture_control_false_labels_the_run_read_and_two_producers_keep_it()
+    {
+        await using var world = await IngestTestWorld.StartAsync(
+            _fixture, IngestTestWorld.Writer(), slots: 2, hosts: _hosts);
+
+        // No capability registered yet: the label is "unknown", never "controlled".
+        (await RunCaptureControlAsync(world)).ShouldBe("unknown");
+
+        var declaration = Carrier(world, 1, captureControl: false);
+        (await PostEventsAsync(world, Batch(declaration))).Status.ShouldBe(HttpStatusCode.OK);
+        (await RunCaptureControlAsync(world)).ShouldBe("capture_uncontrolled");
+
+        // The sibling producer declares nothing (it honours the document): one false still labels the run.
+        (await PostEventsAsync(
+            world, Batch(Carrier(world, 1, adapterName: "cypress", producerId: "shard-2", keyIndex: 1))))
+            .Status.ShouldBe(HttpStatusCode.OK);
+        (await RunCaptureControlAsync(world)).ShouldBe("capture_uncontrolled");
+
+        // A second identical first send changes nothing.
+        var repeat = await PostEventsAsync(world, Batch(declaration));
+        repeat.Status.ShouldBe(HttpStatusCode.OK);
+        repeat.Body.GetProperty("duplicates").GetInt32().ShouldBe(1);
+        (await RunCaptureControlAsync(world)).ShouldBe("capture_uncontrolled");
+    }
+
+    [Fact]
+    public async Task first_send_all_slots_declaring_true_labels_the_run_controlled()
+    {
+        await using var world = await IngestTestWorld.StartAsync(
+            _fixture, IngestTestWorld.Writer(), slots: 2, hosts: _hosts);
+
+        (await PostEventsAsync(world, Batch(Carrier(world, 1, captureControl: true, producerId: "shard-1"))))
+            .Status.ShouldBe(HttpStatusCode.OK);
+        (await RunCaptureControlAsync(world)).ShouldBe("unknown", "the second slot has not declared yet");
+
+        (await PostEventsAsync(
+            world,
+            Batch(Carrier(world, 1, adapterName: "cypress", captureControl: true, producerId: "shard-2", keyIndex: 1))))
+            .Status.ShouldBe(HttpStatusCode.OK);
+        (await RunCaptureControlAsync(world)).ShouldBe("controlled");
+    }
+
+    [Fact]
     public async Task capture_control_trigger_refuses_revert_and_allows_null_transitions()
     {
         await using var world = await IngestTestWorld.StartAsync(
@@ -819,6 +862,20 @@ public sealed class IngestEventBatchTests : IClassFixture<TenancyHostPool>
         world.ScalarAsync<string>(
             $"select coalesce(capture_control::text, 'null') from public.producer_slot "
             + $"where org_id = '{org ?? world.Org:D}' and run_id = '{runId ?? world.RunId:D}' and producer_id = '{producerId}'");
+
+    /// <summary>The run read's <c>capture_control</c> label as the org owner sees it through <c>GET /v1/runs/{r}</c>.</summary>
+    private static async Task<string> RunCaptureControlAsync(IngestTestWorld world)
+    {
+        using var client = world.Api.CreateClient();
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/v1/runs/{world.RunId:D}");
+        TenancyApiFactory.Resolved(user: world.User, orgHeader: world.Org)(request.Headers);
+        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        using var body = JsonDocument.Parse(
+            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+
+        return body.RootElement.GetProperty("capture_control").GetString()!;
+    }
 
     /// <summary>The slot row's identity as the owner sees it: a no-op statement leaves xmin, updated_at and version.</summary>
     private static Task<string> SlotIdentityAsync(IngestTestWorld world, string producerId) =>

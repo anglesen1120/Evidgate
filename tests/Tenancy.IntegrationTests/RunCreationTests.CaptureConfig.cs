@@ -119,10 +119,10 @@ public sealed partial class RunCreationTests
         next.Status.ShouldBe(HttpStatusCode.Created, next.ErrorMessage);
         next.Id("run_id").ShouldNotBe(firstRunId);
         using var firstConfig = JsonDocument.Parse(firstRaw);
-        Rules(firstConfig, "trace").ShouldBe(["header|Authorization"]);
+        Rules(firstConfig, "trace").ShouldBe(["header|Authorization1"]);
         firstConfig.RootElement.GetProperty("kinds").GetProperty("video").GetProperty("capture_enabled").GetBoolean().ShouldBeTrue();
         using var nextConfig = JsonDocument.Parse(ConfigRaw(next));
-        Rules(nextConfig, "trace").ShouldBe(["header|session_cookie"]);
+        Rules(nextConfig, "trace").ShouldBe(["header|session_cookie1"]);
         nextConfig.RootElement.GetProperty("kinds").GetProperty("video").GetProperty("capture_enabled").GetBoolean().ShouldBeFalse();
         (await StoredConfigAsync(world, next.Id("run_id"))).ShouldBe(ConfigRaw(next));
     }
@@ -160,10 +160,10 @@ public sealed partial class RunCreationTests
             second.Status.ShouldBe(HttpStatusCode.Created, second.ErrorMessage);
 
             using var firstConfig = JsonDocument.Parse(ConfigRaw(first));
-            Rules(firstConfig, "trace").ShouldBe(["header|old_rule"]);
+            Rules(firstConfig, "trace").ShouldBe(["header|old_rule1"]);
             firstConfig.RootElement.GetProperty("kinds").GetProperty("video").GetProperty("capture_enabled").GetBoolean().ShouldBeFalse();
             using var secondConfig = JsonDocument.Parse(ConfigRaw(second));
-            Rules(secondConfig, "trace").ShouldBe(["header|new_rule"]);
+            Rules(secondConfig, "trace").ShouldBe(["header|new_rule1"]);
             secondConfig.RootElement.GetProperty("kinds").GetProperty("video").GetProperty("capture_enabled").GetBoolean().ShouldBeTrue();
             (await StoredConfigAsync(world, first.Id("run_id"))).ShouldBe(ConfigRaw(first));
             (await StoredConfigAsync(world, second.Id("run_id"))).ShouldBe(ConfigRaw(second));
