@@ -73,6 +73,7 @@
 // `fixture-contract-keys.spec.ts`.
 
 import { API_BASE_PATH } from '../http/api-origin';
+import { GENERATION_ROUTES } from './fixture-generation-routes';
 import { TRACKER_ROUTES } from './fixture-tracker-routes';
 
 /** The HTTP methods an operation of `contracts/openapi.yaml` is served with here. */
@@ -368,6 +369,8 @@ export const FIXTURE_ROUTES: readonly FixtureRoute[] = [
   { operationId: 'listIncidents', method: 'GET', path: '/projects/{p}/incidents' },
   { operationId: 'getIncident', method: 'GET', path: '/incidents/{i}' },
   { operationId: 'getAiCredit', method: 'GET', path: '/orgs/{o}/ai-credit' },
+  // The authoring generation flow; rows live in their own module.
+  ...GENERATION_ROUTES,
   // The tracker-connection scenario (Jira Cloud / Linear); rows live in their own module.
   ...TRACKER_ROUTES,
 ];

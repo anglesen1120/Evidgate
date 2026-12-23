@@ -1,0 +1,134 @@
+<app-page-header [title]="title" [description]="description">
+  <div appPageHeaderActions class="flex min-w-0 flex-wrap items-center gap-(--eg-space-3)">
+    <a
+      hlmBtn
+      [variant]="'outline'"
+      class="min-h-(--eg-control-touch)"
+      [routerLink]="settingsRoute()"
+      data-generation-settings
+    >
+      <hlm-icon [name]="'navSliders'" />
+      <span i18n="@@authoring.generation.ai-settings">AI settings</span>
+    </a>
+    <a
+      hlmBtn
+      [variant]="'outline'"
+      class="min-h-(--eg-control-touch)"
+      [routerLink]="manualRoute()"
+      data-generation-manual-header
+    >
+      <hlm-icon [name]="'lucidePencil'" />
+      <span i18n="@@authoring.generation.manual-authoring">Manual authoring</span>
+    </a>
+  </div>
+</app-page-header>
+<p
+  class="m-0 flex min-w-0 flex-wrap items-center gap-x-(--eg-space-3) text-sm text-muted-foreground"
+>
+  <bdi class="wrap-anywhere">{{ projectName() }}</bdi>
+  <a
+    class="inline-flex min-h-(--eg-control-touch) items-center underline"
+    [routerLink]="settingsRoute()"
+    data-generation-settings-version
+  >
+    @if (settingsVersion() !== null) {
+      <span i18n="@@authoring.generation.settings-version">
+        AI settings version {{ settingsVersion() }}
+      </span>
+    } @else {
+      <span i18n="@@authoring.generation.settings-version-unknown">
+        AI settings version unavailable
+      </span>
+    }
+  </a>
+</p>
+<app-desktop-required-notice />
+<div hlmAlert class="min-w-0 wrap-anywhere" data-generation-unreviewed>
+  <hlm-icon [name]="'lucideInfo'" />
+  <p hlmAlertTitle class="m-0" i18n="@@authoring.generation.unreviewed-title">
+    AI output stays unreviewed until a human acts
+  </p>
+  <p hlmAlertDescription class="m-0" i18n="@@authoring.generation.unreviewed-description">
+    Every AI action shows the estimate, balance, organization opt-in and authoring:generate before
+    it runs. Checklist suggestions go through pending changes, and generated test cases stay drafts
+    until a person accepts them.
+  </p>
+</div>
+
+<ng-template #panel>
+  @switch (stage()) {
+    @case ('input') {
+      <app-generation-input-stage
+        [projectName]="projectName()"
+        [settingsVersion]="settingsVersion()"
+        (estimateRequested)="estimate()"
+      />
+    }
+    @case ('estimate') {
+      <app-generation-estimate-stage
+        [manualRoute]="manualRoute()"
+        [usageRoute]="usageRoute()"
+        (estimateRequested)="estimate()"
+        (confirmed)="submit()"
+        (inputRequested)="open('input')"
+        (casesRequested)="open('cases')"
+      />
+    }
+    @case ('progress') {
+      <app-generation-progress-stage
+        [manualRoute]="manualRoute()"
+        (retry)="retry()"
+        (reviewRequested)="open('review')"
+        (casesRequested)="open('cases')"
+        (inputRequested)="open('input')"
+      />
+    }
+    @case ('review') {
+      <app-generation-review-stage />
+    }
+    @case ('cases') {
+      <app-generation-cases-stage (estimateRequested)="estimate()" />
+    }
+  }
+</ng-template>
+
+@if (policy.canMutate()) {
+  <hlm-tabs class="min-w-0" [tab]="stage()" (tabActivated)="select($event)">
+    <div
+      hlmTabsList
+      [variant]="'line'"
+      aria-label="Generation steps"
+      i18n-aria-label="@@authoring.generation.steps-label"
+      class="h-auto w-fit min-w-0 max-w-full flex-nowrap justify-start overflow-x-auto overscroll-x-contain p-(--eg-space-2) [&>button]:min-h-(--eg-control-touch) [&>button]:flex-none [&>button]:whitespace-nowrap"
+    >
+      @for (item of stages; track item) {
+        <button [hlmTabsTrigger]="item" [attr.data-stage-tab]="item">
+          {{ stageLabels[item] }}
+        </button>
+      }
+    </div>
+    @for (item of stages; track item) {
+      <div class="min-w-0 pt-(--eg-space-4)" [hlmTabsContent]="item">
+        @if (item === stage()) {
+          <ng-container [ngTemplateOutlet]="panel" />
+        }
+      </div>
+    }
+  </hlm-tabs>
+} @else {
+  <div class="grid min-w-0 gap-(--eg-space-2)">
+    <label hlmLabel for="generation-step" i18n="@@authoring.generation.step-label">Step</label>
+    <hlm-select [value]="stage()" [itemToString]="stageLabel" (valueChange)="select($event)">
+      <hlm-select-trigger class="min-h-(--eg-control-touch) w-full" [buttonId]="'generation-step'">
+        <hlm-select-value />
+      </hlm-select-trigger>
+      <hlm-select-content *hlmSelectPortal>
+        @for (item of stages; track item) {
+          <hlm-select-item [value]="item">{{ stageLabels[item] }}</hlm-select-item>
+        }
+      </hlm-select-content>
+    </hlm-select>
+  </div>
+  <ng-container [ngTemplateOutlet]="panel" />
+}
+<app-live-status [text]="announcement()" />

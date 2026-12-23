@@ -1,0 +1,19 @@
+{
+  "operation_id": "listChecklistItems",
+  "variant": "read-failed",
+  "status": 503,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000a742004c",
+    "Retry-After": "2"
+  },
+  "latency_ms": 0,
+  "body": {
+    "error": {
+      "code": "unavailable",
+      "message": "Checklist reads are unavailable in this fixture.",
+      "request_id": "018f0000-0000-7000-8000-0000a742004c",
+      "retryable": true,
+      "details": []
+    }
+  }
+}

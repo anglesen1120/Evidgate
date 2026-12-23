@@ -1,0 +1,35 @@
+{
+  "operation_id": "acceptAuthoringGeneration",
+  "variant": "accept-conflict",
+  "status": 412,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000a7420045"
+  },
+  "latency_ms": 0,
+  "body": {
+    "error": {
+      "code": "precondition_failed",
+      "message": "One or more drafts changed since they were read.",
+      "request_id": "018f0000-0000-7000-8000-0000a7420045",
+      "retryable": false,
+      "details": [
+        {
+          "path": "/If-Match",
+          "reason": "stale"
+        },
+        {
+          "path": "/version",
+          "reason": "5"
+        },
+        {
+          "path": "/refs/0/version_no",
+          "reason": "stale"
+        },
+        {
+          "path": "/refs/0/current_version_no",
+          "reason": "2"
+        }
+      ]
+    }
+  }
+}

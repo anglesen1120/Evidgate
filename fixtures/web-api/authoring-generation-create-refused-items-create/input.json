@@ -1,0 +1,23 @@
+{
+  "operation_id": "createAuthoringGeneration",
+  "variant": "create-refused-items",
+  "status": 422,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000a7420023"
+  },
+  "latency_ms": 0,
+  "body": {
+    "error": {
+      "code": "request_invalid",
+      "message": "A selected checklist item is retired.",
+      "request_id": "018f0000-0000-7000-8000-0000a7420023",
+      "retryable": false,
+      "details": [
+        {
+          "path": "/checklist_item_ids/0",
+          "reason": "checklist_item_retired"
+        }
+      ]
+    }
+  }
+}

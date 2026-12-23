@@ -1,0 +1,58 @@
+{
+  "operation_id": "getAuthoringGeneration",
+  "variant": "hostile-cases",
+  "status": 200,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000a742003b",
+    "ETag": "\"4\""
+  },
+  "latency_ms": 0,
+  "body": {
+    "generation_id": "018f0000-0000-7000-8000-0000b7421011",
+    "version": 4,
+    "action": "test_case",
+    "state": "succeeded",
+    "outcome_code": "ok",
+    "progress": {
+      "stage": "validate",
+      "eta_class": null
+    },
+    "cache_hit": false,
+    "cost_micro": 1150000,
+    "created_at": "2026-12-23T08:00:00Z",
+    "started_at": "2026-12-23T08:00:02Z",
+    "finished_at": "2026-12-23T08:00:14Z",
+    "ai_run_id": "018f0000-0000-7000-8000-0000b7428001",
+    "ai_settings_ref": {
+      "id": null,
+      "version_no": 0,
+      "content_hash": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "source": "default",
+      "code": "general-en",
+      "template_version": 1
+    },
+    "role_profile_ref": {
+      "id": "018f0000-0000-7000-8000-0000b7423001",
+      "version_no": 1,
+      "content_hash": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "source": "seed",
+      "code": "qa"
+    },
+    "prompt_version": "checklist.2026-12",
+    "output_schema_version": "test_case.v1",
+    "model": "javascript:alert(1) \u202eevil",
+    "model_tier": "small",
+    "input_hash": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "output_refs": [
+      {
+        "entity_kind": "manual_test_case",
+        "entity_id": "018f0000-0000-7000-8000-0000b7426003",
+        "version_id": "018f0000-0000-7000-8000-0000b7427003",
+        "version_no": 1,
+        "state": "draft",
+        "priority_flagged": true
+      }
+    ],
+    "accepted_refs": []
+  }
+}

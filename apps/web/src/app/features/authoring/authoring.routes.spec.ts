@@ -1,8 +1,8 @@
 import type { Route, Routes } from '@angular/router';
 import { PROJECT_SCOPE_ENTRY_ROUTES } from '../../app.routes';
-import { RouteStubPage } from '../../shell/stub/route-stub.page';
 import { AuthoringPage } from './authoring.page';
 import { routes as areaRoutes } from './authoring.routes';
+import { GenerationPage } from './generation/generation.page';
 import { ImportExportPage } from './import-export/import-export.page';
 import { ReportHistoryPage } from './reports/report-history.page';
 import { RequirementsPage } from './requirements/requirements.page';
@@ -14,7 +14,6 @@ const TREE_ROUTE: Route = {
   component: AuthoringPage,
   data: { pageHeadingLevel: 1 },
 };
-const STUB_ROUTE: Routes = [{ path: '', pathMatch: 'full', component: RouteStubPage }];
 
 /** The table's loaders take no arguments; the union also admits a params callback. */
 function loadTable(route: Route | undefined): Promise<Routes> {
@@ -64,9 +63,14 @@ describe('authoring route tables', () => {
     ]);
   });
 
-  it('keeps the generation entry on the area placeholder', async () => {
-    await expect(loadTable(entryRoute('generation'))).resolves.toEqual(areaRoutes);
-    await expect(loadTable(entryRoute('generation'))).resolves.toEqual(STUB_ROUTE);
+  it('mounts the generation screen on the generation entry', async () => {
+    const table = await loadTable(entryRoute('generation'));
+    expect(table).toEqual(areaRoutes);
+    const screen = table[0];
+    if (screen === undefined || typeof screen.loadComponent !== 'function')
+      throw new Error('generation has no component loader');
+    expect(screen.data).toEqual({ pageHeadingLevel: 1 });
+    expect((await screen.loadComponent()) as unknown).toBe(GenerationPage);
   });
 
   it('mounts the pending-changes screen on its own entry route', async () => {

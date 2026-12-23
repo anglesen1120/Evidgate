@@ -40,13 +40,20 @@ async function gate(document, word) {
 
 const detail = (reason) => ({ body: { error: { details: [{ path: '/steps', reason }] } } });
 
-test('the vocabulary holds exactly the nine documented reason words', () => {
+test('the vocabulary holds exactly the sixteen documented reason words', () => {
   assert.deepEqual([...ERROR_DETAIL_REASONS].sort(), [
+    'ai_credit_exhausted',
     'body_too_large',
     'change_already_pending',
+    'checklist_item_retired',
     'code_conflict',
     'duplicate_key',
+    'input_state_invalid',
     'invalid_text',
+    'profile_retired',
+    'routing_unconfigured',
+    'secret_value_detected',
+    'size_limit_exceeded',
     'steps_invalid',
     'unknown_parent',
     'unsupported_format',
@@ -102,6 +109,17 @@ for (const kind of ['feature_node', 'checklist_item', 'manual_test_case']) {
     assert.equal(result.status, 0, result.stderr);
   });
 }
+
+test('an outcome_code word is exempt, another word or member is still a leak', async () => {
+  const exempt = await gate({ body: { outcome_code: 'blocked_no_optin' } }, 'blocked_no_optin');
+  assert.equal(exempt.status, 0, exempt.stderr);
+  const other = await gate({ body: { outcome_code: 'fixture_only_code' } }, 'fixture_only_code');
+  assert.equal(other.status, 1);
+  assert.match(other.stderr, /fixture_only_code/);
+  const elsewhere = await gate({ body: { note: 'blocked_no_optin' } }, 'blocked_no_optin');
+  assert.equal(elsewhere.status, 1);
+  assert.match(elsewhere.stderr, /blocked_no_optin/);
+});
 
 test('another entity_kind word is still a leak', async () => {
   const other = await gate({ body: { entity_kind: 'fixture_only_kind' } }, 'fixture_only_kind');
