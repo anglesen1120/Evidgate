@@ -68,14 +68,14 @@ public sealed partial class ResolverTests : HarnessTest
         // Both overloads after 0112 — the six-argument form and the five-argument cost-1 wrapper — return this tuple.
         ["evidgate_resolve.rate_limit_acquire"] = ["allowed", "retry_after_seconds"],
         ["evidgate_resolve.entra_tenant_admits_user"] = [],
+        ["evidgate_resolve.magic_link_issue"] = ["outcome", "recipient", "preferred_locale"],
+        ["evidgate_resolve.magic_link_consume"] = ["outcome", "user_id"],
     };
 
     /// <summary>
     /// Platform-scope rows (<c>user</c>, <c>user_identity</c>, <c>session</c>, own profiles, the shared key
-    /// ring, login replay set and rate-limit windows) have no <c>org_id</c>: their first result column is not
-    /// a tenant tuple. The rate-limit resolver returns only admission and retry delay for its platform table.
-    /// Their documented tuples above remain pinned exactly; every other resolver keeps the tenant-tuple rule.
-    /// Admin session revocation is authorized inside <c>session_revoke_one</c> against <c>p_org_id</c>.
+    /// ring, login replay set, rate-limit windows and magic-link challenges) have no <c>org_id</c>: their
+    /// first result column is not a tenant tuple; admin revocation authorizes inside <c>session_revoke_one</c>.
     /// </summary>
     private static readonly HashSet<string> PlatformScopeResolvers = new(StringComparer.Ordinal)
     {
@@ -91,6 +91,8 @@ public sealed partial class ResolverTests : HarnessTest
         "evidgate_resolve.login_state_replay_consume",
         "evidgate_resolve.rate_limit_acquire",
         "evidgate_resolve.entra_tenant_admits_user",
+        "evidgate_resolve.magic_link_issue",
+        "evidgate_resolve.magic_link_consume",
     };
 
     /// <summary>
@@ -160,6 +162,7 @@ public sealed partial class ResolverTests : HarnessTest
         ["evidgate.platform_secret_read"] = "0162_identity_platform_settings.sql",
         ["evidgate.platform_secret_retire_unused"] = "0162_identity_platform_settings.sql",
         ["evidgate.healing_switch_set_system_operator"] = "0164_healing_console_switch.sql",
+        ["evidgate.magic_link_cleanup"] = "0167_identity_email_magic_link.sql",
     };
 
     private readonly ITestOutputHelper _output;
