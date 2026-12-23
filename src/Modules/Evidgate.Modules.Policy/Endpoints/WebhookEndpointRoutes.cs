@@ -1,3 +1,4 @@
+using Evidgate.BuildingBlocks.Pipeline.Endpoints;
 using System.Globalization;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Policy.Webhooks.Application;
@@ -24,7 +25,7 @@ public static class WebhookEndpointRoutes
 
         var group = routes.MapGroup("/v1").WithTags("webhook-endpoints");
 
-        group.MapPost("/projects/{p}/webhook-endpoints", RegisterAsync)
+        group.MapPostRuntimeBound("/projects/{p}/webhook-endpoints", RegisterAsync)
             .Accepts<CreateWebhookEndpointRequest>("application/json")
             .Produces<WebhookEndpointSecretResponse>(StatusCodes.Status201Created)
             .Produces(StatusCodes.Status200OK)
@@ -38,7 +39,7 @@ public static class WebhookEndpointRoutes
             .Produces<WebhookEndpointView>(StatusCodes.Status200OK)
             .WithSummary("One webhook endpoint; ETag is its version (07.6.3)");
 
-        group.MapPatch("/projects/{p}/webhook-endpoints/{e}", UpdateEndpointAsync)
+        group.MapPatchRuntimeBound("/projects/{p}/webhook-endpoints/{e}", UpdateEndpointAsync)
             .Accepts<UpdateWebhookEndpointRequest>("application/json")
             .Produces<WebhookEndpointView>(StatusCodes.Status200OK)
             .WithSummary("Change a webhook endpoint's URL, event types or state; If-Match is its version (07.6.3)");

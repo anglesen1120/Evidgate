@@ -1,3 +1,4 @@
+using Evidgate.BuildingBlocks.Pipeline.Endpoints;
 using Evidgate.BuildingBlocks.Contracts.Validation;
 using System.Globalization;
 using System.Text.Json;
@@ -61,7 +62,7 @@ public static class CatalogEndpoints
             .Produces<CaseRevisionListResponse>(StatusCodes.Status200OK)
             .WithSummary("Stored versions of a case, newest first (03)");
 
-        group.MapPost("/projects/{p}/suites", CreateSuiteAsync)
+        group.MapPostRuntimeBound("/projects/{p}/suites", CreateSuiteAsync)
             .Accepts<CreateSuiteRequest>("application/json")
             .Produces<SuiteDto>(StatusCodes.Status201Created)
             .Produces(StatusCodes.Status200OK)

@@ -1,3 +1,4 @@
+using Evidgate.BuildingBlocks.Pipeline.Endpoints;
 using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
@@ -32,7 +33,7 @@ public static class HealingEndpoints
         group.MapHealingOptInEndpoints();
         group.MapAiCreditEndpoints();
 
-        group.MapGet("/healing/switch", GetHealingSwitchAsync)
+        group.MapGetRuntimeBound("/healing/switch", GetHealingSwitchAsync)
             .Produces<HealingSwitchResolutionView>(StatusCodes.Status200OK)
             .WithSummary("Resolved healing availability per scope (most restrictive wins; 08.6.3)");
 
