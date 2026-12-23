@@ -5,18 +5,18 @@ using Evidgate.BuildingBlocks.Persistence.Outbox;
 namespace Evidgate.Modules.Identity.Invites;
 
 /// <summary>
-/// The one piece of work the invite routes hand to the background (02.1.2-T2 §7): the email that
-/// tells the invited address it has an invite. There is no email sender in V1 and none is stubbed —
-/// the row is the contract, and the task type has no registered handler yet.
+/// The one piece of work the invite routes hand to the background: the email that tells the invited
+/// address it has an invite. The row is the contract; <see cref="InviteNotifyTaskHandler"/> files
+/// the mail request and the send path renders the link from the sealed secret.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>No secret, no address.</b> The payload carries the membership and the org, nothing else: the
-/// token and the invited email are what the sender must look up in its own provisioning (PDPL,
-/// 00 §5.7 S3), and a payload the database logs can never be a leak.
+/// <b>No secret, no address.</b> The payload carries the membership, the org, the kind and the row
+/// version only: the token and the invited email are what the sender must look up in its own
+/// provisioning, so a payload the database logs can never be a leak.
 /// </para>
 /// <para>
-/// <b>One row per mint.</b> The idempotency key ends in the row version the mint produced
+/// <b>One row per mint.</b> The idempotency key and the payload both name the row version the mint produced
 /// (<c>invite:v1</c> for the create, <c>invite:v2</c>, <c>v3</c> … for each resend), so
 /// <c>outbox_org_idem_uq</c> makes a duplicate mint of one attempt impossible while a resend still
 /// enqueues its own row.
@@ -24,7 +24,7 @@ namespace Evidgate.Modules.Identity.Invites;
 /// </remarks>
 internal static class InviteNotifications
 {
-    /// <summary>The outbox task type of the invite email; no handler registers it yet (02.1.2 §7).</summary>
+    /// <summary>The outbox task type of the invite email.</summary>
     public const string TaskType = "identity.invite.notify";
 
     /// <summary><c>aggregateType</c> of the row: the membership it belongs to.</summary>
@@ -48,16 +48,18 @@ internal static class InviteNotifications
             CultureInfo.InvariantCulture,
             $"identity:membership:{membershipId:D}:invite:v{version}");
 
-    /// <summary>The payload: ids and the kind only — never the token, the prefix or the address.</summary>
+    /// <summary>The payload: ids, the kind and the mint's version only — never the token, the prefix or the address.</summary>
     /// <param name="membershipId">The membership that carries the invite.</param>
     /// <param name="orgId">Its org, which is also the row's tenant.</param>
     /// <param name="kind">"invite" or "resend".</param>
-    public static string Payload(Guid membershipId, Guid orgId, string kind) =>
+    /// <param name="version">The row's version after the minting write.</param>
+    public static string Payload(Guid membershipId, Guid orgId, string kind, int version) =>
         JsonSerializer.Serialize(new
         {
             membership_id = membershipId,
             org_id = orgId,
             kind,
+            invite_version = version,
         });
 
     /// <summary>Appends the row on the caller's tenant transaction, next to the membership write.</summary>
@@ -79,7 +81,7 @@ internal static class InviteNotifications
 
         return outbox.EnqueueAsync(
             TaskType,
-            Payload(membershipId, orgId, kind),
+            Payload(membershipId, orgId, kind, version),
             AggregateType,
             membershipId,
             IdempotencyKey(membershipId, version),
