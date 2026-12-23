@@ -1,4 +1,4 @@
-import { targetBundlePath } from '../../../shell/layout/locale-switcher.component';
+import { targetBundlePath } from '../../../shared/i18n/locale-bundle-path';
 
 /**
  * The address a public reader opens: the report language's bundle, with the token in the fragment

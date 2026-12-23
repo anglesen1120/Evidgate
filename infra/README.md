@@ -226,6 +226,9 @@ then come from `/manifests/<digest>` and `/blobs/<config digest>`):
 | Runtime (`api`, `worker`, ICU) | `mcr.microsoft.com/dotnet/aspnet:10.0.16-noble-chiseled-extra@sha256:d423e62cc92855b5bfcd0ddde7d03d11731d5e689ec82f7e93a1756302a400a8` | `sha256:a3d37161…` / `sha256:6e4f3b2d…` |
 | Runtime (`migrator`, plain)    | `mcr.microsoft.com/dotnet/aspnet:10.0.16-noble-chiseled@sha256:b0d2fb5222beaf8dd6501192a8cafbef42a04fcfcc72602ecd4c4e756aacc2fb`       | `sha256:3c19f5c6…` / `sha256:cf94e489…` |
 
+- The `api` image has a second build stage, `console`, which builds the operator
+  console the API serves. It runs on the node pin of `infra/review/Dockerfile.web`;
+  `--check-pins` fails when the two differ.
 - The builder tag equals `global.json`'s `sdk.version` — the SDK CI installs — so
   the image and the test build compile with one toolchain. `--check-pins` fails
   when the two drift; `--check-registry` reports when upstream publishes a new

@@ -55,6 +55,14 @@
     transform, translate, scale, rotate, filter, backdrop-filter;
 }
 
+/* A title is focused only so that the new view is announced. It is not a control, so it draws no
+   ring; controls, focusable regions and error summaries keep theirs. */
+:is(h1, h2, h3, h4, h5, h6, app-section-header)[tabindex='-1']:focus,
+:is(h1, h2, h3, h4, h5, h6) > span[tabindex='-1']:focus,
+div[tabindex='-1']:has(> app-section-header):focus {
+  outline: none;
+}
+
 /* The compact onboarding disclosure leaves the wide layout on the breakpoint signal itself, in the
    same render that shows the wide list, so the focus handoff has a control to move to at once. A
    `hidden` utility cannot do this: the button's own `inline-flex` comes later in the utilities

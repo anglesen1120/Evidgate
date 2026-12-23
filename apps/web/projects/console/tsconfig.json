@@ -1,0 +1,6 @@
+{
+  // The operator console: a second application on the same compiler settings.
+  "extends": "../../tsconfig.json",
+  "include": ["src/**/*.ts"],
+  "exclude": ["src/**/*.spec.ts", "src/**/*.testing.ts"]
+}

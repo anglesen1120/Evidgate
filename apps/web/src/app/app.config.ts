@@ -10,7 +10,7 @@ import { routes } from './app.routes';
 import { provideDevBackend } from './core/dev-fixtures/dev-backend';
 import { provideApi } from './core/http/api-client';
 import { provideTelemetry } from './core/telemetry/provide-telemetry';
-import { ThemeService } from './shell/layout/theme.service';
+import { ThemeService } from './shared/theme/theme.service';
 
 // ADR-0008 settled both integration questions this file used to leave open: change detection is
 // zoneless (00 §5.6 W3 — no zone.js dependency, polyfill or import in this workspace, and a spec
