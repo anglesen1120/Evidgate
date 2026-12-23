@@ -28,6 +28,7 @@ using Evidgate.Modules.Identity.Login;
 using Evidgate.Modules.Identity.Options;
 using Evidgate.Modules.Ingestion;
 using Evidgate.Modules.Ingestion.Endpoints;
+using Evidgate.Modules.Notifications;
 using Evidgate.Modules.Orchestrator;
 using Evidgate.Modules.Policy;
 using Evidgate.Modules.Catalog.Endpoints;
@@ -155,6 +156,8 @@ public static partial class ApiHost
         // the flagged custom-role writes and the C2 permission evaluator, which
         // replaces the pipeline's fail-closed default.
         builder.Services.AddIdentityModule(builder.Configuration);
+        // The outbound email channel — the requester API callers resolve, the send handler and the sender.
+        builder.Services.AddNotificationsModule(builder.Configuration, builder.Environment);
         // 02.1.1-T2/T3: the org/project registry — write model, validators and the
         // ITenantLimits read surface plan 12 consumes.
         builder.Services.AddTenancyModule();

@@ -212,6 +212,8 @@ internal sealed class MetricCatalogueHarness : IAsyncDisposable
             EvidgateTelemetry.RecordEvaluationDecisionLatency(TimeSpan.FromMilliseconds(1));
             EvidgateTelemetry.RecordHealingLlmRefused("provider_disabled");
             EvidgateTelemetry.RecordIncidentCreated(1);
+            EvidgateTelemetry.RecordNotificationSent("invite", "sent");
+            EvidgateTelemetry.RecordNotificationDeadLetter();
             EvidgateTelemetry.RecordRetentionDeleted(1);
             EvidgateTelemetry.RecordRetentionFailure("delete");
             EvidgateTelemetry.RecordSweepRepair("orphan_object", 1);

@@ -418,6 +418,24 @@ entries:
     labels: []
     source: src/BuildingBlocks/Observability/EvidgateTelemetry.Incident.cs
 
+  - id: notification_sent_total
+    instrument: evidgate_notification_sent_total
+    meter: evidgate
+    kind: counter
+    unit: '{notification}'
+    description: Notifications that reached a terminal outcome, counted once after the transaction commits, by closed template (invite, support_grant, quota_warning) and closed result (sent, failed, expired, dead_letter). Never an address, a domain or an id.
+    labels: [template, result]
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.Notification.cs
+
+  - id: notification_dead_letter_total
+    instrument: evidgate_notification_dead_letter_total
+    meter: evidgate
+    kind: counter
+    unit: '{notification}'
+    description: Notifications that ended dead-lettered, counted once after the transaction commits. Carries no label.
+    labels: []
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.Notification.cs
+
   - id: retention_objects_deleted_total
     instrument: evidgate_retention_objects_deleted_total
     meter: evidgate

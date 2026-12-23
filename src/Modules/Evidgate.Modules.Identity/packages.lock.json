@@ -223,6 +223,9 @@
           "Evidgate.BuildingBlocks.SharedKernel": "[1.0.0, )"
         }
       },
+      "evidgate.modules.notifications.contracts": {
+        "type": "Project"
+      },
       "Cronos": {
         "type": "CentralTransitive",
         "requested": "[0.13.0, )",
