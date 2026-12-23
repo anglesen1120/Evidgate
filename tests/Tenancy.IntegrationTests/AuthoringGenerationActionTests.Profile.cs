@@ -41,7 +41,7 @@ public sealed partial class AuthoringGenerationActionTests
             body["run_note"] = "password: Hunter" + "2!2024";
             Refusal(await EstimateAsync(world, client, body)).ShouldBe(("/run_note", "secret_value_detected"));
 
-            body["run_note"] = new string('a', 494) + "a@b.co";
+            body["run_note"] = new string('a', 493) + " a@b.co";
             Refusal(await EstimateAsync(world, client, body)).ShouldBe(("/run_note", "too_long"));
 
             body["run_note"] = "Keep it short";
@@ -52,7 +52,7 @@ public sealed partial class AuthoringGenerationActionTests
             body["role_profile_ref"] = new { };
             Refusal(await EstimateAsync(world, client, body)).ShouldBe(("/role_profile_ref", "required"));
             Refusal(await PostAsync(world, client, body)).ShouldBe(("/role_profile_ref", "required"));
-        });
+        }, RealRedaction);
     }
 
     [Fact]

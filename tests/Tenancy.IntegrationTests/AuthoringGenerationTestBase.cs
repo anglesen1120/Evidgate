@@ -9,6 +9,7 @@ using Evidgate.Modules.Authoring.Application.Generation;
 using Evidgate.Modules.Authoring.Application.Intake;
 using Evidgate.Modules.Authoring.Domain;
 using Evidgate.Modules.Authoring.Infrastructure.Generation;
+using Evidgate.Modules.Healing.Application;
 using Evidgate.Modules.Healing.Contracts;
 using Mediator;
 using Microsoft.Extensions.DependencyInjection;
@@ -311,6 +312,13 @@ public abstract partial class AuthoringGenerationTestBase(PostgresTenancyFixture
 
     private protected static string ReasonOf(ApiAnswer answer) =>
         answer.Body.GetProperty("error").GetProperty("details")[0].GetProperty("reason").GetString()!;
+
+    /// <summary>Makes the spy gateway mask text with the real redaction pipeline.</summary>
+    private protected static void RealRedaction(SpyGateway spy) => spy.Redacts = text =>
+    {
+        var outcome = new RedactionPipeline().Redact(text);
+        return new AuthoringRedaction(outcome.Text, outcome.Blocked);
+    };
 
     private protected static Dictionary<string, object?> GenerationBody(World world, string action = "checklist", string? note = null)
     {

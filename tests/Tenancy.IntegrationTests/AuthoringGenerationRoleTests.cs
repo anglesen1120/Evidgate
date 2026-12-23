@@ -20,7 +20,6 @@ namespace Tenancy.IntegrationTests;
 public sealed class AuthoringGenerationRoleTests(PostgresTenancyFixture database)
     : AuthoringGenerationTestBase(database)
 {
-    private static readonly RedactionPipeline Redaction = new();
 
     [Fact]
     public async Task PinsAreRecordedOncePerRunAndAReplayAddsNone()
@@ -131,7 +130,7 @@ public sealed class AuthoringGenerationRoleTests(PostgresTenancyFixture database
     public async Task OnlyTheMaskedNoteIsStoredSentOrLogged()
     {
         const string address = "qa.person@example.com";
-        await using var world = await SeedWorldAsync(Real);
+        await using var world = await SeedWorldAsync(RealRedaction);
         try
         {
             var sent = Capture(world);
@@ -164,7 +163,7 @@ public sealed class AuthoringGenerationRoleTests(PostgresTenancyFixture database
     [InlineData("Sign in with password: Hunter2!2024", "secret_value_detected")]
     public async Task UnsendableNoteOrProfileIsRefusedBeforeAnyCharge(string text, string reason)
     {
-        await using var world = await SeedWorldAsync(Real);
+        await using var world = await SeedWorldAsync(RealRedaction);
         try
         {
             var ledger = await LedgerAsync(world);
@@ -290,12 +289,6 @@ public sealed class AuthoringGenerationRoleTests(PostgresTenancyFixture database
             await world.Api.DisposeAsync();
         }
     }
-
-    private static void Real(SpyGateway spy) => spy.Redacts = text =>
-    {
-        var outcome = Redaction.Redact(text);
-        return new AuthoringRedaction(outcome.Text, outcome.Blocked);
-    };
 
     private static List<AuthoringLlmCall> Capture(World world)
     {
