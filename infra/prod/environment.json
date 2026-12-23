@@ -91,6 +91,10 @@
       "origin": "secret-store",
       "from": "provider secret store: a prod-only evidgate_operator_auth credential, injected as an environment variable at deploy; only the Api resolves it and the role can execute the four operator-session functions and nothing else. Not required: without it staff sign-in is off"
     },
+    "EVIDGATE__OPERATOR__DATACONNECTIONSTRING": {
+      "origin": "secret-store",
+      "from": "provider secret store: a prod-only evidgate_operator credential, injected as an environment variable at deploy; only the Api resolves it and it serves an operator's tenant read under an approved, time-boxed support grant. Not required: without it support access is off"
+    },
     "EVIDGATE__OAUTH__GITHUB__CLIENTID": {
       "origin": "environment",
       "from": "the prod GitHub OAuth app client id injected at deploy (02.3.1-T1.3); plain configuration, never a secret. Not required: without it, or without the client secret, both GitHub routes answer 503 unavailable + Retry-After — no flag enables login"

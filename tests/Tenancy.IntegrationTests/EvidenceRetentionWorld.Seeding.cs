@@ -73,6 +73,12 @@ internal sealed record RetentionRun
     public int Part { get; init; }
 
     public Guid? After { get; init; }
+
+    public bool Tried { get; init; }
+
+    public bool Confirmed { get; init; }
+
+    public bool PassEnded { get; init; }
 }
 
 internal sealed partial class EvidenceRetentionWorld
@@ -246,14 +252,17 @@ internal sealed partial class EvidenceRetentionWorld
         var audit = _provider.GetRequiredService<IAuditTrail>();
         var tasks = _provider.GetRequiredService<ITaskQueueWriter>();
         var clock = settings.Clock ?? new FakeTimeProvider(now.ToUniversalTime());
+        var storage = settings.Storage ?? _inner;
         var deletion = new ArtifactDeletion(
-            scopes, db, audit, settings.Storage ?? _inner, clock, NullLogger<ArtifactDeletion>.Instance);
+            scopes, db, audit, storage, clock, NullLogger<ArtifactDeletion>.Instance);
+        var canary = new ArtifactStoreCanary(scopes, db, storage, NullLogger<ArtifactStoreCanary>.Instance);
         var store = new ArtifactSweepStore(SweepDataSource());
         var handler = new ArtifactRetentionTaskHandler(
             scopes,
             db,
             deletion,
             store,
+            canary,
             tasks,
             Options.Create(settings.Options),
             new FixedRetentionLimits(settings.Limits),
@@ -261,7 +270,7 @@ internal sealed partial class EvidenceRetentionWorld
             NullLogger<ArtifactRetentionTaskHandler>.Instance);
 
         await handler.HandleAsync(
-            new ArtifactRetentionPayload(Cycle, settings.Part, settings.After),
+            new ArtifactRetentionPayload(Cycle, settings.Part, settings.After, settings.Tried, settings.Confirmed, settings.PassEnded),
             tenant.Org,
             token);
     }

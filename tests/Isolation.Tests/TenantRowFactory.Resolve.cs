@@ -299,7 +299,8 @@ internal sealed partial class TenantRowFactory
 
         // A support grant's id has a database default, so it is not generated above, yet the suite addresses every
         // tenant row by its `id`.
-        if (string.Equals(table, "public.support_grant", StringComparison.Ordinal)
+        // The same holds for platform_operator, the parent support_grant.operator_user_id names.
+        if (table is "public.support_grant" or "public.platform_operator"
             && !values.ContainsKey(TenantFkScan.TenantKeyColumn))
         {
             values[TenantFkScan.TenantKeyColumn] = forcedId ?? Guid.CreateVersion7();

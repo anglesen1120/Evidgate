@@ -23,9 +23,8 @@ internal sealed record ListSupportGrantsQuery(Guid OrgId, string? Cursor, int Li
 /// page, the state derived in the statement.
 /// </summary>
 /// <remarks>
-/// No operator principal can reach this route today: authentication never produces one, and the evaluator denies
-/// the kind outright (<c>PermissionEvaluator.OperatorWithoutSupportGrant</c>). The route is therefore strictly the
-/// tenant admin's view of its own grants; the operator's own-request read of the story is still owed.
+/// Operators never reach this route: customer authentication produces no operator principal. It is strictly the
+/// tenant's view of its grants; an operator reads their own through the operator origin.
 /// </remarks>
 [Permission(Permissions.Support.Read)]
 internal sealed class ListSupportGrantsQueryHandler(ITenantDb db, ITenantScopeAccessor scopes)

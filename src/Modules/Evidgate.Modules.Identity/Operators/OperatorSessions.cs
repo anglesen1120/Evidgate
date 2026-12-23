@@ -157,7 +157,7 @@ internal sealed class OperatorSessions(
             && await SessionXsrfPolicy.ValidatesAsync(context, antiforgery, cancellationToken).ConfigureAwait(false);
     }
 
-    private byte[][]? PresentedHashes(HttpContext context)
+    internal byte[][]? PresentedHashes(HttpContext context)
     {
         var token = context.Request.Cookies[CookieName];
 

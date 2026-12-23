@@ -241,6 +241,14 @@ internal static class SchemaConventionScan
             "public.checklist_item_lineage",
             SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
             "Append-only merge/split lineage (migration 0150): the app role holds SELECT + INSERT, UPDATE/DELETE/TRUNCATE are revoked and `authoring_lineage_immutable` refuses UPDATE for every role and DELETE for every role but `evidgate_owner`, so a row keeps created_at only — no updated_at/version and no version trigger. Its tenant key, composite FKs (project, both items, change) and RLS are NOT exempt."),
+        new SchemaExemption(
+            "public.authoring_generation_cache",
+            SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
+            "Stored model answers (migration 0156): `authoring_generation_cache_guard` lets only hits/last_hit_at change and only `evidgate_owner` delete, so an answer is never a new version of itself and the row keeps created_at only — no updated_at/version and no version trigger. Its tenant key, composite FKs (project, producing generation) and RLS are NOT exempt."),
+        new SchemaExemption(
+            "public.storage_usage_daily",
+            SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
+            "Append-only daily storage roll-up (migration 0159): the app role holds SELECT + INSERT, UPDATE and DELETE are revoked, and a row is never rewritten (first write wins), so it keeps created_at only — no updated_at/version and no version trigger. Its tenant key, composite project FK and RLS are NOT exempt."),
     ];
 
     /// <summary>

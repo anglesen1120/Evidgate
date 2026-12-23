@@ -31,7 +31,8 @@ public sealed class RevokeDefinerContractTests : HarnessTest
             + "p_email text, p_identity_id uuid, p_request_id text, p_trace_id text"),
     ];
 
-    private static readonly string[] HelperNames = ["audit_append_user_event", "session_revoke_audit_append"];
+    private static readonly string[] HelperNames =
+        ["audit_append_event", "audit_append_user_event", "session_revoke_audit_append"];
 
     private static readonly string[] PlatformRoles =
         ["evidgate_app", "evidgate_operator", "evidgate_worker", "evidgate_worker_sched"];
@@ -120,9 +121,9 @@ public sealed class RevokeDefinerContractTests : HarnessTest
     }
 
     /// <summary>
-    /// The two helpers are invoker-rights and reachable only from the owner-run definers: no EXECUTE for any platform
-    /// role or PUBLIC, the revoke wrapper names its action and delegates, and the one insert, chain lock and id
-    /// canonicalisation live in <c>audit_append_user_event</c>.
+    /// The helpers are invoker-rights and reachable only from the owner-run definers: no EXECUTE for any platform
+    /// role or PUBLIC, the revoke wrapper and the user writer name their action or actor and delegate, and the one
+    /// insert, chain lock and id canonicalisation live in <c>audit_append_event</c>.
     /// </summary>
     [Fact]
     public async Task The_Chain_Helpers_Are_Owner_Only_And_The_Revoke_Wrapper_Delegates()
@@ -161,7 +162,7 @@ public sealed class RevokeDefinerContractTests : HarnessTest
             }
         }
 
-        helpers.Keys.ShouldBe(HelperNames, ignoreOrder: true, "exactly the two helpers 0101 defines");
+        helpers.Keys.ShouldBe(HelperNames, ignoreOrder: true, "exactly the chain helpers of 0101 and 0158");
 
         foreach (var (name, helper) in helpers)
         {
@@ -186,7 +187,13 @@ public sealed class RevokeDefinerContractTests : HarnessTest
         wrapper.ShouldNotContain("insert into public.audit_log", Case.Sensitive,
             "one copy of the chain append: the wrapper delegates");
 
-        var append = helpers["audit_append_user_event"].Body;
+        var user = helpers["audit_append_user_event"].Body;
+        user.ShouldContain("evidgate.audit_append_event(", Case.Sensitive);
+        user.ShouldContain("'user'", Case.Sensitive);
+        user.ShouldNotContain("insert into public.audit_log", Case.Sensitive,
+            "one copy of the chain append: the user writer delegates");
+
+        var append = helpers["audit_append_event"].Body;
         append.ShouldContain("insert into public.audit_log", Case.Sensitive);
         append.ShouldContain(
             "pg_advisory_xact_lock(pg_catalog.hashtext('audit:' || p_org_id::text))", Case.Sensitive);

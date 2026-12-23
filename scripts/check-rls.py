@@ -302,7 +302,7 @@ def lint_definers(schema, raws: dict[str, str]) -> list[Finding]:
             if relation.lower() not in SQL_WORDS and relation.lower() not in ctes and not relation.lower().startswith(("batch", "removed", "v_")):
                 findings.append(Finding(fname, short, "definer_unqualified", f"relation `{relation}` is not schema-qualified"))
         executable = code_copy(body, "''")  # a quoted mention is not a call
-        audited = re.search(r"insert\s+into\s+\S*audit|perform\s+evidgate\.(?:session_revoke_audit_append|audit_append_user_event)\s*\(", executable, re.I)
+        audited = re.search(r"insert\s+into\s+\S*audit|perform\s+evidgate\.(?:session_revoke_audit_append|audit_append_user_event|audit_append_event)\s*\(", executable, re.I)
         if not audited and func not in DEFINER_AUDIT_EXEMPT and func not in deferrals.get(fname, set()):
             findings.append(
                 Finding(fname, short, "definer_audit", "no per-call audit row (TL T80); add one or name it in `-- lint: audit-deferred <task> <schema.function>[, ...]`")

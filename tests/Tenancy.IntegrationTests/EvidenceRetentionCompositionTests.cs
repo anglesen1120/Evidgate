@@ -131,6 +131,7 @@ public sealed class EvidenceRetentionCompositionTests(
 
         api.Services.GetService(typeof(ArtifactSweepStore)).ShouldBeNull(
             "the sweeps hold the sweep role's connection, which only the Worker composes");
+        api.Services.GetService(typeof(ArtifactStoreCanary)).ShouldBeNull();
         api.Services.GetService(typeof(ArtifactDeletion)).ShouldBeNull();
         api.Services.GetService(typeof(ArtifactTenantScan)).ShouldBeNull();
         api.Services.GetService(typeof(OrphanSweepPage)).ShouldBeNull();
