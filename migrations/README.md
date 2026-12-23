@@ -1625,3 +1625,11 @@ target)` and `session_revoke_audit_append(org, actor, object_type, object_id, me
 - `0168` adds `public.run.capture_config text` (the `config.v1` document the create answered with, at most 131072 bytes) and `public.producer_slot.capture_control boolean` (what the slot's capability declared; NULL until one arrives). `evidgate_app` inserts `capture_config` and has no UPDATE on it; it gets UPDATE on `capture_control`. Rows that already exist stay NULL, nothing is back-filled.
 - `producer_slot_capture_guard` (BEFORE UPDATE OF `capture_control`) refuses to change a `false`, or to clear a `true`: `producer_slot_capture_control_reverted`, SQLSTATE `23514`.
 - Locks: ACCESS EXCLUSIVE on `public.run` and `public.producer_slot` for the transaction; adding the size CHECK scans `run` once; `lock_timeout` 5 s. Numbering: `0168` follows `0167`; the migrator refuses a gap. Deploy: the migrator before the API of this change. Rollback: deploy the previous API; both columns, the trigger and the grant may stay.
+
+## Notes on manual runs (`0172`)
+
+`manual_run`, `manual_run_case` and `manual_result` are tenant tables. The application role may insert the listed
+columns and update only `manual_run.release_id`; pinned cases and results are append-only for every role. The only
+state change is `open` to `closed`, and a closed run takes no update and no result. An owner erasure deletes
+`manual_result`, then `manual_run_case`, then `manual_run`, before the authoring versions, cases, releases,
+environment revisions, memberships and project they reference.
