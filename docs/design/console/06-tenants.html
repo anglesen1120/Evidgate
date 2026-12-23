@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title data-vi="Tổ chức và hỗ trợ — Bảng điều khiển vận hành">Tenants and support — Operator console</title>
+<link rel="stylesheet" href="../../../apps/web/src/styles/tokens.css">
+<link rel="stylesheet" href="../../../apps/web/src/styles/fonts.css">
+<link rel="stylesheet" href="../web-ui-v3/assets/components-v3.css">
+<link rel="stylesheet" href="console.css">
+</head>
+<body data-nav="tenants" data-states="default loading empty error success invalid refused expired pending granted grant-expired reauth-command confirm-delete delete-queued delete-running delete-done delete-failed" data-hide="loading error expired">
+<a class="v3-skip" href="#content" data-vi="Bỏ qua đến nội dung">Skip to content</a>
+<main id="content" tabindex="-1">
+  <div class="c-head">
+    <h1 data-vi="Tổ chức và hỗ trợ">Tenants and support</h1>
+    <span class="v3-badge v3-badge--info">G2</span>
+    <p data-vi="Danh bạ chỉ gồm mã tổ chức và trạng thái. Mọi dữ liệu bên trong một tổ chức cần quyền hỗ trợ do quản trị viên của tổ chức đó duyệt.">The directory holds only organization ids and status. Anything inside an organization needs a support grant approved by that organization’s administrator.</p>
+  </div>
+
+  <div class="c-stack" data-content>
+    <div class="c-banner c-banner--success" role="status" data-when="success">
+      <h2 tabindex="-1" data-focus data-vi="Đã gửi yêu cầu">Request filed</h2>
+      <p data-vi="Quản trị viên của tổ chức phải duyệt trước khi bạn thấy được dữ liệu. Yêu cầu hết hạn lúc 2030-01-13 09:00 UTC.">The organization’s administrator must approve before you can see anything. The request expires 2030-01-13 09:00 UTC.</p>
+    </div>
+
+    <section class="v3-panel" aria-labelledby="dir-title">
+      <div class="v3-panel__header c-panel-head"><h2 id="dir-title" data-vi="Danh bạ tổ chức">Organization directory</h2><span class="v3-badge v3-pending c-later">later: 13.12.5-T1</span></div>
+      <div class="v3-pad c-state" data-when="empty"><p data-vi="Chưa có tổ chức nào.">There are no organizations yet.</p></div>
+      <div class="v3-table-wrap" data-unless="empty">
+        <table class="v3-table v3-table--stack">
+          <caption class="v3-sr-only" data-vi="Tổ chức, theo mã">Organizations, by id</caption>
+          <thead><tr><th scope="col" data-vi="Mã tổ chức">Organization id</th><th scope="col" data-vi="Trạng thái">Status</th><th scope="col" class="v3-table__action-head" data-vi="Thao tác">Actions</th></tr></thead>
+          <tbody>
+            <tr data-unless="delete-done"><th scope="row"><span class="v3-cell-label" data-vi="Mã">Id</span><code>00000000-0000-4000-8000-0000000000a1</code></th><td><span class="v3-cell-label" data-vi="Trạng thái">Status</span><code>active</code></td><td><span class="v3-table__actions"><button type="button" class="v3-btn" data-go="granted" aria-label="Open organization ending a1" data-label-vi="Mở tổ chức kết thúc bằng a1" data-vi="Mở">Open</button></span></td></tr>
+            <tr><th scope="row"><span class="v3-cell-label" data-vi="Mã">Id</span><code>00000000-0000-4000-8000-0000000000a2</code></th><td><span class="v3-cell-label" data-vi="Trạng thái">Status</span><code>active</code></td><td><span class="v3-table__actions"><button type="button" class="v3-btn" data-go="refused" aria-label="Open organization ending a2" data-label-vi="Mở tổ chức kết thúc bằng a2" data-vi="Mở">Open</button></span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="v3-table-foot" data-unless="empty"><span data-vi="Phân trang theo con trỏ">Paged by cursor</span><button type="button" class="v3-btn" disabled data-vi="Trang sau">Next page</button></div>
+    </section>
+
+    <div class="c-banner c-banner--info" data-when="default success invalid">
+      <p data-vi="Chưa chọn tổ chức. Đổi tổ chức sẽ xoá mọi dữ liệu của tổ chức trước đó khỏi màn hình.">No organization selected. Changing organization clears everything shown for the previous one.</p>
+    </div>
+    <div class="c-banner c-banner--danger" role="alert" data-when="refused">
+      <h2 tabindex="-1" data-focus data-vi="Cần quyền hỗ trợ">Support grant required</h2>
+      <p data-vi="Không có quyền hỗ trợ đã được duyệt cho tổ chức này. Không có dữ liệu nào được đọc.">No approved support grant covers this organization. Nothing was read.</p>
+    </div>
+    <div class="c-banner c-banner--warning" role="status" data-when="pending">
+      <h2 tabindex="-1" data-focus data-vi="Đang chờ quản trị viên duyệt">Waiting for the administrator</h2>
+      <p data-vi="Yêu cầu cho tổ chức …00a1 đang ở trạng thái requested. Bảng điều khiển này không thể tự duyệt.">The request for organization …00a1 is in state requested. This console cannot approve it.</p>
+    </div>
+    <div class="c-banner c-banner--warning" role="alert" data-when="grant-expired">
+      <h2 tabindex="-1" data-focus data-vi="Quyền hỗ trợ đã kết thúc">The support grant ended</h2>
+      <p data-vi="Quyền đã hết hạn hoặc bị thu hồi. Mọi dữ liệu của tổ chức đã được xoá khỏi màn hình.">It expired or was revoked. All organization data has been cleared from this screen.</p>
+    </div>
+
+    <div class="c-stack" data-when="granted delete-queued delete-running delete-failed">
+      <div class="c-panel-head">
+        <h2 data-vi="Tổ chức …00a1">Organization …00a1</h2>
+        <span class="v3-badge v3-warning" data-vi="Đang dùng quyền hỗ trợ đến 18:00 UTC">Support access until 18:00 UTC</span>
+      </div>
+      <div class="c-cols">
+        <section class="v3-panel" aria-labelledby="proj-title">
+          <div class="v3-panel__header"><h3 id="proj-title" data-vi="Dự án được cấp quyền">Projects covered by the grant</h3></div>
+          <dl class="v3-pad c-facts">
+            <dt>example-project-a</dt><dd><code>active</code></dd>
+            <dt>example-project-b</dt><dd><code>active</code></dd>
+          </dl>
+        </section>
+        <section class="v3-panel" aria-labelledby="usage-title">
+          <div class="v3-panel__header c-panel-head"><h3 id="usage-title" data-vi="Mức dùng toàn tổ chức, 2030-01">Organization-wide usage, 2030-01</h3><span class="v3-badge v3-pending c-later">later: 13.12.5-T1.3</span></div>
+          <dl class="v3-pad c-facts">
+            <dt><code>results</code></dt><dd data-vi="1200 / 5000 · chưa cảnh báo">1200 of 5000 · no warning</dd>
+            <dt><code>runner_minutes</code></dt><dd data-vi="410 / 500 · đã cảnh báo 2030-01-11">410 of 500 · warned 2030-01-11</dd>
+            <dt><code>artifact_gb_month</code></dt><dd data-vi="Không có dữ liệu (không phải bằng 0)">Unavailable (not zero)</dd>
+          </dl>
+        </section>
+      </div>
+      <section class="v3-panel" aria-labelledby="del-title">
+        <div class="v3-panel__header c-panel-head"><h3 id="del-title" data-vi="Xoá tổ chức">Organization deletion</h3><span class="v3-badge v3-pending c-later">later: 13.12.5-T2.2</span></div>
+        <div class="v3-pad c-form">
+          <p data-vi="Cần cả quyền hỗ trợ phạm vi tenant_deletion và mã xác nhận của quản trị viên tổ chức.">Needs both a support grant with the tenant_deletion scope and the organization administrator’s confirmation token.</p>
+          <div class="c-banner c-banner--info" role="status" data-when="delete-queued"><h2 tabindex="-1" data-focus data-vi="Đã xếp hàng">Queued</h2><p data-vi="Công việc example-job-1 đã được nhận. Chưa xoá gì.">Job example-job-1 was admitted. Nothing is erased yet.</p></div>
+          <div class="c-banner c-banner--info" role="status" data-when="delete-running"><h2 tabindex="-1" data-focus data-vi="Đang xoá">Running</h2><p data-vi="Công việc example-job-1 đang chạy. Không thể gửi yêu cầu khác.">Job example-job-1 is running. Another request is refused while it is open.</p></div>
+          <div class="c-banner c-banner--danger" role="alert" data-when="delete-failed"><h2 tabindex="-1" data-focus data-vi="Xoá thất bại">Deletion failed</h2><p data-vi="Công việc example-job-1 không hoàn tất. Đừng coi dữ liệu là đã xoá.">Job example-job-1 did not finish. Do not treat the data as erased.</p></div>
+          <div class="c-actions c-actions--end">
+            <button type="button" class="v3-btn v3-btn--destructive" data-opens="confirm-delete" data-returns="reauth-command" data-unless="delete-queued delete-running" data-vi="Yêu cầu xoá…">Request deletion…</button>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div class="c-banner c-banner--success" role="status" data-when="delete-done">
+      <h2 tabindex="-1" data-focus data-vi="Đã xoá xong">Deletion done</h2>
+      <p data-vi="Công việc example-job-1 báo done. Không còn dữ liệu nào của tổ chức …00a1 được hiển thị.">Job example-job-1 reports done. No data of organization …00a1 is shown any more.</p>
+    </div>
+
+    <div class="c-cols">
+      <section class="v3-panel" aria-labelledby="req-title">
+        <div class="v3-panel__header"><h2 id="req-title" data-vi="Yêu cầu quyền hỗ trợ">Request support access</h2></div>
+        <form class="v3-pad c-form" novalidate>
+          <div class="v3-field">
+            <label class="c-field-label" for="org" data-vi="Mã tổ chức">Organization id</label>
+            <input class="v3-input" id="org" type="text" autocomplete="off" spellcheck="false">
+          </div>
+          <fieldset>
+            <legend data-vi="Phạm vi">Scope</legend>
+            <label class="c-check"><input type="checkbox" checked><span data-vi="project:read — đọc dự án">project:read — read projects</span></label>
+          </fieldset>
+          <div class="v3-field">
+            <label class="c-field-label" for="projects" data-vi="Mã dự án, mỗi dòng một mã (1 đến 100)">Project ids, one per line (1 to 100)</label>
+            <textarea class="v3-input" id="projects" spellcheck="false" aria-describedby="projects-hint"></textarea>
+            <p id="projects-hint" class="c-hint" data-vi="Lấy mã từ yêu cầu hỗ trợ của khách hàng; bảng điều khiển không liệt kê dự án khi chưa có quyền.">Take the ids from the customer’s support request; the console cannot list projects before access is approved.</p>
+          </div>
+          <div class="v3-field">
+            <label class="c-field-label" for="reason" data-vi="Lý do (tối đa 1000 ký tự)">Reason (up to 1000 characters)</label>
+            <textarea class="v3-input" id="reason" maxlength="1000" aria-describedby="reason-hint" data-unless="invalid"></textarea>
+            <textarea class="v3-input" aria-label="Reason (up to 1000 characters)" data-label-vi="Lý do (tối đa 1000 ký tự)" aria-invalid="true" aria-describedby="reason-error" data-when="invalid"></textarea>
+            <p id="reason-error" class="v3-field-error" data-when="invalid" data-vi="Lý do trông giống khoá bí mật. Hãy xoá nội dung đó rồi gửi lại. Chưa có gì được lưu.">The reason looks like a credential. Remove it and send the request again. Nothing was saved.</p>
+            <p id="reason-hint" class="c-hint" data-vi="Quản trị viên tổ chức đọc được lý do này. Không dán khoá hay mật khẩu.">The organization’s administrator reads this. Do not paste keys or passwords.</p>
+          </div>
+          <div class="v3-field">
+            <label class="c-field-label" for="until" data-vi="Hết hạn (UTC, tối đa 72 giờ kể từ bây giờ)">Expires (UTC, at most 72 hours from now)</label>
+            <input class="v3-input" id="until" type="datetime-local" value="2030-01-13T09:00">
+          </div>
+          <div class="c-actions c-actions--end">
+            <button type="button" class="v3-btn v3-btn--primary" data-go="success" data-vi="Gửi yêu cầu">File request</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="v3-panel" aria-labelledby="mine-title">
+        <div class="v3-panel__header"><h2 id="mine-title" data-vi="Yêu cầu của tôi">My requests</h2></div>
+        <div class="v3-pad c-state" data-when="empty"><p data-vi="Bạn chưa gửi yêu cầu nào.">You have not filed a request yet.</p></div>
+        <dl class="v3-pad c-facts" data-unless="empty">
+          <dt data-when="success"><code>…00a4</code> · <code>project:read</code></dt><dd data-when="success"><code>requested</code> · <span data-vi="đến 2030-01-13 09:00 UTC">until 2030-01-13 09:00 UTC</span></dd>
+          <dt data-unless="delete-done"><code>…00a1</code> · <code>project:read</code></dt><dd data-unless="delete-done"><code data-unless="pending grant-expired">approved</code><code data-when="pending">requested</code><code data-when="grant-expired">expired</code> · <span data-vi="đến 2030-01-12 18:00 UTC">until 2030-01-12 18:00 UTC</span></dd>
+          <dt><code>…00a3</code> · <code>project:read</code></dt><dd><code>revoked</code> · <span data-vi="gửi 2030-01-02">filed 2030-01-02</span></dd>
+        </dl>
+        <p class="v3-pad c-hint" data-vi="Rút yêu cầu hoặc trả lại quyền của chính mình: later: 13.12.5-T2.1.">Withdrawing your own request or grant: later: 13.12.5-T2.1.</p>
+      </section>
+    </div>
+  </div>
+</main>
+
+<dialog class="v3-dialog v3-dialog--view" id="dlg-confirm-delete" aria-labelledby="cd-title" aria-describedby="cd-text">
+  <div class="v3-dialog__header"><h2 id="cd-title" data-vi="Xoá tổ chức …00a1?">Delete organization …00a1?</h2></div>
+  <form class="v3-body c-form" novalidate>
+    <p id="cd-text" data-vi="Dữ liệu của tổ chức sẽ bị xoá và không khôi phục được.">The organization’s data is erased and cannot be restored.</p>
+    <div data-secret="confirmation" data-en="Administrator’s confirmation token" data-vi="Mã xác nhận của quản trị viên" data-once></div>
+  </form>
+  <div class="v3-form__footer">
+    <button type="button" class="v3-btn" data-close data-vi="Huỷ">Cancel</button>
+    <button type="button" class="v3-btn v3-btn--destructive" data-go="delete-queued" data-vi="Yêu cầu xoá">Request deletion</button>
+  </div>
+</dialog>
+
+<script>
+  window.CONSOLE = {
+    dialogBase: { 'confirm-delete': 'granted', 'reauth-command': 'granted' },
+    grantStates: ['granted', 'delete-queued', 'delete-running', 'delete-failed'],
+  };
+</script>
+<script src="console.js"></script>
+</body>
+</html>
