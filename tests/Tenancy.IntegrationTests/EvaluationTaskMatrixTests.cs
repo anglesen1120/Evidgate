@@ -214,7 +214,7 @@ public sealed partial class EvaluationTaskTests
             "incomplete", ["setup_error"], "has_failures", "INCONCLUSIVE", ["setup_error"],
             firstCaseStatus: "blocked"),
         "M7" => Row(
-            "incomplete", [], "no_results", "INCONCLUSIVE", ["expected_count_zero"],
+            "incomplete", [], "no_results", "INCONCLUSIVE", ["expected_count_zero", "suite_not_covered"],
             zeroPlan: true, revisionCompleteness: "complete"),
         "M9" => Row(
             "complete", [], "all_passed", "INCONCLUSIVE", ["critical_not_executed"],

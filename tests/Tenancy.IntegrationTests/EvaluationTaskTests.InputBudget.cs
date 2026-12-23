@@ -24,11 +24,11 @@ public sealed partial class EvaluationTaskTests
     }
 
     /// <summary>
-    /// The input stage is a fixed five statements whatever the attempt count: a plan with one case and a plan with twelve
+    /// The input stage is a fixed six statements whatever the attempt count: a plan with one case and a plan with twelve
     /// must not make the case or evidence read multiply, because every read is set-based over the whole plan.
     /// </summary>
     [Fact]
-    public async Task Evaluate_FewAndManyAttempts_KeepFiveInputLoaderStatements()
+    public async Task Evaluate_FewAndManyAttempts_KeepSixInputLoaderStatements()
     {
         var few = await CaptureEvaluationStatementsAsync(cases: 1);
         var many = await CaptureEvaluationStatementsAsync(cases: 12);
@@ -63,9 +63,9 @@ public sealed partial class EvaluationTaskTests
 
     private static string[] EvaluationInputStatements(IReadOnlyList<string> statements)
     {
-        // The five input reads are named by the tables they touch: plan (run, manifest, planned_execution), suite
-        // (suite_revision, suite, suite_member), frozen evidence (evidence_revision, case_attempt), policy
-        // (policy_revision) and cases (test_revision, test_case). Table names are the stable identity, unlike select
+        // The six input reads are named by the tables they touch: plan (run, manifest, planned_execution), suite
+        // (suite_revision, suite), suite coverage (suite_member), frozen evidence (evidence_revision, case_attempt),
+        // policy (policy_revision) and cases (test_revision, test_case). Table names are the stable identity, unlike select
         // lists; tenant SET LOCAL, the waiver/quarantine snapshot and the evaluation write touch none of them.
         return statements.Where(statement =>
             statement.Contains("public.run ", StringComparison.Ordinal)
@@ -83,7 +83,8 @@ public sealed partial class EvaluationTaskTests
 
     private static void AssertInputStatementBudget(string[] statements)
     {
-        statements.Length.ShouldBe(5, "one plan, suite, frozen evidence, policy and batched case read are the complete input stage");
+        statements.Length.ShouldBe(6, "one plan, suite, coverage, frozen evidence, policy and batched case read are the complete input stage");
+        statements.Count(statement => statement.Contains("public.suite_member ", StringComparison.Ordinal)).ShouldBe(1);
         statements.Count(statement => statement.Contains("public.planned_execution ", StringComparison.Ordinal)).ShouldBe(1);
         statements.Count(statement => statement.Contains("public.suite_revision ", StringComparison.Ordinal)).ShouldBe(1);
         statements.Count(statement => statement.Contains("public.evidence_revision ", StringComparison.Ordinal)).ShouldBe(1);
