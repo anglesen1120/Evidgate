@@ -19,6 +19,7 @@ namespace Evidgate.Modules.Authoring.Application.Queries;
 /// </summary>
 /// <param name="ProjectId">The project from the route.</param>
 /// <param name="NodeId">Optional node filter: the items of one category or sub-category.</param>
+/// <param name="GenerationId">Optional generation filter: only the items that generation of this project named.</param>
 /// <param name="State">Optional §6 state filter.</param>
 /// <param name="Priority">Optional priority filter.</param>
 /// <param name="Cursor">The opaque cursor of the previous page, or null.</param>
@@ -27,6 +28,7 @@ namespace Evidgate.Modules.Authoring.Application.Queries;
 internal sealed record ListChecklistItemsQuery(
     Guid ProjectId,
     Guid? NodeId,
+    Guid? GenerationId,
     string? State,
     string? Priority,
     string? Cursor,
@@ -79,7 +81,38 @@ internal sealed class ListChecklistItemsQueryHandler(
             return Result.Failure<ChecklistItemListResponse>(filterError);
         }
 
-        var rows = await db.QueryAsync<ChecklistItemDto>(
+        var rows = await ListRowsAsync(db, orgId, query, afterPosition, afterId, cancellationToken).ConfigureAwait(false);
+        return Page(rows, query.Limit);
+    }
+
+    private static async Task<IReadOnlyList<ChecklistItemDto>> ListRowsAsync(
+        ITenantDb db,
+        Guid orgId,
+        ListChecklistItemsQuery query,
+        int? afterPosition,
+        Guid? afterId,
+        CancellationToken cancellationToken)
+    {
+        if (query.GenerationId is { } generationId)
+        {
+            return await db.QueryAsync<ChecklistItemDto>(
+                AuthoringChecklistReadSql.ListByGeneration,
+                new
+                {
+                    org_id = orgId,
+                    project_id = query.ProjectId,
+                    node_id = query.NodeId,
+                    generation_id = generationId,
+                    state = query.State,
+                    priority = query.Priority,
+                    after_position = afterPosition,
+                    after_id = afterId,
+                    take = query.Limit + 1,
+                },
+                cancellationToken).ConfigureAwait(false);
+        }
+
+        return await db.QueryAsync<ChecklistItemDto>(
             AuthoringChecklistReadSql.List,
             new
             {
@@ -93,9 +126,13 @@ internal sealed class ListChecklistItemsQueryHandler(
                 take = query.Limit + 1,
             },
             cancellationToken).ConfigureAwait(false);
+    }
 
-        var hasNext = rows.Count > query.Limit;
-        IReadOnlyList<ChecklistItemDto> items = hasNext ? [.. rows.Take(query.Limit)] : rows;
+    /// <summary>Builds the page from rows fetched with one extra row, which signals a next page.</summary>
+    private static Result<ChecklistItemListResponse> Page(IReadOnlyList<ChecklistItemDto> rows, int limit)
+    {
+        var hasNext = rows.Count > limit;
+        IReadOnlyList<ChecklistItemDto> items = hasNext ? [.. rows.Take(limit)] : rows;
 
         return Result.Success(new ChecklistItemListResponse(
             items,

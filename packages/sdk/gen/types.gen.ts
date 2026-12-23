@@ -5759,6 +5759,11 @@ export type AuthoringParentIdFilter = string;
 export type AuthoringNodeIdFilter = string;
 
 /**
+ * Narrow the checklist item list to the items this generation of the project named.
+ */
+export type AuthoringGenerationIdFilter = string;
+
+/**
  * Narrow the manual-case list to one checklist item (13.1.1 §5 route 12).
  */
 export type AuthoringItemIdFilter = string;
@@ -16386,6 +16391,10 @@ export type ListChecklistItemsData = {
          * Address one node (route 1) or narrow a list to this node's entries (13.1.1).
          */
         node_id?: string;
+        /**
+         * Narrow the checklist item list to the items this generation of the project named.
+         */
+        generation_id?: string;
         /**
          * Checklist item state filter (13.1.1 §6).
          */
