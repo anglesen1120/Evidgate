@@ -51,7 +51,7 @@ internal sealed record CreateRunCommand(
     Guid ProjectId,
     [property: JsonIgnore] ReadOnlyMemory<byte> Body,
     string IdempotencyKey)
-    : ICommand<Result<RunCreated>>, IIdempotentCommand
+    : ICommand<Result<RunCreateOutcome>>, IIdempotentCommand
 {
     /// <summary>The 00 §7 operation the key is claimed for (05.2.1-T2.1): stable across a rename.</summary>
     string IIdempotentCommand.Operation => "run:create";
@@ -84,4 +84,13 @@ internal sealed record CreateRunCommand(
 
     private static string RawSha256(ReadOnlyMemory<byte> body) =>
         "raw-sha256:" + Convert.ToHexStringLower(SHA256.HashData(body.Span));
+}
+
+/// <summary>
+/// What a create stores for replay. The document stays a JSON string here: the idempotency record is <c>jsonb</c>,
+/// which would reorder an embedded object and break byte identity.
+/// </summary>
+internal sealed record RunCreateOutcome(Guid RunId, string State, bool UnverifiedRef, string? CaptureConfig = null)
+{
+    public RunCreated ToBody() => new(RunId, State, UnverifiedRef, CaptureConfig);
 }

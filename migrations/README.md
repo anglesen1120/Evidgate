@@ -1620,6 +1620,12 @@ target)` and `session_revoke_audit_append(org, actor, object_type, object_id, me
 - The throttle upsert holds the address row until commit, so parallel requests for one address serialize the limit and the keep-newest-three step; the definers bound their waits with `lock_timeout` 2 s. Out of scope of this file: the verify route's `auth.login` row (`provider = email`).
 - Locks: one `not null` column add on `public."organization"` with a constant default (metadata only in PostgreSQL 18), two new tables and their indexes, `lock_timeout` 5 s. Numbering: the migrator refuses a gap, so apply only on a tree that holds every number below `0167` (sibling lanes land first). Rollback: roll the application back first, then drop the three functions, the helper, both tables and `organization.magic_link_enabled`; existing throttle windows are lost.
 
+## Notes on run capture configuration (`0168`)
+
+- `0168` adds `public.run.capture_config text` (the `config.v1` document the create answered with, at most 131072 bytes) and `public.producer_slot.capture_control boolean` (what the slot's capability declared; NULL until one arrives). `evidgate_app` inserts `capture_config` and has no UPDATE on it; it gets UPDATE on `capture_control`. Rows that already exist stay NULL, nothing is back-filled.
+- `producer_slot_capture_guard` (BEFORE UPDATE OF `capture_control`) refuses to change a `false`, or to clear a `true`: `producer_slot_capture_control_reverted`, SQLSTATE `23514`.
+- Locks: ACCESS EXCLUSIVE on `public.run` and `public.producer_slot` for the transaction; adding the size CHECK scans `run` once; `lock_timeout` 5 s. Numbering: `0168` follows `0167`; the migrator refuses a gap. Deploy: the migrator before the API of this change. Rollback: deploy the previous API; both columns, the trigger and the grant may stay.
+
 ## Notes on the console switch sign-in age (`0169`)
 
 - `0169` replaces `evidgate.healing_switch_set_system_operator` so that a sign-in older than 15 minutes answers `sign_in_required` and writes nothing, and adds `evidgate.operator_signed_in_recently` (EXECUTE: `evidgate_operator_auth` only), which the API asks before a new secret is sent to an outside check. `healing_switch_set_system` and its `psql` path are unchanged.

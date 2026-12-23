@@ -111,6 +111,6 @@ internal sealed partial class CreateRunCommandHandler
                || exponent > MaxComponentNumberExponent;
     }
 
-    private static Result<RunCreated> BodyInvalid(string message, IReadOnlyList<ErrorDetail> details) =>
-        Result.Failure<RunCreated>(Error.Invalid(message, details));
+    private static Result<RunCreateOutcome> BodyInvalid(string message, IReadOnlyList<ErrorDetail> details) =>
+        Result.Failure<RunCreateOutcome>(Error.Invalid(message, details));
 }

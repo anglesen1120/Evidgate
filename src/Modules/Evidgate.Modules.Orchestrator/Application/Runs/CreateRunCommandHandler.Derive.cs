@@ -135,8 +135,8 @@ internal sealed partial class CreateRunCommandHandler
             [new ErrorDetail(cap, ApiErrorCode.CapExceeded, Limit: limit, Actual: actual)]);
     }
 
-    private static Result<RunCreated> ManifestInvalid(IReadOnlyList<ErrorDetail> details) =>
-        Result.Failure<RunCreated>(ManifestInvalidError(details));
+    private static Result<RunCreateOutcome> ManifestInvalid(IReadOnlyList<ErrorDetail> details) =>
+        Result.Failure<RunCreateOutcome>(ManifestInvalidError(details));
 
     private static Error ManifestInvalidError(IReadOnlyList<ErrorDetail> details) =>
         OrchestratorErrors.ManifestInvalid("the manifest cannot be used to create a run", details);

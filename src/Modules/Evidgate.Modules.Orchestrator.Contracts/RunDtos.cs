@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Evidgate.Modules.Orchestrator.Contracts;
 
@@ -58,4 +59,14 @@ public sealed record RunRefRequest(
 /// A declared non-fork default-branch or configured release-branch-glob match may gate;
 /// declared forks are advisory-only and never bind to a release. The wire name is <c>unverified_ref</c>.
 /// </param>
-public sealed record RunCreated(Guid RunId, string State, bool UnverifiedRef);
+/// <param name="Config">
+/// The run's <c>config.v1</c> document as JSON text, written into the body byte for byte. Null only when a replay
+/// answers a create that was stored before runs carried one.
+/// </param>
+public sealed record RunCreated(
+    Guid RunId,
+    string State,
+    bool UnverifiedRef,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [property: JsonConverter(typeof(RawJsonTextConverter))]
+    string? Config = null);
