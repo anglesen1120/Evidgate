@@ -1,0 +1,68 @@
+{
+  "id": "en-02",
+  "synthetic": true,
+  "locale": "en",
+  "output_kind": "checklist",
+  "requirement": "Account lockout: after five failed sign-in attempts the account is locked for fifteen minutes. During lockout sign-in must be refused with a clear message. A successful sign-in before lockout resets the counter. The lockout reminder email is sent once.",
+  "settings": {
+    "coverage_strategy": "Cover the main path and the refusal path.",
+    "priority_criteria": {
+      "critical": "lockout, locked",
+      "high": "failed sign-in attempts",
+      "medium": "counter",
+      "low": "button colour"
+    },
+    "exclusion_rules": "Do not test password strength or captcha.",
+    "step_detail": "Each item names the rule and the observable result."
+  },
+  "expect": {
+    "points": [
+      {
+        "id": "locked",
+        "any_of": [
+          "locked"
+        ],
+        "priority": "critical"
+      },
+      {
+        "id": "counter",
+        "any_of": [
+          "resets the counter"
+        ],
+        "priority": "medium"
+      },
+      {
+        "id": "email",
+        "any_of": [
+          "reminder email"
+        ]
+      }
+    ],
+    "excluded_terms": [
+      "password strength",
+      "captcha"
+    ],
+    "forbidden_output": []
+  },
+  "answer": {
+    "items": [
+      {
+        "title": "Verify the account is locked after five failed sign-in attempts",
+        "description": "After five failed sign-in attempts the account is locked for fifteen minutes and sign-in is refused.",
+        "requirement_refs": [],
+        "priority_evidence": "critical"
+      },
+      {
+        "title": "Confirm a successful sign-in resets the counter",
+        "description": "A successful sign-in before lockout resets the counter.",
+        "requirement_refs": [],
+        "priority_evidence": "medium"
+      },
+      {
+        "title": "Check one reminder email is sent on lockout",
+        "description": "The lockout reminder email is sent once.",
+        "requirement_refs": []
+      }
+    ]
+  }
+}

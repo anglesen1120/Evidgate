@@ -12,22 +12,24 @@ import {
   withProps,
   withState,
 } from '@ngrx/signals';
-import type {
-  CreateIntakeRequest,
-  GenerationCreateResponse,
-  GenerationEstimateResponse,
-} from '@evidgate/sdk';
+import type { CreateIntakeRequest, GenerationCreateResponse } from '@evidgate/sdk';
 
-import {
-  AuthoringGenerationDataService,
-  type SeedRoleProfile,
-} from '../../../core/data/authoring-generation-data.service';
-import { isApiRequestError, type ApiError } from '../../../core/http/api-error';
+import { AuthoringGenerationDataService } from '../../../core/data/authoring-generation-data.service';
+import { isApiRequestError } from '../../../core/http/api-error';
 import { KeyedIntent } from '../../../core/http/keyed-intent';
 import { createRetryAfterWait } from '../../../core/http/retry';
 import { abortableDelay } from '../../../shared/time/abortable-delay';
+import { count, normalized } from '../ai-settings/ai-settings.model';
+import {
+  CLEARED_INPUT,
+  CLEARED_PREP,
+  EMPTY_STATE,
+  type FlowConfig,
+  type FlowState,
+} from './generation-flow.state';
 import {
   blockingOf,
+  contentSignature,
   displayCostMicro,
   estimateBlocking,
   generationRequest,
@@ -39,101 +41,15 @@ import {
   type GenerationInput,
   type OutputKind,
 } from './generation-models';
-import type { GenerationLocale } from './generation-messages';
+import {
+  profileIssue,
+  RUN_NOTE_LIMIT,
+  type ProfileCatalogue,
+  type ProfileChoice,
+} from './generation-profile';
 
 export const INTAKE_POLL_MS = 2_000;
 export const INTAKE_POLL_MAX = 30;
-
-export interface FlowConfig {
-  readonly projectId?: string;
-  readonly locale?: GenerationLocale;
-  readonly canGenerate?: boolean;
-  readonly narrow?: boolean;
-}
-
-interface FlowState {
-  readonly projectId: string | null;
-  readonly locale: GenerationLocale;
-  readonly canGenerate: boolean;
-  readonly narrow: boolean;
-  readonly requirement: string;
-  readonly document: DocumentSource | null;
-  readonly attachmentPending: boolean;
-  /** The one intake an upload may have: the server refuses a second one for the same file. */
-  readonly documentIntake: {
-    readonly artifactId: string;
-    readonly nodeId: string;
-    readonly intakeId: string;
-  } | null;
-  /** The upload whose text extraction the server rejected. */
-  readonly extraction: { readonly artifactId: string; readonly code: string | null } | null;
-  readonly featureNodeId: string | null;
-  readonly outputKind: OutputKind;
-  readonly selectedItemIds: readonly string[];
-  readonly intakeId: string | null;
-  readonly intakeSignature: string | null;
-  readonly estimate: GenerationEstimateResponse | null;
-  readonly estimateSignature: string | null;
-  readonly confirmedSignature: string | null;
-  readonly roleProfile: SeedRoleProfile | null;
-  readonly preparing: boolean;
-  readonly submitting: boolean;
-  readonly refusal: { readonly signature: string; readonly blocking: Blocking } | null;
-  readonly submission: GenerationCreateResponse | null;
-  readonly lastError: ApiError | null;
-}
-
-const EMPTY_STATE: FlowState = {
-  projectId: null,
-  locale: 'vi',
-  canGenerate: true,
-  narrow: false,
-  requirement: '',
-  document: null,
-  attachmentPending: false,
-  documentIntake: null,
-  extraction: null,
-  featureNodeId: null,
-  outputKind: 'checklist',
-  selectedItemIds: [],
-  intakeId: null,
-  intakeSignature: null,
-  estimate: null,
-  estimateSignature: null,
-  confirmedSignature: null,
-  roleProfile: null,
-  preparing: false,
-  submitting: false,
-  refusal: null,
-  submission: null,
-  lastError: null,
-};
-
-const CLEARED_PREP = {
-  estimate: null,
-  estimateSignature: null,
-  confirmedSignature: null,
-  roleProfile: null,
-  refusal: null,
-  lastError: null,
-  preparing: false,
-  submission: null,
-} as const;
-
-const CLEARED_INPUT = {
-  ...CLEARED_PREP,
-  requirement: '',
-  document: null,
-  attachmentPending: false,
-  documentIntake: null,
-  extraction: null,
-  featureNodeId: null,
-  outputKind: 'checklist' as const,
-  selectedItemIds: [],
-  intakeId: null,
-  intakeSignature: null,
-  submitting: false,
-};
 
 export const GenerationFlowStore = signalStore(
   withState(EMPTY_STATE),
@@ -156,7 +72,16 @@ export const GenerationFlowStore = signalStore(
       featureNodeId: store.featureNodeId(),
       outputKind: store.outputKind(),
       selectedItemIds: store.selectedItemIds(),
+      roleProfile: store.profile()?.ref ?? null,
+      runNote: store.profile() === null ? '' : normalized(store.runNote()),
     }));
+    const issue = computed(() =>
+      profileIssue(store.profile(), store.outputKind(), store.catalogue()),
+    );
+    const noteLength = computed(() => count(store.runNote()));
+    const noteTooLong = computed(() => store.profile() !== null && noteLength() > RUN_NOTE_LIMIT);
+    /** A choice or note the user must correct first; nothing is substituted or cut for them. */
+    const selectionBlocked = computed(() => issue() !== null || noteTooLong());
     const signature = computed(() => inputSignature(input()));
     const estimateForInput = computed(() =>
       store.estimateSignature() === signature() ? store.estimate() : null,
@@ -176,13 +101,17 @@ export const GenerationFlowStore = signalStore(
     const readyBase = () =>
       blocking() === null &&
       estimateForInput() !== null &&
-      store.roleProfile() !== null &&
+      !selectionBlocked() &&
       !store.preparing() &&
       !store.submitting();
     return {
       input,
       signature,
       estimateForInput,
+      profileIssue: issue,
+      noteLength,
+      noteTooLong,
+      selectionBlocked,
       costMicro: computed(() => {
         const estimate = estimateForInput();
         return estimate === null ? null : displayCostMicro(estimate);
@@ -273,8 +202,9 @@ export const GenerationFlowStore = signalStore(
       signal: AbortSignal,
     ): Promise<string | null | undefined> {
       if (input.outputKind !== 'checklist') return null;
+      const source = contentSignature(input);
       const cachedId = store.intakeId();
-      if (cachedId !== null && store.intakeSignature() === signature) return cachedId;
+      if (cachedId !== null && store.intakeSignature() === source) return cachedId;
       const nodeId = input.featureNodeId ?? '';
       const artifactId = input.document?.artifactId;
       const refused = artifactId === undefined ? null : documentRefusal(artifactId, nodeId);
@@ -300,7 +230,7 @@ export const GenerationFlowStore = signalStore(
           failureCode = status.failure_code ?? null;
         }
         if (state === 'ready') {
-          patchState(store, { intakeId: created.intakeId, intakeSignature: signature });
+          patchState(store, { intakeId: created.intakeId, intakeSignature: source });
           return created.intakeId;
         }
         if (state === 'rejected' && artifactId !== undefined) {
@@ -329,14 +259,7 @@ export const GenerationFlowStore = signalStore(
       signal: AbortSignal,
     ): Promise<void> {
       try {
-        const profile = await store.data.seedRoleProfile(input.outputKind, store.locale(), signal);
-        if (stale(epoch, signal)) return;
-        if (profile === null) {
-          setRefusal(signature, { kind: 'no_seed_profile', code: null, retryAfterSeconds: null });
-          return;
-        }
-        patchState(store, { roleProfile: profile });
-        const body = generationRequest(input, intakeId ?? undefined, profile.ref);
+        const body = generationRequest(input, intakeId ?? undefined);
         const estimate = await store.data.estimate(projectId, body, signal);
         if (stale(epoch, signal)) return;
         patchState(store, { estimate, estimateSignature: signature });
@@ -354,7 +277,7 @@ export const GenerationFlowStore = signalStore(
       if (!store.io.createWait.ready()) return;
       const input = store.input();
       if (!store.canGenerate()) return;
-      if (store.narrow() || inputBlocking(input) !== null) return;
+      if (store.narrow() || inputBlocking(input) !== null || store.selectionBlocked()) return;
       dropPrepared();
       const epoch = store.io.epoch;
       const signal = store.io.prepareAbort.signal;
@@ -370,8 +293,7 @@ export const GenerationFlowStore = signalStore(
     async function submit(): Promise<GenerationCreateResponse | null> {
       if (!store.canCreate() || store.submitting()) return null;
       const projectId = store.projectId();
-      const profile = store.roleProfile();
-      if (projectId === null || profile === null) return null;
+      if (projectId === null) return null;
       const input = store.input();
       const signature = store.signature();
       const key = store.io.createIntent.keyFor({
@@ -385,11 +307,12 @@ export const GenerationFlowStore = signalStore(
       const signal = store.io.createAbort.signal;
       patchState(store, { submitting: true, lastError: null, refusal: null, submission: null });
       try {
-        const body = generationRequest(input, store.intakeId() ?? undefined, profile.ref);
+        const body = generationRequest(input, store.intakeId() ?? undefined);
         const receipt = await store.data.create(projectId, body, key, signal);
         if (stale(epoch, signal)) return null;
         store.io.createIntent.settle(null);
-        patchState(store, { submitting: false, submission: receipt });
+        // The note belongs to the run the server just accepted.
+        patchState(store, { submitting: false, submission: receipt, runNote: '' });
         return receipt;
       } catch (error) {
         if (stale(epoch, signal)) return null;
@@ -457,6 +380,16 @@ export const GenerationFlowStore = signalStore(
         }
         if (selected.length >= MAX_TEST_CASE_ITEMS) return;
         edit({ selectedItemIds: [...selected, itemId] });
+      },
+      setProfile(profile: ProfileChoice | null): void {
+        edit({ profile });
+      },
+      setRunNote(runNote: string): void {
+        edit({ runNote });
+      },
+      /** What the selector last read; it can invalidate the choice but never changes it. */
+      setCatalogue(catalogue: ProfileCatalogue): void {
+        patchState(store, { catalogue });
       },
       prepare,
       confirm(): boolean {

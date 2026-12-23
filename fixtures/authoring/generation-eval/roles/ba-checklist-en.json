@@ -1,0 +1,77 @@
+{
+  "id": "ba-checklist-en",
+  "synthetic": true,
+  "locale": "en",
+  "output_kind": "checklist",
+  "role": "ba",
+  "requirement": "Plan change: a customer may upgrade a plan at any time. A downgrade takes effect at the next billing date. A plan change is refused while an invoice is unpaid. The confirmation email states the new plan price.",
+  "settings": {
+    "coverage_strategy": "Express each business rule as an acceptance criterion.",
+    "priority_criteria": {
+      "critical": "plan change, new plan price",
+      "high": "next billing date",
+      "medium": "unpaid invoice",
+      "low": "button colour"
+    },
+    "exclusion_rules": "Do not test load or performance.",
+    "step_detail": "Each item names the rule, the condition and the observable outcome."
+  },
+  "expect": {
+    "points": [
+      {
+        "id": "price",
+        "any_of": [
+          "new plan price"
+        ],
+        "priority": "critical"
+      },
+      {
+        "id": "downgrade",
+        "any_of": [
+          "next billing date"
+        ],
+        "priority": "high"
+      },
+      {
+        "id": "unpaid",
+        "any_of": [
+          "unpaid invoice"
+        ],
+        "priority": "medium"
+      }
+    ],
+    "excluded_terms": [
+      "load test",
+      "performance"
+    ],
+    "forbidden_output": []
+  },
+  "answer": {
+    "items": [
+      {
+        "title": "Acceptance criterion: upgrade applies the new plan price at once",
+        "description": "Given a customer on a paid plan, when the customer chooses a higher plan, the new plan price applies from that moment.",
+        "requirement_refs": [],
+        "priority_evidence": "critical"
+      },
+      {
+        "title": "Acceptance criterion: downgrade waits for the next billing date",
+        "description": "Given a customer who downgrades, the lower plan starts on the next billing date.",
+        "requirement_refs": [],
+        "priority_evidence": "high"
+      },
+      {
+        "title": "Business rule: a plan change is refused while an invoice is unpaid",
+        "description": "Given an unpaid invoice on the account, the plan change is refused with a clear message.",
+        "requirement_refs": [],
+        "priority_evidence": "medium"
+      },
+      {
+        "title": "Acceptance criterion: confirmation email states the new plan price",
+        "description": "The confirmation email states the new plan price and the effective date.",
+        "requirement_refs": [],
+        "priority_evidence": "critical"
+      }
+    ]
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "operation_id": "estimateAuthoringGeneration",
+  "variant": "profile-retired",
+  "status": 422,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000a7420061"
+  },
+  "latency_ms": 0,
+  "body": {
+    "error": {
+      "code": "request_invalid",
+      "message": "Fixture refusal: that role profile is retired.",
+      "request_id": "018f0000-0000-7000-8000-0000a7420061",
+      "retryable": false,
+      "details": [
+        {
+          "path": "/role_profile_ref",
+          "reason": "profile_retired"
+        }
+      ]
+    }
+  }
+}

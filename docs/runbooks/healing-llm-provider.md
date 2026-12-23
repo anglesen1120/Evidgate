@@ -69,6 +69,17 @@ Three limits are open, and a deployment registering a real provider must plan ar
 - The response body is read after the resilience pipeline returns and is not yet bounded by an attempt timeout (carried row `AI gateway delta lows (S145)`), so a slow-drip body under the 1 MiB cap is bounded only by the caller's token. Do not register a real endpoint until that row is closed; `http` may point at a stub the deployment controls.
 - The provider call still runs inside the caller's tenant transaction, so a caller rollback discards its attempt rows with the rest of that unit of work. 08.5.1-T1.4 owns the two-phase shape — reserve, call outside the transaction, commit — that separates the two.
 
+## Authoring generation: output limits and evaluation
+
+Each authoring action has its own output ceiling, `EVIDGATE__AUTHORING__GENERATION__ROUTING__MAXOUTPUTTOKENS__` followed by `CHECKLIST`, `TESTCASE`, `REBUILDCHECKLIST`, `REBUILDTESTCASE`, `TRANSLATECHECKLIST` or `TRANSLATETESTCASE` (defaults 16384 for checklists and 32768 for test cases). It is sent as `max_tokens` and the token budget hold uses the same number; the credit reserve stays the flat price per attempt. Before a real provider is enabled:
+
+- check the model's own output maximum, and lower a ceiling that exceeds it;
+- check the adapter's attempt timeout of 60 seconds against a 32768-token answer;
+- size the project token budgets for the held ceiling;
+- price the model's flat per-attempt amount for a full-ceiling answer: the credit and daily spend-cap holds do not
+  grow with the ceiling, so concurrent calls can pass the cap before settlement;
+- evaluate the model with the live mode of `fixtures/authoring/generation-eval/README.md`. The committed evaluation gate uses recorded answers and proves no model's quality.
+
 ## Check
 
 1. Start a host pinned to Production with none of the three keys set: it must exit before listening, and the message must name `EVIDGATE__HEALING__LLM__PROVIDER`.

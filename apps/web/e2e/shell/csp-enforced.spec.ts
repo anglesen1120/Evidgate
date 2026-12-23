@@ -99,6 +99,9 @@ const READY: Readonly<Record<string, string>> = {
   RequirementsPage: 'app-requirements-page app-requirements-list app-data-table',
   RequirementEditor: 'app-requirements-page app-requirement-editor form',
   AiSettingsPage: 'app-ai-settings-page [data-ai-save]',
+  RoleProfilesPage:
+    'app-role-profiles-page [data-role-profile="018f0000-0000-7000-8000-0000c1322001"]',
+  RoleProfileEditorPage: 'app-role-profile-editor-page [data-role-form]',
   // The upload limits are read from the server, so their rows prove the input step holds content.
   GenerationPage: 'app-generation-page [data-attachment-limit]:first-child',
   ReportHistoryPage: 'app-report-history-page app-data-table',
@@ -209,6 +212,7 @@ const IDS: Readonly<Record<string, string>> = {
   caseId: 'a4430000-0000-4000-8000-000000000001',
   reportId: 'b7140000-0000-4000-9000-000000000001',
   requirementId: 'a7130000-0000-4000-8000-000000000002',
+  profileId: '018f0000-0000-7000-8000-0000c1322001',
 };
 
 /**

@@ -57,6 +57,93 @@ public sealed class RedactionPipelineTests
         outcome.Text.ShouldEndWith("\nafter");
     }
 
+    public static TheoryData<string, NormalizationForm> VietnameseForms => new()
+    {
+        { "Mật khẩu", NormalizationForm.FormC },
+        { "Mật khẩu", NormalizationForm.FormD },
+        { "mật mã", NormalizationForm.FormD },
+        { "Khóa bí mật", NormalizationForm.FormC },
+        { "Khóa bí mật", NormalizationForm.FormD },
+        // The same word with the tone mark on the second vowel.
+        { "Khoá bí mật", NormalizationForm.FormC },
+        { "Khoá bí mật", NormalizationForm.FormD },
+        { "mat khau", NormalizationForm.FormC },
+    };
+
+    [Theory]
+    [MemberData(nameof(VietnameseForms))]
+    public void Redact_VietnameseLabelledCredential_MasksTheValueOnly(string label, NormalizationForm form)
+    {
+        var value = "Hunter" + "2!2024";
+        var payload = ("Đăng nhập bằng " + label + ": " + value + ". Sau đó mở trang chủ.").Normalize(form);
+
+        var outcome = Pipeline.Redact(payload);
+
+        outcome.Blocked.ShouldBeFalse();
+        outcome.Text.ShouldBe(payload.Replace(value, "[redacted:labelled_credential]", StringComparison.Ordinal));
+        outcome.Report.Findings.ShouldHaveSingleItem().RuleId.ShouldBe("labelled_credential");
+    }
+
+    [Theory]
+    [InlineData(NormalizationForm.FormC)]
+    [InlineData(NormalizationForm.FormD)]
+    public void Redact_VietnamesePasswordPolicyProse_StaysReadable(NormalizationForm form)
+    {
+        var payload = "Mật khẩu: tối thiểu 8 ký tự, có chữ và số.\nKhóa bí mật: bắt buộc.".Normalize(form);
+
+        var outcome = Pipeline.Redact(payload);
+
+        outcome.Text.ShouldBe(payload);
+        outcome.Report.Findings.ShouldBeEmpty();
+    }
+
+    // The digits "049-4466659" inside the id read as a phone number.
+    private const string PhoneShapedId = "01a2a217-6116-70e4-a049-4466659b3f9c";
+
+    [Fact]
+    public void Redact_PhoneShapedRecordId_IsSentUnchanged()
+    {
+        var payload = "item " + PhoneShapedId + " and " + PhoneShapedId.ToUpperInvariant();
+
+        var outcome = Pipeline.Redact(payload);
+
+        outcome.Blocked.ShouldBeFalse();
+        outcome.Text.ShouldBe(payload);
+        outcome.Report.Findings.ShouldBeEmpty();
+    }
+
+    // The rules alone: the second pass decodes hex groups, and can refuse a whole payload for an unlucky id.
+    [Fact]
+    public void Apply_TenThousandGeneratedIds_AreUnchanged()
+    {
+        var counts = new Dictionary<string, int>();
+        for (var index = 0; index < 10_000; index++)
+        {
+            var line = "item " + Guid.CreateVersion7();
+
+            RedactionRules.Apply(line, counts).ShouldBe(line);
+        }
+
+        counts.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("call 0912345" + "678 about " + PhoneShapedId, "0912345" + "678")]
+    [InlineData(PhoneShapedId + " 0912345" + "678", "0912345" + "678")]
+    [InlineData(PhoneShapedId + "-0912345" + "678", "0912345" + "678")]
+    [InlineData("call 0912-345-" + "678 now", "0912-345-" + "678")]
+    // Not a UUID: the last group one short and one over, and the third group one short.
+    [InlineData("01a2a217-6116-70e4-a049-0446665" + "9123", "0446665" + "9123")]
+    [InlineData("01a2a217-6116-70e4-a049-0446665" + "9123ab", "0446665" + "9123")]
+    [InlineData("01a2a217-6116-70e-a049-4466659b3f9c", "049-4466659")]
+    public void Redact_PhoneRule_StillMasksNumbersOutsideARecordId(string payload, string number)
+    {
+        var outcome = Pipeline.Redact(payload);
+
+        outcome.Text.ShouldNotContain(number);
+        outcome.Report.Findings.ShouldContain(finding => finding.RuleId == "phone");
+    }
+
     [Fact]
     public void Redact_LeavesBenignTextByteIdentical()
     {

@@ -155,6 +155,7 @@ internal sealed partial class HealingLlmGateway(
     /// A pure check of the raw answer the caller runs its own structure rules in; false means it cannot use the
     /// answer. Runs after the schema check and before settlement, so a refused answer retries once and pays nothing.
     /// </param>
+    /// <param name="maxOutputTokens">The most output tokens one attempt may produce, or null for the adapter's own.</param>
     /// <returns>
     /// The outcome, with the id of the row that reports it, or the failure of a guard that refused the call.
     /// </returns>
@@ -168,9 +169,15 @@ internal sealed partial class HealingLlmGateway(
         HealingLlmRequest request,
         CancellationToken cancellationToken,
         Guid? callId = null,
-        Func<string, bool>? accepts = null)
+        Func<string, bool>? accepts = null,
+        int? maxOutputTokens = null)
     {
         ArgumentNullException.ThrowIfNull(request);
+        if (maxOutputTokens is <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(maxOutputTokens), "an output ceiling is a positive number");
+        }
+
 
         HealingLlmRequestRules.EnsureValid(request);
         if (callId == Guid.Empty)
@@ -188,7 +195,13 @@ internal sealed partial class HealingLlmGateway(
         // keeps the provider, the budget and the table out of a failure that has nothing to do with them.
         var schema = HealingLlmResponseSchema.Compile(request.ResponseSchema);
         var check = new AnswerCheck(schema, accepts);
-        return await InvokeAttemptsAsync(orgId, request, check, callId ?? Guid.CreateVersion7(), admission, cancellationToken)
+        return await InvokeAttemptsAsync(
+                orgId,
+                request,
+                check,
+                callId ?? Guid.CreateVersion7(),
+                admission with { MaxOutputTokens = maxOutputTokens },
+                cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -333,9 +346,11 @@ internal sealed partial class HealingLlmGateway(
 
     /// <summary>The tokens to hold for one attempt: the prompt and schema estimate plus the output ceiling.</summary>
     /// <param name="request">The call about to be placed.</param>
-    private int EstimatedTokens(HealingLlmRequest request) =>
+    /// <param name="admission">What the call was admitted with, including its output ceiling.</param>
+    private int EstimatedTokens(HealingLlmRequest request, AiAdmission admission) =>
         (int)Math.Min(
-            (((long)request.Payload.Length + (request.ResponseSchema?.Length ?? 0)) / 4) + 1 + llmOptions.Value.ReservedOutputTokens,
+            (((long)request.Payload.Length + (request.ResponseSchema?.Length ?? 0)) / 4) + 1
+                + (admission.MaxOutputTokens ?? llmOptions.Value.ReservedOutputTokens),
             int.MaxValue);
 
     /// <summary>The refusal reason a budget verdict maps to, or null when the reservation was taken or is not needed.</summary>

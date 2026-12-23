@@ -1,0 +1,81 @@
+{
+  "id": "vi-03",
+  "synthetic": true,
+  "locale": "vi",
+  "output_kind": "checklist",
+  "requirement": "Đặt phòng: một phòng không thể được đặt hai lần cho cùng một ngày. Yêu cầu đặt phòng cho ngày đã qua bị từ chối. Thư xác nhận đặt phòng được gửi tới email của khách. Đơn đặt phòng bị huỷ sẽ giải phóng phòng.",
+  "settings": {
+    "coverage_strategy": "Bao phủ luồng chính và luồng từ chối.",
+    "priority_criteria": {
+      "critical": "cùng một ngày, đặt trùng",
+      "high": "ngày đã qua",
+      "medium": "thư xác nhận",
+      "low": "màu nút"
+    },
+    "exclusion_rules": "Không cần kiểm tra múi giờ hay tỷ giá.",
+    "step_detail": "Mỗi mục nêu quy tắc và kết quả quan sát được."
+  },
+  "expect": {
+    "points": [
+      {
+        "id": "double",
+        "any_of": [
+          "cùng một ngày"
+        ],
+        "priority": "critical"
+      },
+      {
+        "id": "past",
+        "any_of": [
+          "ngày đã qua"
+        ],
+        "priority": "high"
+      },
+      {
+        "id": "confirm",
+        "any_of": [
+          "thư xác nhận"
+        ],
+        "priority": "medium"
+      },
+      {
+        "id": "cancel",
+        "any_of": [
+          "giải phóng phòng"
+        ]
+      }
+    ],
+    "excluded_terms": [
+      "múi giờ",
+      "tỷ giá"
+    ],
+    "forbidden_output": []
+  },
+  "answer": {
+    "items": [
+      {
+        "title": "Không thể đặt trùng một phòng cho cùng một ngày",
+        "description": "Lần đặt thứ hai cho cùng một phòng và cùng một ngày bị từ chối.",
+        "requirement_refs": [],
+        "priority_evidence": "critical"
+      },
+      {
+        "title": "Từ chối đặt phòng cho ngày đã qua",
+        "description": "Yêu cầu đặt phòng cho ngày đã qua bị từ chối và phòng vẫn trống.",
+        "requirement_refs": [],
+        "priority_evidence": "high"
+      },
+      {
+        "title": "Gửi thư xác nhận tới email của khách",
+        "description": "Sau khi đặt phòng thành công, thư xác nhận được gửi tới email của khách.",
+        "requirement_refs": [],
+        "priority_evidence": "medium"
+      },
+      {
+        "title": "Huỷ đặt phòng giải phóng phòng",
+        "description": "Sau khi huỷ, phòng được giải phóng và có thể đặt lại cho ngày đó.",
+        "requirement_refs": []
+      }
+    ]
+  }
+}

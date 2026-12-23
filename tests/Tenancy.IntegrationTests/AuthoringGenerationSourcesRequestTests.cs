@@ -61,7 +61,7 @@ public sealed partial class AuthoringGenerationSourcesRequestTests(PostgresTenan
 
             (await TextAsync(world, $"select intake_ids::text from public.authoring_generation where id = '{id:D}'")).ShouldBe("[]");
             (await TextAsync(world, $"select prompt_version from public.authoring_generation where id = '{id:D}'"))
-                .ShouldBe("authoring.generation.checklist_requirements.v1");
+                .ShouldBe("authoring.generation.checklist_requirements.v2");
         });
     }
 
@@ -427,7 +427,7 @@ public sealed partial class AuthoringGenerationSourcesRequestTests(PostgresTenan
             var bugInput = call.Inputs.Single(input => input.SourceId == "bug");
             bugInput.Text.ShouldBe($"title: {title}\nkey: {providerKey}");
             (await TextAsync(world, $"select prompt_version from public.authoring_generation where id = '{id:D}'"))
-                .ShouldBe("authoring.generation.regression_test_case.v1");
+                .ShouldBe("authoring.generation.regression_test_case.v2");
         });
     }
 }

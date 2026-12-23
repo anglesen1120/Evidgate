@@ -46,7 +46,7 @@ public static partial class SecretShape
         {
             foreach (Match match in LabelledCredential().Matches(text))
             {
-                if (LooksLikeChosenValue(match.Groups[1].ValueSpan.TrimEnd("\"'`.,;:!?)…")))
+                if (ChosenValueLength(match.Groups[1].ValueSpan) > 0)
                 {
                     return true;
                 }
@@ -59,6 +59,16 @@ public static partial class SecretShape
             SecretShapeMetrics.RecordTimeout(SecretPattern.RandomRun);
             return true;
         }
+    }
+
+    /// <summary>
+    /// The length of the credential at the start of <paramref name="value"/>, the text a label introduces, without the
+    /// punctuation that ends a sentence; 0 when the value is ordinary guidance such as "required".
+    /// </summary>
+    public static int ChosenValueLength(ReadOnlySpan<char> value)
+    {
+        var trimmed = value.TrimEnd("\"'`.,;:!?)…");
+        return LooksLikeChosenValue(trimmed) ? trimmed.Length : 0;
     }
 
     // A value somebody typed as a password or key mixes letters and digits; "required" or "8" does not.
@@ -157,8 +167,21 @@ public static partial class SecretShape
         return false;
     }
 
+    // Vietnamese "password", "passcode" and "secret key", with or without their marks, composed or decomposed.
+    private const string VietnameseCredentialLabels =
+        @"\b(?:m[aâạậ]\p{Mn}*t\s*(?:kh[aâảẩ]\p{Mn}*u|m[aã]\p{Mn}*)|kh[oó]\p{Mn}*[aá]\p{Mn}*\s*b[ií]\p{Mn}*\s*m[aâạậ]\p{Mn}*t)";
+
+    // The separator after a label and, as group 1, the value.
+    private const string LabelledValue = """[\s"“'`*_]*[:=][\s"“'`*_]*([^\s"”“'`]+)""";
+
+    /// <summary>A Vietnamese credential label and its value; group 1 is the value, for <see cref="ChosenValueLength"/>.</summary>
+    public const string VietnameseLabelledCredentialPattern = VietnameseCredentialLabels + LabelledValue;
+
     // A label and its value, optionally spaced: "password: hunter2", "api key=abc123", "Mật khẩu: Hunter2!2024". The
     // English labels also end a compound name ("db_password", "authToken"); the Vietnamese ones start a word.
-    [GeneratedRegex("""(?:password|passwd|pwd|passcode|secret|token|api[\s_-]*key|\b(?:mật\s*khẩu|mat\s*khau|mật\s*mã|mat\s*ma|khóa\s*bí\s*mật|khoa\s*bi\s*mat))[\s"“'`*_]*[:=][\s"“'`*_]*([^\s"”“'`]+)""", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
+    [GeneratedRegex(
+        @"(?:password|passwd|pwd|passcode|secret|token|api[\s_-]*key|" + VietnameseCredentialLabels + ")" + LabelledValue,
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
+        matchTimeoutMilliseconds: 100)]
     private static partial Regex LabelledCredential();
 }

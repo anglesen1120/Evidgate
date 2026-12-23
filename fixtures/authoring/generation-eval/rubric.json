@@ -1,0 +1,13 @@
+{
+  "criteria": ["coverage", "priority_evidence", "step_detail", "exclusion", "locale", "invented_value"],
+  "thresholds": {
+    "min_passes_per_locale": 8,
+    "fixtures_per_locale": 10,
+    "min_criteria_per_fixture": 4
+  },
+  "evaluated_models": ["recorded-mock-v1"],
+  "undecidable": [
+    "tone",
+    "an invented claim that carries no number, placeholder, URL or quoted identifier"
+  ]
+}

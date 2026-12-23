@@ -1,0 +1,124 @@
+{
+  "id": "negative-step_detail",
+  "synthetic": true,
+  "locale": "en",
+  "output_kind": "test_case",
+  "items": [
+    {
+      "title": "Search returns matching documents",
+      "description": "A search for a word returns the documents that contain it."
+    },
+    {
+      "title": "Search with an empty query is refused",
+      "description": "An empty search query shows a validation message."
+    }
+  ],
+  "settings": {
+    "coverage_strategy": "Cover each checklist item with at least one case.",
+    "priority_criteria": {
+      "critical": "matching documents, search",
+      "high": "empty query",
+      "medium": "result order",
+      "low": "font size"
+    },
+    "exclusion_rules": "Do not test load or performance.",
+    "step_detail": "Each step has an action and an observable result."
+  },
+  "expect": {
+    "points": [
+      {
+        "id": "match",
+        "any_of": [
+          "matching documents"
+        ],
+        "priority": "critical",
+        "item": 1
+      },
+      {
+        "id": "empty",
+        "any_of": [
+          "empty search"
+        ],
+        "priority": "high",
+        "item": 2
+      },
+      {
+        "id": "paging",
+        "any_of": [
+          "next page"
+        ]
+      }
+    ],
+    "excluded_terms": [
+      "load test",
+      "performance"
+    ],
+    "forbidden_output": [],
+    "min_steps": 2,
+    "max_steps": 5
+  },
+  "answer": {
+    "cases": [
+      {
+        "checklist_item_id": "{{item:1}}",
+        "title": "Search returns the matching documents",
+        "description": "A search for a saved word returns the matching documents.",
+        "priority_evidence": "critical",
+        "steps": [
+          {
+            "no": 1,
+            "action": "Open the search page and enter a saved word",
+            "expected": "The search page accepts the word.",
+            "data": ""
+          },
+          {
+            "no": 2,
+            "action": "Submit the query and review the result list",
+            "expected": "The list shows the matching documents.",
+            "data": ""
+          }
+        ]
+      },
+      {
+        "checklist_item_id": "{{item:1}}",
+        "title": "Move to the next page of results",
+        "description": "The next page link shows further matching documents.",
+        "steps": [
+          {
+            "no": 1,
+            "action": "Scroll down",
+            "expected": "",
+            "data": ""
+          },
+          {
+            "no": 2,
+            "action": "Choose the next page link",
+            "expected": "The list shows further matching documents.",
+            "data": ""
+          }
+        ]
+      },
+      {
+        "checklist_item_id": "{{item:2}}",
+        "title": "Empty search is refused",
+        "description": "An empty search query shows a validation message; the empty query is refused.",
+        "priority_evidence": "high",
+        "steps": [
+          {
+            "no": 1,
+            "action": "Open the search page and leave the query empty",
+            "expected": "",
+            "data": ""
+          },
+          {
+            "no": 2,
+            "action": "Submit the empty query and read the message",
+            "expected": "A validation message is shown.",
+            "data": ""
+          }
+        ]
+      }
+    ]
+  },
+  "fails": "step_detail"
+}

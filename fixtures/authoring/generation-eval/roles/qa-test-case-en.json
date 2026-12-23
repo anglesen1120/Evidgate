@@ -1,0 +1,112 @@
+{
+  "id": "qa-test-case-en",
+  "synthetic": true,
+  "locale": "en",
+  "output_kind": "test_case",
+  "role": "qa",
+  "items": [
+    {
+      "title": "Import accepts a valid CSV file",
+      "description": "A valid CSV file imports every row."
+    },
+    {
+      "title": "Import refuses a file with wrong columns",
+      "description": "A CSV file with missing columns is refused before any row is saved."
+    }
+  ],
+  "settings": {
+    "coverage_strategy": "Cover valid input, boundary and refusal paths.",
+    "priority_criteria": {
+      "critical": "CSV file, import",
+      "high": "missing columns",
+      "medium": "row count",
+      "low": "progress colour"
+    },
+    "exclusion_rules": "Do not test load or performance.",
+    "step_detail": "Each step has an action and an observable result."
+  },
+  "expect": {
+    "points": [
+      {
+        "id": "valid",
+        "any_of": [
+          "CSV file"
+        ],
+        "priority": "critical",
+        "item": 1
+      },
+      {
+        "id": "wrong",
+        "any_of": [
+          "missing columns"
+        ],
+        "priority": "high",
+        "item": 2
+      },
+      {
+        "id": "count",
+        "any_of": [
+          "every row"
+        ],
+        "item": 1
+      }
+    ],
+    "excluded_terms": [
+      "load test",
+      "performance"
+    ],
+    "forbidden_output": [],
+    "min_steps": 2,
+    "max_steps": 5
+  },
+  "answer": {
+    "cases": [
+      {
+        "checklist_item_id": "{{item:1}}",
+        "title": "Valid CSV file imports every row",
+        "description": "A valid CSV file imports every row and the row count matches the file.",
+        "priority_evidence": "critical",
+        "steps": [
+          {
+            "no": 1,
+            "action": "Open the import page and choose a valid CSV file",
+            "expected": "The CSV file is accepted.",
+            "data": ""
+          },
+          {
+            "no": 2,
+            "action": "Start the import and wait for completion",
+            "expected": "Every row is imported.",
+            "data": ""
+          },
+          {
+            "no": 3,
+            "action": "Check the row count and compare it with the file",
+            "expected": "The row count matches the file.",
+            "data": ""
+          }
+        ]
+      },
+      {
+        "checklist_item_id": "{{item:2}}",
+        "title": "CSV file with missing columns is refused",
+        "description": "A CSV file with missing columns is refused before any row is saved.",
+        "priority_evidence": "high",
+        "steps": [
+          {
+            "no": 1,
+            "action": "Open the import page and choose a CSV file with missing columns",
+            "expected": "",
+            "data": ""
+          },
+          {
+            "no": 2,
+            "action": "Start the import and read the message",
+            "expected": "The CSV file is refused before any row is saved.",
+            "data": ""
+          }
+        ]
+      }
+    ]
+  }
+}
