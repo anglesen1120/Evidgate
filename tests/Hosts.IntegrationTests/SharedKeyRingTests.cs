@@ -53,8 +53,8 @@ public sealed class SharedKeyRingTests
         await using var b = new EvidgateApiFactory(database);
         var ct = TestContext.Current.CancellationToken;
 
-        (await a.Services.GetRequiredService<ILoginReplayCache>().TryConsumeAsync("github:state-1", Lifetime, ct)).ShouldBeTrue();
-        (await b.Services.GetRequiredService<ILoginReplayCache>().TryConsumeAsync("github:state-1", Lifetime, ct)).ShouldBeFalse();
+        (await a.Services.GetRequiredService<ILoginReplayCache>().TryConsumeAsync("google:state-1", Lifetime, ct)).ShouldBeTrue();
+        (await b.Services.GetRequiredService<ILoginReplayCache>().TryConsumeAsync("google:state-1", Lifetime, ct)).ShouldBeFalse();
     }
 
     [Fact]

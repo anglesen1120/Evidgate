@@ -76,6 +76,7 @@ import { findMyPermissionsFixture } from './fixture-my-permissions';
 import { findSettingsRetentionWriteFixture } from './fixture-settings-permissions';
 import { findCatalogOwnerPermissionsFixture } from './fixture-catalog-owner-permissions';
 import { findHealingPermissionsFixture } from './fixture-healing-permissions';
+import { findLoginProvidersFixture } from './fixture-login-providers';
 import { FixtureToggles } from './fixture-toggles';
 import { findUsageSummaryFixture } from './fixture-usage-summary';
 import { dashboardFixture } from './fixture-dashboard';
@@ -294,6 +295,9 @@ export class FixtureHttpBackend implements HttpBackend {
         this.healingSwitches,
       );
       if (supplement !== undefined || variant === 'ok') return supplement;
+    }
+    if (request.method === 'GET' && relativePath === '/auth/providers') {
+      return findLoginProvidersFixture(this.toggles.variantFor('listLoginProviders'));
     }
     // Keep computed UI specimens outside the corpus registry, whose rows mirror on-disk examples.
     if (request.method === 'GET' && /^\/orgs\/[^/]+\/usage\/summary$/.test(relativePath)) {

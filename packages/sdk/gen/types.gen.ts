@@ -982,6 +982,10 @@ export type OrganizationDto = {
     status: 'active' | 'suspended' | 'deleted';
     retention_default_days: number | null;
     allowed_email_domains: Array<string> | null;
+    /**
+     * Microsoft Entra tenant ids whose members may sign in to this organization; null = unset, an empty array lists none and admits nobody. The tenant, never the e-mail domain, is the trust boundary for Entra identities.
+     */
+    allowed_entra_tenant_ids: Array<string> | null;
     created_at: string;
     updated_at: string;
     /**
@@ -1990,6 +1994,10 @@ export type UpdateOrganizationRequest = {
     slug?: string | null;
     retention_default_days?: number | null;
     allowed_email_domains?: Array<string> | null;
+    /**
+     * New Entra tenant allow list: at most 16 D-format GUIDs, de-duplicated; the all-zero id and Microsoft's personal-accounts tenant are refused. An empty array clears the list (admits nobody); omitted or null leaves it unchanged.
+     */
+    allowed_entra_tenant_ids?: Array<string> | null;
 };
 
 /**
@@ -3571,17 +3579,27 @@ export type LinkStartResponse = {
 };
 
 /**
+ * The 200 body of `GET /v1/auth/providers` (02.3.1): the sign-in providers this deployment has configured. A closed list of names — never a tenant id, client id, URL or reason.
+ */
+export type LoginProvidersResponse = {
+    /**
+     * Configured providers in a fixed order (`google` before `entra`); empty when none is configured.
+     */
+    providers: Array<'google' | 'entra'>;
+};
+
+/**
  * The 200 body of `GET /v1/auth/link/pending` (02.3.1-T2 Q4): the identity this browser staged and has not confirmed — the caller's own, taken from `__Host-evidgate_link`.
  */
 export type LinkPendingResponse = {
     /**
      * The provider that verified the identity.
      */
-    provider: 'google' | 'github';
+    provider: 'google' | 'entra';
     /**
-     * The address that provider verified and returned for this identity. Personal data, which is why every response of the route carries `Cache-Control: no-store`.
+     * The address that provider verified and returned for this identity, or null when it verified none (an Entra identity without a verified address links by tenant and object alone). Personal data, which is why every response of the route carries `Cache-Control: no-store`.
      */
-    email: string;
+    email?: string | null;
     /**
      * The provider's profile name, or null when it returned none.
      */
@@ -3596,7 +3614,7 @@ export type LinkPendingResponse = {
  * The 200 body of `POST /v1/auth/link/confirm` (02.3.1-T2 Q4): the provider the identity was attached by, and what happened to it.
  */
 export type LinkConfirmResponse = {
-    provider: 'google' | 'github';
+    provider: 'google' | 'entra';
     /**
      * `linked` — a new identity row; `already_linked` — this account already held it (the answer a retry after a failed audit converges on); `moved` — it was taken from an account that is no longer in use, and `auth.link_move` records where from.
      */
@@ -5203,9 +5221,9 @@ export type WebhookEndpointId = string;
 export type WebhookDeliveryState = 'queued' | 'sending' | 'delivered' | 'retrying' | 'dead_letter';
 
 /**
- * Login provider, matched exactly in lower case against the providers the deployment registers (02.3.1 §5). `google` (02.3.1-T1.2) and `github` (02.3.1-T1.3) are the two V1 providers. A route value no provider is registered under answers 404 `not_found`; a registered provider without a client credential answers 503 `unavailable`, never 404.
+ * Login provider, matched exactly in lower case against the providers the deployment offers (02.3.1 §5): `google` and `entra` (Microsoft Entra ID). A route value no provider is offered under, including `entra` on a deployment that has not configured it, answers 404 `not_found`; `google` without a client credential answers 503 `unavailable`, never 404.
  */
-export type ProviderPath = 'google' | 'github';
+export type ProviderPath = 'google' | 'entra';
 
 /**
  * The `session.id` of a row the caller may revoke (02.3.2-T2.1). An id that is unknown, another account's, outside the org named in `X-Evidgate-Org`, or already revoked or expired answers the same 404 `not_found`, so a caller learns nothing about other accounts' sessions. A value that is not a uuid — the documented `format` is what clients should send, and the literal `revoke-all` is one such value — answers that same 404 after the request was authenticated; the route never answers the binding 400, and never before the credential was judged.
@@ -5904,13 +5922,42 @@ export type ExchangeCiTokenResponses = {
 
 export type ExchangeCiTokenResponse = ExchangeCiTokenResponses[keyof ExchangeCiTokenResponses];
 
+export type ListLoginProvidersData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/auth/providers';
+};
+
+export type ListLoginProvidersErrors = {
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type ListLoginProvidersError = ListLoginProvidersErrors[keyof ListLoginProvidersErrors];
+
+export type ListLoginProvidersResponses = {
+    /**
+     * The configured sign-in providers.
+     */
+    200: LoginProvidersResponse;
+};
+
+export type ListLoginProvidersResponse = ListLoginProvidersResponses[keyof ListLoginProvidersResponses];
+
 export type StartFederatedLoginData = {
     body?: never;
     path: {
         /**
-         * Login provider, matched exactly in lower case against the providers the deployment registers (02.3.1 §5). `google` (02.3.1-T1.2) and `github` (02.3.1-T1.3) are the two V1 providers. A route value no provider is registered under answers 404 `not_found`; a registered provider without a client credential answers 503 `unavailable`, never 404.
+         * Login provider, matched exactly in lower case against the providers the deployment offers (02.3.1 §5): `google` and `entra` (Microsoft Entra ID). A route value no provider is offered under, including `entra` on a deployment that has not configured it, answers 404 `not_found`; `google` without a client credential answers 503 `unavailable`, never 404.
          */
-        provider: 'google' | 'github';
+        provider: 'google' | 'entra';
     };
     query?: {
         /**
@@ -5942,9 +5989,9 @@ export type CompleteFederatedLoginData = {
     body?: never;
     path: {
         /**
-         * Login provider, matched exactly in lower case against the providers the deployment registers (02.3.1 §5). `google` (02.3.1-T1.2) and `github` (02.3.1-T1.3) are the two V1 providers. A route value no provider is registered under answers 404 `not_found`; a registered provider without a client credential answers 503 `unavailable`, never 404.
+         * Login provider, matched exactly in lower case against the providers the deployment offers (02.3.1 §5): `google` and `entra` (Microsoft Entra ID). A route value no provider is offered under, including `entra` on a deployment that has not configured it, answers 404 `not_found`; `google` without a client credential answers 503 `unavailable`, never 404.
          */
-        provider: 'google' | 'github';
+        provider: 'google' | 'entra';
     };
     query?: {
         /**
@@ -6080,9 +6127,9 @@ export type StartProviderLinkData = {
     };
     path: {
         /**
-         * Login provider, matched exactly in lower case against the providers the deployment registers (02.3.1 §5). `google` (02.3.1-T1.2) and `github` (02.3.1-T1.3) are the two V1 providers. A route value no provider is registered under answers 404 `not_found`; a registered provider without a client credential answers 503 `unavailable`, never 404.
+         * Login provider, matched exactly in lower case against the providers the deployment offers (02.3.1 §5): `google` and `entra` (Microsoft Entra ID). A route value no provider is offered under, including `entra` on a deployment that has not configured it, answers 404 `not_found`; `google` without a client credential answers 503 `unavailable`, never 404.
          */
-        provider: 'google' | 'github';
+        provider: 'google' | 'entra';
     };
     query?: never;
     url: '/auth/link/{provider}';

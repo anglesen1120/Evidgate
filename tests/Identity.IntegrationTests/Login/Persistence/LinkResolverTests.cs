@@ -21,7 +21,7 @@ namespace Identity.IntegrationTests.Login.Persistence;
 [Trait("Category", "Docker")]
 public sealed partial class LinkResolverTests : SessionTestBase
 {
-    private const string Provider = "github";
+    private const string Provider = "google";
 
     private static readonly string[] PlatformTables = ["session", "user_identity", "user"];
 

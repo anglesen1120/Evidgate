@@ -114,6 +114,42 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '503':
           $ref: '#/components/responses/Unavailable'
+  /auth/providers:
+    get:
+      operationId: listLoginProviders
+      tags: [identity]
+      summary: The sign-in providers this deployment offers (02.3.1)
+      description: >-
+        Pre-tenant browser route (00 §5.4.8, 02 §4.2) the sign-in page calls to decide which buttons to
+        show: no session, no bearer token and no tenant, so `x-permission: none` / `x-auth: anonymous`.
+        The body lists the providers the deployment has **configured**, in a fixed order, each one of the
+        closed set `google`, `entra` — nothing else: no tenant id, client id, URL or reason, and no
+        provider that is switched off (an Entra deployment without its client credential is simply not
+        listed, and its routes answer 404 `not_found` as for an unknown provider). The list is computed
+        from configuration alone: no database read and no outbound call. Every response carries
+        `Cache-Control: no-store`, and the route spends the unauthenticated login budget of the
+        per-client limiter under a prefix of its own (429 `rate_limited` with `Retry-After`; a
+        rate-store outage fails closed with retryable 503 `unavailable`).
+      x-permission: none
+      x-auth: anonymous
+      x-version: v1
+      security: []
+      responses:
+        '200':
+          description: The configured sign-in providers.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginProvidersResponse'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /auth/oidc/{provider}/start:
     get:
       operationId: startFederatedLogin
@@ -131,14 +167,16 @@ paths:
         `code_challenge_method=S256`, the nonce and the provider's scopes). `returnUrl` is the post-login
         destination and is allowlisted (see the parameter); a refused value lands on `/` and is not an
         error. Every response of this route carries `Cache-Control: no-store`. 404 `not_found` means no
-        provider is registered under the route value at all (`google` registers in 02.3.1-T1.2, `github`
-        in 02.3.1-T1.3). A registered provider whose client credential is missing is NOT a 404: it answers
+        provider is offered under the route value: an unknown value, and `entra` on a deployment that
+        has not configured it (`EVIDGATE__OIDC__ENTRA__CLIENTID` + `…CLIENTSECRET`), which answers
+        exactly like any other unknown value.
+        A `google` deployment whose client credential is missing is NOT a 404: it answers
         503 `unavailable` with `Retry-After`, because registration is composition and the credential is
         runtime configuration. The same 503 covers a deployment with no
         `EVIDGATE__LOGIN__PUBLICBASEURL` — one answer for both causes, so the route is no oracle for the
         deployment's configuration (02.3.1 AC8); the credential keys are
-        `EVIDGATE__OIDC__GOOGLE__CLIENTID` + `…CLIENTSECRET` and `EVIDGATE__OAUTH__GITHUB__CLIENTID` +
-        `…CLIENTSECRET`. No password field exists anywhere in this flow (AC7):
+        `EVIDGATE__OIDC__GOOGLE__CLIENTID` + `…CLIENTSECRET`.
+        No password field exists anywhere in this flow (AC7):
         the only login credential the platform accepts is the provider's. A rate-store outage fails
         closed with retryable 503 `unavailable` and `Retry-After: 1`.
       x-permission: none
@@ -12176,13 +12214,13 @@ components:
       in: path
       required: true
       description: >-
-        Login provider, matched exactly in lower case against the providers the deployment registers
-        (02.3.1 §5). `google` (02.3.1-T1.2) and `github` (02.3.1-T1.3) are the two V1 providers. A route
-        value no provider is registered under answers 404 `not_found`; a registered provider without a
-        client credential answers 503 `unavailable`, never 404.
+        Login provider, matched exactly in lower case against the providers the deployment offers
+        (02.3.1 §5): `google` and `entra` (Microsoft Entra ID). A route value no provider is offered
+        under, including `entra` on a deployment that has not configured it, answers 404 `not_found`;
+        `google` without a client credential answers 503 `unavailable`, never 404.
       schema:
         type: string
-        enum: [google, github]
+        enum: [google, entra]
     SessionId:
       name: s
       in: path
@@ -15424,6 +15462,7 @@ components:
           status,
           retention_default_days,
           allowed_email_domains,
+          allowed_entra_tenant_ids,
           created_at,
           updated_at,
           version,
@@ -15451,6 +15490,16 @@ components:
           maxItems: 64
           items:
             type: string
+        allowed_entra_tenant_ids:
+          type: [array, 'null']
+          maxItems: 16
+          description: >-
+            Microsoft Entra tenant ids whose members may sign in to this organization; null = unset,
+            an empty array lists none and admits nobody. The tenant, never the e-mail domain, is the
+            trust boundary for Entra identities.
+          items:
+            type: string
+            format: uuid
         created_at:
           type: string
           format: date-time
@@ -17056,6 +17105,16 @@ components:
           items:
             type: string
             maxLength: 253
+        allowed_entra_tenant_ids:
+          type: [array, 'null']
+          maxItems: 16
+          description: >-
+            New Entra tenant allow list: at most 16 D-format GUIDs, de-duplicated; the all-zero id and
+            Microsoft's personal-accounts tenant are refused. An empty array clears the list (admits
+            nobody); omitted or null leaves it unchanged.
+          items:
+            type: string
+            format: uuid
     CreateProjectRequest:
       type: object
       description: Body of `POST /v1/orgs/{o}/projects` (02.1.1 §5).
@@ -19343,23 +19402,38 @@ components:
           description: >-
             Absolute `https` authorization URL of the provider the browser is sent to next. It is
             public by construction: it carries no token, subject or email.
+    LoginProvidersResponse:
+      type: object
+      description: >-
+        The 200 body of `GET /v1/auth/providers` (02.3.1): the sign-in providers this deployment has
+        configured. A closed list of names — never a tenant id, client id, URL or reason.
+      required: [providers]
+      properties:
+        providers:
+          type: array
+          description: Configured providers in a fixed order (`google` before `entra`); empty when none is configured.
+          items:
+            type: string
+            enum: [google, entra]
     LinkPendingResponse:
       type: object
       description: >-
         The 200 body of `GET /v1/auth/link/pending` (02.3.1-T2 Q4): the identity this browser staged
         and has not confirmed — the caller's own, taken from `__Host-evidgate_link`.
-      required: [provider, email, expires_at]
+      required: [provider, expires_at]
       properties:
         provider:
           type: string
-          enum: [google, github]
+          enum: [google, entra]
           description: The provider that verified the identity.
         email:
-          type: string
+          type: [string, 'null']
           format: email
           description: >-
-            The address that provider verified and returned for this identity. Personal data, which
-            is why every response of the route carries `Cache-Control: no-store`.
+            The address that provider verified and returned for this identity, or null when it
+            verified none (an Entra identity without a verified address links by tenant and object
+            alone). Personal data, which is why every response of the route carries
+            `Cache-Control: no-store`.
         display_name:
           type: [string, 'null']
           description: The provider's profile name, or null when it returned none.
@@ -19378,7 +19452,7 @@ components:
       properties:
         provider:
           type: string
-          enum: [google, github]
+          enum: [google, entra]
         outcome:
           type: string
           enum: [linked, already_linked, moved]

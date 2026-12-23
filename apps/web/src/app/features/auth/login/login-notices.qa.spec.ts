@@ -4,6 +4,7 @@ import { APP_BASE_HREF } from '@angular/common';
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { LoginProvidersDataService } from '../../../core/data/login-providers-data.service';
 import { SessionStore } from '../../../core/session/session.store';
 import { LOCATION_NAVIGATE } from '../auth-flow';
 import { LOGIN_EXTENSION_LOADER } from './login-extension';
@@ -45,6 +46,10 @@ describe('Login notice boundaries with the real auth flow', () => {
         },
         { provide: LOCATION_NAVIGATE, useValue: navigate },
         { provide: LOGIN_EXTENSION_LOADER, useValue: () => Promise.resolve(null) },
+        {
+          provide: LoginProvidersDataService,
+          useValue: { list: () => Promise.resolve(['google']) },
+        },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(LoginPage);
@@ -58,13 +63,13 @@ describe('Login notice boundaries with the real auth flow', () => {
     ['failed', 'Sign-in failed. Choose a provider to try again.'],
     ['unavailable', 'Sign-in is temporarily unavailable. Choose a provider to try again.'],
   ])(
-    'renders the recognized %s reason while keeping both provider actions available',
+    'renders the recognized %s reason while keeping the provider action available',
     async (reason, title) => {
       const { login } = await open(reason);
       expect(await (await login.notice()).text()).toContain(title);
       expect(await (await login.notice()).getAttribute('aria-live')).toBe('polite');
       const providers = await login.providers();
-      expect(providers).toHaveLength(2);
+      expect(providers).toHaveLength(1);
       for (const provider of providers) expect(await provider.getProperty('disabled')).toBe(false);
       expect(await (await login.destination()).text()).not.toMatch(
         /private-org|private-project|private-run|hidden/,

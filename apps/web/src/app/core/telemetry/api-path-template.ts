@@ -102,6 +102,7 @@ export const KNOWN_API_SEGMENTS: ReadonlySet<string> = new Set<string>([
   'policies',
   'policy-activation',
   'projects',
+  'providers',
   'pull-request',
   'quarantine',
   'reject',

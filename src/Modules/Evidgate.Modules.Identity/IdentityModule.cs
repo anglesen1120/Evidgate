@@ -12,7 +12,7 @@ using Evidgate.Modules.Identity.DevLogin;
 using Evidgate.Modules.Identity.Infrastructure.Persistence;
 using Evidgate.Modules.Identity.Invites;
 using Evidgate.Modules.Identity.Login;
-using Evidgate.Modules.Identity.Login.GitHub;
+using Evidgate.Modules.Identity.Login.Entra;
 using Evidgate.Modules.Identity.Login.Google;
 using Evidgate.Modules.Identity.Operators;
 using Evidgate.Modules.Identity.Options;
@@ -141,7 +141,7 @@ internal static class IdentityModule
         // not_found for a value none is registered under.
         services.AddFederatedLogin(configuration);
         services.AddGoogleLogin(configuration);
-        services.AddGitHubLogin(configuration);
+        services.AddEntraLogin(configuration);
 
         // 02.3.2-T1 (D2/D6): the request-path session layer. The antiforgery pair and its session binding, the
         // authenticator that reads the `__Host-evidgate_session` cookie (one statement per request, memoized in

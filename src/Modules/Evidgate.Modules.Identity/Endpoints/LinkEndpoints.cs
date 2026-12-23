@@ -159,7 +159,7 @@ internal static class LinkEndpoints
             return Result.Failure(foreign);
         }
 
-        var selected = Find(providers, provider);
+        var selected = LoginProviderCatalog.Find(providers, provider);
         if (selected is null)
         {
             return Result.Failure(LoginErrors.UnknownProvider);
@@ -597,25 +597,6 @@ internal static class LinkEndpoints
             "too many provider-link attempts; retry later",
             cancellationToken);
 
-    /// <summary>The provider registered under exactly <paramref name="provider"/> (lower case, ordinal), or null.</summary>
-    private static ILoginProvider? Find(IEnumerable<ILoginProvider> providers, string? provider)
-    {
-        if (providers is null || string.IsNullOrEmpty(provider))
-        {
-            return null;
-        }
-
-        foreach (var candidate in providers)
-        {
-            if (string.Equals(candidate.Name, provider, StringComparison.Ordinal))
-            {
-                return candidate;
-            }
-        }
-
-        return null;
-    }
-
     private static Error TooLarge() => new(
         ApiErrorCode.PayloadTooLarge,
         "the request body is too large",
@@ -634,12 +615,12 @@ internal sealed record LinkStartResponse(string AuthorizationUrl);
 
 /// <summary>The answer of <c>GET /v1/auth/link/pending</c>: the caller's own staged identity.</summary>
 /// <param name="Provider">The provider the identity was verified by.</param>
-/// <param name="Email">The address that provider verified.</param>
+/// <param name="Email">The address that provider verified, or null when it verified none.</param>
 /// <param name="DisplayName">The provider's profile name, or null.</param>
 /// <param name="ExpiresAt">When the staged link stops being confirmable.</param>
 internal sealed record LinkPendingResponse(
     string Provider,
-    string Email,
+    string? Email,
     string? DisplayName,
     DateTimeOffset ExpiresAt);
 

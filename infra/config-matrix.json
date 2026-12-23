@@ -878,6 +878,206 @@
       "note": "`EVIDGATE:OIDC:GOOGLE:MaxResponseBytes` (02.3.1-T1.2): largest provider response body the server reads, in bytes; default 65536, and a longer body is refused unread rather than buffered. No environment provides it."
     },
     {
+      "key": "EVIDGATE__OIDC__ENTRA__CLIENTID",
+      "scope": "runtime",
+      "consumers": ["api", "migrator", "worker"],
+      "type": "string",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "environment",
+        "prod": "environment"
+      },
+      "note": "`EVIDGATE:OIDC:ENTRA:ClientId`: application (client) id of the platform's own Microsoft Entra app registration (multi-tenant, work and school accounts); plain configuration, safe to log by name only and never a secret. Entra sign-in is optional per deployment: with neither this nor the client secret set, Entra does not exist — `GET /v1/auth/providers` does not list it and its start, callback and link routes answer 404 `not_found` exactly like an unknown provider. Exactly one of the two set fails the start-up and names the missing setting (`EntraLoginOptionsValidator`). dev sets neither (no registered redirect URI for a local https origin)."
+    },
+    {
+      "key": "EVIDGATE__OIDC__ENTRA__CLIENTSECRET",
+      "scope": "runtime",
+      "consumers": ["api", "migrator", "worker"],
+      "type": "string",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": true,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "secret-store",
+        "prod": "secret-store"
+      },
+      "note": "`EVIDGATE:OIDC:ENTRA:ClientSecret`: client secret of the Entra login app registration, declared once in `SecretNames` (`OidcEntraClientSecret`), resolved through `ISecretProvider` by `EntraLoginOptionsSecretPostConfigure` — the property has an internal setter, so the binder never reads it from configuration — and never logged or put in an exception message. Set together with the client id or not at all; one without the other fails the start-up naming the missing setting."
+    },
+    {
+      "key": "EVIDGATE__OIDC__ENTRA__AUTHORIZATIONENDPOINT",
+      "scope": "runtime",
+      "consumers": ["api", "migrator", "worker"],
+      "type": "string",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:OIDC:ENTRA:AuthorizationEndpoint`: browser-facing authorization endpoint of the multi-tenant `organizations` authority, the target of the `start` redirect and never called by the server; default `https://login.microsoftonline.com/organizations/oauth2/v2.0/authorize`. The validator refuses at boot a value that is not https on `login.microsoftonline.com` or `login.microsoft.com` with no userinfo and the default port, so no environment overrides it."
+    },
+    {
+      "key": "EVIDGATE__OIDC__ENTRA__TOKENENDPOINT",
+      "scope": "runtime",
+      "consumers": ["api", "migrator", "worker"],
+      "type": "string",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:OIDC:ENTRA:TokenEndpoint`: token endpoint of the authorization-code exchange; default `https://login.microsoftonline.com/organizations/oauth2/v2.0/token`. It must stay an https allowlisted Microsoft authority host (`EntraEndpoints.OutboundHosts`), checked at boot by the validator and again before every send by `EntraOutboundAllowlistHandler`, so no environment overrides it."
+    },
+    {
+      "key": "EVIDGATE__OIDC__ENTRA__JWKSURI",
+      "scope": "runtime",
+      "consumers": ["api", "migrator", "worker"],
+      "type": "string",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:OIDC:ENTRA:JwksUri`: document publishing the ID-token signing keys, with the per-key `issuer` the validator binds to the token's tenant; default `https://login.microsoftonline.com/organizations/discovery/v2.0/keys`. Same allowlist and the same boot-time and per-send refusal as the token endpoint; no environment provides it."
+    },
+    {
+      "key": "EVIDGATE__OIDC__ENTRA__CLOCKSKEWSECONDS",
+      "scope": "runtime",
+      "consumers": ["api", "migrator", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": { "min": 0, "max": 300 },
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:OIDC:ENTRA:ClockSkewSeconds`: tolerance applied to `exp` and `nbf` of the ID token, in seconds; default 60, accepted range 0..300. No environment overrides it."
+    },
+    {
+      "key": "EVIDGATE__OIDC__ENTRA__JWKSTTLSECONDS",
+      "scope": "runtime",
+      "consumers": ["api", "migrator", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": { "min": 30, "max": 86400 },
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:OIDC:ENTRA:JwksTtlSeconds`: how long a fetched JWKS document is trusted without a refresh attempt, in seconds; default 3600. No environment provides it."
+    },
+    {
+      "key": "EVIDGATE__OIDC__ENTRA__JWKSMINREFRESHSECONDS",
+      "scope": "runtime",
+      "consumers": ["api", "migrator", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": { "min": 1, "max": 3600 },
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:OIDC:ENTRA:JwksMinRefreshSeconds`: the soonest an unknown `kid` in a presented ID token may force another JWKS fetch, in seconds; default 30, so a token stream naming random key ids cannot become one outbound call per request. No environment provides it."
+    },
+    {
+      "key": "EVIDGATE__OIDC__ENTRA__HTTPTIMEOUTSECONDS",
+      "scope": "runtime",
+      "consumers": ["api", "migrator", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": { "min": 1, "max": 30 },
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:OIDC:ENTRA:HttpTimeoutSeconds`: hard timeout of one outbound provider call, in seconds; default 5. A call that times out is an outage, so the callback answers 503 rather than 401. No environment provides it."
+    },
+    {
+      "key": "EVIDGATE__OIDC__ENTRA__MAXRESPONSEBYTES",
+      "scope": "runtime",
+      "consumers": ["api", "migrator", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": { "min": 1024, "max": 1048576 },
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:OIDC:ENTRA:MaxResponseBytes`: largest provider response body the server reads, in bytes; default 65536, and a longer body is refused unread rather than buffered. No environment provides it."
+    },
+    {
       "key": "EVIDGATE__OPERATOR__ORIGIN",
       "scope": "runtime",
       "consumers": ["api", "migrator", "worker"],
@@ -1058,46 +1258,6 @@
       "note": "`EVIDGATE:Operator:DataConnectionString`: PostgreSQL connection string of the `evidgate_operator` role (Username must be `evidgate_operator`, password `EVIDGATE_OPERATOR_PASSWORD`) that serves a platform operator's tenant-scoped read under an approved support grant. Declared once in `SecretNames`, resolved through `ISecretProvider` by `OperatorAuthOptionsSecretPostConfigure`, never logged. Only the Api opens it; the dev stack starts the Worker without it and the review stack does not inject it. Absent leaves every tenant-scoped operator route denied, so support access is off; staff sign-in is unaffected."
     },
     {
-      "key": "EVIDGATE__OAUTH__GITHUB__CLIENTID",
-      "scope": "runtime",
-      "consumers": ["api", "migrator", "worker"],
-      "type": "string",
-      "requiredAtBoot": false,
-      "constraints": {},
-      "secret": false,
-      "required": {
-        "dev": false,
-        "staging": false,
-        "prod": false
-      },
-      "source": {
-        "dev": "default",
-        "staging": "environment",
-        "prod": "environment"
-      },
-      "note": "`EVIDGATE:OAUTH:GITHUB:ClientId` (02.3.1-T1.3): OAuth client id of the platform's own GitHub OAuth app; plain configuration, safe to log by name only and never a secret. Absent — or present without the client secret — leaves the provider unconfigured (`GitHubLoginProvider.IsConfigured`) and both GitHub routes answer 503 `unavailable` + `Retry-After`; there is no flag that enables login. dev sets neither credential (no https origin to complete a login on); staging and prod inject their own client id as a plain variable at deploy."
-    },
-    {
-      "key": "EVIDGATE__OAUTH__GITHUB__CLIENTSECRET",
-      "scope": "runtime",
-      "consumers": ["api", "migrator", "worker"],
-      "type": "string",
-      "requiredAtBoot": false,
-      "constraints": {},
-      "secret": true,
-      "required": {
-        "dev": false,
-        "staging": false,
-        "prod": false
-      },
-      "source": {
-        "dev": "default",
-        "staging": "secret-store",
-        "prod": "secret-store"
-      },
-      "note": "`EVIDGATE:OAUTH:GITHUB:ClientSecret` (02.3.1-T1.3): OAuth client secret of the GitHub login client, declared once in `SecretNames` (`OauthGithubClientSecret`), resolved through `ISecretProvider` by `GitHubLoginOptionsSecretPostConfigure` — the property has an internal setter, so the binder never reads it from configuration — and never logged or put in an exception message. Absent with the client id, both GitHub routes answer 503 `unavailable` + `Retry-After` (no flag); staging and prod hold it in the provider secret store (10.1.1-T3), dev does not set it because the dev stack has no https origin to complete a login on."
-    },
-    {
       "key": "EVIDGATE__TRACKERS__JIRACLOUD__CLIENTID",
       "scope": "runtime",
       "consumers": ["api", "worker"],
@@ -1216,112 +1376,6 @@
         "prod": "environment"
       },
       "note": "`EVIDGATE:TRACKERS:Linear:RedirectUri` (13.10.4): the callback URL registered with the Linear application, an absolute https URL with no userinfo, query or fragment whose path is exactly `/v1/tracker-connections/linear/callback`; any other value stops the host at start (`TrackerOAuthOptionsValidator`, the message names the key only). Plain configuration."
-    },
-    {
-      "key": "EVIDGATE__OAUTH__GITHUB__AUTHORIZEURL",
-      "scope": "runtime",
-      "consumers": ["api", "migrator", "worker"],
-      "type": "string",
-      "requiredAtBoot": false,
-      "constraints": {},
-      "secret": false,
-      "required": {
-        "dev": false,
-        "staging": false,
-        "prod": false
-      },
-      "source": {
-        "dev": "default",
-        "staging": "default",
-        "prod": "default"
-      },
-      "note": "`EVIDGATE:OAUTH:GITHUB:AuthorizeUrl` (02.3.1-T1.3): browser-facing authorization endpoint, the target of the `start` redirect and never called by the server; default `https://github.com/login/oauth/authorize`. The validator refuses at boot a value that is not https on `github.com` with no userinfo and the default port (S4), so no environment overrides it."
-    },
-    {
-      "key": "EVIDGATE__OAUTH__GITHUB__TOKENURL",
-      "scope": "runtime",
-      "consumers": ["api", "migrator", "worker"],
-      "type": "string",
-      "requiredAtBoot": false,
-      "constraints": {},
-      "secret": false,
-      "required": {
-        "dev": false,
-        "staging": false,
-        "prod": false
-      },
-      "source": {
-        "dev": "default",
-        "staging": "default",
-        "prod": "default"
-      },
-      "note": "`EVIDGATE:OAUTH:GITHUB:TokenUrl` (02.3.1-T1.3): token endpoint of the authorization-code exchange; default `https://github.com/login/oauth/access_token`. It must stay an https allowlisted GitHub host (`GitHubEndpoints.OutboundHosts`), checked at boot by the validator and again before every send by `GitHubOutboundAllowlistHandler` (S4), so no environment overrides it."
-    },
-    {
-      "key": "EVIDGATE__OAUTH__GITHUB__APIBASEURL",
-      "scope": "runtime",
-      "consumers": ["api", "migrator", "worker"],
-      "type": "string",
-      "requiredAtBoot": false,
-      "constraints": {},
-      "secret": false,
-      "required": {
-        "dev": false,
-        "staging": false,
-        "prod": false
-      },
-      "source": {
-        "dev": "default",
-        "staging": "default",
-        "prod": "default"
-      },
-      "note": "`EVIDGATE:OAUTH:GITHUB:ApiBaseUrl` (02.3.1-T1.3): base address of the REST API the provider reads the numeric subject from (`GET /user`) and the verified email from (`GET /user/emails`); default `https://api.github.com`. Same S4 allowlist and the same boot-time and per-send refusal as the token endpoint; no environment provides it."
-    },
-    {
-      "key": "EVIDGATE__OAUTH__GITHUB__HTTPTIMEOUTSECONDS",
-      "scope": "runtime",
-      "consumers": ["api", "migrator", "worker"],
-      "type": "integer",
-      "requiredAtBoot": false,
-      "constraints": {
-        "min": 1,
-        "max": 30
-      },
-      "secret": false,
-      "required": {
-        "dev": false,
-        "staging": false,
-        "prod": false
-      },
-      "source": {
-        "dev": "default",
-        "staging": "default",
-        "prod": "default"
-      },
-      "note": "`EVIDGATE:OAUTH:GITHUB:HttpTimeoutSeconds` (02.3.1-T1.3): hard timeout of one outbound provider call, in seconds (P6); default 5. A call that times out is an outage, so the callback answers 503 rather than 401 (02.3.1 AC8). No environment provides it."
-    },
-    {
-      "key": "EVIDGATE__OAUTH__GITHUB__MAXRESPONSEBYTES",
-      "scope": "runtime",
-      "consumers": ["api", "migrator", "worker"],
-      "type": "integer",
-      "requiredAtBoot": false,
-      "constraints": {
-        "min": 1024,
-        "max": 1048576
-      },
-      "secret": false,
-      "required": {
-        "dev": false,
-        "staging": false,
-        "prod": false
-      },
-      "source": {
-        "dev": "default",
-        "staging": "default",
-        "prod": "default"
-      },
-      "note": "`EVIDGATE:OAUTH:GITHUB:MaxResponseBytes` (02.3.1-T1.3): largest provider response body the server reads, in bytes; default 65536, and a longer body is refused unread rather than buffered. No environment provides it."
     },
     {
       "key": "EVIDGATE__SESSION__PEPPER",

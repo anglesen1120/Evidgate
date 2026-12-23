@@ -1,9 +1,10 @@
 using System.ComponentModel.DataAnnotations;
+using Evidgate.Modules.Identity.Login.Oidc;
 
 namespace Evidgate.Modules.Identity.Login.Google;
 
 /// <summary>
-/// Configuration of Google federated login (02.3.1-T1.2), bound from <c>EVIDGATE:OIDC:GOOGLE</c>.
+/// Configuration of Google federated login bound from <c>EVIDGATE:OIDC:GOOGLE</c>.
 /// Both halves of the client credential are optional at boot: a host without them serves every other
 /// route and answers the Google routes with 503 <c>unavailable</c>
 /// (<see cref="GoogleLoginProvider.IsConfigured"/>).
@@ -104,38 +105,12 @@ internal static class GoogleEndpoints
 
     /// <summary>True when <paramref name="uri"/> is https, carries no userinfo, keeps the default port and targets an allowlisted host.</summary>
     /// <param name="uri">The endpoint to check.</param>
-    internal static bool IsAllowlistedOutbound(Uri uri) => IsAllowed(uri, OutboundHosts);
+    internal static bool IsAllowlistedOutbound(Uri uri) => OidcOutboundAllowlist.IsAllowed(uri, OutboundHosts);
 
     /// <summary>True when <paramref name="uri"/> is a well-formed https address of the authorization host.</summary>
     /// <param name="uri">The endpoint to check.</param>
-    internal static bool IsAllowlistedAuthorization(Uri uri) => IsAllowed(uri, AuthorizationHosts);
-
-    private static bool IsAllowed(Uri uri, string[] hosts)
-        => uri is { IsAbsoluteUri: true }
-           && uri.Scheme == Uri.UriSchemeHttps
-           && string.IsNullOrEmpty(uri.UserInfo)
-           && uri.IsDefaultPort
-           && Array.Exists(hosts, host => string.Equals(host, uri.Host, StringComparison.OrdinalIgnoreCase));
+    internal static bool IsAllowlistedAuthorization(Uri uri) => OidcOutboundAllowlist.IsAllowed(uri, AuthorizationHosts);
 }
 
-/// <summary>
-/// The S4 allowlist as a last line of defence in front of the primary handler: a request whose URI left
-/// the allowlist is never sent, whatever built it. Redirects are refused by the primary handler itself
-/// (<c>AllowAutoRedirect = false</c>), so a 3xx can never move a call to another host.
-/// </summary>
-internal sealed class GoogleOutboundAllowlistHandler : DelegatingHandler
-{
-    /// <inheritdoc />
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(request);
-
-        if (request.RequestUri is not { } uri || !GoogleEndpoints.IsAllowlistedOutbound(uri))
-        {
-            // The message names no host and no value: a URI can carry a code, a token or a client id.
-            throw new InvalidOperationException("the Google OIDC client may only call the allowlisted endpoints over https (S4)");
-        }
-
-        return base.SendAsync(request, cancellationToken);
-    }
-}
+/// <summary>The S4 allowlist in front of Google's primary handler (see <see cref="OidcOutboundAllowlistHandler"/>).</summary>
+internal sealed class GoogleOutboundAllowlistHandler() : OidcOutboundAllowlistHandler(GoogleEndpoints.OutboundHosts);

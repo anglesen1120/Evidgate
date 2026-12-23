@@ -14,9 +14,9 @@ namespace Evidgate.Modules.Identity.Login.Linking;
 /// </summary>
 /// <param name="Version">Payload schema version; a value this build does not know is refused.</param>
 /// <param name="UserId">The account the link was started for and confirmed by.</param>
-/// <param name="Provider">The provider's registered name (<c>github</c>, <c>google</c>).</param>
+/// <param name="Provider">The provider's registered name (<c>google</c>, <c>entra</c>).</param>
 /// <param name="Subject">The provider's subject for this identity — personal data, and never written anywhere else.</param>
-/// <param name="Email">The address the provider verified; personal data, never logged.</param>
+/// <param name="Email">The address the provider verified, or null when it verified none (an Entra identity); personal data, never logged.</param>
 /// <param name="DisplayName">The provider's profile name, or null.</param>
 /// <param name="IssuedAt">When the callback staged it, for the lifetime check and the <c>expires_at</c> of the pending answer.</param>
 /// <param name="LinkId">A random id for this staging, so two stagings are distinguishable without naming the subject.</param>
@@ -25,7 +25,7 @@ internal sealed record LinkConfirmPayload(
     Guid UserId,
     string Provider,
     string Subject,
-    string Email,
+    string? Email,
     string? DisplayName,
     DateTimeOffset IssuedAt,
     string LinkId);
@@ -122,7 +122,7 @@ internal sealed class LinkConfirmCookie(
     public static TimeSpan Lifetime => TimeSpan.FromSeconds(LifetimeSeconds);
 
     /// <summary>
-    /// Whether the callback may stage <paramref name="identity"/>: every field the provider fills is present and
+    /// Whether the callback may stage <paramref name="identity"/>: every field the provider fills is present (the address may be absent) and
     /// within the bound the column it will be written to enforces (0041's checks for <c>subject</c> and
     /// <c>email_at_provider</c>, this cookie's own for <c>provider</c>).
     /// </summary>
@@ -146,7 +146,7 @@ internal sealed class LinkConfirmCookie(
 
         return IsBounded(identity.Provider, MaxProviderLength)
             && IsBounded(identity.Subject, MaxSubjectLength)
-            && IsBounded(identity.Email, MaxEmailLength);
+            && IsBoundedOrAbsent(identity.Email, MaxEmailLength);
     }
 
     /// <summary>
@@ -238,7 +238,7 @@ internal sealed class LinkConfirmCookie(
             || !IsBounded(payload.LinkId, 64)
             || !IsBounded(payload.Provider, MaxProviderLength)
             || !IsBounded(payload.Subject, MaxSubjectLength)
-            || !IsBounded(payload.Email, MaxEmailLength)
+            || !IsBoundedOrAbsent(payload.Email, MaxEmailLength)
             || payload.DisplayName?.Length > MaxDisplayNameLength)
         {
             return null;
@@ -264,6 +264,9 @@ internal sealed class LinkConfirmCookie(
 
     /// <summary>Whether <paramref name="value"/> is present (a protected payload can carry an omitted field) and within <paramref name="max"/> characters.</summary>
     private static bool IsBounded(string? value, int max) => value is { Length: > 0 } && value.Length <= max;
+
+    /// <summary>Whether <paramref name="value"/> is null (no verified address) or a present value within <paramref name="max"/> characters.</summary>
+    private static bool IsBoundedOrAbsent(string? value, int max) => value is null || IsBounded(value, max);
 
     /// <summary>A fresh 128-bit staging id as base64url (22 characters): random, and names nothing.</summary>
     private static string NewLinkId() =>

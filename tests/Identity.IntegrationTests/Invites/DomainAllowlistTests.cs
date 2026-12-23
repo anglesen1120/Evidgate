@@ -14,7 +14,7 @@ namespace Identity.IntegrationTests.Invites;
 /// <remarks>
 /// The gate runs on both bind paths: <c>hd</c>-based auto-bind (the case AC5 names) and the
 /// invite-secret path (an invite exists, the identity is off-list, the seat stays
-/// <c>pending</c>). GitHub identities are never gated, so the same off-list org binds them.
+/// <c>pending</c>). Identities from any provider other than Google are never gated, so the same off-list org binds them.
 /// </remarks>
 [Trait("Category", "Docker")]
 public sealed class DomainAllowlistTests : BindTestBase
@@ -150,24 +150,24 @@ public sealed class DomainAllowlistTests : BindTestBase
     }
 
     /// <summary>
-    /// The allowlist restricts Google logins only. The same off-list org binds a GitHub identity
-    /// that presents the invite secret, and refuses the same invite presented by Google — so the
-    /// difference is the provider and not the invite.
+    /// The allowlist restricts Google logins only. The same off-list org binds an identity from
+    /// another provider that presents the invite secret, and refuses the same invite presented by
+    /// Google — so the difference is the provider and not the invite.
     /// </summary>
     [Fact]
-    public async Task GitHubIsNotGated_GoogleIs()
+    public async Task NonGoogleProviderIsNotGated_GoogleIs()
     {
         var org = await SeedOrgAsync(autobindVerifiedDomain: true);
         await SetAllowedDomainsAsync(org, ["partner.example"]);
-        var githubInvite = await SeedInviteAsync(org, Unique.Email("invitee"));
+        var otherInvite = await SeedInviteAsync(org, Unique.Email("invitee"));
         var googleInvite = await SeedInviteAsync(org, Unique.Email("other"));
 
-        var github = await CreateBinder().BindAsync(
-            new BindPendingMembershipsRequest(await SeedUserAsync(), "github", githubInvite.Email, EmailVerified: true, githubInvite.Token, HostedDomain: null),
+        var other = await CreateBinder().BindAsync(
+            new BindPendingMembershipsRequest(await SeedUserAsync(), "other", otherInvite.Email, EmailVerified: true, otherInvite.Token, HostedDomain: null),
             Token);
 
-        github.Value.Bound.Count.ShouldBe(1, "GitHub identities are never domain-gated");
-        (await MembershipStateAsync(org, githubInvite.MembershipId)).Status.ShouldBe(MembershipStatus.Active);
+        other.Value.Bound.Count.ShouldBe(1, "non-Google identities are never domain-gated");
+        (await MembershipStateAsync(org, otherInvite.MembershipId)).Status.ShouldBe(MembershipStatus.Active);
 
         var google = await CreateBinder().BindAsync(
             new BindPendingMembershipsRequest(await SeedUserAsync(), "google", googleInvite.Email, EmailVerified: true, googleInvite.Token, HostedDomain: null),

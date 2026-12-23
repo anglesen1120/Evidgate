@@ -26,6 +26,9 @@ internal sealed class FakeLoginProvider(string name) : ILoginProvider
     /// <inheritdoc />
     public bool IsConfigured { get; set; } = true;
 
+    /// <inheritdoc />
+    public bool IsOffered { get; set; } = true;
+
     /// <summary>The outcome <see cref="CompleteAsync"/> answers when no <see cref="OnComplete"/> script is set.</summary>
     public LoginProviderResult Result { get; set; } = LoginProviderResult.Fail(LoginFailure.TokenInvalid);
 

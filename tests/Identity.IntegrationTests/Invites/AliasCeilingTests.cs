@@ -76,7 +76,7 @@ public sealed class AliasCeilingTests : BindTestBase
         await SetInviterAsync(plusAlias.MembershipId, inviterUserId);
 
         var plusResult = await CreateBinder().BindAsync(
-            new BindPendingMembershipsRequest(await SeedUserAsync(), "github", plusAlias.Email, EmailVerified: true, plusAlias.Token, HostedDomain: null),
+            new BindPendingMembershipsRequest(await SeedUserAsync(), "google", plusAlias.Email, EmailVerified: true, plusAlias.Token, HostedDomain: null),
             Token);
 
         plusResult.IsSuccess.ShouldBeTrue();
@@ -87,7 +87,7 @@ public sealed class AliasCeilingTests : BindTestBase
         await SetInviterAsync(dotAlias.MembershipId, inviterUserId);
 
         var dotResult = await CreateBinder().BindAsync(
-            new BindPendingMembershipsRequest(await SeedUserAsync(), "github", dotAlias.Email, EmailVerified: true, dotAlias.Token, HostedDomain: null),
+            new BindPendingMembershipsRequest(await SeedUserAsync(), "google", dotAlias.Email, EmailVerified: true, dotAlias.Token, HostedDomain: null),
             Token);
 
         dotResult.IsSuccess.ShouldBeTrue();
@@ -99,7 +99,7 @@ public sealed class AliasCeilingTests : BindTestBase
         var unowned = await SeedInviteAsync(org, "colleague@gmail.com");
 
         var unownedResult = await CreateBinder().BindAsync(
-            new BindPendingMembershipsRequest(await SeedUserAsync(), "github", unowned.Email, EmailVerified: true, unowned.Token, HostedDomain: null),
+            new BindPendingMembershipsRequest(await SeedUserAsync(), "google", unowned.Email, EmailVerified: true, unowned.Token, HostedDomain: null),
             Token);
 
         unownedResult.IsSuccess.ShouldBeTrue();

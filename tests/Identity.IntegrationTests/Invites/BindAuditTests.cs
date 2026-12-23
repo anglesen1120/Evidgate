@@ -36,7 +36,7 @@ public sealed class BindAuditTests : BindTestBase
         var userId = await SeedUserAsync();
 
         var result = await CreateBinder().BindAsync(
-            new BindPendingMembershipsRequest(userId, "github", invite.Email, EmailVerified: true, invite.Token, HostedDomain: null),
+            new BindPendingMembershipsRequest(userId, "google", invite.Email, EmailVerified: true, invite.Token, HostedDomain: null),
             Token);
 
         result.Value.Bound.Count.ShouldBe(1);
@@ -125,7 +125,7 @@ public sealed class BindAuditTests : BindTestBase
         var result = await CreateBinder().BindAsync(
             new BindPendingMembershipsRequest(
                 await SeedUserAsync(),
-                "github",
+                "google",
                 "someone.else@example.com",
                 EmailVerified: true,
                 invite.Token,

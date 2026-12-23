@@ -102,11 +102,11 @@ public sealed class AutoBindTests : BindTestBase
 
         wrongDomain.Value.Bound.ShouldBeEmpty("the hd must name the address's own domain");
 
-        var github = await binder.BindAsync(
-            new BindPendingMembershipsRequest(userId, "github", invite.Email, EmailVerified: true, InviteToken: null, HostedDomain: "example.com"),
+        var other = await binder.BindAsync(
+            new BindPendingMembershipsRequest(userId, "other", invite.Email, EmailVerified: true, InviteToken: null, HostedDomain: "example.com"),
             Token);
 
-        github.Value.Bound.ShouldBeEmpty("only a Google Workspace hd is trusted");
+        other.Value.Bound.ShouldBeEmpty("only a Google Workspace hd is trusted");
 
         var noHd = await binder.BindAsync(
             new BindPendingMembershipsRequest(userId, "google", invite.Email, EmailVerified: true, InviteToken: null, HostedDomain: null),
