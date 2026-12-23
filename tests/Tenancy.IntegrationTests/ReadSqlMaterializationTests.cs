@@ -48,9 +48,9 @@ public sealed class ReadSqlMaterializationTests
             await seeding.ExecuteAsync(
                 "insert into public.organization "
                 + "(id, name, slug, status, retention_default_days, allowed_email_domains, allowed_entra_tenant_ids, "
-                + "created_at, updated_at, version) "
+                + "magic_link_enabled, created_at, updated_at, version) "
                 + "values (@id, 'Acme', @slug, 'suspended', 30, array['acme.example'], "
-                + "array['11111111-1111-4111-8111-111111111111']::uuid[], @created_at, @updated_at, 7)",
+                + "array['11111111-1111-4111-8111-111111111111']::uuid[], false, @created_at, @updated_at, 7)",
                 ("id", orgId),
                 ("slug", orgSlug),
                 ("created_at", CreatedAt.UtcDateTime),
@@ -79,7 +79,8 @@ public sealed class ReadSqlMaterializationTests
             materialized => materialized.CreatedAt.Offset.ShouldBe(TimeSpan.Zero),
             materialized => materialized.UpdatedAt.ShouldBe(UpdatedAt),
             materialized => materialized.UpdatedAt.Offset.ShouldBe(TimeSpan.Zero),
-            materialized => materialized.Version.ShouldBe(7));
+            materialized => materialized.Version.ShouldBe(7),
+            materialized => materialized.MagicLinkEnabled.ShouldBeFalse());
     }
 
     /// <summary>Every <see cref="ProjectDto"/> member binds from <c>TenancyReadSql.ProjectById</c>, the null one included.</summary>

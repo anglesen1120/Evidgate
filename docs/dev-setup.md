@@ -27,7 +27,7 @@ everything else, including the data in the volumes, is identical.
 
 From a clean checkout it does, in order:
 
-1. runs `scripts/env/secret-placeholders.mjs`, which derives every dev secret from `infra/secrets-inventory.json`: it creates `.env.dev` from [`.env.dev.template`](../.env.dev.template) on first run (mode 600), fills the role passwords, the CI and session/invite peppers and the CI signing key with fresh random values, and on later runs adds only the keys an older `.env.dev` lacks (an existing value is never changed, no value is printed);
+1. runs `scripts/env/secret-placeholders.mjs`, which derives every dev secret from `infra/secrets-inventory.json`: it creates `.env.dev` from [`.env.dev.template`](../.env.dev.template) on first run (mode 600), fills the role passwords, the CI, session, invite and magic-link peppers and the CI signing key with fresh random values, and on later runs adds only the keys an older `.env.dev` lacks (an existing value is never changed, no value is printed);
    `--env staging|prod` writes empty named entries for the secret store to `.env.<env>.secrets` (git-ignored, kept out of the image build contexts by the `.env*` ignore rule);
 2. `docker compose -f infra/compose.dev.yml up -d --wait` — PostgreSQL 18 and
    SeaweedFS, both digest-pinned, healthy before anything else runs (no sleeps);
@@ -134,6 +134,7 @@ is started without `EVIDGATE__OPERATOR__CONNECTIONSTRING`, which only the Api us
 | `EVIDGATE_MIGRATOR__CONNECTIONSTRING` | `Evidgate.Migrator` | `evidgate_owner` — the only writer of `public.schema_migration` |
 | `EVIDGATE__CI__PEPPER` | `db-init.sh --with-token` (the seed) | base64 HMAC pepper for ingest tokens and binding challenges (`EVIDGATE:CI:PEPPER`), at least 32 bytes after decoding; the seed refuses and writes nothing when it is missing or invalid. `up.sh` generates it on first run and fills it into an older `.env.dev` on the next; to rotate by hand replace the value in `.env.dev`. |
 | `EVIDGATE__CI__SIGNINGKEY` | Api | HS256 key of the `ci_producer` tokens `POST /v1/ci/token` mints and every CI route accepts; base64, at least 32 bytes after decoding. `up.sh` generates it on first run and fills it into an older `.env.dev` on the next; to rotate by hand replace the value in `.env.dev` and restart the Api. |
+| `EVIDGATE__MAGICLINK__PEPPER`, `EVIDGATE__MAGICLINK__PEPPERVERSION` | Api | base64 pepper (at least 32 bytes) and its version (default 1) behind the HMACs of an e-mailed magic-link sign-in token, its browser secret and the throttled address. Absent, the magic-link request and verify routes answer 503 `unavailable`; rotating it invalidates outstanding links (15-minute life) and resets the address throttle windows (see `runbooks/key-rotation.md` §3.5). The seed and `up.sh` generate it on first run and fill it into an older `.env.dev` on the next. |
 | `ASPNETCORE_URLS`, `EVIDGATE__WORKER__HEALTHPORT`, `EVIDGATE__WORKER__HEALTHADDRESS` | Api, Worker | HTTP endpoint, worker probe port, and the address that probe binds (`127.0.0.1` in the template; the option default is `0.0.0.0`) |
 | `DOTNET_ENVIRONMENT`, `ASPNETCORE_ENVIRONMENT` | Api, Worker | `Development` for the dev stack |
 | `EVIDGATE_S3_ENDPOINT`, `EVIDGATE_S3_REGION`, `EVIDGATE_S3_BUCKET`, `EVIDGATE_S3_ACCESS_KEY`, `EVIDGATE_S3_SECRET_KEY` | `up.sh` | local emulator coordinates and identity |

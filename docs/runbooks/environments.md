@@ -20,7 +20,8 @@ FR-10-1 asks for three environments with **separate credentials and data**. What
 Cross-environment rules that hold regardless of the provider:
 
 - **No shared credential and no shared network path** between staging and prod (FR-10-1, AC4). Every
-  credential is per environment — the database roles, the bucket keys, the ingest-token pepper and the
+  credential is per environment — the database roles, the bucket keys, the ingest-token, session, invite and
+  magic-link peppers and the
   OIDC client secret; the network rules that enforce the split are 10.1.1-T3.4.
 - **Load tests and drills run against staging only** (area plan §3): production is never a load-test
   target, because a run's evidence must stay trustworthy.
@@ -256,10 +257,12 @@ acknowledges, dispatches and prunes the queue — the Api does not hold it), the
 (`EVIDGATE__CI__SIGNINGKEY`, `EVIDGATE__CI__PEPPER`, `EVIDGATE__CI__PREVIOUSPEPPER`), the object-storage
 identity (`EVIDGATE__OBJECT__ACCESSKEY`, `EVIDGATE__OBJECT__SECRETKEY`), the Migrator
 connection string (`EVIDGATE_MIGRATOR__CONNECTIONSTRING`), the Google login client secret
-(`EVIDGATE__OIDC__GOOGLE__CLIENTSECRET`, 02.3.1-T1.2; optionally `EVIDGATE__OIDC__ENTRA__CLIENTSECRET`) and the two session-cookie peppers
+(`EVIDGATE__OIDC__GOOGLE__CLIENTSECRET`, 02.3.1-T1.2; optionally `EVIDGATE__OIDC__ENTRA__CLIENTSECRET`), the two session-cookie peppers
 (`EVIDGATE__SESSION__PEPPER`, 02.3.1-T1.4: the cookie value is stored only as
 `HMAC-SHA256(pepper_vN, value)` in `session.cookie_hmac`; and `EVIDGATE__SESSION__PREVIOUSPEPPER`,
-02.3.2-T1.1: the pepper a rotation window is still draining, empty otherwise). A name outside the registry is refused with an
+02.3.2-T1.1: the pepper a rotation window is still draining, empty otherwise) and the magic-link pepper
+(`EVIDGATE__MAGICLINK__PEPPER`, 02.3.4: absent, the magic-link routes answer 503; rotating it invalidates
+outstanding links and resets the address throttle windows, `docs/runbooks/key-rotation.md` §3.5). A name outside the registry is refused with an
 `ArgumentException` that names only the name. The registry is not the list of `secret: true` rows in
 `infra/config-matrix.json`: a matrix row that only the dev stack uses (for example the S3 keys in
 `.env.dev.template`) joins `SecretNames` when a process starts to consume it, not before. The

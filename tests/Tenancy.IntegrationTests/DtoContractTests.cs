@@ -37,13 +37,14 @@ public sealed class DtoContractTests
             [Guid.Parse("11111111-1111-4111-8111-111111111111")],
             Timestamp,
             Timestamp,
-            3,
-            10,
-            25);
+             3,
+             10,
+             25,
+             true);
 
         JsonSerializer.Serialize(dto, SnakeCase).ShouldBe(
             """
-            {"id":"018f0000-0000-7000-8000-000000000001","name":"Acme","slug":"acme","status":"active","retention_default_days":30,"allowed_email_domains":["acme.example"],"allowed_entra_tenant_ids":["11111111-1111-4111-8111-111111111111"],"created_at":"2026-09-26T12:30:00+00:00","updated_at":"2026-09-26T12:30:00+00:00","version":3,"max_projects":10,"max_seats":25}
+            {"id":"018f0000-0000-7000-8000-000000000001","name":"Acme","slug":"acme","status":"active","retention_default_days":30,"allowed_email_domains":["acme.example"],"allowed_entra_tenant_ids":["11111111-1111-4111-8111-111111111111"],"created_at":"2026-09-26T12:30:00+00:00","updated_at":"2026-09-26T12:30:00+00:00","version":3,"max_projects":10,"max_seats":25,"magic_link_enabled":true}
             """);
 
         // The optional columns carry null, never a sentinel value (plan §4: both

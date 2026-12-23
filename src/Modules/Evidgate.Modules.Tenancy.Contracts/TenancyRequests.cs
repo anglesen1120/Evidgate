@@ -18,12 +18,14 @@ public sealed record CreateOrganizationRequest(string Name, string Slug);
 /// <param name="RetentionDefaultDays">New default retention in days (≥ 1), or null to keep it.</param>
 /// <param name="AllowedEmailDomains">New Google Workspace domain allowlist (≤ 64 entries), or null to keep it.</param>
 /// <param name="AllowedEntraTenantIds">New Entra tenant allowlist (≤ 16 D-format ids; empty clears it), or null to keep it.</param>
+/// <param name="MagicLinkEnabled">Switch for e-mailed sign-in links, or null to keep it.</param>
 public sealed record UpdateOrganizationRequest(
     string? Name,
     string? Slug,
     int? RetentionDefaultDays,
     IReadOnlyList<string>? AllowedEmailDomains,
-    IReadOnlyList<string>? AllowedEntraTenantIds = null);
+    IReadOnlyList<string>? AllowedEntraTenantIds = null,
+    bool? MagicLinkEnabled = null);
 
 /// <summary>Body of <c>POST /v1/orgs/{o}/projects</c> (02.1.1 §5).</summary>
 /// <param name="Name">Display name, 1–128 characters.</param>

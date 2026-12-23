@@ -26,9 +26,8 @@ namespace Identity.IntegrationTests;
 /// </para>
 /// <para>
 /// The spec's <c>authenticated</c> operations (<c>GET /v1/orgs</c>, <c>POST /v1/orgs</c>)
-/// are a USER session (<c>x-auth: user_session</c>), so a service token is refused there
-/// too — asserted, not excluded. Only the <c>none</c> operations are excluded, each with a
-/// documented reason.
+/// are a USER session (<c>x-auth: user_session</c>), so a service token is refused there too —
+/// asserted, not excluded. Only the <c>none</c> operations are excluded, with a documented reason.
 /// </para>
 /// <para>
 /// <see cref="Real_Minted_CiProducer_Token_Is_403_On_Membership_Write"/> exercises the same
@@ -79,6 +78,8 @@ public sealed class CiProducerScopeTests(DatabaseFixture fixture) : CatalogueTes
                 "x-permission is 'none' (updating only the caller's own session-derived profile; a service token cannot authenticate this route)",
             [("POST", "/v1/auth/invite-token")] =
                 "x-permission is 'none' (pre-tenant invite staging, 02.3.1-T2: no session, no principal, no tenant yet)",
+            [("POST", "/v1/auth/magic-link/request")] = "x-permission is 'none' (pre-tenant e-mail link request, no session or principal yet)",
+            [("POST", "/v1/auth/magic-link/verify")] = "x-permission is 'none' (pre-tenant e-mail link verification, no session or principal yet)",
             [("POST", "/v1/auth/link/confirm")] =
                 "x-permission is 'none' (confirming the caller's own staged link, 02.3.1-T2: it writes no tenant row and holds no catalogue permission)",
             [("POST", "/v1/auth/link/{provider}")] =

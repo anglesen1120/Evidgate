@@ -103,6 +103,7 @@ internal sealed partial class SessionCleanupTaskHandler(
         var now = clock.GetUtcNow();
         var stamped = 0;
         var deleted = 0;
+        var magicDeleted = 0;
 
         // An EMPTY call is the stop signal, never a short one: the sweep unwinds a rotation chain one
         // row per call (the self-FK keeps a predecessor until its successor is gone), so a chain of
@@ -115,15 +116,16 @@ internal sealed partial class SessionCleanupTaskHandler(
             var result = await store.CleanupAsync(now, limit, cancellationToken).ConfigureAwait(false);
             stamped += result.Stamped;
             deleted += result.Deleted;
-            drained = result.Stamped + result.Deleted == 0;
+            magicDeleted += result.MagicLinkDeleted;
+            drained = result.Stamped + result.Deleted + result.MagicLinkDeleted == 0;
         }
 
-        LogCleaned(stamped, deleted, limit);
+        LogCleaned(stamped, deleted, magicDeleted, limit);
     }
 
     [LoggerMessage(
         EventId = 2412,
         Level = LogLevel.Information,
-        Message = "Audited sweep evidgate.session_cleanup as evidgate_worker_sched stamped {Stamped} expired sessions and deleted {Deleted} past retention (batch limit {Limit})")]
-    private partial void LogCleaned(int stamped, int deleted, int limit);
+        Message = "Audited sweep evidgate.session_cleanup and evidgate.magic_link_cleanup as evidgate_worker_sched stamped {Stamped} expired sessions, deleted {Deleted} past retention and deleted {MagicLinkDeleted} expired magic links (batch limit {Limit})")]
+    private partial void LogCleaned(int stamped, int deleted, int magicLinkDeleted, int limit);
 }

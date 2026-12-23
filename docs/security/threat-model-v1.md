@@ -235,7 +235,7 @@ The Evidgate app origin and the two viewer origins cross into the API over `/v1/
 
 | ID | STRIDE | Threat | Attacker | Impact | Disposition |
 |---|---|---|---|---|---|
-| TH-web-1 | S | Session hijack through a stolen or forged session cookie | Network attacker or XSS | Account takeover | control: OIDC-only login (no password path, D1) with an opaque `__Host-` HttpOnly Secure SameSite=Lax session cookie (T38) — 02.3.1-T1, 02.3.2-T1 [planned] |
+| TH-web-1 | S | Session hijack through a stolen or forged session cookie | Network attacker or XSS | Account takeover | control: federated or e-mailed one-time-link sign-in only (no password path, D1) with an opaque `__Host-` HttpOnly Secure SameSite=Lax session cookie (T38) — 02.3.1-T1, 02.3.2-T1 [planned] |
 | TH-web-2 | T | Cross-site request forgery on a cookie-authenticated mutation | Malicious site | Unauthorised state change | control: ASP.NET Core antiforgery issuing `XSRF-TOKEN` with Angular `withXsrfConfiguration` sending `X-XSRF-TOKEN`, else 403 `csrf_failed` (T38, 00 §9.1) — 02.3.2-T1, 09.1.1-T5 [planned] |
 | TH-web-3 | I | Bearer token theft from browser storage | XSS or malicious extension | Credential theft | control: no token in `localStorage`; the session lives only in the `__Host-` cookie and the viewer token only in Service-Worker memory (T38, T99) — 02.3.2-T1, 09.1.1-T5 [planned] |
 | TH-web-4 | T | Script injection into the app origin (XSS) | Hostile content or reflected input | Session theft, data tampering | control: app-origin strict CSP plus Trusted Types with a `bypassSecurityTrust*` lint rule (00 §5.6 W6, 00 §5.7 S7) — 09.1.1-T10, 11.1.1-T1 [planned] |
@@ -243,6 +243,7 @@ The Evidgate app origin and the two viewer origins cross into the API over `/v1/
 | TH-web-6 | E | Client-side permission bypass — the UI hides a control but the API trusts the client | Authenticated member | Privilege escalation | control: authorization enforced in the C2 pipeline, not in endpoints (00 §5.5 C2, 00 §5.7 S2) — 02.2.1-T2 [implemented: src/BuildingBlocks/Pipeline/Behaviours/AuthorizationBehaviour.cs] |
 | TH-web-7 | I | Cross-tenant read through a guessed or foreign id in a browser request | Member of another org | Data disclosure | control: a project scope mismatch answers 403 (00 §9.2, NFR-11-1) — 02.9.1-T1 [implemented: src/Modules/Evidgate.Modules.Identity/Authorization/PermissionEvaluator.cs] |
 | TH-web-8 | S | Phishing through a stored tracker link rendered in the UI (attacker-chosen host) | Malicious tracker URL | Credential phishing, drive-by | control: hardened link rendering — https-only, length-capped, audited, never fetched by the server, `rel="noopener noreferrer"`, host shown (see RR-4) — 08.2.3-T1 [planned] |
+| TH-web-9 | S, I | An e-mailed sign-in link is stolen, guessed, replayed or used to learn which addresses have accounts, or signs in around an organization's own sign-in rule | Anonymous caller, mailbox reader | Account takeover, account enumeration | control: 256-bit single-use token stored only as an HMAC and bound to the requesting browser's `__Host-` cookie, one answer for every address, per-address and per-IP limits, five wrong tries kill a challenge, and any organization that restricts sign-in refuses the whole link — 02.3.4-T1, 02.3.4-T3 [implemented: migrations/0167_identity_email_magic_link.sql] |
 
 #### Security-header baseline (consumed by 06.3.3-T1.3)
 
@@ -449,7 +450,7 @@ Steps at each milestone exit:
 
 | State | Count |
 |---|---|
-| control (implemented) | 62 |
+| control (implemented) | 63 |
 | control (planned) | 95 |
 | accepted | 3 |
 | open | 0 |

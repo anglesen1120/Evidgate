@@ -41,6 +41,9 @@ const EXPECTED = [
   // caller could be denied for (the linking routes act only on the caller's own session), which is
   // also why the viewer and ci_producer deny matrices derive them as unpermissioned.
   ['/auth/invite-token', 'post', 'none', 'v1'],
+  // Email magic-link sign-in (02.3.4): anonymous pre-tenant browser routes, no catalogue permission.
+  ['/auth/magic-link/request', 'post', 'none', 'v1'],
+  ['/auth/magic-link/verify', 'post', 'none', 'v1'],
   // Development-only sign-in of the seeded dev user: pre-tenant, anonymous, guarded by a config secret.
   ['/dev/session', 'post', 'none', 'v1'],
   ['/auth/link/{provider}', 'post', 'none', 'v1'],
@@ -424,6 +427,8 @@ const IDEM_EXEMPT = new Set([
   'put /projects/{p}/retention',
   'put /projects/{p}/artifact-kind-policy/{kind}',
   'post /auth/invite-token',
+  'post /auth/magic-link/request',
+  'post /auth/magic-link/verify',
   'post /auth/link/{provider}',
   'delete /auth/link/pending',
   'post /auth/link/confirm',

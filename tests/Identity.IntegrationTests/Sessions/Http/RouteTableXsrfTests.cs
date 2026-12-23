@@ -39,7 +39,12 @@ public sealed class RouteTableXsrfTests(DatabaseFixture fixture) : TenantTest(fi
     /// invite staging SETS a credential cookie and authenticates with none, so there is no session for a token to
     /// be bound to and no ambient authority a forged request could borrow.
     /// </summary>
-    private static readonly string[] ExpectedExempt = ["POST /v1/auth/invite-token"];
+    private static readonly string[] ExpectedExempt =
+    [
+        "POST /v1/auth/invite-token",
+        "POST /v1/auth/magic-link/request",
+        "POST /v1/auth/magic-link/verify",
+    ];
 
     /// <summary>
     /// AC5: every served mutation outside the documented exemption is refused with 403 <c>csrf_failed</c> when it

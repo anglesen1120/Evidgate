@@ -26,6 +26,7 @@ namespace Evidgate.Modules.Tenancy.Application.Commands;
 /// <param name="RetentionDefaultDays">New default retention, or null.</param>
 /// <param name="AllowedEmailDomains">New domain allowlist, or null.</param>
 /// <param name="AllowedEntraTenantIds">New Entra tenant allowlist, or null (empty array clears it).</param>
+/// <param name="MagicLinkEnabled">Whether members may sign in with an e-mailed link, or null.</param>
 /// <param name="ExpectedVersion">The <c>version</c> the caller last read.</param>
 /// <param name="IdempotencyKey">The client's <c>Idempotency-Key</c> (00 §9.1).</param>
 internal sealed record UpdateOrganizationCommand(
@@ -35,6 +36,7 @@ internal sealed record UpdateOrganizationCommand(
     int? RetentionDefaultDays,
     IReadOnlyList<string>? AllowedEmailDomains,
     IReadOnlyList<string>? AllowedEntraTenantIds,
+    bool? MagicLinkEnabled,
     int ExpectedVersion,
     string IdempotencyKey)
     : ICommand<Result<OrganizationDto>>, IIdempotentCommand;
@@ -134,32 +136,7 @@ internal sealed class UpdateOrganizationCommandHandler(
             return Result.Failure<OrganizationDto>(TenancyErrors.OrgSuspended);
         }
 
-        if (command.Name is { } name)
-        {
-            organization.Name = name.Trim();
-        }
-
-        if (command.Slug is { } slug)
-        {
-            organization.Slug = slug;
-        }
-
-        if (command.RetentionDefaultDays is { } retention)
-        {
-            organization.RetentionDefaultDays = retention;
-        }
-
-        if (command.AllowedEmailDomains is { } domains)
-        {
-            // Stored normalised and de-duplicated, in the caller's order.
-            organization.AllowedEmailDomains = [.. domains.Distinct(StringComparer.Ordinal)];
-        }
-
-        if (command.AllowedEntraTenantIds is { } tenants)
-        {
-            // Stored de-duplicated, in the caller's order; an empty array clears the list (admits nobody).
-            organization.AllowedEntraTenantIds = [.. tenants.Select(Guid.Parse).Distinct()];
-        }
+        var fields = ApplyChanges(organization, command);
 
         if (context.ChangeTracker.HasChanges())
         {
@@ -185,8 +162,69 @@ internal sealed class UpdateOrganizationCommandHandler(
             ?? throw new InvalidOperationException(
                 $"the organization {command.OrgId} was updated in this transaction yet cannot be read back");
 
-        audit.Describe(new AuditObject("organization", command.OrgId.ToString("D")));
+        // The row names which fields changed under the allowlisted `fields` key, never their values.
+        var metadata = fields.Count == 0
+            ? null
+            : new Dictionary<string, string>(StringComparer.Ordinal) { ["fields"] = string.Join(',', fields) };
+        audit.Describe(new AuditObject("organization", command.OrgId.ToString("D"), Metadata: metadata));
 
         return Result.Success(view);
+    }
+
+    /// <summary>Copies the command's non-null fields onto the tracked row; returns the names of those that changed.</summary>
+    private static List<string> ApplyChanges(Organization organization, UpdateOrganizationCommand command)
+    {
+        var fields = new List<string>();
+        if (command.Name is { } name)
+        {
+            var trimmed = name.Trim();
+            if (!string.Equals(trimmed, organization.Name, StringComparison.Ordinal))
+            {
+                organization.Name = trimmed;
+                fields.Add("name");
+            }
+        }
+
+        if (command.Slug is { } slug && !string.Equals(slug, organization.Slug, StringComparison.Ordinal))
+        {
+            organization.Slug = slug;
+            fields.Add("slug");
+        }
+
+        if (command.RetentionDefaultDays is { } retention && organization.RetentionDefaultDays != retention)
+        {
+            organization.RetentionDefaultDays = retention;
+            fields.Add("retention_default_days");
+        }
+
+        if (command.AllowedEmailDomains is { } domains)
+        {
+            // Stored normalised and de-duplicated, in the caller's order.
+            string[] stored = [.. domains.Distinct(StringComparer.Ordinal)];
+            if (!stored.SequenceEqual(organization.AllowedEmailDomains ?? []))
+            {
+                organization.AllowedEmailDomains = stored;
+                fields.Add("allowed_email_domains");
+            }
+        }
+
+        if (command.AllowedEntraTenantIds is { } tenants)
+        {
+            // Stored de-duplicated, in the caller's order; an empty array clears the list (admits nobody).
+            Guid[] stored = [.. tenants.Select(Guid.Parse).Distinct()];
+            if (!stored.SequenceEqual(organization.AllowedEntraTenantIds ?? []))
+            {
+                organization.AllowedEntraTenantIds = stored;
+                fields.Add("allowed_entra_tenant_ids");
+            }
+        }
+
+        if (command.MagicLinkEnabled is { } magicLinkEnabled && magicLinkEnabled != organization.MagicLinkEnabled)
+        {
+            organization.MagicLinkEnabled = magicLinkEnabled;
+            fields.Add("magic_link_enabled");
+        }
+
+        return fields;
     }
 }
