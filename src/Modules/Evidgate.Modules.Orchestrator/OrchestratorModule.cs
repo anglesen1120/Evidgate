@@ -1,6 +1,7 @@
 using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.Modules.Orchestrator.Application.Attempts;
+using Evidgate.Modules.Orchestrator.Application.Environments;
 using Evidgate.Modules.Orchestrator.Application.Evaluation;
 using Evidgate.Modules.Orchestrator.Application.Queries;
 using Evidgate.Modules.Orchestrator.Application.Runs;
@@ -33,6 +34,7 @@ internal static class OrchestratorModule
         // The digest-match surface the evaluation path reads (build_mismatch): the stored bindings of a release/run
         // pair and the release components the run does not match, derived on read from the two rows, never stored.
         services.TryAddScoped<IReleaseBindingReader, ReleaseBindingReader>();
+        services.TryAddScoped<IScriptEnvironmentReader, ScriptEnvironmentReader>();
         services.TryAddScoped<IReleaseAggregationReader, ReleaseAggregationReader>();
         services.TryAddScoped<IReleaseTargetReader, ReleaseTargetReader>();
 

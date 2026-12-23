@@ -1,0 +1,352 @@
+// One `evidgate generate` run, with every side effect injected so tests can drive it without
+// a browser, a network or a real directory. Order is fixed: the server resolves the case,
+// environment and caps BEFORE any browser starts; a refused context therefore opens nothing.
+// The script file is written before registration, so a failed register leaves the file and
+// surfaces the server's error code; registration is never retried here or by the caller.
+import type { RegisterGeneratedScriptRequest, ScriptStepBindingDto } from '@evidgate/sdk';
+
+import { CliError } from '../errors.js';
+
+import { emitScriptBody } from './emitter.js';
+import { deriveScriptIdentity } from './scriptId.js';
+import { maskTitle } from './secretText.js';
+import { writeGeneratedScript } from './writeScript.js';
+
+import type { BoundStep, CaseStep, ExplorationCaps, ExplorationSession } from './types.js';
+
+export type GeneratedScriptState = 'draft' | 'active' | 'flaky' | 'retired';
+
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const revisionHashPattern = /^sha256:[0-9a-f]{64}$/;
+const maxSteps = 200;
+const maxOrigins = 32;
+
+export interface GenerationContext {
+  readonly orgId: string;
+  readonly caseId: string;
+  readonly caseTitle: string;
+  readonly caseVersionNo: number;
+  readonly testCaseId?: string;
+  readonly steps: readonly CaseStep[];
+  readonly environmentKey: string;
+  readonly baseUrl: string;
+  readonly revisionHash: string;
+  readonly allowedOrigins: readonly string[];
+  readonly caps: ExplorationCaps;
+}
+
+/** Structural seams for the session guard and binding engine, so this module stays pure-injectable. */
+export interface GenerateRunDeps<Playwright> {
+  readonly getContext: (request: {
+    readonly manual_test_case_id: string;
+    readonly environment_key: string;
+  }) => Promise<unknown>;
+  readonly loadPlaywright: (cwd: string) => Promise<Playwright>;
+  readonly openExplorationSession: (options: {
+    readonly playwright: Playwright;
+    readonly baseUrl: string;
+    readonly allowedOrigins: readonly string[];
+    readonly caps: ExplorationCaps;
+    readonly seedPath?: string;
+  }) => Promise<ExplorationSession>;
+  readonly bindSteps: (
+    session: ExplorationSession,
+    steps: readonly CaseStep[],
+    caps: ExplorationCaps,
+  ) => Promise<readonly BoundStep[]>;
+  readonly toStepBinding: (step: BoundStep) => ScriptStepBindingDto;
+  readonly register: (
+    request: RegisterGeneratedScriptRequest,
+    fingerprint: string,
+  ) => Promise<unknown>;
+}
+
+export interface GenerateRunInput {
+  readonly projectId: string;
+  readonly caseId: string;
+  readonly environmentKey: string;
+  readonly seedPath?: string;
+  readonly outDir: string;
+  /** The working directory whose Playwright install is resolved (`process.cwd()`). */
+  readonly cwd: string;
+}
+
+export interface GenerateRunResult {
+  readonly scriptId: string;
+  readonly state: GeneratedScriptState;
+  readonly contentHash: string;
+  readonly file: string;
+  readonly bound: number;
+  readonly unbound: number;
+  readonly notApplicable: number;
+}
+
+function invalid(member: string): CliError {
+  return new CliError(`the script generation context response is not valid (${member})`, {
+    code: 'request_failed',
+  });
+}
+
+function record(value: unknown, member: string): Record<string, unknown> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    throw invalid(member);
+  }
+  return value as Record<string, unknown>;
+}
+
+function text(body: Record<string, unknown>, key: string, member: string): string {
+  const value = body[key];
+  if (typeof value !== 'string') {
+    throw invalid(member);
+  }
+  return value;
+}
+
+function uuidValue(value: unknown, member: string): string {
+  if (typeof value !== 'string' || !uuidPattern.test(value)) {
+    throw invalid(member);
+  }
+  return value.toLowerCase();
+}
+
+function integer(value: unknown, member: string, max: number): number {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 1 || value > max) {
+    throw invalid(member);
+  }
+  return value;
+}
+
+function absoluteUrl(value: unknown, member: string): URL {
+  if (typeof value !== 'string') {
+    throw invalid(member);
+  }
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw invalid(member);
+  }
+  if (
+    (url.protocol !== 'https:' && url.protocol !== 'http:') ||
+    url.username !== '' ||
+    url.password !== ''
+  ) {
+    throw invalid(member);
+  }
+  return url;
+}
+
+function allowedOrigins(value: unknown): string[] {
+  if (!Array.isArray(value) || value.length === 0 || value.length > maxOrigins) {
+    throw invalid('/environment/allowed_origins');
+  }
+  return value.map((entry) => {
+    const url = absoluteUrl(entry, '/environment/allowed_origins');
+    if (url.origin !== entry) {
+      throw invalid('/environment/allowed_origins');
+    }
+    return url.origin;
+  });
+}
+
+function readSteps(value: unknown): CaseStep[] {
+  if (!Array.isArray(value) || value.length === 0 || value.length > maxSteps) {
+    throw invalid('/manual_case/steps');
+  }
+  return value.map((raw) => {
+    const step = record(raw, '/manual_case/steps');
+    return {
+      no: integer(step['no'], '/manual_case/steps/no', maxSteps),
+      action: text(step, 'action', '/manual_case/steps/action'),
+      expected: text(step, 'expected', '/manual_case/steps/expected'),
+    };
+  });
+}
+
+function readCaps(value: unknown): ExplorationCaps {
+  const body = record(value, '/caps');
+  const max = Number.MAX_SAFE_INTEGER;
+  return {
+    pages: integer(body['pages'], '/caps/pages', max),
+    steps: integer(body['steps'], '/caps/steps', maxSteps),
+    seconds: integer(body['seconds'], '/caps/seconds', max),
+    dom_bytes: integer(body['dom_bytes'], '/caps/dom_bytes', max),
+  };
+}
+
+/**
+ * Validates the route-1 body before anything else runs. Each member is checked for its
+ * declared shape; a refusal names the member only and never echoes its value.
+ */
+export function readGenerationContext(
+  data: unknown,
+  requested: { readonly caseId: string; readonly environmentKey: string },
+): GenerationContext {
+  const root = record(data, 'body');
+  const orgId = uuidValue(root['org_id'], '/org_id');
+  const manualCase = record(root['manual_case'], '/manual_case');
+  const caseId = uuidValue(manualCase['id'], '/manual_case/id');
+  if (caseId !== requested.caseId.toLowerCase()) {
+    throw invalid('/manual_case/id');
+  }
+  const rawLink = manualCase['test_case_id'];
+  const testCaseId =
+    rawLink === undefined || rawLink === null
+      ? undefined
+      : uuidValue(rawLink, '/manual_case/test_case_id');
+  const environment = record(root['environment'], '/environment');
+  const environmentKey = text(environment, 'key', '/environment/key');
+  if (environmentKey !== requested.environmentKey) {
+    throw invalid('/environment/key');
+  }
+  const baseUrl = absoluteUrl(environment['base_url'], '/environment/base_url');
+  const revisionHash = text(environment, 'revision_hash', '/environment/revision_hash');
+  if (!revisionHashPattern.test(revisionHash)) {
+    throw invalid('/environment/revision_hash');
+  }
+  const origins = allowedOrigins(environment['allowed_origins']);
+  if (!origins.includes(baseUrl.origin)) {
+    throw invalid('/environment/base_url');
+  }
+  return {
+    orgId,
+    caseId,
+    caseTitle: text(manualCase, 'title', '/manual_case/title'),
+    caseVersionNo: integer(manualCase['version_no'], '/manual_case/version_no', 2147483647),
+    ...(testCaseId === undefined ? {} : { testCaseId }),
+    steps: readSteps(manualCase['steps']),
+    environmentKey,
+    baseUrl: baseUrl.href,
+    revisionHash,
+    allowedOrigins: origins,
+    caps: readCaps(root['caps']),
+  };
+}
+
+/** Validates the register answer against the script that was written. */
+function readRegistered(
+  data: unknown,
+  identity: { readonly scriptId: string; readonly contentHash: string },
+): { readonly state: GeneratedScriptState } {
+  const body = record(data, 'body');
+  const scriptId = typeof body['script_id'] === 'string' ? body['script_id'].toLowerCase() : '';
+  if (scriptId !== identity.scriptId || body['content_hash'] !== identity.contentHash) {
+    throw new CliError('the registered script did not match the generated script', {
+      code: 'request_failed',
+    });
+  }
+  const state = body['state'];
+  if (state !== 'draft' && state !== 'active' && state !== 'flaky' && state !== 'retired') {
+    throw new CliError('the registered script state was not valid', { code: 'request_failed' });
+  }
+  return { state };
+}
+
+function countSteps(steps: readonly BoundStep[]): {
+  bound: number;
+  unbound: number;
+  notApplicable: number;
+} {
+  let bound = 0;
+  let unbound = 0;
+  let notApplicable = 0;
+  for (const step of steps) {
+    if (step.state === 'bound') bound += 1;
+    else if (step.state === 'unbound') unbound += 1;
+    else notApplicable += 1;
+  }
+  return { bound, unbound, notApplicable };
+}
+
+async function loadContext<Playwright>(
+  input: GenerateRunInput,
+  deps: GenerateRunDeps<Playwright>,
+): Promise<GenerationContext> {
+  return readGenerationContext(
+    await deps.getContext({
+      manual_test_case_id: input.caseId,
+      environment_key: input.environmentKey,
+    }),
+    { caseId: input.caseId, environmentKey: input.environmentKey },
+  );
+}
+
+async function explore<Playwright>(
+  input: GenerateRunInput,
+  context: GenerationContext,
+  deps: GenerateRunDeps<Playwright>,
+): Promise<readonly BoundStep[]> {
+  const playwright = await deps.loadPlaywright(input.cwd);
+  const session = await deps.openExplorationSession({
+    playwright,
+    baseUrl: context.baseUrl,
+    allowedOrigins: context.allowedOrigins,
+    caps: context.caps,
+    ...(input.seedPath === undefined ? {} : { seedPath: input.seedPath }),
+  });
+  let boundSteps: readonly BoundStep[];
+  try {
+    boundSteps = await deps.bindSteps(session, context.steps, context.caps);
+  } finally {
+    await session.close().catch(() => undefined);
+  }
+  if (boundSteps.length !== context.steps.length) {
+    throw new CliError('the binding engine returned a different number of steps', {
+      code: 'exploration_failed',
+    });
+  }
+  return boundSteps;
+}
+
+function registrationRequest<Playwright>(
+  context: GenerationContext,
+  identity: { readonly content: string; readonly contentHash: string },
+  boundSteps: readonly BoundStep[],
+  deps: GenerateRunDeps<Playwright>,
+): RegisterGeneratedScriptRequest {
+  return {
+    manual_test_case_id: context.caseId,
+    manual_test_case_version_no: context.caseVersionNo,
+    environment_key: context.environmentKey,
+    environment_revision_hash: context.revisionHash,
+    content: identity.content,
+    content_hash: identity.contentHash,
+    steps: boundSteps.map((step) => deps.toStepBinding(step)),
+  };
+}
+
+export async function runGenerate<Playwright>(
+  input: GenerateRunInput,
+  deps: GenerateRunDeps<Playwright>,
+): Promise<GenerateRunResult> {
+  const context = await loadContext(input, deps);
+  const boundSteps = await explore(input, context, deps);
+  const body = emitScriptBody({
+    title: maskTitle(context.caseTitle),
+    ...(context.testCaseId === undefined ? {} : { testCaseId: context.testCaseId }),
+    baseUrl: context.baseUrl,
+    steps: boundSteps,
+  });
+  const identity = deriveScriptIdentity({
+    orgId: context.orgId,
+    projectId: input.projectId,
+    caseId: context.caseId,
+    caseVersionNo: context.caseVersionNo,
+    environmentKey: context.environmentKey,
+    environmentRevisionHash: context.revisionHash,
+    body,
+  });
+  const file = await writeGeneratedScript(input.outDir, identity.scriptId, identity.content);
+  const answer = await deps.register(
+    registrationRequest(context, identity, boundSteps, deps),
+    identity.fingerprint,
+  );
+  const registered = readRegistered(answer, identity);
+  return {
+    scriptId: identity.scriptId,
+    state: registered.state,
+    contentHash: identity.contentHash,
+    file,
+    ...countSteps(boundSteps),
+  };
+}

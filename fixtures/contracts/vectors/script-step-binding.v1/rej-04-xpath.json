@@ -1,0 +1,15 @@
+{
+  "no": 1,
+  "binding_state": "bound",
+  "source": "rules",
+  "locator": {
+    "strategy": "xpath",
+    "value": "//button"
+  },
+  "pre_action_check": {
+    "exists": true,
+    "unique": true,
+    "visible": true,
+    "enabled": true
+  }
+}

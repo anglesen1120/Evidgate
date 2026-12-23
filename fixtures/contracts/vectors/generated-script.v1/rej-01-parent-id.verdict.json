@@ -1,0 +1,12 @@
+{
+  "schema": "generated-script.v1",
+  "valid": false,
+  "errors": [
+    {
+      "index": null,
+      "path": "/project_id",
+      "reason": "additional_properties"
+    }
+  ],
+  "comment": "parent ids are derived by the server, never taken from the body"
+}

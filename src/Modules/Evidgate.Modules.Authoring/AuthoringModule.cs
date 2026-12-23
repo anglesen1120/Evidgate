@@ -2,6 +2,7 @@ using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.Modules.Authoring.Application;
 using Evidgate.Modules.Authoring.Application.Commands;
+using Evidgate.Modules.Authoring.Application.GeneratedScripts;
 using Evidgate.Modules.Authoring.Application.Generation;
 using Evidgate.Modules.Authoring.Application.Import;
 using Evidgate.Modules.Authoring.Application.Intake;
@@ -87,6 +88,12 @@ internal static class AuthoringModule
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<IntakeCapsOptions>, IntakeCapsOptionsValidator>());
         services.TryAddSingleton<IntakeCapsResolver>();
         services.TryAddScoped<IntakePlanner>();
+
+        // The script generation caps: absent members keep the decided defaults, an out-of-range member stops the host
+        // at start; the context route reports them and the register route enforces the step cap.
+        services.AddOptions<ScriptGenerationCapsOptions>().BindConfiguration(ScriptGenerationCapsOptions.SectionName).ValidateOnStart();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<ScriptGenerationCapsOptions>, ScriptGenerationCapsOptionsValidator>());
+        services.TryAddSingleton<ScriptGenerationCapsResolver>();
 
         // The report snapshot: the registry of section builders (a section is a registration, not a code path in the
         // job), the source read and the table. The build job itself is registered by the Worker only.

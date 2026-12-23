@@ -18,8 +18,23 @@ public sealed class ApiTokenRouteMetadata
 }
 
 /// <summary>
-/// Which routes a project API token may read. By default it reads <c>GET</c>/<c>HEAD</c> routes that name its
-/// project in the path and nothing else; it never calls a route that changes state.
+/// A route that changes state and has been reviewed for use by a project API token. Kept apart from
+/// <see cref="ApiTokenRouteMetadata"/> so that opening a read can never open a write.
+/// </summary>
+public sealed class ApiTokenWriteMetadata
+{
+    private ApiTokenWriteMetadata()
+    {
+    }
+
+    /// <summary>The one instance a route carries.</summary>
+    public static ApiTokenWriteMetadata Allowed { get; } = new();
+}
+
+/// <summary>
+/// Which routes a project API token may call. By default it reads <c>GET</c>/<c>HEAD</c> routes that name its
+/// project in the path; it calls a route that changes state only when that route says so with
+/// <see cref="AllowApiTokenWrite"/>.
 /// </summary>
 public static class ApiTokenRoutes
 {
@@ -27,6 +42,15 @@ public static class ApiTokenRoutes
     public static TBuilder AllowApiToken<TBuilder>(this TBuilder builder)
         where TBuilder : IEndpointConventionBuilder =>
         builder.WithMetadata(ApiTokenRouteMetadata.Allowed);
+
+    /// <summary>
+    /// Opens a route that changes state, and names the project in its path, to a token. It is the only way a
+    /// non-read route admits a token; the route's permission and project checks still apply, and
+    /// <see cref="DenyApiToken"/> wins over it.
+    /// </summary>
+    public static TBuilder AllowApiTokenWrite<TBuilder>(this TBuilder builder)
+        where TBuilder : IEndpointConventionBuilder =>
+        builder.WithMetadata(ApiTokenWriteMetadata.Allowed);
 
     /// <summary>Closes a project read route whose answer is computed from more than that project.</summary>
     public static TBuilder DenyApiToken<TBuilder>(this TBuilder builder)

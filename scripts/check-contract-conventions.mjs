@@ -345,6 +345,11 @@ const EXPECTED = [
   ['/manual-runs/{r}', 'get', 'authoring:read', 'v1'],
   ['/manual-runs/{r}/results', 'post', 'manual_run:write', 'v1'],
   ['/manual-runs/{r}/release', 'post', 'manual_run:write', 'v1'],
+  // Generated scripts: the context read and the register are `script:generate`, the reads `authoring:read`.
+  ['/projects/{p}/generated-scripts/context', 'post', 'script:generate', 'v1'],
+  ['/projects/{p}/generated-scripts', 'post', 'script:generate', 'v1'],
+  ['/projects/{p}/generated-scripts', 'get', 'authoring:read', 'v1'],
+  ['/projects/{p}/generated-scripts/{s}', 'get', 'authoring:read', 'v1'],
 ];
 
 const byKey = new Map(ops.map((o) => [`${o.method} ${o.path}`, o]));
@@ -428,6 +433,8 @@ const IDEM_EXEMPT = new Set([
   'post /projects/{p}/ingest-tokens',
   'post /projects/{p}/api-tokens',
   'post /projects/{p}/authoring/generations/estimate',
+  // Reads the case and environment a script is generated from; writes nothing.
+  'post /projects/{p}/generated-scripts/context',
   'post /projects/{p}/authoring/reports/{r}/shares',
   'delete /projects/{p}/authoring/reports/{r}/shares/{s}',
   'post /ingest-tokens/{t}/rotate',

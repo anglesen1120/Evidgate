@@ -1,0 +1,12 @@
+{
+  "schema": "script-step-binding.v1",
+  "valid": false,
+  "errors": [
+    {
+      "index": null,
+      "path": "",
+      "reason": "not"
+    }
+  ],
+  "comment": "an unbound step states no locator"
+}

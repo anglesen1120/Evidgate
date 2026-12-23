@@ -1,0 +1,259 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "generated-script.v1.json",
+  "title": "Generated script registration v1",
+  "description": "The body of POST /v1/projects/{p}/generated-scripts (13.5.1-T1.6). The server derives the script id, the step counts and every parent id itself; lint_state is accepted and ignored because no server-side lint exists yet (the row stores unavailable). The content cap is 256 KiB of UTF-8, checked by the server; maxLength here counts code points.",
+  "x-max-bytes": 1048576,
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "manual_test_case_id",
+    "manual_test_case_version_no",
+    "environment_key",
+    "environment_revision_hash",
+    "content",
+    "content_hash",
+    "steps"
+  ],
+  "properties": {
+    "manual_test_case_id": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
+    "manual_test_case_version_no": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+    },
+    "environment_key": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+    },
+    "environment_revision_hash": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "content": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 262144
+    },
+    "content_hash": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "lint_state": {
+      "enum": ["passed", "failed", "unavailable"]
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 200,
+      "items": {
+        "$ref": "#/$defs/step"
+      }
+    }
+  },
+  "$defs": {
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["no", "binding_state", "source"],
+      "properties": {
+        "no": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "description": "1-based position of the step in the case's step array"
+        },
+        "binding_state": {
+          "enum": ["bound", "unbound", "not_applicable"]
+        },
+        "reason": {
+          "enum": [
+            "navigation_only",
+            "data_setup",
+            "assertion_on_absence",
+            "ambiguous_match",
+            "no_candidate",
+            "element_not_reached",
+            "origin_refused",
+            "model_unmapped",
+            "pre_check_failed",
+            "capture_unavailable"
+          ]
+        },
+        "source": {
+          "enum": ["rules", "none"]
+        },
+        "locator": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["strategy", "value"],
+          "properties": {
+            "strategy": {
+              "enum": ["role", "label", "testid", "text", "css"]
+            },
+            "value": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          "if": {
+            "properties": {
+              "strategy": {
+                "const": "role"
+              }
+            },
+            "required": ["strategy"]
+          },
+          "then": {
+            "required": ["name"],
+            "properties": {
+              "value": {
+                "pattern": "^[a-z]+$"
+              }
+            }
+          },
+          "else": {
+            "not": {
+              "required": ["name"]
+            }
+          }
+        },
+        "pre_action_check": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["exists", "unique", "visible", "enabled"],
+          "properties": {
+            "exists": {
+              "type": "boolean"
+            },
+            "unique": {
+              "type": "boolean"
+            },
+            "visible": {
+              "type": "boolean"
+            },
+            "enabled": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "binding_state": {
+                "const": "bound"
+              }
+            },
+            "required": ["binding_state"]
+          },
+          "then": {
+            "required": ["locator", "pre_action_check"],
+            "not": {
+              "required": ["reason"]
+            },
+            "properties": {
+              "source": {
+                "const": "rules"
+              },
+              "pre_action_check": {
+                "properties": {
+                  "exists": {
+                    "const": true
+                  },
+                  "unique": {
+                    "const": true
+                  },
+                  "visible": {
+                    "const": true
+                  },
+                  "enabled": {
+                    "const": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "binding_state": {
+                "const": "unbound"
+              }
+            },
+            "required": ["binding_state"]
+          },
+          "then": {
+            "required": ["reason"],
+            "allOf": [
+              {
+                "not": {
+                  "required": ["locator"]
+                }
+              },
+              {
+                "not": {
+                  "required": ["pre_action_check"]
+                }
+              }
+            ],
+            "properties": {
+              "reason": {
+                "enum": [
+                  "ambiguous_match",
+                  "no_candidate",
+                  "element_not_reached",
+                  "origin_refused",
+                  "model_unmapped",
+                  "pre_check_failed",
+                  "capture_unavailable"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "binding_state": {
+                "const": "not_applicable"
+              }
+            },
+            "required": ["binding_state"]
+          },
+          "then": {
+            "required": ["reason"],
+            "allOf": [
+              {
+                "not": {
+                  "required": ["locator"]
+                }
+              },
+              {
+                "not": {
+                  "required": ["pre_action_check"]
+                }
+              }
+            ],
+            "properties": {
+              "reason": {
+                "enum": ["navigation_only", "data_setup", "assertion_on_absence"]
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -12897,6 +12897,209 @@ paths:
         '503':
           $ref: '#/components/responses/Unavailable'
 
+  /projects/{p}/generated-scripts/context:
+    post:
+      operationId: getScriptGenerationContext
+      tags: [authoring]
+      summary: The approved case and approved environment a script is generated from (13.5.1-T1.2)
+      description: >-
+        `script:generate`. The body is `contracts/schemas/script-generation-context.v1.json`. Answers
+        the organization id, the approved manual test case with the `action` and `expected` of each
+        step of the approved version it names (this is the only route that returns step text, and it
+        never returns step `data`, notes, other versions or other cases, so a credential holding
+        `script:generate` alone can generate), the environment's current base URL
+        and allowed origins from its current revision, and the exploration caps. The response is
+        `Cache-Control: no-store`; every successful read writes one audit row carrying the case id,
+        the environment key, the version number and the step count, never step text. A
+        draft, retired, deleted, unknown or foreign case is 422 `request_invalid` with
+        `details[].path = /case`, `reason = case_not_approved`. `details[].path = /environment` carries
+        `environment_missing` (no such environment or no current revision), `invalid_url` (a base URL
+        the stored URL rule refuses) or `environment_not_approved` (origins that are not one scheme and
+        one host class, plain `http` to anything but loopback, a link-local or metadata address, or
+        several base URLs with none named `web`). No URL is accepted from the caller. A project API
+        token may call this route.
+      x-permission: script:generate
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScriptGenerationContextRequest'
+      responses:
+        '200':
+          description: The case, the environment and the caps
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            Cache-Control:
+              description: Always `no-store`; the body carries step text.
+              schema: { type: string, enum: [no-store] }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScriptGenerationContextResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /projects/{p}/generated-scripts:
+    post:
+      operationId: registerGeneratedScript
+      tags: [authoring]
+      summary: Register one generated script with its step bindings as a draft (13.5.1-T1.6)
+      description: >-
+        `script:generate`. The body is `contracts/schemas/generated-script.v1.json`; the content is at
+        most 256 KiB of UTF-8. The server derives the script id from the body: with `rest` = the content
+        after its first line, the preimage is the newline-joined
+        `evidgate.generated-script.v1`, organization id, project id, case id, case version, environment key,
+        environment revision hash and `sha256hex(rest)`; the id is the UUIDv8 of the first 16 bytes of
+        its SHA-256, and the first content line must be `// evidgate.script: <id>` (422
+        `request_invalid`, `/content`, `script_id_mismatch`). A case that is no longer approved at that
+        version is `/case` `case_not_approved`; an environment whose current revision is not the named
+        one is `/environment` `environment_not_approved`; a wrong `content_hash` is `/content_hash`
+        `hash_mismatch`; a secret-shaped locator value or name is 422 `locator_policy_violation`.
+        `lint_state` is ignored and stored `unavailable`. Registering the same script again answers 200
+        with the stored row. A missing `Idempotency-Key` is 400; a conflicting replay is 409
+        `idempotency_conflict`. A project API token may call this route; the row records the membership
+        that created the token.
+      x-permission: script:generate
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterGeneratedScriptRequest'
+      responses:
+        '200':
+          description: The script stored by an earlier call, unchanged
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisterGeneratedScriptResponse'
+        '201':
+          description: The stored draft
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisterGeneratedScriptResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    get:
+      operationId: listGeneratedScripts
+      tags: [authoring]
+      summary: Cursor page of the project's generated scripts, newest first (13.5.1-T1.6)
+      description: >-
+        `authoring:read`. Keyset order `(created_at desc, id desc)`, `limit` 1..100 (default 20). An
+        invalid `state`, `case`, `limit` or `cursor` is 422 `request_invalid`. Carries no script
+        content, step text or locator.
+      x-permission: authoring:read
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/GeneratedScriptStateFilter'
+        - $ref: '#/components/parameters/GeneratedScriptCaseFilter'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/GeneratedScriptLimit'
+      responses:
+        '200':
+          description: Page of generated scripts
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GeneratedScriptListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /projects/{p}/generated-scripts/{s}:
+    get:
+      operationId: getGeneratedScript
+      tags: [authoring]
+      summary: One generated script with its step bindings; ETag is its version (13.5.1-T1.6)
+      description: >-
+        `authoring:read`. Never returns the script content. An unknown, another tenant's or another
+        project's id is 404 `not_found`.
+      x-permission: authoring:read
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/GeneratedScriptId'
+      responses:
+        '200':
+          description: The script and its steps
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GeneratedScriptDetailDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
 components:
   securitySchemes:
     sessionCookie:
@@ -13209,6 +13412,37 @@ components:
       schema:
         type: string
         format: date-time
+    GeneratedScriptId:
+      name: s
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    GeneratedScriptStateFilter:
+      name: state
+      in: query
+      required: false
+      schema:
+        type: string
+        enum: [draft, active, flaky, retired]
+    GeneratedScriptCaseFilter:
+      name: case
+      in: query
+      required: false
+      description: The manual test case the scripts were generated from.
+      schema:
+        type: string
+        format: uuid
+    GeneratedScriptLimit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
     Cursor:
       name: cursor
       in: query
@@ -14565,6 +14799,168 @@ components:
           schema:
             $ref: '#/components/schemas/ErrorEnvelope'
   schemas:
+    ScriptGenerationContextRequest:
+      type: object
+      description: The body of `POST /v1/projects/{p}/generated-scripts/context`.
+      additionalProperties: false
+      required: [manual_test_case_id, environment_key]
+      properties:
+        manual_test_case_id: { type: string, format: uuid }
+        environment_key: { type: string }
+    ScriptGenerationContextResponse:
+      type: object
+      required: [org_id, manual_case, environment, caps]
+      properties:
+        org_id:
+          type: string
+          format: uuid
+          description: The organization of the caller; the script id derivation includes it.
+        manual_case: { $ref: '#/components/schemas/ScriptGenerationCaseDto' }
+        environment: { $ref: '#/components/schemas/ScriptGenerationEnvironmentDto' }
+        caps: { $ref: '#/components/schemas/ScriptGenerationCapsDto' }
+    ScriptGenerationCaseDto:
+      type: object
+      required: [id, code, title, version_no, steps]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        title: { type: string }
+        version_no: { type: integer, format: int32 }
+        test_case_id:
+          type: [string, 'null']
+          format: uuid
+          description: The linked catalog case when exactly one live link exists.
+        steps:
+          type: array
+          items: { $ref: '#/components/schemas/ScriptGenerationStepDto' }
+    ScriptGenerationStepDto:
+      type: object
+      description: >-
+        One step of the approved case version. Step text is returned by the context route and nowhere
+        else; it carries exactly `no`, `action` and `expected`.
+      additionalProperties: false
+      required: [no, action, expected]
+      properties:
+        no: { type: integer, format: int32 }
+        action: { type: string }
+        expected: { type: string }
+    ScriptGenerationEnvironmentDto:
+      type: object
+      required: [key, base_url, revision_hash, allowed_origins]
+      properties:
+        key: { type: string }
+        base_url: { type: string }
+        revision_hash: { type: string }
+        allowed_origins:
+          type: array
+          items: { type: string }
+    ScriptGenerationCapsDto:
+      type: object
+      required: [pages, steps, seconds, dom_bytes]
+      properties:
+        pages: { type: integer, format: int32 }
+        steps: { type: integer, format: int32 }
+        seconds: { type: integer, format: int32 }
+        dom_bytes: { type: integer, format: int32 }
+    ScriptLocatorDto:
+      type: object
+      required: [strategy, value]
+      properties:
+        strategy: { type: string, enum: [role, label, testid, text, css] }
+        value: { type: string }
+        name: { type: string }
+    ScriptPreActionCheckDto:
+      type: object
+      required: [exists, unique, visible, enabled]
+      properties:
+        exists: { type: boolean }
+        unique: { type: boolean }
+        visible: { type: boolean }
+        enabled: { type: boolean }
+    ScriptStepBindingDto:
+      type: object
+      description: One step of `schemas/generated-script.v1.json`.
+      required: [no, binding_state, source]
+      properties:
+        no: { type: integer, format: int32 }
+        binding_state: { type: string, enum: [bound, unbound, not_applicable] }
+        reason:
+          type: string
+          enum: [navigation_only, data_setup, assertion_on_absence, ambiguous_match, no_candidate, element_not_reached, origin_refused, model_unmapped, pre_check_failed, capture_unavailable]
+        source: { type: string, enum: [rules, none] }
+        locator: { $ref: '#/components/schemas/ScriptLocatorDto' }
+        pre_action_check: { $ref: '#/components/schemas/ScriptPreActionCheckDto' }
+    RegisterGeneratedScriptRequest:
+      type: object
+      description: >-
+        The body of `POST /v1/projects/{p}/generated-scripts`, validated against
+        `schemas/generated-script.v1.json`.
+      additionalProperties: false
+      required: [manual_test_case_id, manual_test_case_version_no, environment_key, environment_revision_hash, content, content_hash, steps]
+      properties:
+        manual_test_case_id: { type: string, format: uuid }
+        manual_test_case_version_no: { type: integer, format: int32 }
+        environment_key: { type: string }
+        environment_revision_hash: { type: string }
+        content: { type: string }
+        content_hash: { type: string }
+        lint_state: { type: string, enum: [passed, failed, unavailable] }
+        steps:
+          type: array
+          items: { $ref: '#/components/schemas/ScriptStepBindingDto' }
+    RegisterGeneratedScriptResponse:
+      type: object
+      required: [script_id, state, lint_state, content_hash, version]
+      properties:
+        script_id: { type: string, format: uuid }
+        state: { type: string, enum: [draft, active, flaky, retired] }
+        lint_state: { type: string, enum: [passed, failed, unavailable] }
+        content_hash: { type: string }
+        version: { type: integer, format: int32 }
+    GeneratedScriptCaseRefDto:
+      type: object
+      required: [id, code, version_no]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        version_no: { type: integer, format: int32 }
+    GeneratedScriptListItemDto:
+      type: object
+      required: [script_id, manual_case, environment_key, state, bound_count, unbound_count, not_applicable_count, lint_state, created_at]
+      properties:
+        script_id: { type: string, format: uuid }
+        manual_case: { $ref: '#/components/schemas/GeneratedScriptCaseRefDto' }
+        environment_key: { type: string }
+        state: { type: string, enum: [draft, active, flaky, retired] }
+        bound_count: { type: integer, format: int32 }
+        unbound_count: { type: integer, format: int32 }
+        not_applicable_count: { type: integer, format: int32 }
+        lint_state: { type: string, enum: [passed, failed, unavailable] }
+        created_at: { type: string, format: date-time }
+    GeneratedScriptListResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/GeneratedScriptListItemDto' }
+        next_cursor: { type: [string, 'null'] }
+    GeneratedScriptDetailDto:
+      type: object
+      required: [script_id, manual_case, environment_key, state, version, content_hash, lint_state, steps, created_at]
+      properties:
+        script_id: { type: string, format: uuid }
+        manual_case: { $ref: '#/components/schemas/GeneratedScriptCaseRefDto' }
+        test_case_id: { type: [string, 'null'], format: uuid }
+        environment_key: { type: string }
+        state: { type: string, enum: [draft, active, flaky, retired] }
+        version: { type: integer, format: int32 }
+        content_hash: { type: string }
+        lint_state: { type: string, enum: [passed, failed, unavailable] }
+        steps:
+          type: array
+          items: { $ref: '#/components/schemas/ScriptStepBindingDto' }
+        created_at: { type: string, format: date-time }
     ErrorEnvelope:
       type: object
       description: 00 §9.2 error envelope; `details` never contains secrets.

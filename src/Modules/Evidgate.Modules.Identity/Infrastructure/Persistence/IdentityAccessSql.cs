@@ -126,6 +126,7 @@ internal static class IdentityAccessSql
         select t.token_hmac,
                t.pepper_version,
                t.permissions,
+               t.created_by,
                array(
                    select distinct rp.permission_code
         """ + MemberGrantJoin + """

@@ -1,0 +1,12 @@
+{
+  "schema": "script-generation-context.v1",
+  "valid": false,
+  "errors": [
+    {
+      "index": null,
+      "path": "/environment_key",
+      "reason": "pattern"
+    }
+  ],
+  "comment": "environment keys are lower case"
+}

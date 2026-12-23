@@ -17,9 +17,16 @@ export const maxTokenExchangeBytes = 4096;
 /** `POST /artifacts/upload-url`: the server's 8 KiB upload-url body cap. */
 export const maxUploadUrlBytes = 8 * 1024;
 
+/** `POST /projects/{p}/generated-scripts/context`: the schema's 4096-byte context body cap. */
+export const maxGenerationContextBytes = 4096;
+/** `POST /projects/{p}/generated-scripts`: the registration schema's 1 MiB body cap. */
+export const maxRegisterScriptBytes = 1024 * 1024;
+
 /** Cap per `METHOD path-template` of the generated operations; a body route missing here is refused. */
 export const requestBodyCaps: Readonly<Record<string, number>> = {
   'POST /runs/{r}/events': maxBatchBytes,
+  'POST /projects/{p}/generated-scripts/context': maxGenerationContextBytes,
+  'POST /projects/{p}/generated-scripts': maxRegisterScriptBytes,
   'POST /projects/{p}/manifests': maxManifestBytes,
   'POST /projects/{p}/runs': maxRunCreateBytes,
   'POST /runs/{r}/finalize': maxFinalizeBytes,
