@@ -15,6 +15,7 @@ using Evidgate.Modules.Identity.Invites;
 using Evidgate.Modules.Identity.Login;
 using Evidgate.Modules.Identity.Login.Entra;
 using Evidgate.Modules.Identity.Login.Google;
+using Evidgate.Modules.Identity.Login.MagicLink;
 using Evidgate.Modules.Identity.Login.Settings;
 using Evidgate.Modules.Identity.Operators;
 using Evidgate.Modules.Identity.Options;
@@ -136,6 +137,7 @@ internal static class IdentityModule
         services.AddCiAuthentication(configuration);
         services.AddApiTokens(configuration);
         services.AddInviteMinting(configuration);
+        services.AddMagicLink(configuration);
 
         // 02.3.1-T1 (AC8): the federated login — EVIDGATE:Login and EVIDGATE:SESSION options, the
         // pending-login cookie, the one-time state record, the session store and the completion that issues
@@ -173,6 +175,30 @@ internal static class IdentityModule
         // calls; a platform task, so it takes no tenant scope.
         services.AddTaskHandler<SessionCleanupPayload, SessionCleanupTaskHandler>();
         services.AddTaskSchedule(SessionCleanupSweeps.Cleanup);
+
+        return services;
+    }
+
+    /// <summary>
+    /// The e-mail one-time link sign-in: options with the pepper resolved through <c>ISecretProvider</c>, the
+    /// domain-separated HMACs, the 0167 store and both direct command handlers. The mail seam has no production
+    /// registration: the request route answers 503 until a host composes one.
+    /// </summary>
+    private static IServiceCollection AddMagicLink(this IServiceCollection services, IConfiguration configuration)
+    {
+        services
+            .AddOptions<MagicLinkOptions>()
+            .Bind(configuration.GetSection(MagicLinkOptions.SectionName))
+            .ValidateOnStart();
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IValidateOptions<MagicLinkOptions>, MagicLinkOptionsValidator>());
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IPostConfigureOptions<MagicLinkOptions>, MagicLinkOptionsSecretPostConfigure>());
+
+        services.TryAddSingleton<MagicLinkSecrets>();
+        services.TryAddSingleton<MagicLinkStore>();
+        services.TryAddSingleton<RequestMagicLinkCommandHandler>();
+        services.TryAddSingleton<VerifyMagicLinkCommandHandler>();
 
         return services;
     }

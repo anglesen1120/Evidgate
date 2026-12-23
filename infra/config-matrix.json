@@ -671,6 +671,126 @@
       "note": "`EVIDGATE:Identity:RateLimits:ReportShareMaxKeys`: approximate shared-report key bound before the surface evicts its oldest windows; a new key is never refused for lack of capacity, and no other surface's rows are touched. Concurrent acquisitions can exceed the bound temporarily. Default 50000; a value outside 1..1000000 fails the boot naming this key."
     },
     {
+      "key": "EVIDGATE__IDENTITY__RATELIMITS__MAGICLINKREQUESTLIMIT",
+      "scope": "runtime",
+      "consumers": ["api", "migrator", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Identity:RateLimits:MagicLinkRequestLimit` (02.3.4 magic-link sign-in, CR-13): Magic-link requests admitted per client address within `MagicLinkRequestWindowSeconds`, counted in the shared PostgreSQL window. Default 10; a value outside 1..1000000 fails the boot naming this key."
+    },
+    {
+      "key": "EVIDGATE__IDENTITY__RATELIMITS__MAGICLINKREQUESTWINDOWSECONDS",
+      "scope": "runtime",
+      "consumers": ["api", "migrator", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Identity:RateLimits:MagicLinkRequestWindowSeconds` (02.3.4 magic-link sign-in, CR-13): length of the magic-link request window in seconds, on the database clock. Default 900; a value outside 1..86400 fails the boot naming this key."
+    },
+    {
+      "key": "EVIDGATE__IDENTITY__RATELIMITS__MAGICLINKREQUESTMAXKEYS",
+      "scope": "runtime",
+      "consumers": ["api", "migrator", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Identity:RateLimits:MagicLinkRequestMaxKeys` (02.3.4 magic-link sign-in, CR-13): approximate magic-link request key bound before the surface evicts its oldest windows; a new key is never refused for lack of capacity, and no other surface's rows are touched. Concurrent acquisitions can exceed the bound temporarily. Default 50000; a value outside 1..1000000 fails the boot naming this key."
+    },
+    {
+      "key": "EVIDGATE__IDENTITY__RATELIMITS__MAGICLINKVERIFYLIMIT",
+      "scope": "runtime",
+      "consumers": ["api", "migrator", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Identity:RateLimits:MagicLinkVerifyLimit` (02.3.4 magic-link sign-in, CR-13): magic-link verifications admitted per client address within `MagicLinkVerifyWindowSeconds`, counted in the shared PostgreSQL window. Default 20; a value outside 1..1000000 fails the boot naming this key."
+    },
+    {
+      "key": "EVIDGATE__IDENTITY__RATELIMITS__MAGICLINKVERIFYWINDOWSECONDS",
+      "scope": "runtime",
+      "consumers": ["api", "migrator", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Identity:RateLimits:MagicLinkVerifyWindowSeconds` (02.3.4 magic-link sign-in, CR-13): length of the magic-link verification window in seconds, on the database clock. Default 900; a value outside 1..86400 fails the boot naming this key."
+    },
+    {
+      "key": "EVIDGATE__IDENTITY__RATELIMITS__MAGICLINKVERIFYMAXKEYS",
+      "scope": "runtime",
+      "consumers": ["api", "migrator", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Identity:RateLimits:MagicLinkVerifyMaxKeys` (02.3.4 magic-link sign-in, CR-13): approximate magic-link verification key bound before the surface evicts its oldest windows; a new key is never refused for lack of capacity, and no other surface's rows are touched. Concurrent acquisitions can exceed the bound temporarily. Default 50000; a value outside 1..1000000 fails the boot naming this key."
+    },
+    {
       "key": "EVIDGATE__HEALING__APPLY",
       "scope": "runtime",
       "consumers": ["api", "worker"],
@@ -1862,6 +1982,46 @@
         "prod": "default"
       },
       "note": "`EVIDGATE:INVITE:PepperVersion` (02.1.2-T2 invite group): version stored beside every invite HMAC (`membership.invite_pepper_version`, migration 0043 rejects 0). Exactly one pepper is configured, so this names that pepper's version: bumping it makes every pending invite fail closed (`InviteSecrets.Verify` returns false for any other version) and an admin must resend them — a resend re-mints under the current pepper. Default 1."
+    },
+    {
+      "key": "EVIDGATE__MAGICLINK__PEPPER",
+      "scope": "runtime",
+      "consumers": ["api", "migrator", "worker"],
+      "type": "string",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": true,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "env-file",
+        "staging": "secret-store",
+        "prod": "secret-store"
+      },
+      "note": "`EVIDGATE:MagicLink:Pepper` (02.3.4 magic-link sign-in): base64 pepper (at least 32 bytes) behind the HMACs of the e-mailed link token, the browser secret and the throttled address, each with its own derived key. Declared once in `SecretNames` (`MagicLinkPepper`) and resolved through `ISecretProvider` by `MagicLinkOptionsSecretPostConfigure` — the property has an internal setter, so the binder never reads it from configuration — never logged or put in an exception message. Absent: the magic-link request and verify routes answer 503 `unavailable` + `Retry-After`. Rotating it invalidates outstanding links (15-minute life) and resets the address throttle windows (docs/runbooks/key-rotation.md §3.5)."
+    },
+    {
+      "key": "EVIDGATE__MAGICLINK__PEPPERVERSION",
+      "scope": "runtime",
+      "consumers": ["api", "migrator", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:MagicLink:PepperVersion` (02.3.4 magic-link sign-in): version stored beside every magic-link HMAC (`magic_link_challenge.pepper_version`); bump it when the pepper rotates. Default 1."
     },
     {
       "key": "EVIDGATE__DEVLOGIN__ENABLED",

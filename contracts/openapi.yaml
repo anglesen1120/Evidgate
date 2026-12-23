@@ -445,6 +445,149 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '503':
           $ref: '#/components/responses/Unavailable'
+  /auth/magic-link/request:
+    post:
+      operationId: requestMagicLink
+      tags: [identity]
+      summary: Request an e-mailed one-time sign-in link (202, same answer for every address)
+      description: >-
+        Anonymous, pre-tenant browser route. Answers the same `202` with an empty JSON object,
+        the same headers and the same `Set-Cookie` shape for a member, an unknown address, a
+        disabled user, a user with no active membership, an address shared by two users and a
+        per-email throttled request; only a malformed address is 422 `request_invalid`. The
+        link never appears in the response, a log, a trace, a metric label, an exception or an
+        audit row. A well-formed `__Host-evidgate_magic` cookie already on the request is kept and
+        written again, so a repeat does not orphan the links already sent; otherwise a new one is
+        minted. XSRF-exempt and no `Idempotency-Key` (see `contracts/README.md`): nothing is
+        created in the response, a repeat rewrites only the browser's own cookie. Every response
+        carries `Cache-Control: no-store`. The body is bounded at 2 KiB (else 413) and
+        `application/json` is required (else 422), and `Origin`, when sent, must equal the app
+        origin (else 403).
+        An absent pepper, mail seam or public base URL answers 503 `unavailable` before the
+        address is read.
+      x-permission: none
+      x-auth: anonymous
+      x-version: v1
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MagicLinkRequest'
+      responses:
+        '202':
+          description: >-
+            Accepted, with the magic-link cookie and an empty JSON body. The same answer for
+            every address, known or unknown.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            Set-Cookie:
+              description: >-
+                `__Host-evidgate_magic=<random 256-bit, base64url>; HttpOnly; Secure;
+                SameSite=Lax; Path=/; Max-Age=900`.
+              schema:
+                type: string
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/magic-link/verify:
+    post:
+      operationId: verifyMagicLink
+      tags: [identity]
+      summary: Verify an e-mailed one-time sign-in link token and issue a session (204)
+      description: >-
+        Anonymous, pre-tenant browser route. Consumes the presented token from the link fragment
+        and issues the ordinary session cookie pair. An unknown, expired, replayed, killed,
+        malformed or wrong-browser token is the same 401 `token_invalid`, and so is a sign-in that
+        could not be completed after the link was consumed (ask for a new link). A disabled
+        account is 403 `account_disabled`; an account with no active membership, or one whose
+        organization does not allow this sign-in method, is 403 `no_membership`. The magic cookie
+        is deleted on 204 and on those two 403 answers only: after any other answer the same
+        browser can still open its other live links. XSRF-exempt and no `Idempotency-Key` (see
+        `contracts/README.md`). Every response carries `Cache-Control: no-store`. The body is
+        bounded at 2 KiB (else 413) and `application/json` is required (else 422), and `Origin`,
+        when sent, must equal the app origin (else 403 `forbidden`). An absent pepper answers 503
+        `unavailable`.
+      x-permission: none
+      x-auth: anonymous
+      x-version: v1
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MagicLinkVerifyRequest'
+      responses:
+        '204':
+          description: >-
+            Signed in: no body, and the browser now holds the session cookie pair; the magic-link
+            cookie is deleted.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            Set-Cookie:
+              description: >-
+                `__Host-evidgate_session=<opaque value>; Path=/; Secure; HttpOnly; SameSite=Lax`
+                and the antiforgery pair `XSRF-TOKEN` plus `__Host-evidgate_af`, as the login
+                completion writes them; `__Host-evidgate_magic` is deleted (`Max-Age=0`).
+              schema:
+                type: string
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+        '401':
+          description: >-
+            401 `token_invalid` — the token is unknown, expired, replayed, killed, malformed,
+            presented from another browser, or was consumed by a sign-in that then failed; the
+            answer is identical in every case. No session is issued, and the magic cookie is
+            kept.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: >-
+            403 `account_disabled` (the account is disabled), `no_membership` (the account holds
+            no active membership, or an organization of the account does not allow this sign-in
+            method; which one and why is not said) or `forbidden` (foreign `Origin`). No session
+            is issued.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /dev/session:
     post:
       operationId: createDevSession
@@ -15686,6 +15829,7 @@ components:
           version,
           max_projects,
           max_seats,
+          magic_link_enabled,
         ]
       properties:
         id:
@@ -15733,6 +15877,11 @@ components:
         max_seats:
           type: [integer, 'null']
           description: Active memberships the org may hold; null = no limit (enforced by plan 12).
+        magic_link_enabled:
+          type: boolean
+          description: >-
+            Whether members of this organization may sign in with an e-mailed one-time link
+            (an organization with the switch off refuses the method for its active members).
     ProjectDto:
       type: object
       description: One project (02.1.1 §4); `unique (org_id, slug)`.
@@ -17333,6 +17482,11 @@ components:
           items:
             type: string
             format: uuid
+        magic_link_enabled:
+          type: [boolean, 'null']
+          description: >-
+            Whether members may sign in with an e-mailed one-time link: true enables, false refuses
+            the method for every active member of this organization, omitted or null leaves it unchanged.
     CreateProjectRequest:
       type: object
       description: Body of `POST /v1/orgs/{o}/projects` (02.1.1 §5).
@@ -19669,6 +19823,29 @@ components:
       properties:
         link_id: { type: [string, 'null'], format: uuid }
         changed: { type: boolean }
+    MagicLinkRequest:
+      type: object
+      description: >-
+        Body of `POST /v1/auth/magic-link/request`: the address to send a sign-in link to. An
+        absent, non-string or over-long value is 422 `request_invalid`.
+      required: [email]
+      properties:
+        email:
+          type: string
+          minLength: 1
+          maxLength: 320
+    MagicLinkVerifyRequest:
+      type: object
+      description: >-
+        Body of `POST /v1/auth/magic-link/verify`: the token from the link fragment. An absent,
+        empty, non-string or over-long value is 422 `request_invalid`; every other value that is
+        not a live token for this browser, a malformed one included, is 401 `token_invalid`.
+      required: [token]
+      properties:
+        token:
+          type: string
+          minLength: 1
+          maxLength: 512
     InviteTokenRequest:
       type: object
       description: >-

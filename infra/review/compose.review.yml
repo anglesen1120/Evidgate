@@ -57,6 +57,9 @@ x-review-runtime-environment: &review-runtime-environment
   # invite routes answer 503. The Api, its debug replica and the Worker read it.
   EVIDGATE__INVITE__PEPPER: ${EVIDGATE__INVITE__PEPPER:?missing from .env.review}
   EVIDGATE__INVITE__PEPPERVERSION: ${EVIDGATE__INVITE__PEPPERVERSION:?missing from .env.review}
+  # Magic-link sign-in: absent, the two magic-link routes answer 503.
+  EVIDGATE__MAGICLINK__PEPPER: ${EVIDGATE__MAGICLINK__PEPPER:?missing from .env.review}
+  EVIDGATE__MAGICLINK__PEPPERVERSION: ${EVIDGATE__MAGICLINK__PEPPERVERSION:?missing from .env.review}
 
 # Development-only sign-in lane (POST /v1/dev/session): the Api maps the route only
 # when the environment is Development and both keys are present.
@@ -85,6 +88,8 @@ x-review-job-environment: &review-job-environment
   EVIDGATE__CI__SIGNINGKEY: ${EVIDGATE__CI__SIGNINGKEY:?missing from .env.review}
   EVIDGATE__INVITE__PEPPER: ${EVIDGATE__INVITE__PEPPER:?missing from .env.review}
   EVIDGATE__INVITE__PEPPERVERSION: ${EVIDGATE__INVITE__PEPPERVERSION:?missing from .env.review}
+  EVIDGATE__MAGICLINK__PEPPER: ${EVIDGATE__MAGICLINK__PEPPER:?missing from .env.review}
+  EVIDGATE__MAGICLINK__PEPPERVERSION: ${EVIDGATE__MAGICLINK__PEPPERVERSION:?missing from .env.review}
   # The seed job composes every module, so it validates this group at boot too.
   EVIDGATE__RUNS__CANCEL__SOFTSTOPDELAY: ${EVIDGATE__RUNS__CANCEL__SOFTSTOPDELAY:?missing from .env.review}
   EVIDGATE__RUNS__CANCEL__KILLDELAY: ${EVIDGATE__RUNS__CANCEL__KILLDELAY:?missing from .env.review}

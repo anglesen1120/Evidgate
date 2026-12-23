@@ -90,5 +90,10 @@ internal sealed class OrganizationConfiguration : IEntityTypeConfiguration<Organ
         builder.Property(organization => organization.InviteAutobindVerifiedDomain)
             .HasColumnName("invite_autobind_verified_domain")
             .HasDefaultValue(false);
+
+        // No HasDefaultValue: the column defaults to true, and EF would read a CLR false on insert as "unset"
+        // and let the database default turn it back on. The entity starts true, so every insert is explicit.
+        builder.Property(organization => organization.MagicLinkEnabled)
+            .HasColumnName("magic_link_enabled");
     }
 }

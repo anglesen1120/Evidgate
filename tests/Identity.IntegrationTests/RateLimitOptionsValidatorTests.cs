@@ -14,7 +14,8 @@ public sealed class RateLimitOptionsValidatorTests
 {
     private const string Section = "EVIDGATE:Identity:RateLimits";
 
-    private static readonly string[] Surfaces = ["Login", "Link", "Invite", "CiExchange"];
+    private static readonly string[] Surfaces =
+        ["Login", "Link", "Invite", "CiExchange", "MagicLinkRequest", "MagicLinkVerify"];
 
     private static readonly RateLimitOptionsValidator Validator = new();
 
@@ -95,11 +96,13 @@ public sealed class RateLimitOptionsValidatorTests
         var result = Validator.Validate(null, WithAllBroken());
 
         var messages = result.Failures!.ToList();
-        messages.Count.ShouldBe(12, "three scalars on each of the four surfaces");
+        messages.Count.ShouldBe(18, "three scalars on each of the six surfaces");
         messages[0].ShouldStartWith($"{Section}:LoginLimit");
         messages[3].ShouldStartWith($"{Section}:LinkLimit");
         messages[6].ShouldStartWith($"{Section}:InviteLimit");
         messages[9].ShouldStartWith($"{Section}:CiExchangeLimit");
+        messages[12].ShouldStartWith($"{Section}:MagicLinkRequestLimit");
+        messages[15].ShouldStartWith($"{Section}:MagicLinkVerifyLimit");
     }
 
     /// <summary>Defaults with the named surface's three scalars replaced.</summary>
@@ -114,6 +117,8 @@ public sealed class RateLimitOptionsValidatorTests
         var link = surface == "Link" ? changed : defaults.For(RateSurface.Link);
         var invite = surface == "Invite" ? changed : defaults.For(RateSurface.Invite);
         var ci = surface == "CiExchange" ? changed : defaults.For(RateSurface.CiExchange);
+        var magicRequest = surface == "MagicLinkRequest" ? changed : defaults.For(RateSurface.MagicLinkRequest);
+        var magicVerify = surface == "MagicLinkVerify" ? changed : defaults.For(RateSurface.MagicLinkVerify);
 
         return new RateLimitOptions
         {
@@ -129,10 +134,16 @@ public sealed class RateLimitOptionsValidatorTests
             CiExchangeLimit = ci.Limit,
             CiExchangeWindowSeconds = ci.WindowSeconds,
             CiExchangeMaxKeys = ci.MaxKeys,
+            MagicLinkRequestLimit = magicRequest.Limit,
+            MagicLinkRequestWindowSeconds = magicRequest.WindowSeconds,
+            MagicLinkRequestMaxKeys = magicRequest.MaxKeys,
+            MagicLinkVerifyLimit = magicVerify.Limit,
+            MagicLinkVerifyWindowSeconds = magicVerify.WindowSeconds,
+            MagicLinkVerifyMaxKeys = magicVerify.MaxKeys,
         };
     }
 
-    /// <summary>Every scalar of every surface outside its range, so all twelve failures must appear.</summary>
+    /// <summary>Every scalar of every surface outside its range, so all eighteen failures must appear.</summary>
     private static RateLimitOptions WithAllBroken() =>
         new()
         {
@@ -148,5 +159,11 @@ public sealed class RateLimitOptionsValidatorTests
             CiExchangeLimit = 0,
             CiExchangeWindowSeconds = 0,
             CiExchangeMaxKeys = 0,
+            MagicLinkRequestLimit = 0,
+            MagicLinkRequestWindowSeconds = 0,
+            MagicLinkRequestMaxKeys = 0,
+            MagicLinkVerifyLimit = 0,
+            MagicLinkVerifyWindowSeconds = 0,
+            MagicLinkVerifyMaxKeys = 0,
         };
 }

@@ -55,4 +55,10 @@ internal sealed class Organization
     /// signed-in address. Off by default, so no existing org silently opts in.
     /// </summary>
     public bool InviteAutobindVerifiedDomain { get; set; }
+
+    /// <summary>
+    /// Whether members may sign in with an e-mailed one-time link. On by default; one organization with it off
+    /// refuses the method for every user who is an active member of it, because a session is user-wide.
+    /// </summary>
+    public bool MagicLinkEnabled { get; set; } = true;
 }

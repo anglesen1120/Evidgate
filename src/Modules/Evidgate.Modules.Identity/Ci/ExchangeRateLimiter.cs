@@ -30,6 +30,12 @@ internal enum RateSurface
 
     /// <summary>Public report share link reads, counted per client address before any token lookup.</summary>
     ReportShare,
+
+    /// <summary>E-mail sign-in link requests, counted per client address.</summary>
+    MagicLinkRequest,
+
+    /// <summary>E-mail sign-in link verifications, counted per client address.</summary>
+    MagicLinkVerify,
 }
 
 /// <summary>One throttle decision; <see cref="RetryAfterSeconds"/> is 0 when admitted and at least 1 when refused.</summary>
@@ -133,6 +139,8 @@ internal sealed class ExchangeRateLimiter(NpgsqlDataSource dataSource, IOptions<
         RateSurface.Invite => "invite",
         RateSurface.CiExchange => "ci_exchange",
         RateSurface.ReportShare => "report_share",
+        RateSurface.MagicLinkRequest => "magic_link_request",
+        RateSurface.MagicLinkVerify => "magic_link_verify",
         _ => throw new ArgumentOutOfRangeException(nameof(surface)),
     };
 }

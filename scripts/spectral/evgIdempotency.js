@@ -35,6 +35,10 @@ var IDEMPOTENCY_EXEMPT = {
     'naturally idempotent: the same body upserts the same two windows on (org_id, project_id), so a replay creates no second row and cannot change the answer (06.4.1 §5)',
   'put /projects/{p}/artifact-kind-policy/{kind}':
     'naturally idempotent: the same body upserts the same five-knob row on (org_id, project_id, kind), so a replay creates no second row and cannot change the answer',
+  'post /auth/magic-link/request':
+    'no resource is created: the route answers the same 202 and stages a short-lived __Host-evidgate_magic cookie, so a repeat rewrites only the browser own cookie (02.3.4)',
+  'post /auth/magic-link/verify':
+    'one magic-link cookie buys one verification and the token is consumed once, so a replay answers the same 401 token_invalid and writes no second session (02.3.4)',
   'post /auth/invite-token':
     'no resource is created: the route validates the presented token and stages it in a short-lived __Host- cookie, so a repeat writes the same cookie (02.3.1-T2 Q1)',
   'post /auth/link/{provider}':
