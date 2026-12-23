@@ -73,3 +73,6 @@ apps/web/playwright-report
 # Byte-asserted conformance fixtures: the conformance rule tests read these bytes and assert
 # verdicts, so they are never reformatted.
 fixtures/template-conformance/**
+
+# Recorded evaluation inputs: gate.lock.json holds their digests, so their bytes must not change.
+fixtures/authoring/generation-eval/**

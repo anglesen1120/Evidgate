@@ -1,0 +1,28 @@
+{
+  "operation_id": "getProjectRoleProfile",
+  "variant": "retired",
+  "status": 200,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-00000000b441",
+    "ETag": "\"3\""
+  },
+  "latency_ms": 0,
+  "body": {
+    "id": "018f0000-0000-7000-8000-0000c1322002",
+    "version_no": 3,
+    "content_hash": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "source": "custom",
+    "content": {
+      "name": "Legacy accessibility (fixture)",
+      "description": "Replaced by the release checklist.",
+      "language": "en",
+      "style_instructions": "Stress keyboard and screen reader use.",
+      "allowed_output_kinds": ["test_case"]
+    },
+    "retired": true,
+    "seed": null,
+    "author_membership_id": "018f0000-0000-7000-8000-00000000b441",
+    "reason": "No longer used",
+    "created_at": "2026-11-22T08:00:00Z"
+  }
+}

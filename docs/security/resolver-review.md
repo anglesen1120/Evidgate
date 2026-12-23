@@ -456,7 +456,16 @@ Owner-owned `SECURITY DEFINER` with `search_path = ''`, every relation qualified
 |---|---|---|---|
 | `evidgate.healing_switch_set_system_operator(bytea[], text, text, integer, text)` | `evidgate_operator_auth` | Derives the operator from `operator_session_holder`, refuses a tenant transaction, compares the system row's version under its row lock and writes through `healing_switch_set_system`; answers `set`, `stale` or `unauthenticated` with the written row. | `healing.switch.system_set` from the switch definer and `healing.switch.console_set` with the request id, both in the same transaction; a refused or stale call writes none. |
 
-## 14. Email magic-link sign-in (migration `0167`)
+## 14. Outbound email (migration `0166`)
+
+Owner-owned `SECURITY DEFINER` with `search_path = ''`, every relation qualified, `PUBLIC` revoked.
+
+| Function | Non-owner EXECUTE | Scope and return shape | Audit boundary |
+|---|---|---|---|
+| `evidgate.invite_recipient_locale(uuid)` | `evidgate_app` | The preferred language of the account whose address matches one pending invite of the current tenant; null for another tenant, a non-pending membership or no account. Returns `vi`/`en` only. It tells an invite admin the language an invited address chose, through the mail only. | Read only. |
+| `evidgate.notification_retention(integer)` | `evidgate_worker_sched` | Cross-tenant, clamped to 1..10000 per statement: deletes sealed invite tokens older than 24 h, ends `pending`/`sending` rows 24 h past their usefulness, blanks addresses 30 days after a terminal state, deletes notifications 90 days after creation; returns the largest count. | One `platform_sweep_audit` row (`notification.retention`) per call. |
+
+## 15. Email magic-link sign-in (migration `0167`)
 
 Both `evidgate_resolve` definers pin `search_path = ''`, qualify every relation and set `lock_timeout` 2000 ms; `PUBLIC` is revoked and `evidgate_app` holds EXECUTE alone by explicit grant. `evidgate.magic_link_cleanup` is owner-only plus `evidgate_worker_sched`. `evidgate.magic_link_admitting_orgs(uuid, text)` is invoker-rights, revoked from every runtime role, and reached only from the definers. `public.magic_link_challenge` and `public.magic_link_throttle` are `platform` rows with no `org_id`, ENABLE + FORCE row level security, the owner-only `*_owner_backfill` policy and every privilege revoked from the runtime roles.
 
@@ -466,4 +475,3 @@ Both `evidgate_resolve` definers pin `search_path = ''`, qualify every relation 
 | `evidgate_resolve.magic_link_issue(text, bytea, uuid, bytea, bytea, integer, integer, integer, integer, text, text)` | `evidgate_app` | One throttle upsert (locks the address row, clamps the count at `limit + 1`), user lookup on `lower(email)` with the C-collation guard, shared admission rule, eviction of all but the newest two live challenges, challenge insert and audit rows all in one call; always one row `(outcome, recipient, preferred_locale)` with `issued`, `throttled`, `ineligible`, `ambiguous` or `busy` (a lock wait on the throttle row or the audit chain), and recipient/locale only on `issued`. | One `auth.magic_link_requested` row per admitting organization (metadata `provider = email`, never the address, link or hash) on `issued`; none on the other outcomes. |
 | `evidgate_resolve.magic_link_consume(bytea, bytea)` | `evidgate_app` | One conditional `UPDATE ... WHERE consumed_at IS NULL AND failed_attempts < 5 AND expires_at > now()` decides the single winner; a non-matching browser increments `failed_attempts` without consuming and the fifth attempt leaves the challenge dead; `account_disabled` and `no_membership` re-check the account and the admission rule after consumption; answers one row `(outcome, user_id)` with `ok`, `wrong_browser`, `gone`, `no_membership` or `account_disabled`. | None: the session and `auth.login` (`provider = email`) belong to the application's verify transaction. |
 | `evidgate.magic_link_cleanup(integer)` | `evidgate_worker_sched` | Bounded delete of challenges with `expires_at` and throttle windows with `window_started_at` older than 24 hours by the database clock, at most 10 000 per table and `for update skip locked`; returns the total number of rows deleted as an integer. | A T80 sweep observed through the task row, exempt like `session_cleanup` (`scripts/check-rls.py` deferral). |
-

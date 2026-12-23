@@ -6,6 +6,7 @@ import type { GenerationDetailDto } from '@evidgate/sdk';
 
 import { AUTHORING_INTAKE_TEXT } from '../authoring-intake-messages';
 import type { BlockingKind } from './generation-models';
+import { SELECTION_TEXT } from './generation-selection-messages';
 
 export type GenerationLocale = 'vi' | 'en';
 
@@ -258,10 +259,7 @@ export const BLOCKING_TEXT: Readonly<Record<BlockingKind, Localized>> = {
     vi: 'AI tạm thời không khả dụng; không tự thử lại.',
     en: 'AI is temporarily unavailable; no automatic retry occurs.',
   },
-  no_seed_profile: {
-    vi: 'Chưa có mẫu hồ sơ vai trò cho loại kết quả này nên chưa thể dùng AI.',
-    en: 'No seed role profile exists for this output kind, so AI generation is unavailable.',
-  },
+  ...SELECTION_TEXT,
   intake_rejected: {
     vi: 'Đầu vào bị từ chối; xem mã lý do bên dưới.',
     en: 'The input was rejected; inspect the reason code below.',

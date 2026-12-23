@@ -19,7 +19,7 @@ namespace Tenancy.IntegrationTests;
 /// the product cannot produce.
 /// </remarks>
 [Trait("Category", "Docker")]
-public sealed class AuthoringChecklistTests
+public sealed partial class AuthoringChecklistTests
 {
     private readonly PostgresTenancyFixture _fixture;
 

@@ -22,6 +22,7 @@ using Evidgate.Modules.Identity.Options;
 using Evidgate.Modules.Identity.Sessions;
 using Evidgate.Modules.Identity.Sessions.Http;
 using Evidgate.Modules.Identity.Tokens;
+using Evidgate.Modules.Notifications.Contracts;
 using FluentValidation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -225,6 +226,12 @@ internal static class IdentityModule
         // Singleton by necessity: Mediator resolves handlers from the root provider, so the carrier's
         // slot is an AsyncLocal, not a DI scope (see the type's remarks).
         services.TryAddSingleton<InviteSecretCarrier>();
+
+        // The invite mail: the token sealed until the send path renders the link, the task handler that turns
+        // a mint into one mail request, and the link source that resolves or refuses the link at send time.
+        services.TryAddSingleton<InviteMailSecrets>();
+        services.AddTaskHandler<InviteNotifyPayload, InviteNotifyTaskHandler>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<INotificationLinkSource, InviteLinkSource>());
 
         // The expiry sweep (02.1.2 §7): a bounded bulk `pending -> expired` on the database clock.
         services.AddTaskHandler<InviteExpiryPayload, InviteExpiryTaskHandler>();

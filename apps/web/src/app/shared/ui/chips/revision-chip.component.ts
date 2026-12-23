@@ -13,7 +13,8 @@ import { IDENTITY_BADGE_CLASSES } from './badge-classes';
       <hlm-icon [name]="'lucideClock'" />
       @if (hasRevision()) {
         @if (label()) {
-          <span class="identity-chip__label min-w-0 whitespace-nowrap">{{ label() }}</span>
+          <span class="identity-chip__label min-w-0 whitespace-nowrap">{{ label() }}</span
+          >&ngsp;
         }
         <span class="identity-chip__value min-w-0 whitespace-nowrap">{{ identity() }}</span>
       } @else {

@@ -362,37 +362,37 @@ One row per mapper symbol; `Value` is the constant's literal value, as the
 doc-drift test compares it. Every row is a real symbol of the mapper assembly and
 every constant of the listed types has a row.
 
-| Symbol                                       | Value             | Meaning                                                              |
-| -------------------------------------------- | ----------------- | -------------------------------------------------------------------- |
-| `PytestJUnitMapper.PytestParserId`           | `junit-pytest`    | the `report_parser.parser_id` of the dialect                         |
-| `PytestJUnitMapper.PytestVersion`            | `1.0.0`           | the dialect release; a behaviour change is a new version             |
-| `PytestJUnitMapper.MaxEchoedIdentityLength`  | `256`             | the most characters of `classname`/`name` echoed into a case         |
-| `PytestJUnitMapper.TruncationMarker`         | `[truncated]`     | what replaces the tail of an echoed value over the cap               |
-| `PytestJUnitMapper.RootRefusalReason`        | `malformed`       | the reason a document with a foreign root is refused with            |
-| `PytestJUnitMapper.TestCaseElement`          | `testcase`        | the element one case is read from                                    |
-| `PytestJUnitMapper.TestSuiteElement`         | `testsuite`       | a declaring element (root, or a child of a `testsuites` root)        |
-| `PytestJUnitMapper.TestSuitesElement`        | `testsuites`      | the root whose undeclared counters are summed from its direct suites |
-| `PytestJUnitMapper.ClassnameAttribute`       | `classname`       | identity hint 1                                                      |
-| `PytestJUnitMapper.NameAttribute`            | `name`            | identity hint 2                                                      |
-| `PytestJUnitMapper.TimeAttribute`            | `time`            | the seconds attribute behind `duration_ms`                           |
-| `PytestJUnitMapper.TestsAttribute`           | `tests`           | the declared test count attribute                                    |
-| `PytestJUnitMapper.FailuresAttribute`        | `failures`        | the declared failure count attribute                                 |
-| `PytestJUnitMapper.ErrorsAttribute`          | `errors`          | the declared error count attribute                                   |
-| `PytestJUnitMapper.SkippedAttribute`         | `skipped`         | the declared skip count attribute                                    |
-| `PytestStatus.Failure`                       | `failure`         | the raw and element word of a failed assertion                       |
-| `PytestStatus.Error`                         | `error`           | the raw, element and normalised word of an unexpected exception      |
-| `PytestStatus.Skipped`                       | `skipped`         | the raw, element and normalised word of a skip                       |
-| `PytestStatus.Passed`                        | `passed`          | the raw word of a testcase with no outcome element                   |
-| `PytestStatus.Failed`                        | `failed`          | the normalised value of `failure`                                    |
-| `JUnitDiscrepancies.UnmappedCase`            | `unmapped_case`   | the hint resolved to no planned execution; no event                  |
-| `JUnitDiscrepancies.DuplicateCase`           | `duplicate_case`  | a repeat resolved to an already-mapped execution                     |
-| `JUnitDiscrepancies.CountMismatch`           | `count_mismatch`  | declared `tests` differs from the document's testcases               |
-| `JUnitDiscrepancies.Malformed`               | `malformed`       | the derived code of a refused document; never stored                 |
-| `JUnitDiscrepancies.StatusMismatch`          | `status_mismatch` | a declared status counter differs from the observed count            |
+| Symbol                                       | Value              | Meaning                                                              |
+| -------------------------------------------- | ------------------ | -------------------------------------------------------------------- |
+| `PytestJUnitMapper.PytestParserId`           | `junit-pytest`     | the `report_parser.parser_id` of the dialect                         |
+| `PytestJUnitMapper.PytestVersion`            | `1.0.0`            | the dialect release; a behaviour change is a new version             |
+| `PytestJUnitMapper.MaxEchoedIdentityLength`  | `256`              | the most characters of `classname`/`name` echoed into a case         |
+| `PytestJUnitMapper.TruncationMarker`         | `[truncated]`      | what replaces the tail of an echoed value over the cap               |
+| `PytestJUnitMapper.RootRefusalReason`        | `malformed`        | the reason a document with a foreign root is refused with            |
+| `PytestJUnitMapper.TestCaseElement`          | `testcase`         | the element one case is read from                                    |
+| `PytestJUnitMapper.TestSuiteElement`         | `testsuite`        | a declaring element (root, or a child of a `testsuites` root)        |
+| `PytestJUnitMapper.TestSuitesElement`        | `testsuites`       | the root whose undeclared counters are summed from its direct suites |
+| `PytestJUnitMapper.ClassnameAttribute`       | `classname`        | identity hint 1                                                      |
+| `PytestJUnitMapper.NameAttribute`            | `name`             | identity hint 2                                                      |
+| `PytestJUnitMapper.TimeAttribute`            | `time`             | the seconds attribute behind `duration_ms`                           |
+| `PytestJUnitMapper.TestsAttribute`           | `tests`            | the declared test count attribute                                    |
+| `PytestJUnitMapper.FailuresAttribute`        | `failures`         | the declared failure count attribute                                 |
+| `PytestJUnitMapper.ErrorsAttribute`          | `errors`           | the declared error count attribute                                   |
+| `PytestJUnitMapper.SkippedAttribute`         | `skipped`          | the declared skip count attribute                                    |
+| `PytestStatus.Failure`                       | `failure`          | the raw and element word of a failed assertion                       |
+| `PytestStatus.Error`                         | `error`            | the raw, element and normalised word of an unexpected exception      |
+| `PytestStatus.Skipped`                       | `skipped`          | the raw, element and normalised word of a skip                       |
+| `PytestStatus.Passed`                        | `passed`           | the raw word of a testcase with no outcome element                   |
+| `PytestStatus.Failed`                        | `failed`           | the normalised value of `failure`                                    |
+| `JUnitDiscrepancies.UnmappedCase`            | `unmapped_case`    | the hint resolved to no planned execution; no event                  |
+| `JUnitDiscrepancies.DuplicateCase`           | `duplicate_case`   | a repeat resolved to an already-mapped execution                     |
+| `JUnitDiscrepancies.CountMismatch`           | `count_mismatch`   | declared `tests` differs from the document's testcases               |
+| `JUnitDiscrepancies.Malformed`               | `malformed`        | the derived code of a refused document; never stored                 |
+| `JUnitDiscrepancies.StatusMismatch`          | `status_mismatch`  | a declared status counter differs from the observed count            |
 | `JUnitDiscrepancies.IdentityDropped`         | `identity_dropped` | an unmapped identity was not recorded for mapping                    |
-| `PlannedExecutionIndex.MaxClassnameLength`   | `512`             | the longest `classname` inspected before it is unresolved            |
-| `PlannedExecutionIndex.MaxNameLength`        | `512`             | the longest `name` inspected before it is unresolved                 |
-| `PlannedExecutionIndex.MaxClassnameSegments` | `32`              | the most dotted segments a `classname` may carry                     |
-| `ParsingLimits.MaxDepth`                     | `64`              | the deepest element nesting the profile accepts                      |
-| `ParsingLimits.MaxReportBytes`               | `67108864`        | the profile's hard report ceiling, in bytes (64 MiB)                 |
-| `ParsingLimits.ParseTimeout`                 | `30`              | the wall-clock seconds one parse may take                            |
+| `PlannedExecutionIndex.MaxClassnameLength`   | `512`              | the longest `classname` inspected before it is unresolved            |
+| `PlannedExecutionIndex.MaxNameLength`        | `512`              | the longest `name` inspected before it is unresolved                 |
+| `PlannedExecutionIndex.MaxClassnameSegments` | `32`               | the most dotted segments a `classname` may carry                     |
+| `ParsingLimits.MaxDepth`                     | `64`               | the deepest element nesting the profile accepts                      |
+| `ParsingLimits.MaxReportBytes`               | `67108864`         | the profile's hard report ceiling, in bytes (64 MiB)                 |
+| `ParsingLimits.ParseTimeout`                 | `30`               | the wall-clock seconds one parse may take                            |

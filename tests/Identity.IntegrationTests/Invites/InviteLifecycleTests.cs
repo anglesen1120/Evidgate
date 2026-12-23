@@ -25,7 +25,7 @@ namespace Identity.IntegrationTests.Invites;
 public sealed class InviteLifecycleTests : CatalogueTestBase
 {
     private static readonly string[] NotifyKinds = ["invite", "resend"];
-    private static readonly string[] PayloadMembers = ["kind", "membership_id", "org_id"];
+    private static readonly string[] PayloadMembers = ["invite_version", "kind", "membership_id", "org_id"];
 
     public InviteLifecycleTests(DatabaseFixture fixture)
         : base(fixture)
@@ -345,6 +345,10 @@ public sealed class InviteLifecycleTests : CatalogueTestBase
         rows.Select(row => row.GetProperty("payload").GetProperty("kind").GetString())
             .ToArray()
             .ShouldBe(NotifyKinds);
+
+        rows.Select(row => row.GetProperty("payload").GetProperty("invite_version").GetInt32())
+            .ToArray()
+            .ShouldBe([1, 2], "each payload names the membership version its mint wrote");
 
         foreach (var row in rows)
         {

@@ -324,6 +324,14 @@ internal sealed partial class TenantRowFactory
             // insert is unmapped with every decision column null, which satisfies the decision CHECK.
             ("public.case_import_identity", "name_hash") => "sha256:" + new string('a', 64),
             ("public.case_import_identity", "state") => "unmapped",
+            // notification (0166) closes template, locale and the recipient shape in CHECKs; its params stay the generic
+            // '{}' object, which the table's validator accepts, and the recipient carries the bare address shape.
+            ("public.notification", "template") => "invite",
+            ("public.notification", "locale") => "en",
+            ("public.notification", "recipient_email") =>
+                "probe" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture)[..8] + "@example.test",
+            // invite_mail_secret's sealed_token is any text not starting with the token prefix; the generic text
+            // candidate satisfies both bounds, and invite_version's generic 1 satisfies its floor.
             _ => (object?)null,
         };
 

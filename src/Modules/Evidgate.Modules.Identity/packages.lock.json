@@ -410,6 +410,9 @@
           "Microsoft.Extensions.DependencyModel": "10.0.7"
         }
       },
+      "evidgate.modules.notifications.contracts": {
+        "type": "Project"
+      },
       "Cronos": {
         "type": "CentralTransitive",
         "requested": "[0.13.0, )",

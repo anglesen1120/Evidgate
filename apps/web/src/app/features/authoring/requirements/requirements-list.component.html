@@ -155,7 +155,7 @@
 
 <ng-template #idCell let-row>
   <!-- The floor keeps the shortened value readable beside its two buttons. -->
-  <div class="min-w-[12rem]">
+  <div class="min-w-[13rem]">
     <app-copyable-identifier
       [value]="row.requirement_id"
       [label]="copy.dialog.id"
@@ -172,7 +172,7 @@
     @if (title !== undefined) {
       <span class="block min-w-[8rem] wrap-anywhere">{{ title }}</span>
     } @else {
-      <div class="min-w-[12rem]">
+      <div class="min-w-[13rem]">
         <app-copyable-identifier
           [value]="row.parent_requirement_id"
           [label]="copy.columns.parent"

@@ -1,0 +1,274 @@
+<div class="grid min-w-0 gap-(--eg-space-4)" data-role-editor>
+  @if (listLink(); as link) {
+    <a
+      hlmBtn
+      [variant]="'link'"
+      [routerLink]="link"
+      class="justify-self-start px-0 pointer-coarse:min-h-(--eg-control-touch)"
+      data-role-back
+      i18n="@@authoring.role-profiles.back-to-list"
+      >Back to role profiles</a
+    >
+  }
+  <app-page-header [title]="title()" [description]="description()">
+    @if (store.base()?.retired) {
+      <span appPageHeaderActions hlmBadge [variant]="'secondary'" data-role-retired-badge
+        ><ng-container i18n="@@authoring.role-profiles.retired">Retired</ng-container></span
+      >
+    }
+  </app-page-header>
+  <app-desktop-required-notice class="empty:hidden" />
+  <p class="m-0 min-h-(--eg-leading-sm) text-sm font-medium" role="status" data-role-status>
+    {{ announcement() }}
+  </p>
+  @if (!store.scope()) {
+    <app-forbidden-pattern />
+  } @else {
+    <app-request-state
+      [status]="status()"
+      [error]="store.error()"
+      [retryEligible]="true"
+      (retry)="store.head.reload()"
+    >
+      @if (store.base() && store.head.error()) {
+        <div class="grid gap-(--eg-space-2)" data-role-stale>
+          @if (store.outdated()) {
+            <p class="m-0" i18n="@@authoring.role-profiles.saved-not-loaded">
+              The new version was saved, but it could not be loaded. Retry to see it.
+            </p>
+          } @else {
+            <p class="m-0" i18n="@@authoring.role-profiles.refresh-failed">
+              Refresh failed. The version read earlier and your draft are still here.
+            </p>
+          }
+          <app-request-state
+            [status]="'error'"
+            [error]="store.error()"
+            [retryEligible]="true"
+            (retry)="store.head.reload()"
+          />
+        </div>
+      }
+      @if (stale()) {
+        <div class="flex flex-wrap items-center gap-(--eg-space-3)" data-role-conflict-notice>
+          <p class="m-0" role="status" i18n="@@authoring.role-profiles.conflict-notice">
+            A newer version exists. Your draft is unchanged; reload the current version to continue.
+          </p>
+          <button
+            hlmBtn
+            type="button"
+            [variant]="'outline'"
+            data-role-review-conflict
+            (click)="store.openConflict()"
+            i18n="@@authoring.role-profiles.review-conflict"
+          >
+            Review conflict
+          </button>
+        </div>
+      }
+      <!-- The form, which holds it on a wide screen, is removed on a narrow one. -->
+      @if (narrow()) {
+        <app-role-profile-scope-notice class="empty:hidden" />
+      }
+      @if (isNew()) {
+        @if (narrow()) {
+          <h2 #readOnlyHeading tabindex="-1" class="m-0 text-base font-semibold">
+            <span i18n="@@authoring.role-profiles.narrow-new"
+              >Creating a profile needs a wider screen. Anything typed is kept.</span
+            >
+          </h2>
+        } @else {
+          <app-role-profile-form />
+        }
+      } @else if (store.base(); as base) {
+        <hlm-tabs [tab]="tab()" (tabActivated)="tab.set($event)" class="block min-w-0">
+          <div
+            hlmTabsList
+            [variant]="'line'"
+            aria-label="Role profile panels"
+            i18n-aria-label="@@authoring.role-profiles.panels"
+            class="h-auto w-fit min-w-0 max-w-full flex-nowrap justify-start overflow-x-auto overscroll-x-contain p-(--eg-space-2) [&>button]:flex-none [&>button]:whitespace-nowrap"
+          >
+            <button
+              [hlmTabsTrigger]="'profile'"
+              data-role-profile-tab
+              i18n="@@authoring.role-profiles.profile-tab"
+            >
+              Profile
+            </button>
+            <button
+              [hlmTabsTrigger]="'history'"
+              data-role-history-tab
+              i18n="@@authoring.role-profiles.history-tab"
+            >
+              Version history
+            </button>
+          </div>
+          <!-- A display utility on the panel itself would override its `hidden` state. -->
+          <div [hlmTabsContent]="'profile'" class="min-w-0">
+            <div class="grid min-w-0 gap-(--eg-space-4)">
+              @if (narrow()) {
+                <section hlmCard data-role-read-only>
+                  <header hlmCardHeader class="border-b border-border">
+                    <h2
+                      #readOnlyHeading
+                      hlmCardTitle
+                      [size]="'section'"
+                      tabindex="-1"
+                      i18n="@@authoring.role-profiles.read-only-heading"
+                    >
+                      Saved profile — read-only
+                    </h2>
+                    @if (store.dirty()) {
+                      <p
+                        class="m-0 text-sm"
+                        data-role-draft-retained
+                        i18n="@@authoring.role-profiles.draft-retained"
+                      >
+                        Your unsaved changes are kept for a wider screen.
+                      </p>
+                    }
+                  </header>
+                  <div hlmCardContent>
+                    <app-role-profile-facts [content]="base.content" />
+                  </div>
+                </section>
+              } @else {
+                <app-role-profile-form />
+              }
+              <section hlmCard data-role-provenance>
+                <header hlmCardHeader class="border-b border-border">
+                  <h2
+                    hlmCardTitle
+                    [size]="'section'"
+                    i18n="@@authoring.role-profiles.current-version"
+                  >
+                    Current version
+                  </h2>
+                </header>
+                <div hlmCardContent class="grid min-w-0 gap-(--eg-space-4)">
+                  <app-role-profile-provenance [profile]="base" />
+                  @if (!narrow() && store.canWrite()) {
+                    <div class="grid gap-(--eg-space-2) border-t border-border pt-(--eg-space-4)">
+                      <button
+                        #retireButton
+                        hlmBtn
+                        type="button"
+                        [variant]="'outline'"
+                        class="justify-self-start pointer-coarse:min-h-(--eg-control-touch)"
+                        [attr.data-role-retire]="base.retired ? 'reactivate' : 'retire'"
+                        [disabled]="store.contentDirty()"
+                        [attr.aria-disabled]="
+                          !store.here() ||
+                          store.saving() ||
+                          store.outdated() ||
+                          !store.retryWait.ready() ||
+                          null
+                        "
+                        [attr.aria-describedby]="
+                          store.contentDirty()
+                            ? 'role-retire-blocked'
+                            : store.unrestored()
+                              ? 'role-scope-lost'
+                              : null
+                        "
+                        (click)="askRetirement(!base.retired)"
+                      >
+                        @if (base.retired) {
+                          <span i18n="@@authoring.role-profiles.reactivate"
+                            >Reactivate profile</span
+                          >
+                        } @else {
+                          <span i18n="@@authoring.role-profiles.retire">Retire profile</span>
+                        }
+                      </button>
+                      @if (store.contentDirty()) {
+                        <p
+                          id="role-retire-blocked"
+                          class="m-0 text-sm text-muted-foreground"
+                          i18n="@@authoring.role-profiles.retire-blocked"
+                        >
+                          Save or discard your changes first.
+                        </p>
+                      }
+                    </div>
+                  }
+                </div>
+              </section>
+            </div>
+          </div>
+          <div [hlmTabsContent]="'history'" class="min-w-0">
+            @if (tab() === 'history') {
+              <app-role-profile-history />
+            }
+          </div>
+        </hlm-tabs>
+      }
+    </app-request-state>
+  }
+</div>
+
+<app-conflict-dialog
+  [open]="store.conflictOpen()"
+  [fields]="conflictFields()"
+  [currentRevision]="currentRevision()"
+  [reloadState]="store.conflict.isLoading() ? 'loading' : store.conflict.error() ? 'error' : 'idle'"
+  [reloadError]="store.conflictError()"
+  (reload)="store.reloadConflict()"
+  (keepEditing)="store.closeConflict()"
+/>
+
+<hlm-dialog
+  [role]="'alertdialog'"
+  [state]="confirming() === null ? 'closed' : 'open'"
+  [autoFocus]="'[data-role-retire-cancel]'"
+  [restoreFocus]="false"
+  (stateChanged)="$event === 'closed' && confirming.set(null)"
+  (closed)="focusRetireButton()"
+>
+  <hlm-dialog-content *hlmDialogPortal [showCloseButton]="false" [size]="'md'">
+    <header hlmDialogHeader>
+      @if (confirming()) {
+        <h2 hlmDialogTitle i18n="@@authoring.role-profiles.retire-title">Retire this profile?</h2>
+        <p hlmDialogDescription i18n="@@authoring.role-profiles.retire-description">
+          It can no longer be chosen for new runs. Its versions and past runs stay, and you can
+          reactivate it.
+        </p>
+      } @else {
+        <h2 hlmDialogTitle i18n="@@authoring.role-profiles.reactivate-title">
+          Reactivate this profile?
+        </h2>
+        <p hlmDialogDescription i18n="@@authoring.role-profiles.reactivate-description">
+          It can be chosen for new runs again.
+        </p>
+      }
+    </header>
+    <footer hlmDialogFooter>
+      <button
+        hlmBtn
+        type="button"
+        [variant]="'outline'"
+        class="pointer-coarse:min-h-(--eg-control-touch)"
+        data-role-retire-cancel
+        (click)="confirming.set(null)"
+        i18n="@@authoring.role-profiles.cancel"
+      >
+        Cancel
+      </button>
+      <button
+        hlmBtn
+        type="button"
+        [variant]="confirming() ? 'destructive' : 'default'"
+        class="pointer-coarse:min-h-(--eg-control-touch)"
+        data-role-retire-confirm
+        (click)="confirmRetirement()"
+      >
+        @if (confirming()) {
+          <span i18n="@@authoring.role-profiles.retire">Retire profile</span>
+        } @else {
+          <span i18n="@@authoring.role-profiles.reactivate">Reactivate profile</span>
+        }
+      </button>
+    </footer>
+  </hlm-dialog-content>
+</hlm-dialog>

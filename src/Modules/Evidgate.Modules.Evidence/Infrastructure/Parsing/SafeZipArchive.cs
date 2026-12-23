@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.Buffers.Binary;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO.Compression;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
@@ -191,6 +192,58 @@ internal static class SafeZipArchive
         long maxEntryBytes,
         CancellationToken cancellationToken)
     {
+        var selected = new Dictionary<string, ReadOnlyMemory<byte>>(StringComparer.OrdinalIgnoreCase);
+        var walked = ReadSelected(
+            content,
+            maxBytes,
+            options,
+            selectEntry,
+            maxEntryBytes,
+            inspect: null,
+            visit: (name, bytes) => selected[name] = bytes,
+            reuseBuffer: false,
+            cancellationToken);
+
+        return walked.IsSuccess
+            ? Result.Success(new ArchiveContents(walked.Value, selected))
+            : Result.Failure<ArchiveContents>(walked.Error!);
+    }
+
+    /// <summary>
+    /// The walk and caps of <see cref="ReadEntries"/>, handing each selected entry to <paramref name="visit"/> instead
+    /// of keeping it: the entry's memory is one buffer the next entry overwrites, so it is valid only during the call.
+    /// <paramref name="inspect"/> sees every entry's metadata after the whole archive passed its caps and before any
+    /// content is handed out. What a callback throws reaches the caller unchanged, and its time is not charged to the
+    /// profile's clock, so a callback keeps its own.
+    /// </summary>
+    internal static Result<IReadOnlyList<ArchiveEntry>> VisitEntries(
+        Stream content,
+        long maxBytes,
+        ZipArchiveOptions options,
+        Func<string, bool> selectEntry,
+        long maxEntryBytes,
+        Action<IReadOnlyList<ArchiveEntry>> inspect,
+        Action<string, ReadOnlyMemory<byte>> visit,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(inspect);
+        ArgumentNullException.ThrowIfNull(visit);
+
+        return ReadSelected(
+            content, maxBytes, options, selectEntry, maxEntryBytes, inspect, visit, reuseBuffer: true, cancellationToken);
+    }
+
+    private static Result<IReadOnlyList<ArchiveEntry>> ReadSelected(
+        Stream content,
+        long maxBytes,
+        ZipArchiveOptions options,
+        Func<string, bool> selectEntry,
+        long maxEntryBytes,
+        Action<IReadOnlyList<ArchiveEntry>>? inspect,
+        Action<string, ReadOnlyMemory<byte>> visit,
+        bool reuseBuffer,
+        CancellationToken cancellationToken)
+    {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(selectEntry);
@@ -200,6 +253,20 @@ internal static class SafeZipArchive
         using var timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeoutSource.CancelAfter(options.Timeout);
         var token = timeoutSource.Token;
+        var spent = Stopwatch.StartNew();
+        var inCallback = false;
+
+        void Call(Action callback)
+        {
+            spent.Stop();
+            timeoutSource.CancelAfter(Timeout.InfiniteTimeSpan);
+            inCallback = true;
+            callback();
+            inCallback = false;
+            spent.Start();
+            var left = options.Timeout - spent.Elapsed;
+            timeoutSource.CancelAfter(left > TimeSpan.Zero ? left : TimeSpan.Zero);
+        }
 
         try
         {
@@ -225,12 +292,15 @@ internal static class SafeZipArchive
 
             token.ThrowIfCancellationRequested();
 
-            // An archive pass 1 accepted cannot change between the passes: both read the same bounded buffer.
-            var selected = new Dictionary<string, ReadOnlyMemory<byte>>(StringComparer.OrdinalIgnoreCase);
+            if (inspect is not null)
+            {
+                Call(() => inspect(entries));
+            }
 
+            // An archive pass 1 accepted cannot change between the passes: both read the same bounded buffer.
             if (entries.Count > 0)
             {
-                // Pass 2: keep the content. The declared-count pre-check is not repeated - pass 1 already
+                // Pass 2: hand out the content. The declared-count pre-check is not repeated - pass 1 already
                 // refused an oversized directory in these exact bytes - but the directory is validated again so
                 // the names the predicate sees are the normalized ones the walk accepted.
                 using var memory = new MemoryStream(buffer, 0, length, writable: false);
@@ -238,6 +308,7 @@ internal static class SafeZipArchive
                 using var archive = new ZipArchive(source, ZipArchiveMode.Read, leaveOpen: true);
 
                 var keepState = new WalkState(options.MaxExpandedBytes);
+                using var reused = reuseBuffer ? new MemoryStream() : null;
 
                 foreach (var candidate in ValidateDirectory(archive, options, token))
                 {
@@ -246,26 +317,27 @@ internal static class SafeZipArchive
                         continue;
                     }
 
-                    selected[candidate.Normalized] = ReadEntryContent(candidate, keepState, maxEntryBytes, token);
+                    var bytes = ReadEntryContent(candidate, keepState, maxEntryBytes, reused, token);
+                    Call(() => visit(candidate.Normalized, bytes));
                 }
             }
 
-            return Result.Success(new ArchiveContents(entries, selected));
+            return Result.Success<IReadOnlyList<ArchiveEntry>>(entries);
         }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (!inCallback && !cancellationToken.IsCancellationRequested)
         {
             // The caller's own cancellation propagates; only the profile's timeout becomes a failure value.
-            return Result.Failure<ArchiveContents>(ParsingFailure.For(ParsingFailureReason.Timeout));
+            return Result.Failure<IReadOnlyList<ArchiveEntry>>(ParsingFailure.For(ParsingFailureReason.Timeout));
         }
-        catch (ContentTooLongException)
+        catch (ContentTooLongException) when (!inCallback)
         {
-            return Result.Failure<ArchiveContents>(ParsingFailure.For(ParsingFailureReason.SizeExceeded));
+            return Result.Failure<IReadOnlyList<ArchiveEntry>>(ParsingFailure.For(ParsingFailureReason.SizeExceeded));
         }
-        catch (ArchiveLimitException limit)
+        catch (ArchiveLimitException limit) when (!inCallback)
         {
-            return Result.Failure<ArchiveContents>(ParsingFailure.For(limit.Reason));
+            return Result.Failure<IReadOnlyList<ArchiveEntry>>(ParsingFailure.For(limit.Reason));
         }
-        catch (Exception exception) when (exception is not OutOfMemoryException && !cancellationToken.IsCancellationRequested)
+        catch (Exception exception) when (!inCallback && exception is not OutOfMemoryException && !cancellationToken.IsCancellationRequested)
         {
             // The same fail-closed map Enumerate uses: a truncated or non-zip object, an entry shape the profile
             // did not anticipate, or a predicate that throws all end a failure value rather than a 500.
@@ -273,7 +345,7 @@ internal static class SafeZipArchive
                 ? ParsingFailureReason.Timeout
                 : ParsingFailureReason.Malformed;
 
-            return Result.Failure<ArchiveContents>(ParsingFailure.For(reason));
+            return Result.Failure<IReadOnlyList<ArchiveEntry>>(ParsingFailure.For(reason));
         }
     }
 
@@ -287,12 +359,14 @@ internal static class SafeZipArchive
     /// <param name="candidate">The validated entry to keep.</param>
     /// <param name="state">The cumulative expanded budget, charged as the content is read.</param>
     /// <param name="maxEntryBytes">The most bytes this entry may expand to.</param>
+    /// <param name="reused">The buffer a visiting read overwrites for every entry; null keeps each entry's own.</param>
     /// <param name="token">The profile's token (caller cancellation linked with the timeout).</param>
     /// <returns>The entry's content.</returns>
     private static ReadOnlyMemory<byte> ReadEntryContent(
         Candidate candidate,
         WalkState state,
         long maxEntryBytes,
+        MemoryStream? reused,
         CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
@@ -309,7 +383,9 @@ internal static class SafeZipArchive
 
         // Pre-sized from at most one read chunk: the declared length is a hint a hostile writer controls, so it
         // may speed up a truthful entry's buffer but never sizes an allocation the cap has not already bounded.
-        using var kept = new MemoryStream((int)Math.Min(entry.Length, ReadChunkBytes));
+        using var own = reused is null ? new MemoryStream((int)Math.Min(entry.Length, ReadChunkBytes)) : null;
+        var kept = own ?? reused!;
+        kept.SetLength(0);
 
         var scratch = ArrayPool<byte>.Shared.Rent(ReadChunkBytes);
         Span<byte> probe = stackalloc byte[1];

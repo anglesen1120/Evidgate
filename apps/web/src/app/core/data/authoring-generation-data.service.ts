@@ -11,7 +11,6 @@ import {
   getAuthoringGeneration,
   getAuthoringIntake,
   getManualCase,
-  listRolePromptTemplates,
   type AcceptGenerationRequest,
   type AcceptGenerationResponse,
   type CancelGenerationResponse,
@@ -22,7 +21,6 @@ import {
   type GenerationCreateResponse,
   type GenerationDetailDto,
   type GenerationEstimateResponse,
-  type GenerationRoleProfileRef,
   type IntakeStatusResponse,
   type ManualCaseDetailDto,
 } from '@evidgate/sdk';
@@ -46,24 +44,11 @@ export interface ChecklistItemsRead {
   readonly complete: boolean;
 }
 
-/** The platform seed template a generation names as its role profile. */
-export interface SeedRoleProfile {
-  readonly ref: GenerationRoleProfileRef;
-  readonly name: string;
-  readonly code: string;
-  readonly version: number;
-}
-
-export type GenerationOutputKind = 'checklist' | 'test_case';
-export type GenerationLocale = 'vi' | 'en';
 export type ChecklistReadState = 'draft' | 'active';
 
 /** Items per page and pages per walk: at most 2 000 items are read for one review or picker. */
 export const CHECKLIST_PAGE_LIMIT = 200;
 export const CHECKLIST_MAX_PAGES = 10;
-const TEMPLATE_PAGE_LIMIT = 100;
-const TEMPLATE_MAX_PAGES = 5;
-const SEED_CODE = 'qa';
 
 function retryAfterOf(headers: Pick<Headers, 'get'>): number | null {
   const raw = headers.get('Retry-After');
@@ -187,6 +172,8 @@ export class AuthoringGenerationDataService {
     options: {
       readonly state: ChecklistReadState;
       readonly nodeId?: string;
+      /** Only the items this generation produced, so the walk bound is not spent on other drafts. */
+      readonly generationId?: string;
       readonly wanted?: ReadonlySet<string>;
     },
     signal: AbortSignal,
@@ -202,6 +189,7 @@ export class AuthoringGenerationDataService {
           state: options.state,
           limit: CHECKLIST_PAGE_LIMIT,
           ...(options.nodeId === undefined ? {} : { node_id: options.nodeId }),
+          ...(options.generationId === undefined ? {} : { generation_id: options.generationId }),
           ...(cursor === undefined ? {} : { cursor }),
         },
         signal,
@@ -224,47 +212,5 @@ export class AuthoringGenerationDataService {
     return this.gateway.call((client) =>
       getManualCase({ client, path: { p: projectId, m: caseId }, signal }),
     );
-  }
-
-  /**
-   * The platform seed role profile the contract requires on every request, or `null` when the
-   * catalogue has none for this kind and locale. Removable once the server makes the field
-   * optional: no other code depends on it.
-   */
-  async seedRoleProfile(
-    outputKind: GenerationOutputKind,
-    locale: GenerationLocale,
-    signal: AbortSignal,
-  ): Promise<SeedRoleProfile | null> {
-    let cursor: string | undefined;
-    let best: SeedRoleProfile | null = null;
-    for (let page = 0; page < TEMPLATE_MAX_PAGES; page += 1) {
-      const answer = await this.gateway.call((client) =>
-        listRolePromptTemplates({
-          client,
-          query: {
-            locale,
-            output_kind: outputKind,
-            limit: TEMPLATE_PAGE_LIMIT,
-            ...(cursor === undefined ? {} : { cursor }),
-          },
-          signal,
-        }),
-      );
-      for (const template of answer.items) {
-        if (template.seed_code !== SEED_CODE) continue;
-        if (best === null || template.seed_version > best.version) {
-          best = {
-            ref: { profile_id: template.id, version_no: template.seed_version, source: 'seed' },
-            name: template.profile_defaults.name,
-            code: template.seed_code,
-            version: template.seed_version,
-          };
-        }
-      }
-      if (answer.next_cursor === null || answer.next_cursor === cursor) return best;
-      cursor = answer.next_cursor;
-    }
-    return best;
   }
 }

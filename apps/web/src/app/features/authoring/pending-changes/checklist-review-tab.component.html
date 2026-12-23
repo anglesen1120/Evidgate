@@ -68,14 +68,14 @@
       @if (!store.canWrite() || deniedWrite()) {
         <app-inline-feedback [tone]="'warning'" [title]="copy.readOnly" [announcement]="'off'" />
       }
-      @if (store.enqueueError(); as error) {
+      @if (refusal(); as refused) {
         <app-inline-feedback
           data-review-enqueue-error
           [tone]="'destructive'"
-          [title]="quota() ? ui.quota : error.message"
+          [title]="refused.title"
         />
-        @for (detail of error.details; track $index) {
-          <p class="full-text">{{ detail.path }} {{ detail.reason }}</p>
+        @for (line of refused.lines; track line) {
+          <p class="full-text" data-review-enqueue-reason>{{ line }}</p>
         }
       }
       @if (retryFailure(); as error) {
@@ -228,7 +228,7 @@
         [done]="structuralDone()"
         (reasonChange)="reason.set($event)"
         (queued)="queueMerge($event)"
-        (dismissed)="structural.set(null)"
+        (dismissed)="dismissStructural()"
       />
     }
     @if (structural() === 'split' && policy.canMutate()) {
@@ -241,7 +241,7 @@
         [done]="structuralDone()"
         (reasonChange)="reason.set($event)"
         (queued)="queueSplit($event)"
-        (dismissed)="structural.set(null)"
+        (dismissed)="dismissStructural()"
       />
     }
     @if (consent(); as confirmation) {

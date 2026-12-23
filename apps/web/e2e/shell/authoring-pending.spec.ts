@@ -132,6 +132,16 @@ async function applyOnly(page: Page, tab: Locator, changeId: string): Promise<Lo
   );
   return receipt;
 }
+/** Which id a lineage starts from and ends at is on screen, not only in the copy button's name. */
+async function expectLineageShown(receipt: Locator, [from, to]: [string, string]): Promise<void> {
+  const ends = receipt.locator('[data-lineage-end]');
+  await expect(ends).toHaveCount(6);
+  await expect(ends.locator('> span')).toHaveText([from, to, from, to, from, to]);
+  for (const end of await ends.all()) {
+    await expect(end.locator('> span')).toBeVisible();
+    await expect(end.locator('.preview-value')).toBeVisible();
+  }
+}
 async function selectSupported(page: Page): Promise<void> {
   for (const id of [MERGE, SPLIT]) {
     const box = page.getByRole('checkbox', { name: new RegExp(id) });
@@ -173,6 +183,10 @@ for (const locale of LOCALES) {
         await page.keyboard.press('Enter');
         await expect(page.locator('[data-pending-preview-content]')).toContainText(
           'Please confirm the refund wording with support.',
+        );
+        // Vietnamese once headed this with the word for "purpose".
+        await expect(page.locator('[data-pending-preview-content]')).toContainText(
+          locale === 'vi' ? 'Mục tiêu' : 'Target item',
         );
         const view = page.getByRole('dialog');
         await expect(view.locator('[data-pending-view-title]')).toBeFocused();
@@ -263,6 +277,10 @@ for (const locale of LOCALES) {
     await expect(receipt).toContainText(MERGE);
     await expect(receipt).toContainText(SPLIT);
     await expect(receipt.locator('dl.facts dd > span')).toHaveCount(3);
+    await expectLineageShown(
+      receipt,
+      locale === 'vi' ? ['Từ mục', 'Đến mục'] : ['From item', 'To item'],
+    );
     expect(await calls(page)).toHaveLength(1);
     await page.setViewportSize({ width: 390, height: 844 });
     // The shell swaps to its narrow layout after the resize, so the width settles a moment later.
@@ -382,6 +400,25 @@ for (const locale of LOCALES) {
     await expect(receipt.locator('dl.facts dd > span')).toHaveText([splitLabel, splitLabel]);
   });
 
+  test(`a refused merge is scrolled into view and focused (${locale})`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto(
+      withVariant(reviewCase(locale), 'fixture.variant.queueAuthoringChange=duplicate'),
+    );
+    const tab = await openReviewTab(page);
+    const dialog = page.locator('[data-queue-dialog]');
+    await press(page, tab.locator('[data-review-merge]'));
+    await waitForDialogAnimations(page, '[data-queue-dialog]');
+    await press(page, dialog.locator('#merge-item-1'), 'Space');
+    await press(page, dialog.locator('[data-queue-submit]'));
+    const refusal = dialog.locator('[data-queue-refusal]');
+    await expect(refusal).toBeFocused();
+    await expect(refusal).toBeInViewport({ ratio: 1 });
+    // In the viewport is not enough: the sticky footer paints over the end of the scroll area.
+    const footer = await dialog.locator('[data-slot="dialog-footer"]').boundingBox();
+    const box = await refusal.boundingBox();
+    expect(box!.y + box!.height).toBeLessThanOrEqual(footer!.y);
+  });
   for (const theme of THEMES) {
     test(`merge and split queue dialogs pass axe without sideways scroll (${locale}, ${theme})`, async ({
       page,

@@ -1,3 +1,4 @@
+<app-generation-role-profile [profilesRoute]="profilesRoute()" />
 @switch (view()) {
   @case ('preparing') {
     <h2
@@ -141,13 +142,27 @@
             <p class="m-0 text-sm" i18n="@@authoring.generation.estimate-none">
               No estimate exists for the current input.
             </p>
+            @if (flow.selectionBlocked()) {
+              <p
+                id="generation-selection-blocked"
+                class="m-0 text-sm"
+                data-generation-selection-blocked
+                i18n="@@authoring.generation.selection-blocked"
+              >
+                Correct the role profile or run note above before estimating.
+              </p>
+            }
             <div class="flex min-w-0 flex-wrap gap-(--eg-space-3)">
-              @if (canAsk()) {
+              @if (canAsk() || flow.selectionBlocked()) {
                 <button
                   hlmBtn
                   type="button"
                   class="min-h-(--eg-control-touch)"
                   data-generation-reestimate
+                  [disabled]="!canAsk()"
+                  [attr.aria-describedby]="
+                    flow.selectionBlocked() ? 'generation-selection-blocked' : null
+                  "
                   (click)="ask()"
                   i18n="@@authoring.generation.estimate-now"
                 >

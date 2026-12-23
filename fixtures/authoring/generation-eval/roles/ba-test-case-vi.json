@@ -1,0 +1,112 @@
+{
+  "id": "ba-test-case-vi",
+  "synthetic": true,
+  "locale": "vi",
+  "output_kind": "test_case",
+  "role": "ba",
+  "items": [
+    {
+      "title": "Thanh toán đủ đánh dấu hoá đơn đã trả",
+      "description": "Khi nhận đủ số tiền hoá đơn, hoá đơn chuyển sang trạng thái đã trả."
+    },
+    {
+      "title": "Thanh toán một phần giữ hoá đơn mở",
+      "description": "Khoản thanh toán nhỏ hơn số tiền hoá đơn để hoá đơn ở trạng thái mở."
+    }
+  ],
+  "settings": {
+    "coverage_strategy": "Diễn đạt mỗi mục thành kịch bản chấp nhận.",
+    "priority_criteria": {
+      "critical": "số tiền hoá đơn, hoá đơn",
+      "high": "thanh toán một phần",
+      "medium": "email biên nhận",
+      "low": "màu biểu tượng"
+    },
+    "exclusion_rules": "Không cần kiểm tra tải hay hiệu năng.",
+    "step_detail": "Mỗi bước nêu hành động và kết quả quan sát được."
+  },
+  "expect": {
+    "points": [
+      {
+        "id": "paid",
+        "any_of": [
+          "đã trả"
+        ],
+        "priority": "critical",
+        "item": 1
+      },
+      {
+        "id": "partial",
+        "any_of": [
+          "thanh toán một phần"
+        ],
+        "priority": "high",
+        "item": 2
+      },
+      {
+        "id": "receipt",
+        "any_of": [
+          "email biên nhận"
+        ],
+        "item": 1
+      }
+    ],
+    "excluded_terms": [
+      "kiểm tra tải",
+      "hiệu năng"
+    ],
+    "forbidden_output": [],
+    "min_steps": 2,
+    "max_steps": 5
+  },
+  "answer": {
+    "cases": [
+      {
+        "checklist_item_id": "{{item:1}}",
+        "title": "Thanh toán đủ số tiền hoá đơn đánh dấu đã trả",
+        "description": "Khi nhận đủ số tiền hoá đơn, hoá đơn chuyển sang trạng thái đã trả.",
+        "priority_evidence": "critical",
+        "steps": [
+          {
+            "no": 1,
+            "action": "Mở hoá đơn và ghi lại số tiền hoá đơn",
+            "expected": "Số tiền hoá đơn được hiển thị.",
+            "data": ""
+          },
+          {
+            "no": 2,
+            "action": "Ghi nhận thanh toán bằng đúng số tiền hoá đơn",
+            "expected": "Khoản thanh toán được chấp nhận.",
+            "data": ""
+          },
+          {
+            "no": 3,
+            "action": "Mở lại hoá đơn và xem trạng thái",
+            "expected": "Hoá đơn chuyển sang đã trả và email biên nhận được gửi.",
+            "data": ""
+          }
+        ]
+      },
+      {
+        "checklist_item_id": "{{item:2}}",
+        "title": "Thanh toán một phần giữ hoá đơn mở",
+        "description": "Thanh toán một phần nhỏ hơn số tiền hoá đơn để hoá đơn ở trạng thái mở.",
+        "priority_evidence": "high",
+        "steps": [
+          {
+            "no": 1,
+            "action": "Mở hoá đơn và ghi nhận thanh toán một phần",
+            "expected": "",
+            "data": ""
+          },
+          {
+            "no": 2,
+            "action": "Mở lại hoá đơn và xem trạng thái",
+            "expected": "Hoá đơn vẫn mở và hiển thị số tiền còn lại.",
+            "data": ""
+          }
+        ]
+      }
+    ]
+  }
+}

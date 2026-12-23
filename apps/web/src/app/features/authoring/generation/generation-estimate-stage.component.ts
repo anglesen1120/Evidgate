@@ -21,6 +21,7 @@ import { GenerationFactsComponent } from './generation-facts.component';
 import { GenerationFlowStore } from './generation-flow.store';
 import { inputBlocking } from './generation-models';
 import { GenerationPreflightDialogComponent } from './generation-preflight-dialog.component';
+import { GenerationRoleProfileComponent } from './generation-role-profile.component';
 
 /** What the step shows: exactly one of these at a time. */
 type EstimateView = 'preparing' | 'blocked' | 'ready' | 'used' | 'idle';
@@ -37,6 +38,7 @@ type EstimateView = 'preparing' | 'blocked' | 'ready' | 'used' | 'idle';
     GenerationBlockedComponent,
     GenerationFactsComponent,
     GenerationPreflightDialogComponent,
+    GenerationRoleProfileComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './generation-estimate-stage.component.html',
@@ -48,6 +50,7 @@ export class GenerationEstimateStageComponent {
 
   readonly manualRoute = input.required<readonly string[]>();
   readonly usageRoute = input.required<readonly string[] | null>();
+  readonly profilesRoute = input.required<readonly string[]>();
   readonly estimateRequested = output<void>();
   readonly confirmed = output<void>();
   readonly inputRequested = output<void>();
@@ -60,12 +63,17 @@ export class GenerationEstimateStageComponent {
     if (this.flow.preparing()) return 'preparing';
     if (this.flow.submission() !== null) return 'used';
     if (this.flow.blocking() !== null) return 'blocked';
+    if (this.flow.selectionBlocked()) return 'idle';
     return this.flow.estimateForInput() === null ? 'idle' : 'ready';
   });
   /** An incomplete input is corrected on its own step; anything else may ask for a new estimate. */
   protected readonly incomplete = computed(() => inputBlocking(this.flow.input()) !== null);
   protected readonly canAsk = computed(
-    () => this.flow.canGenerate() && !this.flow.narrow() && !this.incomplete(),
+    () =>
+      this.flow.canGenerate() &&
+      !this.flow.narrow() &&
+      !this.incomplete() &&
+      !this.flow.selectionBlocked(),
   );
   protected readonly testCases = computed(() => this.flow.outputKind() === 'test_case');
 

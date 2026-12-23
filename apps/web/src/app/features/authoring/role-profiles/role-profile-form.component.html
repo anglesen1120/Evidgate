@@ -1,0 +1,282 @@
+<section hlmCard data-role-form>
+  <form
+    hlmCardContent
+    class="grid min-w-0 max-w-[72ch] gap-(--eg-space-5)"
+    novalidate
+    (submit)="$event.preventDefault(); save()"
+  >
+    <app-form-error-summary [summaryId]="'role-error-summary'" [feedback]="feedback" />
+
+    @if (!store.canWrite()) {
+      <p
+        id="role-write-denied"
+        class="m-0 text-sm text-muted-foreground"
+        data-role-denied
+        i18n="@@authoring.role-profiles.write-denied"
+      >
+        You need project:write to create or change role profiles. You can read them.
+      </p>
+    }
+    <app-form-required-note [convention]="'mostly-optional'" />
+
+    <div class="grid min-w-0 gap-(--eg-space-1)">
+      <label hlmLabel for="role-name"
+        >{{ labels.name }}
+        <app-field-requirement [convention]="'mostly-optional'" [required]="true"
+      /></label>
+      <input
+        hlmInput
+        class="w-full min-w-0"
+        id="role-name"
+        name="name"
+        autocomplete="off"
+        aria-required="true"
+        [ngModel]="value('name')"
+        (ngModelChange)="editText('name', $event)"
+        [readOnly]="locked()"
+        [aria-describedby]="entries['name']?.describedBy() ?? null"
+        [attr.aria-invalid]="entries['name']?.ariaInvalid()"
+        (blur)="entries['name']?.blur()"
+        (compositionstart)="compose('name', true)"
+        (compositionend)="compose('name', false)"
+      />
+      <ng-container
+        [ngTemplateOutlet]="counter"
+        [ngTemplateOutletContext]="{ member: 'name', id: 'role-name-counter', max: limits.name }"
+      />
+      @if (entries['name']; as entry) {
+        <app-field-feedback [field]="entry" />
+      }
+    </div>
+
+    <div class="grid min-w-0 gap-(--eg-space-1)">
+      <label hlmLabel for="role-description">{{ labels.description }}</label>
+      <textarea
+        hlmInput
+        rows="3"
+        class="h-auto w-full min-w-0 resize-y"
+        id="role-description"
+        name="description"
+        [ngModel]="value('description')"
+        (ngModelChange)="editText('description', $event)"
+        [readOnly]="locked()"
+        [aria-describedby]="entries['description']?.describedBy() ?? null"
+        [attr.aria-invalid]="entries['description']?.ariaInvalid()"
+        (blur)="entries['description']?.blur()"
+        (compositionstart)="compose('description', true)"
+        (compositionend)="compose('description', false)"
+      ></textarea>
+      <ng-container
+        [ngTemplateOutlet]="counter"
+        [ngTemplateOutletContext]="{
+          member: 'description',
+          id: 'role-description-counter',
+          max: limits.description,
+        }"
+      />
+      @if (entries['description']; as entry) {
+        <app-field-feedback [field]="entry" />
+      }
+    </div>
+
+    <div class="grid min-w-0 gap-(--eg-space-1)">
+      <label hlmLabel for="role-language"
+        >{{ labels.language }}
+        <app-field-requirement [convention]="'mostly-optional'" [required]="true"
+      /></label>
+      <hlm-select
+        name="language"
+        [ngModel]="store.draft().language || null"
+        (ngModelChange)="chooseLanguage($event)"
+        [itemToString]="languageLabel"
+        [disabled]="locked()"
+      >
+        <hlm-select-trigger
+          class="w-full sm:w-64 pointer-coarse:min-h-(--eg-control-touch)"
+          [buttonId]="'role-language'"
+          [aria-describedby]="entries['language']?.describedBy() ?? null"
+          [aria-invalid]="entries['language']?.invalid() ?? false"
+          [forceInvalid]="entries['language']?.invalid() ?? false"
+        >
+          <hlm-select-value
+            placeholder="Choose a language"
+            i18n-placeholder="@@authoring.role-profiles.language-placeholder"
+          />
+        </hlm-select-trigger>
+        <hlm-select-content *hlmSelectPortal [aria-label]="labels.language">
+          @for (option of languages; track option) {
+            <hlm-select-item [value]="option">{{ languageLabel(option) }}</hlm-select-item>
+          }
+        </hlm-select-content>
+      </hlm-select>
+      @if (entries['language']; as entry) {
+        <app-field-feedback [field]="entry" />
+      }
+    </div>
+
+    <fieldset
+      id="role-kinds"
+      tabindex="-1"
+      class="m-0 grid min-w-0 gap-(--eg-space-2) border-0 p-0"
+      [attr.aria-invalid]="entries['allowed_output_kinds']?.ariaInvalid()"
+      [attr.aria-describedby]="entries['allowed_output_kinds']?.describedBy() ?? null"
+    >
+      <legend class="m-0 mb-(--eg-space-2) text-sm font-semibold">
+        {{ labels.allowed_output_kinds }}
+        <app-field-requirement [convention]="'mostly-optional'" [required]="true" />
+      </legend>
+      <div class="flex flex-wrap gap-x-(--eg-space-5) gap-y-(--eg-space-3)">
+        @for (kind of kinds; track kind) {
+          <label
+            class="flex min-h-(--eg-control-sm) items-center gap-(--eg-space-2) pointer-coarse:min-h-(--eg-control-touch)"
+            [for]="'role-kind-' + kind"
+          >
+            <hlm-checkbox
+              [inputId]="'role-kind-' + kind"
+              [aria-labelledby]="'role-kind-label-' + kind"
+              [checked]="store.draft().allowed_output_kinds.includes(kind)"
+              [disabled]="locked()"
+              (checkedChange)="chooseKind(kind, $event === true)"
+            />
+            <span [id]="'role-kind-label-' + kind">{{ kindLabel(kind) }}</span>
+          </label>
+        }
+      </div>
+      @if (entries['allowed_output_kinds']; as entry) {
+        <app-field-feedback [field]="entry" />
+      }
+    </fieldset>
+
+    <div class="grid min-w-0 gap-(--eg-space-1)">
+      <label hlmLabel for="role-instructions">{{ labels.style_instructions }}</label>
+      <p
+        class="m-0 text-sm text-muted-foreground"
+        id="role-instructions-hint"
+        i18n="@@authoring.role-profiles.instructions-hint"
+      >
+        How this role writes and what it puts first. Do not paste passwords, keys or tokens.
+      </p>
+      <textarea
+        hlmInput
+        rows="10"
+        class="h-auto w-full min-w-0 resize-y"
+        id="role-instructions"
+        name="style_instructions"
+        [ngModel]="value('style_instructions')"
+        (ngModelChange)="editText('style_instructions', $event)"
+        [readOnly]="locked()"
+        [aria-describedby]="
+          'role-instructions-hint ' + (entries['style_instructions']?.describedBy() ?? '')
+        "
+        [attr.aria-invalid]="entries['style_instructions']?.ariaInvalid()"
+        (blur)="entries['style_instructions']?.blur()"
+        (compositionstart)="compose('style_instructions', true)"
+        (compositionend)="compose('style_instructions', false)"
+      ></textarea>
+      <ng-container
+        [ngTemplateOutlet]="counter"
+        [ngTemplateOutletContext]="{
+          member: 'style_instructions',
+          id: 'role-instructions-counter',
+          max: limits.style_instructions,
+        }"
+      />
+      @if (entries['style_instructions']; as entry) {
+        <app-field-feedback [field]="entry" />
+      }
+    </div>
+
+    <div class="grid min-w-0 gap-(--eg-space-1) border-t border-border pt-(--eg-space-5)">
+      <label hlmLabel for="role-reason">{{ labels.reason }}</label>
+      <textarea
+        hlmInput
+        rows="1"
+        class="h-auto w-full min-w-0 resize-y"
+        id="role-reason"
+        name="reason"
+        [ngModel]="value('reason')"
+        (ngModelChange)="editText('reason', $event)"
+        [readOnly]="locked()"
+        [aria-describedby]="entries['reason']?.describedBy() ?? null"
+        [attr.aria-invalid]="entries['reason']?.ariaInvalid()"
+        (blur)="entries['reason']?.blur()"
+        (compositionstart)="compose('reason', true)"
+        (compositionend)="compose('reason', false)"
+      ></textarea>
+      <ng-container
+        [ngTemplateOutlet]="counter"
+        [ngTemplateOutletContext]="{
+          member: 'reason',
+          id: 'role-reason-counter',
+          max: limits.reason,
+        }"
+      />
+      @if (entries['reason']; as entry) {
+        <app-field-feedback [field]="entry" />
+      }
+    </div>
+
+    <p class="m-0 min-h-(--eg-leading-sm) text-sm" role="status" data-role-limit-status>
+      {{ announcement() }}
+    </p>
+
+    @if (formProblem(); as problem) {
+      <p role="alert" class="m-0 text-(--eg-danger-fg)" data-role-form-problem>{{ problem }}</p>
+    }
+    @if (requestFailure(); as failure) {
+      <div class="grid gap-(--eg-space-2)" data-role-save-error>
+        <p class="m-0 text-sm" i18n="@@authoring.role-profiles.draft-kept">
+          Your draft is unchanged.
+        </p>
+        <app-request-state
+          [status]="'error'"
+          [error]="failure"
+          [retryEligible]="store.retryWait.ready() && !locked() && store.here()"
+          [retryBusy]="store.saving()"
+          (retry)="save()"
+        />
+      </div>
+    }
+
+    <app-role-profile-scope-notice class="empty:hidden" />
+
+    <div class="flex flex-wrap items-center gap-(--eg-space-3)">
+      <button
+        hlmBtn
+        type="submit"
+        class="pointer-coarse:min-h-(--eg-control-touch)"
+        data-role-save
+        [disabled]="!store.canWrite()"
+        [attr.aria-disabled]="
+          !store.here() || store.saving() || store.outdated() || !store.retryWait.ready() || null
+        "
+        [attr.aria-busy]="store.saving()"
+        [attr.aria-describedby]="
+          !store.canWrite() ? 'role-write-denied' : store.unrestored() ? 'role-scope-lost' : null
+        "
+      >
+        @if (isNew()) {
+          <span i18n="@@authoring.role-profiles.create">Create profile</span>
+        } @else {
+          <span i18n="@@authoring.role-profiles.save">Save new version</span>
+        }
+      </button>
+      @if (retiring()) {
+        <span class="text-sm text-muted-foreground" i18n="@@authoring.role-profiles.stays-retired">
+          This profile stays retired after saving.
+        </span>
+      }
+    </div>
+  </form>
+</section>
+
+<ng-template #counter let-member="member" let-id="id" let-max="max">
+  <p
+    class="m-0 eg-type-caption text-muted-foreground tabular-nums"
+    [id]="id"
+    [attr.data-role-counter]="member"
+    i18n="@@authoring.role-profiles.counter"
+  >
+    {{ count(value(member)) }} / {{ max }} characters
+  </p>
+</ng-template>

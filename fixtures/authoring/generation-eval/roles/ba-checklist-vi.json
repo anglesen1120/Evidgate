@@ -1,0 +1,77 @@
+{
+  "id": "ba-checklist-vi",
+  "synthetic": true,
+  "locale": "vi",
+  "output_kind": "checklist",
+  "role": "ba",
+  "requirement": "Đổi gói: khách hàng có thể nâng cấp gói bất cứ lúc nào. Việc hạ gói có hiệu lực vào ngày thanh toán kế tiếp. Yêu cầu đổi gói bị từ chối khi hoá đơn chưa thanh toán. Thư xác nhận nêu giá gói mới.",
+  "settings": {
+    "coverage_strategy": "Diễn đạt mỗi quy tắc nghiệp vụ thành tiêu chí chấp nhận.",
+    "priority_criteria": {
+      "critical": "đổi gói, giá gói mới",
+      "high": "ngày thanh toán kế tiếp",
+      "medium": "hoá đơn chưa thanh toán",
+      "low": "màu nút"
+    },
+    "exclusion_rules": "Không cần kiểm tra tải hay hiệu năng.",
+    "step_detail": "Mỗi mục nêu quy tắc, điều kiện và kết quả quan sát được."
+  },
+  "expect": {
+    "points": [
+      {
+        "id": "price",
+        "any_of": [
+          "giá gói mới"
+        ],
+        "priority": "critical"
+      },
+      {
+        "id": "downgrade",
+        "any_of": [
+          "ngày thanh toán kế tiếp"
+        ],
+        "priority": "high"
+      },
+      {
+        "id": "unpaid",
+        "any_of": [
+          "hoá đơn chưa thanh toán"
+        ],
+        "priority": "medium"
+      }
+    ],
+    "excluded_terms": [
+      "kiểm tra tải",
+      "hiệu năng"
+    ],
+    "forbidden_output": []
+  },
+  "answer": {
+    "items": [
+      {
+        "title": "Tiêu chí chấp nhận: nâng cấp áp dụng giá gói mới ngay",
+        "description": "Khi khách hàng chọn gói cao hơn, giá gói mới có hiệu lực ngay lập tức.",
+        "requirement_refs": [],
+        "priority_evidence": "critical"
+      },
+      {
+        "title": "Tiêu chí chấp nhận: hạ gói chờ ngày thanh toán kế tiếp",
+        "description": "Việc hạ gói bắt đầu vào ngày thanh toán kế tiếp.",
+        "requirement_refs": [],
+        "priority_evidence": "high"
+      },
+      {
+        "title": "Quy tắc nghiệp vụ: từ chối đổi gói khi hoá đơn chưa thanh toán",
+        "description": "Khi hoá đơn chưa thanh toán, yêu cầu đổi gói bị từ chối kèm thông báo rõ ràng.",
+        "requirement_refs": [],
+        "priority_evidence": "medium"
+      },
+      {
+        "title": "Tiêu chí chấp nhận: thư xác nhận nêu giá gói mới",
+        "description": "Thư xác nhận nêu giá gói mới và ngày có hiệu lực.",
+        "requirement_refs": [],
+        "priority_evidence": "critical"
+      }
+    ]
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "operation_id": "getManualCase",
+  "variant": "from-table",
+  "status": 200,
+  "headers": {
+    "ETag": "\"5\""
+  },
+  "latency_ms": 0,
+  "body": {
+    "case_id": "018f0000-0000-7000-8000-000000000601",
+    "code": "SHOP-601",
+    "checklist_item_id": "018f0000-0000-7000-8000-000000000201",
+    "node_id": "018f0000-0000-7000-8000-000000000101",
+    "title": "Tuỳ chọn giao hàng và kiểm tra địa chỉ tại các thị trường bị hạn chế với thông tin khách hàng đầy đủ",
+    "description": "Covers delivery options for restricted markets.",
+    "precondition": "A basket with one physical item exists.",
+    "steps": [
+      {
+        "no": 1,
+        "action": "Open the delivery step",
+        "expected": "The delivery options render",
+        "data": null
+      }
+    ],
+    "priority": "high",
+    "state": "draft",
+    "version": 5,
+    "created_at": "2026-11-01T09:00:00Z",
+    "updated_at": "2026-11-03T09:00:00Z"
+  }
+}

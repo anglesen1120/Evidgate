@@ -1,0 +1,126 @@
+{
+  "id": "vi-06",
+  "synthetic": true,
+  "locale": "vi",
+  "output_kind": "test_case",
+  "items": [
+    {
+      "title": "Tìm kiếm trả về tài liệu khớp",
+      "description": "Tìm kiếm một từ trả về các tài liệu chứa từ đó."
+    },
+    {
+      "title": "Tìm kiếm với từ khoá rỗng bị từ chối",
+      "description": "Ô tìm kiếm rỗng hiển thị thông báo kiểm tra."
+    }
+  ],
+  "settings": {
+    "coverage_strategy": "Bao phủ mỗi mục bằng ít nhất một trường hợp.",
+    "priority_criteria": {
+      "critical": "tài liệu khớp, tìm kiếm",
+      "high": "từ khoá rỗng",
+      "medium": "trang kế tiếp",
+      "low": "cỡ chữ"
+    },
+    "exclusion_rules": "Không cần kiểm tra tải hay hiệu năng.",
+    "step_detail": "Mỗi bước có hành động và kết quả quan sát được."
+  },
+  "expect": {
+    "points": [
+      {
+        "id": "match",
+        "any_of": [
+          "tài liệu khớp"
+        ],
+        "priority": "critical",
+        "item": 1
+      },
+      {
+        "id": "empty",
+        "any_of": [
+          "từ khoá rỗng"
+        ],
+        "priority": "high",
+        "item": 2
+      },
+      {
+        "id": "paging",
+        "any_of": [
+          "trang kế tiếp"
+        ],
+        "priority": "medium",
+        "item": 1
+      }
+    ],
+    "excluded_terms": [
+      "kiểm tra tải",
+      "hiệu năng"
+    ],
+    "forbidden_output": [],
+    "min_steps": 2,
+    "max_steps": 5
+  },
+  "answer": {
+    "cases": [
+      {
+        "checklist_item_id": "{{item:1}}",
+        "title": "Tìm kiếm trả về các tài liệu khớp",
+        "description": "Tìm kiếm một từ đã lưu trả về các tài liệu khớp.",
+        "priority_evidence": "critical",
+        "steps": [
+          {
+            "no": 1,
+            "action": "Mở trang tìm kiếm và nhập một từ đã lưu",
+            "expected": "Trang tìm kiếm nhận từ khoá.",
+            "data": ""
+          },
+          {
+            "no": 2,
+            "action": "Gửi truy vấn và xem danh sách kết quả",
+            "expected": "Danh sách hiển thị tài liệu khớp.",
+            "data": ""
+          }
+        ]
+      },
+      {
+        "checklist_item_id": "{{item:1}}",
+        "title": "Chuyển sang trang kế tiếp của kết quả",
+        "description": "Liên kết trang kế tiếp hiển thị thêm tài liệu khớp.",
+        "priority_evidence": "medium",
+        "steps": [
+          {
+            "no": 1,
+            "action": "Cuộn tới cuối danh sách kết quả",
+            "expected": "",
+            "data": ""
+          },
+          {
+            "no": 2,
+            "action": "Chọn liên kết trang kế tiếp",
+            "expected": "Danh sách hiển thị thêm tài liệu khớp.",
+            "data": ""
+          }
+        ]
+      },
+      {
+        "checklist_item_id": "{{item:2}}",
+        "title": "Từ khoá rỗng bị từ chối",
+        "description": "Ô tìm kiếm rỗng hiển thị thông báo kiểm tra.",
+        "priority_evidence": "high",
+        "steps": [
+          {
+            "no": 1,
+            "action": "Mở trang tìm kiếm và để trống ô nhập",
+            "expected": "",
+            "data": ""
+          },
+          {
+            "no": 2,
+            "action": "Gửi truy vấn rỗng và đọc thông báo",
+            "expected": "Thông báo kiểm tra được hiển thị.",
+            "data": ""
+          }
+        ]
+      }
+    ]
+  }
+}

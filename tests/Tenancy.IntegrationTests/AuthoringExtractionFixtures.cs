@@ -172,7 +172,7 @@ internal static class AuthoringExtractionFixtures
     /// extraction budget, as a slow parser call would. It records whether the token it was given was cancelled.
     /// </summary>
     /// <param name="clock">The clock the extractor's budget runs on.</param>
-    /// <param name="overrunDuringXml">True to overrun in <c>ParseXmlReport</c>, false in <c>ReadArchiveEntries</c>.</param>
+    /// <param name="overrunDuringXml">True to overrun in <c>ParseXmlReport</c>, false in the archive walk.</param>
     internal sealed class DeadlineParsing(FakeTimeProvider clock, bool overrunDuringXml) : IParsing
     {
         private readonly ParsingService inner = new();
@@ -209,6 +209,25 @@ internal static class AuthoringExtractionFixtures
             }
 
             return inner.ReadArchiveEntries(content, maxBytes, caps, selectEntry, maxEntryBytes, cancellationToken);
+        }
+
+        public Result<IReadOnlyList<ArchiveEntry>> VisitArchiveEntries(
+            Stream content,
+            long maxBytes,
+            ArchiveCaps caps,
+            Func<string, bool> selectEntry,
+            long maxEntryBytes,
+            Action<IReadOnlyList<ArchiveEntry>> inspect,
+            Action<string, ReadOnlyMemory<byte>> visit,
+            CancellationToken cancellationToken)
+        {
+            if (!overrunDuringXml)
+            {
+                Overrun(cancellationToken);
+            }
+
+            return inner.VisitArchiveEntries(
+                content, maxBytes, caps, selectEntry, maxEntryBytes, inspect, visit, cancellationToken);
         }
 
         public MediaSniffVerdict SniffMediaType(string declaredMediaType, ReadOnlySpan<byte> prefix) =>

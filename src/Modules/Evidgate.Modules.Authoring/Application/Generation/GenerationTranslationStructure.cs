@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Evidgate.BuildingBlocks.SharedKernel.Security;
 
 namespace Evidgate.Modules.Authoring.Application.Generation;
 
@@ -56,9 +57,9 @@ internal static partial class GenerationTranslationStructure
     // An empty field stays empty: an unknown expected result must not be invented by translating it.
     private static bool Field(string? source, string? translated)
     {
-        // The prompt drops format characters (a pasted zero-width space), so no answer can carry them over.
-        source = source is null ? null : FormatCharacter().Replace(source, string.Empty);
-        translated = translated is null ? null : FormatCharacter().Replace(translated, string.Empty);
+        // The model saw the field as the prompt carries it (a pasted zero-width space is gone), so compare that.
+        source = source is null ? null : InvisibleCharacters.AsPromptReads(source);
+        translated = translated is null ? null : InvisibleCharacters.AsPromptReads(translated);
         if (string.IsNullOrWhiteSpace(source) || string.IsNullOrWhiteSpace(translated))
         {
             return string.IsNullOrWhiteSpace(source) && string.IsNullOrWhiteSpace(translated);
@@ -68,7 +69,8 @@ internal static partial class GenerationTranslationStructure
         return Tokens(source).All(token => kept.TryGetValue(token.Key, out var count) && count >= token.Value);
     }
 
-    private static Dictionary<string, int> Tokens(string text)
+    /// <summary>The numbers, placeholders, URLs and quoted identifiers of a text, with their counts.</summary>
+    internal static Dictionary<string, int> Tokens(string text)
     {
         var normalized = text.Normalize(NormalizationForm.FormC);
         var tokens = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -84,9 +86,6 @@ internal static partial class GenerationTranslationStructure
 
         return tokens;
     }
-
-    [GeneratedRegex(@"\p{Cf}", RegexOptions.CultureInvariant, 1000)]
-    private static partial Regex FormatCharacter();
 
     [GeneratedRegex("""https?://[^\s"'<>()“”‘’`]+""", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 1000)]
     private static partial Regex Url();
