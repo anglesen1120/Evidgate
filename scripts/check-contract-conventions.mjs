@@ -345,6 +345,7 @@ const EXPECTED = [
   ['/manual-runs/{r}', 'get', 'authoring:read', 'v1'],
   ['/manual-runs/{r}/results', 'post', 'manual_run:write', 'v1'],
   ['/manual-runs/{r}/release', 'post', 'manual_run:write', 'v1'],
+  ['/manual-runs/{r}/close', 'post', 'manual_run:write', 'v1'],
 ];
 
 const byKey = new Map(ops.map((o) => [`${o.method} ${o.path}`, o]));
