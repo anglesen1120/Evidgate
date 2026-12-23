@@ -156,7 +156,8 @@ public sealed class CatalogSuiteCoverageTests(PostgresTenancyFixture fixture, IT
         int memberCount,
         HashSet<int>? optionalIndices)
     {
-        var slot = suiteRevisionId.ToString("N")[..8];
+        // The random tail: a UUIDv7 starts with its timestamp, which two seeds of one test share.
+        var slot = suiteRevisionId.ToString("N")[^8..];
         var members = new List<SeededMember>(memberCount);
         var rows = new List<object>(memberCount);
 

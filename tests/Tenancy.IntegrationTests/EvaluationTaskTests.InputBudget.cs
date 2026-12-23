@@ -84,7 +84,9 @@ public sealed partial class EvaluationTaskTests
     private static void AssertInputStatementBudget(string[] statements)
     {
         statements.Length.ShouldBe(6, "one plan, suite, coverage, frozen evidence, policy and batched case read are the complete input stage");
-        statements.Count(statement => statement.Contains("public.suite_member ", StringComparison.Ordinal)).ShouldBe(1);
+        // The suite header read and the coverage count both touch suite_member; only the count takes the planned pairs.
+        statements.Count(statement => statement.Contains("public.suite_member ", StringComparison.Ordinal)
+            && statement.Contains("jsonb_to_recordset", StringComparison.Ordinal)).ShouldBe(1);
         statements.Count(statement => statement.Contains("public.planned_execution ", StringComparison.Ordinal)).ShouldBe(1);
         statements.Count(statement => statement.Contains("public.suite_revision ", StringComparison.Ordinal)).ShouldBe(1);
         statements.Count(statement => statement.Contains("public.evidence_revision ", StringComparison.Ordinal)).ShouldBe(1);
