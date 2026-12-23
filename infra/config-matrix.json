@@ -4065,6 +4065,66 @@
       "note": "the healing provider's API key, named once in `SecretNames` (`HealingLlmApiKey`) and resolved by the adapter's request handler through ISecretProvider on every call; it is never bound from configuration (the options member has an internal setter) and appears in no log, exception message or options snapshot. Used only when APIKEYSECRET names it, so no environment must hold it: a deployment that selects `http` provisions it in the secret store, and one that states `none` never needs it."
     },
     {
+      "key": "EVIDGATE__NOTIFICATIONS__EMAILENABLED",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "boolean",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "environment",
+        "prod": "environment"
+      },
+      "note": "the outbound email switch, off in every environment unless the operator sets it: while off, notification rows stay pending and nothing is sent or retried. Turning it on outside Development refuses the boot unless FROM is a well formed sender and `EVIDGATE:Login:PublicBaseUrl` is set. Once on, a mail older than its usefulness (invite expiry, otherwise 24 hours) ends failed `expired_before_send` instead of going out late."
+    },
+    {
+      "key": "EVIDGATE__NOTIFICATIONS__FROM",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "string",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "environment",
+        "prod": "environment"
+      },
+      "note": "the sender of every platform mail, `address` or `Name <address>`, without control characters. Required only when EMAILENABLED is true outside Development: a missing or malformed value fails the boot naming this key without echoing the value."
+    },
+    {
+      "key": "EVIDGATE__NOTIFICATIONS__RESENDAPIKEY",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "string",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": true,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "env-file",
+        "staging": "secret-store",
+        "prod": "secret-store"
+      },
+      "note": "the email provider's API key, named once in `SecretNames` (`ResendApiKey`) and resolved by the sender through ISecretProvider at each send; it is never bound from configuration (the options member has an internal setter) and appears in no log, exception message or options snapshot. Used only while EMAILENABLED is true, so no environment must hold it."
+    },
+    {
       "key": "EVIDGATE__AUTHORING__GENERATION__ROUTING__CAPS__MAXDOCUMENTBYTES",
       "scope": "runtime",
       "consumers": ["api", "worker"],

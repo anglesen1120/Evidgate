@@ -456,3 +456,12 @@ Owner-owned `SECURITY DEFINER` with `search_path = ''`, every relation qualified
 |---|---|---|---|
 | `evidgate.healing_switch_set_system_operator(bytea[], text, text, integer, text)` | `evidgate_operator_auth` | Derives the operator from `operator_session_holder`, refuses a tenant transaction, compares the system row's version under its row lock and writes through `healing_switch_set_system`; answers `set`, `stale` or `unauthenticated` with the written row. | `healing.switch.system_set` from the switch definer and `healing.switch.console_set` with the request id, both in the same transaction; a refused or stale call writes none. |
 
+
+## 14. Outbound email (migration `0166`)
+
+Owner-owned `SECURITY DEFINER` with `search_path = ''`, every relation qualified, `PUBLIC` revoked.
+
+| Function | Non-owner EXECUTE | Scope and return shape | Audit boundary |
+|---|---|---|---|
+| `evidgate.invite_recipient_locale(uuid)` | `evidgate_app` | The preferred language of the account whose address matches one pending invite of the current tenant; null for another tenant, a non-pending membership or no account. Returns `vi`/`en` only. It tells an invite admin the language an invited address chose, through the mail only. | Read only. |
+| `evidgate.notification_retention(integer)` | `evidgate_worker_sched` | Cross-tenant, clamped to 1..10000 per statement: deletes sealed invite tokens older than 24 h, ends `pending`/`sending` rows 24 h past their usefulness, blanks addresses 30 days after a terminal state, deletes notifications 90 days after creation; returns the largest count. | One `platform_sweep_audit` row (`notification.retention`) per call. |

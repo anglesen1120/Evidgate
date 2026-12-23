@@ -63,6 +63,11 @@ public sealed partial class TaskConsumer
                 TimeSpan.FromSeconds(_options.BackoffBaseSeconds),
                 TimeSpan.FromSeconds(_options.BackoffMaxSeconds));
 
+            if (failure is TaskRetryException { MinimumDelay: var minimum } && minimum > backoff)
+            {
+                backoff = minimum;
+            }
+
             var retried = await _leases
                 .MarkRetryAsync(claim, backoff, error, budget.Token)
                 .ConfigureAwait(false);

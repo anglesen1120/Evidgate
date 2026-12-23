@@ -20,6 +20,7 @@ using Evidgate.Modules.Healing;
 using Evidgate.Modules.Identity;
 using Evidgate.Modules.Identity.Options;
 using Evidgate.Modules.Ingestion;
+using Evidgate.Modules.Notifications;
 using Evidgate.Modules.Orchestrator;
 using Evidgate.Modules.Policy;
 using Evidgate.Modules.Tenancy;
@@ -112,6 +113,8 @@ public static class WorkerHost
         builder.Services.AddUsageModule();
         // 08.6.3-T1: the healing module, so every handler the Api composes resolves here too.
         builder.Services.AddHealingModule(builder.Configuration, builder.Environment);
+        // The outbound email channel — send handler, retention sweep and sender.
+        builder.Services.AddNotificationsModule(builder.Configuration, builder.Environment);
         // The requirement-intake extraction handler: it claims `extract_intake` tasks, so only the Worker composes it.
         builder.Services.AddAuthoringIntakeJobs();
         // The report snapshot build handler: it claims `authoring_test_report_build` tasks, so only the Worker composes it.

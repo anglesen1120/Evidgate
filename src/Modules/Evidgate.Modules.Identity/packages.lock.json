@@ -394,6 +394,9 @@
           "Evidgate.BuildingBlocks.SharedKernel": "[1.0.0, )"
         }
       },
+      "evidgate.modules.notifications.contracts": {
+        "type": "Project"
+      },
       "Corvus.Json.Validator": {
         "type": "CentralTransitive",
         "requested": "[5.8.14, )",
