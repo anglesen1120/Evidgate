@@ -179,7 +179,8 @@ One more shape is a feature that stays **absent until it is configured**: the fe
 (`EVIDGATE__LOGIN__*`, `EVIDGATE__OIDC__GOOGLE__*`, 02.3.1-T1.1/T1.2) are `requiredAtBoot: false` and
 `required: false` in every environment, because a host without them serves every other route and answers
 `GET /v1/auth/oidc/{provider}/start` and `/callback` with 503 `unavailable` plus `Retry-After` — no flag
-enables the routes, only the configuration. `EVIDGATE__LOGIN__PUBLICBASEURL` is the browser-facing https
+enables the routes, only the configuration or a client pair published by platform staff
+(`key-rotation.md` §2.8). `EVIDGATE__LOGIN__PUBLICBASEURL` is the browser-facing https
 origin the provider redirect URI is built from (absent: 503 on both routes; present but not https with no
 path, query or fragment: the boot fails naming the key, never the value), the Google client id is plain
 configuration and `EVIDGATE__OIDC__GOOGLE__CLIENTSECRET` is `secret: true` and resolved through
@@ -190,7 +191,8 @@ on the fixed Google allowlist (S4). Do not provision the retired OAuth login cre
 
 Microsoft Entra ID sign-in (`EVIDGATE__OIDC__ENTRA__*`) is optional the same way, with one difference: it does not
 answer 503 when unconfigured, it does not exist. With neither `EVIDGATE__OIDC__ENTRA__CLIENTID` nor
-`EVIDGATE__OIDC__ENTRA__CLIENTSECRET` set, `GET /v1/auth/providers` does not list `entra` and its start, callback
+`EVIDGATE__OIDC__ENTRA__CLIENTSECRET` set and no client pair published by platform staff,
+`GET /v1/auth/providers` does not list `entra` and its start, callback
 and link routes answer 404 `not_found` like an unknown provider. Exactly one of the two set fails the start-up and
 names the missing setting. Register the app as multi-tenant (work and school accounts) with the redirect URI
 `<EVIDGATE__LOGIN__PUBLICBASEURL>/v1/auth/oidc/entra/callback`; the endpoints stay on the `organizations` authority

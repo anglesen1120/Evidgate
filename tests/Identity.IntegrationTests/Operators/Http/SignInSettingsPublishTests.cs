@@ -51,8 +51,9 @@ public sealed class SignInSettingsPublishTests(DatabaseFixture fixture)
         var unrelated = await rig.LoginAsync(hostB, other);
         unrelated.Start.ClientId.ShouldBe(other.DeployedClientId);
         unrelated.Answer.Exchange!.Secret.ShouldBe(other.DeployedClientSecret);
+        unrelated.Answer.Status.ShouldBe(HttpStatusCode.Found, unrelated.Answer.Body);
         using var operatorClient = hostB.CreateOperatorClient();
-        var staff = await hostB.SignInAsync(operatorClient);
+        var staff = await hostB.SignInAsync(operatorClient, actor.Subject);
         staff.CookieHeader.ShouldNotBeNullOrEmpty();
     }
 

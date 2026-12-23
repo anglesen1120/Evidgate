@@ -162,7 +162,9 @@ internal sealed partial class PlatformSettingsReader : IPlatformSettings
             {
                 var read = await ReadPointerAsync(definition, cancellationToken).ConfigureAwait(false);
                 _driftChecked[definition.Name] = true;
-                if (read.Snapshot is null || read.First is not { } first)
+                if (read.Snapshot is null || read.First is not { } first
+                    || (definition.AwaitsSecret
+                        && definition.SecretSlots.All(slot => read.Snapshot.SecretVersion(slot.Name) is null)))
                 {
                     continue;
                 }

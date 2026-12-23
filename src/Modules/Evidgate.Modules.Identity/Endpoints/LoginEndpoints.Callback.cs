@@ -82,8 +82,8 @@ public static partial class LoginEndpoints
         var pin = new LoginClientPin(input.Pending.ClientId!, input.Pending.SecretVersion);
         if (await clients.OpenAsync(selected, pin, cancellationToken).ConfigureAwait(false) is not { } client)
         {
-            // Nothing to sign in with at all is an outage of the provider; a retired client is a new start.
-            return current.Pin is null
+            // No client at all, or the one in force that will not open, is an outage; a retired one is a new start.
+            return current.Pin is null || current.Pin == pin
                 ? LoginErrors.Unavailable(context, selected.Name, login)
                 : LoginErrors.Invalid(selected.Name);
         }

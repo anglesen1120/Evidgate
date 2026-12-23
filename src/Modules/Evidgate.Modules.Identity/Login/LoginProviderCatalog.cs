@@ -25,15 +25,21 @@ internal static class LoginProviderCatalog
         ArgumentNullException.ThrowIfNull(providers);
         ArgumentNullException.ThrowIfNull(clients);
 
-        var named = providers.FirstOrDefault(candidate => string.Equals(candidate.Name, provider, StringComparison.Ordinal));
-        if (named is null)
+        foreach (var candidate in providers)
         {
-            return default;
+            if (!string.Equals(candidate.Name, provider, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var client = await clients.CurrentAsync(candidate, cancellationToken).ConfigureAwait(false);
+            if (!(candidate.HiddenWithoutClient && client.IsOff))
+            {
+                return (candidate, client);
+            }
         }
 
-        var client = await clients.CurrentAsync(named, cancellationToken).ConfigureAwait(false);
-
-        return named.HiddenWithoutClient && client.IsOff ? default : (named, client);
+        return default;
     }
 
     /// <summary>The names of the providers that have a client, in registration order: what a visitor may be shown.</summary>

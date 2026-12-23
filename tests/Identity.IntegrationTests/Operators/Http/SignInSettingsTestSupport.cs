@@ -210,13 +210,12 @@ internal sealed class SignInRig : IAsyncDisposable
         SignInProvider provider,
         SignInStart started,
         Action<GoogleTokenSigning, Dictionary<string, object>>? google = null,
-        Action<EntraTokenSpec>? entra = null,
-        Action<Dictionary<string, object>>? entraClaims = null)
+        Action<EntraTokenSpec>? entra = null)
     {
         started.Pending.ShouldNotBeNull("the start must have written a pending-login cookie");
         var pending = started.Pending!;
         var code = "code-" + Guid.CreateVersion7().ToString("N");
-        Endpoint.Issue(code, Mint(host, provider, pending, google, entra, entraClaims));
+        Endpoint.Issue(code, Mint(host, provider, pending, google, entra));
         using var request = LoginCompletionTestHost.CallbackRequest(
             provider.Name, started.CookieValue, pending.State, code);
         using var response = await CustomerClient(host).SendAsync(request, Token);
@@ -234,13 +233,12 @@ internal sealed class SignInRig : IAsyncDisposable
         OperatorHttpTestHost host,
         SignInProvider provider,
         Action<GoogleTokenSigning, Dictionary<string, object>>? google = null,
-        Action<EntraTokenSpec>? entra = null,
-        Action<Dictionary<string, object>>? entraClaims = null)
+        Action<EntraTokenSpec>? entra = null)
     {
         var start = await StartAsync(host, provider);
         start.Status.ShouldBe(HttpStatusCode.Found, $"{provider.Name} start");
         start.ClientId.ShouldNotBeNullOrEmpty();
-        var answer = await CompleteAsync(host, provider, start, google, entra, entraClaims);
+        var answer = await CompleteAsync(host, provider, start, google, entra);
         return new SignInLogin(start, answer);
     }
 
@@ -307,8 +305,7 @@ internal sealed class SignInRig : IAsyncDisposable
         SignInProvider provider,
         LoginStatePayload pending,
         Action<GoogleTokenSigning, Dictionary<string, object>>? google,
-        Action<EntraTokenSpec>? entra,
-        Action<Dictionary<string, object>>? entraClaims)
+        Action<EntraTokenSpec>? entra)
     {
         var audience = pending.ClientId ?? provider.DeployedClientId;
         if (provider == SignInProvider.Google)
@@ -332,11 +329,7 @@ internal sealed class SignInRig : IAsyncDisposable
                 spec.Audience = audience;
                 entra?.Invoke(spec);
             },
-            claims =>
-            {
-                claims["nonce"] = pending.Nonce;
-                entraClaims?.Invoke(claims);
-            });
+            claims => claims["nonce"] = pending.Nonce);
     }
 
     private static Dictionary<string, string?> BuildExtra(

@@ -74,7 +74,8 @@ internal static class SignInSettings
             // Resolved at publish time: the check reads settings, whose reader is built from these declarations.
             check: (candidate, cancellationToken) => services
                 .GetRequiredService<SignInSettingsCheck>()
-                .CheckAsync(group, endpoint(), candidate, cancellationToken));
+                .CheckAsync(group, endpoint(), candidate, cancellationToken),
+            awaitsSecret: true);
 }
 
 /// <summary>Where a provider's client pair is proven.</summary>

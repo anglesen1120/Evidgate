@@ -79,13 +79,17 @@ public sealed partial class PlatformSettingsGroup
     /// The group's own rule or outside-world check, run before anything is staged or published with no transaction or
     /// lock held. It returns why the candidate is refused, or null to let it through.
     /// </param>
+    /// <param name="awaitsSecret">
+    /// The stored fields apply only once a secret has been published; until then the configuration stays in use.
+    /// </param>
     public PlatformSettingsGroup(
         string name,
         int schemaVersion,
         IReadOnlyList<PlatformSettingField> fields,
         IReadOnlyDictionary<string, object> baseline,
         IReadOnlyList<PlatformSecretSlot>? secretSlots = null,
-        Func<PlatformSettingsCandidate, CancellationToken, ValueTask<Error?>>? check = null)
+        Func<PlatformSettingsCandidate, CancellationToken, ValueTask<Error?>>? check = null,
+        bool awaitsSecret = false)
     {
         ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(fields);
@@ -108,6 +112,7 @@ public sealed partial class PlatformSettingsGroup
         SecretSlots = secretSlots;
         Baseline = baseline;
         Check = check;
+        AwaitsSecret = awaitsSecret;
     }
 
     /// <summary>Stable group name.</summary>
@@ -127,6 +132,9 @@ public sealed partial class PlatformSettingsGroup
 
     /// <summary>The group's check, when it has one.</summary>
     public Func<PlatformSettingsCandidate, CancellationToken, ValueTask<Error?>>? Check { get; }
+
+    /// <summary>Whether the stored fields are inert until a secret slot has a version.</summary>
+    public bool AwaitsSecret { get; }
 
     /// <summary>The reasons <paramref name="fields"/> is not a complete, valid value set; empty when it is.</summary>
     public IReadOnlyList<ErrorDetail> Validate(JsonElement fields)

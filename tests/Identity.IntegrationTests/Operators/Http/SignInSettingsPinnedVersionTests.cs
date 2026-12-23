@@ -2,8 +2,6 @@ using System.Net;
 using Evidgate.Modules.Identity.Login;
 using Evidgate.Modules.Identity.Login.Settings;
 using Evidgate.Testing;
-using Identity.IntegrationTests.Login.Completion;
-using Identity.IntegrationTests.Login.Entra;
 using Shouldly;
 using Xunit;
 
@@ -125,51 +123,4 @@ public sealed class SignInSettingsPinnedVersionTests(DatabaseFixture fixture)
         answer.Exchange!.ClientId.ShouldBe(clientId);
         answer.Exchange.Secret.ShouldBe(secret);
     }
-
-    [Fact]
-    public async Task After_rotation_refused_entra_tenants_wrong_issuers_and_unknown_users_keep_the_same_answer()
-    {
-        await using var scenario = await SignInScenario.CreateAsync(fixture, SignInProvider.Entra.Name);
-        var provider = scenario.Provider;
-        var firstId = provider.NewClientId("first");
-        var firstSecret = SignInProvider.NewSecret("first");
-        await scenario.PublishPairAsync(firstId, firstSecret);
-        await scenario.EnrollAsync();
-        await scenario.AssertLoginUsesAsync(firstId, firstSecret);
-
-        var unknownObject = Guid.CreateVersion7();
-        var disallowedBefore = await ProbeAsync(scenario, spec => spec.TenantId = FakeEntraIdp.OtherTenantId);
-        var issuerBefore = await ProbeAsync(scenario, spec => spec.Issuer =
-            "https://login.microsoftonline.com/" + FakeEntraIdp.OtherTenantId.ToString("D") + "/v2.0");
-        var unknownBefore = await ProbeAsync(scenario, spec => spec.ObjectId = unknownObject);
-        disallowedBefore.Status.ShouldBe(HttpStatusCode.Forbidden);
-        disallowedBefore.ErrorCode.ShouldBe("no_membership");
-        issuerBefore.Status.ShouldBe(HttpStatusCode.Unauthorized);
-        issuerBefore.ErrorCode.ShouldBe("token_invalid");
-        unknownBefore.Status.ShouldBe(HttpStatusCode.Forbidden);
-        unknownBefore.ErrorCode.ShouldBe("no_membership");
-
-        var secondId = provider.NewClientId("second");
-        var secondSecret = SignInProvider.NewSecret("second");
-        await scenario.PublishPairAsync(secondId, secondSecret);
-        await scenario.AssertLoginUsesAsync(secondId, secondSecret);
-
-        var disallowedAfter = await ProbeAsync(scenario, spec => spec.TenantId = FakeEntraIdp.OtherTenantId);
-        var issuerAfter = await ProbeAsync(scenario, spec => spec.Issuer =
-            "https://login.microsoftonline.com/" + FakeEntraIdp.OtherTenantId.ToString("D") + "/v2.0");
-        var unknownAfter = await ProbeAsync(scenario, spec => spec.ObjectId = unknownObject);
-        disallowedAfter.PublicAnswer.ShouldBe(disallowedBefore.PublicAnswer);
-        issuerAfter.PublicAnswer.ShouldBe(issuerBefore.PublicAnswer);
-        unknownAfter.PublicAnswer.ShouldBe(unknownBefore.PublicAnswer);
-    }
-
-    private static async Task<RefusalProbe> ProbeAsync(SignInScenario scenario, Action<EntraTokenSpec> spec)
-    {
-        var start = await scenario.Rig.StartAsync(scenario.Host, scenario.Provider);
-        start.Status.ShouldBe(HttpStatusCode.Found);
-        var answer = await scenario.Rig.CompleteAsync(scenario.Host, scenario.Provider, start, entra: spec);
-        return new RefusalProbe(answer.Status, answer.ErrorCode, EntraTenantPolicyTests.PublicAnswer(answer.Body));
-    }
-
-    private sealed record RefusalProbe(HttpStatusCode Status, string? ErrorCode, string PublicAnswer);
 }

@@ -155,7 +155,8 @@ public static partial class LoginEndpoints
     /// <summary>
     /// <c>start</c>: a 429 once the client's window is spent, a 404 for an unknown provider, a 503 when the
     /// provider or the deployment's public base URL is missing, otherwise the pending-login cookie plus a
-    /// 302 to the provider's authorization URL. No outbound call: the only I/O is the shared attempt budget.
+    /// 302 to the provider's authorization URL. No outbound call: the I/O is the shared attempt budget and one
+    /// read of the provider's settings pointer, and unreadable settings are a 503 too.
     /// </summary>
     private static async Task<Result> Start(
         HttpContext context,
