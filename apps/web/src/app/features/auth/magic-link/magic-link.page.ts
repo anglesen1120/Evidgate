@@ -94,6 +94,8 @@ export class MagicLinkPage {
         return this.readyText;
       case 'sending':
         return this.sendingText;
+      case 'accepted':
+        return this.successText;
       case 'invalid':
         return `${this.heading()}. ${this.invalidBody}`;
       case 'disabled':

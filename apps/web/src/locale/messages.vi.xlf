@@ -7,7 +7,7 @@
         <target>Báo cáo kiểm thử được chia sẻ · Evidgate</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">173</context>
+          <context context-type="linenumber">176</context>
         </context-group>
       </trans-unit>
 <trans-unit id="authoring.reports.download.too-large" datatype="html">
@@ -210,12 +210,20 @@
           <context context-type="linenumber">138</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="auth.link.unchecked" datatype="html">
+        <source>Your session could not be checked. Retry to continue.</source>
+        <target>Không kiểm tra được phiên của bạn. Hãy thử lại để tiếp tục.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/link-page-frame.component.ts</context>
+          <context context-type="linenumber">139</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="auth.link.signed-in-unknown" datatype="html">
         <source>You are already signed in on this browser.</source>
         <target>Bạn đã đăng nhập trên trình duyệt này.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/link-page-frame.component.ts</context>
-          <context context-type="linenumber">143</context>
+          <context context-type="linenumber">144</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.link.signed-in" datatype="html">
@@ -223,7 +231,7 @@
         <target>Bạn đang đăng nhập với <x id="email" equiv-text="email"/>.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/link-page-frame.component.ts</context>
-          <context context-type="linenumber">144</context>
+          <context context-type="linenumber">145</context>
         </context-group>
       </trans-unit>
 <trans-unit id="auth.login.switch-language" datatype="html">
@@ -335,7 +343,7 @@
         <target>Địa chỉ email</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/login/mail-link-form.component.ts</context>
-          <context context-type="linenumber">157</context>
+          <context context-type="linenumber">156</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.mail.submit" datatype="html">
@@ -343,7 +351,7 @@
         <target>Gửi liên kết đăng nhập</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/login/mail-link-form.component.ts</context>
-          <context context-type="linenumber">158</context>
+          <context context-type="linenumber">157</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.mail.sending" datatype="html">
@@ -351,7 +359,7 @@
         <target>Đang gửi…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/login/mail-link-form.component.ts</context>
-          <context context-type="linenumber">159</context>
+          <context context-type="linenumber">158</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.mail.sent-title" datatype="html">
@@ -359,7 +367,7 @@
         <target>Kiểm tra hộp thư của bạn</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/login/mail-link-form.component.ts</context>
-          <context context-type="linenumber">160</context>
+          <context context-type="linenumber">159</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.mail.sent-body" datatype="html">
@@ -367,7 +375,7 @@
         <target>Nếu địa chỉ này đăng nhập được bằng email, một liên kết đang được gửi đến. Liên kết có hiệu lực 15 phút, dùng một lần, và phải mở trong trình duyệt này.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/login/mail-link-form.component.ts</context>
-          <context context-type="linenumber">161</context>
+          <context context-type="linenumber">160</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.mail.sent-hint" datatype="html">
@@ -375,7 +383,7 @@
         <target>Không thấy thư? Kiểm tra thư rác hoặc đợi vài phút rồi gửi lại.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/login/mail-link-form.component.ts</context>
-          <context context-type="linenumber">162</context>
+          <context context-type="linenumber">161</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.mail.failed" datatype="html">
@@ -383,7 +391,7 @@
         <target>Không gửi được yêu cầu. Hãy thử lại.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/login/mail-link-form.component.ts</context>
-          <context context-type="linenumber">163</context>
+          <context context-type="linenumber">162</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.mail.invalid" datatype="html">
@@ -391,7 +399,7 @@
         <target>Nhập một địa chỉ email hợp lệ.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/login/mail-link-form.component.ts</context>
-          <context context-type="linenumber">164</context>
+          <context context-type="linenumber">163</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.mail.rate-limited" datatype="html">
@@ -399,7 +407,7 @@
         <target>Quá nhiều yêu cầu. Hãy đợi rồi thử lại.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/login/mail-link-form.component.ts</context>
-          <context context-type="linenumber">165</context>
+          <context context-type="linenumber">164</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.mail.unavailable" datatype="html">
@@ -407,7 +415,7 @@
         <target>Hiện không gửi được liên kết qua email.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/login/mail-link-form.component.ts</context>
-          <context context-type="linenumber">166</context>
+          <context context-type="linenumber">165</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.link.new-link" datatype="html">

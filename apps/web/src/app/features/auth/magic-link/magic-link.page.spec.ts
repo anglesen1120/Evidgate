@@ -30,8 +30,22 @@ describe('MagicLinkPage answers', () => {
       [['/auth/callback'], { queryParams: { returnUrl: '/' }, replaceUrl: true }],
     ]);
     expect(await page.view.text()).toContain('Signed in. Taking you to your workspace…');
+    expect(await page.view.announced()).toBe('Signed in. Taking you to your workspace…');
     expect(await page.view.submit()).toBeNull();
   });
+
+  it.each(['rate_limited', 'unavailable'] as const)(
+    'does not ask for a press while only the retry panel is offered (%s)',
+    async (kind) => {
+      const prompt = 'Press the button to sign in with this link.';
+      const page = await open();
+      expect(await page.view.text()).toContain(prompt);
+      page.mail.verifyLink.mockRejectedValueOnce(apiFailure(kind));
+      await page.view.press();
+      expect(await page.view.retryPanel()).not.toBeNull();
+      expect(await page.view.text()).not.toContain(prompt);
+    },
+  );
 
   it.each([
     {

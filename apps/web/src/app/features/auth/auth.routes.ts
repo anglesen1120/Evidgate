@@ -1,6 +1,6 @@
-// 09.1.1-T5.1 (plan 09.1.1 §10 T5.1; D-S98-Q2/Q3): the two routes of the sign-in flow, OUTSIDE the
-// shell — a caller without a session must not see a navigation they cannot use, and the shell's
-// guards would bounce every one of these paths back here anyway.
+// The routes of the sign-in flow and of the mailed links, OUTSIDE the shell: a caller without a
+// session must not see a navigation they cannot use, and the shell's guards would bounce every one of
+// these paths back here anyway.
 //
 //   /login           → the login page (lazy; `login/login.page.ts`, owned by the UI slice)
 //   /auth/callback   → the post-login landing (this feature's page)

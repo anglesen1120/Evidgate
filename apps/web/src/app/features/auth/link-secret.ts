@@ -1,7 +1,9 @@
 // The two signed-out links that carry a bearer secret in the URL fragment: the e-mailed sign-in link
 // (`/sign-in/magic#t=<token>`) and the invite landing (`/invite#invite_token=<token>`). A fragment is
 // never sent to a server and never reaches Angular's router, so reading and stripping it here, before
-// bootstrap, keeps the token out of the URL, the Referer, history and logs. It lives in memory only.
+// bootstrap, keeps the token out of the URL, the Referer, history and logs. It lives in memory, with
+// one exception: the language switch on a link page loads the other locale bundle and carries a
+// still-usable token there in the URL fragment.
 
 import { InjectionToken, signal, type Signal } from '@angular/core';
 

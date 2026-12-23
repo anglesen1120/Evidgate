@@ -6,7 +6,7 @@
         <source>Shared test report · Evidgate</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">175</context>
+          <context context-type="linenumber">176</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.download.too-large" datatype="html">
@@ -243,18 +243,25 @@
           <context context-type="linenumber">138</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="auth.link.unchecked" datatype="html">
+        <source>Your session could not be checked. Retry to continue.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/link-page-frame.component.ts</context>
+          <context context-type="linenumber">139</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="auth.link.signed-in-unknown" datatype="html">
         <source>You are already signed in on this browser.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/link-page-frame.component.ts</context>
-          <context context-type="linenumber">143</context>
+          <context context-type="linenumber">144</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.link.signed-in" datatype="html">
         <source>You are signed in as <x id="email" equiv-text="email"/>.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/link-page-frame.component.ts</context>
-          <context context-type="linenumber">144</context>
+          <context context-type="linenumber">145</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.dev.heading" datatype="html">
@@ -471,70 +478,70 @@
         <source>Email address</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/login/mail-link-form.component.ts</context>
-          <context context-type="linenumber">152</context>
+          <context context-type="linenumber">156</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.mail.submit" datatype="html">
         <source>Send sign-in link</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/login/mail-link-form.component.ts</context>
-          <context context-type="linenumber">153</context>
+          <context context-type="linenumber">157</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.mail.sending" datatype="html">
         <source>Sending…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/login/mail-link-form.component.ts</context>
-          <context context-type="linenumber">154</context>
+          <context context-type="linenumber">158</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.mail.sent-title" datatype="html">
         <source>Check your inbox</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/login/mail-link-form.component.ts</context>
-          <context context-type="linenumber">155</context>
+          <context context-type="linenumber">159</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.mail.sent-body" datatype="html">
         <source>If this address can sign in by email, a link is on its way. It is valid for 15 minutes, works once, and must be opened in this browser.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/login/mail-link-form.component.ts</context>
-          <context context-type="linenumber">156</context>
+          <context context-type="linenumber">160</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.mail.sent-hint" datatype="html">
         <source>No mail? Check spam, or wait a few minutes and ask again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/login/mail-link-form.component.ts</context>
-          <context context-type="linenumber">157</context>
+          <context context-type="linenumber">161</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.mail.failed" datatype="html">
         <source>The request did not go through. Try again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/login/mail-link-form.component.ts</context>
-          <context context-type="linenumber">158</context>
+          <context context-type="linenumber">162</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.mail.invalid" datatype="html">
         <source>Enter a valid email address.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/login/mail-link-form.component.ts</context>
-          <context context-type="linenumber">159</context>
+          <context context-type="linenumber">163</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.mail.rate-limited" datatype="html">
         <source>Too many requests. Wait, then try again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/login/mail-link-form.component.ts</context>
-          <context context-type="linenumber">160</context>
+          <context context-type="linenumber">164</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.mail.unavailable" datatype="html">
         <source>Email links are not available right now.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/login/mail-link-form.component.ts</context>
-          <context context-type="linenumber">161</context>
+          <context context-type="linenumber">165</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.link.new-link" datatype="html">

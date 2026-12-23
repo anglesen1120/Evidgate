@@ -113,11 +113,16 @@ describe.each(PAGES)('the $name page', (c) => {
     const page = await open('unavailable');
     expect(await page.view.submit()).toBeNull();
     expect(await page.view.retryPanel()).not.toBeNull();
+    const unchecked = 'Your session could not be checked. Retry to continue.';
+    expect(await page.view.announced()).toBe(unchecked);
     expect(page.mail[c.send]).not.toHaveBeenCalled();
+
+    await (await page.view.retry())?.click();
+    expect(await page.view.announced()).toBe(unchecked);
 
     page.becomes('anonymous');
     await (await page.view.retry())?.click();
-    expect(page.session.reload).toHaveBeenCalledOnce();
+    expect(page.session.reload).toHaveBeenCalledTimes(2);
     expect(await page.view.submit()).not.toBeNull();
     expect(await page.view.headingFocused()).toBe(true);
     expect(page.mail[c.send]).not.toHaveBeenCalled();
@@ -142,12 +147,8 @@ describe.each(PAGES)('the $name page', (c) => {
     expect(await page.view.announced()).toBe('You are already signed in on this browser.');
   });
 
-  it.each([
-    { answer: 'a success', failure: null },
-    { answer: 'a 401', failure: apiFailure('unauthenticated') },
-  ])('is ready to use the link after sign-out answers $answer', async ({ failure }) => {
+  it('is ready to use the link after sign-out', async () => {
     const page = await open('authenticated');
-    if (failure !== null) page.mail.endServerSession.mockRejectedValue(failure);
     page.becomes('anonymous');
     await (await page.view.signOut())?.click();
     expect(page.mail.endServerSession).toHaveBeenCalledOnce();

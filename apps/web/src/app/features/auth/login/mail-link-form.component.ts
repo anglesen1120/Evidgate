@@ -111,7 +111,11 @@ const ADDRESS = /^[^\s@]+@[^\s@]+$/;
           <app-inline-feedback [tone]="'destructive'" [title]="failedText" [announcement]="'off'" />
         }
         @if (stage() === 'rate-limited' || stage() === 'unavailable') {
-          <div #refusal tabindex="-1">
+          <div
+            #refusal
+            tabindex="-1"
+            class="mail-refusal rounded-(--eg-radius-md) focus-visible:outline-solid focus-visible:outline-(length:--eg-focus-width) focus-visible:outline-ring focus-visible:outline-offset-(--eg-focus-offset)"
+          >
             <app-retry-after
               [kind]="stage() === 'unavailable' ? 'unavailable' : 'rate_limited'"
               [retryAfterSeconds]="runner.retryAfterSeconds()"
@@ -164,7 +168,7 @@ export class MailLinkFormComponent {
   /** The server answered 422 for the address as it stands. */
   private readonly rejected = signal(false);
   protected readonly stage = signal<MailStage>('idle');
-  protected readonly field = createFormFeedback([
+  private readonly feedback = createFormFeedback([
     {
       id: 'mail-link-email',
       label: this.addressLabel,
@@ -172,7 +176,8 @@ export class MailLinkFormComponent {
       error: () =>
         this.rejected() || !ADDRESS.test(this.email().trim()) ? this.invalidText : null,
     },
-  ]).fields[0]!;
+  ]);
+  protected readonly field = this.feedback.fields[0]!;
   protected readonly runner = createIntentRunner(() => this.mail.requestLink(this.email().trim()));
 
   protected readonly announcement = computed(() => {
@@ -222,6 +227,8 @@ export class MailLinkFormComponent {
   }
 
   protected back(): void {
+    // The send touched the field; the reopened empty form must not start with a correction.
+    this.feedback.reset();
     this.stage.set('idle');
     this.focusAfterRender(() => this.addressInput());
   }

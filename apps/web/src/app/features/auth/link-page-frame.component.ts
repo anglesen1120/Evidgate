@@ -136,6 +136,7 @@ export class LinkPageFrameComponent {
   protected readonly signingOutText = $localize`:@@auth.link.signing-out:Signing out…`;
   protected readonly signOutFailedText = $localize`:@@auth.link.sign-out-failed:Sign-out did not work. You are still signed in. Try again.`;
   private readonly rateLimitedText = $localize`:@@auth.link.rate-limited:Too many attempts. Wait, then try again.`;
+  private readonly uncheckedText = $localize`:@@auth.link.unchecked:Your session could not be checked. Retry to continue.`;
 
   protected readonly signedInSentence = computed(() => {
     const email = this.link().email();
@@ -146,6 +147,8 @@ export class LinkPageFrameComponent {
 
   protected readonly spoken = computed(() => {
     switch (this.link().stage()) {
+      case 'unchecked':
+        return this.uncheckedText;
       case 'signed-in':
         return this.link().signOutFailed() ? this.signOutFailedText : this.signedInSentence();
       case 'signing-out':

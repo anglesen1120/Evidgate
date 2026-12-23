@@ -40,7 +40,6 @@
     }
     @default {
       <p class="m-0">{{ addressRule }}</p>
-      <p class="m-0">{{ limitRule }}</p>
       @if (stage === 'rate-limited' || stage === 'unavailable') {
         <app-retry-after
           [kind]="stage === 'unavailable' ? 'unavailable' : 'rate_limited'"
@@ -49,6 +48,7 @@
           (retry)="frame.focusHeading(); link.send()"
         />
       } @else {
+        <p class="m-0">{{ limitRule }}</p>
         @if (stage === 'failed') {
           <app-inline-feedback [tone]="'destructive'" [title]="failedText" [announcement]="'off'" />
         }

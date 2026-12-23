@@ -85,8 +85,9 @@ test('login mail form: Tab order, Enter submits, live announcements, Back by key
   await expect(page.locator('app-field-feedback')).toContainText('Enter a valid email address.');
 
   // Correct it and submit with Enter: the sending state is announced, the input keeps focus.
-  await page.keyboard.press('Meta+A');
+  await page.keyboard.press('ControlOrMeta+A');
   await page.keyboard.type(MEMBER_ADDRESS);
+  await expect(page.locator('#mail-link-email')).toHaveValue(MEMBER_ADDRESS);
   const held = gate();
   api.holdRequest = held.promise;
   await page.keyboard.press('Enter');
@@ -107,6 +108,10 @@ test('login mail form: Tab order, Enter submits, live announcements, Back by key
   await expect(page.locator('#mail-link-email')).toBeFocused();
   await expect(page.locator('#mail-link-email')).toHaveValue('');
   await expect(page.locator('.mail-sent')).toHaveCount(0);
+  await expect(page.locator('#mail-link-email')).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('app-field-feedback')).not.toContainText(
+    'Enter a valid email address.',
+  );
 });
 
 test('login mail form: a retryable 429 is announced and Retry works by keyboard', async ({
@@ -123,6 +128,10 @@ test('login mail form: a retryable 429 is announced and Retry works by keyboard'
 
   await expect(page.locator('app-retry-after')).toBeVisible();
   await expect.poll(async () => spoken(page)).toContain('Too many requests. Wait, then try again.');
+  const panel = page.locator('.mail-refusal');
+  await expect(panel).toBeFocused();
+  await expect(panel).toHaveCSS('outline-style', 'solid');
+  await expect(panel).toHaveCSS('outline-width', '2px');
   const retry = page.locator('app-retry-after button');
   await expect(retry).toBeEnabled();
   api.requestLink = { status: 202, body: {} };

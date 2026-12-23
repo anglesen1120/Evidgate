@@ -33,6 +33,19 @@ describe('InvitePage answers', () => {
     expect(page.session.reauth).not.toHaveBeenCalled();
   });
 
+  it.each(['rate_limited', 'unavailable'] as const)(
+    'does not ask for Continue while only the retry panel is offered (%s)',
+    async (kind) => {
+      const prompt = 'After you press Continue';
+      const page = await open();
+      expect(await page.view.text()).toContain(prompt);
+      page.mail.stageInvite.mockRejectedValueOnce(apiFailure(kind));
+      await page.view.press();
+      expect(await page.view.retryPanel()).not.toBeNull();
+      expect(await page.view.text()).not.toContain(prompt);
+    },
+  );
+
   it('ends the link on 422', async () => {
     const page = await answering(apiFailure('validation', { status: 422 }));
     expect(await page.view.heading()).toBe('This link is not valid');

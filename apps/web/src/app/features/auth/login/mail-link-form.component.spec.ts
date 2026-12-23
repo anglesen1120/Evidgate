@@ -109,6 +109,8 @@ describe('MailLinkFormComponent', () => {
     await fixture.whenStable();
     expect(await (await form.input())!.getProperty('value')).toBe('');
     expect(await (await form.input())!.isFocused()).toBe(true);
+    expect(await (await form.input())!.getAttribute('aria-invalid')).toBeNull();
+    expect(await form.text()).not.toContain('Enter a valid email address.');
   });
 
   it('shows the server refusal of an address until it is edited', async () => {

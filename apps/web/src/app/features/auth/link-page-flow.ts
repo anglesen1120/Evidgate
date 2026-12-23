@@ -8,7 +8,7 @@ import { Router } from '@angular/router';
 
 import { IdentityDataService } from '../../core/data/identity-data.service';
 import { MailSignInDataService } from '../../core/data/mail-sign-in-data.service';
-import { isApiRequestError, type ApiError } from '../../core/http/api-error';
+import type { ApiError } from '../../core/http/api-error';
 import { createIntentRunner } from '../../core/http/retry';
 import { SessionStore } from '../../core/session/session.store';
 import { localeBundlePath } from '../../shared/i18n/locale-bundle-path';
@@ -117,14 +117,11 @@ export class LinkPageFlow<Refusal extends string = never> {
     this.state.set('signing-out');
     try {
       await this.mail.endServerSession();
-    } catch (error) {
-      // A 401 says the session is already gone.
-      if (!isApiRequestError(error) || error.error.kind !== 'unauthenticated') {
-        if (mine !== this.generation) return;
-        this.refusedSignOut.set(true);
-        this.state.set('signed-in');
-        return;
-      }
+    } catch {
+      if (mine !== this.generation) return;
+      this.refusedSignOut.set(true);
+      this.state.set('signed-in');
+      return;
     }
     // Without a fresh read the store would still say signed in.
     await this.resolveSession(() => this.session.reload());
