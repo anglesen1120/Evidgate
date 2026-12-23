@@ -64,6 +64,38 @@ public sealed class NotificationRetentionTests(PostgresTenancyFixture fixture)
     }
 
     [Fact]
+    public async Task Retention_RowOpenADayPastUsefulness_EndsInATerminalState()
+    {
+        await using var dedicated = await fixture.CreateDedicatedDatabaseAsync();
+        var database = dedicated.Name;
+        await using var world = NotificationTestWorld.Start(fixture, database, emailEnabled: false);
+        var org = await world.SeedOrganizationAsync();
+        var now = DateTimeOffset.UtcNow;
+
+        // Usefulness ends 24 h after creation, so these are two days, two days and one hour past it.
+        var diedSending = Guid.CreateVersion7();
+        await world.SeedNotificationAsync(org, diedSending, "sending", now.AddDays(-3), now.AddDays(-3));
+
+        var lostItsTask = Guid.CreateVersion7();
+        await world.SeedNotificationAsync(org, lostItsTask, "pending", now.AddDays(-3), now.AddDays(-3));
+
+        var justExpired = Guid.CreateVersion7();
+        await world.SeedNotificationAsync(org, justExpired, "pending", now.AddHours(-25), now.AddHours(-25));
+
+        await world.RunRetentionAsync(1000);
+
+        var dead = (await world.ReadAsync(diedSending))!;
+        dead.State.ShouldBe("dead_letter");
+        dead.LastErrorCode.ShouldBe("outcome_unknown");
+
+        var failed = (await world.ReadAsync(lostItsTask))!;
+        failed.State.ShouldBe("failed");
+        failed.LastErrorCode.ShouldBe("expired_before_send");
+
+        (await world.ReadAsync(justExpired))!.State.ShouldBe("pending", "its own task still gets a day to end it");
+    }
+
+    [Fact]
     public async Task RetentionFunction_IsExecutableOnlyByWorkerScheduler_AndAppCallIsRefused()
     {
         await using var dedicated = await fixture.CreateDedicatedDatabaseAsync();

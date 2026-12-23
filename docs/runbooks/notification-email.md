@@ -10,6 +10,7 @@ Mail is off in every environment. While it is off, notification rows stay `pendi
 
 - [ ] ⚠️ The web app must serve the invite accept page at `/invite` (it reads `#invite_token=…` and posts it to `POST /v1/auth/invite-token`). **It does not exist yet: an invite mail sent today links to a page that cannot accept it.**
 - [ ] A Resend account with a verified sending domain (SPF, DKIM, DMARC) and an API key limited to sending.
+- [ ] A cap on invite mail per recipient and per organisation. **None exists:** an admin who repeats resend or cancel-and-invite can fill another person's inbox.
 - [ ] `EVIDGATE__LOGIN__PUBLICBASEURL` holds the public origin of the web app. The link is built from it and from nothing else.
 
 ## Settings (API and Worker, same values)
@@ -18,7 +19,7 @@ Mail is off in every environment. While it is off, notification rows stay `pendi
 |---|---|
 | `EVIDGATE__NOTIFICATIONS__EMAILENABLED` | `true` |
 | `EVIDGATE__NOTIFICATIONS__FROM` | `address` or `Name <address>` on the verified domain |
-| `EVIDGATE__NOTIFICATIONS__RESENDAPIKEY` | secret, from the deployment's secret store; read at each send |
+| `EVIDGATE__NOTIFICATIONS__RESENDAPIKEY` | secret, **Worker only** (the API sends nothing), from the deployment's secret store; read at each send |
 
 Restart API and Worker. A host that runs in `Development` never calls the provider: it captures messages in memory.
 
@@ -26,6 +27,7 @@ Restart API and Worker. A host that runs in `Development` never calls the provid
 
 - A waiting row younger than its usefulness is sent: an invite until it expires, anything else for 24 hours.
 - Older rows end `failed` with `expired_before_send`. There is no flood of old mail.
+- A row still open 24 hours past its usefulness is ended by the hourly retention task, also while mail is off.
 - Invites created or resent while mail was off end `failed` with `secret_unavailable`; an admin resends them.
 
 ## What the platform guarantees

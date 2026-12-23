@@ -39,13 +39,13 @@ internal static class VietnameseCopy
         """
         Xin chào,
 
-        Evidgate đã cấp quyền truy cập hỗ trợ cho tổ chức {organization_name}. Quyền này có hiệu lực đến {expires_at}.
+        Evidgate đã được cấp quyền truy cập hỗ trợ vào tổ chức {organization_name}. Quyền này có hiệu lực đến {expires_at}.
 
         Quản trị viên của tổ chức có thể thu hồi quyền truy cập sớm hơn.
         """,
         """
         <p>Xin chào,</p>
-        <p>Evidgate đã cấp quyền truy cập hỗ trợ cho tổ chức {organization_name}. Quyền này có hiệu lực đến {expires_at}.</p>
+        <p>Evidgate đã được cấp quyền truy cập hỗ trợ vào tổ chức {organization_name}. Quyền này có hiệu lực đến {expires_at}.</p>
         <p>Quản trị viên của tổ chức có thể thu hồi quyền truy cập sớm hơn.</p>
         """);
 

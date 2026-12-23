@@ -11,7 +11,7 @@ using Microsoft.Extensions.Options;
 namespace Evidgate.Modules.Notifications;
 
 /// <summary>Registers the one outbound email channel: options, requester, send handler, retention sweep and sender.</summary>
-public static class NotificationsModule
+internal static class NotificationsModule
 {
     /// <summary>
     /// Composes the channel in a host. Both the Api and the Worker call this with the same configuration: the Api

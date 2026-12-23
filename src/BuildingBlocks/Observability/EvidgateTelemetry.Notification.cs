@@ -32,7 +32,7 @@ public static partial class EvidgateTelemetry
     private static readonly Counter<long> NotificationSent = EvidgateMeter.Instance.CreateCounter<long>(
         NotificationSentMetricName,
         unit: "{notification}",
-        description: "Notifications that reached a terminal outcome, counted once after the transaction commits, by close template (invite, support_grant, quota_warning) and result (sent, failed, expired, dead_letter). Never an address, a domain or an id.");
+        description: "Notifications that reached a terminal outcome, counted once after the transaction commits, by closed template (invite, support_grant, quota_warning) and result (sent, failed, expired, dead_letter). Never an address, a domain or an id.");
 
     private static readonly Counter<long> NotificationDeadLetter = EvidgateMeter.Instance.CreateCounter<long>(
         NotificationDeadLetterMetricName,

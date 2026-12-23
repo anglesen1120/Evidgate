@@ -92,7 +92,7 @@ internal sealed class IdentityApiFactory : WebApplicationFactory<Program>
     /// org, so a case about a member mutation acts at the org's owner rank. A random id
     /// remains the fallback for a route whose fixture seeds no administrator.
     /// </summary>
-    private static Guid DefaultActor(DatabaseFixture fixture, Guid orgId)
+    internal static Guid DefaultActor(DatabaseFixture fixture, Guid orgId)
     {
         using var connection = new NpgsqlConnection(fixture.OwnerConnectionString);
         connection.Open();

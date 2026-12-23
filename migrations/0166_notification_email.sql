@@ -90,6 +90,8 @@ create index if not exists notification_org_state_idx on public.notification (or
 create index if not exists notification_blank_due_idx on public.notification (updated_at)
   where state in ('sent', 'failed', 'dead_letter') and recipient_email is not null;
 create index if not exists notification_created_at_idx on public.notification (created_at);
+create index if not exists notification_stranded_idx on public.notification (expires_at)
+  where state in ('pending', 'sending');
 
 -- pending -> sending -> sent; sending goes back to pending for a retry, or ends failed / dead_letter; a pending row
 -- can end failed without a send. sending -> sending is the re-claim after a worker died mid-attempt.
@@ -224,7 +226,9 @@ revoke all on function evidgate.invite_recipient_locale(uuid) from public;
 grant execute on function evidgate.invite_recipient_locale(uuid) to evidgate_app;
 
 -- The one maintenance task of the channel: cross-tenant, bounded per call, one audit row per call. The result is the
--- largest of the three counts, so the caller loops while it equals the limit.
+-- largest of the four counts, so the caller loops while it equals the limit. A row still open a day past its
+-- usefulness lost its task (a worker died, or the task spent its attempts first): it ends here. `dead_letter` for a
+-- `sending` row, whose last call has no recorded outcome.
 create or replace function evidgate.notification_retention(p_limit integer) returns integer
   language plpgsql
   security definer
@@ -233,6 +237,7 @@ create or replace function evidgate.notification_retention(p_limit integer) retu
   declare
     v_limit integer := least(greatest(p_limit, 1), 10000);
     v_secrets integer;
+    v_ended integer;
     v_blanked integer;
     v_deleted integer;
   begin
@@ -244,6 +249,18 @@ create or replace function evidgate.notification_retention(p_limit integer) retu
                for update skip locked) as batch
      where s.org_id = batch.org_id and s.membership_id = batch.membership_id;
     get diagnostics v_secrets = row_count;
+
+    update public.notification as n
+       set state = case when n.state = 'sending' then 'dead_letter' else 'failed' end,
+           last_error_code = case when n.state = 'sending' then 'outcome_unknown' else 'expired_before_send' end
+      from (select b.id
+              from public.notification as b
+             where b.state in ('pending', 'sending')
+               and b.expires_at < now() - interval '24 hours'
+             limit v_limit
+               for update skip locked) as batch
+     where n.id = batch.id;
+    get diagnostics v_ended = row_count;
 
     update public.notification as n
        set recipient_email = null
@@ -268,9 +285,9 @@ create or replace function evidgate.notification_retention(p_limit integer) retu
 
     insert into public.platform_sweep_audit (actor, action, removed, batch_limit, budget_exhausted)
     values ('evidgate_worker_sched', 'notification.retention', v_secrets + v_deleted, v_limit,
-            greatest(v_secrets, v_blanked, v_deleted) >= v_limit);
+            greatest(v_secrets, v_ended, v_blanked, v_deleted) >= v_limit);
 
-    return greatest(v_secrets, v_blanked, v_deleted);
+    return greatest(v_secrets, v_ended, v_blanked, v_deleted);
   end
   $$;
 

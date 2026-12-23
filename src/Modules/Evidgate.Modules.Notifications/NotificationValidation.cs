@@ -12,10 +12,6 @@ internal static partial class NotificationValidation
 
     internal const int MaxAddressLength = 320;
 
-    private const int MaxLocalPartLength = 64;
-
-    private const int MaxDomainLength = 253;
-
     [GeneratedRegex(@"evgi_[0-9A-Za-z]{12}_", RegexOptions.CultureInvariant)]
     internal static partial Regex InviteTokenShape();
 
@@ -70,9 +66,11 @@ internal static partial class NotificationValidation
             return false;
         }
 
+        // No length limit per part: an address the invite route accepted must not be refused here, and the
+        // provider answers for one it cannot deliver to.
         var local = value[..at];
         var domain = value[(at + 1)..];
-        if (local.Length > MaxLocalPartLength || domain.Length > MaxDomainLength || !domain.Contains('.', StringComparison.Ordinal))
+        if (!domain.Contains('.', StringComparison.Ordinal))
         {
             return false;
         }
@@ -88,7 +86,7 @@ internal static partial class NotificationValidation
         var labels = domain.Split('.');
         foreach (var label in labels)
         {
-            if (label.Length is 0 or > 63 || label[0] == '-' || label[^1] == '-')
+            if (label.Length == 0 || label[0] == '-' || label[^1] == '-')
             {
                 return false;
             }

@@ -183,6 +183,25 @@ public sealed class NotificationSendTests(PostgresTenancyFixture fixture)
     }
 
     [Fact]
+    public async Task Send_RowThatCannotBeRendered_EndsFailedWithNoCall()
+    {
+        await using var dedicated = await fixture.CreateDedicatedDatabaseAsync();
+        await using var world = NotificationTestWorld.Start(fixture, dedicated.Name);
+        var org = await world.SeedOrganizationAsync();
+        var id = Guid.CreateVersion7();
+        var now = world.Clock.GetUtcNow();
+        // The table allows params without the organization name the template prints.
+        await world.SeedNotificationAsync(org, id, "pending", now, now, parameters: "{}");
+
+        await world.RunSendAsync(org, id);
+
+        var row = (await world.ReadAsync(id))!;
+        row.State.ShouldBe("failed");
+        row.LastErrorCode.ShouldBe("render_failed");
+        world.Sender.Sends.ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task Send_CapturedLogsAndStoredParameterOutboxTaskPayloadsCarryNoTokenLinkOrAddress()
     {
         await using var dedicated = await fixture.CreateDedicatedDatabaseAsync();

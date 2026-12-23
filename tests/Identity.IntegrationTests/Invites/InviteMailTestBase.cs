@@ -5,6 +5,8 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
+using Evidgate.BuildingBlocks.Pipeline.Authorization;
+using Evidgate.BuildingBlocks.SharedKernel.Authorization;
 using Evidgate.Modules.Identity.Invites;
 using Evidgate.Modules.Notifications.Contracts;
 using Evidgate.Testing;
@@ -54,6 +56,8 @@ public abstract class InviteMailTestBase : InviteTestBase
             Fixture,
             new IdentityHostSetup(
                 org,
+                Principal: RequestPrincipal.Member(IdentityApiFactory.DefaultActor(Fixture, org)),
+                Evaluator: new GrantAllPermissionEvaluator(),
                 Services: services =>
                 {
                     services.AddSingleton<IEmailSender>(sender);

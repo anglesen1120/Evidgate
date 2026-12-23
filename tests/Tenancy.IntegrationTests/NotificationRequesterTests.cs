@@ -255,6 +255,35 @@ public sealed class NotificationRequesterTests(PostgresTenancyFixture fixture)
         (await world.ReadAsync(id))!.RecipientEmail.ShouldBe("r&d@example.test");
     }
 
+    [Fact]
+    public async Task Enqueue_KeyReusedForAnotherRecipient_IsRefusedAndKeepsTheFirstMail()
+    {
+        await using var dedicated = await fixture.CreateDedicatedDatabaseAsync();
+        await using var world = NotificationTestWorld.Start(fixture, dedicated.Name);
+        var org = await world.SeedOrganizationAsync();
+        await world.EnqueueAsync(org, SupportRequest("support:reused"));
+
+        var error = await Should.ThrowAsync<InvalidOperationException>(
+            () => world.EnqueueAsync(org, SupportRequest("support:reused") with { Recipient = "other@example.test" }));
+
+        error.Message.ShouldNotContain("@");
+        (await fixture.ScalarAsync<long>(dedicated.Name, "select count(*) from public.notification"))
+            .ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Enqueue_AddressWithLongParts_IsAccepted()
+    {
+        await using var dedicated = await fixture.CreateDedicatedDatabaseAsync();
+        await using var world = NotificationTestWorld.Start(fixture, dedicated.Name);
+        var org = await world.SeedOrganizationAsync();
+        var address = $"{new string('l', 70)}@{new string('d', 70)}.example.test";
+
+        var id = await world.EnqueueAndGetIdAsync(org, SupportRequest("support:long") with { Recipient = address });
+
+        (await world.ReadAsync(id))!.RecipientEmail.ShouldBe(address);
+    }
+
     private static NotificationRequest SupportRequest(
         string key,
         string recipient = "ops@example.test",

@@ -32,17 +32,6 @@ internal static partial class NotificationLog
         string code);
 
     [LoggerMessage(
-        EventId = 2802,
-        Level = LogLevel.Warning,
-        Message = "Notification {NotificationId} for template {Template} in organization {OrgId} expired before sending to {RecipientDomain}")]
-    public static partial void Expired(
-        ILogger logger,
-        Guid notificationId,
-        string template,
-        Guid orgId,
-        string recipientDomain);
-
-    [LoggerMessage(
         EventId = 2803,
         Level = LogLevel.Warning,
         Message = "Notification {NotificationId} for template {Template} in organization {OrgId} dead-lettered for {RecipientDomain} with {Code} after {Attempts} attempts")]

@@ -52,20 +52,7 @@ internal sealed partial class NotificationSendHandler(
             return;
         }
 
-        var (row, link) = claimed;
-        var rendered = NotificationTemplateCatalog.Render(
-            row.Template,
-            row.Locale,
-            row.Parameters(),
-            link?.Link);
-        var message = new EmailMessage
-        {
-            Recipient = row.RecipientEmail!,
-            Subject = rendered.Subject,
-            Text = rendered.Text,
-            Html = rendered.Html,
-        };
-
+        var (row, message) = claimed;
         EmailSendResult result;
         try
         {
@@ -81,7 +68,7 @@ internal sealed partial class NotificationSendHandler(
         await RecordAsync(row, result, orgId, sources, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<(NotificationRow Row, NotificationLink? Link)?> ClaimAsync(
+    private async Task<(NotificationRow Row, EmailMessage Message)?> ClaimAsync(
         Guid notificationId,
         Guid orgId,
         INotificationDeliverySettings settings,
@@ -118,25 +105,13 @@ internal sealed partial class NotificationSendHandler(
             return null;
         }
 
-        NotificationLink? link = null;
-        if (NotificationTemplateCatalog.RequiresLink(row.Template))
+        // Rendered before the claim: a row that cannot be turned into a mail ends here instead of staying claimed.
+        var (message, failure) = await ComposeAsync(row, orgId, sources, cancellationToken).ConfigureAwait(false);
+        if (message is null)
         {
-            var source = FindSource(sources, row.Template);
-            if (source is null)
-            {
-                await FinishFailedAsync(row, "link_unavailable", orgId, scope, sources, "failed", "link_unavailable", cancellationToken)
-                    .ConfigureAwait(false);
-                return null;
-            }
-
-            link = await source.ResolveAsync(orgId, row.Parameters(), cancellationToken).ConfigureAwait(false);
-            if (link.Link is null)
-            {
-                var reason = NotificationValidation.NormalizeCode(link.UnavailableReason, "link_unavailable")!;
-                await FinishFailedAsync(row, reason, orgId, scope, sources, "failed", reason, cancellationToken)
-                    .ConfigureAwait(false);
-                return null;
-            }
+            await FinishFailedAsync(row, failure!, orgId, scope, sources, "failed", failure!, cancellationToken)
+                .ConfigureAwait(false);
+            return null;
         }
 
         var affected = await store.ClaimAsync(row.Id, row.State, cancellationToken).ConfigureAwait(false);
@@ -147,7 +122,48 @@ internal sealed partial class NotificationSendHandler(
         }
 
         await scope.CommitAsync(cancellationToken).ConfigureAwait(false);
-        return (row with { State = NotificationStates.Sending, Attempts = row.Attempts + 1 }, link);
+        return (row with { State = NotificationStates.Sending, Attempts = row.Attempts + 1 }, message);
+    }
+
+    /// <summary>The mail of one row, or the code it ends <c>failed</c> with; no retry can change either answer.</summary>
+    private static async Task<(EmailMessage? Message, string? Failure)> ComposeAsync(
+        NotificationRow row,
+        Guid orgId,
+        IReadOnlyList<INotificationLinkSource> sources,
+        CancellationToken cancellationToken)
+    {
+        NotificationLink? link = null;
+        if (NotificationTemplateCatalog.RequiresLink(row.Template))
+        {
+            var source = FindSource(sources, row.Template);
+            if (source is null)
+            {
+                return (null, "link_unavailable");
+            }
+
+            link = await source.ResolveAsync(orgId, row.Parameters(), cancellationToken).ConfigureAwait(false);
+            if (link.Link is null)
+            {
+                return (null, NotificationValidation.NormalizeCode(link.UnavailableReason, "link_unavailable"));
+            }
+        }
+
+        try
+        {
+            var rendered = NotificationTemplateCatalog.Render(row.Template, row.Locale, row.Parameters(), link?.Link);
+            var message = new EmailMessage
+            {
+                Recipient = row.RecipientEmail!,
+                Subject = rendered.Subject,
+                Text = rendered.Text,
+                Html = rendered.Html,
+            };
+            return (message, null);
+        }
+        catch (Exception failure) when (failure is ArgumentException or FormatException)
+        {
+            return (null, "render_failed");
+        }
     }
 
     private async Task RecordAsync(

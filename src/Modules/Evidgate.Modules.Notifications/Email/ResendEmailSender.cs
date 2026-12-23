@@ -1,4 +1,3 @@
-using System.Buffers;
 using System.Globalization;
 using System.Net.Http.Headers;
 using System.Text;
@@ -6,6 +5,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Evidgate.BuildingBlocks.SharedKernel.Secrets;
+using Evidgate.BuildingBlocks.SharedKernel.Serialization;
 using Evidgate.Modules.Notifications.Contracts;
 using Microsoft.Extensions.Options;
 
@@ -287,32 +287,10 @@ internal sealed class ResendEmailSender : IEmailSender
         try
         {
             using var stream = await response.Content.ReadAsStreamAsync(timeout.Token).ConfigureAwait(false);
-            var rented = ArrayPool<byte>.Shared.Rent(8192);
-            try
-            {
-                using var collected = new MemoryStream();
-                while (true)
-                {
-                    var read = await stream
-                        .ReadAsync(rented.AsMemory(0, rented.Length), timeout.Token)
-                        .ConfigureAwait(false);
-                    if (read == 0)
-                    {
-                        return new BodyResult(collected.ToArray(), BodyRead.Complete);
-                    }
-
-                    if (collected.Length + read > MaxResponseBytes)
-                    {
-                        return new BodyResult(null, BodyRead.TooLarge);
-                    }
-
-                    await collected.WriteAsync(rented.AsMemory(0, read), timeout.Token).ConfigureAwait(false);
-                }
-            }
-            finally
-            {
-                ArrayPool<byte>.Shared.Return(rented);
-            }
+            var bytes = await BoundedStreamBody
+                .ReadBytesAsync(stream, MaxResponseBytes, timeout.Token, response.Content.Headers.ContentLength)
+                .ConfigureAwait(false);
+            return new BodyResult(bytes, bytes is null ? BodyRead.TooLarge : BodyRead.Complete);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

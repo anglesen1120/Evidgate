@@ -37,7 +37,7 @@ internal sealed class NotificationRequester(
         """;
 
     private const string ExistingSql = """
-        select id
+        select template, recipient_email as RecipientEmail, id
           from public.notification
          where org_id = @org_id
            and notification_key = @notification_key
@@ -129,13 +129,24 @@ internal sealed class NotificationRequester(
             return newId;
         }
 
-        var existing = await db.QuerySingleOrDefaultAsync<Guid?>(
+        var existing = await db.QuerySingleOrDefaultAsync<ExistingRow>(
             ExistingSql,
             new { org_id = orgId, notification_key = key },
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("the notification key conflicted but no row holds it");
 
-        return existing ?? throw new InvalidOperationException("the notification key conflicted but no row holds it");
+        // A replay names the same mail; a key reused for another one would drop it without a trace. A blanked
+        // address can no longer be compared.
+        if (existing.Template != template
+            || (existing.RecipientEmail is { } stored && stored != recipient))
+        {
+            throw new InvalidOperationException($"the notification key '{key}' already belongs to another mail");
+        }
+
+        return existing.Id;
     }
+
+    private sealed record ExistingRow(string Template, string? RecipientEmail, Guid Id);
 
     private static string RequireTemplate(string? template)
     {

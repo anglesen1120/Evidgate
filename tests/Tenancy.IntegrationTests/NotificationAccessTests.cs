@@ -177,13 +177,15 @@ public sealed class NotificationAccessTests(PostgresTenancyFixture fixture)
         var notificationId = await world.EnqueueAndGetIdAsync(org, SupportRequest("support:cascade"));
         await world.SeedSealedInviteAsync(org, membership, "sealed-blob", world.Clock.GetUtcNow());
 
+        // Membership rows do not cascade from the organization, so an erasure removes them first;
+        // the sealed invite leaves with its membership and the notification with its organization.
+        await fixture.ExecuteAsync(database, $"delete from public.membership where org_id = '{org}'");
+        (await fixture.ScalarAsync<long>(database, $"select count(*) from public.invite_mail_secret where org_id = '{org}'"))
+            .ShouldBe(0);
+
         await fixture.ExecuteAsync(database, $"delete from public.organization where id = '{org}'");
 
         (await fixture.ScalarAsync<long>(database, $"select count(*) from public.notification where org_id = '{org}'"))
-            .ShouldBe(0);
-        (await fixture.ScalarAsync<long>(database, $"select count(*) from public.invite_mail_secret where org_id = '{org}'"))
-            .ShouldBe(0);
-        (await fixture.ScalarAsync<long>(database, $"select count(*) from public.membership where org_id = '{org}'"))
             .ShouldBe(0);
         (await world.ReadAsync(notificationId)).ShouldBeNull();
     }
