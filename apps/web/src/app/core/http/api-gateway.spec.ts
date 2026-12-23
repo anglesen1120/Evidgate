@@ -23,6 +23,7 @@ import { isApiRequestError } from './api-error';
 import { API_CLIENT } from './api-client';
 import { ApiGateway, type CallOptions, type SdkResult } from './api-gateway';
 import { QuotaExceededRelay } from './quota-exceeded-relay';
+import { UnauthenticatedRelay } from './unauthenticated-relay';
 
 const REQUEST_ID = 'req-t8-1';
 
@@ -295,6 +296,55 @@ describe('ApiGateway classification (09.1.1-T8)', () => {
         throw rejection;
       }
       expect(rejection.error.retryAfterSeconds).toBe(120);
+    });
+  });
+
+  describe('the unauthenticated hook', () => {
+    const UNAUTHENTICATED: ErrorEnvelope = {
+      error: {
+        code: 'session_expired',
+        message: 'The session expired.',
+        request_id: REQUEST_ID,
+        retryable: false,
+      },
+    };
+    let reports: number;
+
+    beforeEach(() => {
+      reports = 0;
+      TestBed.inject(UnauthenticatedRelay).register(() => {
+        reports += 1;
+      });
+    });
+
+    async function refuse(options?: CallOptions): Promise<unknown> {
+      return captureRejection(
+        gateway.call<SdkResult>(
+          () =>
+            Promise.resolve({
+              response: envelopeResponse(401, UNAUTHENTICATED),
+              error: UNAUTHENTICATED,
+            }),
+          options,
+        ),
+      );
+    }
+
+    it('reports one 401 and still rejects with the typed failure', async () => {
+      const rejection = await refuse();
+
+      expect(reports).toBe(1);
+      if (!isApiRequestError(rejection)) {
+        throw rejection;
+      }
+      expect(rejection.error.kind).toBe('unauthenticated');
+    });
+
+    it('reports nothing when the caller opts out, which the link pages sign-out uses', async () => {
+      const rejection = await refuse({ reportUnauthenticated: false });
+
+      expect(reports).toBe(0);
+      expect(isApiRequestError(rejection)).toBe(true);
     });
   });
 

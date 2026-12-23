@@ -4,11 +4,13 @@
 //
 //   /login           → the login page (lazy; `login/login.page.ts`, owned by the UI slice)
 //   /auth/callback   → the post-login landing (this feature's page)
+//   /sign-in/magic   → where a mailed sign-in link leads
+//   /invite          → where a mailed invitation leads
 //
-// Both are lazy `loadComponent` boundaries, so an anonymous visitor downloads the sign-in screen and
-// nothing else. The table is spread into `app.routes.ts` before the shell route, so no product path
-// can shadow `/login` or `/auth/callback` (there is no product route with those segments, and the
-// wildcard lives inside the shell).
+// All are lazy `loadComponent` boundaries, so an anonymous visitor downloads only the screen it
+// opens. The table is spread into `app.routes.ts` before the shell route, so no product path can
+// shadow these (there is no product route with those segments, and the wildcard lives inside the
+// shell). The two link pages take no guard: a signed-in visitor is told so instead of redirected.
 //
 // `AuthFlow` is provided by the login PAGE (`LoginPage`'s own `providers`), not by this route and not
 // by the root injector: a route-level provider is built once per `Route` object in the router's
@@ -32,5 +34,13 @@ export const AUTH_ROUTES: Routes = [
   {
     path: 'auth/callback',
     loadComponent: () => import('./callback/callback.page').then((page) => page.CallbackPage),
+  },
+  {
+    path: 'sign-in/magic',
+    loadComponent: () => import('./magic-link/magic-link.page').then((page) => page.MagicLinkPage),
+  },
+  {
+    path: 'invite',
+    loadComponent: () => import('./invite/invite.page').then((page) => page.InvitePage),
   },
 ];

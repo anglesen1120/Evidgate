@@ -1,38 +1,6 @@
-<header
-  class="login-topbar box-border flex flex-wrap items-center justify-between gap-(--eg-space-4) border-0 border-b-(length:--eg-border-width) border-solid border-border bg-card px-(--eg-space-4) py-(--eg-space-5) min-[421px]:px-(--eg-space-7)"
-  aria-labelledby="login-brand"
->
-  <div
-    class="login-brand flex items-center gap-(--eg-space-4) font-(family-name:--eg-font-display) text-xl font-(weight:--eg-weight-bold) tracking-tight"
-  >
-    <span
-      class="grid size-(--eg-control-md) shrink-0 place-items-center rounded-md bg-primary text-primary-foreground"
-    >
-      <app-shell-icon class="size-(--eg-space-7)" [name]="'logo'" />
-    </span>
-    <span id="login-brand" i18n="@@shell.layout.brand">Evidgate</span>
-  </div>
-  <div class="login-preferences flex flex-wrap items-center gap-(--eg-space-3)">
-    @if (canSwitchLocale) {
-      <app-locale-switcher [disabled]="auth.redirecting()" (switchRequested)="switchLocale()" />
-    }
-    <button
-      type="button"
-      hlmBtn
-      [variant]="'ghost'"
-      [size]="'icon'"
-      class="theme-toggle aria-pressed:bg-accent aria-pressed:text-accent-foreground"
-      [attr.aria-label]="darkLabel"
-      [hlmTooltip]="darkLabel"
-      [attr.aria-pressed]="isDark()"
-      (click)="toggleTheme()"
-    >
-      <app-shell-icon [name]="'moon'" />
-    </button>
-  </div>
-</header>
+<app-auth-topbar [localeDisabled]="auth.redirecting()" (localeSwitch)="switchLocale()" />
 <main
-  class="box-border m-auto w-full min-w-0 max-w-[34em] px-(--eg-space-4) py-(--eg-space-8) text-sm min-[421px]:px-(--eg-space-7)"
+  class="box-border mx-auto mt-0 mb-auto w-full min-w-0 max-w-[34em] px-(--eg-space-4) py-(--eg-space-8) text-sm min-[421px]:px-(--eg-space-7)"
   aria-labelledby="login-heading"
 >
   <article
@@ -121,6 +89,9 @@
           }
         </div>
       </section>
+      @if (offersMail()) {
+        <app-mail-link-form [disabled]="auth.redirecting()" />
+      }
       <section
         class="login-destination grid min-w-0 gap-(--eg-space-2) rounded-(--eg-radius-md) bg-(--eg-surface-raised) p-(--eg-space-4) text-xs text-foreground"
         aria-labelledby="destination-heading"
@@ -148,11 +119,4 @@
       <p class="m-0 min-w-0">{{ credentialNote }}</p>
     </footer>
   </article>
-  <!-- Holds a second button's row, so the centred card does not move Google when one is added. -->
-  @if (!offersEntra()) {
-    <div
-      class="login-provider-reserve h-[calc(var(--eg-control-sm)+var(--eg-space-3))] max-md:h-[calc(var(--eg-control-touch)+var(--eg-space-3))] pointer-coarse:h-[calc(var(--eg-control-touch)+var(--eg-space-3))]"
-      aria-hidden="true"
-    ></div>
-  }
 </main>
