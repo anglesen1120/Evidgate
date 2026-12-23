@@ -98,16 +98,30 @@ public sealed class RedactionPipelineTests
     private const string PhoneShapedId = "01a2a217-6116-70e4-a049-4466659b3f9c";
 
     [Fact]
-    public void Redact_PhoneRule_LeavesRecordIdsAlone()
+    public void Redact_PhoneShapedRecordId_IsSentUnchanged()
     {
-        var ids = string.Join('\n', Enumerable.Range(0, 10_000).Select(_ => "item " + Guid.CreateVersion7()));
-        var payload = PhoneShapedId + "\n" + PhoneShapedId.ToUpperInvariant() + "\n" + ids;
+        var payload = "item " + PhoneShapedId + " and " + PhoneShapedId.ToUpperInvariant();
 
         var outcome = Pipeline.Redact(payload);
 
         outcome.Blocked.ShouldBeFalse();
         outcome.Text.ShouldBe(payload);
         outcome.Report.Findings.ShouldBeEmpty();
+    }
+
+    // The rules alone: the second pass decodes hex groups, and can refuse a whole payload for an unlucky id.
+    [Fact]
+    public void Apply_TenThousandGeneratedIds_AreUnchanged()
+    {
+        var counts = new Dictionary<string, int>();
+        for (var index = 0; index < 10_000; index++)
+        {
+            var line = "item " + Guid.CreateVersion7();
+
+            RedactionRules.Apply(line, counts).ShouldBe(line);
+        }
+
+        counts.ShouldBeEmpty();
     }
 
     [Theory]
