@@ -71,7 +71,7 @@ public sealed class LogRedactionTests
 
         var unconfigured = new RedactionHarness(
             tokenRespond: null,
-            settings: GoogleTestHarness.Options(clientSecret: null),
+            settings: GoogleTestHarness.OptionsWithoutTokenEndpoint(),
             loggers);
         (await unconfigured.Provider.CompleteAsync(Callback(), cancellationToken)).Failure.ShouldBe(LoginFailure.ProviderUnavailable);
 
@@ -182,7 +182,7 @@ public sealed class LogRedactionTests
         using var loggers = LoggerFactory.Create(builder => builder.SetMinimumLevel(LogLevel.Trace).AddProvider(logs));
         var harness = new RedactionHarness(
             tokenRespond: null,
-            settings: GoogleTestHarness.Options(clientId: null, clientSecret: null),
+            settings: GoogleTestHarness.OptionsWithoutTokenEndpoint(),
             loggers);
 
         await harness.Provider.CompleteAsync(Callback(), TestContext.Current.CancellationToken);
@@ -198,7 +198,7 @@ public sealed class LogRedactionTests
         Code: "test-authorization-code",
         CodeVerifier: "test-code-verifier-0123456789abcdef",
         Nonce: GoogleTestHarness.Nonce,
-        RedirectUri: GoogleTestHarness.RedirectUri);
+        RedirectUri: GoogleTestHarness.RedirectUri, Client: GoogleTestHarness.Client);
 
     /// <summary>The provider under test wired to capturing loggers, with both provider endpoints faked.</summary>
     private sealed class RedactionHarness
