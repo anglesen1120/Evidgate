@@ -59,10 +59,11 @@ public sealed class SignInSettingsQaBoundaryTests(DatabaseFixture fixture)
 
         foreach (var candidate in candidates)
         {
+            // The view comes first: the group's first read stores its baseline revision.
+            var etag = (await scenario.ViewAsync()).ETag;
             var before = await scenario.StateAsync();
             var callsBefore = scenario.Rig.Endpoint.Calls.Count;
-            var refused = await scenario.PublishAsync(
-                (await scenario.ViewAsync()).ETag, candidate, SignInProvider.NewSecret("spaced"));
+            var refused = await scenario.PublishAsync(etag, candidate, SignInProvider.NewSecret("spaced"));
 
             refused.Status.ShouldBe(HttpStatusCode.UnprocessableEntity, refused.Body);
             refused.ErrorCode.ShouldBe("settings_check_failed");
