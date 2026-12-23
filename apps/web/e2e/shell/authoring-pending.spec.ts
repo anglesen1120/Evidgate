@@ -133,7 +133,7 @@ async function applyOnly(page: Page, tab: Locator, changeId: string): Promise<Lo
   return receipt;
 }
 /** Which id a lineage starts from and ends at is on screen, not only in the copy button's name. */
-async function expectLineageShown(receipt: Locator, [from, to]: string[]): Promise<void> {
+async function expectLineageShown(receipt: Locator, [from, to]: [string, string]): Promise<void> {
   const ends = receipt.locator('[data-lineage-end]');
   await expect(ends).toHaveCount(6);
   await expect(ends.locator('> span')).toHaveText([from, to, from, to, from, to]);
