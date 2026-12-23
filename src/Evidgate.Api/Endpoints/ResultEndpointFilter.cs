@@ -1,3 +1,4 @@
+using Evidgate.Api.Ingress;
 using Evidgate.Api.Middleware;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
@@ -46,6 +47,8 @@ public sealed class ResultEndpointFilter : IEndpointFilter
                 is { Kind: PrincipalKind.ApiToken, ProjectScope: { } projectId, CredentialId: { } tokenId }
             && http.RequestServices.GetRequiredService<IRequestTenantContextAccessor>().Current is { } tenant)
         {
+            // Charged first, so a looping refused token runs out of budget instead of filling the audit chain.
+            http.RequestServices.GetRequiredService<IngressLimiter>().ChargeRefusedCredential(http);
             await http.RequestServices.GetRequiredService<IApiTokenDenialAudit>()
                 .RecordAsync(tenant.OrgId, projectId, tokenId, code, http.RequestAborted)
                 .ConfigureAwait(false);

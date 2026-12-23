@@ -11,7 +11,7 @@ public sealed partial class ApiTokenBearerTests
 
     private async Task<MemberToken> CreateMemberTokenAsync(
         World world,
-        string role = "qa_engineer",
+        string role = "tenant_admin",
         string[]? permissions = null)
     {
         var user = await AddMemberAsync(_fixture, _database, world.Org, role);

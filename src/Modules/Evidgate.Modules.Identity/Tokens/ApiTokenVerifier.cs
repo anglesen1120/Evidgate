@@ -4,7 +4,6 @@ using System.Security.Cryptography;
 using Evidgate.BuildingBlocks.Observability;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
-using Evidgate.BuildingBlocks.SharedKernel.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Identity.Ci;
 using Evidgate.Modules.Identity.Infrastructure.Persistence;
@@ -90,7 +89,6 @@ internal sealed partial class ApiTokenVerifier(
 
         var effective = row.Permissions
             .Intersect(row.CreatorPermissions, StringComparer.Ordinal)
-            .Where(static code => !Permissions.TokenDenied.Contains(code))
             .ToArray();
 
         EvidgateTelemetry.RecordApiTokenAuth("accepted");

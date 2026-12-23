@@ -163,7 +163,7 @@ internal sealed class PermissionEvaluator(ITenantDb db, ISupportReadAccessor? su
     private static bool IsServiceClaim(string code) =>
         Permissions.IsKnown(code) && ServiceRoleCeiling.Contains(code);
 
-    // The claimed set already is stored ∩ creator; the deny set is applied again so no other caller can skip it.
+    // The claimed set is stored ∩ creator; the deny set applies here, at use, so a code denied later stops working.
     private static PermissionDecision ApiToken(string permission, IRequestPrincipal principal, IRequestTenantContext context)
     {
         if (principal.ProjectScope is not { } scope || context.ProjectId != scope)

@@ -45,6 +45,31 @@ public sealed partial class ApiTokenBearerTests
             """);
     }
 
+    /// <summary>A proven token's refusals spend the address's refused budget, so the audit chain stops growing.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RefusedTokenLoop_Answers429_AndAddsNoMoreRows(bool refusedByRoute)
+    {
+        const int permits = 3;
+        await using var world = await StartAsync(new Dictionary<string, string?>(StringComparer.Ordinal)
+        {
+            ["EVIDGATE:Api:Ingress:AuthFailurePermits"] = "3",
+            ["EVIDGATE:Api:Ingress:AddressWindowSeconds"] = "3600",
+        });
+        // Another project's route is refused before the handler; a missing permission is refused by the pipeline.
+        var token = await CreateTokenAsync(world, [refusedByRoute ? RunRead : DecisionRead]);
+        var path = $"/v1/projects/{(refusedByRoute ? world.OtherProject : world.Project):D}/runs";
+
+        for (var attempt = 0; attempt < permits; attempt++)
+        {
+            (await GetAsTokenAsync(world, path, token.Value)).Status.ShouldBe(HttpStatusCode.Forbidden);
+        }
+
+        (await GetAsTokenAsync(world, path, token.Value)).Status.ShouldBe(HttpStatusCode.TooManyRequests);
+        (await DenialRowsAsync(world.Org)).Count.ShouldBe(permits);
+    }
+
     /// <summary>Only proven refusals audit: success, unknown prefix and wrong secret write nothing.</summary>
     [Fact]
     public async Task ProvenRefusals_WriteOneExactRow_SuccessUnknownAndWrongSecretWriteNone()
