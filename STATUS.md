@@ -1,17 +1,18 @@
 # Evidgate — delivery status
 
-Updated 2026-12-22. Source of truth for tasks: `plans/01`–`13` and `plans/features/`; this file tracks execution only. Task ids and sizes come from `scripts/plan_graph.py`.
+Updated 2026-12-24. Source of truth for tasks: `plans/01`–`13` and `plans/features/`; this file tracks execution only. Task ids and sizes come from `scripts/plan_graph.py`.
 
 ## 1. Snapshot
 
 ### Resume here
-- Head: `wave/2026-11-27a` frozen at `0e6d8b86c` (#1515, S715 wave gate, PRs #1316–#1515). Develop receives this wave in a later PR. Migrations `0001`–`0140` are contiguous; the next free number is `0142` (`0141` is taken by lane S716).
-- Landed (S715 recount through #1515 on `0e6d8b86c`, method unchanged from S189/S369: a parent counts only when every defined sub-row landed; XS .25, S .5, M 1, L 2, XL 3): **271 / 738 tasks (36.7 %)**, **275.0 / 812.75 raw person-days (33.8 %)**; remaining 467 tasks / 537.75 d. Count arithmetic: base 243 / 241.0 (S655 248 / 246.5 minus the 5 landed tasks removed by S698) + 28 tasks / 34.0 d added by S715 (M 16, L 8, S 4) = 271 / 275.0.
-- By phase, landed / planned (days): G1 172 / 298 (185.25 / 333.75), G2 77 / 245 (69.0 / 264.5), G3 5 / 94 (4.5 / 110.75), G4 17 / 101 (16.25 / 103.75); the four phases sum to 271 / 275.0.
-- By area, landed tasks / days: 01 49 / 55.0, 02 33 / 31.5, 03 13 / 11.5, 04 30 / 29.0, 05 27 / 29.5, 06 16 / 13.0, 07 21 / 16.75, 08 4 / 3.5, 09 36 / 39.0, 10 7 / 7.0, 11 13 / 10.25, 12 5 / 6.5, 13 17 / 22.5; the thirteen areas sum to 271 / 275.0.
-- Added by S715 (PR and evidence per task in the §2 roster "Credited by the S715 recount"): 02.11.1-T2–T5, 07.3.2-T1/T2, 07.4.1-T2, 07.5.3-T1/T2, 07.6.2-T1, 07.8.1-T1, 08.1.1-T2, 08.5.2-T1, 08.5.5-T1, 09.10.1-T1–T3, 13.3.1-T1, 13.10.1-T1/T2/T3/T4/T6, 13.10.3-T1/T3/T4, 13.10.4-T2/T3.
-- Not credited after review (partial or doubtful, stay open): 02.11.1-T1 (no PR), 07.4.1-T1 (AC6 fresh-process replay open, carried row "Flaky determinism fresh process"), 08.5.3-T2 (no `LeakBlocksCallTests`; T2.2 not re-checked since `blocked_no_optin` landed), 07.6.2-T2 (no replay route, gate is DenyAll), 07.6.3-T1 (T1.1 ⚠️ and CR-07.6.3-1..4 open), 08.1.1-T1 (T1.4 freeze-latency test), 08.5.3-T1 (T1.3/T1.4 moved to T3), 09.10.1-T4/T9/T10/T11 (mockups without production screens), 13.10.3-T2 (T2.2 decided scopes unsupported), 13.10.4-T1 (T1.4 upgrade/downgrade consent). The partial-parent table in §2 is the S655 list and stays as written.
-- Plan totals: 738 tasks / 812.75 raw / 975.3 buffered person-days (`plan_graph.py` on this head: errors 0; by phase G1 333.75 · G2 264.5 · G3 110.75 · G4 103.75 after D-POST-MVP moved 09.3.1-T10 and 11.7.1-T1 to G2). `check_features.py`: errors 0.
+- **Head:** develop `e8c8806f3` (PRs #1516-#1573 merged; wave `wave/2026-12-22a` reached develop in #1556 `5d1c84c6a`). Migrations `0001`–`0176` are contiguous once #1574 (0176) merges; the next free number is `0177`. Open PRs: #1564-#1566 (deps), #1572 (13.12.3-T3), #1574 (13.10.2-T5/T7), #1575 (02.3.4-T4).
+- **Counts (S765 recount, through #1573 on `e8c8806f3`; D-LEAN-RECORDS):** **316 tasks / 322.5 raw days landed** of 740 / 814.25 (42.7 % / 39.6 %); remaining 424 tasks / 491.75 d. Plan total with the 20 % buffer is 977.1 d. S715 base was 271 / 275.0 of 738 / 812.75; plan graph +2 rows (01.2.1-T8 S, 07.2.2-T5 M), none removed or re-sized.
+- **By phase, landed/planned tasks (days):** G1 206 / 299 (220.25 / 334.25), G2 88 / 246 (81.5 / 265.5), G3 5 / 94 (4.5 / 110.75), G4 17 / 101 (16.25 / 103.75).
+- **By area, landed tasks / days:** 01 50/55.5, 02 41/40.0, 03 14/12.5, 04 31/30.0, 05 30/32.5, 06 21/17.0, 07 22/17.75, 08 5/4.5, 09 36/39.0, 10 9/8.5, 11 13/10.25, 12 5/6.5, 13 39/48.5.
+- **Added by S765** (PR and evidence per task in the §2 roster "Credited by the S765 recount"): 01.2.1-T8, 02.3.4-T2/T3, 02.4.4-T2/T3, 02.8.1-T2, 02.10.1-T2/T3, 02.11.1-T1, 03.1.2-T2, 04.7.1-T1, 05.5.1-T1/T2, 05.10.1-T1, 06.4.2-T1, 06.4.3-T1, 06.4.5-T1, 06.5.2-T1/T2, 07.2.2-T5, 08.5.5-T2, 10.11.1-T1/T2, 13.1.2-T2, 13.2.2-T1/T2/T3/T6/T7, 13.3.1-T3/T5, 13.4.1-T2/T5/T7, 13.9.1-T1, 13.10.1-T5, 13.10.2-T1, 13.10.3-T5, 13.10.4-T4/T5/T7, 13.12.1-T1/T3, 13.12.2-T2, 13.12.3-T2.
+- **Credited with a caveat (judge re-read kept 02.8.1-T2 and 05.5.1-T2):** 02.8.1-T2 (sub-rows independent of the T1.2 notification), 05.5.1-T2 (equivalent tests prove AC5/AC6).
+- **Not credited (open rows of their criteria or Done-when):** 13.4.1-T3 (rows 882/884), 13.4.1-T4, 13.4.1-T6, 13.2.1-T2, 13.2.2-T4/T5, 13.3.1-T2/T4, 08.5.3-T1/T2/T3, 08.5.5-T3/T5, 13.10.1-T7, 13.10.3-T6, 13.10.4-T6, 13.12.3-T1, 03.1.2-T1, 02.3.1-T4, 02.3.4-T1, 02.8.1-T1, 13.5.1-T1, 13.5.2-T1, 13.10.2-T2 (close route is in #1574), 13.10.3-T2, 13.10.4-T1/T8, 13.12.1-T2/T4, 13.12.2-T1, 13.12.3-T3, 09.10.1-T4/T9/T10/T11, plus the S715 list (06.2.2-T1, 08.1.1-T1, 07.4.1-T1, 07.6.2-T2, 07.6.3-T1, 11.4.1-T2/T3).
+- **Plan totals** 740 tasks / 814.25 raw d (G1 334.25, G2 265.5, G3 110.75, G4 103.75).
 - Scope: MVP = G1 + G2; every open G3/G4 task waits until after the MVP (D-POST-MVP, `.omp/coordinator/D-POST-MVP.md`). GitHub Actions is off (D-MVP-NO-CI, owner 2026-12-22): local tests, PR, coordinator review, merge.
 - Open debts: `docs/status-carried.md` (grep by title; the MVP backlog row is "Post-MVP backlog: G3 and G4 (D-POST-MVP)"). Owner decisions O5, O6, O7, O9 stay open; B2 flow approval and product questions are carried rows.
 - Next: §5 headline counts (91 / 102.5 d, stricter 47 / 51.0 d) were last recomputed on `787f592` and are not recomputed here (recorded gap). Counts live only in this section (D-LEAN-RECORDS); the earlier Resume text moved verbatim to `docs/status-archive.md` ("Moved from STATUS.md section 1 by S715 recount").
@@ -69,6 +70,53 @@ The S655 recount's partial-parent list was rebuilt from the plan sub-rows, the c
 | 13.10.4-T3 | M | 1 | G1 | #1505 (`3f2b916a`) | Whole: T3.1/T3.2 Linear import, all named tests met; connections come from #1478 |
 
 All PRs above merged into wave branches that are ancestors of `0e6d8b86c`; "landed" means on the wave, as in the S655 recount. Tasks left uncounted are listed in §1 Resume.
+
+### Credited by the S765 recount (PRs #1516–#1573, develop `e8c8806f3`; whole-task evidence at that head)
+
+| Task | Size | Days | Phase | PR (merge sha) | Evidence |
+|---|---|---|---|---|---|
+| 07.2.2-T5 | M | 1 | G2 | #1573 `e8c8806f3` (migration 0175) | New row. Pure rule + reason `suite_not_covered` + evaluator 1.3.0 + matrix M20; one set-based catalog read (`CatalogSuiteCoverageTests.cs:335`, 1 vs 10 000 members, same statement count); producer narrow manifest -> INCONCLUSIVE (`SuiteCoverageProducerTests.cs:104`). |
+| 04.7.1-T1 | M | 1 | G1 | #12 `db4eb448a` + #1560 `30afed36f` | T1.1-T1.3 (#12) and config.v1 + README negotiation rules T1.4 (#1560); `contracts/adapter/*`, vectors, both-validator parity (`parity.test.ts:47`, `ParityCorpusTests.cs:301`). |
+| 13.10.3-T5 | M | 1 | G1 | #1521 `442197b89` (0144) | Hash-only share token, issue/list/revoke, anonymous projection; `ReportShareTests*.cs` + e2e `report-share.spec.ts` (vi+en, axe, 390 px). |
+| 13.10.4-T4 | M | 1 | G1 | #1522 `0fcb30b9c` (0143) | Shared sync run, checkpoint, refresh, throttling; `TrackerSyncRun*Tests` incl. partial scan never marks unseen removed. |
+| 13.10.4-T5 | M | 1 | G1 | #1522 | Negative OAuth/import matrix, read-only consent, zero write calls (`TrackerProviderTests`, `TrackerSyncRunProviderTests`). |
+| 13.10.4-T7 | S | .5 | G1 | #1528 `84caf39c9` | Onboarding paths and optional ingest token (`onboarding-paths.spec.ts`); remaining rows are hygiene. |
+| 13.10.1-T5 | S | .5 | G1 | #1549 `b26c00d05` | Request, pin resolution, provenance, linking; `AuthoringGenerationSources{Request,Accept}Tests` (AC6 pinned body under an edit). |
+| 13.10.2-T1 | L | 2 | G2 | #1568 `543c8e761` (0172) | Manual-run schema, pinned cases, append-only results, transition trigger, grants/RLS; `ManualRunSchemaTests*`; schema-only, close route is T2/T5. |
+| 13.2.2-T2 | L | 2 | G1 | #1529 `234dc880e` (0151) | 8 seeds, provenance, vi/en parity, schema binding, checklist; `RolePromptLibraryTests.cs:45,122,151,189`. |
+| 13.2.2-T3 | L | 2 | G1 | #1523 `367294643` (0145) | Role-profile schema, six routes, SDK, `role-profile.v1.json`, immutability/isolation tests (equivalent names). |
+| 13.2.2-T6 | M | 1 | G1 | #1552 `c6e6391c2` | Role-profile screens: every reason en+vi, stale draft kept, selector states, e2e both widths + axe. |
+| 13.2.2-T7 | M | 1 | G1 | #1553 `e581e9aab` | `RolePromptEvaluationTests.SeedMatrixPassesRubric`/`ChangedPromptRerunsGate` exist by name; 8 role fixtures. |
+| 13.3.1-T3 | L | 2 | G1 | #1536 `f157291f7` + #1540 `9d42276a9` (0160) | Rebuild/translate/billing/kill-switch/profile actions; `AuthoringGenerationActionTests.*`. |
+| 13.3.1-T5 | M | 1 | G1 | #1553 `e581e9aab` | Generation eval gate: 20 requirement + 8 role fixtures, `gate.lock.json`, `ChangedPromptReruns`, `FailingFixtureBlocks`. |
+| 13.1.2-T2 | S | .5 | G1 | #1530 `849108db8` (0150) | Lineage table + merge/split in the apply transaction; `AuthoringLineageSchemaTests`, `AuthoringMergeSplitTests` (AC9/AC10/AC13). |
+| 13.9.1-T1 | S | .5 | G1 | #1534 `0bc745a0f` (0155) | Gate-metric snapshot store + G1 computations; `GateMetricSchemaTests`, `GateMetricG1Tests`, route excluded from OpenAPI. |
+| 13.12.1-T1 | M | 1 | G1 | #1546 `d34a408b9` + #1559 | Design approved (`docs/design/console/README.md:3-5`) and the console shell landed. |
+| 13.12.1-T3 | L | 2 | G1 | #1544 `f5c248320` | Operator-console shell/navigation tests all sub-rows. |
+| 13.12.2-T2 | M | 1 | G1 | #1562 `dc4eee7a8` | Settings screen sub-rows landed with specs. |
+| 13.12.3-T2 | M | 1 | G1 | #1562 `dc4eee7a8` | Sub-rows landed with specs. |
+| 02.10.1-T2 | L | 2 | G2 | #1557 `6bc3ccfbe` | All sub-rows with named/equivalent tests. |
+| 02.10.1-T3 | M | 1 | G2 | #1563 `a94ec73c4` | All sub-rows landed. |
+| 02.3.4-T2 | M | 1 | G2 | #1563 `a94ec73c4` | All sub-rows landed. |
+| 02.3.4-T3 | M | 1 | G2 | #1555 `d752c57f3` | All sub-rows landed (the admission defect belongs to T1.2, not T3). |
+| 02.11.1-T1 | M | 1 | G1 | #1541 `166feedea` | All sub-rows landed. |
+| 02.8.1-T2 | M | 1 | G1 | #1538 `ee459bfd2` | Operator grant scope + `X-Evidgate-Support-Access` banner header; AC3-AC6 tests. **Judgement**: independent of the T1.2 notification half (carried 1240 concerns the request notification, not T2's Done-when). |
+| 02.4.4-T2 | M | 1 | G2 | #1567 `a33da8cca` (0171) | API token bearer auth, all sub-rows. |
+| 02.4.4-T3 | S | .5 | G2 | #1567 | Token last-used/route closure sub-row. |
+| 10.11.1-T1 | M | 1 | G1 | #1551 `5428fbd18` | All sub-rows landed. |
+| 10.11.1-T2 | S | .5 | G1 | #1551 | All sub-rows landed. |
+| 03.1.2-T2 | M | 1 | G1 | #1537 `b7f0c59eb` (0157) | Resolve/dismiss/audit/provenance (`CaseImportResolveTests`, `CaseImportEffectsTests`); sibling T1 is NOT. |
+| 06.4.2-T1 | M | 1 | G1 | #1535 `4aa3717a6` (0153) | Evidence retention delete: purge, concurrency, rerun, scope plans, tests under equivalent names. |
+| 06.4.3-T1 | M | 1 | G1 | #1535 | Evidence sweeper classes and metrics; `EvidenceSweeper*Tests`. |
+| 06.5.2-T1 | M | 1 | G1 | #1539 `a080c3678` (0159) | Storage usage rollup; EXPLAIN, month-math, idempotency, isolation tests. |
+| 06.5.2-T2 | S | .5 | G1 | #1539 | Usage ledger posting, rerun-safe. |
+| 06.4.5-T1 | S | .5 | G1 | #1539 | Deletion alert/audit tests (`EvidenceDeletionAlertTests`, `…AuditTests`). |
+| 01.2.1-T8 | S | .5 | G1 | #1543 `7db88558e` | New row. `EnableRequestDelegateGenerator`, RDG001-014 as errors (`Directory.Build.props:35-36`), `RouteBindingTests`; measured effect in PR body. |
+| 05.5.1-T1 | M | 1 | G2 | #1569 `9e93a0bb0` (0173) | Rerun with scope; `RerunRunTests*`. |
+| 05.5.1-T2 | M | 1 | G2 | #1569 | Run list filter/surfaces, EXPLAIN index plan, subset-rerun decisions (borderline: plan test names differ, behaviour proven). |
+| 05.10.1-T1 | M | 1 | G2 | #1569 | Stuck-run sweep: one retry, one alert, idempotent (`StuckRunSweepTests*`). |
+
+Not counted: #1574 (13.10.2-T5/T7, migration `0176`) and the other open PRs.
 
 | Area | New tasks credited by the S299 recount (last landing PRs) |
 |---|---|
@@ -130,9 +178,7 @@ All PRs above merged into wave branches that are ancestors of `0e6d8b86c`; "land
 | 13.2.2-T1 | Done-when test `RolePromptResearchReviewTests.MemoAndLicenceLedgerComplete` built by #1529; credit re-applied at the next recount | #199, #1529 |
 | 08.5.5-T2 | AC3 opt-in gate before the reserve landed with 08.5.3-T3; credit waits for the next recount | #1517, #1520 |
 
-The 45 table rows above (13.2.2-T1 and 08.5.5-T2 are the ones added after the S655 merge) represent 46 partial parents (the 10.7.1-T1/T2 row covers two); with 09.5.2-T3 (T3.2 open; T3.1 landed in #684), 10.7.1-T3 (drill open, #698), 10.7.1-T5 (T5.2 open; T5.1 landed in #696) and 10.7.1-T6 (T6.2 open; T6.1 landed in #696) they make 49 (S655: 03.1.4-T2, 02.4.3-T2 and 07.5.1-T2 left the table, 04.8.1-T2 joined). Rows 10.3.1-T2, 10.3.2-T1 and 11.2.1-T2 were withheld by S369; 03.4.1-T1 was counted partial at S372 and stays so (S599). They are excluded from done counts and dependency satisfaction; landed subrows and remainders are in the delivery table and §5.
-
-13.2.2-T1 (M, G1, #199) was credited from S189 to S655; its Done-when test `RolePromptResearchReviewTests.MemoAndLicenceLedgerComplete` does not exist (rg and graph find it only in plans), so the post-merge strict reading withdraws the credit (carried row 'Role-prompt memo check'); the roster is the table rows, not an audit of every credited task.
+The table rows above are the S655 partial parents still open (rows credited by the S765 recount moved to the archive); with them, 09.5.2-T3 (T3.2 open; T3.1 landed in #684), 10.7.1-T3 (drill open, #698), 10.7.1-T5 (T5.2 open; T5.1 landed in #696) and 10.7.1-T6 (T6.2 open; T6.1 landed in #696) they are excluded from done counts and dependency satisfaction; landed subrows and remainders are in the delivery table and §5. Rows 10.3.1-T2, 10.3.2-T1 and 11.2.1-T2 were withheld by S369; 03.4.1-T1 was counted partial at S372 and stays so (S599).
 
 ### Landed task groups
 
