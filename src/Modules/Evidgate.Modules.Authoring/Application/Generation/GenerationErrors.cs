@@ -46,10 +46,7 @@ internal static class GenerationErrors
         Retryable: false,
         Details: [new ErrorDetail("/routing", reason)]);
 
-    /// <summary>The actions the contract names but this release does not serve yet.</summary>
-    private static readonly string[] UnservedActions = ["rebuild", "translate"];
-
-    /// <summary>The refusal of the <c>action</c> member: absent, outside the closed set, or a named action not served yet.</summary>
+    /// <summary>The refusal of the <c>action</c> member: absent or outside the closed set.</summary>
     /// <param name="action">The requested action, or null when absent.</param>
     internal static Error? ActionError(string? action)
     {
@@ -58,13 +55,8 @@ internal static class GenerationErrors
             return Invalid("/action", "required", "an action is required");
         }
 
-        if (GenerationActionSpec.For(action) is not null)
-        {
-            return null;
-        }
-
-        return UnservedActions.Contains(action, StringComparer.Ordinal)
-            ? Invalid("/action", "action_not_available", "this action is not served by this route yet")
+        return GenerationActionSpec.IsServed(action)
+            ? null
             : Invalid("/action", "invalid", "the action is not one this route knows");
     }
 

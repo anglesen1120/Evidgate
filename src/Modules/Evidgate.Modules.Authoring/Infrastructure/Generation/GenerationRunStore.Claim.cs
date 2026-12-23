@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.Modules.Authoring.Application.Generation;
+using Evidgate.Modules.Authoring.Contracts;
 using Evidgate.Modules.Authoring.Infrastructure.Persistence;
 using Evidgate.Modules.Healing.Contracts;
 
@@ -138,7 +139,7 @@ internal sealed partial class GenerationRunStore
         AuthoringGenerationSql.RunRow row,
         CancellationToken cancellationToken)
     {
-        var spec = GenerationActionSpec.For(row.Action);
+        var spec = GenerationActionSpec.For(row.Action, row.OutputKind);
         var settingsPin = SettingsPin.Parse(row.AiSettingsRef);
         var profilePin = RoleProfilePin.Parse(row.RoleProfileRef);
         if (spec is null || settingsPin is null || profilePin is null)
@@ -161,16 +162,24 @@ internal sealed partial class GenerationRunStore
             return (null, "input_too_large");
         }
 
-        var cached = await cache.FindAsync(
-            orgId,
-            row.ProjectId,
-            row.CacheKey,
-            row.OutputSchemaVersion,
-            content => GenerationOutput.Parse(
-                spec.Action, schemas.Value, content, source.ChecklistItemIds, settings.PriorityCriteria) is not null,
-            cancellationToken).ConfigureAwait(false);
+        // A rebuild asks for a new attempt, so a stored answer never serves it.
+        var cached = string.Equals(spec.Action, GenerationActionSpec.RebuildAction, StringComparison.Ordinal)
+            ? null
+            : await cache.FindAsync(
+                orgId,
+                row.ProjectId,
+                row.CacheKey,
+                row.OutputSchemaVersion,
+                content => GenerationOutput.Parse(
+                    spec,
+                    schemas.Value,
+                    content,
+                    source.ChecklistItemIds,
+                    source.Targets,
+                    settings.PriorityCriteria) is not null,
+                cancellationToken).ConfigureAwait(false);
 
-        return (new RunWork(row, spec, source, settingsText, profileText, cached), null);
+        return (new RunWork(row, spec, source, settingsText, profileText, cached, settings.PriorityCriteria), null);
     }
 
     // The same reads the request made: a source that changed, was deleted or can no longer take drafts is refused here,
@@ -183,7 +192,15 @@ internal sealed partial class GenerationRunStore
     {
         var refs = ParseInputRefs(row.InputRefs);
         GenerationSource? source = null;
-        if (string.Equals(spec.Action, GenerationActionSpec.TestCaseAction, StringComparison.Ordinal))
+        if (spec.IsTargeted)
+        {
+            if (refs.Targets(spec.Action) is { } targets)
+            {
+                (source, _) = await sources.TargetsAsync(orgId, row.ProjectId, targets, null, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+        }
+        else if (string.Equals(spec.Action, GenerationActionSpec.TestCaseAction, StringComparison.Ordinal))
         {
             if (refs.ItemIds.Count > 0)
             {
@@ -218,28 +235,53 @@ internal sealed partial class GenerationRunStore
         }
     }
 
-    private static (Guid? NodeId, IReadOnlyList<Guid> ItemIds) ParseInputRefs(string json)
+    private sealed record InputRefs(
+        Guid? NodeId,
+        IReadOnlyList<Guid> ItemIds,
+        AuthoringEntityKind? TargetKind,
+        IReadOnlyList<Guid> TargetIds,
+        bool ConfirmEdited,
+        string? TargetLanguage)
     {
+        public GenerationTargetRequest? Targets(string action) => TargetKind is { } kind && TargetIds.Count > 0
+            ? new GenerationTargetRequest(action, kind, TargetIds, ConfirmEdited, TargetLanguage)
+            : null;
+    }
+
+    private static InputRefs ParseInputRefs(string json)
+    {
+        var none = new InputRefs(null, [], null, [], false, null);
         try
         {
             using var document = JsonDocument.Parse(json);
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
             {
-                return (null, []);
+                return none;
             }
 
-            var nodeId = root.TryGetProperty("feature_node_id", out var nodeElement) ? ReadGuid(nodeElement) : null;
-            var itemIds = root.TryGetProperty("checklist_item_ids", out var items) && items.ValueKind == JsonValueKind.Array
-                ? items.EnumerateArray().Select(ReadGuid).OfType<Guid>().ToArray()
-                : [];
-            return (nodeId, itemIds);
+            var kind = root.TryGetProperty("target_kind", out var kindElement) ? kindElement.GetString() : null;
+            return new InputRefs(
+                root.TryGetProperty("feature_node_id", out var nodeElement) ? ReadGuid(nodeElement) : null,
+                Guids(root, "checklist_item_ids"),
+                Enum.GetValues<AuthoringEntityKind>()
+                    .Where(value => AuthoringWireValues.EntityKindName(value) == kind)
+                    .Select(value => (AuthoringEntityKind?)value)
+                    .FirstOrDefault(),
+                Guids(root, "target_ids"),
+                root.TryGetProperty("confirm_edited", out var confirm) && confirm.ValueKind == JsonValueKind.True,
+                root.TryGetProperty("target_language", out var language) ? language.GetString() : null);
         }
         catch (JsonException)
         {
-            return (null, []);
+            return none;
         }
     }
+
+    private static Guid[] Guids(JsonElement root, string name) =>
+        root.TryGetProperty(name, out var list) && list.ValueKind == JsonValueKind.Array
+            ? list.EnumerateArray().Select(ReadGuid).OfType<Guid>().ToArray()
+            : [];
 
     private static Guid? ReadGuid(JsonElement element) =>
         element.ValueKind == JsonValueKind.String && Guid.TryParseExact(element.GetString(), "D", out var id) ? id : null;

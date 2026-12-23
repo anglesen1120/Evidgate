@@ -5,6 +5,7 @@ using Evidgate.BuildingBlocks.Persistence.Audit;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.Modules.Authoring.Application;
 using Evidgate.Modules.Authoring.Application.Generation;
+using Evidgate.Modules.Authoring.Domain;
 using Evidgate.Modules.Authoring.Infrastructure.Persistence;
 using Evidgate.Modules.Healing.Contracts;
 
@@ -30,13 +31,15 @@ internal enum RunClaimKind
 /// <param name="SettingsText">The pinned settings document as prompt text.</param>
 /// <param name="ProfileText">The pinned role profile document as prompt text.</param>
 /// <param name="CachedContent">The stored answer that serves the run instead of a call, or null.</param>
+/// <param name="Criteria">The priority criteria of the pinned settings, which the answer is judged with.</param>
 internal sealed record RunWork(
     AuthoringGenerationSql.RunRow Row,
     GenerationActionSpec Spec,
     GenerationSource Source,
     string SettingsText,
     string ProfileText,
-    string? CachedContent);
+    string? CachedContent,
+    AiSettingsPriorityCriteria Criteria);
 
 /// <summary>What a claimed run has to settle: a gateway reply, a failure before one, or a stored answer.</summary>
 /// <param name="Reply">The gateway reply, or null when no call returned.</param>
