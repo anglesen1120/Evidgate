@@ -59,8 +59,7 @@ public sealed class AuthoringGenerationRoutingTests
     {
         var routing = Routing(Valid());
 
-        routing.Resolve("rebuild", 1, 1).ShouldBeNull();
-        routing.Resolve("translate", 1, 1).ShouldBeNull();
+        routing.Resolve("publish", 1, 1).ShouldBeNull();
         routing.Resolve("Checklist", 1, 1).ShouldBeNull();
         routing.Resolve(string.Empty, 1, 1).ShouldBeNull();
     }

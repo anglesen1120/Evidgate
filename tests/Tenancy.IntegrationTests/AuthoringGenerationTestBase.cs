@@ -86,6 +86,9 @@ public abstract partial class AuthoringGenerationTestBase(PostgresTenancyFixture
 
         public AuthoringLlmCallRecord? FindResult { get; set; }
 
+        /// <summary>What the egress redaction would change; nothing unless a test says so.</summary>
+        public Func<string, bool> Masks { get; set; } = _ => false;
+
         public Func<AuthoringLlmCall, Task>? PersistCall { get; set; }
 
         public Func<AuthoringLlmCall, Task>? OnInvoke { get; set; }
@@ -103,6 +106,8 @@ public abstract partial class AuthoringGenerationTestBase(PostgresTenancyFixture
             ValueTask.FromResult(Credit);
 
         public long CallReserveMicro() => ReserveMicro;
+
+        public bool WouldMask(string text) => Masks(text);
 
         public ValueTask<long?> AvailableCreditMicroAsync(Guid orgId, CancellationToken cancellationToken) =>
             ValueTask.FromResult(AvailableMicro);
