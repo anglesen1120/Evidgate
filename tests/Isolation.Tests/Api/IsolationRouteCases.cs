@@ -1527,7 +1527,8 @@ public static partial class IsolationRouteCases
                         request(sibling.AuthoringInputArtifactId, own), request(Guid.CreateVersion7(), own)),
                 ];
             },
-            own: p => request(p.AuthoringInputArtifactId, p));
+            own: p => request(p.AuthoringInputArtifactId, p),
+            foreignExpect: ProbeExpect.ArtifactNotFound);
     }
 
     /// <summary>
@@ -2549,14 +2550,15 @@ public static partial class IsolationRouteCases
         Func<Guid, IsolationProject, ProbeRequest> request,
         Func<ApiRoute, IsolationWorld, IEnumerable<RouteProbe>> extraMember,
         Func<IsolationProject, ProbeRequest>? own = null,
-        int ownStatus = 200) =>
+        int ownStatus = 200,
+        ProbeExpect foreignExpect = ProbeExpect.NotFound) =>
         Case(
             method,
             template,
             (route, w) =>
             {
                 var probes = new List<RouteProbe>();
-                probes.AddRange(w.Acme.Projects.SelectMany(p => ids(p).Select(id => Pair(route, $"org A {id.Label} of project {p.Slug}", ProbeExpect.NotFound, OrgBAdmin(w),
+                probes.AddRange(w.Acme.Projects.SelectMany(p => ids(p).Select(id => Pair(route, $"org A {id.Label} of project {p.Slug}", foreignExpect, OrgBAdmin(w),
                     request(id.Id, p), request(Guid.CreateVersion7(), p)))));
                 probes.Add(new(route, "X-Evidgate-Org: A with an org-A id", runner => runner.CallerPairAsync(
                     route, "X-Evidgate-Org: A with an org-A id", ForeignHeaderCaller(w), RandomHeaderCaller(w), request(ids(w.Acme.Projects[0]).First().Id, w.Acme.Projects[0]))));
