@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Security.Cryptography;
 using Evidgate.BuildingBlocks.Persistence.PlatformSettings;
+using Evidgate.BuildingBlocks.SharedKernel.Secrets;
 using Evidgate.Modules.Notifications.Email;
 using Evidgate.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,6 +24,7 @@ internal static class MailSettings
     internal const string RotatedSender = "Evidgate <no-reply@mail.evidgate.test>";
     internal const string AllowedDomains = "evidgate.test, mail.evidgate.test";
     internal const string Pepper = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+    internal const string DeploymentKey = "re_test_deployment_key";
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -40,6 +42,7 @@ internal static class MailSettings
             ["EVIDGATE:Notifications:From"] = BaselineSender,
             ["EVIDGATE:Notifications:SuppressionPepper"] = Pepper,
             ["EVIDGATE:Notifications:AllowedSenderDomains"] = allowedDomains,
+            [SecretNames.ToConfigurationKey(SecretNames.ResendApiKey)] = DeploymentKey,
         };
         if (extra is not null)
         {

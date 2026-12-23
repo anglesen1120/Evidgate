@@ -237,7 +237,9 @@ public sealed class MailDiagnosticRouteTests(DatabaseFixture fixture)
         var credentials = await OperatorHttpTenantCredentials.MintAsync(client, admin, DateTimeOffset.UtcNow.AddHours(1));
         var callsBefore = world.Provider.EmailCalls;
 
-        using (var tenant = await client.SendAsync(
+        using var operatorClient = world.Host.CreateOperatorClient();
+
+        using (var tenant = await operatorClient.SendAsync(
                    OperatorHttpTenantCredentials.Request(
                        HttpMethod.Post, "/internal/operator/mail/diagnostics", admin, mutation: true),
                    Token))
@@ -249,7 +251,7 @@ public sealed class MailDiagnosticRouteTests(DatabaseFixture fixture)
         {
             using var request = new HttpRequestMessage(HttpMethod.Post, "/internal/operator/mail/diagnostics");
             request.Headers.TryAddWithoutValidation("Authorization", "Bearer " + bearer);
-            using var response = await client.SendAsync(request, Token);
+            using var response = await operatorClient.SendAsync(request, Token);
             response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         }
 
@@ -277,7 +279,7 @@ public sealed class MailDiagnosticRouteTests(DatabaseFixture fixture)
              where m.user_id = @user and m.org_id = @org
             """,
             ("org", org), ("user", admin.UserId), ("role", billingRole));
-        using (var billing = await client.SendAsync(
+        using (var billing = await operatorClient.SendAsync(
                    OperatorHttpTenantCredentials.Request(
                        HttpMethod.Post, "/internal/operator/mail/diagnostics", admin, mutation: true),
                    Token))
@@ -290,8 +292,7 @@ public sealed class MailDiagnosticRouteTests(DatabaseFixture fixture)
             wrongHost.Headers.TryAddWithoutValidation("Cookie", world.Operator.Signed.CookieHeader);
             wrongHost.Headers.TryAddWithoutValidation("Origin", OperatorHttpTenantCredentials.CustomerOrigin);
             using var response = await client.SendAsync(wrongHost, Token);
-            new[] { HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden, HttpStatusCode.NotFound }
-                .ShouldContain(response.StatusCode);
+            response.StatusCode.ShouldBe(HttpStatusCode.NotFound, "the customer origin serves no operator route");
         }
 
         (await world.DiagnosticCountAsync()).ShouldBe(0);

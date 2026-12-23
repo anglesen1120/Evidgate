@@ -63,7 +63,7 @@ public sealed class MailSettingsSenderTests(DatabaseFixture fixture)
         handler.Responder = (call, _) => Task.FromResult(call.ApiKey == badKey
             ? MailProviderStubHandler.Json(
                 HttpStatusCode.Unauthorized, """{"name":"restricted_api_key","message":"send only"}""")
-            : MailProviderStubHandler.VerifiedBoth());
+            : call.IsDomainList ? MailProviderStubHandler.VerifiedBoth() : MailProviderStubHandler.Accepted());
 
         var refused = await MailSettings.PublishAsync(
             actor, published.ETag, MailSettings.PublishJson(MailSettings.RotatedSender, key: badKey));
@@ -122,7 +122,9 @@ public sealed class MailSettingsSenderTests(DatabaseFixture fixture)
         var sent = await sender.SendAsync(Message(revision: baseline.RevisionId), "seed-pin", Token);
 
         sent.Outcome.ShouldBe(EmailSendOutcome.Sent);
-        handler.SendCalls.ShouldHaveSingleItem().From.ShouldBe(MailSettings.BaselineSender);
+        var seed = handler.SendCalls.ShouldHaveSingleItem();
+        seed.From.ShouldBe(MailSettings.BaselineSender);
+        seed.ApiKey.ShouldBe(MailSettings.DeploymentKey);
 
         var other = await sender.SendAsync(Message(revision: Guid.CreateVersion7()), "seed-stale-pin", Token);
         AssertRefused(other, "configuration_changed");

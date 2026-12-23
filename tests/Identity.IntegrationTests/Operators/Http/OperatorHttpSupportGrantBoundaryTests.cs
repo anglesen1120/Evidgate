@@ -23,6 +23,7 @@ public sealed class OperatorHttpSupportGrantBoundaryTests(DatabaseFixture fixtur
         "POST /internal/operator/session/sign-out",
         "POST /internal/operator/healing/switch",
         "PUT /internal/operator/ai-spend/global-cap",
+        "POST /internal/operator/mail/diagnostics",
     ];
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;

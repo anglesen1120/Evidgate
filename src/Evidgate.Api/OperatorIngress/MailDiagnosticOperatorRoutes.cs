@@ -21,7 +21,7 @@ namespace Evidgate.Api.OperatorIngress;
 /// </summary>
 internal static class MailDiagnosticOperatorRoutes
 {
-    private const string Prefix = "/internal/operator/mail/diagnostics";
+    private const string Prefix = "/internal/operator/mail";
 
     private const string IdParameter = "id";
 
@@ -34,13 +34,13 @@ internal static class MailDiagnosticOperatorRoutes
             .ExcludeFromDescription()
             .RequireOperatorAccess(OperatorAccess.Session)
             .AddEndpointFilter<ResultEndpointFilter>();
-        reads.MapGet($"/{{{IdParameter}:guid}}", GetAsync);
+        reads.MapGet($"/diagnostics/{{{IdParameter}:guid}}", GetAsync);
 
         var commands = app.MapGroup(Prefix)
             .ExcludeFromDescription()
             .RequireOperatorStaffCommand()
             .AddEndpointFilter<ResultEndpointFilter>();
-        commands.MapPost(string.Empty, RequestAsync)
+        commands.MapPost("/diagnostics", RequestAsync)
             .WithoutRequestBody()
             .WithMetadata(new RequestBodyLimitMetadata(OperatorRequests.MaxBodyBytes, SchemaKey: null, HandlerOwned: false));
     }
@@ -139,10 +139,12 @@ internal static class MailDiagnosticOperatorRoutes
         var outcome = reader.GetString(0);
         return outcome switch
         {
-            "queued" => Result.Success(new MailDiagnosticAccepted(
-                await reader.GetFieldValueAsync<Guid>(1, cancellationToken).ConfigureAwait(false),
-                "queued",
-                await reader.GetFieldValueAsync<Guid>(2, cancellationToken).ConfigureAwait(false))),
+            "queued" => Result.Success(
+                new MailDiagnosticAccepted(
+                    await reader.GetFieldValueAsync<Guid>(1, cancellationToken).ConfigureAwait(false),
+                    "queued",
+                    await reader.GetFieldValueAsync<Guid>(2, cancellationToken).ConfigureAwait(false)),
+                StatusCodes.Status202Accepted),
             "stale" => Result.Failure<MailDiagnosticAccepted>(
                 Stale(context, await reader.IsDBNullAsync(2, cancellationToken).ConfigureAwait(false)
                     ? null

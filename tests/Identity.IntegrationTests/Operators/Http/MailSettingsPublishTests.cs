@@ -246,6 +246,7 @@ public sealed partial class MailSettingsPublishTests(DatabaseFixture fixture)
         var activeKey = MailSettings.Marker("audit-active");
         var published = await MailSettings.PublishValidAsync(actor, activeKey);
         var stateBefore = await SettingsDb.StateAsync(world.Database, MailSettings.Group);
+        var publishedRows = await PublishAuditCountAsync(world);
 
         try
         {
@@ -262,7 +263,8 @@ public sealed partial class MailSettingsPublishTests(DatabaseFixture fixture)
         var stateAfter = await SettingsDb.StateAsync(world.Database, MailSettings.Group);
         stateAfter.Revisions.ShouldBe(stateBefore.Revisions);
         stateAfter.CurrentRevision.ShouldBe(stateBefore.CurrentRevision);
-        stateAfter.Audits.ShouldBe(stateBefore.Audits);
+        // Staging the secret keeps its own audit row; the refused publish adds none.
+        (await PublishAuditCountAsync(world)).ShouldBe(publishedRows);
         var staged = await SettingsDb.ScalarAsync<Guid>(
             world.Database,
             "select id from public.platform_secret_version where group_name = @group and slot = @slot and state = 'staged'",
@@ -322,6 +324,11 @@ public sealed partial class MailSettingsPublishTests(DatabaseFixture fixture)
             HttpStatusCode.OK,
             "{\"data\":[],\"pad\":\"" + new string('x', ResendDomainProbe.MaxResponseBytes + 100) + "\"}"),
     };
+
+    private static Task<long> PublishAuditCountAsync(SettingsWorld world) => SettingsDb.CountAsync(
+        world.Database,
+        "select count(*) from public.platform_operator_audit where action = 'platform_setting.publish' and setting_group = @group",
+        ("group", MailSettings.Group));
 
     private static async Task AgeUnusedSecretsAsync(SettingsWorld world)
     {
