@@ -78,10 +78,6 @@
       "sha256": "sha256:8bb6414edf286947d141d2d84f826574c0d9cc6e1488bef227cabe3e88ac3b24"
     },
     {
-      "file": "authoring-generation-intake.v1.json",
-      "sha256": "sha256:76bdaed0083a2baa35906b18ab38ec4d7f7a44343f7114f4cd7fa283bf544169"
-    },
-    {
       "file": "authoring-generation-test-cases-translation.v1.json",
       "sha256": "sha256:5ced51ce11edfe32e486f9ff7fea038eb075eaff9b4b8dd4ca2254f35610d539"
     },

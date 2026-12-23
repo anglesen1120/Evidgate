@@ -64,6 +64,9 @@ public sealed class RedactionPipelineTests
         { "mật mã", NormalizationForm.FormD },
         { "Khóa bí mật", NormalizationForm.FormC },
         { "Khóa bí mật", NormalizationForm.FormD },
+        // The same word with the tone mark on the second vowel.
+        { "Khoá bí mật", NormalizationForm.FormC },
+        { "Khoá bí mật", NormalizationForm.FormD },
         { "mat khau", NormalizationForm.FormC },
     };
 

@@ -169,7 +169,7 @@ public static partial class SecretShape
 
     // Vietnamese "password", "passcode" and "secret key", with or without their marks, composed or decomposed.
     private const string VietnameseCredentialLabels =
-        @"\b(?:m[aâạậ]\p{Mn}*t\s*(?:kh[aâảẩ]\p{Mn}*u|m[aã]\p{Mn}*)|kh[oó]\p{Mn}*a\s*b[ií]\p{Mn}*\s*m[aâạậ]\p{Mn}*t)";
+        @"\b(?:m[aâạậ]\p{Mn}*t\s*(?:kh[aâảẩ]\p{Mn}*u|m[aã]\p{Mn}*)|kh[oó]\p{Mn}*[aá]\p{Mn}*\s*b[ií]\p{Mn}*\s*m[aâạậ]\p{Mn}*t)";
 
     // The separator after a label and, as group 1, the value.
     private const string LabelledValue = """[\s"“'`*_]*[:=][\s"“'`*_]*([^\s"”“'`]+)""";

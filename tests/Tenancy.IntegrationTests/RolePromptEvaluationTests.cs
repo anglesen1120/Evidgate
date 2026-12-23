@@ -59,6 +59,15 @@ public sealed class RolePromptEvaluationTests(PostgresTenancyFixture database)
         }
 
         committed.StaleInputs(EvalLock.Build(sources with { Models = ["another-model"] }, [])).ShouldNotBeEmpty();
+
+        // A changed seed that fails its role cell cannot be recorded.
+        var verdicts = GenerationEvalFiles.Roles()
+            .Select((fixture, index) => new EvalVerdict(
+                fixture, true, index == 0 ? [GenerationEvalScorer.Coverage] : [], "succeeded ok"))
+            .ToList();
+        var path = Path.Combine(Path.GetTempPath(), $"role-gate-{Guid.NewGuid():N}.json");
+        EvalLock.TryWrite(path, Rubric, sources, verdicts).ShouldNotBeEmpty();
+        File.Exists(path).ShouldBeFalse();
     }
 
     [Fact]

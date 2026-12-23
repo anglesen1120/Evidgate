@@ -76,6 +76,8 @@ Each authoring action has its own output ceiling, `EVIDGATE__AUTHORING__GENERATI
 - check the model's own output maximum, and lower a ceiling that exceeds it;
 - check the adapter's attempt timeout of 60 seconds against a 32768-token answer;
 - size the project token budgets for the held ceiling;
+- price the model's flat per-attempt amount for a full-ceiling answer: the credit and daily spend-cap holds do not
+  grow with the ceiling, so concurrent calls can pass the cap before settlement;
 - evaluate the model with the live mode of `fixtures/authoring/generation-eval/README.md`. The committed evaluation gate uses recorded answers and proves no model's quality.
 
 ## Check

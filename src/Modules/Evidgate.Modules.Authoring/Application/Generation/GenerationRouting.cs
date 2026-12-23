@@ -32,8 +32,9 @@ internal sealed class GenerationRoutingOptions
 /// <summary>
 /// The most output tokens one answer of each action may take. A cut-off answer fails after two attempts the platform
 /// pays for, and the token hold grows with the ceiling, so each action has its own. The defaults hold the largest
-/// answer the evaluation measures: ten items with their cases and steps in Vietnamese. A translation is as long as
-/// its source, so it gets the ceiling of what it translates.
+/// answer the evaluation measures: ten items with their cases and steps in Vietnamese. A first generation may
+/// validly answer with more than that and is then cut off. A translation is as long as its source, so it gets the
+/// ceiling of what it translates.
 /// </summary>
 internal sealed class GenerationOutputLimits
 {

@@ -25,44 +25,61 @@ public sealed class AuthoringGenerationEvaluationTests(PostgresTenancyFixture da
     [Fact]
     public async Task FixtureMatrixPassesRubric()
     {
-        var requirements = GenerationEvalFiles.Requirements();
-        requirements.Count(fixture => fixture.Locale == "vi").ShouldBe(Rubric.Thresholds.FixturesPerLocale);
-        requirements.Count(fixture => fixture.Locale == "en").ShouldBe(Rubric.Thresholds.FixturesPerLocale);
-        requirements.ShouldAllBe(fixture => fixture.Synthetic && fixture.Role == null && fixture.Fails == null);
-        GenerationEvalScorer.Criteria.ShouldBe(Rubric.Criteria);
-        EvalFixture[] fixtures = [.. requirements, .. GenerationEvalFiles.Roles()];
-
-        var (live, refusal) = GenerationEvalLive.Read(Environment.GetEnvironmentVariable);
-        refusal.ShouldBeNull();
-        if (live is not null)
-        {
-            var (estimate, overLimit) = live.Price(InputTokens(fixtures), OutputTokens(fixtures));
-            TestContext.Current.TestOutputHelper?.WriteLine(estimate);
-            overLimit.ShouldBeNull(estimate);
-        }
-
-        await using var world = await GenerationEvalWorld.StartAsync(database, live);
+        var fixtures = Matrix();
+        await using var world = await GenerationEvalWorld.StartAsync(database);
         var verdicts = await EvaluateAsync(world, fixtures);
         Report("matrix", verdicts);
 
-        if (live is not null)
-        {
-            // A live run reports; the lock stays the record of the reproducible gate.
-            GenerationEvalGate.Violations(Rubric, verdicts).ShouldBeEmpty(GenerationEvalGate.Table(verdicts));
-            return;
-        }
-
+        // The candidate is what WriteLock would commit, so a run on another machine can hand it back.
         var sources = EvalLockSources.Of(Rubric, await world.SeedsAsync());
-        var write = Environment.GetEnvironmentVariable("EVIDGATE_GENERATION_EVAL_WRITE") == "1";
-        var target = write
-            ? EvalLock.CommittedPath
-            : Path.Combine(ArtifactDirectory(), EvalLock.FileName);
-        EvalLock.TryWrite(target, Rubric, sources, verdicts).ShouldBeEmpty(GenerationEvalGate.Table(verdicts));
+        var candidate = Path.Combine(ArtifactDirectory(), EvalLock.FileName);
+        EvalLock.TryWrite(candidate, Rubric, sources, verdicts).ShouldBeEmpty(GenerationEvalGate.Table(verdicts));
 
         var committed = Committed();
         var current = EvalLock.Build(sources, verdicts);
         committed.StaleInputs(current).ShouldBeEmpty(string.Join('\n', committed.StaleInputs(current)));
         committed.StaleResults(current).ShouldBeEmpty(string.Join('\n', committed.StaleResults(current)));
+    }
+
+    /// <summary>The one command that records an evaluation; explicit, so no gate run rewrites the record.</summary>
+    [Fact(Explicit = true)]
+    public async Task WriteLock()
+    {
+        await using var world = await GenerationEvalWorld.StartAsync(database);
+        var verdicts = await EvaluateAsync(world, Matrix());
+
+        EvalLock.TryWrite(
+                EvalLock.CommittedPath, Rubric, EvalLockSources.Of(Rubric, await world.SeedsAsync()), verdicts)
+            .ShouldBeEmpty(GenerationEvalGate.Table(verdicts));
+    }
+
+    /// <summary>Scores a real provider's answers. Explicit and switched on by environment, and records nothing.</summary>
+    [Fact(Explicit = true)]
+    public async Task LiveModelPassesRubric()
+    {
+        var fixtures = Matrix();
+        var (live, refusal) = GenerationEvalLive.Read(Environment.GetEnvironmentVariable);
+        refusal.ShouldBeNull();
+        live.ShouldNotBeNull($"set {GenerationEvalLive.Prefix}LIVE=1 and the variables the README lists");
+        var (estimate, overLimit) = live.Price(InputTokens(fixtures), OutputTokens(fixtures));
+        TestContext.Current.TestOutputHelper?.WriteLine(estimate);
+        overLimit.ShouldBeNull(estimate);
+
+        await using var world = await GenerationEvalWorld.StartAsync(database, live);
+        var verdicts = await EvaluateAsync(world, fixtures);
+        Report("live", verdicts);
+
+        GenerationEvalGate.Violations(Rubric, verdicts).ShouldBeEmpty(GenerationEvalGate.Table(verdicts));
+    }
+
+    private static EvalFixture[] Matrix()
+    {
+        var requirements = GenerationEvalFiles.Requirements();
+        requirements.Count(fixture => fixture.Locale == "vi").ShouldBe(Rubric.Thresholds.FixturesPerLocale);
+        requirements.Count(fixture => fixture.Locale == "en").ShouldBe(Rubric.Thresholds.FixturesPerLocale);
+        requirements.ShouldAllBe(fixture => fixture.Synthetic && fixture.Role == null && fixture.Fails == null);
+        GenerationEvalScorer.Criteria.ShouldBe(Rubric.Criteria);
+        return [.. requirements, .. GenerationEvalFiles.Roles()];
     }
 
     [Fact]

@@ -49,13 +49,13 @@ a new evaluation, although no fixture scores those actions.
 A change of a recorded input makes the tests fail and name the input. Evaluate with:
 
 ```
-EVIDGATE_GENERATION_EVAL_WRITE=1 dotnet test tests/Tenancy.IntegrationTests \
-  --filter-class Tenancy.IntegrationTests.AuthoringGenerationEvaluationTests
+dotnet test --project tests/Tenancy.IntegrationTests \
+  --filter-method Tenancy.IntegrationTests.AuthoringGenerationEvaluationTests.WriteLock --explicit only
 ```
 
-The lock is written only when the gate passes. Without the variable a passing run writes the same content to
-`artifacts/test-results/generation-eval/gate.lock.json`; copy it here when the tests ran on another machine. The
-result tables are beside it.
+The lock is written only when the gate passes. An ordinary test run never writes it: a passing run leaves the same
+content in `artifacts/test-results/generation-eval/gate.lock.json`; copy it here when the tests ran on another
+machine. The result tables are beside it.
 
 ## Live mode
 
@@ -73,8 +73,8 @@ a limit or above it. The key is read from the environment only.
 | `INPUT_USD_PER_MTOK`, `OUTPUT_USD_PER_MTOK` | the provider's prices per million tokens |
 
 ```
-EVIDGATE_GENERATION_EVAL_LIVE=1 … dotnet test tests/Tenancy.IntegrationTests \
-  --filter-method Tenancy.IntegrationTests.AuthoringGenerationEvaluationTests.FixtureMatrixPassesRubric
+EVIDGATE_GENERATION_EVAL_LIVE=1 … dotnet test --project tests/Tenancy.IntegrationTests \
+  --filter-method Tenancy.IntegrationTests.AuthoringGenerationEvaluationTests.LiveModelPassesRubric --explicit only
 ```
 
 ## Adding a fixture

@@ -103,7 +103,7 @@ internal sealed partial class GenerationEvalWorld : IAsyncDisposable
                    json_build_object('code', seed_code, 'output_kind', output_kind, 'locale', locale,
                                      'seed_version', seed_version, 'body', body, 'defaults', profile_defaults::text)::text
               from public.role_prompt_template
-             where seed_code in ('ba', 'qa')
+             where seed_code not like 'evalx%'
              order by seed_code, output_kind, locale, seed_version desc
             """);
         var options = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
@@ -240,7 +240,7 @@ internal sealed partial class GenerationEvalWorld : IAsyncDisposable
             ("project", scenario.Project),
             ("profile", profile),
             ("content", content),
-            ("hash", ProfileHash(ProfileDocument("Team profile", scenario.Fixture.Locale, "", scenario.Fixture.OutputKind))),
+            ("hash", ProfileHash(content)),
             ("membership", _membership));
         await seed.CommitAsync();
         return scenario with { Profile = profile, ProfileVersion = 1, ProfileSource = RoleProfilePin.CustomSource };
@@ -372,7 +372,7 @@ internal sealed partial class GenerationEvalWorld : IAsyncDisposable
             values (@id, @code, 1, @kind, @locale, 'Write testable entries.', @content::jsonb, @hash, 'seed')
             """,
             ("id", template),
-            ("code", "t" + Guid.NewGuid().ToString("N")[..20]),
+            ("code", "evalx" + Guid.NewGuid().ToString("N")[..20]),
             ("kind", fixture.OutputKind),
             ("locale", fixture.Locale),
             ("content", content),

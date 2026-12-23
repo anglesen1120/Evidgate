@@ -37,6 +37,8 @@ internal sealed record EvalLockSources(
         [
             .. Directory.GetFiles(
                     Path.Combine(Evidgate.Testing.RepositoryPaths.RepoRoot, "contracts", "schemas"), "authoring-generation-*.json")
+                // The intake schema is a request body, not something a model answers in.
+                .Where(path => !path.EndsWith("-intake.v1.json", StringComparison.Ordinal))
                 .Order(StringComparer.Ordinal)
                 .Select(path => new EvalSchemaSource(Path.GetFileName(path), File.ReadAllText(path))),
         ],
@@ -57,8 +59,8 @@ internal sealed record EvalLock(
     internal const string FileName = "gate.lock.json";
 
     internal const string Command =
-        "EVIDGATE_GENERATION_EVAL_WRITE=1 dotnet test tests/Tenancy.IntegrationTests "
-        + "--filter-class Tenancy.IntegrationTests.AuthoringGenerationEvaluationTests";
+        "dotnet test --project tests/Tenancy.IntegrationTests "
+        + "--filter-method Tenancy.IntegrationTests.AuthoringGenerationEvaluationTests.WriteLock --explicit only";
 
     private static readonly JsonSerializerOptions Options = new()
     {

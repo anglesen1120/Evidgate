@@ -13,7 +13,7 @@ internal sealed record AiAdmission(long CapMicro, long AttemptMicro, HealingProv
 {
     /// <summary>
     /// The output ceiling the caller sized this call with; null keeps the adapter's own. The token hold and the send
-    /// read this one value, so a send can never produce more than was held for it.
+    /// read this one value, so a send can never produce more tokens than were held for it.
     /// </summary>
     public int? MaxOutputTokens { get; init; }
 }
