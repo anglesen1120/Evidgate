@@ -339,7 +339,7 @@ public sealed partial class ApiTokenBearerTests
 
     private async Task AssertCredentialAbsentAsync(CreatedToken token, IReadOnlyList<string> haystacks)
     {
-        var secret = token.Value[(token.Value.LastIndexOf('_') + 1)..];
+        var secret = SecretOf(token.Value);
         secret.Length.ShouldBe(43);
         var hmacHex = await _fixture.ScalarAsync<string>(
             _database, $"select encode(token_hmac, 'hex') from public.api_token where id = '{token.Id:D}'");

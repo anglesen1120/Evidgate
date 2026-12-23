@@ -128,7 +128,8 @@ public sealed partial class ApiTokenBearerTests : IAsyncLifetime
     private static Task<ApiAnswer> GetAsTokenAsync(World world, string path, string token) =>
         world.Client.SendAsync(HttpMethod.Get, path, Bearer(token));
 
-    private static string SecretOf(string token) => token[(token.LastIndexOf('_') + 1)..];
+    // The secret is base64url, so it may hold '_' itself: take its fixed length from the end.
+    private static string SecretOf(string token) => token[^43..];
 
     private static string ErrorShape(ApiAnswer answer)
     {
