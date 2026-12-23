@@ -34,7 +34,7 @@
     "@opentelemetry/exporter-trace-otlp-http": "0.303.0",
     "@opentelemetry/resources": "3.2.0",
     "@opentelemetry/sdk-trace": "3.2.0",
-    "@spartan-ng/brain": "1.11.3",
+    "@spartan-ng/brain": "1.9.0",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "rxjs": "7.8.2",
@@ -45,7 +45,7 @@
   },
   "devDependencies": {
     "@angular/build": "22.2.4",
-    "@angular/cli": "22.3.2",
+    "@angular/cli": "22.2.4",
     "@angular/compiler-cli": "22.3.4",
     "@evidgate/cli": "*",
     "@evidgate/test-fixtures": "*",

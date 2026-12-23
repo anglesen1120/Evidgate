@@ -32,10 +32,11 @@ updates:
         update-types:
           - 'version-update:semver-major'
       # OpenTelemetry 1.21 requires System.Diagnostics.DiagnosticSource 11, which
-      # replaces the .NET 10 in-box assembly. Drop this rule with the .NET upgrade.
+      # replaces the .NET 10 in-box assembly. This also hides security updates from
+      # 1.21 on. Drop this rule with the .NET upgrade.
       - dependency-name: 'OpenTelemetry*'
         versions:
-          - '[1.21.0,)'
+          - '>= 1.21.0'
     schedule:
       interval: 'weekly'
       day: 'monday'

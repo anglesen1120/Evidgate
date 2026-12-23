@@ -40,7 +40,7 @@ NuGet packages (Central Package Management, `Directory.Packages.props`):
 | Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.4 | nuspec dep group net10.0 | PostgreSQL | https://api.nuget.org/v3-flatcontainer/npgsql.entityframeworkcore.postgresql/10.0.4/npgsql.entityframeworkcore.postgresql.nuspec |
 | Dapper | 2.1.100 | nuspec dep groups incl. net10.0 | Apache-2.0 | https://api.nuget.org/v3-flatcontainer/dapper/2.1.100/dapper.nuspec |
 | dbup-postgresql | 7.0.1 | nuspec dep groups net8.0, netstandard2.0 | MIT | https://api.nuget.org/v3-flatcontainer/dbup-postgresql/7.0.1/dbup-postgresql.nuspec |
-| Corvus.Json.Validator | 5.8.14 | nuspec dep groups incl. net10.0 | Apache-2.0 | https://api.nuget.org/v3-flatcontainer/corvus.json.validator/5.8.14/corvus.json.validator.nuspec |
+| Corvus.Json.Validator | 5.8.14 | nuspec dep groups incl. net10.0 | Apache-2.0 | https://api.nuget.org/v3-flatcontainer/corvus.json.validator/5.8.14/corvus.json.validator.nuspec — brings `Corvus.Regex.Ecma262` 1.0.15 (Apache-2.0) |
 | FluentValidation | 12.1.1 | nuspec dep group net8.0 | Apache-2.0 | https://api.nuget.org/v3-flatcontainer/fluentvalidation/12.1.1/fluentvalidation.nuspec |
 | Cronos | 0.13.0 | nuspec dep groups incl. net6.0, netstandard2.0 | MIT | https://api.nuget.org/v3-flatcontainer/cronos/0.13.0/cronos.nuspec |
 | AWSSDK.S3 | 4.1.4.3 | nupkg lib/{net8.0,netcoreapp3.1,netstandard2.0,net472} | Apache-2.0 | https://api.nuget.org/v3-flatcontainer/awssdk.s3/4.1.4.3/awssdk.s3.nuspec — `AWSSDK.Core` 4.1.3.1 brings `AWSSDK.Extensions.Numerics` 4.1.0 (Apache-2.0) and `System.IO.Hashing` (row below) |
@@ -87,7 +87,7 @@ npm packages (direct dependencies/devDependencies, root + workspaces):
 | prettier | 3.9.10 | `engines.node >=14` | MIT | https://registry.npmjs.org/prettier/3.9.10 — TS/JSON/YAML format gate (01.2.1-T2) |
 | husky | 9.1.7 | `engines.node >=18` | MIT | https://registry.npmjs.org/husky/9.1.7 — pre-commit hook (01.2.1-T4) |
 | lint-staged | 17.7.0 | `engines.node >=22.22.1` | MIT | https://registry.npmjs.org/lint-staged/17.7.0 — staged-file linters (01.2.1-T4) |
-| @stoplight/spectral-cli | 6.17.1 | `engines.node ^16.20 \|\| ^18.18 \|\| >= 20.17` | Apache-2.0 | https://registry.npmjs.org/@stoplight%2fspectral-cli/6.17.1 — OpenAPI lint (01.3.1 AC1); transitive `@scarf/scarf` postinstall telemetry is disabled by `scarfSettings.enabled=false` in the root package.json (honoured by @scarf/scarf's report.js), and `SCARF_ANALYTICS=false` is set by the lint script as belt-and-braces |
+| @stoplight/spectral-cli | 6.17.1 | `engines.node ^22.0 \|\| >= 24.0` | Apache-2.0 | https://registry.npmjs.org/@stoplight%2fspectral-cli/6.17.1 — OpenAPI lint (01.3.1 AC1); transitive `@scarf/scarf` postinstall telemetry is disabled by `scarfSettings.enabled=false` in the root package.json (honoured by @scarf/scarf's report.js), and `SCARF_ANALYTICS=false` is set by the lint script as belt-and-braces |
 | ajv | 8.20.0 | no `engines` field | MIT | https://registry.npmjs.org/ajv/8.20.0 — JSON Schema 2020-12 checks in `scripts/` (01.3.1 AC4/AC6) |
 | ajv-formats | 3.0.1 | no `engines` field | MIT | https://registry.npmjs.org/ajv-formats/3.0.1 |
 | vitest | 5.1.2 | `engines.node ^22.12.0 \|\| ^24.0.0 \|\| >=26.0.0`; brings `vite` 8.3.1 transitively (peer range `^6.4.0 \|\| ^7.0.0 \|\| ^8.0.0`) | MIT | https://registry.npmjs.org/vitest/5.1.2 — web + customer-side unit tests (01.6.1-T1, DECISIONS §4.2–§4.3) |
@@ -119,7 +119,7 @@ npm packages (direct dependencies/devDependencies, root + workspaces):
 | @evidgate/cli | 0.0.0 | first-party workspace (private) | First-party (unpublished) | `packages/cli` — the `evidgate` CLI (04.2.1) and its Ajv 8 contract validator (01.3.2-T2); listed because `packages/test-fixtures` depends on it for the 04.7.1-T3 protocol matrix spec, and `packages/adapter-playwright` depends on it for the 04.3.3-T2 attachment upload facade (`createAttachmentUploader`, which wraps `uploadFile()`) — one lazy dynamic `import()` in `src/attach.ts`, type-only imports elsewhere, and never the reverse direction; its third-party dependencies have their own rows |
 | @evidgate/test-fixtures | 0.0.0 | first-party workspace (private) | First-party (unpublished) | `packages/test-fixtures` — `fixtures/` loaders + golden-file helper (01.6.1-T3); dependencies: `canonicalize` (row above) and the first-party `@evidgate/cli` (04.7.1-T3 protocol matrix spec, row above) |
 | @evidgate/variant | 0.0.0 | first-party workspace (private) | First-party (unpublished) | `packages/variant` — the variant-params normaliser shared by `packages/cli` and `packages/adapter-playwright` (one implementation of the hash input); dependency: `canonicalize` (row above) |
-| @spartan-ng/brain | 1.11.3 | no engines field; Angular/CDK peers `>=21 <23`, covers pinned Angular 22.3 / CDK 22.3 | MIT | ✅ https://registry.npmjs.org/@spartan-ng/brain/1.11.3 — headless primitives; ADR-0011 |
+| @spartan-ng/brain | 1.9.0 | no engines field; Angular/CDK peers `>=21 <23`, covers pinned Angular 22.3 / CDK 22.3 | MIT | ✅ https://registry.npmjs.org/@spartan-ng/brain/1.9.0 — headless primitives; ADR-0011 |
 | clsx | 2.1.1 | `engines.node >=6` | MIT | ✅ https://registry.npmjs.org/clsx/2.1.1 — Brain peer and Helm class composition; ADR-0011 |
 | class-variance-authority | 0.7.1 | no engines field | Apache-2.0 | ✅ https://registry.npmjs.org/class-variance-authority/0.7.1 — copied Helm variant definitions; ADR-0011 |
 | tailwind-merge | 3.7.3 | no engines field | MIT | ✅ https://registry.npmjs.org/tailwind-merge/3.7.3 — copied Helm class conflict resolution; ADR-0011 |
@@ -155,7 +155,7 @@ Planned (not yet referenced) — DECISIONS §4.1–§4.3 choices that no project
 |---|---|---|---|
 | Microsoft.AspNetCore.DataProtection | in-box (ASP.NET Core shared framework: `Microsoft.AspNetCore.DataProtection.dll` ships in `Microsoft.AspNetCore.App` 10.0.x) | MIT | https://api.nuget.org/v3-flatcontainer/microsoft.aspnetcore.dataprotection/10.0.12/microsoft.aspnetcore.dataprotection.nuspec — NuGet package exists (net10.0/net462/netstandard2.0) but is not referenced; the shared-framework build is used (DECISIONS §4.1) |
 | @angular/core | 22.3.4 | MIT | https://registry.npmjs.org/@angular/core/22.3.4 — `engines.node >=26.0.0` covers Node 26 (DECISIONS §4.2) |
-| @angular/cli | 22.3.2 | MIT | https://registry.npmjs.org/@angular/cli/22.3.2 (DECISIONS §4.2) |
+| @angular/cli | 22.2.4 | MIT | https://registry.npmjs.org/@angular/cli/22.2.4 (DECISIONS §4.2) |
 | @angular/build | 22.2.4 | MIT | https://registry.npmjs.org/@angular/build/22.2.4 — peer `typescript >=6.0 <6.1` (DECISIONS §4.2) |
 | @angular/localize | 22.3.4 | MIT | https://registry.npmjs.org/@angular/localize/22.3.4 — first-party i18n, vi + en builds (DECISIONS §4.2) |
 | @ngrx/signals | 22.0.1 | MIT | https://registry.npmjs.org/@ngrx/signals/22.0.1 — SignalStore for feature state (DECISIONS §4.2) |
