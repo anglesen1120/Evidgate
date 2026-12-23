@@ -42,7 +42,7 @@ public sealed class AuthoringGenerationSchemaTests(PostgresTenancyFixture fixtur
     private const string InsertArtifact = """
         insert into public.artifact
             (id, org_id, project_id, run_id, execution_key, attempt_no, kind, object_key, media_type, checksum, sensitivity)
-        values (@id, @org, @project, @run, repeat('a', 64), 1, @kind, @key, @media, 'sha256:' || repeat('b', 64), 'sensitive')
+        values (@id, @org, @project, null, null, null, @kind, @key, @media, 'sha256:' || repeat('b', 64), 'sensitive')
         """;
 
     private const string HashSql = "extracted_text = 'body', extracted_text_hash = 'sha256:' || repeat('c', 64)";
@@ -406,13 +406,13 @@ public sealed class AuthoringGenerationSchemaTests(PostgresTenancyFixture fixtur
 
     private static (string Name, object Value)[] ArtifactArgs(World w, Guid id, string kind, string media) =>
     [
-        ("id", id), ("org", w.Org), ("project", w.Project), ("run", w.Run), ("kind", kind), ("media", media),
-        ("key", $"org/{w.Org}/project/{w.Project}/run/{w.Run}/attempt/{new string('a', 64)}/1/{id}"),
+        ("id", id), ("org", w.Org), ("project", w.Project), ("kind", kind), ("media", media),
+        ("key", $"org/{w.Org}/project/{w.Project}/input/{id}"),
     ];
 
     private Task<TenantScope> AppAsync(World w) => TenantScope.BeginAsync(fixture.AppConnectionString(w.Database), w.Org);
 
-    /// <summary>A committed artifact of the project, written by the owner (the run-bound upload flow is not under test).</summary>
+    /// <summary>A committed run-less input artifact of the project, written by the owner (the upload route is not under test).</summary>
     private async Task<Guid> NewArtifactAsync(World w, string kind, string media)
     {
         var id = Guid.CreateVersion7();

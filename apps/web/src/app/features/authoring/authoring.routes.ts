@@ -3,10 +3,13 @@
 
 import type { Routes } from '@angular/router';
 
+import { generationUploadGuard } from './generation/generation-leave';
+
 export const routes: Routes = [
   {
     path: '',
     pathMatch: 'full',
+    canDeactivate: [generationUploadGuard],
     loadComponent: () => import('./generation/generation.page').then((m) => m.GenerationPage),
     data: { pageHeadingLevel: 1 },
   },

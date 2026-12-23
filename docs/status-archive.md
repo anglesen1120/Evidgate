@@ -2304,3 +2304,9 @@ The generation screen shows a vi and en sentence for each listed code.
 |Role prompt use record has no writer (S728)|`role_profile_use` has no app INSERT grant, no AI gateway foreign key and no run-retention trigger, so AC21 is proved for owner sweeps only.|13.2.2-T5|
 | Platform secret settings have no production consumer (13.12.1-T3, S739) | The versioned secret store, rotation across two hosts and the consumer read are proven only with a secret group registered from the test projects. No product feature reads a platform secret yet, and no environment secret moved. | receiver: 13.12.2-T1 |
 | Threat model does not name platform secrets (13.12.1-T3, S739) | TH-database-9 lists tenant secrets only. Platform secret ciphertext sits under the same key ring, and `evidgate_app` can read both the ciphertext and the keys, so a compromised app role or database dump can decrypt it (follows O3). | receiver: 13.12.2-T1 |
+
+## Moved from `docs/status-carried.md` by S748 (13.3.1-T1.5, 13.4.1-T4)
+
+| Item | Detail | Receiver |
+|---|---|---|
+| Generation screen has no attachment input (S742) | The web cannot upload a requirement file: the upload URL needs a run, producer and execution key, and `artifact.run_id` is NOT NULL. Design states oversized, unsupported, scanning, rejected attachment and extraction failure, and image references, are not built; empty input is. | receiver: a server lane for run-less upload under `authoring:generate`, then 13.4.1-T6 for the control |

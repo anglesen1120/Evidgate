@@ -1,0 +1,25 @@
+{
+  "operation_id": "createAuthoringIntake",
+  "variant": "extraction-failed",
+  "status": 201,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000a7480012"
+  },
+  "latency_ms": 0,
+  "body": {
+    "intake_id": "018f0000-0000-7000-8000-0000b7480001",
+    "state": "received",
+    "caps": {
+      "max_document_bytes": 10485760,
+      "max_zip_entries": 1000,
+      "max_compression_ratio": 100,
+      "max_pdf_pages": 200,
+      "max_extracted_chars": 200000,
+      "max_text_code_points": 200000,
+      "extraction_timeout": "00:02:00",
+      "max_image_bytes": 5242880,
+      "max_concurrent_extractions_per_tenant": 2
+    },
+    "version": 1
+  }
+}

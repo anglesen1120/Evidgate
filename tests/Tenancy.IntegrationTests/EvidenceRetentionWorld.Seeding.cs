@@ -54,6 +54,12 @@ internal sealed record ArtifactSeed
 
     /// <summary>The run the row names, or null for the tenant's own completed run.</summary>
     public Guid? RunId { get; init; }
+
+    /// <summary>
+    /// True to seed a run-less input artifact (kind must be <c>requirement_document</c> or
+    /// <c>requirement_image</c>): no run columns, and the object key under <c>input/</c>.
+    /// </summary>
+    public bool Input { get; init; }
 }
 
 /// <summary>A seeded artifact: its id and the object key its row names.</summary>
@@ -91,8 +97,16 @@ internal sealed partial class EvidenceRetentionWorld
     {
         var id = Guid.CreateVersion7();
         var runId = seed.RunId ?? tenant.RunId;
-        var key = $"org/{tenant.Org:D}/project/{tenant.Project:D}/run/{runId:D}"
-            + $"/attempt/{ExecutionKey}/1/{id:D}";
+        var key = seed.Input
+            ? $"org/{tenant.Org:D}/project/{tenant.Project:D}/input/{id:D}"
+            : $"org/{tenant.Org:D}/project/{tenant.Project:D}/run/{runId:D}"
+                + $"/attempt/{ExecutionKey}/1/{id:D}";
+        var runColumns = seed.Input
+            ? "null, null, null"
+            : $"'{runId:D}', '{ExecutionKey}', 1";
+        var attempt = seed.Input
+            ? "null"
+            : seed.AttemptId is { } attemptId ? $"'{attemptId:D}'" : "null";
         var createdAtUtc = (seed.CreatedAt ?? createdAt).ToUniversalTime();
         var expires = seed.ExpiresAt?.ToUniversalTime();
         var checksum = seed.Checksum ?? "sha256:"
@@ -107,8 +121,8 @@ internal sealed partial class EvidenceRetentionWorld
             insert into public.artifact
               (id, org_id, project_id, run_id, execution_key, attempt_no, attempt_id, kind, object_key,
                media_type, checksum, sensitivity, scan_state, state, expires_at, failure_code, bytes, created_at)
-            values ('{id:D}', '{tenant.Org:D}', '{tenant.Project:D}', '{runId:D}', '{ExecutionKey}',
-                   1, {(seed.AttemptId is { } attempt ? $"'{attempt:D}'" : "null")}, '{seed.Kind}', '{key}',
+            values ('{id:D}', '{tenant.Org:D}', '{tenant.Project:D}', {runColumns},
+                   {attempt}, '{seed.Kind}', '{key}',
                    '{seed.MediaType}', '{checksum}', '{seed.Sensitivity}', '{seed.ScanState}', '{seed.State}',
                    {(expires is { } at ? $"'{at:O}'" : "null")},
                    {(seed.FailureCode is { } code ? $"'{code}'" : "null")},
@@ -219,15 +233,54 @@ internal sealed partial class EvidenceRetentionWorld
             """);
 
     /// <summary>One <c>authoring_intake</c> row naming <paramref name="artifactId"/>, so the purge keeps it.</summary>
-    internal Task SeedIntakeAsync(RetentionTenant tenant, Guid artifactId) =>
-        _fixture.ExecuteAsync(
+    internal async Task<Guid> SeedIntakeAsync(RetentionTenant tenant, Guid artifactId, string state = "received")
+    {
+        var intake = Guid.CreateVersion7();
+        await _fixture.ExecuteAsync(
             Database,
             $"""
             insert into public.authoring_intake
               (id, org_id, project_id, feature_node_id, kind, artifact_id, media_type, declared_bytes, caps)
-            values ('{Guid.CreateVersion7():D}', '{tenant.Org:D}', '{tenant.Project:D}', null, 'image',
+            values ('{intake:D}', '{tenant.Org:D}', '{tenant.Project:D}', null, 'image',
                     '{artifactId:D}', 'image/png', 128, jsonb_build_object())
             """);
+        if (state != "received")
+        {
+            await _fixture.ExecuteAsync(
+                Database,
+                $"update public.authoring_intake set state = '{state}' where id = '{intake:D}'");
+        }
+
+        return intake;
+    }
+
+    /// <summary>One stored <c>authoring_generation</c> naming <paramref name="intakeId"/>.</summary>
+    internal Task SeedGenerationAsync(RetentionTenant tenant, Guid intakeId)
+    {
+        var generation = Guid.CreateVersion7();
+        var hash = "sha256:" + new string('c', 64);
+        return _fixture.ExecuteAsync(
+            Database,
+            $"""
+            insert into public.authoring_generation
+              (id, org_id, project_id, action, intake_ids, input_refs, ai_settings_ref, role_profile_ref,
+               output_kind, output_schema_version, prompt_version, model_tier, model,
+               input_hash, cache_key, idempotency_key, request_hash)
+            values ('{generation:D}', '{tenant.Org:D}', '{tenant.Project:D}', 'checklist',
+                    jsonb_build_array('{intakeId:D}'::uuid), jsonb_build_object(), jsonb_build_object(),
+                    jsonb_build_object(),
+                    'checklist', 'v1', 'v1', 'small', 'test-model',
+                    '{hash}', '{hash}', 'test:{generation:D}', '{hash}')
+            """);
+    }
+
+    /// <summary>An intake whose extraction finished and that a stored generation names, so retention never expires it.</summary>
+    internal async Task<Guid> SeedUsedIntakeAsync(RetentionTenant tenant, Guid artifactId)
+    {
+        var intake = await SeedIntakeAsync(tenant, artifactId, "ready");
+        await SeedGenerationAsync(tenant, intake);
+        return intake;
+    }
 
     /// <summary>One <c>masking_event</c> child of <paramref name="artifactId"/>.</summary>
     internal Task SeedMaskingEventAsync(RetentionTenant tenant, Guid artifactId) =>

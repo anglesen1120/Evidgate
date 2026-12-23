@@ -303,6 +303,12 @@ const EXPECTED = [
   ['/projects/{p}/authoring/intakes', 'post', 'authoring:generate', 'v1'],
   ['/projects/{p}/authoring/intakes/{i}', 'get', 'authoring:read', 'v1'],
   ['/projects/{p}/authoring/intakes/{i}/spec-section', 'post', 'authoring:write', 'v1'],
+  // The requirement input routes: the upload policy and upload URL are gated by `authoring:generate`, the complete by
+  // `authoring:generate` (only the member who asked for the upload URL), and the read by `authoring:read`.
+  ['/projects/{p}/authoring/inputs/upload-policy', 'get', 'authoring:generate', 'v1'],
+  ['/projects/{p}/authoring/inputs/upload-url', 'post', 'authoring:generate', 'v1'],
+  ['/projects/{p}/authoring/inputs/{a}/complete', 'post', 'authoring:generate', 'v1'],
+  ['/projects/{p}/authoring/inputs/{a}', 'get', 'authoring:read', 'v1'],
   // 13.10.4: the read-only tracker connections. The callback sits outside /projects/{p}: the browser returns with a
   // session and no project, and the consent it consumes names the project.
   ['/projects/{p}/tracker-connections/{provider}/authorize', 'post', 'project:write', 'v1'],

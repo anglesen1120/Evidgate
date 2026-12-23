@@ -187,3 +187,23 @@ test('sub_category is exempt under kind, another kind word is still a leak', asy
   const elsewhere = await gate({ body: { title: 'sub_category' } }, 'sub_category');
   assert.equal(elsewhere.status, 1);
 });
+
+test('the input upload words are exempt under their members only', async () => {
+  const pdf = { body: { kinds: [{ media_types: ['application/pdf'] }] } };
+  const exempt = await gate(pdf, 'application/pdf');
+  assert.equal(exempt.status, 0, exempt.stderr);
+  for (const [member, word] of [
+    ['kind', 'requirement_document'],
+    ['failure_code', 'secret_rejected'],
+  ]) {
+    const inPlace = await gate({ body: { [member]: word } }, word);
+    assert.equal(inPlace.status, 0, inPlace.stderr);
+    const elsewhere = await gate({ body: { note: word } }, word);
+    assert.equal(elsewhere.status, 1);
+  }
+  const other = await gate(
+    { body: { media_type: 'application/x-fixture' } },
+    'application/x-fixture',
+  );
+  assert.equal(other.status, 1);
+});

@@ -1,0 +1,19 @@
+{
+  "operation_id": "createAuthoringInputUploadUrl",
+  "variant": "unavailable",
+  "status": 503,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000a7480010",
+    "Retry-After": "30"
+  },
+  "latency_ms": 0,
+  "body": {
+    "error": {
+      "code": "dependency_unavailable",
+      "message": "Synthetic refusal: storage is not reachable.",
+      "request_id": "018f0000-0000-7000-8000-0000a7480010",
+      "retryable": true,
+      "details": []
+    }
+  }
+}

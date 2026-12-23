@@ -2026,6 +2026,9 @@ paths:
         the `pending/<org_id>/<artifact_id>` staging key, `required_headers`
         must be sent verbatim with the `PUT`, and the URL expires within 15
         minutes. The `Idempotency-Key` is a header, never a body member (T92).
+        `requirement_document` and `requirement_image` are project inputs, not run evidence:
+        this route refuses them with 422 `kind_unknown`; they are uploaded through
+        `/projects/{p}/authoring/inputs/upload-url`.
       x-permission: artifact:write
       x-version: v1
       parameters:
@@ -8258,6 +8261,166 @@ paths:
           $ref: '#/components/responses/Unprocessable'
         '429':
           $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /projects/{p}/authoring/inputs/upload-policy:
+    get:
+      operationId: getAuthoringInputUploadPolicy
+      tags: [authoring]
+      summary: Size and type limits of a requirement attachment
+      description: >-
+        `authoring:generate`. The limits the upload route enforces for the two requirement-input kinds
+        in this project, so a client can refuse a file before it asks for an upload URL. The server
+        checks them again on upload and on completion.
+      x-permission: authoring:generate
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: The limits per kind
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthoringInputUploadPolicy'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /projects/{p}/authoring/inputs/upload-url:
+    post:
+      operationId: createAuthoringInputUploadUrl
+      tags: [authoring]
+      summary: Request a presigned upload URL for a requirement document or image
+      description: >-
+        `authoring:generate`, signed-in members. An input artifact belongs to the project and to no run.
+        The kind policy of `POST /artifacts/upload-url` applies (`media_type`, size cap, project
+        override), the key is chosen by the server and `file_name` is stored as data only, cleaned
+        and cut to 200 characters. The client `PUT`s the bytes to `upload_url` with
+        `required_headers` and then calls the complete route. Refusals store nothing: 413
+        `payload_too_large` (size above the cap, or a request body above 8 KiB), 422
+        `kind_unknown` (any other kind), `checksum_invalid`, `size_out_of_range`, `kind_disabled`,
+        `media_type_not_allowed`, 429 `quota_exceeded` when the project's or the organisation's
+        `artifact_gb_month` quota has no room for the file. A credential scoped to a sibling project
+        is 403 `project_scope_mismatch`; a project being deleted is 409 `project_deleting`.
+      x-permission: authoring:generate
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthoringInputUploadRequest'
+      responses:
+        '200':
+          description: Upload URL issued
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadUrlResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /projects/{p}/authoring/inputs/{a}/complete:
+    post:
+      operationId: completeAuthoringInput
+      tags: [authoring]
+      summary: Verify an uploaded requirement attachment
+      description: >-
+        `authoring:generate`, only the member who asked for the upload URL. The verification is that of
+        `POST /artifacts/{a}/complete`: a mismatch is a 200 with `state: rejected` and a
+        `failure_code`; `ready` carries `scan_state: pending` until the secret scan answers. A repeated
+        or concurrent call answers the stored outcome and records no second audit row. An unknown
+        id, another project's artifact, another member's upload and a run artifact are 404
+        `artifact_not_found`.
+      x-permission: authoring:generate
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/ArtifactId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/XsrfToken'
+      responses:
+        '200':
+          description: The verification outcome
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompleteResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /projects/{p}/authoring/inputs/{a}:
+    get:
+      operationId: getAuthoringInput
+      tags: [authoring]
+      summary: State of one requirement attachment
+      description: >-
+        `authoring:read`. The upload and scan state of a requirement-input artifact, without its
+        content. Unknown, another tenant's or another project's id and a run artifact are 404
+        `artifact_not_found`.
+      x-permission: authoring:read
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/ArtifactId'
+      responses:
+        '200':
+          description: The attachment state
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthoringInputView'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '503':
           $ref: '#/components/responses/Unavailable'
   /projects/{p}/authoring/intakes:
@@ -17614,6 +17777,63 @@ components:
           type: object
           additionalProperties: { type: string }
         expires_at: { type: string, format: date-time }
+    AuthoringInputUploadPolicy:
+      type: object
+      additionalProperties: false
+      required: [kinds]
+      properties:
+        kinds:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuthoringInputUploadPolicyKind'
+    AuthoringInputUploadPolicyKind:
+      type: object
+      additionalProperties: false
+      required: [kind, enabled, max_bytes, media_types]
+      properties:
+        kind: { type: string, enum: [requirement_document, requirement_image] }
+        enabled: { type: boolean }
+        max_bytes: { type: integer }
+        media_types:
+          type: array
+          items: { type: string }
+    AuthoringInputUploadRequest:
+      type: object
+      additionalProperties: false
+      required: [kind, media_type, bytes, sha256]
+      properties:
+        kind: { type: string, enum: [requirement_document, requirement_image] }
+        media_type: { type: string, minLength: 1, maxLength: 255 }
+        bytes: { type: integer, minimum: 1 }
+        sha256: { type: string, pattern: '^sha256:[0-9a-f]{64}$' }
+        file_name: { type: [string, 'null'], maxLength: 512 }
+    AuthoringInputView:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          artifact_id,
+          kind,
+          media_type,
+          file_name,
+          bytes,
+          state,
+          scan_state,
+          failure_code,
+          created_at,
+        ]
+      properties:
+        artifact_id: { type: string, format: uuid }
+        kind: { type: string, enum: [requirement_document, requirement_image] }
+        media_type: { type: string }
+        file_name: { type: [string, 'null'] }
+        bytes: { type: [integer, 'null'] }
+        state:
+          type: string
+          enum: [pending_upload, uploaded, ready, rejected, pending_delete, deleted]
+        scan_state: { type: [string, 'null'], enum: [pending, clean, flagged, null] }
+        failure_code: { type: [string, 'null'] }
+        created_at: { type: string, format: date-time }
     CompleteResponse:
       type: object
       description: >-
@@ -17679,7 +17899,10 @@ components:
       properties:
         artifact_id: { type: string, format: uuid }
         project_id: { type: string, format: uuid }
-        run_id: { type: string, format: uuid }
+        run_id:
+          type: [string, 'null']
+          format: uuid
+          description: Null for a requirement-input artifact, which belongs to no run.
         kind:
           type: string
           enum:

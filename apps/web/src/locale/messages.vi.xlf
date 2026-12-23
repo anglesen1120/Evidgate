@@ -28850,6 +28850,78 @@
           <context context-type="linenumber">68</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="authoring.generation.attachment-title" datatype="html">
+        <source> Attachment </source>
+        <target> Tệp đính kèm </target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-attachment.component.html</context>
+          <context context-type="linenumber">21,26</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.attachment-hint" datatype="html">
+        <source> One file. A document&apos;s text is used for the checklist. An image is kept for people and is not sent to the AI. </source>
+        <target> Một tệp. Văn bản của tài liệu được dùng cho danh sách kiểm tra. Ảnh được lưu để mọi người xem và không được gửi đến AI. </target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-attachment.component.html</context>
+          <context context-type="linenumber">28,36</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.attachment-limit" datatype="html">
+        <source> <x id="INTERPOLATION" equiv-text="{{ entry.types }}"/>: up to <x id="INTERPOLATION_1" equiv-text="{{ entry.size }}"/> </source>
+        <target> <x id="INTERPOLATION" equiv-text="{{ entry.types }}"/>: tối đa <x id="INTERPOLATION_1" equiv-text="{{ entry.size }}"/> </target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-attachment.component.html</context>
+          <context context-type="linenumber">43,45</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.attachment-off" datatype="html">
+        <source>Attachments are turned off.</source>
+        <target>Đã tắt tính năng đính kèm tệp.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-attachment.component.html</context>
+          <context context-type="linenumber">46,53</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.attachment-progress" datatype="html">
+        <source>Upload progress</source>
+        <target>Tiến độ tải lên</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-attachment.component.html</context>
+          <context context-type="linenumber">72,76</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.attachment-sent" datatype="html">
+        <source> <x id="INTERPOLATION" equiv-text="{{ sent() }}"/> of <x id="INTERPOLATION_1" equiv-text="{{ facts()?.size }}"/> sent </source>
+        <target> Đã gửi <x id="INTERPOLATION" equiv-text="{{ sent() }}"/> trên <x id="INTERPOLATION_1" equiv-text="{{ facts()?.size }}"/> </target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-attachment.component.html</context>
+          <context context-type="linenumber">80,82</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.attachment-cap" datatype="html">
+        <source>Server limit: <x id="INTERPOLATION" equiv-text="{{ limit }}"/></source>
+        <target>Giới hạn của máy chủ: <x id="INTERPOLATION" equiv-text="{{ limit }}"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-attachment.component.html</context>
+          <context context-type="linenumber">93,95</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.attachment-supplied" datatype="html">
+        <source>Supplied file type:</source>
+        <target>Loại tệp đã cung cấp:</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-attachment.component.html</context>
+          <context context-type="linenumber">97,99</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.attachment-type-unknown" datatype="html">
+        <source>unknown</source>
+        <target>không xác định</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-attachment.component.html</context>
+          <context context-type="linenumber">99,105</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="authoring.generation.blocked-title" datatype="html">
         <source> AI generation cannot proceed </source>
         <target> Không thể tiếp tục tạo bằng AI </target>
@@ -28864,6 +28936,102 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-blocked.component.ts</context>
           <context context-type="linenumber">55,59</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.attachment-cancel" datatype="html">
+        <source> Cancel upload </source>
+        <target> Hủy tải lên </target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-attachment.component.html</context>
+          <context context-type="linenumber">160,166</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.attachment-retry" datatype="html">
+        <source> Try again </source>
+        <target> Thử lại </target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-attachment.component.html</context>
+          <context context-type="linenumber">172,177</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.attachment-record" datatype="html">
+        <source> Record the image again </source>
+        <target> Ghi nhận ảnh lại </target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-attachment.component.html</context>
+          <context context-type="linenumber">184,189</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.attachment-upload-again" datatype="html">
+        <source> Upload the file again </source>
+        <target> Tải tệp lên lại </target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-attachment.component.html</context>
+          <context context-type="linenumber">196,202</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.attachment-choose" datatype="html">
+        <source>Choose file</source>
+        <target>Chọn tệp</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-attachment.component.html</context>
+          <context context-type="linenumber">209,211</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.attachment-replace" datatype="html">
+        <source>Replace file</source>
+        <target>Thay tệp</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-attachment.component.html</context>
+          <context context-type="linenumber">211,217</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.attachment-remove" datatype="html">
+        <source> Remove file </source>
+        <target> Gỡ tệp </target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-attachment.component.html</context>
+          <context context-type="linenumber">224,232</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.attachment-storage-status" datatype="html">
+        <source>Storage status</source>
+        <target>Mã trạng thái kho lưu trữ</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-attachment.component.html</context>
+          <context context-type="linenumber">110,112</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.remove-description" datatype="html">
+        <source> The file is taken out of this request. The requirement text is kept. </source>
+        <target> Tệp được gỡ khỏi yêu cầu này. Nội dung yêu cầu được giữ nguyên. </target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-remove-dialog.component.ts</context>
+          <context context-type="linenumber">42,44</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.remove-keep" datatype="html">
+        <source> Keep file </source>
+        <target> Giữ tệp </target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-remove-dialog.component.ts</context>
+          <context context-type="linenumber">57,59</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.remove-confirm" datatype="html">
+        <source> Remove file </source>
+        <target> Gỡ tệp </target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-remove-dialog.component.ts</context>
+          <context context-type="linenumber">68,70</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.remove-title" datatype="html">
+        <source>Remove this file?</source>
+        <target>Gỡ tệp này?</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-remove-dialog.component.ts</context>
+          <context context-type="linenumber">88</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.manual-authoring" datatype="html">
@@ -29495,8 +29663,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.input-description" datatype="html">
-        <source> Paste the requirement text. Your input stays here while you move between steps. </source>
-        <target> Dán văn bản yêu cầu. Đầu vào của bạn được giữ tại đây khi chuyển giữa các bước. </target>
+        <source> Paste the requirement text or attach a file. Your input stays here while you move between steps. </source>
+        <target> Dán văn bản yêu cầu hoặc đính kèm tệp. Đầu vào của bạn được giữ tại đây khi chuyển giữa các bước. </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-input-stage.component.html</context>
           <context context-type="linenumber">15,18</context>
@@ -29534,6 +29702,14 @@
           <context context-type="linenumber">113</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="authoring.generation.attachment-field" datatype="html">
+        <source>Attachment</source>
+        <target>Tệp đính kèm</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-input-stage.component.ts</context>
+          <context context-type="linenumber">124</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="authoring.generation.node-label" datatype="html">
         <source>Feature node</source>
         <target>Nút tính năng</target>
@@ -29556,6 +29732,38 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-input-stage.component.ts</context>
           <context context-type="linenumber">131</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.leave-description" datatype="html">
+        <source> The file has not finished uploading. Leaving now stops it, and the file has to be chosen again. </source>
+        <target> Tệp chưa tải lên xong. Rời trang lúc này sẽ dừng việc tải lên và bạn phải chọn lại tệp. </target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-leave-dialog.component.ts</context>
+          <context context-type="linenumber">39,43</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.leave-stay" datatype="html">
+        <source> Keep uploading </source>
+        <target> Tiếp tục tải lên </target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-leave-dialog.component.ts</context>
+          <context context-type="linenumber">53,58</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.leave-confirm" datatype="html">
+        <source> Stop upload and leave </source>
+        <target> Dừng tải lên và rời trang </target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-leave-dialog.component.ts</context>
+          <context context-type="linenumber">64,71</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.leave-title" datatype="html">
+        <source>Stop the upload and leave?</source>
+        <target>Dừng tải lên và rời trang?</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-leave-dialog.component.ts</context>
+          <context context-type="linenumber">77</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.outcome-code" datatype="html">

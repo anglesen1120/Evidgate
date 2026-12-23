@@ -37,7 +37,10 @@ public sealed partial class EvidenceSecretScanTaskTests
     {
         var artifactId = Guid.CreateVersion7();
         var owner = projectId ?? world.Project;
-        var key = MintedKey(world, owner, artifactId);
+        var input = kind is ArtifactKind.RequirementDocument or ArtifactKind.RequirementImage;
+        var key = input
+            ? ArtifactKeyMinter.Input(world.Org, owner, artifactId)
+            : MintedKey(world, owner, artifactId);
         var checksum = "sha256:" + Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(body));
 
         if (storeBody)
@@ -48,8 +51,9 @@ public sealed partial class EvidenceSecretScanTaskTests
         await _fixture.ExecuteAsync(
             world.Database,
             "insert into public.artifact (id, org_id, project_id, run_id, execution_key, attempt_no, kind, object_key, media_type, checksum, sensitivity, scan_state, state, bytes, failure_code) "
-            + $"values ('{artifactId:D}', '{world.Org:D}', '{owner:D}', '{world.RunId:D}', "
-            + $"'{ExecutionKey}', 1, '{kind}', '{key}', '{mediaType}', "
+            + $"values ('{artifactId:D}', '{world.Org:D}', '{owner:D}', "
+            + (input ? "null, null, null" : $"'{world.RunId:D}', '{ExecutionKey}', 1")
+            + $", '{kind}', '{key}', '{mediaType}', "
             + $"'{checksum}', 'normal', 'pending', '{state}', {body.LongLength}, null)");
 
         return new Seeded(artifactId, key);

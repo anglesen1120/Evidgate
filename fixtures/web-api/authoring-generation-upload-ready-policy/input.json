@@ -1,0 +1,28 @@
+{
+  "operation_id": "getAuthoringInputUploadPolicy",
+  "variant": "ok",
+  "status": 200,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000a7480001"
+  },
+  "latency_ms": 0,
+  "body": {
+    "kinds": [
+      {
+        "kind": "requirement_document",
+        "enabled": true,
+        "max_bytes": 10485760,
+        "media_types": [
+          "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "application/pdf"
+        ]
+      },
+      {
+        "kind": "requirement_image",
+        "enabled": true,
+        "max_bytes": 5242880,
+        "media_types": ["image/png", "image/jpeg", "image/webp"]
+      }
+    ]
+  }
+}

@@ -23,14 +23,16 @@ internal static partial class ArtifactKeyMinter
     [GeneratedRegex("\\A[0-9a-f]{64}\\z", RegexOptions.CultureInvariant)]
     private static partial Regex ExecutionKeyShape();
 
-    /// <summary>The two forms <see cref="Mint"/> and <see cref="StagingKey"/> produce, ids in lowercase <c>D</c>.</summary>
+    private const string Uuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+
+    /// <summary>
+    /// The three forms <see cref="Mint"/>, <see cref="StagingKey"/> and <see cref="Input"/> produce, ids in
+    /// lowercase <c>D</c>.
+    /// </summary>
     [GeneratedRegex(
-        "\\A(?:pending/(?<org>[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})"
-        + "|org/(?<org>[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})"
-        + "/project/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-        + "/run/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-        + "/attempt/[0-9a-f]{64}/[1-9][0-9]*)"
-        + "/(?<id>[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\\z",
+        "\\A(?:pending/(?<org>" + Uuid + ")/(?<id>" + Uuid + ")"
+        + "|org/(?<org>" + Uuid + ")/project/" + Uuid + "/run/" + Uuid + "/attempt/[0-9a-f]{64}/[1-9][0-9]*/(?<id>" + Uuid + ")"
+        + "|org/(?<org>" + Uuid + ")/project/" + Uuid + "/input/(?<id>" + Uuid + "))\\z",
         RegexOptions.CultureInvariant,
         matchTimeoutMilliseconds: 250)]
     private static partial Regex MintedKeyShape();
@@ -87,6 +89,18 @@ internal static partial class ArtifactKeyMinter
             CultureInfo.InvariantCulture,
             $"org/{org:D}/project/{project:D}/run/{run:D}/attempt/{executionKey}/{attemptNo}/{artifactId:D}");
     }
+
+    /// <summary>
+    /// The final object key of a requirement-input artifact, which belongs to its project and to no run:
+    /// <c>org/&lt;org_id&gt;/project/&lt;project_id&gt;/input/&lt;artifact_id&gt;</c>, the input form the 0165
+    /// <c>artifact_object_key_shape_check</c> accepts. Every id is rendered lowercase <c>D</c>.
+    /// </summary>
+    /// <param name="org">The owning organization (<c>evidgate.org_id</c>).</param>
+    /// <param name="project">The project the artifact belongs to.</param>
+    /// <param name="artifactId">The artifact's own UUIDv7 id.</param>
+    /// <returns>The server-chosen object key.</returns>
+    public static string Input(Guid org, Guid project, Guid artifactId) =>
+        string.Create(CultureInfo.InvariantCulture, $"org/{org:D}/project/{project:D}/input/{artifactId:D}");
 
     /// <summary>
     /// The deterministic staging key of one artifact (06.1.2 §5): <c>pending/&lt;org_id&gt;/&lt;artifact_id&gt;</c>,

@@ -8,11 +8,9 @@ public sealed partial class AuthoringIntakeJobTests
 {
     private const string DocxType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
-    private const string ExecutionKey = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+    private sealed record World(string Database, Guid Org, Guid Project, Guid Node);
 
-    private sealed record World(string Database, Guid Org, Guid Project, Guid Run, Guid Node);
-
-    /// <summary>One tenant with a project, a feature node and a run, as the owner role writes them.</summary>
+    /// <summary>One tenant with a project and a feature node, as the owner role writes them.</summary>
     private async Task<World> SeedWorldAsync()
     {
         var database = await fixture.SharedDatabaseAsync();
@@ -31,10 +29,7 @@ public sealed partial class AuthoringIntakeJobTests
                 values ('{node:D}', '{org:D}', '{project:D}', 'module', 'Checkout', 0);
                 """));
 
-        var run = await RunRowSeeder.SeedRunAsync(fixture, database, org);
-        await RunRowSeeder.PlanExecutionAsync(fixture, database, org, run, ExecutionKey);
-
-        return new World(database, org, project, run, node);
+        return new World(database, org, project, node);
     }
 
     /// <summary>A received document intake whose artifact is ready, under the default caps.</summary>
@@ -119,7 +114,7 @@ public sealed partial class AuthoringIntakeJobTests
     private async Task<Guid> SeedArtifactAsync(World world, long declared, string mediaType, string state = "ready")
     {
         var artifact = Guid.CreateVersion7();
-        var key = $"org/{world.Org:D}/project/{world.Project:D}/run/{world.Run:D}/attempt/{ExecutionKey}/1/{artifact:D}";
+        var key = $"org/{world.Org:D}/project/{world.Project:D}/input/{artifact:D}";
         var checksum = "sha256:" + new string('a', 64);
 
         await fixture.ExecuteAsync(
@@ -128,7 +123,7 @@ public sealed partial class AuthoringIntakeJobTests
                 CultureInfo.InvariantCulture,
                 $"""
                 insert into public.artifact (id, org_id, project_id, run_id, execution_key, attempt_no, kind, object_key, media_type, checksum, sensitivity, scan_state, state, bytes, failure_code)
-                values ('{artifact:D}', '{world.Org:D}', '{world.Project:D}', '{world.Run:D}', '{ExecutionKey}', 1,
+                values ('{artifact:D}', '{world.Org:D}', '{world.Project:D}', null, null, null,
                         '{ArtifactKinds.RequirementDocument}', '{key}', '{mediaType}', '{checksum}', 'normal', 'pending', '{state}', {declared}, null);
                 """));
 

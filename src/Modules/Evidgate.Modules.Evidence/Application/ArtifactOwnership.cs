@@ -15,4 +15,23 @@ internal static class ArtifactOwnership
     /// <param name="caller">The caller's stable ingest-token id; null for a principal without one.</param>
     public static bool Permits(string? owner, string? caller) =>
         owner is null || string.Equals(owner, caller, StringComparison.Ordinal);
+
+    /// <summary>
+    /// The owner a member's upload is recorded under: <c>user:&lt;userId&gt;</c> in the one owner column the
+    /// ingest tokens also use, so a token and a member can never complete each other's upload.
+    /// </summary>
+    /// <param name="userId">The signed-in member's user id.</param>
+    public static string InputOwner(Guid userId) => string.Create(
+        System.Globalization.CultureInfo.InvariantCulture, $"user:{userId:D}");
+
+    /// <summary>
+    /// True when <paramref name="caller"/> is the member who asked for an input upload URL. An input row always
+    /// carries its owner, so a missing owner or a caller without a user id is refused.
+    /// </summary>
+    /// <param name="owner">The row's recorded owner.</param>
+    /// <param name="caller">The signed-in member's user id, or null when the caller is not a member.</param>
+    public static bool PermitsInput(string? owner, Guid? caller) =>
+        owner is not null
+        && caller is { } userId
+        && string.Equals(owner, InputOwner(userId), StringComparison.Ordinal);
 }

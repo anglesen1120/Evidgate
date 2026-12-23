@@ -268,6 +268,14 @@ public sealed class EvidenceKindDefaultsTests(PostgresTenancyFixture fixture, Se
 
         foreach (var kind in Defaults)
         {
+            if (kind.Kind.StartsWith("requirement_", StringComparison.Ordinal))
+            {
+                var refused = await UploadUrlAsync(world, Body(runId, kind.Kind, kind.MediaTypes[0], kind.Cap), NewKey());
+                refused.Status.ShouldBe(HttpStatusCode.UnprocessableEntity, refused.ErrorMessage);
+                refused.ErrorCode.ShouldBe("kind_unknown");
+                (await ArtifactRowsAsync(world)).ShouldBe(minted, $"{kind.Kind} uses the authoring input route");
+                continue;
+            }
             var atCap = await UploadUrlAsync(world, Body(runId, kind.Kind, kind.MediaTypes[0], kind.Cap), NewKey());
 
             atCap.Status.ShouldBe(HttpStatusCode.OK, $"{kind.Kind} at its default cap: {atCap.ErrorMessage}");
@@ -297,6 +305,17 @@ public sealed class EvidenceKindDefaultsTests(PostgresTenancyFixture fixture, Se
 
         foreach (var kind in Defaults)
         {
+            if (kind.Kind.StartsWith("requirement_", StringComparison.Ordinal))
+            {
+                foreach (var mediaType in kind.MediaTypes)
+                {
+                    var blocked = await UploadUrlAsync(world, Body(runId, kind.Kind, mediaType, 1024), NewKey());
+                    blocked.Status.ShouldBe(HttpStatusCode.UnprocessableEntity);
+                    blocked.ErrorCode.ShouldBe("kind_unknown");
+                }
+                (await ArtifactRowsAsync(world)).ShouldBe(minted, $"{kind.Kind} uses the authoring input route");
+                continue;
+            }
             foreach (var mediaType in kind.MediaTypes)
             {
                 var accepted = await UploadUrlAsync(world, Body(runId, kind.Kind, mediaType, 1024), NewKey());

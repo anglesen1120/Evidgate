@@ -240,6 +240,12 @@ public sealed class RouteCoverageTests
         ("POST", "/v1/projects/{p}/authoring/intakes", "authoring:generate"),
         ("GET", "/v1/projects/{p}/authoring/intakes/{i}", "authoring:read"),
         ("POST", "/v1/projects/{p}/authoring/intakes/{i}/spec-section", "authoring:write"),
+        // The requirement-attachment routes: the policy, upload and complete routes are the generation gate (the
+        // policy read included), and the input read is the authoring read.
+        ("GET", "/v1/projects/{p}/authoring/inputs/upload-policy", "authoring:generate"),
+        ("POST", "/v1/projects/{p}/authoring/inputs/upload-url", "authoring:generate"),
+        ("POST", "/v1/projects/{p}/authoring/inputs/{a}/complete", "authoring:generate"),
+        ("GET", "/v1/projects/{p}/authoring/inputs/{a}", "authoring:read"),
         // The generation routes: create and cancel are the generation gate, the reads the authoring read and accept
         // publishes drafts under the authoring write.
         ("POST", "/v1/projects/{p}/authoring/generations", "authoring:generate"),

@@ -44,11 +44,25 @@ function input(overrides: Partial<GenerationInput> = {}): GenerationInput {
     featureNodeId: 'node-1',
     outputKind: 'checklist',
     selectedItemIds: [],
+    document: null,
+    attachmentPending: false,
     ...overrides,
   };
 }
 
 describe('generation models', () => {
+  it('requires no text beside a document and blocks while an attachment is unsettled', () => {
+    const document = { artifactId: 'a1', kind: 'pdf' as const };
+    expect(inputBlocking(input({ requirement: '', document }))).toBeNull();
+    expect(inputBlocking(input({ attachmentPending: true, document }))?.kind).toBe(
+      'attachment_pending',
+    );
+    expect(inputSignature(input({ document }))).not.toBe(inputSignature(input()));
+    // The document replaces the typed text, so editing it keeps the estimate.
+    expect(inputSignature(input({ document, requirement: 'other' }))).toBe(
+      inputSignature(input({ document })),
+    );
+  });
   it('gives cache_hit cost 0, keeps real server numbers, and never invents 0 for a missing cost', () => {
     expect(displayCostMicro(estimate({ cache_hit: true, credit_cost_micro: 99 }))).toBe(0);
     expect(displayCostMicro(estimate({ credit_cost_micro: 500 }))).toBe(500);

@@ -22,6 +22,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 
 import { AiSettingsDataService } from './core/data/ai-settings-data.service';
+import { AuthoringAttachmentDataService } from './core/data/authoring-attachment-data.service';
 import { AuthoringGenerationDataService } from './core/data/authoring-generation-data.service';
 import { SessionStore } from './core/session/session.store';
 import { AuthoringDataService } from './features/authoring/authoring-data.service';
@@ -118,6 +119,7 @@ describe('App routes (09.1.1-T4.1)', () => {
 
   it('opens the generation screen for a reader who cannot generate', async () => {
     TestBed.overrideProvider(AuthoringGenerationDataService, { useValue: {} });
+    TestBed.overrideProvider(AuthoringAttachmentDataService, { useValue: {} });
     TestBed.overrideProvider(AuthoringDataService, {
       useValue: { listTree: () => Promise.resolve({ items: [], next_cursor: null }) },
     });

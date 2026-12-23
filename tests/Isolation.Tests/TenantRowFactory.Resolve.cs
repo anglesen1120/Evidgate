@@ -105,7 +105,10 @@ internal sealed partial class TenantRowFactory
             var requiredBugLinkCase = string.Equals(table, "public.tracker_item_link", StringComparison.Ordinal)
                 && string.Equals(foreignKey.Name, "tracker_item_link_case_fk", StringComparison.Ordinal)
                 && !string.Equals(corruptedForeignKey, "tracker_item_link_catalog_fk", StringComparison.Ordinal);
+            // Only requirement inputs carry no run (0165 CHECK); the generated artifact is a run-bound kind.
+            var requiredArtifactRun = string.Equals(foreignKey.Name, "artifact_run_fk", StringComparison.Ordinal);
             if (!(corruptedForeignKey is not null && corrupted)
+                && !requiredArtifactRun
                 && !requiredIntakeNode
                 && !requiredLinkItem
                 && !requiredBugLinkCase
@@ -318,6 +321,9 @@ internal sealed partial class TenantRowFactory
         // per-column rule cannot produce it — derive it from the values just resolved.
         if (string.Equals(table, "public.artifact", StringComparison.Ordinal))
         {
+            // Nullable since 0165, required by the run-bound shape, so the NOT NULL rule no longer fills them.
+            values.TryAdd("execution_key", new string('a', 64));
+            values.TryAdd("attempt_no", 1);
             values["object_key"] = $"org/{values[TenantFkScan.TenantColumn]}/project/{values["project_id"]}"
                 + $"/run/{values["run_id"]}/attempt/{values["execution_key"]}/{values["attempt_no"]}"
                 + $"/{values[TenantFkScan.TenantKeyColumn]}";

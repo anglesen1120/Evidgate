@@ -183,6 +183,12 @@ public sealed class IsolationProject
     /// </summary>
     public required Guid AuthoringIntakeId { get; init; }
 
+    /// <summary>
+    /// The project's requirement-input artifact, inserted by the owner connection with no run — <c>{a}</c> of
+    /// <c>…/authoring/inputs/{a}</c> and of <c>…/authoring/inputs/{a}/complete</c>.
+    /// </summary>
+    public required Guid AuthoringInputArtifactId { get; init; }
+
     /// <summary>The project's queued generation, inserted by the owner connection — <c>{g}</c> of the generation detail, cancel and accept routes.</summary>
     public required Guid AuthoringGenerationId { get; init; }
 
@@ -1057,6 +1063,11 @@ public sealed class IsolationWorld
                 new { kind = "text", feature_node_id = authoringFeature, text = "isolation requirement text" },
                 HttpStatusCode.Created).ConfigureAwait(false)).GetProperty("intake_id").GetGuid();
 
+            // One run-less requirement-input artifact per project, inserted by the owner connection: the input
+            // read's and complete's isolation probes name a real row of the victim tenant, and the ready state lets
+            // the caller's own complete answer the stored outcome without object storage.
+            var authoringInputArtifact = await SeedInputArtifactAsync(org, project, admin.UserId).ConfigureAwait(false);
+
             // One queued generation per project, inserted by the owner connection: the generation detail, cancel and
             // accept probes name a real row of the victim tenant, and the list walk pages it.
             var authoringGeneration = await GenerationReadSeed.SeedAsync(ownerConnectionString, org, project, authoringIntake, cancellationToken)
@@ -1140,6 +1151,7 @@ public sealed class IsolationWorld
                 AuthoringVersionId = authoringVersion,
                 AuthoringChangeId = authoringChange,
                 AuthoringIntakeId = authoringIntake,
+                AuthoringInputArtifactId = authoringInputArtifact,
                 AuthoringGenerationId = authoringGeneration,
                 DraftIds = drafts,
                 ReportId = reportId,
@@ -1498,6 +1510,33 @@ public sealed class IsolationWorld
             var connection = new NpgsqlConnection(ownerConnectionString);
             await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
             return connection;
+        }
+
+        /// <summary>
+        /// One requirement-input artifact with no run, the acknowledged upload's stored outcome: <c>ready</c> with a
+        /// clean scan. The owner credential is the org admin's member credential, so the upload's owner is the caller
+        /// the isolation probes use as the positive control.
+        /// </summary>
+        private async Task<Guid> SeedInputArtifactAsync(Guid org, Guid project, Guid ownerUserId)
+        {
+            var id = Guid.CreateVersion7();
+            await using var connection = await OpenOwnerAsync().ConfigureAwait(false);
+            const string sql = """
+                insert into public.artifact
+                    (id, org_id, project_id, kind, object_key, media_type, checksum, sensitivity,
+                     scan_state, state, bytes, owner_credential_id, file_name)
+                values (@id, @org, @project, 'requirement_document',
+                    'org/' || @org::text || '/project/' || @project::text || '/input/' || @id::text,
+                    'application/pdf', 'sha256:' || repeat('d', 64), 'sensitive',
+                    'clean', 'ready', 512, 'user:' || @owner::text, 'isolation requirement.pdf')
+                """;
+            await using var command = new NpgsqlCommand(sql, connection);
+            command.Parameters.AddWithValue("id", id);
+            command.Parameters.AddWithValue("org", org);
+            command.Parameters.AddWithValue("project", project);
+            command.Parameters.AddWithValue("owner", ownerUserId);
+            await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            return id;
         }
     }
 }
