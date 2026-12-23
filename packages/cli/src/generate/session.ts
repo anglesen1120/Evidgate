@@ -8,6 +8,7 @@ import { startGuardProxy, type GuardProxy } from './guardProxy.js';
 import { createOriginPolicy, type OriginPolicy, type Resolver } from './originPolicy.js';
 import type { Playwright } from './playwrightHost.js';
 import { loadSeed, type SeedFunction } from './seed.js';
+import { asCliError, capError, createDeadline, type Deadline } from './sessionDeadline.js';
 import type { ExplorationCaps, ExplorationSession } from './types.js';
 
 export interface ExplorationSessionOptions {
@@ -25,10 +26,6 @@ function originError(): CliError {
   return new CliError('the page tried to reach an origin outside the approved environment', {
     code: 'origin_not_allowed',
   });
-}
-
-function capError(cap: keyof ExplorationCaps): CliError {
-  return new CliError(`exploration exceeded its ${cap} cap`, { code: 'exploration_failed' });
 }
 
 /** Resolves a step path (`''` for the base URL, else origin-relative) to an absolute URL. */
@@ -51,17 +48,15 @@ interface SessionState {
   readonly caps: ExplorationCaps;
   readonly baseUrl: string;
   readonly startedAt: number;
+  deadline: Deadline;
   fatal: CliError | undefined;
   refused: boolean;
+  /** Committed main-frame documents plus popups. */
   pages: number;
 }
 
 function elapsedMs(state: SessionState): number {
   return Date.now() - state.startedAt;
-}
-
-function remainingMs(state: SessionState): number {
-  return Math.max(1, state.caps.seconds * 1000 - elapsedMs(state));
 }
 
 function throwIfFatal(state: SessionState): void {
@@ -162,26 +157,43 @@ function assertOnAllowedPage(state: SessionState, page: Page): void {
   throwIfFatal(state);
 }
 
+/** The navigation timeout is always the remaining wall-clock budget. */
+function assertNotTimedOut(state: SessionState, error: unknown): void {
+  if (error instanceof Error && error.name === 'TimeoutError') {
+    throw capError('seconds');
+  }
+  throwIfOverSeconds(state);
+}
+
+/**
+ * Counts every committed main-frame document (click- or script-driven, redirects included)
+ * against caps.pages. Browser-level `framenavigated` also fires for history changes, so the
+ * document commit event from CDP is used; same-document navigations never reach it.
+ */
+async function countCommittedNavigations(
+  state: SessionState,
+  context: BrowserContext,
+  page: Page,
+): Promise<void> {
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('Page.enable');
+  cdp.on('Page.frameNavigated', (event: { frame: { url: string; parentId?: string } }) => {
+    if (event.frame.parentId !== undefined || event.frame.url === 'about:blank') {
+      return;
+    }
+    state.pages += 1;
+  });
+}
+
 class Session implements ExplorationSession {
   readonly page: Page;
   readonly #state: SessionState;
-  readonly #browser: Browser;
-  readonly #context: BrowserContext;
-  readonly #proxy: GuardProxy;
-  #closing: Promise<void> | undefined;
+  readonly #shutdown: () => Promise<void>;
 
-  constructor(
-    state: SessionState,
-    browser: Browser,
-    context: BrowserContext,
-    page: Page,
-    proxy: GuardProxy,
-  ) {
+  constructor(state: SessionState, page: Page, shutdown: () => Promise<void>) {
     this.#state = state;
-    this.#browser = browser;
-    this.#context = context;
     this.page = page;
-    this.#proxy = proxy;
+    this.#shutdown = shutdown;
   }
 
   async goto(path: string): Promise<void> {
@@ -191,48 +203,63 @@ class Session implements ExplorationSession {
     if (!state.policy.allowsUrl(target)) {
       throw originError();
     }
-    state.pages += 1;
-    throwIfOverPages(state);
-    throwIfOverSeconds(state);
+    if (state.pages >= state.caps.pages) {
+      throw capError('pages');
+    }
     try {
-      await this.page.goto(target, { timeout: remainingMs(state), waitUntil: 'load' });
+      await state.deadline.run(() => this.#navigate(target));
+    } catch (error) {
+      throw asCliError(error);
+    }
+  }
+
+  async #navigate(target: string): Promise<void> {
+    const state = this.#state;
+    throwIfOverPages(state);
+    try {
+      await this.page.goto(target, { timeout: state.deadline.remainingMs(), waitUntil: 'load' });
     } catch (error) {
       throwIfFatal(state);
       assertOnAllowedPage(state, this.page);
-      throwIfOverSeconds(state);
-      // The navigation timeout is always the remaining wall-clock budget.
-      if (error instanceof Error && error.name === 'TimeoutError') {
-        throw capError('seconds');
-      }
+      assertNotTimedOut(state, error);
       throw new CliError('the page navigation failed', { code: 'exploration_failed' });
     }
     throwIfFatal(state);
     assertOnAllowedPage(state, this.page);
-    throwIfOverSeconds(state);
+    throwIfOverPages(state);
     await checkDomBytes(state, this.page);
-    throwIfOverSeconds(state);
   }
 
   async checkpoint(): Promise<void> {
+    try {
+      await this.#state.deadline.run(() => this.#checkpoint());
+    } catch (error) {
+      throw asCliError(error);
+    }
+  }
+
+  async #checkpoint(): Promise<void> {
     const state = this.#state;
     throwIfFatal(state);
     throwIfOverPages(state);
-    throwIfOverSeconds(state);
     try {
-      await this.page.waitForLoadState('networkidle', { timeout: remainingMs(state) });
+      await this.page.waitForLoadState('networkidle', { timeout: state.deadline.remainingMs() });
     } catch (error) {
       throwIfFatal(state);
       assertOnAllowedPage(state, this.page);
-      throwIfOverSeconds(state);
-      if (error instanceof Error && error.name === 'TimeoutError') {
-        throw capError('seconds');
-      }
+      assertNotTimedOut(state, error);
     }
     throwIfFatal(state);
     assertOnAllowedPage(state, this.page);
-    throwIfOverSeconds(state);
     await checkDomBytes(state, this.page);
-    throwIfOverSeconds(state);
+  }
+
+  remainingMs(): number {
+    return this.#state.deadline.remainingMs();
+  }
+
+  withinDeadline<T>(work: () => Promise<T>): Promise<T> {
+    return this.#state.deadline.run(work);
   }
 
   takeRefusal(): boolean {
@@ -242,43 +269,43 @@ class Session implements ExplorationSession {
   }
 
   close(): Promise<void> {
-    this.#closing ??= (async () => {
+    return this.#shutdown();
+  }
+}
+
+/**
+ * One idempotent teardown: context, browser, then the guard proxy. A failed open, a normal
+ * close and the seconds deadline all share it, so closing twice cannot double-close anything.
+ */
+function createShutdown(
+  parts: () => {
+    readonly proxy: GuardProxy | undefined;
+    readonly browser: Browser | undefined;
+    readonly context: BrowserContext | undefined;
+  },
+): () => Promise<void> {
+  let closing: Promise<void> | undefined;
+  return () => {
+    closing ??= (async () => {
+      const { proxy, browser, context } = parts();
       try {
-        await this.#context.close();
+        await context?.close();
       } catch {
         // Closing a failed context is best effort; the browser and proxy close below.
       }
       try {
-        await this.#browser.close();
+        await browser?.close();
       } catch {
         // Same: the guard proxy is torn down regardless.
       }
-      await this.#proxy.close();
+      try {
+        await proxy?.close();
+      } catch {
+        // Best-effort cleanup after a failed open.
+      }
     })();
-    return this.#closing;
-  }
-}
-
-async function closeQuietly(
-  context: BrowserContext | undefined,
-  browser: Browser | undefined,
-  proxy: GuardProxy | undefined,
-): Promise<void> {
-  try {
-    await context?.close();
-  } catch {
-    // Best-effort cleanup after a failed open.
-  }
-  try {
-    await browser?.close();
-  } catch {
-    // Best-effort cleanup after a failed open.
-  }
-  try {
-    await proxy?.close();
-  } catch {
-    // Best-effort cleanup after a failed open.
-  }
+    return closing;
+  };
 }
 
 async function runSeed(state: SessionState, page: Page, seed: SeedFunction): Promise<void> {
@@ -316,18 +343,20 @@ export async function openExplorationSession(
   }
   await policy.start();
   const seed = options.seedPath === undefined ? undefined : await loadSeed(options.seedPath);
+  let proxy: GuardProxy | undefined;
+  let browser: Browser | undefined;
+  let context: BrowserContext | undefined;
+  const shutdown = createShutdown(() => ({ proxy, browser, context }));
   const state: SessionState = {
     policy,
     caps: options.caps,
     baseUrl: options.baseUrl,
     startedAt: Date.now(),
+    deadline: createDeadline(Date.now(), options.caps.seconds, shutdown),
     fatal: undefined,
     refused: false,
     pages: 0,
   };
-  let proxy: GuardProxy | undefined;
-  let browser: Browser | undefined;
-  let context: BrowserContext | undefined;
   try {
     proxy = await startGuardProxy(policy, () => {
       state.refused = true;
@@ -348,17 +377,18 @@ export async function openExplorationSession(
     });
     const page = await context.newPage();
     await attachGuards(state, context, page);
+    await countCommittedNavigations(state, context, page);
     context.on('page', (opened) => {
       if (opened !== page) {
         state.pages += 1;
       }
     });
     if (seed !== undefined) {
-      await runSeed(state, page, seed);
+      await state.deadline.run(() => runSeed(state, page, seed));
     }
-    return new Session(state, browser, context, page, proxy);
+    return new Session(state, page, shutdown);
   } catch (error) {
-    await closeQuietly(context, browser, proxy);
-    throw error;
+    await shutdown();
+    throw asCliError(error);
   }
 }

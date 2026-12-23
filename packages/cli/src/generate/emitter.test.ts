@@ -53,7 +53,7 @@ function stringLiterals(sourceFile: ts.SourceFile): string[] {
 }
 
 const hostile = [
-  'x"); process.exit(1); //',
+  'x\'"); process.exit(`1`); //',
   '*/ \n import fs from "node:fs"; /*',
   'a"b\'c`d${e}*/</script>\u2028\u2029\u202e\u200f',
 ];
@@ -100,6 +100,7 @@ describe('emitScriptBody', () => {
     expect([...literals].sort()).toEqual(
       [
         baseUrl,
+        baseUrl,
         `${baseUrl}/done`,
         '#name',
         'button',
@@ -118,6 +119,29 @@ describe('emitScriptBody', () => {
     expect(body.split('\n').every((line) => !/\p{Cf}/u.test(line))).toBe(true);
     expect(body).toContain('\\u2028');
     expect(body).toContain('\\u202e');
+  });
+
+  it('opens the base URL before a first step that is not itself a goto of the base URL', () => {
+    const body = emitScriptBody({
+      title: 'Case',
+      baseUrl,
+      steps: [
+        {
+          no: 1,
+          title: 'Click Settings',
+          state: 'bound',
+          operations: [
+            { op: 'click', target: { strategy: 'role', value: 'button', name: 'Settings' } },
+          ],
+        },
+      ],
+    });
+    expect(body).toContain(
+      `test("Case", async ({ page }) => {\n  await page.goto("${baseUrl}");\n`,
+    );
+    expect(body.match(/page\.goto\(/g)).toHaveLength(1);
+    const opens = emitScriptBody({ title: 'Case', baseUrl, steps: [boundStep] });
+    expect(opens.match(/page\.goto\(/g)).toHaveLength(1);
   });
 
   it('emits byte-identical output for the same input', () => {

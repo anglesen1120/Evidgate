@@ -86,7 +86,7 @@ internal static class AuthoringGeneratedScriptEndpoints
             return Result.Failure<ScriptGenerationContextResponse>(readError);
         }
 
-        var result = await mediator.Send(new GetScriptGenerationContextQuery(p, body), cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(new ResolveScriptGenerationContextCommand(p, body), cancellationToken).ConfigureAwait(false);
         if (result.IsSuccess)
         {
             // The body carries step text, so no intermediary may cache it.

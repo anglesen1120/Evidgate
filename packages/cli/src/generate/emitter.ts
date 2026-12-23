@@ -174,6 +174,14 @@ export function emitScriptBody(input: EmitInput): string {
       ? ''
       : `{ annotation: { type: "evidgate.id", description: ${literal(input.testCaseId)} } }, `;
   lines.push(`test(${literal(input.title)}, ${details}async ({ page }) => {`);
+  // Exploration opens the base URL before step 1, so a spec starting with a click must too;
+  // a leading goto of the base URL already does it and is not repeated.
+  const first = input.steps[0];
+  const opensBase =
+    first?.state === 'bound' &&
+    first.operations[0]?.op === 'goto' &&
+    first.operations[0].path === '';
+  if (!opensBase) lines.push(`  await page.goto(${literal(input.baseUrl)});`);
   for (const step of input.steps) {
     lines.push(`  await test.step(${literal(step.title)}, async () => {`);
     lines.push(...stepLines(step, input.baseUrl, '    '));

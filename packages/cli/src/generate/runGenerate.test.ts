@@ -147,6 +147,8 @@ function depsFor(state: Spies): GenerateRunDeps<{ tag: string }> {
     goto: () => Promise.resolve(),
     checkpoint: () => Promise.resolve(),
     takeRefusal: () => false,
+    remainingMs: () => 60_000,
+    withinDeadline: (work) => work(),
     close: () => {
       state.closed += 1;
       return Promise.resolve();
@@ -373,6 +375,23 @@ describe('runGenerate', () => {
       expect(await readdir(outDir)).toHaveLength(1);
       await rm(join(outDir, (await readdir(outDir))[0] ?? ''));
     }
+  });
+
+  it('masks secret-shaped path and query parts of the case title in the script', async () => {
+    const state = spies();
+    const token = 'ghp_0123456789abcdef0123456789abcdef0123';
+    state.contextAnswer = () =>
+      contextBody({
+        case: { title: `Reset /reset?key=hunter2 and /reset/${token} for ${token}` },
+      });
+    const result = await runGenerate(input(), depsFor(state));
+    const content = await readFile(join(outDir, `${result.scriptId}.spec.ts`), 'utf8');
+    expect(content).toContain(
+      'test("Reset /reset?key=[redacted] and /reset/[redacted] for [redacted]"',
+    );
+    expect(content).not.toContain('hunter2');
+    expect(content).not.toContain(token);
+    expect(state.registrations[0]?.request.content).not.toContain('hunter2');
   });
 
   it('reports not_applicable steps and writes them without a throw', async () => {

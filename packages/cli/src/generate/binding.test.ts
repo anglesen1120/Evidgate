@@ -47,6 +47,14 @@ class TestSession implements ExplorationSession {
     return value;
   }
 
+  remainingMs(): number {
+    return 60_000;
+  }
+
+  withinDeadline<T>(work: () => Promise<T>): Promise<T> {
+    return work();
+  }
+
   async close(): Promise<void> {}
 }
 
@@ -296,6 +304,50 @@ describe('bindSteps secret values', () => {
     expect(JSON.stringify(bound[0])).not.toContain(secret);
     expect(bound[0]?.title).toContain('[redacted]');
   });
+
+  it('masks secret path and query forms in an unquoted step title', async () => {
+    const token = 'a'.repeat(32);
+    const routes = { '/reset': '<p>reset</p>' };
+    const { bound } = await run(routes, [
+      step(1, 'Go to /reset?key=hunter2'),
+      step(2, `Open /reset/${token}`),
+    ]);
+    expect(bound[0]).toMatchObject({
+      title: 'Go to /reset?key=[redacted]',
+      state: 'not_applicable',
+      reason: 'data_setup',
+      operations: [],
+    });
+    expect(bound[1]).toMatchObject({
+      title: 'Open /reset/[redacted]',
+      state: 'not_applicable',
+      reason: 'data_setup',
+      operations: [],
+    });
+    expect(JSON.stringify(bound)).not.toContain('hunter2');
+    expect(JSON.stringify(bound)).not.toContain(token);
+  });
+});
+
+describe('bindSteps enabled check on visible-only targets', () => {
+  it('refuses a disabled element named only by a visible assertion', async () => {
+    const routes = { '/': '<p>home</p>', '/locked': '<button disabled>Submit</button>' };
+    const { bound } = await run(routes, [
+      step(1, 'Open /locked', 'The "Submit" button is visible'),
+    ]);
+    expect(bound[0]).toMatchObject({
+      state: 'unbound',
+      reason: 'pre_check_failed',
+      operations: [],
+    });
+  });
+
+  it('accepts an enabled element named only by a visible assertion', async () => {
+    const routes = { '/': '<p>home</p>', '/open': '<button>Submit</button>' };
+    const { bound } = await run(routes, [step(1, 'Open /open', 'The "Submit" button is visible')]);
+    expect(bound[0]?.state).toBe('bound');
+    expect(toStepBinding(bound[0]!).pre_action_check?.enabled).toBe(true);
+  });
 });
 
 describe('bindSteps navigation and assertions', () => {
@@ -377,6 +429,57 @@ describe('bindSteps navigation and assertions', () => {
       reason: 'pre_check_failed',
       operations: [],
     });
+  });
+
+  it('fails an absence assertion when a matching element is visible', async () => {
+    const routes = { '/': '<p>home</p>', '/help': '<h1>Error</h1>' };
+    const { bound } = await run(routes, [
+      step(1, 'Open /help', 'The "Error" heading is not visible'),
+    ]);
+    expect(bound[0]).toMatchObject({
+      state: 'unbound',
+      reason: 'pre_check_failed',
+      operations: [],
+    });
+  });
+
+  it('emits the element kind the step names for an absent element', async () => {
+    const routes = { '/': '<p>home</p>', '/help': '<p>help</p>' };
+    const { bound } = await run(routes, [
+      step(1, 'Open /help', 'The "Error" heading is not visible'),
+      step(2, 'Open /help', 'The "Error" message is not visible'),
+    ]);
+    expect(bound[0]).toMatchObject({ state: 'not_applicable', reason: 'assertion_on_absence' });
+    expect(bound[0]?.operations[1]).toEqual({
+      op: 'expectHidden',
+      target: { strategy: 'role', value: 'heading', name: 'Error' },
+    });
+    expect(bound[1]?.operations[1]).toEqual({
+      op: 'expectHidden',
+      target: { strategy: 'text', value: 'Error' },
+    });
+  });
+
+  it('compares the live URL including its hash and refuses a secret URL assertion', async () => {
+    const routes = { '/': '<p>home</p>', '/next': '<p>next</p>' };
+    const { bound } = await run(routes, [
+      step(1, 'Open /next#done', 'The URL is /next#done'),
+      step(2, 'Open /next#done', 'The URL is /next#other'),
+      step(3, 'Open /next', 'The URL is /next?key=hunter2'),
+    ]);
+    expect(bound[0]).toMatchObject({ state: 'not_applicable', reason: 'navigation_only' });
+    expect(bound[0]?.operations[1]).toEqual({ op: 'expectUrl', path: '/next#done' });
+    expect(bound[1]).toMatchObject({
+      state: 'unbound',
+      reason: 'pre_check_failed',
+      operations: [],
+    });
+    expect(bound[2]).toMatchObject({
+      state: 'not_applicable',
+      reason: 'data_setup',
+      operations: [],
+    });
+    expect(JSON.stringify(bound[2])).not.toContain('hunter2');
   });
 
   it('reads the expected form in Vietnamese', async () => {

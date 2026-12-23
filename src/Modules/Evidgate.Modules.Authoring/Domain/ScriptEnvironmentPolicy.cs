@@ -112,7 +112,10 @@ internal static class ScriptEnvironmentPolicy
     {
         var port = uri.IsDefaultPort ? string.Empty : ":" + uri.Port.ToString(CultureInfo.InvariantCulture);
 
-        return uri.Scheme.ToLowerInvariant() + "://" + uri.IdnHost.ToLowerInvariant() + port;
+        // IdnHost drops the brackets of an IPv6 literal, and an origin without them is not a URL.
+        var host = uri.HostNameType == UriHostNameType.IPv6 ? "[" + uri.IdnHost + "]" : uri.IdnHost;
+
+        return uri.Scheme.ToLowerInvariant() + "://" + host.ToLowerInvariant() + port;
     }
 
     private static HostClass ClassifyHost(Uri uri)

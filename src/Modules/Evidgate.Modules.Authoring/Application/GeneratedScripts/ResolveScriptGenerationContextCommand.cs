@@ -18,13 +18,16 @@ using Mediator;
 
 namespace Evidgate.Modules.Authoring.Application.GeneratedScripts;
 
-/// <summary>Resolves the approved case and environment a generation session starts from. Writes nothing but the audit row.</summary>
+/// <summary>
+/// Resolves the approved case and environment a generation session starts from. A command although it only
+/// reads: it writes one audit row, and only a command's unit of work may describe one.
+/// </summary>
 /// <param name="ProjectId">The project from the route.</param>
 /// <param name="Body">The parsed request body, judged against <c>script-generation-context.v1</c>.</param>
-internal sealed record GetScriptGenerationContextQuery(Guid ProjectId, JsonElement Body)
-    : IQuery<Result<ScriptGenerationContextResponse>>;
+internal sealed record ResolveScriptGenerationContextCommand(Guid ProjectId, JsonElement Body)
+    : ICommand<Result<ScriptGenerationContextResponse>>;
 
-/// <summary>Handler of <see cref="GetScriptGenerationContextQuery"/>.</summary>
+/// <summary>Handler of <see cref="ResolveScriptGenerationContextCommand"/>.</summary>
 /// <param name="db">The tenant-scoped Dapper seam.</param>
 /// <param name="scopes">The open tenant scope.</param>
 /// <param name="principals">The caller, for the project scope check.</param>
@@ -36,7 +39,7 @@ internal sealed record GetScriptGenerationContextQuery(Guid ProjectId, JsonEleme
 /// <param name="audit">The audit trail.</param>
 [AuditedAction("authoring.script.context_read")]
 [Permission(Permissions.Script.Generate)]
-internal sealed class GetScriptGenerationContextQueryHandler(
+internal sealed class ResolveScriptGenerationContextCommandHandler(
     ITenantDb db,
     ITenantScopeAccessor scopes,
     IRequestPrincipalAccessor principals,
@@ -45,31 +48,31 @@ internal sealed class GetScriptGenerationContextQueryHandler(
     IScriptEnvironmentReader environments,
     ScriptGenerationCapsResolver caps,
     Lazy<ContractSchemaSet> schemas,
-    IAuditTrail audit) : IQueryHandler<GetScriptGenerationContextQuery, Result<ScriptGenerationContextResponse>>
+    IAuditTrail audit) : ICommandHandler<ResolveScriptGenerationContextCommand, Result<ScriptGenerationContextResponse>>
 {
     /// <inheritdoc />
     public async ValueTask<Result<ScriptGenerationContextResponse>> Handle(
-        GetScriptGenerationContextQuery query,
+        ResolveScriptGenerationContextCommand command,
         CancellationToken cancellationToken)
     {
-        using var activity = EvidgateTelemetry.StartModuleActivity(ModuleName.Authoring, nameof(GetScriptGenerationContextQuery));
+        using var activity = EvidgateTelemetry.StartModuleActivity(ModuleName.Authoring, nameof(ResolveScriptGenerationContextCommand));
 
-        ArgumentNullException.ThrowIfNull(query);
+        ArgumentNullException.ThrowIfNull(command);
 
-        if (AuthoringRules.Project(query.ProjectId, principals, tenant) is { } scopeError)
+        if (AuthoringRules.Project(command.ProjectId, principals, tenant) is { } scopeError)
         {
             return Result.Failure<ScriptGenerationContextResponse>(scopeError);
         }
 
-        if (ValidateBody(query.Body) is { } bodyError)
+        if (ValidateBody(command.Body) is { } bodyError)
         {
             return Result.Failure<ScriptGenerationContextResponse>(bodyError);
         }
 
         return await ResolveAsync(
-            query.ProjectId,
-            Guid.Parse(query.Body.GetProperty("manual_test_case_id").GetString()!),
-            query.Body.GetProperty("environment_key").GetString()!,
+            command.ProjectId,
+            Guid.Parse(command.Body.GetProperty("manual_test_case_id").GetString()!),
+            command.Body.GetProperty("environment_key").GetString()!,
             cancellationToken).ConfigureAwait(false);
     }
 

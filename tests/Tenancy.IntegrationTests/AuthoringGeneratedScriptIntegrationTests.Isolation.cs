@@ -12,7 +12,7 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests
     {
         await using var world = await StartAsync();
         await using var foreign = await StartAsync();
-        var foreignCase = await SeedApprovedCaseWithEnvironmentAsync(foreign, "GRS-F01");
+        var foreignCase = await SeedApprovedCaseWithEnvironmentAsync(foreign, "GRS-901");
         var unknownCase = Guid.CreateVersion7();
         var unknownProject = Guid.CreateVersion7();
 

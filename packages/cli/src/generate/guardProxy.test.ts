@@ -218,6 +218,21 @@ describe('guard proxy CONNECT tunnels', () => {
     expect(refusals()).toBe(1);
   });
 
+  it('falls back to the next validated address when the first refuses the connection', async () => {
+    const app = await startApp();
+    const port = new URL(app.origin).port;
+    const origin = `http://localhost:${port}`;
+    const resolver: Resolver = () => Promise.resolve(['::1', '127.0.0.1']);
+    const { proxy, refusals } = await startProxy([origin], resolver);
+    const tunnel = await connectTunnel(proxyPort(proxy), `localhost:${port}`);
+    expect(tunnel.head).toContain('200');
+    tunnel.socket.write(`GET / HTTP/1.1\r\nHost: localhost:${port}\r\nConnection: close\r\n\r\n`);
+    const response = await restOfSocket(tunnel);
+    expect(response).toContain('<h1>ok</h1>');
+    expect(app.seen).toEqual(['/']);
+    expect(refusals()).toBe(0);
+  });
+
   it('refuses CONNECT to a metadata IP even when DNS would answer it', async () => {
     const { proxy, refusals } = await startProxy(['http://127.0.0.1:1'], () =>
       Promise.resolve(['169.254.169.254']),
@@ -268,6 +283,28 @@ describe('guard proxy plain HTTP forwarding', () => {
     const { proxy, refusals } = await startProxy([allowed.origin], () => Promise.resolve([]));
     expect(await plainGet(proxy, 'http://unapproved.test/')).toBe(403);
     expect(refusals()).toBe(1);
+  });
+
+  it('falls back to the next validated address for plain HTTP when the first refuses', async () => {
+    const app = await startApp();
+    const port = new URL(app.origin).port;
+    const origin = `http://localhost:${port}`;
+    const resolver: Resolver = () => Promise.resolve(['::1', '127.0.0.1']);
+    const { proxy, refusals } = await startProxy([origin], resolver);
+    expect(await plainGet(proxy, `${origin}/`)).toBe(200);
+    expect(app.seen).toEqual(['/']);
+    expect(refusals()).toBe(0);
+  });
+
+  it('answers 502 when every validated address refuses the connection', async () => {
+    const closed = await startFixtureApp({});
+    const port = new URL(closed.origin).port;
+    await closed.close();
+    const origin = `http://localhost:${port}`;
+    const resolver: Resolver = () => Promise.resolve(['::1', '127.0.0.1']);
+    const { proxy, refusals } = await startProxy([origin], resolver);
+    expect(await plainGet(proxy, `${origin}/`)).toBe(502);
+    expect(refusals()).toBe(0);
   });
 });
 

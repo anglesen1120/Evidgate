@@ -10,9 +10,11 @@ import { promisify } from 'node:util';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { bindSteps } from './binding.js';
 import { startFixtureApp, type FixtureApp } from './fixtureApp.testing.js';
 import { emitScriptBody } from './emitter.js';
 import { deriveScriptIdentity } from './scriptId.js';
+import { HUGE_CAPS, openSession } from './session.testing.js';
 import { writeGeneratedScript } from './writeScript.js';
 import type { BoundStep } from './types.js';
 
@@ -110,6 +112,42 @@ describe('emitted script under playwright test', () => {
     await app.close();
     await rm(root, { recursive: true, force: true });
   });
+
+  it('runs a click-first case bound from the real page', async () => {
+    const out = join(root, 'out-click');
+    await mkdir(out);
+    await symlink(join(repoRoot, 'node_modules'), join(root, 'node_modules'));
+    const session = await openSession(app.origin, { caps: HUGE_CAPS });
+    const steps = [{ no: 1, action: 'Click the Save button', expected: '' }];
+    let bound: BoundStep[];
+    try {
+      bound = await bindSteps(session, steps, HUGE_CAPS);
+    } finally {
+      await session.close();
+    }
+    expect(bound[0]?.state).toBe('bound');
+    const identity = deriveScriptIdentity({
+      ...identityInput,
+      body: emitScriptBody({ title: 'Save from a click', baseUrl: app.origin, steps: bound }),
+    });
+    await writeGeneratedScript(out, identity.scriptId, identity.content);
+    const config = join(root, 'playwright-click.config.mjs');
+    await writeFile(
+      config,
+      `export default {\n` +
+        `  testDir: './out-click',\n` +
+        `  testMatch: '**/*.spec.ts',\n` +
+        `  workers: 1,\n` +
+        `  reporter: [['list']],\n` +
+        `};\n`,
+    );
+    const result = await run(playwrightBin, ['test', '--config', config], {
+      cwd: cliRoot,
+      timeout: 120_000,
+    });
+    expect(result.stdout).toContain('1 passed');
+    expect(app.seen[0]).toBe('/');
+  }, 120_000);
 
   it('passes an all-bound script and stays red at an unbound step', async () => {
     const out = join(root, 'out');

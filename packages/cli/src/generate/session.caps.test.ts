@@ -1,6 +1,6 @@
 // Exploration caps and clean shutdown: pages (navigations + popups), wall-clock seconds and
 // DOM bytes each end the session with exploration_failed, and close leaves no storage on disk.
-import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -60,6 +60,35 @@ describe('exploration caps', () => {
     expect(app.seen).toEqual(['/', '/']);
   });
 
+  it('counts a link click that commits a new document, but not a same-document change', async () => {
+    const app = await startApp({
+      '/': html(
+        `<a href="/next" id="next">next</a><a href="#part" id="hash">hash</a>
+         <button id="state" onclick="history.pushState({}, '', '/moved')">state</button>`,
+      ),
+      '/next': html('<p>next</p>'),
+    });
+    const session = trackSession(await openSession(app.origin, { caps: caps({ pages: 1 }) }));
+    await session.goto('/');
+    await session.page.click('#hash');
+    await session.page.click('#state');
+    await session.checkpoint();
+    await session.page.click('#next');
+    await session.page.waitForURL('**/next');
+    await expectCapError(session.checkpoint(), 'pages');
+  });
+
+  it('counts a script-driven document navigation against caps.pages', async () => {
+    const app = await startApp({
+      '/': html(`<script>setTimeout(function () { location.href = '/next'; }, 50)</script>`),
+      '/next': html('<p>next</p>'),
+    });
+    const session = trackSession(await openSession(app.origin, { caps: caps({ pages: 1 }) }));
+    await session.goto('/');
+    await session.page.waitForURL('**/next');
+    await expectCapError(session.checkpoint(), 'pages');
+  });
+
   it('counts popups against caps.pages and reports at checkpoint', async () => {
     const app = await startApp({
       '/': html(`<button id="open" onclick="window.open('/popup')">open</button>`),
@@ -112,6 +141,31 @@ describe('exploration caps', () => {
       await openSession(app.origin, { caps: caps({ dom_bytes: bytes - 1 }) }),
     );
     await expectCapError(under.goto('/'), 'dom_bytes');
+  });
+
+  it('ends a seed that never resolves at the wall-clock cap', async () => {
+    const app = await startApp({ '/': html('<p>one</p>') });
+    const dir = await mkdtemp(join(tmpdir(), 'evidgate-seed-hang-'));
+    cleanups.push(() => rm(dir, { recursive: true, force: true }));
+    const seedPath = join(dir, 'hang.mjs');
+    await writeFile(
+      seedPath,
+      'export default async function () { await new Promise(function () {}); }\n',
+    );
+    const started = Date.now();
+    await expectCapError(
+      openSession(app.origin, { caps: caps({ seconds: 1 }), seedPath }),
+      'seconds',
+    );
+    expect(Date.now() - started).toBeLessThan(4000);
+  });
+
+  it('ends a busy page at the wall-clock cap', async () => {
+    const app = await startApp({
+      '/': html('<p>busy</p><script>while (true) {}</script>'),
+    });
+    const session = trackSession(await openSession(app.origin, { caps: caps({ seconds: 1 }) }));
+    await expectCapError(session.goto('/'), 'seconds');
   });
 
   it('refuses a DOM that grows past caps.dom_bytes before checkpoint returns', async () => {

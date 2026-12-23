@@ -2,8 +2,6 @@
 // `expected`, an assertion. Only the full grammar this file knows is accepted: anything
 // else (negation, a disabled target, several actions, an unknown expected form) is
 // unreadable, so the step stays unbound instead of being guessed.
-import { valueLooksSecret } from '@evidgate/variant';
-
 import {
   consumeAny,
   ELEMENT_ROLES,
@@ -26,7 +24,7 @@ export type Action =
 
 export type Assertion =
   | { readonly kind: 'visible'; readonly name: string; readonly roles: readonly string[] }
-  | { readonly kind: 'absent'; readonly name: string }
+  | { readonly kind: 'absent'; readonly name: string; readonly roles: readonly string[] }
   | { readonly kind: 'urlPath'; readonly path: string }
   | {
       readonly kind: 'fieldValue';
@@ -411,8 +409,8 @@ const ABSENT_SUFFIXES = phrases(
 );
 
 function presence(kind: PresenceKind, target: Target): Assertion {
-  if (kind === 'absent') return { kind: 'absent', name: target.name };
   const roles = target.kind === null ? [] : ELEMENT_ROLES[target.kind];
+  if (kind === 'absent') return { kind: 'absent', name: target.name, roles };
   return { kind: 'visible', name: target.name, roles };
 }
 
@@ -452,15 +450,4 @@ export function readStep(step: CaseStep): Reading {
     if (assertion === null) return UNREADABLE;
   }
   return { kind: 'readable', action, assertion };
-}
-
-const QUOTED_SPAN = /("[^"]*"|“[^”]*”|«[^»]*»|'[^']*')/gu;
-
-/** Replaces any quoted secret-shaped (or listed) value in emitted step text with a placeholder. */
-export function maskTitle(text: string, secrets: readonly string[] = []): string {
-  return text.replace(QUOTED_SPAN, (span) => {
-    const inner = span.slice(1, -1);
-    if (inner.length === 0) return span;
-    return secrets.includes(inner) || valueLooksSecret(inner) ? '"[redacted]"' : span;
-  });
 }

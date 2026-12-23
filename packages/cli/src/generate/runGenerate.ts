@@ -9,6 +9,7 @@ import { CliError } from '../errors.js';
 
 import { emitScriptBody } from './emitter.js';
 import { deriveScriptIdentity } from './scriptId.js';
+import { maskTitle } from './secretText.js';
 import { writeGeneratedScript } from './writeScript.js';
 
 import type { BoundStep, CaseStep, ExplorationCaps, ExplorationSession } from './types.js';
@@ -321,7 +322,7 @@ export async function runGenerate<Playwright>(
   const context = await loadContext(input, deps);
   const boundSteps = await explore(input, context, deps);
   const body = emitScriptBody({
-    title: context.caseTitle,
+    title: maskTitle(context.caseTitle),
     ...(context.testCaseId === undefined ? {} : { testCaseId: context.testCaseId }),
     baseUrl: context.baseUrl,
     steps: boundSteps,

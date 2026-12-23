@@ -211,17 +211,17 @@ describe('createOriginPolicy connectTarget and allowsUrl', () => {
   it('returns the pinned IP for an allowed literal host without resolving again', async () => {
     const resolver = resolverFrom({});
     const policy = await started(allowed, resolver);
-    await expect(policy.connectTarget('127.0.0.1', 3000)).resolves.toBe('127.0.0.1');
+    await expect(policy.connectTargets('127.0.0.1', 3000)).resolves.toEqual(['127.0.0.1']);
     expect(resolver.calls).toEqual([]);
   });
 
   it('refuses a host or port outside the allowlist before resolving', async () => {
     const resolver = resolverFrom({});
     const policy = await started(allowed, resolver);
-    expect((await expectRefusal(policy.connectTarget('127.0.0.1', 3001))).reason).toBe(
+    expect((await expectRefusal(policy.connectTargets('127.0.0.1', 3001))).reason).toBe(
       'origin_not_allowed',
     );
-    expect((await expectRefusal(policy.connectTarget('example.com', 80))).reason).toBe(
+    expect((await expectRefusal(policy.connectTargets('example.com', 80))).reason).toBe(
       'origin_not_allowed',
     );
     expect(resolver.calls).toEqual([]);
@@ -229,7 +229,7 @@ describe('createOriginPolicy connectTarget and allowsUrl', () => {
 
   it('refuses every connection before start has pinned the origins', async () => {
     const policy = createOriginPolicy({ allowedOrigins: allowed, resolver: resolverFrom({}) });
-    expect((await expectRefusal(policy.connectTarget('127.0.0.1', 3000))).reason).toBe(
+    expect((await expectRefusal(policy.connectTargets('127.0.0.1', 3000))).reason).toBe(
       'origin_not_allowed',
     );
   });
@@ -238,24 +238,40 @@ describe('createOriginPolicy connectTarget and allowsUrl', () => {
     let answer = '127.0.0.1';
     const resolver: Resolver = () => Promise.resolve([answer]);
     const policy = await started(['http://pinned.test:3000'], resolver);
-    await expect(policy.connectTarget('pinned.test', 3000)).resolves.toBe('127.0.0.1');
+    await expect(policy.connectTargets('pinned.test', 3000)).resolves.toEqual(['127.0.0.1']);
     answer = '10.0.0.7';
-    expect((await expectRefusal(policy.connectTarget('pinned.test', 3000))).reason).toBe(
+    expect((await expectRefusal(policy.connectTargets('pinned.test', 3000))).reason).toBe(
       'address_class_changed',
     );
     answer = '169.254.169.254';
-    expect((await expectRefusal(policy.connectTarget('pinned.test', 3000))).reason).toBe(
+    expect((await expectRefusal(policy.connectTargets('pinned.test', 3000))).reason).toBe(
       'address_blocked',
     );
     answer = '127.0.0.1';
-    await expect(policy.connectTarget('pinned.test', 3000)).resolves.toBe('127.0.0.1');
+    await expect(policy.connectTargets('pinned.test', 3000)).resolves.toEqual(['127.0.0.1']);
+  });
+
+  it('returns every validated address in resolver order so the caller can try each', async () => {
+    const policy = await started(['http://localhost:3000'], () =>
+      Promise.resolve(['::1', '127.0.0.1']),
+    );
+    await expect(policy.connectTargets('localhost', 3000)).resolves.toEqual(['::1', '127.0.0.1']);
+  });
+
+  it('refuses a mixed-class answer as a whole rather than returning its valid subset', async () => {
+    let answers = ['127.0.0.1'];
+    const policy = await started(['http://localhost:3000'], () => Promise.resolve(answers));
+    answers = ['127.0.0.1', '10.0.0.1'];
+    expect((await expectRefusal(policy.connectTargets('localhost', 3000))).reason).toBe(
+      'address_class_changed',
+    );
   });
 
   it('refuses a later answer that leaves the pinned class', async () => {
     let answers = ['127.0.0.1'];
     const policy = await started(['http://pinned.test:3000'], () => Promise.resolve(answers));
     answers = ['127.0.0.1', '10.0.0.1'];
-    expect((await expectRefusal(policy.connectTarget('pinned.test', 3000))).reason).toBe(
+    expect((await expectRefusal(policy.connectTargets('pinned.test', 3000))).reason).toBe(
       'address_class_changed',
     );
   });
@@ -266,7 +282,7 @@ describe('createOriginPolicy connectTarget and allowsUrl', () => {
       fail ? Promise.reject(new Error('ENOTFOUND')) : Promise.resolve(['127.0.0.1']);
     const policy = await started(['http://pinned.test:3000'], resolver);
     fail = true;
-    expect((await expectRefusal(policy.connectTarget('pinned.test', 3000))).reason).toBe(
+    expect((await expectRefusal(policy.connectTargets('pinned.test', 3000))).reason).toBe(
       'unresolvable',
     );
   });

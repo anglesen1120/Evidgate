@@ -160,7 +160,7 @@ create or replace function evidgate.generated_script_guard() returns trigger
     end if;
     if new.state <> old.state
        and not ((old.state = 'draft' and new.state = 'active')
-                or (old.state = 'active' and new.state in ('flaky', 'retired'))
+                or (old.state = 'active' and new.state = 'flaky')
                 or (old.state = 'flaky' and new.state in ('active', 'retired'))) then
       raise exception 'generated_script_state: % to % is not allowed', old.state, new.state using errcode = '23514';
     end if;

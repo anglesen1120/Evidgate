@@ -52,7 +52,8 @@ public sealed class GeneratedScriptSchemaTests
         (await AppErrorAsync(world.Org, "update public.generated_script set state = 'active' where id = @id", world.Script))
             .SqlState.ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
 
-        (await AppCountAsync(world.Org, "select count(*) from public.generated_script")).ShouldBe(1, "the positive control");
+        // The seed holds one script in each of the organization's two projects.
+        (await AppCountAsync(world.Org, "select count(*) from public.generated_script")).ShouldBe(2, "the positive control");
         (await AppCountAsync(world.Org, "select count(*) from public.generated_script_step")).ShouldBe(1, "the positive control");
     }
 
@@ -100,6 +101,8 @@ public sealed class GeneratedScriptSchemaTests
         (await StepCheckAsync(owner, world, StepSql(world, 2, "bound", "rules", null, null, null, TrueCheck)))
             .ShouldBe("generated_script_step_bound_check");
         (await StepCheckAsync(owner, world, StepSql(world, 2, "bound", "none", "role", "button", "Save", TrueCheck)))
+            .ShouldBe("generated_script_step_bound_check");
+        (await StepCheckAsync(owner, world, StepSql(world, 2, "bound", "guess", "role", "button", "Save", TrueCheck)))
             .ShouldBe("generated_script_step_binding_source_check");
         (await StepCheckAsync(owner, world, StepSql(world, 2, "unbound", "none", "role", "button", "Save", TrueCheck, "no_candidate")))
             .ShouldBe("generated_script_step_bound_check");
@@ -201,15 +204,17 @@ public sealed class GeneratedScriptSchemaTests
 
         await ExecuteAsync(owner, "update public.generated_script set state = 'flaky' where id = @id", ("id", activeScript));
         await ExecuteAsync(owner, "update public.generated_script set state = 'active' where id = @id", ("id", activeScript));
+
+        // Retirement is reached from flaky only.
+        var activeToRetired = await Should.ThrowAsync<PostgresException>(() => ExecuteAsync(
+            owner, "update public.generated_script set state = 'retired' where id = @id", ("id", activeScript)));
+        activeToRetired.MessageText.ShouldContain("generated_script_state");
+
+        await ExecuteAsync(owner, "update public.generated_script set state = 'flaky' where id = @id", ("id", activeScript));
         await ExecuteAsync(owner, "update public.generated_script set state = 'retired' where id = @id", ("id", activeScript));
         var afterRetired = await Should.ThrowAsync<PostgresException>(() => ExecuteAsync(
             owner, "update public.generated_script set state = 'active' where id = @id", ("id", activeScript)));
         afterRetired.MessageText.ShouldContain("generated_script_state");
-
-        // Active can retire directly.
-        var directScript = await InsertDraftAsync(owner, world);
-        await ExecuteAsync(owner, "update public.generated_script set state = 'active' where id = @id", ("id", directScript));
-        await ExecuteAsync(owner, "update public.generated_script set state = 'retired' where id = @id", ("id", directScript));
 
         var stepUpdate = await Should.ThrowAsync<PostgresException>(() => ExecuteAsync(
             owner, "update public.generated_script_step set reason = 'element_not_reached' where id = @id", ("id", world.Step)));

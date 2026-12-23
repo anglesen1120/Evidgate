@@ -2,6 +2,7 @@
 // (https, wss) and absolute-form plain HTTP requests, including redirect hops the context
 // route cannot see — is checked against the origin policy and dialled at the pinned IP.
 import {
+  Agent,
   createServer,
   request as httpRequest,
   type IncomingMessage,
@@ -103,21 +104,57 @@ function deny(ctx: ProxyContext, socket: Duplex): void {
   socket.end(refusedResponse);
 }
 
+function dialOne(ctx: ProxyContext, address: string, port: number): Promise<Socket> {
+  return new Promise<Socket>((resolve, reject) => {
+    const socket = ctx.track(connect({ host: address, port }));
+    socket.once('connect', () => resolve(socket));
+    socket.once('error', reject);
+    socket.once('close', () => reject(new Error('connection closed before connect')));
+  });
+}
+
+/**
+ * Connects to the first validated address that accepts. A name such as `localhost` can
+ * resolve to ::1 and 127.0.0.1 while the server listens on only one of them.
+ */
+async function dialValidated(ctx: ProxyContext, host: string, port: number): Promise<Socket> {
+  const addresses = await ctx.policy.connectTargets(host, port);
+  let failure: unknown;
+  for (const address of addresses) {
+    try {
+      return await dialOne(ctx, address, port);
+    } catch (error) {
+      failure = error;
+    }
+  }
+  throw failure;
+}
+
+// The request must ride the socket already dialled at the validated address, so the
+// host name is never looked up again by the HTTP client.
+class PinnedAgent extends Agent {
+  constructor(private readonly socket: Socket) {
+    super({ keepAlive: false });
+  }
+
+  override createConnection(): Socket {
+    return this.socket;
+  }
+}
+
 function forwardRequest(
   ctx: ProxyContext,
   request: IncomingMessage,
   response: ServerResponse,
   target: RequestTarget,
 ): void {
-  ctx.policy
-    .connectTarget(target.host, target.port)
-    .then((address) => {
+  dialValidated(ctx, target.host, target.port)
+    .then((socket) => {
       const headers = stripHopByHop(request.headers);
       delete headers.host;
       const forwarded = ctx.track(
         httpRequest({
-          host: address,
-          port: target.port,
+          agent: new PinnedAgent(socket),
           method: request.method,
           path: target.path,
           headers: { ...headers, host: `${target.host}:${target.port}` },
@@ -160,30 +197,25 @@ function handleHttpRequest(
   forwardRequest(ctx, request, response, target);
 }
 
-/** Tunnels raw bytes once the validated IP connects; upstream bytes go first. */
+/** Tunnels raw bytes over a connected validated socket; upstream bytes go first. */
 function relayTunnel(
-  ctx: ProxyContext,
   client: Duplex,
-  address: string,
-  port: number,
+  upstream: Socket,
   upstreamData: Buffer,
   clientPreamble: string | undefined,
 ): void {
-  const upstream = ctx.track(connect({ host: address, port }));
-  upstream.on('connect', () => {
-    if (client.destroyed) {
-      upstream.destroy();
-      return;
-    }
-    if (clientPreamble !== undefined) {
-      client.write(clientPreamble);
-    }
-    if (upstreamData.length > 0) {
-      upstream.write(upstreamData);
-    }
-    upstream.pipe(client);
-    client.pipe(upstream);
-  });
+  if (client.destroyed) {
+    upstream.destroy();
+    return;
+  }
+  if (clientPreamble !== undefined) {
+    client.write(clientPreamble);
+  }
+  if (upstreamData.length > 0) {
+    upstream.write(upstreamData);
+  }
+  upstream.pipe(client);
+  client.pipe(upstream);
   upstream.on('error', () => client.destroy());
   client.on('error', () => upstream.destroy());
   client.on('close', () => upstream.destroy());
@@ -209,10 +241,9 @@ function handleConnect(
     deny(ctx, client);
     return;
   }
-  ctx.policy
-    .connectTarget(target.host, target.port)
-    .then((address) => {
-      relayTunnel(ctx, client, address, target.port, head, establishedResponse);
+  dialValidated(ctx, target.host, target.port)
+    .then((upstream) => {
+      relayTunnel(client, upstream, head, establishedResponse);
     })
     .catch((error: unknown) => refuseTunnel(ctx, client, error));
 }
@@ -243,11 +274,10 @@ function handleUpgrade(
     deny(ctx, client);
     return;
   }
-  ctx.policy
-    .connectTarget(target.host, target.port)
-    .then((address) => {
+  dialValidated(ctx, target.host, target.port)
+    .then((upstream) => {
       const prefix = Buffer.from(originFormHead(request, target.path), 'latin1');
-      relayTunnel(ctx, client, address, target.port, Buffer.concat([prefix, head]), undefined);
+      relayTunnel(client, upstream, Buffer.concat([prefix, head]), undefined);
     })
     .catch((error: unknown) => refuseTunnel(ctx, client, error));
 }

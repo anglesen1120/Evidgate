@@ -239,4 +239,4 @@ lines. The
 [`generate` guide](../../docs/security/generate-playwright-script.md) lists the
 destructive-word rule, what the origin guard cannot prove and the rule grammar
 behind binding. The full CLI contract is
-[`contracts/cli.md`](../../contracts/cli.md) §15.
+[`contracts/cli.md`](../../contracts/cli.md) §16.

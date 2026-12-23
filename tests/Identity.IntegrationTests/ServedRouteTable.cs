@@ -1071,6 +1071,12 @@ internal static class RouteRequests
             new JsonObject { ["pinned_version_id"] = ctx.AuthoringVersionId.ToString(), ["expected_version_id"] = ctx.AuthoringVersionId.ToString() }, IdempotencyKey: Key()));
         Add("POST", "/v1/projects/{p}/authoring/requirements/{r}/links/{l}/dismiss", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/authoring/requirements/{ctx.RequirementId}/links/{ctx.AuthoringVersionId}/dismiss",
             new JsonObject { ["pinned_version_id"] = ctx.AuthoringVersionId.ToString(), ["expected_version_id"] = ctx.AuthoringVersionId.ToString(), ["reason"] = "probe review" }, IdempotencyKey: Key()));
+        Add("POST", "/v1/projects/{p}/generated-scripts/context", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/generated-scripts/context",
+            new JsonObject { ["manual_test_case_id"] = ctx.ManualCaseId.ToString(), ["environment_key"] = "staging" }));
+        Add("POST", "/v1/projects/{p}/generated-scripts", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/generated-scripts",
+            new JsonObject(), IdempotencyKey: Key()));
+        Add("GET", "/v1/projects/{p}/generated-scripts", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/generated-scripts"));
+        Add("GET", "/v1/projects/{p}/generated-scripts/{s}", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/generated-scripts/{ctx.AuthoringVersionId}"));
         Add("GET", "/v1/projects/{p}/authoring/reports", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/authoring/reports"));
         Add("POST", "/v1/projects/{p}/authoring/reports", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/authoring/reports",
             new JsonObject

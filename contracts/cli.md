@@ -25,7 +25,7 @@ holds only the process-level contract.
   `--json` member order); 07.7.1 adds the advisory exit rule; 07.8.1 adds
   `gate --release --target`.
 - 03.5.1 records `evidgate init`.
-- 13.5.1-T1.5 adds §15: `generate` turns an approved manual test case into one
+- 13.5.1-T1.5 adds §16: `generate` turns an approved manual test case into one
   Playwright spec against one approved environment, and adds the five local
   refusal codes `seed_unreadable`, `playwright_unavailable`, `origin_not_allowed`,
   `exploration_failed` and `locator_policy_violation` to §5.
@@ -112,7 +112,7 @@ records them here. Until then no command emits 10–19.
 - `EVIDGATE_API_TOKEN` (an `evg_<prefix>_<secret>` project API token) is read
   from the environment only. It is not a token source: it never counts toward
   the `missing_config` token-source entry, it is used only by a command that
-  says so (`generate`, §15), and `resolveConfig` never reads it into
+  says so (`generate`, §16), and `resolveConfig` never reads it into
   `resolveTokenSource`. It is registered for redaction like the other tokens.
 - `generate` takes its case id, environment key, seed path and output directory only
   from flags (`--case`, `--env`, `--seed`, `--out`); `--seed` and `--out` are not
@@ -265,7 +265,7 @@ position (`#n`) rather than by value, is the server contract (05.1.1, openapi
 | Code                                    | Exit | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | --------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `usage`                                 | 3    | unknown command or flag, or a missing flag value; a one-line help pointer follows                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `write_failed`                          | 3    | `quickstart --write` or `runs create --capture-config-out` could not create or write the file (permissions, read-only filesystem, full disk, I/O); the message is fixed and never names the path                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `write_failed`                          | 3    | `quickstart --write`, `runs create --capture-config-out` or `generate --out` could not create or write the file (permissions, read-only filesystem, full disk, I/O); the message is fixed and never names the path                                                                                                                                                                                                                                                                                                                                                                                |
 | `missing_config`                        | 3    | a required field or token source is unset; the message lists every missing name at once                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `invalid_config`                        | 3    | a value fails validation; the message names the variable and does not echo the value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `dev_token_refused`                     | 3    | `EVIDGATE_DEV_TOKEN` set while `EVIDGATE_ENV` is not exactly `dev`, or the API URL host is not loopback                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
@@ -1914,7 +1914,8 @@ the caller's machine.
 none`) → resolve `@playwright/test` from the current working directory
   (`playwright_unavailable` when it is absent or older than 1.63) → explore the
   environment in a headless browser (a `--seed <path>` file runs first, so a
-  read or runtime failure is `seed_unreadable`) → bind each case step → emit
+  read or import failure is `seed_unreadable`, a failure while it runs is
+  `exploration_failed`) → bind each case step → emit
   the spec → write `<script_id>.spec.ts` under the real `--out` directory →
   register it with `POST /v1/projects/{p}/generated-scripts` (`policy: none`,
   exactly one request) with `Idempotency-Key` equal to the fingerprint of the

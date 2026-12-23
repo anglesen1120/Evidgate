@@ -70,6 +70,16 @@ public sealed class AuthoringGeneratedScriptUnitTests
     }
 
     [Fact]
+    public void Resolve_KeepsTheBracketsOfAnIpv6LiteralInTheAllowedOrigin()
+    {
+        var urls = new Dictionary<string, string>(StringComparer.Ordinal) { ["web"] = "http://[::1]:4200/app" };
+
+        var (resolution, _) = ScriptEnvironmentPolicy.Resolve("staging", RevisionHash, urls);
+
+        resolution.ShouldNotBeNull().AllowedOrigins.ShouldBe(["http://[::1]:4200"]);
+    }
+
+    [Fact]
     public void Resolve_RefusesMixedHostClassesAndSchemesAndChoosesWebOverTheOnlyEntry()
     {
         var mixedClass = new Dictionary<string, string>(StringComparer.Ordinal)

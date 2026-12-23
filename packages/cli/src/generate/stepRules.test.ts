@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { maskTitle, readStep, type Reading } from './stepRules.js';
+import { readStep, type Reading } from './stepRules.js';
 import type { CaseStep } from './types.js';
 
 function read(action: string, expected = ''): Reading {
@@ -100,9 +100,10 @@ describe('readStep expected assertions', () => {
     ['The "Saved" heading is visible', { kind: 'visible', name: 'Saved', roles: ['heading'] }],
     ['The "Saved" message is visible', { kind: 'visible', name: 'Saved', roles: [] }],
     ['Thông báo "Đã lưu" hiển thị', { kind: 'visible', name: 'Đã lưu', roles: [] }],
-    ['The error message is not visible', { kind: 'absent', name: 'error message' }],
-    ['"Error" does not appear', { kind: 'absent', name: 'Error' }],
-    ['Trang không hiển thị "Lỗi"', { kind: 'absent', name: 'Lỗi' }],
+    ['The error message is not visible', { kind: 'absent', name: 'error message', roles: [] }],
+    ['"Error" does not appear', { kind: 'absent', name: 'Error', roles: [] }],
+    ['The "Error" heading is not visible', { kind: 'absent', name: 'Error', roles: ['heading'] }],
+    ['Trang không hiển thị "Lỗi"', { kind: 'absent', name: 'Lỗi', roles: [] }],
     ['The URL is /dashboard', { kind: 'urlPath', path: '/dashboard' }],
     ['URL should be /settings?tab=2', { kind: 'urlPath', path: '/settings?tab=2' }],
     ['The page navigates to /dashboard', { kind: 'urlPath', path: '/dashboard' }],
@@ -137,18 +138,5 @@ describe('readStep expected assertions', () => {
     `The message is ${'x'.repeat(1200)} visible`,
   ])('turns a non-empty unreadable expected %j into an unreadable step', (expected) => {
     expect(read(click, expected)).toEqual(UNREADABLE);
-  });
-});
-
-describe('maskTitle', () => {
-  it('masks a quoted secret-shaped value and listed secrets only', () => {
-    const secret = 'a'.repeat(32);
-    expect(maskTitle(`Type "${secret}" into the Token field`)).toBe(
-      'Type "[redacted]" into the Token field',
-    );
-    expect(maskTitle('Type "hunter2" into the Password field', ['hunter2'])).toBe(
-      'Type "[redacted]" into the Password field',
-    );
-    expect(maskTitle('Click the "Save" button')).toBe('Click the "Save" button');
   });
 });

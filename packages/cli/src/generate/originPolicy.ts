@@ -37,8 +37,11 @@ export interface OriginPolicy {
   start(): Promise<AddressClass>;
   /** True for an http(s)/ws(s) URL whose scheme, host and port match an approved origin. */
   allowsUrl(url: string): boolean;
-  /** The validated IP to connect to for `host:port`; throws `PolicyRefusal` otherwise. */
-  connectTarget(host: string, port: number): Promise<string>;
+  /**
+   * Every validated IP of the pinned class for `host:port`, in resolver order; the caller
+   * tries them in turn. Throws `PolicyRefusal` unless all answers are in the pinned class.
+   */
+  connectTargets(host: string, port: number): Promise<readonly string[]>;
 }
 
 export interface OriginPolicyOptions {
@@ -207,7 +210,7 @@ async function connectToPinnedClass(
   },
   host: string,
   port: number,
-): Promise<string> {
+): Promise<readonly string[]> {
   const { resolver, hostPorts, pinned } = options;
   if (pinned === undefined || !hostPorts.has(hostPortKey(host, port))) {
     throw new PolicyRefusal('origin_not_allowed');
@@ -218,8 +221,7 @@ async function connectToPinnedClass(
   } catch {
     throw new PolicyRefusal('unresolvable');
   }
-  const [first] = addresses;
-  if (first === undefined) {
+  if (addresses.length === 0) {
     throw new PolicyRefusal('unresolvable');
   }
   for (const address of addresses) {
@@ -231,7 +233,7 @@ async function connectToPinnedClass(
       throw new PolicyRefusal('address_class_changed');
     }
   }
-  return first;
+  return addresses;
 }
 
 export function createOriginPolicy(options: OriginPolicyOptions): OriginPolicy {
@@ -251,7 +253,7 @@ export function createOriginPolicy(options: OriginPolicyOptions): OriginPolicy {
     allowsUrl(value) {
       return allowsOriginUrl(value, originKeys);
     },
-    connectTarget(host, port) {
+    connectTargets(host, port) {
       return connectToPinnedClass({ resolver, hostPorts, pinned }, host, port);
     },
   };

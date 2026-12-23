@@ -6,8 +6,11 @@ import type { Locator as PlaywrightLocator } from '@playwright/test';
 
 import { CliError } from '../errors.js';
 import { isDestructive } from './destructive.js';
-import { candidateGroups, resolveTarget, rolesForAction } from './locators.js';
-import { maskTitle, readStep, type Action, type Assertion } from './stepRules.js';
+import { candidateGroups, countMatches, rolesForAction } from './locators.js';
+import { QUOTED_SPAN, maskTitle, pathLooksSecret } from './secretText.js';
+import { asCliError } from './sessionDeadline.js';
+import { settleResolve, settleUntil } from './settle.js';
+import { readStep, type Action, type Assertion } from './stepRules.js';
 import type {
   BoundStep,
   CaseStep,
@@ -65,28 +68,9 @@ interface BindState {
 }
 
 const TRIAL_TIMEOUT_MS = 1500;
-const QUOTED_SPAN = /("[^"]*"|“[^”]*”|«[^»]*»|'[^']*')/gu;
 
 function stripQuotes(text: string): string {
   return text.replace(QUOTED_SPAN, ' ');
-}
-
-function decoded(component: string): string {
-  try {
-    return decodeURIComponent(component);
-  } catch {
-    return component;
-  }
-}
-
-function pathLooksSecret(path: string): boolean {
-  const query = path.split('?')[1] ?? '';
-  const parts = [
-    path,
-    ...query.split('&').flatMap((pair) => pair.split('=').slice(1)),
-    ...path.split('/').slice(1),
-  ];
-  return parts.some((part) => part.length > 0 && valueLooksSecret(decoded(part)));
 }
 
 function actionSecrets(action: Action): readonly string[] {
@@ -130,37 +114,87 @@ function classify(
   return notApplicable(no, title, 'navigation_only', operations);
 }
 
+async function stillVisible(
+  session: ExplorationSession,
+  groups: readonly (readonly Locator[])[],
+): Promise<boolean> {
+  for (const group of groups) {
+    for (const locator of group) {
+      if ((await countMatches(session.page, locator)).visible > 0) return true;
+    }
+  }
+  return false;
+}
+
+/** Enabled state settles like visibility: a control that enables after a fetch is not refused. */
+async function enabledNow(
+  session: ExplorationSession,
+  handle: PlaywrightLocator,
+): Promise<boolean> {
+  const timeout = Math.min(TRIAL_TIMEOUT_MS, session.remainingMs());
+  const read = (): Promise<boolean> =>
+    handle.isEnabled({ timeout }).catch((error) => {
+      if (isTimeout(error)) return false;
+      throw error;
+    });
+  return settleUntil(session, read, (value) => value);
+}
+
 type AssertionOutcome =
   | { readonly ok: true; readonly ops: readonly Operation[] }
   | { readonly ok: false; readonly reason: StepReason };
 
+/** `needsEnabled` is true when the assertion is the only check of its target (a goto step). */
 async function bindAssertion(
   session: ExplorationSession,
   assertion: Assertion,
+  needsEnabled: boolean,
 ): Promise<AssertionOutcome> {
   switch (assertion.kind) {
-    case 'absent':
+    case 'absent': {
+      const groups = candidateGroups(assertion.name, assertion.roles);
+      const gone = await settleUntil(
+        session,
+        () => stillVisible(session, groups),
+        (visible) => !visible,
+      );
+      if (gone) return { ok: false, reason: 'pre_check_failed' };
+      const targets: readonly Locator[] =
+        assertion.roles.length > 0
+          ? assertion.roles.map((role) => ({ strategy: 'role', value: role, name: assertion.name }))
+          : [{ strategy: 'text', value: assertion.name }];
       return {
         ok: true,
-        ops: [{ op: 'expectHidden', target: { strategy: 'text', value: assertion.name } }],
+        ops: targets.map((target) => ({ op: 'expectHidden', target })),
       };
+    }
     case 'urlPath': {
-      const url = new URL(session.page.url());
-      const actual = `${url.pathname}${url.search}`;
-      if (actual !== assertion.path) return { ok: false, reason: 'pre_check_failed' };
+      const current = (): Promise<string> => {
+        const url = new URL(session.page.url());
+        return Promise.resolve(`${url.pathname}${url.search}${url.hash}`);
+      };
+      await settleUntil(session, current, (value) => value === assertion.path);
+      if ((await current()) !== assertion.path) return { ok: false, reason: 'pre_check_failed' };
       return { ok: true, ops: [{ op: 'expectUrl', path: assertion.path }] };
     }
     case 'visible': {
       const groups = candidateGroups(assertion.name, assertion.roles);
-      const resolution = await resolveTarget(session.page, groups);
+      const resolution = await settleResolve(session, groups);
       if (resolution.kind === 'unbound') return { ok: false, reason: resolution.reason };
+      if (needsEnabled && !(await enabledNow(session, resolution.handle))) {
+        return { ok: false, reason: 'pre_check_failed' };
+      }
       return { ok: true, ops: [{ op: 'expectVisible', target: resolution.locator }] };
     }
     case 'fieldValue': {
       const groups = candidateGroups(assertion.name, assertion.roles);
-      const resolution = await resolveTarget(session.page, groups);
+      const resolution = await settleResolve(session, groups);
       if (resolution.kind === 'unbound') return { ok: false, reason: resolution.reason };
-      const actual = await resolution.handle.inputValue().catch(() => null);
+      if (needsEnabled && !(await enabledNow(session, resolution.handle))) {
+        return { ok: false, reason: 'pre_check_failed' };
+      }
+      const read = (): Promise<string | null> => resolution.handle.inputValue().catch(() => null);
+      const actual = await settleUntil(session, read, (value) => value === assertion.value);
       if (actual !== assertion.value) return { ok: false, reason: 'pre_check_failed' };
       return {
         ok: true,
@@ -170,62 +204,80 @@ async function bindAssertion(
   }
 }
 
-async function checkTarget(handle: PlaywrightLocator, action: Action): Promise<boolean> {
-  if (!(await handle.isEnabled())) return false;
-  if (action.kind === 'fill' && !(await handle.isEditable())) return false;
+function isTimeout(error: unknown): boolean {
+  return error instanceof Error && error.name === 'TimeoutError';
+}
+
+async function checkTarget(
+  handle: PlaywrightLocator,
+  action: Action,
+  timeout: number,
+): Promise<boolean> {
   try {
+    if (!(await handle.isEnabled({ timeout }))) return false;
+    if (action.kind === 'fill' && !(await handle.isEditable({ timeout }))) return false;
     switch (action.kind) {
-      case 'click':
-        await handle.click({ trial: true, timeout: TRIAL_TIMEOUT_MS });
-        break;
       case 'check':
-        await handle.check({ trial: true, timeout: TRIAL_TIMEOUT_MS });
+        await handle.check({ trial: true, timeout });
         break;
       case 'uncheck':
-        await handle.uncheck({ trial: true, timeout: TRIAL_TIMEOUT_MS });
+        await handle.uncheck({ trial: true, timeout });
         break;
       case 'hover':
-        await handle.hover({ trial: true, timeout: TRIAL_TIMEOUT_MS });
+        await handle.hover({ trial: true, timeout });
         break;
-      case 'fill':
-        await handle.click({ trial: true, timeout: TRIAL_TIMEOUT_MS });
-        break;
-      case 'select':
-        await handle.click({ trial: true, timeout: TRIAL_TIMEOUT_MS });
+      default:
+        await handle.click({ trial: true, timeout });
         break;
     }
-  } catch {
-    return false;
+  } catch (error) {
+    if (isTimeout(error)) return false;
+    throw error;
   }
   return true;
 }
 
-async function performAction(handle: PlaywrightLocator, action: Action): Promise<boolean> {
+async function performAction(
+  handle: PlaywrightLocator,
+  action: Action,
+  timeout: number,
+): Promise<boolean> {
   try {
     switch (action.kind) {
       case 'click':
-        await handle.click();
+        await handle.click({ timeout });
         break;
       case 'check':
-        await handle.check();
+        await handle.check({ timeout });
         break;
       case 'uncheck':
-        await handle.uncheck();
+        await handle.uncheck({ timeout });
         break;
       case 'hover':
-        await handle.hover();
+        await handle.hover({ timeout });
         break;
       case 'fill':
-        await handle.fill(action.value);
+        await handle.fill(action.value, { timeout });
         break;
       case 'select':
-        await handle.selectOption(action.value);
+        await handle.selectOption(action.value, { timeout });
         break;
     }
-  } catch {
-    return false;
+  } catch (error) {
+    if (isTimeout(error)) return false;
+    throw error;
   }
   return true;
+}
+
+/** A failed read is a failed pre-check, never an error that names the element to the user. */
+async function inputType(handle: PlaywrightLocator, timeout: number): Promise<string | null> {
+  try {
+    return await handle.getAttribute('type', { timeout });
+  } catch (error) {
+    if (isTimeout(error)) return null;
+    throw error;
+  }
 }
 
 function operationFor(action: Action, target: Locator): Operation {
@@ -260,7 +312,7 @@ async function bindGoto(
   state.refusalUrl = session.takeRefusal() ? session.page.url() : null;
   const ops: Operation[] = [{ op: 'goto', path: action.path }];
   if (assertion === null) return classify(step.no, title, ops, null);
-  const extra = await bindAssertion(session, assertion);
+  const extra = await bindAssertion(session, assertion, true);
   if (!extra.ok) return unbound(step.no, title, extra.reason);
   return classify(step.no, title, [...ops, ...extra.ops], assertion);
 }
@@ -274,15 +326,17 @@ async function bindElementAction(
   title: string,
 ): Promise<BoundStep> {
   const groups = candidateGroups(action.target.name, rolesForAction(action.kind, action.target));
-  const resolution = await resolveTarget(session.page, groups);
+  const resolution = await settleResolve(session, groups);
   if (resolution.kind === 'unbound') {
     const refused = resolution.reason === 'no_candidate' && state.refusalUrl === session.page.url();
     return unbound(step.no, title, refused ? 'origin_refused' : resolution.reason);
   }
   const handle = resolution.handle;
-  if (!(await checkTarget(handle, action))) return unbound(step.no, title, 'pre_check_failed');
-
-  if (action.kind === 'fill' && (await handle.getAttribute('type')) === 'password') {
+  const checkTimeout = Math.min(TRIAL_TIMEOUT_MS, session.remainingMs());
+  if (!(await checkTarget(handle, action, checkTimeout))) {
+    return unbound(step.no, title, 'pre_check_failed');
+  }
+  if (action.kind === 'fill' && (await inputType(handle, checkTimeout)) === 'password') {
     return notApplicable(step.no, maskTitle(step.action, [action.value]), 'data_setup');
   }
   if (action.kind === 'click' && isDestructive(action.target.name, stripQuotes(step.action))) {
@@ -295,12 +349,14 @@ async function bindElementAction(
       operations: [operationFor(action, resolution.locator)],
     };
   }
-  if (!(await performAction(handle, action))) return unbound(step.no, title, 'pre_check_failed');
+  if (!(await performAction(handle, action, session.remainingMs()))) {
+    return unbound(step.no, title, 'pre_check_failed');
+  }
   await session.checkpoint();
   if (session.takeRefusal()) state.refusalUrl = session.page.url();
   const actionOps: Operation[] = [operationFor(action, resolution.locator)];
   if (assertion === null) return classify(step.no, title, actionOps, null);
-  const extra = await bindAssertion(session, assertion);
+  const extra = await bindAssertion(session, assertion, false);
   if (!extra.ok) return unbound(step.no, title, extra.reason);
   return classify(step.no, title, [...actionOps, ...extra.ops], assertion);
 }
@@ -319,7 +375,10 @@ async function bindOne(
   const title = maskTitle(step.action, secretValues);
   const secretAction =
     action.kind === 'goto' ? pathLooksSecret(action.path) : actionSecrets(action).length > 0;
-  if (secretAction || assertionSecrets(assertion).length > 0) {
+  const secretAssertion =
+    assertionSecrets(assertion).length > 0 ||
+    (assertion?.kind === 'urlPath' && pathLooksSecret(assertion.path));
+  if (secretAction || secretAssertion) {
     return notApplicable(step.no, title, 'data_setup');
   }
   if (state.blocked && action.kind !== 'goto') {
@@ -343,15 +402,21 @@ export async function bindSteps(
       },
     );
   }
-  await session.goto('');
-  await session.checkpoint();
-  const state: BindState = {
-    blocked: false,
-    refusalUrl: session.takeRefusal() ? session.page.url() : null,
-  };
-  const bound: BoundStep[] = [];
-  for (const step of steps) {
-    bound.push(await bindOne(session, step, state));
+  try {
+    await session.withinDeadline(async () => {
+      await session.goto('');
+      await session.checkpoint();
+    });
+    const state: BindState = {
+      blocked: false,
+      refusalUrl: session.takeRefusal() ? session.page.url() : null,
+    };
+    const bound: BoundStep[] = [];
+    for (const step of steps) {
+      bound.push(await session.withinDeadline(() => bindOne(session, step, state)));
+    }
+    return bound;
+  } catch (error) {
+    throw asCliError(error);
   }
-  return bound;
 }

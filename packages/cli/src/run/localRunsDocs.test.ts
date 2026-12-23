@@ -12,6 +12,11 @@ const languages = ['local-runs.md', 'local-runs.vi.md'];
 
 /** Codes only other commands raise. */
 const otherCommands: Record<string, true> = {
+  exploration_failed: true,
+  locator_policy_violation: true,
+  origin_not_allowed: true,
+  playwright_unavailable: true,
+  seed_unreadable: true,
   manifest_environment_revision_invalid: true,
   manifest_input_too_large: true,
   manifest_output_exists: true,

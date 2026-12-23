@@ -60,5 +60,12 @@ export interface ExplorationSession {
   checkpoint(): Promise<void>;
   /** True when a frame or subresource was refused since the previous call. */
   takeRefusal(): boolean;
+  /** Wall-clock budget left in ms (at least 1); the timeout for any single browser call. */
+  remainingMs(): number;
+  /**
+   * Runs `work` inside the seconds cap: rejects with `exploration_failed` (and closes the
+   * browser) when the cap passes first, or at once when it already has.
+   */
+  withinDeadline<T>(work: () => Promise<T>): Promise<T>;
   close(): Promise<void>;
 }

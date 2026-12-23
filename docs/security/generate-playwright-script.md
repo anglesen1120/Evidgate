@@ -1,6 +1,6 @@
 # Generating a Playwright script locally: limits and guarantees
 
-`evidgate generate` (contracts/cli.md §15) turns an approved manual test case into
+`evidgate generate` (contracts/cli.md §16) turns an approved manual test case into
 one Playwright spec and registers it as a `draft`. The exploration and the binding
 happen on the operator's machine; this page states what the CLI enforces and what
 it cannot prove, so a reviewer does not read more into a green generation than
@@ -36,8 +36,8 @@ Human output prints ids, counts and the file path; `--json` adds nothing else.
 ## The destructive-word rule
 
 A step that names an action which changes or spends something real is checked
-for its target but is never clicked: a missed click costs a retry, a wrong one
-costs data. The words live in `packages/cli/src/generate/destructive.ts` and
+for its target, but **the exploration never clicks it**: a missed click costs a
+retry, a wrong one costs data. The words live in `packages/cli/src/generate/destructive.ts` and
 match whole words, case-insensitively, after NFC normalisation:
 
 - English: delete/delete(s)/deleted/deleting, remove/remove(s)/removed/removing,
@@ -50,9 +50,22 @@ match whole words, case-insensitively, after NFC normalisation:
   hoan tien, huy).
 
 The list is a word list, not a classifier: a destructive action described in
-other words, a typo, another language or an icon-only button is not caught. A
-step the rule flags becomes `unbound` (or an assertion on absence only) and the
-generated spec fails that step rather than clicking it.
+other words, a typo, another language or an icon-only button is not caught.
+
+**The generated spec is not covered by this rule.** A flagged step with no
+expected result is recorded `bound`, and the spec **clicks it when you run it**,
+because running the case means performing it. A flagged step with an expected
+result is `unbound` (nothing was clicked, so the result could not be checked)
+and the spec fails there. Later steps that need the element the click would have
+produced are `element_not_reached`. Read a spec before running it against data
+you care about.
+
+## Writing steps the rules can read
+
+Names are matched from the step's words. A name that contains a sentence word
+such as `display`, `message`, `text`, `label` or `page` is read only when it is
+quoted: write `Type "Ada" into the "Display name" field`. A step the rules
+cannot read is `unbound` with `no_candidate`.
 
 ## What the origin guard enforces
 
@@ -61,14 +74,16 @@ The exploration browser is guarded at the request level, not only at navigation:
 - A local forward proxy sits in front of Chromium (launched with the proxy's
   `<-loopback>` bypass removed), so CONNECT tunnels and absolute-form HTTP
   requests — subresources, `fetch`/XHR, iframes, popups, WebSockets,
-  service-worker traffic and every redirect hop — are checked against the exact
-  approved origins (scheme, host and port) before a connection is made.
-- Each approved host is resolved once at session start; all its addresses must
-  share one address class (public, private or loopback), and the proxy dials the
-  pinned address, so a later DNS answer cannot walk off the approved address.
-- Context-level routing additionally refuses `data:`, `blob:`, `file:` and
-  `javascript:` navigations, off-origin requests and WebSocket URLs before the
-  network stack sees them.
+  service-worker traffic and every redirect hop — are checked against the
+  approved **host and port** before a connection is made.
+- The address **class** (public, private or loopback) is fixed at session start.
+  Every connection resolves the host again and dials only addresses of that
+  class, so a later DNS answer cannot move to another class. It can move to
+  another address of the same class: the addresses themselves are not pinned.
+- Context-level routing checks the full origin, **scheme included**, and refuses
+  `data:`, `blob:`, `file:` and `javascript:` navigations, off-origin requests
+  and WebSocket URLs before the network stack sees them. Redirect hops reach
+  only the proxy, so their scheme is not checked.
 - A refusal surfaces as `origin_not_allowed`; the message names no host, path or
   address.
 
