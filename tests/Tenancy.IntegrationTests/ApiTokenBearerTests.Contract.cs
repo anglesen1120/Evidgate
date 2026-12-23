@@ -185,6 +185,10 @@ public sealed partial class ApiTokenBearerTests
         var revoked = await GetAsTokenAsync(world, path, revocable.Value);
         revoked.Status.ShouldBe(HttpStatusCode.Unauthorized);
         revoked.ErrorCode.ShouldBe("token_revoked");
+
+        var revokedWrong = await GetAsTokenAsync(world, path, $"evg_{revocable.Prefix}_{new string('z', 43)}");
+        revokedWrong.Status.ShouldBe(HttpStatusCode.Unauthorized);
+        revokedWrong.ErrorCode.ShouldBe("token_unknown");
     }
 
     /// <summary>The previous pepper still verifies a stored token; a retired pepper answers <c>token_unknown</c>.</summary>
