@@ -92,6 +92,12 @@ public static class ContractSchemaKeys
     /// closed member set per <c>kind</c>, capped at 1 MiB by <c>x-max-bytes</c>.
     /// </summary>
     public const string AuthoringGenerationIntake = "authoring-generation-intake.v1";
+
+    /// <summary><c>contracts/schemas/generated-script.v1.json</c> — the <c>POST /v1/projects/{p}/generated-scripts</c> body.</summary>
+    public const string GeneratedScript = "generated-script.v1";
+
+    /// <summary><c>contracts/schemas/script-generation-context.v1.json</c> — the <c>POST .../generated-scripts/context</c> body.</summary>
+    public const string ScriptGenerationContext = "script-generation-context.v1";
 }
 
 /// <summary>

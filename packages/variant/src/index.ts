@@ -4,3 +4,4 @@ export {
   type VariantProblem,
   type VariantResult,
 } from './normalize.js';
+export { keyLooksSecret, valueLooksSecret } from './secretShape.js';

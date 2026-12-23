@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "script-generation-context.v1.json",
+  "title": "Script generation context request v1",
+  "description": "The body of POST /v1/projects/{p}/generated-scripts/context (13.5.1-T1.2): the approved manual test case and the approved environment a script is generated from. The environment is named by key; no URL is ever accepted from the caller.",
+  "x-max-bytes": 4096,
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["manual_test_case_id", "environment_key"],
+  "properties": {
+    "manual_test_case_id": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
+    "environment_key": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+    }
+  }
+}

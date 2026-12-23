@@ -1,0 +1,12 @@
+{
+  "schema": "generated-script.v1",
+  "valid": false,
+  "errors": [
+    {
+      "index": null,
+      "path": "/state",
+      "reason": "additional_properties"
+    }
+  ],
+  "comment": "a caller never chooses the state"
+}

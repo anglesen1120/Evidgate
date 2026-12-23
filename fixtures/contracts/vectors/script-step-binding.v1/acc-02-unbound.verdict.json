@@ -1,0 +1,5 @@
+{
+  "schema": "script-step-binding.v1",
+  "valid": true,
+  "comment": "an unbound step carries only its reason"
+}

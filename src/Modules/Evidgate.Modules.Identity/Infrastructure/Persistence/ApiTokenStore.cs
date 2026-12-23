@@ -14,6 +14,7 @@ internal sealed record ApiTokenResolution(Guid OrgId, Guid ProjectId, Guid Token
 /// <param name="TokenHmac">The stored HMAC of the secret.</param>
 /// <param name="PepperVersion">The pepper it was computed with.</param>
 /// <param name="Permissions">The permissions granted at creation.</param>
+/// <param name="CreatedBy">The membership that created the token; the actor its actions are recorded as.</param>
 /// <param name="CreatorPermissions">What the creating membership holds now.</param>
 /// <param name="Live">True while the creator, the organization and the project are all active.</param>
 /// <param name="TouchDue">True when <c>last_used_at</c> is older than the write interval.</param>
@@ -22,6 +23,7 @@ internal sealed record ApiTokenRow(
     byte[] TokenHmac,
     int PepperVersion,
     string[] Permissions,
+    Guid CreatedBy,
     string[] CreatorPermissions,
     bool Live,
     bool TouchDue,
