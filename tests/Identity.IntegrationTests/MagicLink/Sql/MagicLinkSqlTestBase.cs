@@ -282,11 +282,16 @@ public abstract class MagicLinkSqlTestBase : TenantTest
         return (T)(await command.ExecuteScalarAsync(Token))!;
     }
 
-    /// <summary>One scalar on the sweep role's connection.</summary>
-    protected async Task<T> WorkerScalarAsync<T>(string sql, params (string Name, object Value)[] values)
+    /// <summary>One scalar as the sweep role the scheduled task runs under.</summary>
+    protected async Task<T> SchedScalarAsync<T>(string sql, params (string Name, object Value)[] values)
     {
-        await using var connection = new NpgsqlConnection(Fixture.WorkerConnectionString);
+        await using var connection = new NpgsqlConnection(Fixture.OwnerConnectionString);
         await connection.OpenAsync(Token);
+        await using (var role = new NpgsqlCommand("set role evidgate_worker_sched", connection))
+        {
+            await role.ExecuteNonQueryAsync(Token);
+        }
+
         await using var command = connection.CreateCommand();
         command.CommandText = sql;
         foreach (var (name, value) in values)

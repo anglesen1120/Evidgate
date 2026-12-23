@@ -31,12 +31,12 @@ public sealed class MagicLinkHttpFlowTests(DatabaseFixture fixture) : MagicLinkH
 
         using var replay = await VerifyAsync(client, token, cookie);
         AssertVerifyRefused(replay, HttpStatusCode.Unauthorized);
-        var deadBody = await replay.Content.ReadAsStringAsync(Token);
         (await ErrorCodeAsync(replay)).ShouldBe("token_invalid");
+        var deadBody = await ComparableBodyAsync(replay);
 
         using var unknown = await VerifyAsync(client, new string('A', 43), cookie);
         AssertVerifyRefused(unknown, HttpStatusCode.Unauthorized);
-        (await unknown.Content.ReadAsStringAsync(Token)).ShouldBe(deadBody);
+        (await ComparableBodyAsync(unknown)).ShouldBe(deadBody);
 
         var (expiredToken, expiredCookie) = await RequestLinkAsync(client, mail, memberAddress);
         await OwnerExecuteAsync(
@@ -44,20 +44,32 @@ public sealed class MagicLinkHttpFlowTests(DatabaseFixture fixture) : MagicLinkH
             []);
         using var expired = await VerifyAsync(client, expiredToken, expiredCookie);
         AssertVerifyRefused(expired, HttpStatusCode.Unauthorized);
-        (await expired.Content.ReadAsStringAsync(Token)).ShouldBe(deadBody);
+        (await ComparableBodyAsync(expired)).ShouldBe(deadBody);
 
         var (killedToken, killedCookie) = await RequestLinkAsync(client, mail, memberAddress);
         await OwnerExecuteAsync("update public.magic_link_challenge set failed_attempts = 5 where consumed_at is null", []);
         using var killed = await VerifyAsync(client, killedToken, killedCookie);
         AssertVerifyRefused(killed, HttpStatusCode.Unauthorized);
-        (await killed.Content.ReadAsStringAsync(Token)).ShouldBe(deadBody);
+        (await ComparableBodyAsync(killed)).ShouldBe(deadBody);
 
-        var (parallelToken, parallelCookie) = await RequestLinkAsync(client, mail, memberAddress);
+        (await SessionCountAsync(userId)).ShouldBe(1, "no dead challenge adds a session");
+    }
+
+    [Fact]
+    public async Task Two_Parallel_Verifies_Issue_One_Session()
+    {
+        var mail = new CapturingMagicLinkMail();
+        using var host = MagicLinkHttpHost.Start(Fixture, mail: mail);
+        using var client = host.CreateClient();
+        var address = NewAddress("parallel-verify");
+        var (userId, _) = await SeedActiveMemberAsync(address);
+
+        var (token, cookie) = await RequestLinkAsync(client, mail, address);
         using var firstClient = host.CreateClient();
         using var secondClient = host.CreateClient();
         var both = await Task.WhenAll(
-            VerifyAsync(firstClient, parallelToken, parallelCookie),
-            VerifyAsync(secondClient, parallelToken, parallelCookie));
+            VerifyAsync(firstClient, token, cookie),
+            VerifyAsync(secondClient, token, cookie));
         both.Count(response => response.StatusCode == HttpStatusCode.NoContent).ShouldBe(1, "two parallel verifies issue one session");
         both.Count(response => response.StatusCode == HttpStatusCode.Unauthorized).ShouldBe(1);
         foreach (var response in both)
@@ -65,7 +77,7 @@ public sealed class MagicLinkHttpFlowTests(DatabaseFixture fixture) : MagicLinkH
             response.Dispose();
         }
 
-        (await SessionCountAsync(userId)).ShouldBe(2, "happy path plus one parallel winner; no dead challenge adds a session");
+        (await SessionCountAsync(userId)).ShouldBe(1);
     }
 
     [Fact]
@@ -214,10 +226,32 @@ public sealed class MagicLinkHttpFlowTests(DatabaseFixture fixture) : MagicLinkH
         using var get = await client.GetAsync(RequestPath, Token);
         get.StatusCode.ShouldBe(HttpStatusCode.MethodNotAllowed);
 
+        using var getVerify = await client.GetAsync(VerifyPath, Token);
+        getVerify.StatusCode.ShouldBe(HttpStatusCode.MethodNotAllowed);
+
         (await OwnerScalarAsync("select count(*) from public.magic_link_challenge")).ShouldBe(beforeChallenge);
         (await OwnerScalarAsync("select count(*) from public.magic_link_throttle")).ShouldBe(beforeThrottle);
         (await OwnerScalarAsync("select count(*) from public.audit_log where action = 'auth.magic_link_requested'")).ShouldBe(beforeAudit);
         mail.Messages.ShouldBeEmpty();
+
+        // The verify route issues the session, so the same refusals must leave a live link untouched.
+        var (token, cookie) = await RequestLinkAsync(client, mail, address);
+        var body = $$"""{"token":"{{token}}"}""";
+        var header = MagicCookie + "=" + cookie;
+        using var foreignVerify = await PostJsonAsync(client, VerifyPath, body, header, origin: "https://evil.example");
+        foreignVerify.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        using var formVerify = await PostJsonAsync(
+            client, VerifyPath, "token=" + token, header, mediaType: "application/x-www-form-urlencoded");
+        formVerify.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        using var oversizeVerify = await PostJsonAsync(
+            client, VerifyPath, "{\"token\":\"" + new string('a', 4096) + "\"}", header);
+        oversizeVerify.StatusCode.ShouldBe(HttpStatusCode.RequestEntityTooLarge);
+        using var noCookie = await VerifyAsync(client, token);
+        AssertVerifyRefused(noCookie, HttpStatusCode.Unauthorized);
+
+        (await OwnerScalarAsync("select count(*) from public.magic_link_challenge where consumed_at is null")).ShouldBe(1);
+        using var verified = await VerifyAsync(client, token, cookie);
+        verified.StatusCode.ShouldBe(HttpStatusCode.NoContent);
     }
 
     [Fact]
@@ -232,42 +266,28 @@ public sealed class MagicLinkHttpFlowTests(DatabaseFixture fixture) : MagicLinkH
         using (var malformed = await PostJsonAsync(noPepper, RequestPath, "not-json", mediaType: "text/plain"))
         {
             malformed.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
-            bodies.Add(("no-pepper-malformed", await malformed.Content.ReadAsStringAsync(Token), malformed.Headers.GetValues("Retry-After").Single()));
+            bodies.Add(("no-pepper-malformed", await ComparableBodyAsync(malformed), malformed.Headers.GetValues("Retry-After").Single()));
         }
 
         using (var member = await RequestAsync(noPepper, "member-g@example.test"))
         {
             member.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
-            bodies.Add(("no-pepper-member", await member.Content.ReadAsStringAsync(Token), member.Headers.GetValues("Retry-After").Single()));
+            bodies.Add(("no-pepper-member", await ComparableBodyAsync(member), member.Headers.GetValues("Retry-After").Single()));
         }
 
         using (var unknown = await RequestAsync(noSeam, "unknown-g@example.test"))
         {
             unknown.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
-            bodies.Add(("no-seam-unknown", await unknown.Content.ReadAsStringAsync(Token), unknown.Headers.GetValues("Retry-After").Single()));
+            bodies.Add(("no-seam-unknown", await ComparableBodyAsync(unknown), unknown.Headers.GetValues("Retry-After").Single()));
         }
 
         // Verify needs only the pepper: it sends nothing.
         using (var verify = await VerifyAsync(noPepper, new string('A', 43)))
         {
             verify.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
-            bodies.Add(("no-pepper-verify", await verify.Content.ReadAsStringAsync(Token), verify.Headers.GetValues("Retry-After").Single()));
+            bodies.Add(("no-pepper-verify", await ComparableBodyAsync(verify), verify.Headers.GetValues("Retry-After").Single()));
         }
 
         bodies.Select(entry => (entry.Body, entry.RetryAfter)).Distinct().Count().ShouldBe(1, "one identical 503 and Retry-After for every address and cause");
-    }
-
-    private static async Task<(string Token, string Cookie)> RequestLinkAsync(
-        HttpClient client,
-        CapturingMagicLinkMail mail,
-        string address)
-    {
-        mail.Clear();
-        using var response = await RequestAsync(client, address);
-        response.StatusCode.ShouldBe(HttpStatusCode.Accepted);
-        var cookie = MagicCookieValue(response);
-        cookie.ShouldNotBeNullOrWhiteSpace();
-        mail.Messages.Count.ShouldBeGreaterThan(0, "the seeded active member must receive a link");
-        return (TokenOf(mail.Messages[^1]), cookie!);
     }
 }

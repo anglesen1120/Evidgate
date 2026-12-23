@@ -1,3 +1,4 @@
+using System.Buffers.Text;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 
@@ -22,6 +23,5 @@ internal static class MagicLinkToken
     public static string Create() => RandomSecret();
 
     /// <summary>A fresh random browser secret, base64url without padding (256 bits).</summary>
-    public static string RandomSecret() =>
-        Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+    public static string RandomSecret() => Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
 }

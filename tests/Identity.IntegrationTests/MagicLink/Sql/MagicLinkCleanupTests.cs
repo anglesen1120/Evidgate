@@ -35,7 +35,7 @@ public sealed class MagicLinkCleanupTests : MagicLinkSqlTestBase
         await SeedThrottleAsync(oldWindow, now.AddHours(-25));
         await SeedThrottleAsync(freshWindow, now.AddHours(-23));
 
-        var deleted = await WorkerScalarAsync<int>("select evidgate.magic_link_cleanup(1000)");
+        var deleted = await SchedScalarAsync<int>("select evidgate.magic_link_cleanup(1000)");
 
         deleted.ShouldBe(2, "one old challenge and one old throttle window");
         (await ChallengeExistsAsync(oldChallenge)).ShouldBeFalse();
@@ -45,7 +45,7 @@ public sealed class MagicLinkCleanupTests : MagicLinkSqlTestBase
         (await ThrottleExistsAsync(freshWindow)).ShouldBeTrue("window started 23h ago, inside the 24h window");
         (await CountAsync("select count(*) from public.magic_link_challenge")).ShouldBe(2L);
         (await CountAsync("select count(*) from public.magic_link_throttle")).ShouldBe(1L);
-        (await WorkerScalarAsync<int>("select evidgate.magic_link_cleanup(1000)")).ShouldBe(0);
+        (await SchedScalarAsync<int>("select evidgate.magic_link_cleanup(1000)")).ShouldBe(0);
     }
 
     /// <summary>The limit caps each table's batch: one call removes at most that many of each kind.</summary>
@@ -60,12 +60,12 @@ public sealed class MagicLinkCleanupTests : MagicLinkSqlTestBase
             user, FreshHash(), FreshHash(), now.AddHours(-27), now.AddHours(-27).AddMinutes(10));
         await SeedThrottleAsync(FreshHash(), now.AddHours(-25));
 
-        (await WorkerScalarAsync<int>("select evidgate.magic_link_cleanup(1)"))
+        (await SchedScalarAsync<int>("select evidgate.magic_link_cleanup(1)"))
             .ShouldBe(2, "at most one challenge and one window per call");
         (await CountAsync("select count(*) from public.magic_link_challenge")).ShouldBe(1L);
         (await CountAsync("select count(*) from public.magic_link_throttle")).ShouldBe(0L);
 
-        (await WorkerScalarAsync<int>("select evidgate.magic_link_cleanup(1000)")).ShouldBe(1);
+        (await SchedScalarAsync<int>("select evidgate.magic_link_cleanup(1000)")).ShouldBe(1);
         (await CountAsync("select count(*) from public.magic_link_challenge")).ShouldBe(0L);
     }
 

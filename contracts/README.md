@@ -112,12 +112,12 @@ mutation references `X-XSRF-TOKEN`, while bearer-only routes (e.g. the V2
 agent job routes) must not (T38). The server enforces that header host-wide
 (02.3.2-T1: middleware in `ApiHost`, so a new mutating route is covered the
 moment it is served): a cookie-authenticated `POST`/`PUT`/`PATCH`/`DELETE`
-without a validating pair answers 403 `csrf_failed`, the `POST`/`DELETE
-  `/v1/auth/link/*` routes included. `POST /v1/auth/invite-token` and the
-anonymous magic-link pair (`POST /v1/auth/magic-link/request`,
-`/verify`) are the exemptions, because they _set_ or consume the magic cookie
-rather than authenticating with a session cookie (their mandatory
-`application/json` body is the defence). All
+without a validating pair answers 403 `csrf_failed`, the `/v1/auth/link/*`
+`POST` and `DELETE` routes included. `POST /v1/auth/invite-token` and the
+anonymous magic-link pair (`POST /v1/auth/magic-link/request` and
+`POST /v1/auth/magic-link/verify`) are the exemptions, because they _set_ or
+consume their own cookie rather than authenticating with a session cookie
+(their mandatory `application/json` body is the defence). All
 error responses reference
 `components/schemas/ErrorEnvelope`; a 429 and a 503 always carry `Retry-After` — the route's own
 value where it has one (`EVIDGATE__LOGIN__RETRYAFTERSECONDS` on the pre-tenant auth routes),

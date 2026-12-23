@@ -3636,7 +3636,7 @@ export type MagicLinkRequest = {
 };
 
 /**
- * Body of `POST /v1/auth/magic-link/verify`: the token from the link fragment. An absent, non-string or malformed value is 422 `request_invalid`; an unknown, expired, replayed, killed or wrong-browser token is the same 401 `token_invalid`.
+ * Body of `POST /v1/auth/magic-link/verify`: the token from the link fragment. An absent, empty, non-string or over-long value is 422 `request_invalid`; every other value that is not a live token for this browser, a malformed one included, is 401 `token_invalid`.
  */
 export type MagicLinkVerifyRequest = {
     token: string;
@@ -6185,6 +6185,14 @@ export type RequestMagicLinkData = {
 
 export type RequestMagicLinkErrors = {
     /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
      * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
      */
     422: ErrorEnvelope;
@@ -6202,7 +6210,7 @@ export type RequestMagicLinkError = RequestMagicLinkErrors[keyof RequestMagicLin
 
 export type RequestMagicLinkResponses = {
     /**
-     * Accepted, with a fresh magic-link cookie and an empty JSON body. The same answer for every address, known or unknown.
+     * Accepted, with the magic-link cookie and an empty JSON body. The same answer for every address, known or unknown.
      */
     202: {
         [key: string]: unknown;
@@ -6220,13 +6228,17 @@ export type VerifyMagicLinkData = {
 
 export type VerifyMagicLinkErrors = {
     /**
-     * 401 `token_invalid` — the token is unknown, expired, replayed, killed or presented from another browser; the answer is identical in every case. No session is issued.
+     * 401 `token_invalid` — the token is unknown, expired, replayed, killed, malformed, presented from another browser, or was consumed by a sign-in that then failed; the answer is identical in every case. No session is issued, and the magic cookie is kept.
      */
     401: ErrorEnvelope;
     /**
-     * 403 `account_disabled` (the account is disabled) or `no_membership` (the account holds no active membership in an organization). No session is issued.
+     * 403 `account_disabled` (the account is disabled), `no_membership` (the account holds no active membership, or an organization of the account does not allow this sign-in method; which one and why is not said) or `forbidden` (foreign `Origin`). No session is issued.
      */
     403: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
     /**
      * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
      */
@@ -6245,7 +6257,7 @@ export type VerifyMagicLinkError = VerifyMagicLinkErrors[keyof VerifyMagicLinkEr
 
 export type VerifyMagicLinkResponses = {
     /**
-     * Signed in: no body, and the browser now holds the session cookie pair; the magic-link cookie is deleted on every outcome.
+     * Signed in: no body, and the browser now holds the session cookie pair; the magic-link cookie is deleted.
      */
     204: void;
 };

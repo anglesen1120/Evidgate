@@ -77,6 +77,12 @@ internal sealed class MagicLinkHttpHost : WebApplicationFactory<Program>
         _logProvider = logProvider;
         _requestLimit = requestLimit;
         _verifyLimit = verifyLimit;
+
+        // HTTPS as deployed: the antiforgery pair a session issue mints is refused over plain http. Cookies are
+        // sent only where a case states them, so "another browser" is a request without one.
+        ClientOptions.BaseAddress = new Uri("https://localhost");
+        ClientOptions.HandleCookies = false;
+        ClientOptions.AllowAutoRedirect = false;
     }
 
     /// <summary>Every SQL statement the app role executed through this host's data source.</summary>

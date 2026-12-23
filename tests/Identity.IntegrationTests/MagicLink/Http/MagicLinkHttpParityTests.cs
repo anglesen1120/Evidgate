@@ -87,14 +87,17 @@ public sealed class MagicLinkHttpParityTests(DatabaseFixture fixture) : MagicLin
         using var client = host.CreateClient();
         var member = "member-timing@example.test";
         await SeedActiveMemberAsync(member);
-        const string unknown = "unknown-timing@example.test";
+        const int samples = 200;
 
-        var memberSamples = new List<TimeSpan>(200);
-        var unknownSamples = new List<TimeSpan>(200);
+        var memberSamples = new List<TimeSpan>(samples);
+        var unknownSamples = new List<TimeSpan>(samples);
         var watch = new Stopwatch();
 
-        for (var sample = 0; sample < 200; sample++)
+        for (var sample = 0; sample < samples; sample++)
         {
+            // Without this every member sample after the third would measure the throttled path.
+            await OwnerExecuteAsync("delete from public.magic_link_throttle", []);
+
             watch.Restart();
             using (var response = await RequestAsync(client, member))
             {
@@ -104,7 +107,7 @@ public sealed class MagicLinkHttpParityTests(DatabaseFixture fixture) : MagicLin
             memberSamples.Add(watch.Elapsed);
 
             watch.Restart();
-            using (var response = await RequestAsync(client, unknown))
+            using (var response = await RequestAsync(client, "unknown-timing@example.test"))
             {
                 response.StatusCode.ShouldBe(System.Net.HttpStatusCode.Accepted);
             }
@@ -112,12 +115,12 @@ public sealed class MagicLinkHttpParityTests(DatabaseFixture fixture) : MagicLin
             unknownSamples.Add(watch.Elapsed);
         }
 
+        mail.Messages.Count.ShouldBe(samples, "every member sample issued a link");
         var memberMedian = Median(memberSamples);
         var unknownMedian = Median(unknownSamples);
-        var tolerance = TimeSpan.FromMilliseconds(Math.Max(50, Math.Max(memberMedian.TotalMilliseconds, unknownMedian.TotalMilliseconds) * 3));
         (memberMedian - unknownMedian).Duration().ShouldBeLessThanOrEqualTo(
-            tolerance,
-            $"member median {memberMedian.TotalMilliseconds:F1} ms, unknown median {unknownMedian.TotalMilliseconds:F1} ms, tolerance {tolerance.TotalMilliseconds:F0} ms");
+            TimeSpan.FromMilliseconds(100),
+            $"member median {memberMedian.TotalMilliseconds:F1} ms, unknown median {unknownMedian.TotalMilliseconds:F1} ms");
     }
 
     private static TimeSpan Median(List<TimeSpan> samples)

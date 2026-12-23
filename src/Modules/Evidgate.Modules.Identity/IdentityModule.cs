@@ -181,7 +181,7 @@ internal static class IdentityModule
     /// <summary>
     /// The e-mail one-time link sign-in: options with the pepper resolved through <c>ISecretProvider</c>, the
     /// domain-separated HMACs, the 0167 store and both direct command handlers. The mail seam has no production
-    /// registration: the routes answer 503 until a host composes one.
+    /// registration: the request route answers 503 until a host composes one.
     /// </summary>
     private static IServiceCollection AddMagicLink(this IServiceCollection services, IConfiguration configuration)
     {

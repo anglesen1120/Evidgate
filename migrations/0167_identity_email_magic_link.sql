@@ -14,7 +14,8 @@
 -- evidgate_resolve.magic_link_issue(...) -> (outcome, recipient, preferred_locale), always exactly one row:
 --   * throttle, eligibility, challenge insert and the `auth.magic_link_requested` audit rows are one statement of the
 --     caller, so an unknown address costs the caller the same statements as a known one;
---   * outcome is `issued` | `throttled` | `ineligible` | `ambiguous`; recipient is set only when `issued`.
+--   * outcome is `issued` | `throttled` | `busy` | `ineligible` | `ambiguous`; recipient is set only when `issued`.
+--     `busy`: an organization's audit chain stayed locked, so no challenge was kept (the throttle count is).
 -- evidgate_resolve.magic_link_consume(token, browser) -> (outcome, user_id):
 --   * one conditional update consumes, so of two parallel calls one wins;
 --   * outcome is `ok` | `wrong_browser` | `gone` | `no_membership` | `account_disabled`.
@@ -167,6 +168,7 @@ declare
   v_org uuid;
   v_throttled boolean;
   v_send boolean;
+  v_busy boolean := false;
 begin
   if p_email is null or pg_catalog.char_length(p_email) not between 3 and 254
      or p_challenge_id is null
@@ -205,36 +207,43 @@ begin
   v_throttled := v_attempts > p_limit;
   v_send := not v_throttled and pg_catalog.cardinality(v_orgs) > 0;
 
-  update public.magic_link_challenge c
-     set consumed_at = pg_catalog.now()
-   where v_send
-     and c.user_id = v_user_id
-     and c.consumed_at is null
-     and c.id not in (
-           select newest.id
-             from public.magic_link_challenge newest
-            where newest.user_id = v_user_id
-              and newest.consumed_at is null
-              and newest.expires_at > pg_catalog.now()
-            order by newest.created_at desc, newest.id desc
-            limit 2);
+  begin
+    update public.magic_link_challenge c
+       set consumed_at = pg_catalog.now()
+     where v_send
+       and c.user_id = v_user_id
+       and c.consumed_at is null
+       and c.id not in (
+             select newest.id
+               from public.magic_link_challenge newest
+              where newest.user_id = v_user_id
+                and newest.consumed_at is null
+                and newest.expires_at > pg_catalog.now()
+              order by newest.created_at desc, newest.id desc
+              limit 2);
 
-  insert into public.magic_link_challenge
-    (id, user_id, token_hmac, browser_hmac, pepper_version, created_at, expires_at)
-  select p_challenge_id, v_user_id, p_token_hmac, p_browser_hmac, p_pepper_version, pg_catalog.now(),
-         pg_catalog.now() + p_lifetime_seconds * interval '1 second'
-   where v_send;
+    insert into public.magic_link_challenge
+      (id, user_id, token_hmac, browser_hmac, pepper_version, created_at, expires_at)
+    select p_challenge_id, v_user_id, p_token_hmac, p_browser_hmac, p_pepper_version, pg_catalog.now(),
+           pg_catalog.now() + p_lifetime_seconds * interval '1 second'
+     where v_send;
 
-  if v_send then
-    foreach v_org in array v_orgs loop
-      perform evidgate.audit_append_user_event(
-        'auth.magic_link_requested', v_org, v_user_id, 'user', v_user_id::text,
-        pg_catalog.jsonb_build_object('provider', 'email'), p_request_id, p_trace_id);
-    end loop;
-  end if;
+    if v_send then
+      foreach v_org in array v_orgs loop
+        perform evidgate.audit_append_user_event(
+          'auth.magic_link_requested', v_org, v_user_id, 'user', v_user_id::text,
+          pg_catalog.jsonb_build_object('provider', 'email'), p_request_id, p_trace_id);
+      end loop;
+    end if;
+  exception when lock_not_available then
+    -- A busy audit chain answers like an ineligible address: nothing is kept but the throttle count.
+    v_send := false;
+    v_busy := true;
+  end;
 
   return query
     select case when v_throttled then 'throttled'
+                when v_busy then 'busy'
                 when v_matches > 1 then 'ambiguous'
                 when v_send then 'issued'
                 else 'ineligible'

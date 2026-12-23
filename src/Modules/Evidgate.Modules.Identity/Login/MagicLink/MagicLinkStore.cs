@@ -4,7 +4,7 @@ using NpgsqlTypes;
 namespace Evidgate.Modules.Identity.Login.MagicLink;
 
 /// <summary>One <c>magic_link_issue</c> answer: the outcome, and the recipient and locale only when a link was issued.</summary>
-/// <param name="Outcome"><c>issued</c>, <c>throttled</c>, <c>ineligible</c> or <c>ambiguous</c>.</param>
+/// <param name="Outcome"><c>issued</c>, <c>throttled</c>, <c>busy</c>, <c>ineligible</c> or <c>ambiguous</c>.</param>
 /// <param name="Recipient">The stored address, only when <see cref="Outcome"/> is <c>issued</c>.</param>
 /// <param name="PreferredLocale">The stored locale, only when <see cref="Outcome"/> is <c>issued</c>.</param>
 internal sealed record MagicLinkIssueOutcome(string Outcome, string? Recipient, string? PreferredLocale)

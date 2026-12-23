@@ -62,7 +62,16 @@ internal static class InviteEmail
 
         // NFKC first so a compatibility character (fullwidth ASCII, a superscript) is judged as the address
         // it means; the shape pattern is ASCII-only and the stored form must stay comparable with user.email.
-        var folded = email.Normalize(NormalizationForm.FormKC);
+        string folded;
+        try
+        {
+            folded = email.Normalize(NormalizationForm.FormKC);
+        }
+        catch (ArgumentException)
+        {
+            // A lone surrogate or U+FFFE: not an address, and not a server fault.
+            return false;
+        }
 
         if (!IsValid(folded))
         {

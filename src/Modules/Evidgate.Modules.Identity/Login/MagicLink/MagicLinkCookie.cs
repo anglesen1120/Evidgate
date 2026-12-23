@@ -3,9 +3,9 @@ using Microsoft.AspNetCore.Http;
 namespace Evidgate.Modules.Identity.Login.MagicLink;
 
 /// <summary>
-/// The browser secret binding a challenge to the browser that requested it: <c>__Host-evidgate_magic</c>, a fresh
-/// random 256-bit base64url value written by the request route and presented by the verify route, which always
-/// deletes it. The value never reaches a log, a metric, a trace or a response body.
+/// The browser secret binding a challenge to the browser that requested it: <c>__Host-evidgate_magic</c>, a random
+/// 256-bit base64url value the request route writes (keeping a well-formed one already there) and the verify route
+/// deletes once a link is spent. The value never reaches a log, a metric, a trace or a response body.
 /// </summary>
 internal static class MagicLinkCookie
 {
@@ -17,7 +17,7 @@ internal static class MagicLinkCookie
 
     /// <summary>Writes the browser secret as the magic cookie of this response.</summary>
     /// <param name="context">The request the browser is answering.</param>
-    /// <param name="value">The fresh base64url secret.</param>
+    /// <param name="value">The base64url secret.</param>
     public static void Write(HttpContext context, string value)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -26,7 +26,7 @@ internal static class MagicLinkCookie
         context.Response.Cookies.Append(Name, value, Attributes(TimeSpan.FromSeconds(LifetimeSeconds)));
     }
 
-    /// <summary>Deletes the cookie on every verify outcome, as the contract requires.</summary>
+    /// <summary>Deletes the cookie once the browser's link is spent.</summary>
     /// <param name="context">The request the browser is answering.</param>
     public static void Delete(HttpContext context)
     {

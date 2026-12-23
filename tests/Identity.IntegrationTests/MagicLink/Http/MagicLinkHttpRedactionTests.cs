@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using System.Net;
 using Evidgate.BuildingBlocks.Observability;
@@ -47,6 +48,20 @@ public sealed class MagicLinkHttpRedactionTests(DatabaseFixture fixture) : Magic
         });
         listener.Start();
 
+        var spanText = new ConcurrentQueue<string>();
+        using var spans = new ActivityListener
+        {
+            ShouldListenTo = _ => true,
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+            ActivityStopped = activity => spanText.Enqueue(string.Join(
+                ' ',
+                activity.TagObjects.Select(tag => $"{tag.Key}={tag.Value}")
+                    .Concat(activity.Events.SelectMany(entry => entry.Tags).Select(tag => $"{tag.Key}={tag.Value}"))
+                    .Append(activity.DisplayName)
+                    .Append(activity.StatusDescription))),
+        };
+        ActivitySource.AddActivityListener(spans);
+
         logs.Clear();
         using var requested = await RequestAsync(client, address);
         requested.StatusCode.ShouldBe(HttpStatusCode.Accepted);
@@ -78,11 +93,14 @@ public sealed class MagicLinkHttpRedactionTests(DatabaseFixture fixture) : Magic
             """);
         var logText = string.Join('\n', logs.Entries.Select(entry => entry.Message + " " + entry.Category));
         var tagText = string.Join('\n', tagValues);
+        var traceText = string.Join('\n', spanText);
+        traceText.ShouldNotBeEmpty("the request spans must have been captured");
         foreach (var secret in secrets)
         {
             tableText.ShouldNotContain(secret, Case.Insensitive);
             logText.ShouldNotContain(secret, Case.Insensitive);
             tagText.ShouldNotContain(secret, Case.Insensitive);
+            traceText.ShouldNotContain(secret, Case.Insensitive);
         }
 
         var tags = tagValues.ToList();

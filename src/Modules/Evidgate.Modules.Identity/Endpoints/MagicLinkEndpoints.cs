@@ -85,6 +85,13 @@ internal static class MagicLinkEndpoints
     {
         context.Response.Headers.CacheControl = NoStore;
 
+        // Before the limiter: a foreign page must not be able to use up the visitor's per-IP budget.
+        var login = loginOptions.Value;
+        if (OriginCheck.Refused(context, login) is { } foreign)
+        {
+            return Result.Failure(foreign);
+        }
+
         var throttled = await RateLimitGate.AcquireAsync(
             context,
             limiter,
@@ -104,17 +111,11 @@ internal static class MagicLinkEndpoints
         }
 
         // One 503 for every address while pepper, seam or public base URL is missing, before the body is read.
-        var login = loginOptions.Value;
         if (!secrets.CanHash
             || context.RequestServices.GetService<IMagicLinkMail>() is not { } mail
             || OriginCheck.PublicBaseUri(login) is not { } publicBase)
         {
             return Result.Failure(MagicLinkErrors.Unavailable(context, login));
-        }
-
-        if (OriginCheck.Refused(context, login) is { } foreign)
-        {
-            return Result.Failure(foreign);
         }
 
         var (email, bodyError) = await ReadFieldAsync(context, EmailField, MaxEmailLength, cancellationToken)
@@ -129,6 +130,7 @@ internal static class MagicLinkEndpoints
         var command = new RequestMagicLinkCommand(
             email,
             AcceptedLocale(context.Request),
+            context.Request.Cookies[MagicLinkCookie.Name],
             Activity.Current?.GetBaggageItem(AuditTrail.RequestIdBaggage),
             Activity.Current?.TraceId.ToString());
 
@@ -172,6 +174,12 @@ internal static class MagicLinkEndpoints
     {
         context.Response.Headers.CacheControl = NoStore;
 
+        var login = loginOptions.Value;
+        if (OriginCheck.Refused(context, login) is { } foreign)
+        {
+            return Result.Failure(foreign);
+        }
+
         var throttled = await RateLimitGate.AcquireAsync(
             context,
             limiter,
@@ -185,15 +193,9 @@ internal static class MagicLinkEndpoints
             return Result.Failure(throttled);
         }
 
-        var login = loginOptions.Value;
         if (!secrets.CanHash)
         {
             return Result.Failure(MagicLinkErrors.Unavailable(context, login));
-        }
-
-        if (OriginCheck.Refused(context, login) is { } foreign)
-        {
-            return Result.Failure(foreign);
         }
 
         var (token, bodyError) = await ReadFieldAsync(context, TokenField, MaxTokenLength, cancellationToken)
@@ -203,13 +205,25 @@ internal static class MagicLinkEndpoints
             return Result.Failure(bodyError);
         }
 
-        var command = new VerifyMagicLinkCommand(
+        return await SignInAsync(context, VerifyCommand(context, token), handler, completion, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    private static VerifyMagicLinkCommand VerifyCommand(HttpContext context, string? token) =>
+        new(
             token,
             context.Request.Cookies[MagicLinkCookie.Name],
             ClientIp.Text(context),
             context.Request.Headers.UserAgent.Count == 0 ? null : context.Request.Headers.UserAgent.ToString(),
             context.Request.Cookies[SessionCookieNames.Session]);
 
+    private static async Task<Result> SignInAsync(
+        HttpContext context,
+        VerifyMagicLinkCommand command,
+        VerifyMagicLinkCommandHandler handler,
+        LoginSessionCompletion completion,
+        CancellationToken cancellationToken)
+    {
         var issued = await completion
             .CompleteAsync<SessionTicket>(
                 requestToken => handler.HandleAsync(command, requestToken),
@@ -218,8 +232,9 @@ internal static class MagicLinkEndpoints
                 cancellationToken)
             .ConfigureAwait(false);
 
-        // A 5xx left the challenge or the answer in doubt; the browser keeps its secret and may retry.
-        if (issued.IsSuccess || issued.Error!.Status < StatusCodes.Status500InternalServerError)
+        // Deleted only once the browser's link is spent (success, or a 403 after consume). A 401 keeps it: the
+        // same secret still opens the other live links of this browser.
+        if (issued.IsSuccess || issued.Error!.Status == StatusCodes.Status403Forbidden)
         {
             MagicLinkCookie.Delete(context);
         }

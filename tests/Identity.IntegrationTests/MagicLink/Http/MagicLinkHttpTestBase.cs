@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
+using System.Text.Json.Nodes;
 using Evidgate.Modules.Identity.Login.MagicLink;
 using Evidgate.Testing;
 using Npgsql;
@@ -118,9 +119,37 @@ public abstract class MagicLinkHttpTestBase : TenantTest
         return await client.SendAsync(request, Token);
     }
 
-    /// <summary>Requests one link for <paramref name="address"/>.</summary>
-    protected static Task<HttpResponseMessage> RequestAsync(HttpClient client, string address) =>
-        PostJsonAsync(client, RequestPath, $$"""{"email":"{{address}}"}""");
+    /// <summary>Requests one link for <paramref name="address"/>, optionally from a browser holding a cookie.</summary>
+    protected static Task<HttpResponseMessage> RequestAsync(HttpClient client, string address, string? magicCookie = null) =>
+        PostJsonAsync(
+            client,
+            RequestPath,
+            $$"""{"email":"{{address}}"}""",
+            magicCookie is null ? null : MagicCookie + "=" + magicCookie);
+
+    /// <summary>Requests a link that must be sent, and returns its token and the browser secret.</summary>
+    private protected static async Task<(string Token, string Cookie)> RequestLinkAsync(
+        HttpClient client,
+        CapturingMagicLinkMail mail,
+        string address,
+        string? magicCookie = null)
+    {
+        mail.Clear();
+        using var response = await RequestAsync(client, address, magicCookie);
+        response.StatusCode.ShouldBe(HttpStatusCode.Accepted);
+        var cookie = MagicCookieValue(response);
+        cookie.ShouldNotBeNullOrWhiteSpace();
+        mail.Messages.Count.ShouldBeGreaterThan(0, "the seeded active member must receive a link");
+        return (TokenOf(mail.Messages[^1]), cookie!);
+    }
+
+    /// <summary>A refusal body without the per-request id, so two answers can be compared member by member.</summary>
+    protected static async Task<string> ComparableBodyAsync(HttpResponseMessage response)
+    {
+        var body = JsonNode.Parse(await response.Content.ReadAsStringAsync(Token))!;
+        body["error"]!.AsObject().Remove("request_id").ShouldBeTrue("every refusal carries a request id");
+        return body.ToJsonString();
+    }
 
     /// <summary>Verifies one token with an optional magic cookie.</summary>
     protected static Task<HttpResponseMessage> VerifyAsync(HttpClient client, string token, string? magicCookie = null) =>
@@ -184,13 +213,13 @@ public abstract class MagicLinkHttpTestBase : TenantTest
         [.. log.Snapshot().Where(statement =>
             !statement.Contains("platform_setting_effective", StringComparison.OrdinalIgnoreCase))];
 
-    /// <summary>Asserts the magic cookie Set-Cookie has the contract's attributes and a fresh value.</summary>
+    /// <summary>Asserts the magic cookie Set-Cookie has the contract's attributes and a full-length value.</summary>
     protected static void AssertMagicCookieShape(HttpResponseMessage response)
     {
         var header = response.Headers.TryGetValues("Set-Cookie", out var values)
             ? values.SingleOrDefault(value => value.StartsWith(MagicCookie + "=", StringComparison.Ordinal))
             : null;
-        header.ShouldNotBeNull("the request route always sets a fresh magic cookie");
+        header.ShouldNotBeNull("the request route always sets the magic cookie");
         header.ShouldContain("httponly", Case.Insensitive);
         header.ShouldContain("secure", Case.Insensitive);
         header.ShouldContain("samesite=lax", Case.Insensitive);
@@ -201,13 +230,13 @@ public abstract class MagicLinkHttpTestBase : TenantTest
         value!.Length.ShouldBe(43);
     }
 
-    /// <summary>Asserts a verify response carries the magic cookie deletion and no session cookie.</summary>
+    /// <summary>A refused verify issues no session, and deletes the magic cookie only when the link is spent (403).</summary>
     protected static void AssertVerifyRefused(HttpResponseMessage response, HttpStatusCode expected)
     {
         response.StatusCode.ShouldBe(expected);
         var cookies = response.Headers.TryGetValues("Set-Cookie", out var values) ? values.ToList() : [];
-        cookies.Any(value => value.StartsWith(MagicCookie + "=;", StringComparison.Ordinal))
-            .ShouldBeTrue("every verify outcome deletes the magic cookie");
+        cookies.Any(value => value.StartsWith(MagicCookie + "=", StringComparison.Ordinal))
+            .ShouldBe(expected == HttpStatusCode.Forbidden, "only a spent link deletes the magic cookie");
         cookies.Any(value => value.StartsWith(SessionCookie + "=", StringComparison.Ordinal))
             .ShouldBeFalse("a refused verify issues no session cookie");
     }
