@@ -9,17 +9,18 @@ namespace Evidgate.Modules.Authoring.Contracts;
 public sealed record GenerationRoleProfileRef(Guid ProfileId, int? VersionNo, string Source);
 
 /// <summary>
-/// The body of <c>POST …/authoring/generations</c>. Only <c>action = checklist</c> is served: the other closed
-/// actions answer 422 <c>request_invalid</c> with reason <c>action_not_available</c>.
+/// The body of <c>POST …/authoring/generations</c> and of its estimate. Each action refuses the members it does
+/// not read with reason <c>not_supported</c>.
 /// </summary>
 /// <param name="Action">One of <c>checklist</c>, <c>test_case</c>, <c>rebuild</c>, <c>translate</c>.</param>
 /// <param name="IntakeId">The ready intake the checklist is generated from.</param>
-/// <param name="ChecklistItemIds">Item ids of a <c>test_case</c>/<c>rebuild</c>/<c>translate</c> request; refused for <c>checklist</c>.</param>
-/// <param name="ManualCaseIds">Case ids of a <c>test_case</c>/<c>rebuild</c>/<c>translate</c> request; refused for <c>checklist</c>.</param>
+/// <param name="ChecklistItemIds">The items of a <c>test_case</c> request, or the item targets of a <c>rebuild</c> or <c>translate</c>.</param>
+/// <param name="ManualCaseIds">The case targets of a <c>rebuild</c> or <c>translate</c>.</param>
 /// <param name="FeatureNodeId">An optional target node that must equal the intake's own.</param>
-/// <param name="TargetLanguage">A <c>translate</c> member; refused for <c>checklist</c>.</param>
+/// <param name="TargetLanguage">The language a <c>translate</c> writes in; it must be enabled in the AI settings.</param>
 /// <param name="RoleProfileRef">The profile to run under; required, with no client-supplied hash.</param>
 /// <param name="RunNote">A caller note; refused on this route with reason <c>not_supported</c>.</param>
+/// <param name="ConfirmEdited">A <c>rebuild</c> may replace a draft a person edited.</param>
 public sealed record CreateGenerationRequest(
     string? Action,
     Guid? IntakeId,
@@ -28,7 +29,8 @@ public sealed record CreateGenerationRequest(
     Guid? FeatureNodeId,
     string? TargetLanguage,
     GenerationRoleProfileRef? RoleProfileRef,
-    string? RunNote);
+    string? RunNote,
+    bool? ConfirmEdited = null);
 
 /// <summary>One row of the generation history: identity, state and cost only, never text.</summary>
 /// <param name="GenerationId">The generation id.</param>

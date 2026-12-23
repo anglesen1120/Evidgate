@@ -2605,7 +2605,7 @@ export type GenerationRoleProfileRef = {
 };
 
 /**
- * The body of `POST /v1/projects/{p}/authoring/generations` and of its `estimate` route. `checklist` and `test_case` are served; the other actions in the enum answer 422 `request_invalid` with reason `action_not_available`. `run_note` is accepted by the contract and refused on these routes with reason `not_supported`.
+ * The body of `POST /v1/projects/{p}/authoring/generations` and of its `estimate` route. A member the chosen action does not read is 422 `request_invalid` with reason `not_supported`. `run_note` is accepted by the contract and refused on these routes with the same reason.
  */
 export type CreateGenerationRequest = {
     action: 'checklist' | 'test_case' | 'rebuild' | 'translate';
@@ -2614,6 +2614,7 @@ export type CreateGenerationRequest = {
     manual_case_ids?: Array<string>;
     feature_node_id?: string;
     target_language?: 'vi' | 'en';
+    confirm_edited?: boolean;
     role_profile_ref: GenerationRoleProfileRef;
     run_note?: string;
 };
@@ -2724,6 +2725,14 @@ export type GenerationOutputRef = {
     version_no: number;
     state: 'draft' | 'active' | 'approved' | 'retired';
     priority_flagged: boolean;
+    /**
+     * The draft a rebuild removed for this one.
+     */
+    replaces_entity_id?: string;
+    /**
+     * The row a translation was made from.
+     */
+    source_entity_id?: string;
 };
 
 /**

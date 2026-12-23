@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Corvus.Json;
 using Corvus.Json.Validator;
+using Evidgate.BuildingBlocks.SharedKernel.Serialization;
 
 namespace Evidgate.Modules.Healing.Application;
 
@@ -91,6 +92,13 @@ internal static class HealingLlmResponseSchema
 
         using (document)
         {
+            // Before the schema runs: an unpaired surrogate makes the engine throw and no store can keep it, so the
+            // answer is refused like any other unusable one instead of failing the call after the provider billed it.
+            if (UnstorableJsonText.HasUnstorableText(document.RootElement))
+            {
+                return false;
+            }
+
             return schema is null || schema.Value.Validate(document.RootElement, ValidationLevel.Flag).IsValid;
         }
     }

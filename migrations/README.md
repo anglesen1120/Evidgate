@@ -1567,6 +1567,11 @@ target)` and `session_revoke_audit_append(org, actor, object_type, object_id, me
 - Rows are billing evidence: keep them at least 400 days; no purge job exists.
 - Locks: one new table and one plain `CREATE INDEX` on `public.artifact` (artifact writes wait while it builds), with `set local lock_timeout = '5s'` at the top. Numbering: the migrator refuses a gap, so apply only on a tree that holds `0156`-`0158`. Rollback: drop the index and the table after the Worker that writes it is rolled back.
 
+## Notes on the answer cache actions (`0160`)
+
+- `0160` widens `authoring_generation_cache_action_check` to the four generation actions, so a rebuild and a translation can store their validated answer. No table, column, grant or policy changes.
+- Locks: ACCESS EXCLUSIVE on `authoring_generation_cache` with one CHECK scan; `lock_timeout` is 5 s. Numbering: the migrator refuses a gap, so apply only on a tree that holds `0159`. Deploy: the migrator before the API and Worker of this change. Rollback: stop them, delete the `rebuild` and `translate` rows as `evidgate_owner`, then restore the two-action check.
+
 ## Notes on login providers (`0161`)
 
 - `0161` deletes `public.user_identity` rows whose `provider` is `github` and sets `user_identity_provider_check` to `provider in ('google', 'entra')`; `user`, `membership`, invites, `session` and `audit_log` rows stay. Before the delete it loads a count-only notice of how many users lose their only identity. Running the file again deletes nothing and leaves the same named constraints.

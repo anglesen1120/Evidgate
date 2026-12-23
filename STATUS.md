@@ -330,6 +330,7 @@ The 45 table rows above (13.2.2-T1 and 08.5.5-T2 are the ones added after the S6
 | 02.8.1 | 02.8.1-T1.2b, 02.8.1-T2 (T2.1, T2.2); recount at the wave gate | #1538 | Migration `0158` (request idempotency, same-identity approval guard, grant lookup, audited `support.read`, `support_access` events), operator request and own-grants routes, and one grant-gated read (`GET /internal/operator/orgs/{o}/projects`) on `evidgate_operator`; no screen; open items are carried rows (S735) |
 | 06.5.2 | 06.5.2-T1, 06.5.2-T2 | #1539 | Migration `0159` (`storage_usage_daily`, FORCE RLS), daily roll-up per project over a 7-day window, one ledger row per project and day for `artifact_gb_month`, egress reported as unavailable. No reader route yet (carried row) |
 | 06.4.5 | 06.4.5-T1 | #1539 | Deletion re-run tests, one audit assertion per repair path, two backlog alert rules (data only, `routing: none`), retention store check before marking; open limits are carried rows (S736) |
+| 13.3.1 | 13.3.1-T3 (T3.2–T3.4); every T3 sub-row is now built, recount at the wave gate | #1540 | Migration `0160` (answer cache accepts the new actions); `action=rebuild` replaces AI drafts in one transaction, `action=translate` writes checked translations under the same parent, one charge rule for refused answers. Mock provider only, no screen; open items are carried rows (S737) |
 
 ## 3-4. Delivered waves
 

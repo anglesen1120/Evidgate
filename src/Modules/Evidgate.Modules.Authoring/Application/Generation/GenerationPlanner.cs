@@ -1,5 +1,7 @@
+using System.Globalization;
 using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
+using Evidgate.Modules.Authoring.Contracts;
 using Evidgate.Modules.Authoring.Domain;
 using Evidgate.Modules.Authoring.Infrastructure.Generation;
 using Evidgate.Modules.Healing.Contracts;
@@ -15,7 +17,10 @@ namespace Evidgate.Modules.Authoring.Application.Generation;
 /// <param name="RoleProfileVersionNo">The requested profile version, or null for the current one.</param>
 /// <param name="RunNote">A caller note; refused in this release.</param>
 /// <param name="RoleProfileSource">The source the caller named for the profile (<c>custom</c> or <c>seed</c>).</param>
-/// <param name="ChecklistItemIds">The items test cases are asked for.</param>
+/// <param name="ChecklistItemIds">The items test cases are asked for, or the item targets of a rebuild or translate.</param>
+/// <param name="ManualCaseIds">The case targets of a rebuild or translate.</param>
+/// <param name="TargetLanguage">The language a translate writes in.</param>
+/// <param name="ConfirmEdited">A rebuild may replace a draft a person edited.</param>
 internal sealed record GenerationAsk(
     Guid ProjectId,
     string? Action,
@@ -25,7 +30,25 @@ internal sealed record GenerationAsk(
     int? RoleProfileVersionNo,
     string? RunNote,
     string? RoleProfileSource,
-    IReadOnlyList<Guid>? ChecklistItemIds);
+    IReadOnlyList<Guid>? ChecklistItemIds,
+    IReadOnlyList<Guid>? ManualCaseIds = null,
+    string? TargetLanguage = null,
+    bool? ConfirmEdited = null)
+{
+    /// <summary>The kind of the ids of a rebuild or translate.</summary>
+    internal AuthoringEntityKind TargetKind =>
+        ManualCaseIds is null ? AuthoringEntityKind.ChecklistItem : AuthoringEntityKind.ManualTestCase;
+
+    /// <summary>The kind of draft the run writes.</summary>
+    internal string OutputKind =>
+        Action is GenerationActionSpec.TestCaseAction || ManualCaseIds is not null
+            ? GenerationActionSpec.TestCaseAction
+            : GenerationActionSpec.ChecklistAction;
+
+    /// <summary>The rows a rebuild or translate names, with what is asked of them.</summary>
+    internal GenerationTargetRequest Targets() => new(
+        Action!, TargetKind, ManualCaseIds ?? ChecklistItemIds!, ConfirmEdited == true, TargetLanguage);
+}
 
 /// <summary>A request whose inputs resolve, before access and credit are asked.</summary>
 /// <param name="Spec">The action.</param>
@@ -55,10 +78,11 @@ internal sealed class GenerationPlanner(
     GenerationSourceReader sources,
     GenerationRouting routing,
     GenerationCache cache,
+    IAuthoringLlmGateway gateway,
     Lazy<ContractSchemaSet> schemas)
 {
-    /// <summary>The most checklist items one test-case run covers.</summary>
-    internal const int MaxChecklistItems = 10;
+    /// <summary>The most items or cases one run names.</summary>
+    internal const int MaxTargets = 10;
 
     /// <summary>The shape refusals that need no read.</summary>
     /// <param name="ask">The request.</param>
@@ -76,9 +100,12 @@ internal sealed class GenerationPlanner(
             return GenerationErrors.Invalid("/run_note", "not_supported", "a run note is not supported");
         }
 
-        var target = string.Equals(ask.Action, GenerationActionSpec.TestCaseAction, StringComparison.Ordinal)
-            ? ValidateItemIds(ask)
-            : ValidateIntake(ask);
+        var target = ask.Action switch
+        {
+            GenerationActionSpec.ChecklistAction => ValidateIntake(ask),
+            GenerationActionSpec.TestCaseAction => ValidateIds("/checklist_item_ids", ask.ChecklistItemIds),
+            _ => ValidateTargets(ask),
+        };
         if (target is not null)
         {
             return target;
@@ -105,12 +132,8 @@ internal sealed class GenerationPlanner(
     {
         ArgumentNullException.ThrowIfNull(ask);
 
-        var spec = GenerationActionSpec.For(ask.Action)!;
-        var (source, sourceError) = string.Equals(spec.Action, GenerationActionSpec.TestCaseAction, StringComparison.Ordinal)
-            ? await sources.TestCasesAsync(orgId, ask.ProjectId, ask.ChecklistItemIds!, ask.FeatureNodeId, cancellationToken)
-                .ConfigureAwait(false)
-            : await sources.ChecklistAsync(orgId, ask.ProjectId, ask.IntakeId!.Value, ask.FeatureNodeId, cancellationToken)
-                .ConfigureAwait(false);
+        var spec = GenerationActionSpec.For(ask.Action, ask.OutputKind)!;
+        var (source, sourceError) = await ReadSourceAsync(orgId, ask, spec, cancellationToken).ConfigureAwait(false);
         if (source is null)
         {
             return (null, sourceError);
@@ -122,12 +145,23 @@ internal sealed class GenerationPlanner(
             return (null, AuthoringRules.ProjectNotFound);
         }
 
+        if (ask.TargetLanguage is { } language && !settings.Settings.Languages.Contains(language, StringComparer.Ordinal))
+        {
+            return (null, GenerationErrors.Invalid(
+                "/target_language", "language_not_enabled", "the language is not enabled in the project's AI settings"));
+        }
+
         var (profile, refusal) = await inputs.ResolveProfileAsync(
             orgId, ask.ProjectId, ask.RoleProfileId!.Value, ask.RoleProfileVersionNo, spec.OutputKind, cancellationToken)
             .ConfigureAwait(false);
         if (!Fits(source, settings, profile))
         {
             return (null, GenerationErrors.Invalid(spec.InputPath, "input_too_large", "the input exceeds the generation size limit"));
+        }
+
+        if (spec.IsTargeted && profile is not null && MaskedTarget(ask, source) is { } masked)
+        {
+            return (null, masked);
         }
 
         return (new PreparedGeneration(
@@ -170,16 +204,84 @@ internal sealed class GenerationPlanner(
                 spec.OutputSchemaVersion,
                 spec.PromptVersion,
                 route.Model));
+        // A rebuild asks for a new attempt, so a stored answer never serves it.
+        if (string.Equals(spec.Action, GenerationActionSpec.RebuildAction, StringComparison.Ordinal))
+        {
+            return new GenerationQuote(route, cacheKey, CacheHit: false);
+        }
+
         var stored = await cache.FindAsync(
             orgId,
             projectId,
             cacheKey,
             spec.OutputSchemaVersion,
             content => GenerationOutput.Parse(
-                spec.Action, schemas.Value, content, source.ChecklistItemIds, settings.Settings.PriorityCriteria) is not null,
+                spec,
+                schemas.Value,
+                content,
+                source.ChecklistItemIds,
+                source.Targets,
+                settings.Settings.PriorityCriteria) is not null,
             cancellationToken).ConfigureAwait(false);
 
         return new GenerationQuote(route, cacheKey, stored is not null);
+    }
+
+    // A value masked before the send never reaches the model, so neither a rebuild nor a translation could keep it.
+    private Error? MaskedTarget(GenerationAsk ask, GenerationSource source)
+    {
+        var isCase = ask.ManualCaseIds is not null;
+        var ids = (ask.ManualCaseIds ?? ask.ChecklistItemIds!).ToList();
+        foreach (var target in source.Targets)
+        {
+            if (gateway.WouldMask(target.OwnText))
+            {
+                var at = ids.IndexOf(target.Id);
+                return GenerationErrors.Invalid(
+                    string.Create(CultureInfo.InvariantCulture, $"{(isCase ? "/manual_case_ids" : "/checklist_item_ids")}/{at}"),
+                    "masked_value",
+                    "the row holds a value that is masked before it is sent, so it cannot be rebuilt or translated");
+            }
+        }
+
+        return null;
+    }
+
+    private Task<(GenerationSource? Source, Error? Error)> ReadSourceAsync(
+        Guid orgId,
+        GenerationAsk ask,
+        GenerationActionSpec spec,
+        CancellationToken cancellationToken)
+    {
+        if (spec.IsTargeted)
+        {
+            return sources.TargetsAsync(orgId, ask.ProjectId, ask.Targets(), ask.FeatureNodeId, cancellationToken);
+        }
+
+        return string.Equals(spec.Action, GenerationActionSpec.TestCaseAction, StringComparison.Ordinal)
+            ? sources.TestCasesAsync(orgId, ask.ProjectId, ask.ChecklistItemIds!, ask.FeatureNodeId, cancellationToken)
+            : sources.ChecklistAsync(orgId, ask.ProjectId, ask.IntakeId!.Value, ask.FeatureNodeId, cancellationToken);
+    }
+
+    // One kind of id per request; a translate also names its language.
+    private static Error? ValidateTargets(GenerationAsk ask)
+    {
+        if (ask.ChecklistItemIds is not null && ask.ManualCaseIds is not null)
+        {
+            return GenerationErrors.Invalid("/manual_case_ids", "mixed_kinds", "one run names items or cases, not both");
+        }
+
+        var error = ask.ManualCaseIds is null
+            ? ValidateIds("/checklist_item_ids", ask.ChecklistItemIds)
+            : ValidateIds("/manual_case_ids", ask.ManualCaseIds);
+        if (error is not null)
+        {
+            return error;
+        }
+
+        return ask.Action is GenerationActionSpec.TranslateAction && string.IsNullOrWhiteSpace(ask.TargetLanguage)
+            ? GenerationErrors.Invalid("/target_language", "required", "a target language is required")
+            : null;
     }
 
     private static Error? ValidateIntake(GenerationAsk ask) =>
@@ -187,23 +289,21 @@ internal sealed class GenerationPlanner(
             ? GenerationErrors.Invalid("/intake_id", "required", "an intake id is required")
             : null;
 
-    private static Error? ValidateItemIds(GenerationAsk ask)
+    private static Error? ValidateIds(string path, IReadOnlyList<Guid>? ids)
     {
-        const string path = "/checklist_item_ids";
-
-        if (ask.ChecklistItemIds is not { Count: > 0 } ids)
+        if (ids is not { Count: > 0 })
         {
-            return GenerationErrors.Invalid(path, "required", "at least one checklist item is required");
+            return GenerationErrors.Invalid(path, "required", "at least one id is required");
         }
 
-        if (ids.Count > MaxChecklistItems)
+        if (ids.Count > MaxTargets)
         {
-            return GenerationErrors.Invalid(path, "too_many_items", "one run covers at most 10 checklist items");
+            return GenerationErrors.Invalid(path, "too_many_items", "one run covers at most 10 items or cases");
         }
 
         return ids.Distinct().Count() == ids.Count
             ? null
-            : GenerationErrors.Invalid(path, "duplicate", "a checklist item is named twice");
+            : GenerationErrors.Invalid(path, "duplicate", "an id is named twice");
     }
 
     private static bool Fits(GenerationSource source, AiSettingsView settings, ResolvedProfile? profile)

@@ -15,7 +15,7 @@ public sealed partial class AuthoringChecklistGenerationTests
     private static readonly string[] RunStages = ["queued", "generate", "validate"];
 
     [Fact]
-    public async Task Create_AnswersActionNotAvailableRunNoteUnsupportedAndReplaysByKey()
+    public async Task Create_RefusesAnUnknownActionAndARunNoteAndReplaysByKey()
     {
         await using var world = await SeedWorldAsync();
         try
@@ -24,9 +24,9 @@ public sealed partial class AuthoringChecklistGenerationTests
             var url = $"/v1/projects/{world.Project:D}/authoring/generations";
 
             var otherAction = await client.SendAsync(
-                HttpMethod.Post, url, As(world), GenerationBody(world, action: "rebuild"), NewKey());
+                HttpMethod.Post, url, As(world), GenerationBody(world, action: "publish"), NewKey());
             otherAction.Status.ShouldBe(HttpStatusCode.UnprocessableEntity);
-            ReasonOf(otherAction).ShouldBe("action_not_available");
+            ReasonOf(otherAction).ShouldBe("invalid");
 
             var note = await client.SendAsync(
                 HttpMethod.Post, url, As(world), GenerationBody(world, note: "extra"), NewKey());

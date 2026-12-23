@@ -36,6 +36,12 @@ public interface IAuthoringLlmGateway
     /// </summary>
     Task<AuthoringLlmCallRecord> FindCallAsync(Guid orgId, Guid callId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// True when the egress redaction would change this text, so a model would never see it as written. Pure; a
+    /// caller that needs a value back unchanged refuses before it pays for a call.
+    /// </summary>
+    bool WouldMask(string text);
+
     /// <summary>Places one call. The caller holds no tenant scope or transaction open.</summary>
     Task<AuthoringLlmReply> InvokeAsync(Guid orgId, AuthoringLlmCall request, CancellationToken cancellationToken);
 }
@@ -45,6 +51,8 @@ public enum AuthoringOutputSchema
 {
     ChecklistV1,
     TestCasesV1,
+    ChecklistTranslationV1,
+    TestCasesTranslationV1,
 }
 
 /// <summary>Why the gateway placed no answer.</summary>
@@ -95,6 +103,13 @@ public sealed record AuthoringLlmCall(
     /// again after a fault. It names one invocation only; null lets the gateway choose.
     /// </summary>
     public Guid? CallId { get; init; }
+
+    /// <summary>
+    /// A pure check of the raw answer the caller runs its own structure rules in: false means the caller cannot use
+    /// it. The gateway runs it after its schema check and before settling, so a false answer is a schema violation
+    /// (the tenant pays nothing, the call is retried once). It must not throw or touch state.
+    /// </summary>
+    public Func<string, bool>? Accepts { get; init; }
 
     public override string ToString() =>
         $"AuthoringLlmCall {{ ProjectId = {ProjectId}, Model = {Model}, Inputs = {Inputs.Count} }}";
