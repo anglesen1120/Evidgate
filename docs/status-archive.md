@@ -2357,3 +2357,10 @@ Moved verbatim from `docs/status-carried.md`. Body limits are declared per route
 | Item | Blocker | Owner |
 |---|---|---|
 | Capture options not delivered to runs (S241) | AC4 (the run-create configuration document carrying redaction rules and disabled kinds from `ICaptureOptionsReader`, `contracts/adapter/config.v1.json`) and AC5 (next-run-only effect, depends on AC4) of 06.2.2-T1 are not built; the reader exists, no run-create consumer calls it, so a project's capture options reach no adapter yet | receiver: 05.2.1 / 04.7.1 |
+
+## Carried rows closed by S759 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+| Magic-link mail and screens are not built (02.3.4-T1, 02.3.4-T3, S753) | No `IMagicLinkMail` is registered, so the request route answers 503 `unavailable` in every deployment until 02.3.4-T2 registers one. AC2's mail half, AC11 and AC12 are open; the sign-in screens (T4) do not exist. [OPEN] | receiver: 02.3.4-T2, 02.3.4-T4 |
+| No cap on invite mail (02.10.1-T2, S752) | An admin who repeats resend, or cancel and invite, sends another mail each time to any address; no limit per recipient or organisation. Harmless while mail is off; must be closed before `notifications.email_enabled` is true. | receiver: 02.10.1-T3; runbook precondition |
