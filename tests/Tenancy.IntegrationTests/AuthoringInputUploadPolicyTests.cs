@@ -76,6 +76,38 @@ public sealed class AuthoringInputUploadPolicyTests(PostgresTenancyFixture fixtu
     }
 
     [Fact]
+    public async Task CaptureDisabledAtComplete_RequirementInputRefused422_NoFinalObject()
+    {
+        await using var world = await StartAsync();
+        var body = Docx;
+        var minted = await world.MintAsync(AuthoringInputUploadWorld.Document, AuthoringInputUploadWorld.DocxType, body);
+        ((int)minted.Status).ShouldBeInRange(200, 299, minted.ErrorMessage);
+        var artifact = minted.Id("artifact_id");
+        (await AuthoringInputUploadWorld.PutAsync(minted, body)).IsSuccessStatusCode().ShouldBeTrue();
+
+        // Requirement-input rows have no run capture document, so the policy's capture switch is still re-checked.
+        await fixture.ExecuteAsync(
+            world.Database,
+            $"""
+             insert into public.artifact_kind_policy
+                 (id, org_id, project_id, kind, max_bytes, media_types, default_sensitivity, capture_enabled)
+             values ('{Guid.CreateVersion7()}', '{world.Org}', '{world.Project}', 'requirement_document',
+                     {MaxDocumentBytes},
+                     array['{AuthoringInputUploadWorld.DocxType}','{AuthoringInputUploadWorld.PdfType}'],
+                     'sensitive', false);
+             """);
+
+        var complete = await world.CompleteAsync(artifact);
+
+        complete.Status.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        complete.ErrorCode.ShouldBe("kind_disabled");
+        (await world.ColumnAsync(artifact, "state")).ShouldBe("pending_upload");
+        (await store.ExistsAsync(world.InputKey(artifact))).ShouldBeFalse("a disabled kind must not be promoted");
+        (await store.ExistsAsync(world.StagingKey(artifact))).ShouldBeTrue("the refusal happens before any storage call");
+        (await world.AuditAsync("artifact.complete", artifact)).ShouldBe(0);
+    }
+
+    [Fact]
     public async Task WrongKind_IsRefused422_AndStoresNothing()
     {
         await using var world = await StartAsync();

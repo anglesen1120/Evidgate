@@ -14,7 +14,9 @@
 // server marks such a run `unverified_ref = true`.
 //
 // A 401 purges the cached CI token (contracts/cli.md §7/§9); a 403 or a 409 keeps it, because
-// neither says the token is dead.
+// neither says the token is dead. With `--capture-config-out` the 201's `config` member is
+// validated as `config.v1` against the created run id and written atomically (mode 0600)
+// AFTER the run id is printed, so a missing or bad document never loses the run.
 //
 // The request is replay-safe: it carries the derived `Idempotency-Key`, so a network failure,
 // a 429 or a 5xx is retried a bounded number of times by `callApi` with the same key and
@@ -26,10 +28,12 @@ import { createRun, type CreateRunRequest, type RunRefRequest } from '@evidgate/
 import { getToken } from '../auth/getToken.js';
 import { deleteCachedToken } from '../auth/tokenCache.js';
 import { callApi } from '../callApi.js';
+import { parseCreatedCaptureConfig } from '../captureConfig.js';
 import { createApiClient } from '../client.js';
 import { CliError } from '../errors.js';
 import { ExitCode } from '../exitCodes.js';
 import { serverErrorFromResponse, transportError } from '../serverError.js';
+import { writePrivateFileAtomic } from '../writePrivateFile.js';
 
 import { flagValue, requiredFlag } from './eventsSendArgs.js';
 
@@ -124,6 +128,7 @@ export const runsCreateCommand: CommandDefinition = {
     release: { type: 'string', multiple: true },
     'ci-ref': { type: 'string', multiple: true },
     'idempotency-key': { type: 'string', multiple: true },
+    'capture-config-out': { type: 'string', multiple: true },
   },
   run: async ({ config, io, values, deps }) => {
     // Flags first, token second: an invalid flag must not reach the network, and a
@@ -155,6 +160,13 @@ export const runsCreateCommand: CommandDefinition = {
     }
     const idempotencyKey =
       rawKey ?? deriveRunIdempotencyKey({ manifestId, manifestHash, release, ciRef });
+    const captureConfigOut = flagValue(values, 'capture-config-out');
+    if (
+      captureConfigOut !== undefined &&
+      (captureConfigOut.length === 0 || /[\p{Cc}\p{Cf}]/u.test(captureConfigOut))
+    ) {
+      throw usageError('--capture-config-out must be a non-empty path');
+    }
 
     const { token } = await getToken(config, deps);
     const client = createApiClient(config, token, deps.fetch ?? fetch);
@@ -205,6 +217,9 @@ export const runsCreateCommand: CommandDefinition = {
       );
     } else {
       io.stdout(`run_id=${created.runId} manifest_hash=${manifestHash} state=${created.state}\n`);
+    }
+    if (captureConfigOut !== undefined) {
+      await writeCaptureConfigOut(result.data, created.runId, captureConfigOut);
     }
     return ExitCode.Ok;
   },
@@ -281,4 +296,26 @@ function readCreated(data: unknown): { runId: string; state: string } {
     throw new CliError('the run create response was not valid', { code: 'request_failed' });
   }
   return { runId, state };
+}
+
+/**
+ * Writes the server's `config.v1` document to `--capture-config-out`. The run is already
+ * printed, so a missing, invalid or foreign-run document fails after the fact without
+ * losing the run id; the file is replaced atomically with mode 0600.
+ */
+async function writeCaptureConfigOut(data: unknown, runId: string, path: string): Promise<void> {
+  const parsed = parseCreatedCaptureConfig(data, runId);
+  if (!parsed.ok) {
+    throw new CliError(
+      parsed.refusal === 'foreign_run'
+        ? 'the run create response capture config names a different run'
+        : 'the run create response carried no valid capture config',
+      { code: 'request_failed' },
+    );
+  }
+  try {
+    await writePrivateFileAtomic(path, parsed.config.text);
+  } catch {
+    throw new CliError('cannot write --capture-config-out path', { code: 'write_failed' });
+  }
 }

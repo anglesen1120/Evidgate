@@ -44,20 +44,21 @@ public sealed record RedactionRule(string RuleType, string NamePattern);
 /// <c>false</c> for a kind with neither — the same three cases the upload route's <c>kind_disabled</c> gate resolves.
 /// </param>
 /// <param name="RedactionRules">The kind's declared rules, ordered by type and name; empty when none is declared.</param>
+/// <param name="MaxBytes">The size cap the upload route applies to the kind; null for a kind it resolves no policy for.</param>
 public sealed record CaptureOptionsKind(
     string Kind,
     bool CaptureEnabled,
-    IReadOnlyList<RedactionRule> RedactionRules);
+    IReadOnlyList<RedactionRule> RedactionRules,
+    long? MaxBytes);
 
 /// <summary>
 /// A project's capture options as another module reads them, one entry per contract kind. A cross-module service call,
 /// <b>not</b> a Mediator query: it runs inside the caller's ambient tenant transaction, never opens, commits or rolls
 /// back one, and issues a bounded number of statements whatever the number of kinds.
 /// <para>
-/// The run-create path is the intended consumer: it will embed the options in the adapter protocol v1 configuration
-/// document so the reporter applies the redaction client-side. That wiring is not part of this surface yet — nothing
-/// calls it outside tests. Nothing here decides whether a run is uncontrolled — that is the adapter's declared
-/// capability.
+/// The run-create path is the consumer: it embeds the options in the adapter protocol v1 configuration document so the
+/// reporter applies the redaction client-side. Nothing here decides whether a run is uncontrolled — that is the
+/// adapter's declared capability.
 /// </para>
 /// </summary>
 public interface ICaptureOptionsReader

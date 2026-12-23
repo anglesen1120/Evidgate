@@ -22,10 +22,11 @@ namespace Evidgate.Modules.Ingestion.Application.Commands;
 internal sealed record RegisterFirstSendCapability([property: JsonIgnore] ReadOnlyMemory<byte> FirstEnvelope)
     : ICommand<Result<FirstSendCapabilityOutcome>>;
 
-/// <summary>What the first-send seam did: whether a capability was registered, and its row id.</summary>
+/// <summary>What the first-send seam did: whether a capability was registered, its row id and its capture declaration.</summary>
 /// <param name="Registered">True when the envelope carried a capability and it is now on file.</param>
 /// <param name="CapabilityId">The capability row's id; null when the envelope carried none.</param>
-internal sealed record FirstSendCapabilityOutcome(bool Registered, Guid? CapabilityId);
+/// <param name="CaptureControl">The document's <c>supports.capture_control</c>; absent means the document is honoured (<c>true</c>).</param>
+internal sealed record FirstSendCapabilityOutcome(bool Registered, Guid? CapabilityId, bool CaptureControl = true);
 
 /// <summary>
 /// Handler of <see cref="RegisterFirstSendCapability"/> (04.7.1-T2.3): an envelope that is not a capability

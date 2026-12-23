@@ -192,6 +192,14 @@ internal sealed class RequestArtifactUploadUrlHandler(
             return Result.Failure<UploadUrlResponse>(EvidenceErrors.KindDisabled);
         }
 
+        // The run's stored capture document pins what it was created with: a kind it switched off stays refused
+        // for this run even after the project re-enables it. A URL issued before the switch changed stays valid;
+        // only a new upload-url is decided here.
+        if (run.KindsDisabledAtCreate.Contains(command.Kind, StringComparer.Ordinal))
+        {
+            return Result.Failure<UploadUrlResponse>(EvidenceErrors.KindDisabled);
+        }
+
         if (command.DeclaredBytes > policy.MaxBytes)
         {
             return Result.Failure<UploadUrlResponse>(EvidenceErrors.PayloadTooLarge);

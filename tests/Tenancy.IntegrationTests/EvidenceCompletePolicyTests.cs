@@ -22,9 +22,10 @@ namespace Tenancy.IntegrationTests;
 /// <summary>
 /// 06.1.2-T2 (AC3, §5): the kind policy is re-read at completion, so a policy changed after the mint
 /// decides the outcome — a media type that is no longer accepted rejects the artifact with
-/// <c>media_type_mismatch</c> (a committed 200, refused before any storage call and with no outbox row),
-/// and a kind whose capture was switched off after the mint is refused with 422 <c>kind_disabled</c>
-/// (the artifact stays <c>pending_upload</c> and nothing is promoted).
+/// <c>media_type_mismatch</c> (a committed 200, refused before any storage call and with no outbox row).
+/// The capture-switch re-check holds for requirement-input rows only: a run-bound artifact completes
+/// under its run's stored capture document, so an already-issued upload URL stays valid when the switch
+/// later goes off (06.2.2 AC5).
 /// </summary>
 [Trait("Category", "Docker")]
 public sealed class EvidenceCompletePolicyTests(PostgresTenancyFixture fixture, SeaweedFsStore store, TenancyHostPool hosts)
@@ -263,15 +264,16 @@ public sealed class EvidenceCompletePolicyTests(PostgresTenancyFixture fixture, 
         (await OutboxCountAsync(world, StagingDeleteTask, artifactId)).ShouldBe(0);
     }
 
-    // ------------------------------------------------------------------ AC3: capture switch re-checked at completion
+    // ------------------------------------------------------------------ capture switch: run-bound artifacts stay valid
 
     /// <summary>
-    /// 06.1.2-T2 AC3 / §5: a kind whose capture is switched off between the mint and the completion is
-    /// refused with 422 <c>kind_disabled</c> (the policy fails closed exactly as at mint), the artifact
-    /// stays <c>pending_upload</c> and nothing is promoted to the final key.
+    /// 06.2.2 AC5: a run-bound artifact minted before the switch went off has a valid upload URL, so its
+    /// completion is accepted and promoted even though the kind policy now reads <c>capture_enabled
+    /// = false</c>. This replaces the former 422 expectation; a fresh mint after the switch is refused in
+    /// the next test, and requirement-input rows keep the re-check.
     /// </summary>
     [Fact]
-    public async Task Complete_KindDisabled_422_NoPromotion()
+    public async Task Complete_KindDisabled_AfterMint_IsAccepted_AndPromoted()
     {
         await using var world = await StartAsync();
         var runId = await SeedRunAsync(world);
@@ -279,17 +281,37 @@ public sealed class EvidenceCompletePolicyTests(PostgresTenancyFixture fixture, 
 
         var (artifactId, stagingKey, finalKey) = await MintAndUploadAsync(world, runId, GoodBody);
 
-        // Switch capture off for the kind after the mint: the completion re-reads the policy and fails closed.
+        // Switch capture off for the kind after the mint: an already issued upload URL stays valid.
         await UpdateKindPolicyAsync(world, "capture_enabled = false");
 
         var answer = await CompleteAsync(world, artifactId, NewKey());
 
+        answer.Status.ShouldBe(HttpStatusCode.OK, answer.ErrorMessage);
+        answer.Text("state").ShouldBe("ready");
+        (await ArtifactColumnAsync(world, artifactId, "state")).ShouldBe("ready");
+        (await _store.ExistsAsync(finalKey)).ShouldBeTrue("an issued upload URL completes under the run's document");
+        (await OutboxCountAsync(world, SecretScanTask, artifactId)).ShouldBe(1);
+        (await OutboxCountAsync(world, StagingDeleteTask, artifactId)).ShouldBe(1);
+    }
+
+    /// <summary>
+    /// 06.1.2-T2 AC3: a mint that starts after the capture switch went off is still refused with 422
+    /// <c>kind_disabled</c> and writes no artifact row.
+    /// </summary>
+    [Fact]
+    public async Task UploadUrl_KindDisabledBeforeMint_422_NoArtifact()
+    {
+        await using var world = await StartAsync();
+        var runId = await SeedRunAsync(world);
+        await InsertKindPolicyAsync(world);
+        await UpdateKindPolicyAsync(world, "capture_enabled = false");
+
+        var answer = await UploadUrlAsync(world, UploadBody(runId, GoodBody), NewKey());
+
         answer.Status.ShouldBe(HttpStatusCode.UnprocessableEntity);
         answer.ErrorCode.ShouldBe("kind_disabled");
-        (await ArtifactColumnAsync(world, artifactId, "state")).ShouldBe("pending_upload");
-        (await _store.ExistsAsync(finalKey)).ShouldBeFalse("a disabled kind must not be promoted");
-        (await _store.ExistsAsync(stagingKey)).ShouldBeTrue("the refusal happens before any storage call");
-        (await OutboxCountAsync(world, SecretScanTask, artifactId)).ShouldBe(0);
-        (await OutboxCountAsync(world, StagingDeleteTask, artifactId)).ShouldBe(0);
+        (await _fixture.ScalarAsync<long>(
+            world.Database,
+            $"select count(*) from public.artifact where org_id = '{world.Org:D}'")).ShouldBe(0);
     }
 }

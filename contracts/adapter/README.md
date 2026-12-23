@@ -4,15 +4,15 @@
 adapter author implements against these JSON Schema (2020-12) files alone — no
 TypeScript or C# source is needed.
 
-| File                          | Direction        | What it is                                                                                                                                                                                                                           |
-| ----------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `capability.v1.json`          | adapter → server | The capability document: `protocol {major, minor}`, `engine {family, version}`, `platforms[]`, `supports {…}`, `mode`. Registered on the adapter's first send (04.7.1-T2.3) and re-checked at job claim (05.7.x).                    |
-| `config.v1.json`              | server → adapter | The **run-create configuration document** (T97): per-artifact-kind `capture_enabled`, `max_bytes` and allowlisted `redaction_rules`, decided server-side by 06.2.2 and delivered by 05.2.1. The adapter applies it _before_ capture. |
-| `operations/discover.v1.json` | adapter → server | Result of the `discover` phase: the case ids, variant hashes and shard ids the adapter can see.                                                                                                                                      |
-| `operations/prepare.v1.json`  | adapter → server | Result of the `prepare` phase: the workspace it provisioned, the engine it will run, the secret references it resolved.                                                                                                              |
-| `operations/execute.v1.json`  | adapter → server | Result of the `execute` phase: the per-attempt events, each an 00 §9.4 envelope event.                                                                                                                                               |
-| `operations/collect.v1.json`  | adapter → server | Result of the `collect` phase: the artifact inventory, reported as 00 §9.4 envelope events whose `artifact_ids` list the collected artifacts.                                                                                        |
-| `operations/cleanup.v1.json`  | adapter → server | Result of the `cleanup` phase: the namespace, the resources removed and the ones it could not remove.                                                                                                                                |
+| File                          | Direction        | What it is                                                                                                                                                                                                                                            |
+| ----------------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `capability.v1.json`          | adapter → server | The capability document: `protocol {major, minor}`, `engine {family, version}`, `platforms[]`, `supports {…}`, `mode`. Registered on the adapter's first send (04.7.1-T2.3) and re-checked at job claim (05.7.x).                                     |
+| `config.v1.json`              | server → adapter | The **run-create configuration document** (T97): per-artifact-kind `capture_enabled`, `max_bytes` and allowlisted `redaction_rules`, decided server-side by 06.2.2 and delivered in the run-create response. The adapter applies it _before_ capture. |
+| `operations/discover.v1.json` | adapter → server | Result of the `discover` phase: the case ids, variant hashes and shard ids the adapter can see.                                                                                                                                                       |
+| `operations/prepare.v1.json`  | adapter → server | Result of the `prepare` phase: the workspace it provisioned, the engine it will run, the secret references it resolved.                                                                                                                               |
+| `operations/execute.v1.json`  | adapter → server | Result of the `execute` phase: the per-attempt events, each an 00 §9.4 envelope event.                                                                                                                                                                |
+| `operations/collect.v1.json`  | adapter → server | Result of the `collect` phase: the artifact inventory, reported as 00 §9.4 envelope events whose `artifact_ids` list the collected artifacts.                                                                                                         |
+| `operations/cleanup.v1.json`  | adapter → server | Result of the `cleanup` phase: the namespace, the resources removed and the ones it could not remove.                                                                                                                                                 |
 
 The Playwright adapter's producer-side identity mapping — the `evidgate.id` annotation, the `evidgate.cases.yaml` sidecar, the conflict rule, `variant_hash`, `target_env`, the `execution_key` placeholder and the `ext.warn` channel — is specified in [`playwright-mapping.md`](./playwright-mapping.md) (04.3.2-T1).
 
@@ -38,6 +38,25 @@ the server (Corvus) on registration (04.7.1-T2.3). The server takes the natural-
 from the `ext.schema` prefix (`<adapter-name>/<protocol-major>`) and registers the
 capability on that first-send envelope before any event is processed; the
 `POST /v1/runs/{r}/events` route wiring that calls this seam lands with 04.1.1-T1.
+
+## The run configuration document (`config.v1`)
+
+The ten kinds of `config.v1.json` are exactly the artifact kinds the server knows
+(`requirement_document` and `requirement_image` joined the original eight) and its
+transport cap is 128 KiB. Both are additive changes inside v1: a consumer that
+reads only the original eight kinds keeps working.
+
+- `POST /v1/projects/{p}/runs` answers `201` with the document under `config`,
+  built from the project's capture options at that moment. It is stored with the
+  run and **pinned**: an options change affects only the next run, and a replayed
+  create returns the stored document unchanged.
+- `max_bytes` is the cap the artifact upload route enforces for the kind.
+- The upload route also refuses a kind that is disabled **now**, and a kind that
+  the run's own document disabled even if it was re-enabled since.
+- The `capture_uncontrolled` label is set when a producer registers its
+  capability with `supports.capture_control: false`, not at run create; a run
+  created before the document existed carries none (`capture_config_stored:
+false` on the run read).
 
 ## Negotiation rules
 
@@ -74,7 +93,7 @@ false`), as are the nested `protocol` and `engine` objects: a member the protoco
   PASS unless the manifest is proven complete (00 §10, 04.7.1 AC4/AC7).
 - **`supports.capture_control: false`** declares that the adapter cannot honour
   `config.v1.json`; the runs it produces carry the `capture_uncontrolled` label
-  (set at run create by 05.2.1, T97). An absent or `true` value means the
+  (set when the producer registers its capability, never at run create). An absent or `true` value means the
   configuration document is delivered and must be honoured.
 - **Engine version.** The adapter reports the exact engine version in
   `engine.version`; from V2 that version is pinned in the immutable JobSpec

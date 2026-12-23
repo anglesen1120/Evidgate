@@ -97,6 +97,8 @@ describe('Fixture contract check (09.1.1-T12.2, AC10)', () => {
         expect(Object.keys(document.body as object).sort()).toEqual([
           'advisory_only',
           'after_cancel_events',
+          'capture_config_stored',
+          'capture_control',
           'counts',
           'current_evidence_revision_id',
           'declared_producers',

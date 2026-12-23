@@ -71,6 +71,8 @@
     "executions_page": {
       "items": [],
       "next_cursor": null
-    }
+    },
+    "capture_control": "unknown",
+    "capture_config_stored": true
   }
 }

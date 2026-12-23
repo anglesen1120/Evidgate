@@ -86,7 +86,8 @@ public sealed partial class ProducerSlotTests
 
         // The UPDATE grants the app role holds on the table: the owner column's (`bound_token_jti`) and the
         // dead `bound_ci_run_ref`'s are the migration-0029 grants that still exist (the registry writes only
-        // the former), plus the ingest handler's `last_sequence` (0034) and `CloseSlotAsync`'s three (0035).
+        // the former), plus the ingest handler's `last_sequence` (0034), `CloseSlotAsync`'s three (0035) and the
+        // capability registration's `capture_control` (0168).
         // Every other column stays outside the grant.
         (await _fixture.ColumnAsync<string>(
             database,
@@ -101,6 +102,7 @@ public sealed partial class ProducerSlotTests
             [
                 "bound_ci_run_ref",
                 "bound_token_jti",
+                "capture_control",
                 "closed_at",
                 "declared_count",
                 "declared_last_sequence",

@@ -202,9 +202,13 @@ public static partial class OrchestratorEndpoints
             return Result.Failure<RunCreated>(tooLarge);
         }
 
-        return await mediator.Send(
+        var outcome = await mediator.Send(
             new CreateRunCommand(p, bytes, IdempotencyKey(context)),
             cancellationToken).ConfigureAwait(false);
+
+        return outcome.IsSuccess
+            ? Result.Success(outcome.Value.ToBody(), outcome.Status)
+            : Result.Failure<RunCreated>(outcome.Error!);
     }
 
     private static async Task<Result<EnvironmentRevisionCreated>> CreateEnvironmentRevisionAsync(

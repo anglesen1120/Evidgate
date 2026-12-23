@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "run_id": "00000000-0000-0000-0000-000000000090",
+  "kinds": {
+    "requirement_image": {
+      "capture_enabled": true,
+      "redaction_rules": [
+        {
+          "rule_type": "header",
+          "name_pattern": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      ]
+    }
+  }
+}

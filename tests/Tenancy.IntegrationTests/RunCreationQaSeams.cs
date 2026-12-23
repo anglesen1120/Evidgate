@@ -104,7 +104,7 @@ internal static class RunCreationSeams
     /// <summary>
     /// Sends <see cref="CreateRunCommand"/> through the real pipeline with the caller's credentials.
     /// </summary>
-    internal static async Task<Result<RunCreated>> SendDirectAsync(
+    internal static async Task<Result<RunCreateOutcome>> SendDirectAsync(
         TenancyApiFactory api,
         Guid org,
         Guid project,

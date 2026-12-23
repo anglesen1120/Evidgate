@@ -59,12 +59,23 @@ internal static class CaptureOptionsRead
 
         return
         [
-            .. ArtifactKinds.All.Select(kind => new CaptureOptionsKind(
-                kind,
-                ArtifactKindDefaults.Resolve(kind, byKind.TryGetValue(kind, out var row) ? row : null)?.CaptureEnabled
-                    ?? false,
-                rulesByKind.TryGetValue(kind, out var declared) ? declared : [])),
+            .. ArtifactKinds.All.Select(kind => ToKind(kind, byKind, rulesByKind)),
         ];
+    }
+
+    // One resolution per kind feeds both members, so the cap served here is the cap the upload route enforces.
+    private static CaptureOptionsKind ToKind(
+        string kind,
+        Dictionary<string, KindPolicyRow> byKind,
+        Dictionary<string, List<RedactionRule>> rulesByKind)
+    {
+        var effective = ArtifactKindDefaults.Resolve(kind, byKind.TryGetValue(kind, out var row) ? row : null);
+
+        return new CaptureOptionsKind(
+            kind,
+            effective?.CaptureEnabled ?? false,
+            rulesByKind.TryGetValue(kind, out var declared) ? declared : [],
+            effective?.MaxBytes);
     }
 
     /// <summary>
