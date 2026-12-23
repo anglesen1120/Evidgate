@@ -10,6 +10,7 @@ using Evidgate.BuildingBlocks.SharedKernel.Modules;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Authoring.Application.Queries;
 using Evidgate.Modules.Authoring.Contracts;
+using Evidgate.Modules.Authoring.Infrastructure.Generation;
 using Evidgate.Modules.Authoring.Infrastructure.Persistence;
 using Mediator;
 
@@ -171,6 +172,11 @@ internal sealed class GetGenerationQueryHandler(
 
         var live = row.State is "queued" or "running";
         var etaClass = live ? await EtaClassAsync(orgId, row, cancellationToken).ConfigureAwait(false) : null;
+        var pins = GenerationRunStore.ParseInputRefs(row.InputRefs);
+        var requirements = pins.RequirementVersionIds.Count == 0
+            ? null
+            : await RequirementPinsAsync(orgId, query.ProjectId, pins.RequirementVersionIds, cancellationToken)
+                .ConfigureAwait(false);
 
         return Result.Success(new GenerationDetailDto(
             row.Id,
@@ -194,7 +200,34 @@ internal sealed class GetGenerationQueryHandler(
             row.InputHash,
             Elements(row.OutputRefs),
             row.AcceptedRefs is null ? [] : Elements(row.AcceptedRefs),
-            row.Error is null ? null : ErrorOf(row.Error)));
+            row.Error is null ? null : ErrorOf(row.Error),
+            requirements,
+            pins.BugId));
+    }
+
+    // One extra query only when the run pinned requirements; a version gone from the project is omitted.
+    private async Task<IReadOnlyList<GenerationRequirementPinDto>> RequirementPinsAsync(
+        Guid orgId,
+        Guid projectId,
+        IReadOnlyList<Guid> versionIds,
+        CancellationToken cancellationToken)
+    {
+        var rows = await db.QueryAsync<AuthoringGenerationQuerySql.PinRow>(
+            AuthoringGenerationQuerySql.RequirementPins,
+            new { org_id = orgId, project_id = projectId, ids = versionIds.ToArray() },
+            cancellationToken).ConfigureAwait(false);
+        var byId = rows.ToDictionary(row => row.VersionId);
+        var pins = new List<GenerationRequirementPinDto>(versionIds.Count);
+        for (var index = 0; index < versionIds.Count; index++)
+        {
+            if (byId.TryGetValue(versionIds[index], out var pin))
+            {
+                pins.Add(new GenerationRequirementPinDto(
+                    GenerationRequirementLabels.Label(index), pin.RequirementId, pin.VersionId, pin.VersionNo));
+            }
+        }
+
+        return pins;
     }
 
     /// <summary>

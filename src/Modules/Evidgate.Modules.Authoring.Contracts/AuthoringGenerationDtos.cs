@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Evidgate.Modules.Authoring.Contracts;
 
@@ -90,7 +91,18 @@ public sealed record GenerationDetailDto(
     string InputHash,
     IReadOnlyList<JsonElement> OutputRefs,
     IReadOnlyList<JsonElement> AcceptedRefs,
-    GenerationErrorDto? Error);
+    GenerationErrorDto? Error,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    IReadOnlyList<GenerationRequirementPinDto>? Requirements = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    Guid? BugId = null);
+
+/// <summary>One requirement version a generation pinned, in the label the answer names.</summary>
+/// <param name="Label">The label the model was given, from <c>R1</c>.</param>
+/// <param name="RequirementId">The requirement.</param>
+/// <param name="VersionId">The pinned version of the requirement.</param>
+/// <param name="VersionNo">The number of that version.</param>
+public sealed record GenerationRequirementPinDto(string Label, Guid RequirementId, Guid VersionId, int VersionNo);
 
 /// <summary>The answer of <c>POST …/authoring/generations/{g}/cancel</c>.</summary>
 /// <param name="State">The row's state after the call.</param>
