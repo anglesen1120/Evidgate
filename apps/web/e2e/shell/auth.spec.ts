@@ -95,11 +95,11 @@ test.describe('sign-in (AC5, T5.1)', () => {
     await expect.poll(() => new URL(page.url()).pathname).toBe('/en/login');
     expect(new URL(page.url()).searchParams.get('returnUrl')).toBe(DEEP_LINK);
 
-    // 2. The page offers the provider and no password field: the provider account is the only
-    //    credential (contracts/openapi.yaml has no password input on any auth path).
+    // 2. The page offers the provider and no password field: a provider account or a mailed link
+    //    is the credential (contracts/openapi.yaml has no password input on any auth path).
     await expect(page.locator('main h1')).toHaveText('Sign in to Evidgate');
     await expect(providerButton(page, 'Google')).toBeEnabled();
-    await expect(page.locator('main input')).toHaveCount(0);
+    await expect(page.locator('main input[type="password"]')).toHaveCount(0);
 
     // 3. One click is one full-page navigation to the API, with the callback as the return target.
     await providerButton(page, 'Google').click();
