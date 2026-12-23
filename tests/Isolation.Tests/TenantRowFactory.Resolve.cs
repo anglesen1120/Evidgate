@@ -112,7 +112,7 @@ internal sealed partial class TenantRowFactory
                 && !requiredIntakeNode
                 && !requiredLinkItem
                 && !requiredBugLinkCase
-                && !IsRequiredPinReference(table, foreignKey.Name)
+                && !IsRequiredByCheck(table, foreignKey.Name)
                 && ownColumns.Length > 0
                 && ownColumns.Any(column => !_schema.ColumnsOf(table).Single(c => string.Equals(c.Name, column, StringComparison.Ordinal)).NotNull))
             {
