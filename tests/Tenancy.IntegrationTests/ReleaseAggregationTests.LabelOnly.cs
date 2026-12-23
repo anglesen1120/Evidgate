@@ -81,6 +81,6 @@ public sealed partial class ReleaseAggregationTests
         var decision = await ScalarAsync<string>(world, release, "decision");
         TestContext.Current.SendDiagnosticMessage($"label-only release with failing component decision: {decision}");
         decision.ShouldBe("FAIL");
-        (await ReasonsAsync(world, release)).ShouldBe(["component_failed"]);
+        (await ReasonsAsync(world, release)).ShouldBe(["component_failed", "component_run_unbound"]);
     }
 }

@@ -30,7 +30,7 @@ public sealed partial class ManualRunCloseTests
         var holderPid = await PostgresTenancyFixture.ScalarAsync<int>(holder, "select pg_backend_pid()");
         var pendingAppend = AppendAsync(world, runId, runCases[0], Passed);
         var appendPid = await WaitForWaiterBlockedByAsync(world, holderPid);
-        var pendingClose = CloseAsync(world, runId);
+        var pendingClose = world.CloseRunAsync(runId);
         await WaitForWaiterBlockedByAsync(world, appendPid);
         pendingClose.IsCompleted.ShouldBeFalse("the close waits for the append that holds the run lock");
         await stall.CommitAsync(TestContext.Current.CancellationToken);
@@ -64,7 +64,7 @@ public sealed partial class ManualRunCloseTests
         var refused = await pendingAppend;
         refused.Status.ShouldBe(HttpStatusCode.Conflict);
         refused.ErrorCode.ShouldBe("manual_run_closed");
-        var receipt = await CloseAsync(world, runId);
+        var receipt = await world.CloseRunAsync(runId);
         receipt.Status.ShouldBe(HttpStatusCode.OK, receipt.ErrorMessage);
         receipt.Body.GetProperty("manual_evidence_revision_id").GetGuid().ShouldBe(holderRevision);
         (await StoredRowsAsync(world, runId)).Single().ResultId.ShouldBeNull();
@@ -85,7 +85,7 @@ public sealed partial class ManualRunCloseTests
         var holderPid = await PostgresTenancyFixture.ScalarAsync<int>(holder, "select pg_backend_pid()");
         var pendingBind = BindAsync(world, runId, world.ActiveRelease);
         var bindPid = await WaitForWaiterBlockedByAsync(world, holderPid);
-        var pendingClose = CloseAsync(world, runId);
+        var pendingClose = world.CloseRunAsync(runId);
         await WaitForWaiterBlockedByAsync(world, bindPid);
         pendingClose.IsCompleted.ShouldBeFalse("the close waits for the bind that holds the run lock");
         await stall.CommitAsync(TestContext.Current.CancellationToken);
@@ -120,7 +120,7 @@ public sealed partial class ManualRunCloseTests
         var refused = await pendingBind;
         refused.Status.ShouldBe(HttpStatusCode.Conflict);
         refused.ErrorCode.ShouldBe("manual_run_closed");
-        var receipt = await CloseAsync(world, runId);
+        var receipt = await world.CloseRunAsync(runId);
         receipt.Status.ShouldBe(HttpStatusCode.OK, receipt.ErrorMessage);
         receipt.Body.GetProperty("release_id").ValueKind.ShouldBe(System.Text.Json.JsonValueKind.Null);
         (await world.ScalarAsync<string>($"select coalesce(release_id::text, '') from public.manual_run where id = '{runId:D}'")).ShouldBe(string.Empty);
@@ -137,8 +137,8 @@ public sealed partial class ManualRunCloseTests
         (await BindAsync(world, runId, world.ActiveRelease)).Status.ShouldBe(HttpStatusCode.OK);
 
         var answers = await Task.WhenAll(
-            CloseAsync(world, runId, key: NewKey()),
-            CloseAsync(world, runId, key: NewKey()));
+            world.CloseRunAsync(runId),
+            world.CloseRunAsync(runId));
 
         answers.ShouldAllBe(answer => answer.Status == HttpStatusCode.OK);
         var first = answers[0].Body.GetProperty("manual_evidence_revision_id").GetGuid();
@@ -172,7 +172,7 @@ public sealed partial class ManualRunCloseTests
         ApiAnswer failed;
         try
         {
-            failed = await CloseAsync(world, runId);
+            failed = await world.CloseRunAsync(runId);
         }
         finally
         {
@@ -200,14 +200,14 @@ public sealed partial class ManualRunCloseTests
         await using var world = await ManualRunWorld.StartAsync(_fixture, _hosts, services =>
             services.AddSingleton<ITenantDb>(sp =>
                 new CountingTenantDb(new TenantDb(sp.GetRequiredService<ITenantScopeAccessor>()), counter)));
-        var small = await SeedRunWithCasesAsync(world, "small", 1);
-        var large = await SeedRunWithCasesAsync(world, "large", 500);
+        var small = await SeedRunWithCasesAsync(world, "SMALL", 1);
+        var large = await SeedRunWithCasesAsync(world, "LARGE", 500);
 
         var beforeSmall = counter.Statements;
-        var smallClosed = await CloseAsync(world, small);
+        var smallClosed = await world.CloseRunAsync(small);
         var smallCount = counter.Statements - beforeSmall;
         var beforeLarge = counter.Statements;
-        var largeClosed = await CloseAsync(world, large);
+        var largeClosed = await world.CloseRunAsync(large);
         var largeCount = counter.Statements - beforeLarge;
 
         smallClosed.Status.ShouldBe(HttpStatusCode.OK, smallClosed.ErrorMessage);

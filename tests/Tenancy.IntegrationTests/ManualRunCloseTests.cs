@@ -41,7 +41,7 @@ public sealed partial class ManualRunCloseTests : IClassFixture<TenancyHostPool>
         var corrected = await AppendAsync(world, runId, runCases[1], Passed);
         var blocked = await AppendAsync(world, runId, runCases[2], Blocked);
 
-        var closed = await CloseAsync(world, runId);
+        var closed = await world.CloseRunAsync(runId);
 
         closed.Status.ShouldBe(HttpStatusCode.OK, closed.ErrorMessage);
         closed.Body.GetProperty("run_id").GetGuid().ShouldBe(runId);
@@ -99,10 +99,10 @@ public sealed partial class ManualRunCloseTests : IClassFixture<TenancyHostPool>
     {
         await using var world = await ManualRunWorld.StartAsync(_fixture, _hosts);
         var (runId, _, _) = await CreateRunAsync(world, 2);
-        var first = await CloseAsync(world, runId);
+        var first = await world.CloseRunAsync(runId);
         first.Status.ShouldBe(HttpStatusCode.OK, first.ErrorMessage);
 
-        var replay = await CloseAsync(world, runId);
+        var replay = await world.CloseRunAsync(runId);
 
         replay.Status.ShouldBe(HttpStatusCode.OK, replay.ErrorMessage);
         replay.Body.GetProperty("manual_evidence_revision_id").GetGuid()
@@ -128,7 +128,7 @@ public sealed partial class ManualRunCloseTests : IClassFixture<TenancyHostPool>
         await world.ExecuteAsync(
             $"set session_replication_role = replica; update public.manual_run set state = 'closed', closed_at = now() where id = '{runId:D}'; set session_replication_role = default;");
 
-        var closed = await CloseAsync(world, runId);
+        var closed = await world.CloseRunAsync(runId);
 
         closed.Status.ShouldBe(HttpStatusCode.Conflict);
         closed.ErrorCode.ShouldBe("manual_run_closed");
@@ -143,7 +143,7 @@ public sealed partial class ManualRunCloseTests : IClassFixture<TenancyHostPool>
         var (runId, _, _) = await CreateRunAsync(world, 1);
         (await BindAsync(world, runId, world.ActiveRelease)).Status.ShouldBe(HttpStatusCode.OK);
 
-        var closed = await CloseAsync(world, runId);
+        var closed = await world.CloseRunAsync(runId);
 
         closed.Status.ShouldBe(HttpStatusCode.OK, closed.ErrorMessage);
         closed.Body.GetProperty("release_id").GetGuid().ShouldBe(world.ActiveRelease);
@@ -181,7 +181,7 @@ public sealed partial class ManualRunCloseTests : IClassFixture<TenancyHostPool>
         var (runId, _, _) = await CreateRunAsync(world, 1);
         await world.ExecuteAsync($"update public.manual_run set release_id = '{world.DraftRelease:D}' where id = '{runId:D}'");
 
-        var draft = await CloseAsync(world, runId);
+        var draft = await world.CloseRunAsync(runId);
 
         draft.Status.ShouldBe(HttpStatusCode.UnprocessableEntity);
         draft.ErrorCode.ShouldBe("release_not_active");
@@ -208,7 +208,7 @@ public sealed partial class ManualRunCloseTests : IClassFixture<TenancyHostPool>
         var (foreignRun, _) = await world.SeedRunAsync(world.ForeignOrg, world.ForeignProject, world.ForeignCase);
 
         var viewer = await world.AddMemberAsync("viewer");
-        var denied = await CloseAsync(world, runId, viewer);
+        var denied = await world.CloseRunAsync(runId, viewer);
         denied.Status.ShouldBe(HttpStatusCode.Forbidden);
 
         var serviceHeaders = TenancyApiFactory.Resolved(
@@ -222,9 +222,9 @@ public sealed partial class ManualRunCloseTests : IClassFixture<TenancyHostPool>
             idempotencyKey: NewKey());
         service.Status.ShouldBe(HttpStatusCode.Forbidden, "a service credential is not a signed-in member");
 
-        var unknown = await CloseAsync(world, Guid.CreateVersion7());
+        var unknown = await world.CloseRunAsync(Guid.CreateVersion7());
         unknown.Status.ShouldBe(HttpStatusCode.NotFound);
-        var foreign = await CloseAsync(world, foreignRun);
+        var foreign = await world.CloseRunAsync(foreignRun);
         foreign.Status.ShouldBe(HttpStatusCode.NotFound);
 
         var noKey = await world.Client.SendAsync(
@@ -255,7 +255,7 @@ public sealed partial class ManualRunCloseTests : IClassFixture<TenancyHostPool>
         // Positive control: a member holding manual_run:write closes its own run.
         var (allowedRun, _, _) = await CreateRunAsync(world, 1);
         var qa = await world.AddMemberAsync("qa_engineer");
-        var allowed = await CloseAsync(world, allowedRun, qa);
+        var allowed = await world.CloseRunAsync(allowedRun, qa);
         allowed.Status.ShouldBe(HttpStatusCode.OK, allowed.ErrorMessage);
 
         TestContext.Current.SendDiagnosticMessage(
@@ -267,7 +267,7 @@ public sealed partial class ManualRunCloseTests : IClassFixture<TenancyHostPool>
     {
         await using var world = await ManualRunWorld.StartAsync(_fixture, _hosts);
         var (runId, cases, _) = await CreateRunAsync(world, 1);
-        var closed = await CloseAsync(world, runId);
+        var closed = await world.CloseRunAsync(runId);
         closed.Status.ShouldBe(HttpStatusCode.OK, closed.ErrorMessage);
         var revisionId = closed.Body.GetProperty("manual_evidence_revision_id").GetGuid();
         var (openRunId, _, _) = await CreateRunAsync(world, 1);
@@ -311,13 +311,6 @@ public sealed partial class ManualRunCloseTests : IClassFixture<TenancyHostPool>
         TestContext.Current.SendDiagnosticMessage(
             string.Create(CultureInfo.InvariantCulture, $"revision={revisionId} open={openRunId} sibling={siblingRunId} denies=42501,42501,23514,23503,23514"));
     }
-
-    private static Task<ApiAnswer> CloseAsync(ManualRunWorld world, Guid runId, Guid? user = null, string? key = null) =>
-        world.Client.SendAsync(
-            HttpMethod.Post,
-            ManualRunWorld.RunPath(runId) + "/close",
-            world.As(user ?? world.Admin),
-            idempotencyKey: key ?? NewKey());
 
     private static Task<ApiAnswer> BindAsync(ManualRunWorld world, Guid runId, Guid releaseId) =>
         world.Client.SendAsync(

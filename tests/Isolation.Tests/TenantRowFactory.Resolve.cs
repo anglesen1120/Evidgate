@@ -277,8 +277,10 @@ internal sealed partial class TenantRowFactory
 
         foreach (var column in _schema.ColumnsOf(table))
         {
-            // notification.recipient_email is nullable (blanked once terminal) yet required while the row is open (0166).
-            var required = column.NotNull || (table, column.Name) is ("public.notification", "recipient_email");
+            // Nullable columns a CHECK still demands of the generated row: notification.recipient_email while the row is
+            // open (0166), and release_component.digest, which a row without a build label must have (0176).
+            var required = column.NotNull
+                || (table, column.Name) is ("public.notification", "recipient_email") or ("public.release_component", "digest");
             if (values.ContainsKey(column.Name) || !required || column.HasDefault || column.IsGenerated)
             {
                 continue;

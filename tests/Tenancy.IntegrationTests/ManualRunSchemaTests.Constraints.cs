@@ -134,8 +134,7 @@ public sealed partial class ManualRunSchemaTests
             values (gen_random_uuid(), '{world.Org:D}', '{world.Project:D}', 'label nfd', '{decomposedLabel}')
             """))!.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
 
-        (await ProbeAsync($"update public.manual_run set state = 'closed', closed_at = now() where id = '{runId:D}'"))
-            .ShouldBeNull();
+        (await ProbeAsync(CloseWithRevisionSql(runId))).ShouldBeNull();
 
         (await AppRefusalAsync(world, $"delete from public.manual_run_case where id = '{runCase1:D}'"))
             .ShouldBe(PostgresErrorCodes.InsufficientPrivilege);

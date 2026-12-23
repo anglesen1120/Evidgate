@@ -158,6 +158,9 @@ internal sealed class ManualRunWorld : IAsyncDisposable
         return caseId;
     }
 
+    internal Task<ApiAnswer> CloseRunAsync(Guid runId, Guid? user = null, string? key = null) =>
+        Client.SendAsync(HttpMethod.Post, RunPath(runId) + "/close", As(user ?? Admin), idempotencyKey: key ?? NewKey());
+
     internal Task<ApiAnswer> CreateRunAsync(object body, Guid? user = null, string? key = null) =>
         Client.SendAsync(HttpMethod.Post, RunsPath, As(user ?? Admin), body, key ?? NewKey());
 
