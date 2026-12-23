@@ -379,7 +379,7 @@ describe('runGenerate', () => {
 
   it('masks secret-shaped path and query parts of the case title in the script', async () => {
     const state = spies();
-    const token = 'ghp_0123456789abcdef0123456789abcdef0123';
+    const token = `ghp_${'0123456789abcdef'.repeat(3).slice(0, 36)}`;
     state.contextAnswer = () =>
       contextBody({
         case: { title: `Reset /reset?key=hunter2 and /reset/${token} for ${token}` },

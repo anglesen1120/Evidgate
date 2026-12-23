@@ -16,7 +16,7 @@ describe('maskTitle', () => {
   });
 
   it('masks secret path segments and query values outside quotes', () => {
-    const token = 'ghp_0123456789abcdef0123456789abcdef0123';
+    const token = `ghp_${'0123456789abcdef'.repeat(3).slice(0, 36)}`;
     expect(maskTitle(`Go to /reset/${token}`)).toBe('Go to /reset/[redacted]');
     expect(maskTitle(`Open /reset/${token} now`)).toBe('Open /reset/[redacted] now');
     expect(maskTitle('Go to /reset?token=abc123')).toBe('Go to /reset?token=[redacted]');

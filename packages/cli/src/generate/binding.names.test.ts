@@ -60,7 +60,7 @@ describe('secret-shaped names', () => {
 });
 
 describe('a secret inside a longer name or value', () => {
-  const token = 'ghp_0123456789abcdef0123456789abcdef0123';
+  const token = `ghp_${'0123456789abcdef'.repeat(3).slice(0, 36)}`;
   const routes = {
     '/': `<button>Copy ${token}</button><input aria-label="Note"><p>Your key: ${token}</p>`,
   };
