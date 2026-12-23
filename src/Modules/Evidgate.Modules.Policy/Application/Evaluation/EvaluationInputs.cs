@@ -113,6 +113,9 @@ internal sealed class EvaluationInputReader(
             cancellationToken).ConfigureAwait(false);
         var results = Results(cases, frozen.Attempts, plan.Executions);
 
+        // The manifest may name fewer cases than the pinned suite revision declares; the verdict needs the difference.
+        var coverage = await LoadCoverageAsync(orgId, suite, plan, cancellationToken).ConfigureAwait(false);
+
         var evidence = new EvidenceRevisionInput(
             plan.PlannedCount,
             suite.DeclaredEmpty,
@@ -124,7 +127,8 @@ internal sealed class EvaluationInputReader(
                     suite.SuiteKey,
                     CaseStatusOf(row.Status),
                     row.Required))
-                .ToArray())
+                .ToArray(),
+            coverage)
         {
             AdvisoryOnly = plan.IsFork,
             SubsetRerun = plan.Scope.IsSubset,
@@ -142,6 +146,29 @@ internal sealed class EvaluationInputReader(
             plan.ProjectId,
             plan.Purpose == ReplayPurpose);
     }
+
+    /// <summary>How many of the pinned suite's required members the plan covers, named by the suite's key.</summary>
+    private async ValueTask<SuiteCoverageInput> LoadCoverageAsync(
+        Guid orgId,
+        EvaluationSuite suite,
+        EvaluationRunPlan plan,
+        CancellationToken cancellationToken)
+    {
+        var counts = await catalog.GetSuiteCoverageAsync(
+            orgId,
+            plan.SuiteRevisionId,
+            PlannedPairsOf(plan.Executions),
+            cancellationToken).ConfigureAwait(false);
+
+        return new SuiteCoverageInput(suite.SuiteKey, counts.RequiredMembers, counts.CoveredMembers);
+    }
+
+    /// <summary>Each distinct (case revision, variant hash) the plan names; a pair planned for two target environments is one.</summary>
+    private static PlannedCaseVariant[] PlannedPairsOf(IReadOnlyList<EvaluationPlannedExecution> executions) =>
+        executions
+            .Select(execution => new PlannedCaseVariant(execution.CaseRevisionId, execution.VariantHash))
+            .Distinct()
+            .ToArray();
 
     /// <summary>The run's plan, or the refusal a run nobody can judge deserves.</summary>
     private async ValueTask<EvaluationRunPlan> RequirePlanAsync(

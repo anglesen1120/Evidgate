@@ -33,6 +33,32 @@ internal static class EvaluationReadSql
         """;
 
     /// <summary>
+    /// The two coverage counts of one suite revision in one statement. The required members' (case revision, variant
+    /// hash) pairs are intersected with the planned pairs, which travel as one JSON text because the tenant Dapper path
+    /// refuses a client-side array parameter. An <c>intersect</c> is a set operation consumed once per side, so 1 or
+    /// 10,000 members cost no probe per pair, and it collapses a pair planned for several target environments into one.
+    /// Both sides are keyed by the trusted <c>org_id</c>, and the variant join uses its
+    /// composite tenant key, so another tenant's revision or ids named by the caller cover nothing.
+    /// </summary>
+    internal const string LoadSuiteCoverage = """
+        with required_members as (
+          select sm.case_revision_id, v.variant_hash
+            from public.suite_member sm
+            join public.variant v on v.org_id = sm.org_id and v.id = sm.variant_id
+           where sm.org_id = @org_id
+             and sm.suite_revision_id = @suite_revision_id
+             and sm.required
+        ),
+        planned as (
+          select p.case_revision_id, p.variant_hash
+            from jsonb_to_recordset(@planned::jsonb) as p(case_revision_id uuid, variant_hash text)
+        )
+        select (select count(*) from required_members)::int as "RequiredMembers",
+               (select count(*) from (select * from required_members intersect select * from planned) c)::int
+                 as "CoveredMembers"
+        """;
+
+    /// <summary>
     /// The case and its display name behind each named test revision. The id batch travels as one JSON text because the
     /// tenant Dapper path refuses a client-side array parameter; the manifest caps a plan at ten thousand executions, so
     /// the batch stays bounded.

@@ -19,19 +19,23 @@ public sealed record EvidenceRevisionInput
     /// </param>
     /// <param name="missing">The closed <c>missing[]</c> codes the reconciler recorded; duplicates are collapsed.</param>
     /// <param name="results">The normalized result of every execution the evidence carries, in any order.</param>
+    /// <param name="suite">How much of the pinned suite revision the run planned; never optional.</param>
     public EvidenceRevisionInput(
         int expectedExecutionCount,
         bool suiteDeclaredEmpty,
         IReadOnlyList<MissingReasonCode> missing,
-        IReadOnlyList<CaseResultInput> results)
+        IReadOnlyList<CaseResultInput> results,
+        SuiteCoverageInput suite)
     {
         ArgumentNullException.ThrowIfNull(missing);
         ArgumentNullException.ThrowIfNull(results);
+        ArgumentNullException.ThrowIfNull(suite);
 
         ExpectedExecutionCount = expectedExecutionCount;
         SuiteDeclaredEmpty = suiteDeclaredEmpty;
         Missing = missing;
         Results = results;
+        Suite = suite;
     }
 
     /// <summary>How many executions the run planned; zero and negatives are handled by the decision rules.</summary>
@@ -39,6 +43,9 @@ public sealed record EvidenceRevisionInput
 
     /// <summary>True when the pinned suite revision declares no cases.</summary>
     public bool SuiteDeclaredEmpty { get; init; }
+
+    /// <summary>How much of the pinned suite revision the run planned.</summary>
+    public SuiteCoverageInput Suite { get; init; }
 
     /// <summary>
     /// True when the run is advisory-only (a fork run): its evidence is judged and stored but can never decide a pass.

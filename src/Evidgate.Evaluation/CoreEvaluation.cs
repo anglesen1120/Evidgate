@@ -5,7 +5,7 @@ namespace Evidgate.Evaluation;
 /// <summary>
 /// The core computation: completeness and outcome are derived independently, and the decision follows the contract's
 /// order — a confirmed required failure first (kept even when the evidence is incomplete), then unusable evidence, then a
-/// required case that was never executed, then a pass.
+/// required case that was never executed, then the holds (fork run, subset rerun, suite not covered), then a pass.
 /// </summary>
 internal static class CoreEvaluation
 {
@@ -152,32 +152,32 @@ internal static class CoreEvaluation
                 reasons.Add(EvaluationReason.ExpectedCountZero);
             }
 
-            return Inconclusive(evidence, reasons);
+            return Inconclusive(evidence, policy, reasons);
         }
 
         if (policy.RequiredArtifactKinds.Any(kind => !ArtifactKinds.IsKnown(kind)))
         {
             reasons.Add(EvaluationReason.UnknownRequiredArtifactKind);
-            return Inconclusive(evidence, reasons);
+            return Inconclusive(evidence, policy, reasons);
         }
 
         if (scope.HasNotExecuted)
         {
             reasons.Add(EvaluationReason.CriticalNotExecuted);
-            return Inconclusive(evidence, reasons);
+            return Inconclusive(evidence, policy, reasons);
         }
 
         if (evidence.AdvisoryOnly)
         {
             // Complete, clean evidence from a fork run still cannot release anything: the verdict stays open and says why.
             reasons.Add(EvaluationReason.AdvisoryOnlyRun);
-            return Inconclusive(evidence, reasons);
+            return Inconclusive(evidence, policy, reasons);
         }
 
-        if (evidence.SubsetRerun)
+        // A rerun of a few executions, or a plan narrower than the suite it claims, proves nothing about the rest.
+        if (evidence.SubsetRerun || NarrowerThanRequiredSuite(evidence, policy))
         {
-            // A rerun of a few executions proves nothing about the rest, so a clean subset can never pass.
-            return Inconclusive(evidence, reasons);
+            return Inconclusive(evidence, policy, reasons);
         }
 
         reasons.Add(evidence.ExpectedExecutionCount == 0
@@ -186,9 +186,13 @@ internal static class CoreEvaluation
         return (EvaluationDecision.Pass, ReasonSet.Normalize(reasons));
     }
 
-    /// <summary>An inconclusive verdict; a subset rerun says so on every one it reaches, whatever else explains it.</summary>
+    /// <summary>
+    /// An inconclusive verdict; a subset rerun and an uncovered suite say so on every one they reach, whatever else
+    /// explains it.
+    /// </summary>
     private static (EvaluationDecision Decision, IReadOnlyList<EvaluationReason> Reasons) Inconclusive(
         EvidenceRevisionInput evidence,
+        PolicyRevisionInput policy,
         List<EvaluationReason> reasons)
     {
         if (evidence.SubsetRerun)
@@ -196,8 +200,22 @@ internal static class CoreEvaluation
             reasons.Add(EvaluationReason.SubsetRerun);
         }
 
+        if (NarrowerThanRequiredSuite(evidence, policy))
+        {
+            reasons.Add(EvaluationReason.SuiteNotCovered);
+        }
+
         return (EvaluationDecision.Inconclusive, ReasonSet.Normalize(reasons));
     }
+
+    /// <summary>
+    /// Whether the run planned less than the whole suite its policy demands. A policy demands the whole suite unless it
+    /// lists required cases and does not name the suite; a count that does not match is never treated as covered.
+    /// </summary>
+    private static bool NarrowerThanRequiredSuite(EvidenceRevisionInput evidence, PolicyRevisionInput policy) =>
+        evidence.Suite.CoveredMembers != evidence.Suite.RequiredMembers
+        && (policy.RequiredCaseKeys.Count == 0
+            || policy.RequiredSuiteKeys.Contains(evidence.Suite.SuiteKey, StringComparer.Ordinal));
 
     private static bool BlockedByEmptyRequiredScope(EvidenceRevisionInput evidence, PolicyRevisionInput policy) =>
         evidence.ExpectedExecutionCount == 0
