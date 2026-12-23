@@ -14,7 +14,7 @@ namespace Identity.IntegrationTests.Invites;
 /// is off; a replayed notify writes no second row; and no place the platform persists or logs carries the token.
 /// </summary>
 [Trait("Category", "Docker")]
-public sealed class InviteMailTests : InviteMailTestBase
+public sealed partial class InviteMailTests : InviteMailTestBase
 {
     public InviteMailTests(DatabaseFixture fixture)
         : base(fixture)

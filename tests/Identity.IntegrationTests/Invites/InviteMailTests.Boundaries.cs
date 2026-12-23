@@ -9,21 +9,10 @@ using Xunit;
 
 namespace Identity.IntegrationTests.Invites;
 
-/// <summary>
-/// Boundaries of the invite mail: an HTTP mint never sends and writes no
-/// notification row before the two tasks run; the notification's expiry is the invite's own expiry; explicit
-/// <c>expired</c>/<c>removed</c> statuses never mail; a resend before the first notify sends only the new token;
-/// a hostile organisation name stays text/escaped in a real Vietnamese mail; and no log, trace, metric or DB
-/// column outside <c>recipient_email</c> carries the address, token or link.
-/// </summary>
-[Trait("Category", "Docker")]
-public sealed class InviteMailQaTests : InviteMailTestBase
+// What the invite mail must not do: send inside the mint request, outlive the invite, mail a replaced
+// token, let an organisation name become markup, or leave the address, token or link anywhere else.
+public sealed partial class InviteMailTests
 {
-    public InviteMailQaTests(DatabaseFixture fixture)
-        : base(fixture)
-    {
-    }
-
     [Fact]
     public async Task InviteCreate_DoesNotSendOrWriteNotificationRow_UntilBothTasksRun()
     {

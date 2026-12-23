@@ -5,18 +5,11 @@ using Xunit;
 
 namespace Tenancy.IntegrationTests;
 
-/// <summary>
-/// Boundaries of the bilingual templates: a hostile organisation name stays literal text in the
-/// plain-text part and is escaped in the HTML part for every template and both locales, without re-expanding a
-/// placeholder that the value itself contains.
-/// </summary>
-public sealed class NotificationTemplateQaTests
+// A hostile organisation name stays literal in the text part and escaped in the HTML part, for every
+// template and locale, and a placeholder inside the value is not expanded again.
+public sealed partial class NotificationTemplateTests
 {
     private const string Hostile = "Công ty <b>x</b> & \"y\" {link}";
-
-    private static readonly Uri InviteLink = new(
-        "https://app.evidgate.test/invite#invite_token=evgi_AbCdEf123456_secret",
-        UriKind.Absolute);
 
     [Theory]
     [InlineData(NotificationTemplates.Invite)]
@@ -77,42 +70,5 @@ public sealed class NotificationTemplateQaTests
         rendered.Text.ShouldContain(Hostile);
         rendered.Html.ShouldContain("&lt;b&gt;x&lt;/b&gt;");
         rendered.Html.ShouldNotContain("<b>x</b>");
-    }
-
-    private static Dictionary<string, string> Parameters(string template) => template switch
-    {
-        NotificationTemplates.Invite => new(StringComparer.Ordinal)
-        {
-            [NotificationParameters.OrganizationName] = "Acme",
-            [NotificationParameters.ExpiresAt] = "2026-12-24T10:30:00Z",
-            [NotificationParameters.MembershipId] = "m-1",
-            [NotificationParameters.InviteVersion] = "3",
-        },
-        NotificationTemplates.SupportGrant => new(StringComparer.Ordinal)
-        {
-            [NotificationParameters.OrganizationName] = "Acme",
-            [NotificationParameters.ExpiresAt] = "2026-12-24T10:30:00Z",
-        },
-        NotificationTemplates.QuotaWarning => new(StringComparer.Ordinal)
-        {
-            [NotificationParameters.OrganizationName] = "Acme",
-            [NotificationParameters.Metric] = "ingest",
-            [NotificationParameters.UsedPercent] = "80",
-            [NotificationParameters.Period] = "2026-12",
-        },
-        _ => throw new ArgumentOutOfRangeException(nameof(template)),
-    };
-
-    private static int CountOf(string value, string fragment)
-    {
-        var count = 0;
-        var position = 0;
-        while ((position = value.IndexOf(fragment, position, StringComparison.Ordinal)) >= 0)
-        {
-            count++;
-            position += fragment.Length;
-        }
-
-        return count;
     }
 }

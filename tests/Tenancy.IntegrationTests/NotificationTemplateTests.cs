@@ -6,7 +6,7 @@ using Xunit;
 namespace Tenancy.IntegrationTests;
 
 /// <summary>The bilingual templates: parity, value handling, the invite link and the single-pass guarantee.</summary>
-public sealed class NotificationTemplateTests
+public sealed partial class NotificationTemplateTests
 {
     private const string InvitePath = "https://app.evidgate.test/invite?x=1&y=2#invite_token=tok-123";
     private const string Expires = "2026-12-24T10:30:00Z";
