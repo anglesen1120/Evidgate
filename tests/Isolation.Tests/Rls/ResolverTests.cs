@@ -149,6 +149,14 @@ public sealed partial class ResolverTests : HarnessTest
         ["evidgate.gate_metric_org_ids"] = "0155_usage_gate_metric_snapshot.sql",
         ["evidgate.record_gate_metric_snapshot"] = "0155_usage_gate_metric_snapshot.sql",
         ["evidgate.read_gate_metric_snapshots"] = "0155_usage_gate_metric_snapshot.sql",
+        ["evidgate.platform_setting_bootstrap"] = "0162_identity_platform_settings.sql",
+        ["evidgate.platform_secret_stage"] = "0162_identity_platform_settings.sql",
+        ["evidgate.platform_setting_publish"] = "0162_identity_platform_settings.sql",
+        ["evidgate.platform_setting_view"] = "0162_identity_platform_settings.sql",
+        ["evidgate.platform_setting_history"] = "0162_identity_platform_settings.sql",
+        ["evidgate.platform_setting_effective"] = "0162_identity_platform_settings.sql",
+        ["evidgate.platform_secret_read"] = "0162_identity_platform_settings.sql",
+        ["evidgate.platform_secret_retire_unused"] = "0162_identity_platform_settings.sql",
     };
 
     private readonly ITestOutputHelper _output;

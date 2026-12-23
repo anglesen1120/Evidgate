@@ -44,7 +44,9 @@ public sealed partial class HealingSwitchSchemaTests
               from information_schema.columns
              where table_schema = 'public' and table_name = 'platform_operator_audit'
             """))
-            .ShouldBe("id,actor,action,old_mode,new_mode,version,created_at,operator_id,session_id,reason");
+            .ShouldBe(
+                "id,actor,action,old_mode,new_mode,version,created_at,operator_id,session_id,reason,"
+                + "setting_group,setting_revision_id");
 
         // A refused call appends none: the switch write and its row share one transaction.
         await using (var platformOperator = await TenantScope.BeginAsync(_fixture.PlatformOperatorConnectionString(world.Database)))
