@@ -18,7 +18,9 @@ public sealed partial class ApiTokenBearerTests
             _database,
             $"""
             set session_replication_role = replica;
-            update public.api_token set expires_at = now() - interval '1 minute' where id = '{tokenId:D}';
+            update public.api_token
+               set created_at = now() - interval '2 minutes', expires_at = now() - interval '1 minute'
+             where id = '{tokenId:D}';
             set session_replication_role = origin;
             """);
 
