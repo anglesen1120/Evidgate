@@ -12,12 +12,16 @@ namespace Evidgate.Modules.Evidence.Application.Deletion;
 /// <param name="Cycle">The scheduled day; with <paramref name="Part"/> it keys the continuation.</param>
 /// <param name="Part">0 for the first task of the cycle.</param>
 /// <param name="After">The last pending-deletion id an earlier part reached.</param>
+/// <param name="Tried">An earlier part attempted a deletion.</param>
+/// <param name="Confirmed">An earlier part saw the store confirm one.</param>
+/// <param name="PassEnded">An earlier part marked everything due and reached the end of the pending rows.</param>
 internal sealed record ArtifactRetentionPayload(
     string Cycle,
     int Part,
     Guid? After,
     bool Tried = false,
-    bool Confirmed = false);
+    bool Confirmed = false,
+    bool PassEnded = false);
 
 /// <summary>
 /// The retention job of one tenant: mark what is due <c>pending_delete</c>, finish every pending deletion (a secret
@@ -93,9 +97,12 @@ internal sealed partial class ArtifactRetentionTaskHandler(
     {
         var deadline = now + ArtifactSweeps.TimeBudget;
         var (marked, markedAll) = await MarkDueAsync(orgId, now, deadline, cancellationToken).ConfigureAwait(false);
-        var pass = await deletion
-            .FinishPendingAsync(orgId, payload.After ?? Guid.Empty, markedBefore: null, deadline, cancellationToken)
-            .ConfigureAwait(false);
+        // Restarting an ended pass would let a slow refusing store spend every part on the same rows and never finish.
+        var pass = payload.PassEnded && marked == 0
+            ? new PendingDeletionPass(0, 0, 0, null)
+            : await deletion
+                .FinishPendingAsync(orgId, payload.After ?? Guid.Empty, markedBefore: null, deadline, cancellationToken)
+                .ConfigureAwait(false);
         var (purge, purgedAll) = pass.Cursor is null
             ? await PurgeAsync(orgId, now, deadline, cancellationToken).ConfigureAwait(false)
             : (new MetadataPurge(0, 0), false);
@@ -119,7 +126,7 @@ internal sealed partial class ArtifactRetentionTaskHandler(
                 orgId,
                 payload.Cycle,
                 next,
-                new { cycle = payload.Cycle, part = next, after = pass.Cursor, tried, confirmed }),
+                new { cycle = payload.Cycle, part = next, after = pass.Cursor, tried, confirmed, passEnded = markedAll && pass.Cursor is null }),
             cancellationToken).ConfigureAwait(false);
         return true;
     }

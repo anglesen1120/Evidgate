@@ -236,6 +236,36 @@ public sealed class EvidenceRetentionFailureTests(PostgresTenancyFixture fixture
             tenant, Now, new RetentionRun { Part = 1, After = ordered[1].Id, Tried = true }));
     }
 
+    [Fact]
+    public async Task LastRowSpendsTheBudget_NextPartOnlyPurges_AndTheRunFails()
+    {
+        await using var world = await EvidenceRetentionWorld.StartAsync(_fixture, _store);
+        var tenant = await world.SeedTenantAsync();
+        var seeded = await world.SeedArtifactAsync(tenant, new ArtifactSeed { CreatedAt = Now.AddDays(-15) }, Now);
+        var clock = new FakeTimeProvider(Now);
+        var cut = new RetentionFaultStorage(world.Storage)
+        {
+            RefusesDelete = _ =>
+            {
+                clock.Advance(ArtifactSweeps.TimeBudget);
+                return true;
+            },
+        };
+
+        await world.RunRetentionAsync(tenant, Now, new RetentionRun { Storage = cut, Clock = clock });
+
+        var payload = (await world.CatalogLinesAsync(
+            $"select payload::text from public.task where org_id = '{tenant.Org:D}' and task_type = '{ArtifactSweeps.RetentionTaskType}'"))
+            .ShouldHaveSingleItem();
+        using var continuation = JsonDocument.Parse(payload);
+        continuation.RootElement.GetProperty("passEnded").GetBoolean().ShouldBeTrue();
+
+        // The store would delete now, so only skipping the ended pass leaves the row pending and fails the run.
+        await Should.ThrowAsync<InvalidOperationException>(() => world.RunRetentionAsync(
+            tenant, Now, new RetentionRun { Part = 1, Tried = true, PassEnded = true }));
+        (await world.StateAsync(tenant, seeded.Id)).ShouldBe("pending_delete");
+    }
+
     private Task InstallAuditFailureAsync(string database) =>
         _fixture.ExecuteAsync(
             database,
