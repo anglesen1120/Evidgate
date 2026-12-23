@@ -1,3 +1,4 @@
+using Evidgate.BuildingBlocks.Pipeline.Endpoints;
 using System.Globalization;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
@@ -26,7 +27,7 @@ public static class WaiverEndpoints
 
         var group = routes.MapGroup("/v1").WithTags("policy");
 
-        group.MapPost("/waivers", CreateWaiverAsync)
+        group.MapPostRuntimeBound("/waivers", CreateWaiverAsync)
             .Accepts<WaiverCreateRequest>("application/json")
             .Produces<WaiverDto>(StatusCodes.Status201Created)
             .Produces(StatusCodes.Status200OK)

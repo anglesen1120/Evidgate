@@ -17,6 +17,10 @@
     <PackageReference Include="FluentValidation" />
     <PackageReference Include="Mediator.Abstractions" />
   </ItemGroup>
+  <!-- RuntimeBoundRoutes maps routes outside the request delegate generator's projects. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Observability\Evidgate.BuildingBlocks.Observability.csproj" />
     <ProjectReference Include="..\Persistence\Evidgate.BuildingBlocks.Persistence.csproj" />

@@ -1,3 +1,4 @@
+using Evidgate.BuildingBlocks.Pipeline.Endpoints;
 using System.Globalization;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
@@ -57,7 +58,7 @@ public static class MembershipEndpoints
         // 02.1.2-T2: the three invite routes answer `InviteIssued` — the membership plus the plaintext
         // token on the one response that minted it. The `.Produces(200)` line after each declared
         // success status replaces the wrapper-derived response (see the remark above).
-        group.MapPost("/orgs/{o}/memberships", InviteMemberAsync)
+        group.MapPostRuntimeBound("/orgs/{o}/memberships", InviteMemberAsync)
             .Produces<InviteIssuedView>(StatusCodes.Status201Created)
             .Produces(StatusCodes.Status200OK)
             .WithSummary("Invite a member; returns invite_token once (02)");
@@ -80,7 +81,7 @@ public static class MembershipEndpoints
             .Produces<MembershipView>(StatusCodes.Status200OK)
             .WithSummary("One membership; another org's id is 404 (02, AC7)");
 
-        group.MapPatch("/orgs/{o}/memberships/{m}", UpdateMembershipAsync)
+        group.MapPatchRuntimeBound("/orgs/{o}/memberships/{m}", UpdateMembershipAsync)
             .Produces<MembershipView>(StatusCodes.Status200OK)
             .WithSummary("Disable a member (status removed) under If-Match (02)");
 
@@ -89,7 +90,7 @@ public static class MembershipEndpoints
             .Produces(StatusCodes.Status200OK)
             .WithSummary("Remove a member; the last active tenant_admin is protected (02, AC4)");
 
-        group.MapPost("/orgs/{o}/memberships/{m}/roles", GrantRoleAsync)
+        group.MapPostRuntimeBound("/orgs/{o}/memberships/{m}/roles", GrantRoleAsync)
             .Produces<MembershipView>(StatusCodes.Status200OK)
             .WithSummary("Grant one role to a membership (02)");
 
