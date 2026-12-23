@@ -40,7 +40,7 @@ NuGet packages (Central Package Management, `Directory.Packages.props`):
 | Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.4 | nuspec dep group net10.0 | PostgreSQL | https://api.nuget.org/v3-flatcontainer/npgsql.entityframeworkcore.postgresql/10.0.4/npgsql.entityframeworkcore.postgresql.nuspec |
 | Dapper | 2.1.100 | nuspec dep groups incl. net10.0 | Apache-2.0 | https://api.nuget.org/v3-flatcontainer/dapper/2.1.100/dapper.nuspec |
 | dbup-postgresql | 7.0.1 | nuspec dep groups net8.0, netstandard2.0 | MIT | https://api.nuget.org/v3-flatcontainer/dbup-postgresql/7.0.1/dbup-postgresql.nuspec |
-| Corvus.Json.Validator | 5.8.14 | nuspec dep groups incl. net10.0 | Apache-2.0 | https://api.nuget.org/v3-flatcontainer/corvus.json.validator/5.8.14/corvus.json.validator.nuspec — brings `Corvus.Regex.Ecma262` 1.0.15 (Apache-2.0) |
+| Corvus.Json.Validator | 5.6.1 | nuspec dep groups incl. net10.0 | Apache-2.0 | https://api.nuget.org/v3-flatcontainer/corvus.json.validator/5.6.1/corvus.json.validator.nuspec |
 | FluentValidation | 12.1.1 | nuspec dep group net8.0 | Apache-2.0 | https://api.nuget.org/v3-flatcontainer/fluentvalidation/12.1.1/fluentvalidation.nuspec |
 | Cronos | 0.13.0 | nuspec dep groups incl. net6.0, netstandard2.0 | MIT | https://api.nuget.org/v3-flatcontainer/cronos/0.13.0/cronos.nuspec |
 | AWSSDK.S3 | 4.1.4.3 | nupkg lib/{net8.0,netcoreapp3.1,netstandard2.0,net472} | Apache-2.0 | https://api.nuget.org/v3-flatcontainer/awssdk.s3/4.1.4.3/awssdk.s3.nuspec — `AWSSDK.Core` 4.1.3.1 brings `AWSSDK.Extensions.Numerics` 4.1.0 (Apache-2.0) and `System.IO.Hashing` (row below) |
