@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -97,13 +98,12 @@ public sealed class IngressAnonymousRouteTests(PostgresFixture postgres)
                 var key = (method, template);
                 discovered.Add(key);
                 using var response = await SendAsync(client, method, ProbePath(template));
-                var status = (int)response.StatusCode;
-                if (status == 401)
+                if (await NeedsCallerAsync(response))
                 {
                     continue;
                 }
 
-                observed[key] = status;
+                observed[key] = (int)response.StatusCode;
             }
         }
 
@@ -163,7 +163,7 @@ public sealed class IngressAnonymousRouteTests(PostgresFixture postgres)
                 for (var attempt = 1; attempt <= 5 && !refused; attempt++)
                 {
                     using var response = await SendAsync(client, row.Method, path);
-                    Assert.NotEqual(401, (int)response.StatusCode);
+                    Assert.False(await NeedsCallerAsync(response), $"{row.Method} {row.Template} asks for a caller");
                     if ((int)response.StatusCode != 429)
                     {
                         continue;
@@ -179,6 +179,12 @@ public sealed class IngressAnonymousRouteTests(PostgresFixture postgres)
             }
         }
     }
+
+    // A credential exchange also answers 401 to an empty request, with its own code.
+    private static async Task<bool> NeedsCallerAsync(HttpResponseMessage response) =>
+        response.StatusCode == HttpStatusCode.Unauthorized
+        && (await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken))
+            .Contains("\"code\":\"unauthenticated\"", StringComparison.Ordinal);
 
     private static bool Skipped(string template) =>
         template.StartsWith("/internal/", StringComparison.OrdinalIgnoreCase)

@@ -37,7 +37,8 @@ public sealed class RequestBodyLimitMiddleware(RequestDelegate next)
                 return next(context);
             }
 
-            limit = metadata.Resolve(context.RequestServices.GetRequiredService<ContractSchemaSet>());
+            // Asked for only when needed: the first resolution of the schema set waits for every schema to load.
+            limit = metadata.Bytes ?? metadata.Resolve(context.RequestServices.GetRequiredService<ContractSchemaSet>());
             handlerRefusesFirst = metadata.HandlerRefusesFirst;
         }
 
