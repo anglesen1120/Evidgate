@@ -32,6 +32,7 @@ namespace Identity.IntegrationTests;
 /// deployed path. The default keeps the older substitution for the suites that act before 02.6.2.
 /// </param>
 /// <param name="Services">Last-minute registrations of this host only; the last registration wins a single resolve.</param>
+/// <param name="Configuration">Extra configuration keys for this host only, layered over the suite defaults.</param>
 internal sealed record IdentityHostSetup(
     Guid OrgId,
     Guid? ProjectId = null,
@@ -39,7 +40,8 @@ internal sealed record IdentityHostSetup(
     IPermissionEvaluator? Evaluator = null,
     bool CustomRolesEnabled = false,
     bool ResolveTenant = false,
-    Action<IServiceCollection>? Services = null);
+    Action<IServiceCollection>? Services = null,
+    IReadOnlyDictionary<string, string?>? Configuration = null);
 
 /// <summary>
 /// The real Api composition (<c>Program</c> → <c>ApiHost</c>) over the harness's
@@ -157,6 +159,11 @@ internal sealed class IdentityApiFactory : WebApplicationFactory<Program>
                 // would otherwise answer 503. A fresh random key per host, never a literal.
                 ["EVIDGATE:Invite:Pepper"] = InviteTestPepper.Value,
             }));
+
+        if (_setup.Configuration is { Count: > 0 } extraConfiguration)
+        {
+            builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(extraConfiguration));
+        }
 
         builder.ConfigureTestServices(services =>
         {
