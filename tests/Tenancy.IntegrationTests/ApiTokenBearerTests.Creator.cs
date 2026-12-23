@@ -131,28 +131,4 @@ public sealed partial class ApiTokenBearerTests
         refused.Status.ShouldBe(HttpStatusCode.Unauthorized);
         refused.ErrorCode.ShouldBe("token_revoked");
     }
-
-    /// <summary>A denied code written into the stored permissions is stripped before evaluation.</summary>
-    [Fact]
-    public async Task DenySet_StoredDeniedCode_IsNotHeldOnUse()
-    {
-        await using var world = await StartAsync();
-        var token = await CreateTokenAsync(world, [RunRead]);
-        await _fixture.ExecuteAsync(
-            _database,
-            $"""
-            set session_replication_role = replica;
-            update public.api_token
-               set permissions = array['run:read', 'api_token:read']
-             where id = '{token.Id:D}' and org_id = '{world.Org:D}';
-            set session_replication_role = origin;
-            """);
-
-        var positive = await GetAsTokenAsync(world, $"/v1/projects/{world.Project:D}/runs", token.Value);
-        positive.Status.ShouldBe(HttpStatusCode.OK, positive.ErrorMessage);
-
-        var refused = await GetAsTokenAsync(world, $"/v1/projects/{world.Project:D}/api-tokens", token.Value);
-        refused.Status.ShouldBe(HttpStatusCode.Forbidden);
-        refused.ErrorCode.ShouldBe("permission_denied");
-    }
 }

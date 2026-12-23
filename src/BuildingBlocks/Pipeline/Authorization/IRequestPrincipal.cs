@@ -114,7 +114,7 @@ public sealed class RequestPrincipal : IRequestPrincipal
     /// <summary>A project API token whose secret has been verified.</summary>
     /// <param name="tokenId">The token row; audit rows and rate limits key on it.</param>
     /// <param name="projectId">The one project the token may act in.</param>
-    /// <param name="permissions">The permissions effective for this request.</param>
+    /// <param name="permissions">Stored ∩ creator; the permission evaluator applies the token deny set.</param>
     public static RequestPrincipal ApiToken(Guid tokenId, Guid projectId, IReadOnlyCollection<string> permissions)
     {
         ArgumentNullException.ThrowIfNull(permissions);

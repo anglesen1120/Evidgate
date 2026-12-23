@@ -30,13 +30,13 @@ Fixed windows. A refusal is 429 `rate_limited`, marked retryable, with `Retry-Af
 | `caller_presign` | upload URL requests, before the permission check | project token, or member | 1200 per 60 s |
 | `org_presign` | upload URL requests, before the permission check | organization | 3000 per 60 s |
 | `anonymous` | the OpenAPI document | client address | 600 per 60 s |
-| `auth_failure` | requests to signed-in routes whose token or session cookie is judged and refused (401) | client address | 600 per 60 s |
+| `auth_failure` | requests to signed-in routes whose token or session cookie is judged and refused (401), and a 403 or 404 answered to a valid API token | client address | 600 per 60 s |
 
 Sign-in, account link, invitation, CI token exchange, shared report, development session and operator sign-in keep their own budgets in PostgreSQL (`EVIDGATE__IDENTITY__RATELIMITS__*`), shared by all Api instances. The per-project ingest quota is unchanged. Health and metrics routes are never limited. Operator routes keep their own rules.
 
 The `org_read` default against real use: the web app's busiest reads are status polls (generation run, report job, tracker sync, run cancel), one `GET` every 2 s, so about 30 per minute per open screen plus about 10 per page load. 100 people of one organization polling at once use about 3000 per minute, half the default.
 
-Once an address is over `auth_failure`, every request from it to a signed-in route that presents a credential answers 429 until the window ends, including valid ones. Behind a shared NAT, raise `AUTHFAILUREPERMITS`. Anonymous and sign-in routes neither count nor are refused, so an old session cookie does not block signing in.
+Once an address is over `auth_failure`, every request from it to a signed-in route that presents a credential answers 429 until the window ends, including valid ones. A valid API token that keeps calling a route or project it may not use fills it too and locks out the others behind its address. Behind a shared NAT, raise `AUTHFAILUREPERMITS`. Anonymous and sign-in routes neither count nor are refused, so an old session cookie does not block signing in.
 
 The presign budgets are spent before the permission check: members who may not upload can still use up their own share and part of the organization's (with the defaults, three of them use all of `org_presign`).
 
@@ -55,5 +55,5 @@ If a budget cannot be checked, `org_read` lets the request through and every oth
 
 ## Watch
 
-- `evidgate_ingress_rejected_total{kind,code}`: a rise in `org_read` or `org_presign` means a client loops or the budget is too small for real use. `auth_failure` means refused credentials from one address: a broken CI secret or a guessing attempt.
+- `evidgate_ingress_rejected_total{kind,code}`: a rise in `org_read` or `org_presign` means a client loops or the budget is too small for real use. `auth_failure` means refused credentials from one address: a broken CI secret, a guessing attempt, or a valid API token calling what it may not (`api_token.use_denied` in the audit log names it).
 - `evidgate_ingress_limit_keys`: partitions held. Addresses share at most `MAXADDRESSPARTITIONS` partitions, and an idle partition is dropped after about 10 s.
