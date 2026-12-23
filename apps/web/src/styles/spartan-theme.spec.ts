@@ -152,7 +152,7 @@ describe('Spartan theme contract', () => {
   });
 
   it('gives semantic h1 and nested page titles the same responsive display type', () => {
-    const styles = source('../styles.css');
+    const styles = source('app-base.css');
     for (const selector of ['h1', '.eg-type-page-title']) {
       const heading = declarations(styles, selector);
       expect(heading.get('font-family')).toBe('var(--eg-font-display)');

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file source-language="en" target-language="vi" datatype="plaintext" original="ng2.template">
+    <body>
+      <trans-unit id="console.sign-in.title" datatype="html">
+        <source>Operator sign-in</source>
+        <target>Đăng nhập cho người vận hành</target>
+      </trans-unit>
+      <trans-unit id="console.settings.api-token.title" datatype="html">
+        <source>Settings: API token lifetime</source>
+        <target>Cấu hình: thời hạn token API</target>
+      </trans-unit>
+      <trans-unit id="console.error.invalid-response" datatype="html">
+        <source>The server answer could not be read.</source>
+        <target>Không đọc được phản hồi của máy chủ.</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

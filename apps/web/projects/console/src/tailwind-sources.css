@@ -1,0 +1,7 @@
+@import 'tailwindcss/utilities.css' source(none);
+
+@source './app';
+@source '../../../src/app/ui';
+@source '../../../src/app/shared';
+@source not './app/**/*.spec.ts';
+@source not '../../../src/app/**/*.spec.ts';

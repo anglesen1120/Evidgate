@@ -63,6 +63,8 @@ module.exports = tseslint.config(
       // Tailwind's parser extension requires an extra package; keep this exception foundation-only.
       // These files remain build-parsed, but are not covered by the CSS style-token lint rule.
       'apps/web/src/styles/spartan-*.css',
+      // Tailwind's `@source` directives are not CSS the parser reads.
+      'apps/web/projects/console/src/tailwind-sources.css',
       'apps/web/src/styles/helm/**/*.css',
     ],
   },
@@ -191,6 +193,21 @@ module.exports = tseslint.config(
     },
   },
   {
+    // The operator console is its own application: `angular.json` → `projects.console.prefix`.
+    files: ['apps/web/projects/console/src/**/*.ts'],
+    ignores: ['**/*.spec.ts'],
+    rules: {
+      '@angular-eslint/component-selector': [
+        'error',
+        { type: 'element', prefix: 'ops', style: 'kebab-case' },
+      ],
+      '@angular-eslint/directive-selector': [
+        'error',
+        { type: 'attribute', prefix: 'ops', style: 'camelCase' },
+      ],
+    },
+  },
+  {
     // Preserve upstream Helm selectors and input aliases so copied-source updates stay diffable.
     files: ['apps/web/src/app/ui/**/*.ts'],
     rules: {
@@ -297,7 +314,7 @@ module.exports = tseslint.config(
     // there could never be translated (the `<title>` text and `<meta content>` are the
     // offenders). Only the i18n rule is off for the shell; every other template rule still
     // applies to it.
-    files: ['apps/web/src/index.html'],
+    files: ['apps/web/src/index.html', 'apps/web/projects/console/src/index.html'],
     rules: {
       '@angular-eslint/template/i18n': 'off',
     },
@@ -385,6 +402,7 @@ module.exports = tseslint.config(
         project: [
           './tsconfig.spec.json',
           './apps/web/tsconfig.spec.json',
+          './apps/web/projects/console/tsconfig.spec.json',
           './packages/*/tsconfig.spec.json',
           './fixtures/webhook-receiver/tsconfig.spec.json',
         ],

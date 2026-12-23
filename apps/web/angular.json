@@ -40,8 +40,15 @@
             "polyfills": ["@angular/localize/init"],
             "styles": ["src/styles.css"],
             "assets": [
-              { "glob": "theme-init.js", "input": "src" },
-              { "glob": "*-OFL.txt", "input": "src/styles/fonts", "output": "fonts-licences" }
+              {
+                "glob": "theme-init.js",
+                "input": "src"
+              },
+              {
+                "glob": "*-OFL.txt",
+                "input": "src/styles/fonts",
+                "output": "fonts-licences"
+              }
             ],
             "outputPath": "dist",
             "i18nMissingTranslation": "error"
@@ -192,7 +199,149 @@
             "exclude": ["e2e/**"],
             "reporters": [
               ["default", {}],
-              ["junit", { "outputFile": "test-results/junit.xml" }]
+              [
+                "junit",
+                {
+                  "outputFile": "test-results/junit.xml"
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    "console": {
+      "projectType": "application",
+      "root": "projects/console",
+      "sourceRoot": "projects/console/src",
+      "prefix": "ops",
+      "i18n": {
+        "sourceLocale": {
+          "code": "en",
+          "subPath": "en"
+        },
+        "locales": {
+          "vi": {
+            "translation": [
+              "src/locale/messages.vi.xlf",
+              "projects/console/src/locale/messages.vi.xlf"
+            ],
+            "subPath": "vi"
+          }
+        }
+      },
+      "schematics": {
+        "@schematics/angular:component": {
+          "changeDetection": "OnPush",
+          "standalone": true,
+          "style": "css"
+        },
+        "@schematics/angular:directive": {
+          "standalone": true
+        },
+        "@schematics/angular:pipe": {
+          "standalone": true
+        }
+      },
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "projects/console/src/main.ts",
+            "index": "projects/console/src/index.html",
+            "subresourceIntegrity": false,
+            "tsConfig": "projects/console/tsconfig.app.json",
+            "polyfills": ["@angular/localize/init"],
+            "styles": ["projects/console/src/styles.css"],
+            "assets": [
+              {
+                "glob": "theme-init.js",
+                "input": "src"
+              },
+              {
+                "glob": "*-OFL.txt",
+                "input": "src/styles/fonts",
+                "output": "fonts-licences"
+              }
+            ],
+            "outputPath": "projects/console/dist",
+            "baseHref": "/internal/operator/console/",
+            "i18nMissingTranslation": "error"
+          },
+          "configurations": {
+            "production": {
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "600kB",
+                  "maximumError": "900kB"
+                },
+                {
+                  "type": "anyScript",
+                  "maximumWarning": "300kB",
+                  "maximumError": "450kB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "6kB",
+                  "maximumError": "12kB"
+                }
+              ],
+              "optimization": {
+                "scripts": true,
+                "styles": {
+                  "minify": true,
+                  "inlineCritical": false
+                },
+                "fonts": true
+              },
+              "outputHashing": "all",
+              "sourceMap": false,
+              "extractLicenses": true,
+              "localize": ["en", "vi"]
+            },
+            "development": {
+              "optimization": false,
+              "sourceMap": true,
+              "extractLicenses": false,
+              "localize": ["vi"]
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "extract-i18n": {
+          "builder": "@angular/build:extract-i18n",
+          "options": {
+            "buildTarget": "console:build:development",
+            "format": "xlf",
+            "outputPath": "projects/console/src/locale"
+          }
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "configurations": {
+            "development": {
+              "buildTarget": "console:build:development"
+            }
+          },
+          "defaultConfiguration": "development"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "buildTarget": "console:build:development",
+            "runner": "vitest",
+            "tsConfig": "projects/console/tsconfig.spec.json",
+            "setupFiles": ["src/test-setup.testing.ts"],
+            "include": ["src/**/*.spec.ts"],
+            "reporters": [
+              ["default", {}],
+              [
+                "junit",
+                {
+                  "outputFile": "test-results/junit-console.xml"
+                }
+              ]
             ]
           }
         }
