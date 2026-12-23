@@ -81,5 +81,14 @@ public static partial class AuditMetadata
         // An accept of generated drafts records how many links it wrote per kind; counts, never titles.
         "requirement_link_count",
         "bug_link_count",
+        // A script generation context read records the case and environment it answered for and how many steps it
+        // returned: ids, key and count only, never step text.
+        "manual_test_case_id",
+        "environment_key",
+        "step_count",
+        // A registered script records its binding counts and state: counts only, never content or a locator.
+        "bound_count",
+        "unbound_count",
+        "not_applicable_count",
     };
 }

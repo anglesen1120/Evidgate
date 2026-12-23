@@ -4525,6 +4525,86 @@
       "note": "`EVIDGATE:Authoring:Generation:Routing:Caps:ExtractionTimeout` (13.3.1 intake): time span one extraction may take; above zero and at most 5 minutes. Unset keeps the decided default; a value out of range fails the boot naming the key."
     },
     {
+      "key": "EVIDGATE__AUTHORING__SCRIPTGENERATION__CAPS__PAGES",
+      "scope": "runtime",
+      "consumers": ["api"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Authoring:ScriptGeneration:Caps:Pages` (13.5.1): pages one generation session may visit; 1..500. Unset keeps the decided default (25); a value out of range fails the boot naming the key."
+    },
+    {
+      "key": "EVIDGATE__AUTHORING__SCRIPTGENERATION__CAPS__STEPS",
+      "scope": "runtime",
+      "consumers": ["api"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Authoring:ScriptGeneration:Caps:Steps` (13.5.1): steps one generated script may carry; 1..200. Unset keeps the decided default (200); a value out of range fails the boot naming the key."
+    },
+    {
+      "key": "EVIDGATE__AUTHORING__SCRIPTGENERATION__CAPS__SECONDS",
+      "scope": "runtime",
+      "consumers": ["api"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Authoring:ScriptGeneration:Caps:Seconds` (13.5.1): wall-clock seconds of one generation session; 1..3600. Unset keeps the decided default (120); a value out of range fails the boot naming the key."
+    },
+    {
+      "key": "EVIDGATE__AUTHORING__SCRIPTGENERATION__CAPS__DOMBYTES",
+      "scope": "runtime",
+      "consumers": ["api"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Authoring:ScriptGeneration:Caps:DomBytes` (13.5.1): bytes of one captured DOM; 1..67108864. Unset keeps the decided default (2097152); a value out of range fails the boot naming the key."
+    },
+    {
       "key": "EVIDGATE__AUTHORING__GENERATION__ROUTING__CATALOG",
       "scope": "runtime",
       "consumers": ["api", "worker"],

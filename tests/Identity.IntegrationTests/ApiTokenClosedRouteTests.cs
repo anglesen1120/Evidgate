@@ -6,8 +6,10 @@ using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Authorization;
+using Evidgate.Modules.Identity.Tokens;
 using Evidgate.Testing;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Shouldly;
 using Xunit;
@@ -38,9 +40,9 @@ public sealed class ApiTokenClosedRouteTests
         var nonTenant = mutating.Where(route => IsOutsideTenantFilter(route.Template)).ToList();
         var tenantRoutes = mutating.Where(route => !IsOutsideTenantFilter(route.Template)).ToList();
 
-        mutating.Count.ShouldBe(126);
+        mutating.Count.ShouldBe(128);
         nonTenant.Count.ShouldBe(12);
-        tenantRoutes.Count.ShouldBe(114);
+        tenantRoutes.Count.ShouldBe(116);
 
         var beforeRoutes = await OrgRowCounter.CountAsync(_fixture, world.Org, Token);
         var beforeAudit = await AuditTotalAsync(world.Org);
@@ -71,6 +73,37 @@ public sealed class ApiTokenClosedRouteTests
 
         using var positive = await SendAsync(world.Client, HttpMethod.Get, $"/v1/projects/{world.Project:D}/runs", world.Token);
         positive.StatusCode.ShouldBe(HttpStatusCode.OK, "positive control: the same token reads its own project");
+    }
+
+    [Fact]
+    public async Task WriteMarked_GeneratedScriptRoute_Admits_A_Token_With_ScriptGenerate_And_Carries_Creator_Membership()
+    {
+        await using var world = await StartWorldAsync();
+        var (token, tokenId) = await CreateTokenAsync(world.Client, world.Org, world.Project, Permissions.Script.Generate);
+
+        var verifier = world.Host.Services.GetRequiredService<ApiTokenVerifier>();
+        var route = new ApiTokenRoute(
+            IsRead: false,
+            Mark: null,
+            OrgSegment: world.Org.ToString("D"),
+            ProjectSegment: world.Project.ToString("D"),
+            WriteMarked: true);
+        var verdict = await verifier.VerifyAsync(token, route, Token);
+
+        verdict.Refusal.ShouldBeNull("POST generated-scripts is write-marked and names the token's own project");
+        verdict.Caller!.Principal.TokenCreatorMembershipId
+            .ShouldBe(await MembershipIdAsync(world.Org, world.User));
+
+        using var response = await SendAsync(
+            world.Client,
+            HttpMethod.Post,
+            $"/v1/projects/{world.Project:D}/generated-scripts/context",
+            token,
+            body: new { });
+        response.StatusCode.ShouldNotBe(HttpStatusCode.Unauthorized);
+        response.StatusCode.ShouldNotBe(HttpStatusCode.Forbidden, "the token holds script:generate");
+        response.StatusCode.ShouldNotBe(HttpStatusCode.NotFound, "the route must exist and be write-marked");
+        (await DeniedAuditAsync(world.Org, tokenId)).ShouldBe(0, "the token was not refused at the route or permission gate");
     }
 
     [Fact]
@@ -196,7 +229,7 @@ public sealed class ApiTokenClosedRouteTests
             Permissions.TokenDenied.ShouldNotContain(positive.Permission);
 
             var (token, tokenId) = await CreateTokenAsync(client, org, project, positive.Permission);
-            return new World(host, client, org, project, token, tokenId, positive.Permission);
+            return new World(host, client, org, project, user, token, tokenId, positive.Permission);
         }
         catch
         {
@@ -302,6 +335,17 @@ public sealed class ApiTokenClosedRouteTests
         ("org", org),
         ("token_id", tokenId.ToString("D")));
 
+    private async Task<Guid> MembershipIdAsync(Guid org, Guid userId)
+    {
+        await using var connection = new NpgsqlConnection(_fixture.OwnerConnectionString);
+        await connection.OpenAsync(Token);
+        await using var command = connection.CreateCommand();
+        command.CommandText = "select id from public.membership where org_id = @org and user_id = @user";
+        command.Parameters.AddWithValue("org", org);
+        command.Parameters.AddWithValue("user", userId);
+        return (Guid)(await command.ExecuteScalarAsync(Token))!;
+    }
+
     private Task<long> TokenRowsAsync(Guid org) => ScalarLongAsync(
         "select count(*) from public.api_token where org_id = @org",
         ("org", org));
@@ -315,6 +359,7 @@ public sealed class ApiTokenClosedRouteTests
         HttpClient Client,
         Guid Org,
         Guid Project,
+        Guid User,
         string Token,
         Guid TokenId,
         string Permission) : IAsyncDisposable

@@ -261,6 +261,10 @@ internal static class SchemaConventionScan
             "public.invite_mail_secret",
             SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
             "Sealed invite tokens (migration 0166): a row is inserted and deleted, never updated (the app role holds no UPDATE), so it keeps created_at only — no updated_at/version and no version trigger. Its tenant key, composite membership FK and RLS are NOT exempt."),
+        new SchemaExemption(
+            "public.generated_script_step",
+            SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
+            "Append-only script step bindings (migration 0174): the app role holds SELECT + INSERT, UPDATE/DELETE are revoked and `generated_script_step_immutable` refuses UPDATE for every role and DELETE for every role but `evidgate_owner`, so a step keeps created_at only — no updated_at/version and no version trigger. Its tenant key, composite FKs (project, script) and RLS are NOT exempt."),
     ];
 
     /// <summary>

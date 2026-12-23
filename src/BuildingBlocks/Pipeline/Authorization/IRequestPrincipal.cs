@@ -69,6 +69,12 @@ public interface IRequestPrincipal
 
     /// <summary>The authenticated service credential id; for CI producers, the stable ingest-token id across exchanges.</summary>
     string? CredentialId { get; }
+
+    /// <summary>
+    /// The membership that created an <see cref="PrincipalKind.ApiToken"/>; null for every other kind. The
+    /// membership row is the actor an action by the token is recorded as, and a re-invited member is a new row.
+    /// </summary>
+    Guid? TokenCreatorMembershipId { get; }
 }
 
 /// <summary>
@@ -87,7 +93,8 @@ public sealed class RequestPrincipal : IRequestPrincipal
         Guid? projectScope,
         IReadOnlyCollection<string> claimedPermissions,
         string? verifiedEmail = null,
-        string? credentialId = null)
+        string? credentialId = null,
+        Guid? tokenCreatorMembershipId = null)
     {
         Kind = kind;
         UserId = userId;
@@ -95,6 +102,7 @@ public sealed class RequestPrincipal : IRequestPrincipal
         ClaimedPermissions = claimedPermissions;
         VerifiedEmail = verifiedEmail;
         CredentialId = credentialId;
+        TokenCreatorMembershipId = tokenCreatorMembershipId;
     }
 
     /// <summary>A human member of the org the request runs as.</summary>
@@ -115,12 +123,22 @@ public sealed class RequestPrincipal : IRequestPrincipal
     /// <param name="tokenId">The token row; audit rows and rate limits key on it.</param>
     /// <param name="projectId">The one project the token may act in.</param>
     /// <param name="permissions">Stored ∩ creator; the permission evaluator applies the token deny set.</param>
-    public static RequestPrincipal ApiToken(Guid tokenId, Guid projectId, IReadOnlyCollection<string> permissions)
+    /// <param name="creatorMembershipId">The membership whose creator holds the token's grants; a revoked membership is not it.</param>
+    public static RequestPrincipal ApiToken(
+        Guid tokenId,
+        Guid projectId,
+        IReadOnlyCollection<string> permissions,
+        Guid? creatorMembershipId = null)
     {
         ArgumentNullException.ThrowIfNull(permissions);
 
         return new RequestPrincipal(
-            PrincipalKind.ApiToken, userId: null, projectId, permissions, credentialId: tokenId.ToString("D"));
+            PrincipalKind.ApiToken,
+            userId: null,
+            projectId,
+            permissions,
+            credentialId: tokenId.ToString("D"),
+            tokenCreatorMembershipId: creatorMembershipId);
     }
 
     /// <summary>
@@ -145,5 +163,9 @@ public sealed class RequestPrincipal : IRequestPrincipal
     /// <inheritdoc />
     public string? VerifiedEmail { get; }
 
+    /// <inheritdoc />
     public string? CredentialId { get; }
+
+    /// <inheritdoc />
+    public Guid? TokenCreatorMembershipId { get; }
 }

@@ -54,5 +54,6 @@ internal sealed class ApiTokenAuthenticator(IHttpContextAccessor accessor, ApiTo
         HttpMethods.IsGet(http.Request.Method) || HttpMethods.IsHead(http.Request.Method),
         http.GetEndpoint()?.Metadata.GetMetadata<ApiTokenRouteMetadata>()?.Open,
         http.Request.RouteValues.TryGetValue("o", out var org) ? org?.ToString() : null,
-        http.Request.RouteValues.TryGetValue("p", out var project) ? project?.ToString() : null);
+        http.Request.RouteValues.TryGetValue("p", out var project) ? project?.ToString() : null,
+        http.GetEndpoint()?.Metadata.GetMetadata<ApiTokenWriteMetadata>() is not null);
 }

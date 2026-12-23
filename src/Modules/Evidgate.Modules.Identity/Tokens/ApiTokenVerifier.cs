@@ -92,7 +92,7 @@ internal sealed partial class ApiTokenVerifier(
             .ToArray();
 
         EvidgateTelemetry.RecordApiTokenAuth("accepted");
-        var principal = RequestPrincipal.ApiToken(token.TokenId, token.ProjectId, effective);
+        var principal = RequestPrincipal.ApiToken(token.TokenId, token.ProjectId, effective, row.CreatedBy);
         return new ApiTokenVerdict(new AuthenticatedCaller(principal, token.OrgId, token.ProjectId), null);
     }
 

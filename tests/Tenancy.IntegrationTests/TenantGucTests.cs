@@ -960,6 +960,36 @@ public sealed partial class TenantGucTests
             ("project_id", projectId),
             ("tracker_item_id", trackerBugId),
             ("manual_test_case_id", manualTestCaseId));
+        // The registered script and its one bound step (migration 0174): owner-written, so the fail-closed-zero
+        // read has a row in each table to hide.
+        var scriptId = Guid.CreateVersion7();
+        await scope.ExecuteAsync(
+            """
+            insert into public.generated_script
+                (id, org_id, project_id, manual_test_case_id, manual_case_version_no, environment_name,
+                 environment_url_hash, content, content_hash, lint_state, bound_count, unbound_count,
+                 not_applicable_count, created_by)
+            values (@id, @org_id, @project_id, @manual_test_case_id, 1, 'staging', @hash,
+                    '// evidgate.script: probe', @hash, 'unavailable', 1, 0, 0, @created_by)
+            """,
+            ("id", scriptId),
+            ("org_id", orgId),
+            ("project_id", projectId),
+            ("manual_test_case_id", manualTestCaseId),
+            ("hash", "sha256:" + new string('a', 64)),
+            ("created_by", membershipId));
+        await scope.ExecuteAsync(
+            """
+            insert into public.generated_script_step
+                (id, org_id, project_id, script_id, step_no, binding_state, binding_source, locator_strategy,
+                 locator_value, locator_name, pre_action_check)
+            values (@id, @org_id, @project_id, @script_id, 1, 'bound', 'rules', 'role', 'button', 'Save',
+                    '{"exists": true, "unique": true, "visible": true, "enabled": true}'::jsonb)
+            """,
+            ("id", Guid.CreateVersion7()),
+            ("org_id", orgId),
+            ("project_id", projectId),
+            ("script_id", scriptId));
         var reportId = Guid.CreateVersion7();
         await scope.ExecuteAsync(
             """

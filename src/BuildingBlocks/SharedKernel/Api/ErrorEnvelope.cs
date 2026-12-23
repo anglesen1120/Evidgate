@@ -381,6 +381,9 @@ public static class ApiErrorCode
     /// <summary>409: a delete is refused because the node still holds live children or items, or the item still holds live manual cases (13.1.1 AC7).</summary>
     public const string AuthoringNotEmpty = "authoring_not_empty";
 
+    /// <summary>422: a locator value or name of a generated script step is shaped like a credential and is refused without echo.</summary>
+    public const string LocatorPolicyViolation = "locator_policy_violation";
+
     /// <summary>422: a stored report snapshot cannot be rendered (unsupported schema, unknown section or malformed payload); the body never echoes the snapshot.</summary>
     public const string ReportUnrenderable = "report_unrenderable";
 

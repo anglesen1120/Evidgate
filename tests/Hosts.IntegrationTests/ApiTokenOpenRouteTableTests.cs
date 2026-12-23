@@ -34,6 +34,12 @@ public sealed class ApiTokenOpenRouteTableTests
         "GET /v1/runs/{run_id}/evidence-revisions",
     ];
 
+    private static readonly string[] PinnedWriteOpenRoutes =
+    [
+        "POST /v1/projects/{p}/generated-scripts",
+        "POST /v1/projects/{p}/generated-scripts/context",
+    ];
+
     private static readonly string[] PinnedDeniedMarks =
     [
         "GET /v1/projects/{p}/authoring/generations/{g}",
@@ -76,6 +82,8 @@ public sealed class ApiTokenOpenRouteTableTests
         "GET /v1/projects/{p}/cases",
         "GET /v1/projects/{p}/deploy-targets",
         "GET /v1/projects/{p}/deploy-targets/{t}",
+        "GET /v1/projects/{p}/generated-scripts",
+        "GET /v1/projects/{p}/generated-scripts/{s}",
         "GET /v1/projects/{p}/drafts",
         "GET /v1/projects/{p}/fixtures",
         "GET /v1/projects/{p}/incidents",
@@ -99,6 +107,7 @@ public sealed class ApiTokenOpenRouteTableTests
         "GET /v1/projects/{p}/webhook-deliveries",
         "GET /v1/projects/{p}/webhook-endpoints",
         "GET /v1/projects/{p}/webhook-endpoints/{e}",
+        .. PinnedWriteOpenRoutes,
     ];
 
     [Fact]
@@ -127,7 +136,8 @@ public sealed class ApiTokenOpenRouteTableTests
                 IsRead: HttpMethods.IsGet(route.Method) || HttpMethods.IsHead(route.Method),
                 Mark: mark?.Open,
                 OrgSegment: hasOrg ? org.ToString("D") : null,
-                ProjectSegment: hasProject ? project.ToString("D") : null);
+                ProjectSegment: hasProject ? project.ToString("D") : null,
+                WriteMarked: route.Endpoint.Metadata.GetMetadata<ApiTokenWriteMetadata>() is not null);
 
             if (ApiTokenRouteRules.Refuse(requestRoute, org, project, routeProjectVisible: true) is null)
             {
@@ -137,7 +147,7 @@ public sealed class ApiTokenOpenRouteTableTests
 
         var expected = PinnedOpenRoutes.OrderBy(value => value, StringComparer.Ordinal).ToList();
         var observed = actual.OrderBy(value => value, StringComparer.Ordinal).ToList();
-        expected.Count.ShouldBe(65);
+        expected.Count.ShouldBe(69);
 
         var added = observed.Except(expected, StringComparer.Ordinal).ToList();
         var removed = expected.Except(observed, StringComparer.Ordinal).ToList();
@@ -145,6 +155,15 @@ public sealed class ApiTokenOpenRouteTableTests
             "the open API-token routes changed. Review each route, then add it to PinnedOpenRoutes or mark it DenyApiToken, "
             + $"and remove stale pins.\nnewly open: [{string.Join(", ", added)}]\nno longer open: [{string.Join(", ", removed)}]");
         observed.ShouldBe(expected);
+
+        // A third write route open to a token needs a review, not just a mark on the route.
+        var writeOpen = routes
+            .Where(route => route.Endpoint.Metadata.GetMetadata<ApiTokenWriteMetadata>() is not null)
+            .Select(route => $"{route.Method} {route.Template}")
+            .OrderBy(value => value, StringComparer.Ordinal)
+            .ToList();
+        writeOpen.ShouldBe(PinnedWriteOpenRoutes.OrderBy(value => value, StringComparer.Ordinal));
+        writeOpen.ShouldAllBe(route => !route.StartsWith("GET ", StringComparison.Ordinal) && !route.StartsWith("HEAD ", StringComparison.Ordinal));
     }
 
     private static void AssertMarks(IReadOnlyList<ServedEndpoint> routes)

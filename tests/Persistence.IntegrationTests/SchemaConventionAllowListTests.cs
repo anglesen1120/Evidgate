@@ -74,6 +74,7 @@ public sealed class SchemaConventionAllowListTests
         ("public.authoring_generation_cache", SchemaRule.AuditColumns | SchemaRule.VersionTrigger),
         ("public.storage_usage_daily", SchemaRule.AuditColumns | SchemaRule.VersionTrigger),
         ("public.invite_mail_secret", SchemaRule.AuditColumns | SchemaRule.VersionTrigger),
+        ("public.generated_script_step", SchemaRule.AuditColumns | SchemaRule.VersionTrigger),
     ];
 
     [Fact]
