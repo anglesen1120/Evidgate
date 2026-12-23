@@ -27,11 +27,7 @@ public sealed class StorageUsagePerformanceTests(PostgresTenancyFixture fixture,
             SampleUsingParentId = (ref ActivityCreationOptions<string> _) => ActivitySamplingResult.AllDataAndRecorded,
             ActivityStopped = activity =>
             {
-                if (activity.OperationName != "Npgsql.Command")
-                {
-                    return;
-                }
-
+                // Npgsql names a command span after its database, so commands are told apart by their query text tag.
                 lock (gate)
                 {
                     commands.Add((
