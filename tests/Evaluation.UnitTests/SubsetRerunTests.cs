@@ -95,6 +95,37 @@ public sealed class SubsetRerunTests
     }
 
     [Fact]
+    public void Evaluate_SubsetWithAQuarantinedNonCriticalFailure_StaysInconclusiveAndNamesBoth()
+    {
+        var exceptions = Scenarios.NoExceptions with { QuarantinedCaseIds = [Scenarios.CheckoutCaseId] };
+        var result = new PolicyEvaluator().Evaluate(
+            Scenarios.Evidence(results: [Scenarios.Result(CaseStatus.Failed)], subsetRerun: true),
+            Scenarios.Policy(),
+            exceptions);
+
+        result.Completeness.ShouldBe(EvaluationCompleteness.Complete);
+        result.Outcome.ShouldBe(EvaluationOutcome.HasFailures);
+        result.Decision.ShouldBe(EvaluationDecision.Inconclusive);
+        result.QuarantinedCases.ShouldBe([Scenarios.CheckoutCaseId]);
+        result.Reasons.Select(EvaluationCodes.Code).ShouldBe(["quarantined_case_failed", "subset_rerun"]);
+    }
+
+    [Fact]
+    public void Evaluate_SubsetWithAWaivedGatingFailure_StaysFailedAndIsAnnotated()
+    {
+        var exceptions = Scenarios.NoExceptions with { WaivedCaseIds = [Scenarios.CheckoutCaseId] };
+        var result = new PolicyEvaluator().Evaluate(
+            Scenarios.Evidence(results: [Scenarios.Result(CaseStatus.Failed)], subsetRerun: true),
+            Scenarios.Policy(),
+            exceptions);
+
+        result.Completeness.ShouldBe(EvaluationCompleteness.Complete);
+        result.Outcome.ShouldBe(EvaluationOutcome.HasFailures);
+        result.Decision.ShouldBe(EvaluationDecision.Fail);
+        result.Reasons.Select(EvaluationCodes.Code).ShouldBe(["required_assertion_failed", "waiver_approved"]);
+    }
+
+    [Fact]
     public void Evaluate_SubsetWithinTheFlakyBudget_StaysInconclusive()
     {
         var evidence = Scenarios.Evidence(subsetRerun: true) with

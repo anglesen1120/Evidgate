@@ -11,6 +11,7 @@ using Evidgate.BuildingBlocks.SharedKernel.Modules;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.BuildingBlocks.SharedKernel.Serialization;
 using Evidgate.Modules.Catalog.Contracts;
+using Evidgate.Modules.Evidence.Contracts;
 using Evidgate.Modules.Ingestion.Contracts;
 using Evidgate.Modules.Orchestrator.Application.Manifests;
 using Evidgate.Modules.Orchestrator.Contracts;
@@ -21,10 +22,11 @@ using Microsoft.Extensions.Options;
 namespace Evidgate.Modules.Orchestrator.Application.Runs;
 
 /// <summary>
-/// Handler of <see cref="RerunRunCommand"/> (05.5.1): locks the parent run, copies its pinned inputs and writes a new
-/// run with its planned executions, producer slots and audit entry in the same tenant transaction. A full rerun
-/// derives the whole manifest through <see cref="RunPlanDeriver"/>; a failed-subset rerun selects the parent's
-/// latest-attempt failed, timed_out, error or blocked planned executions on the server in one set-based insert.
+/// Handler of <see cref="RerunRunCommand"/>: locks the parent run, reuses its pinned manifest, suite, environment and
+/// policy, and writes a new run with its planned executions, producer slots and audit entry in the same tenant
+/// transaction. The capture document is built from the current options, so a redaction rule added after the parent
+/// also covers the rerun. A full rerun derives the whole manifest; a failed-subset rerun selects on the server the
+/// parent's latest-attempt failed, timed_out, error or blocked planned executions in one set-based insert.
 /// </summary>
 [AuditedAction("run.rerun")]
 [Permission(Permissions.Run.Create)]
@@ -35,6 +37,8 @@ internal sealed class RerunRunCommandHandler(
     IRequestTenantContextAccessor tenant,
     ICatalogContracts catalog,
     RunWriter writer,
+    ICaptureOptionsReader captureOptionsReader,
+    Lazy<ContractSchemaSet> schemas,
     IOptions<IngestionLimits> ingestionLimits)
     : ICommandHandler<RerunRunCommand, Result<RunRerunCreated>>
 {
@@ -69,95 +73,35 @@ internal sealed class RerunRunCommandHandler(
             return Result.Failure<RunRerunCreated>(OrchestratorErrors.NoSourceRevision);
         }
 
-        var runId = Guid.CreateVersion7();
         PlannedSet? planned = null;
-        Guid? sourceEvidenceRevisionId = parent.CurrentEvidenceRevisionId;
         if (rerunScope == "full")
         {
-            var document = await db.QuerySingleOrDefaultAsync<string>(
-                    RerunRunSql.ManifestDocument,
-                    new { org_id = parent.OrgId, project_id = parent.ProjectId, manifest_id = parent.ManifestId },
-                    cancellationToken)
-                .ConfigureAwait(false);
-            if (document is null)
+            var derived = await DeriveWholeManifestAsync(parent, cancellationToken).ConfigureAwait(false);
+            if (!derived.IsSuccess)
             {
-                return Result.Failure<RunRerunCreated>(OrchestratorErrors.ManifestNotFound);
+                return Result.Failure<RunRerunCreated>(derived.Error!);
             }
 
-            var (derived, refusal) = await RunPlanDeriver
-                .DeriveAsync(catalog, parent.ProjectId, document, ingestionLimits.Value, cancellationToken)
-                .ConfigureAwait(false);
-            if (derived is null)
-            {
-                return Result.Failure<RunRerunCreated>(refusal!);
-            }
-
-            planned = derived;
+            planned = derived.Value;
         }
 
-        var identity = new RunIdentity(
-            parent.RefKind,
-            parent.RefName,
-            parent.PrNumber,
-            parent.HeadSha,
-            parent.BaseSha,
-            parent.TriggerEvent,
-            parent.IsFork,
-            parent.UnverifiedRef);
-        var captureConfig = parent.CaptureConfig is null
-            ? null
-            : RunCaptureConfig.RewriteRunId(parent.CaptureConfig, runId);
-        var metadata = BuildAuditMetadata(parent.Id, rerunScope, sourceEvidenceRevisionId);
-        var run = new NewRun(
-            runId,
-            parent.OrgId,
-            parent.ProjectId,
-            parent.ManifestId,
-            parent.PolicyRevisionId,
-            parent.SuiteRevisionId,
-            parent.EnvironmentRevisionId,
-            parent.Components,
-            TimeSpan.FromTicks(parent.CollectionTimeoutMicroseconds * 10),
-            parent.LateWindowMinutes,
-            identity,
-            captureConfig,
-            parent.Id,
-            rerunScope,
-            sourceEvidenceRevisionId,
-            metadata);
-
-        async ValueTask<Result<IReadOnlyList<int>>> WriteExecutionsAsync(CancellationToken token)
+        var runId = Guid.CreateVersion7();
+        var captureOptions = await captureOptionsReader.GetAsync(parent.OrgId, parent.ProjectId, cancellationToken)
+            .ConfigureAwait(false);
+        var captureConfig = RunCaptureConfig.Build(runId, parent.ProjectId, captureOptions, schemas.Value);
+        if (!captureConfig.IsSuccess)
         {
-            if (planned is not null)
-            {
-                await db.ExecuteAsync(
-                    OrchestratorSql.InsertPlannedExecutions,
-                    new { org_id = parent.OrgId, run_id = runId, rows = planned.RowsJson },
-                    token).ConfigureAwait(false);
-                return Result.Success<IReadOnlyList<int>>(Enumerable.Range(1, planned.ShardCount).ToArray());
-            }
-
-            var shardIndexes = await db.QueryAsync<int>(
-                    RerunRunSql.InsertFailedSubsetExecutions,
-                    new
-                    {
-                        org_id = parent.OrgId,
-                        parent_run_id = parent.Id,
-                        new_run_id = runId,
-                        source_evidence_revision_id = sourceEvidenceRevisionId!.Value,
-                    },
-                    token)
-                .ConfigureAwait(false);
-            if (shardIndexes.Count == 0)
-            {
-                return Result.Failure<IReadOnlyList<int>>(OrchestratorErrors.RerunScopeEmpty);
-            }
-
-            return Result.Success<IReadOnlyList<int>>([.. shardIndexes]);
+            return Result.Failure<RunRerunCreated>(captureConfig.Error!);
         }
 
         var written = await writer
-            .WriteAsync(run, WriteExecutionsAsync, afterSlots: null, cancellationToken)
+            .WriteAsync(
+                BuildRun(parent, runId, rerunScope, captureConfig.Value),
+                token => planned is null
+                    ? InsertFailedSubsetAsync(parent, runId, token)
+                    : InsertPlannedAsync(parent.OrgId, runId, planned, token),
+                afterSlots: null,
+                cancellationToken)
             .ConfigureAwait(false);
         if (!written.IsSuccess)
         {
@@ -168,8 +112,90 @@ internal sealed class RerunRunCommandHandler(
         activity?.SetTag("evidgate.run.rerun_scope", rerunScope);
 
         return Result.Success(
-            new RunRerunCreated(runId, parent.Id, rerunScope, "queued", parent.UnverifiedRef, captureConfig),
+            new RunRerunCreated(runId, parent.Id, rerunScope, "queued", parent.UnverifiedRef, captureConfig.Value),
             201);
+    }
+
+    private async ValueTask<Result<PlannedSet>> DeriveWholeManifestAsync(
+        ParentRunRow parent,
+        CancellationToken cancellationToken)
+    {
+        var document = await db.QuerySingleOrDefaultAsync<string>(
+                RerunRunSql.ManifestDocument,
+                new { org_id = parent.OrgId, project_id = parent.ProjectId, manifest_id = parent.ManifestId },
+                cancellationToken)
+            .ConfigureAwait(false);
+        if (document is null)
+        {
+            return Result.Failure<PlannedSet>(OrchestratorErrors.ManifestNotFound);
+        }
+
+        var (derived, refusal) = await RunPlanDeriver
+            .DeriveAsync(catalog, parent.ProjectId, document, ingestionLimits.Value, cancellationToken)
+            .ConfigureAwait(false);
+        return derived is null ? Result.Failure<PlannedSet>(refusal!) : Result.Success(derived);
+    }
+
+    private static NewRun BuildRun(ParentRunRow parent, Guid runId, string rerunScope, string captureConfig) =>
+        new(
+            runId,
+            parent.OrgId,
+            parent.ProjectId,
+            parent.ManifestId,
+            parent.PolicyRevisionId,
+            parent.SuiteRevisionId,
+            parent.EnvironmentRevisionId,
+            parent.Components,
+            TimeSpan.FromTicks(parent.CollectionTimeoutMicroseconds * 10),
+            parent.LateWindowMinutes,
+            new RunIdentity(
+                parent.RefKind,
+                parent.RefName,
+                parent.PrNumber,
+                parent.HeadSha,
+                parent.BaseSha,
+                parent.TriggerEvent,
+                parent.IsFork,
+                parent.UnverifiedRef),
+            captureConfig,
+            parent.Id,
+            rerunScope,
+            parent.CurrentEvidenceRevisionId,
+            BuildAuditMetadata(parent.Id, rerunScope, parent.CurrentEvidenceRevisionId));
+
+    private async ValueTask<Result<IReadOnlyList<int>>> InsertPlannedAsync(
+        Guid orgId,
+        Guid runId,
+        PlannedSet planned,
+        CancellationToken cancellationToken)
+    {
+        await db.ExecuteAsync(
+            OrchestratorSql.InsertPlannedExecutions,
+            new { org_id = orgId, run_id = runId, rows = planned.RowsJson },
+            cancellationToken).ConfigureAwait(false);
+        return Result.Success<IReadOnlyList<int>>(Enumerable.Range(1, planned.ShardCount).ToArray());
+    }
+
+    /// <summary>The caller refused a parent with no current revision before this runs.</summary>
+    private async ValueTask<Result<IReadOnlyList<int>>> InsertFailedSubsetAsync(
+        ParentRunRow parent,
+        Guid runId,
+        CancellationToken cancellationToken)
+    {
+        var shardIndexes = await db.QueryAsync<int>(
+                RerunRunSql.InsertFailedSubsetExecutions,
+                new
+                {
+                    org_id = parent.OrgId,
+                    parent_run_id = parent.Id,
+                    new_run_id = runId,
+                    source_evidence_revision_id = parent.CurrentEvidenceRevisionId!.Value,
+                },
+                cancellationToken)
+            .ConfigureAwait(false);
+        return shardIndexes.Count == 0
+            ? Result.Failure<IReadOnlyList<int>>(OrchestratorErrors.RerunScopeEmpty)
+            : Result.Success<IReadOnlyList<int>>([.. shardIndexes]);
     }
 
     private static Dictionary<string, string> BuildAuditMetadata(

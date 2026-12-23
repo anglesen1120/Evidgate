@@ -1,5 +1,6 @@
 using System.Net;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
+using Evidgate.Modules.Orchestrator.Contracts;
 using Evidgate.Modules.Policy.Application.Evaluation;
 using Evidgate.Modules.Policy.Application.Releases;
 using Microsoft.Extensions.DependencyInjection;
@@ -72,6 +73,33 @@ public sealed class RerunDecisionTests : IClassFixture<TenancyHostPool>
             world.Database,
             $"select unnest(reasons) from public.release_decision where org_id = '{world.Org}' and release_id = '{release}'"))
             .ShouldContain("component_inconclusive");
+    }
+
+    [Fact]
+    public async Task Plan_FailedSubsetRerun_ExposesItsScopeAndItsOwnPlannedCount()
+    {
+        await using var world = await RunCreationTests.StartAsync(_fixture, hosts: _hosts);
+        var rerun = await SeedRerunAsync(world);
+        var parentPlanned = await ScalarAsync<long>(
+            world,
+            "select count(*) from public.planned_execution where org_id = @org and run_id = @run",
+            ("org", world.Org),
+            ("run", rerun.ParentRunId));
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var scope = await world.Api.Services.GetRequiredService<ITenantScopeFactory>()
+            .BeginAsync(world.Org, cancellationToken: cancellationToken);
+        await using var services = world.Api.Services.CreateAsyncScope();
+        var plans = services.ServiceProvider.GetRequiredService<IOrchestratorEvaluationPlan>();
+        var plan = await plans.GetEvaluationRunPlanAsync(world.Org, rerun.RerunRunId, cancellationToken);
+        await scope.CommitAsync(cancellationToken);
+
+        plan.ShouldNotBeNull();
+        plan.Scope.RerunScope.ShouldBe(RunScopeInfo.FailedSubset);
+        plan.Scope.SourceEvidenceRevisionId.ShouldBe(rerun.ParentRevisionId);
+        plan.Scope.IsSubset.ShouldBeTrue();
+        plan.PlannedCount.ShouldBe(1);
+        plan.Executions.Count.ShouldBe(1);
+        plan.Executions.Count.ShouldBeLessThan((int)parentPlanned);
     }
 
     [Fact]

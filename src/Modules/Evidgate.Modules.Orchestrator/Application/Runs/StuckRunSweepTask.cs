@@ -133,22 +133,36 @@ internal sealed partial class StuckRunSweepTaskHandler(
         var candidates = await ReadCandidatesAsync(limit, cancellationToken).ConfigureAwait(false);
         var retried = 0;
         var alerted = 0;
+        var failed = 0;
 
         foreach (var candidate in candidates)
         {
-            var action = await RepairAsync(candidate, cancellationToken).ConfigureAwait(false);
-            if (string.Equals(action, StuckRunSweeps.ReconcileRetryAction, StringComparison.Ordinal))
+            try
             {
-                retried++;
+                var action = await RepairAsync(candidate, cancellationToken).ConfigureAwait(false);
+                if (string.Equals(action, StuckRunSweeps.ReconcileRetryAction, StringComparison.Ordinal))
+                {
+                    retried++;
+                }
+                else if (string.Equals(action, StuckRunSweeps.StuckAlertAction, StringComparison.Ordinal))
+                {
+                    alerted++;
+                    LogAlerted(candidate.OrgId, candidate.RunId);
+                }
             }
-            else if (string.Equals(action, StuckRunSweeps.StuckAlertAction, StringComparison.Ordinal))
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
-                alerted++;
-                LogAlerted(candidate.OrgId, candidate.RunId);
+                throw;
+            }
+            catch (Exception exception)
+            {
+                // The oldest run is offered first: letting it abort the tick would starve every other tenant.
+                failed++;
+                LogRepairFailed(candidate.OrgId, candidate.RunId, exception.GetType().Name);
             }
         }
 
-        LogSwept(retried, alerted, candidates.Count, limit);
+        LogSwept(retried, alerted, failed, candidates.Count, limit);
     }
 
     /// <summary>One fire's candidates, read as the sweep role; the function clamps the limit and orders by deadline.</summary>
@@ -205,6 +219,7 @@ internal sealed partial class StuckRunSweepTaskHandler(
                     org_id = candidate.OrgId,
                     run_id = candidate.RunId,
                     action = candidate.Action,
+                    interval = StuckRunSweeps.Interval,
                 },
                 cancellationToken)
             .ConfigureAwait(false);
@@ -266,8 +281,14 @@ internal sealed partial class StuckRunSweepTaskHandler(
     [LoggerMessage(
         EventId = 2428,
         Level = LogLevel.Information,
-        Message = "Stuck-run sweep queued {Retried} reconcile retry(ies) and wrote {Alerted} stuck alert(s) out of {Candidates} candidate(s) in a batch of at most {Limit} run(s)")]
-    private partial void LogSwept(int retried, int alerted, int candidates, int limit);
+        Message = "Stuck-run sweep queued {Retried} reconcile retry(ies), wrote {Alerted} stuck alert(s) and failed on {Failed} run(s) out of {Candidates} candidate(s) in a batch of at most {Limit} run(s)")]
+    private partial void LogSwept(int retried, int alerted, int failed, int candidates, int limit);
+
+    [LoggerMessage(
+        EventId = 2434,
+        Level = LogLevel.Warning,
+        Message = "Stuck-run sweep could not repair run {RunId} of org {OrgId} ({ExceptionType}); the next tick offers it again")]
+    private partial void LogRepairFailed(Guid orgId, Guid runId, string exceptionType);
 
     [LoggerMessage(
         EventId = 2429,

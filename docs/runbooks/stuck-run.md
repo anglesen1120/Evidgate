@@ -313,7 +313,7 @@ commit;
 ```
 
 2. If a `reconcile_retry` exists, follow its trigger chain and the reconcile's fate as in §5.1/§5.2 (key `…:reconcile:stuck` in §4.2's query). A retry that decided the run needs nothing.
-3. If the run is still non-terminal with a `stuck_alert` row, the platform has done everything it will do automatically: escalate to the Orchestrator owner with the run id, the repair marker timestamps, the alert row's `seq` and the task rows' states. Do not hand-write state or evidence (§6).
+3. Before escalating, check the run's `…:reconcile:deadline…` tasks (§4.2): the deadline sweep may still hold one queued, active or waiting for a retry. If none is left and the run is still non-terminal with a `stuck_alert` row, escalate to the Orchestrator owner with the run id, the repair marker timestamps, the alert row's `seq` and the task rows' states. Do not hand-write state or evidence (§6).
 
 ## 6. Never produce evidence or fabricate a result (AC3)
 

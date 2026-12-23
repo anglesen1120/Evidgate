@@ -1554,8 +1554,8 @@ paths:
         and the cursor always advances past every row the scan already read, so
         concatenating pages yields each matching run exactly once.
         `rerun_label` and `reprocess_label` are `null` in every item; a rerun
-        is told apart by `parent_run_id` and `rerun_scope`. Only `ref_name` is index-served, so the new
-        filters scan the project's rows (05.2.2 note).
+        is told apart by `parent_run_id` and `rerun_scope`. Only `ref_name` and `rerun_scope` are
+        index-served, so the other filters scan the project's rows (05.2.2 note).
       x-permission: run:read
       x-version: v1
       parameters:
@@ -2397,9 +2397,12 @@ paths:
         or `failed_subset` is 422 `invalid_scope`. A planned key with no admitted attempt is not
         failed and is not selected; a failed-subset selection with no rows is 422 `rerun_scope_empty`;
         a failed-subset parent with no current evidence revision is 422 `no_source_revision`.
-        A rerun inherits no release bindings. The Idempotency-Key is scoped by the operation and
-        parent id; the same key and body against another parent, or another scope, is 409
-        `idempotency_conflict`.
+        A rerun inherits no release bindings. It keeps the parent's manifest, suite, environment and
+        policy revisions, but its capture configuration is built from the project's current options,
+        as for a new run (409 `capture_config_invalid` when they do not validate). The body is capped
+        at 4 KiB (413 `payload_too_large`). The Idempotency-Key is claimed per operation and the
+        parent id is part of the compared payload: the same key against another parent, or with
+        another scope, is 409 `idempotency_conflict`.
       x-permission: run:create
       x-version: v1
       parameters:
@@ -2430,6 +2433,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
         '422':
           $ref: '#/components/responses/Unprocessable'
         '429':
@@ -15375,8 +15380,9 @@ components:
           type: boolean
         config:
           description: >-
-            The parent's stored capture configuration with only `run_id` rewritten; absent
-            only when the parent stored none.
+            The new run's capture configuration, built from the project's current capture
+            options when the rerun is created; a replayed Idempotency-Key answers the first
+            document.
           $ref: './adapter/config.v1.json'
     RunRefRequest:
       type: object

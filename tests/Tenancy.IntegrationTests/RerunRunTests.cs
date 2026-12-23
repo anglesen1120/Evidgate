@@ -218,7 +218,7 @@ public sealed partial class RerunRunTests(PostgresTenancyFixture fixture, Tenanc
         childConfig["run_id"]!.GetValue<string>().ShouldBe(child.ToString("D"));
         JsonNode.DeepEquals(JsonNode.Parse(responseConfig.GetRawText()), childConfig).ShouldBeTrue();
         childConfig["run_id"] = parentConfig["run_id"]!.DeepClone();
-        JsonNode.DeepEquals(parentConfig, childConfig).ShouldBeTrue("only run_id may differ in the copied config");
+        JsonNode.DeepEquals(parentConfig, childConfig).ShouldBeTrue("with unchanged options only run_id differs");
 
         var got = await GetRunAsync(world, child);
         got.Status.ShouldBe(HttpStatusCode.OK, got.ErrorMessage);

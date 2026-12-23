@@ -45,11 +45,15 @@ internal static class StuckRunSql
 
     /// <summary>
     /// Records the repair marker once. No conflict target: any unique key of the table guards the insert (today the
-    /// <c>(org_id, run_id, action)</c> key), and the row count tells the sweep whether this call won the action.
+    /// <c>(org_id, run_id, action)</c> key), and the row count tells the sweep whether this call won the action. A
+    /// state event committed while the sweep waited for the run lock also yields no row: this separate statement sees
+    /// it, the locking read's own snapshot would not.
     /// </summary>
     internal const string InsertRepair = """
         insert into public.run_repair (id, org_id, run_id, action)
-        values (@id, @org_id, @run_id, @action)
+        select @id, @org_id, @run_id, @action
+         where not exists (select 1 from public.run_state_event e
+                            where e.org_id = @org_id and e.run_id = @run_id and e.occurred_at >= now() - @interval)
         on conflict do nothing
         """;
 }
