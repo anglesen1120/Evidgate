@@ -72,6 +72,7 @@ describe('run refusals before any request', { timeout: 60_000 }, () => {
     ['usage', ['--grep', 'a', '--grep', 'b'], {}],
     ['usage', ['--script', 'not-a-uuid'], {}],
     ['missing_config', [], { EVIDGATE_DEV_TOKEN: '' }],
+    ['dev_token_refused', [], { EVIDGATE_ENV: 'prod' }],
     ['invalid_config', [], { EVIDGATE_TARGET_ENV: 'Not Valid' }],
     ['config_missing', ['--config', 'nowhere.config.ts'], {}],
     ['script_not_selected', ['--grep', 'no test has this title'], {}],
