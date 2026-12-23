@@ -280,7 +280,7 @@ internal sealed partial class ParseRawReportHandler
             0,
             0,
             0,
-            EmptyDiscrepancies);
+            []);
     }
 
     /// <summary>

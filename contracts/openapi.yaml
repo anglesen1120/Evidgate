@@ -2675,7 +2675,7 @@ paths:
         the row cannot hold one: `malformed` alone for a malformed report,
         otherwise the stored codes in canonical order, deduplicated as code
         words (`count_mismatch`, `unmapped_case`, `duplicate_case`,
-        `status_mismatch`). `cases` is one keyset page ordered by event
+        `status_mismatch`, `identity_dropped`). `cases` is one keyset page ordered by event
         `sequence` ascending; `case_ref` is the event's `execution_key` and
         `declared_status` the producer's own `raw_status`. The opaque `cursor`
         is not signed and carries only the last returned `sequence`; the query
@@ -5845,6 +5845,168 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /projects/{p}/case-import-mappings:
+    get:
+      operationId: listCaseImportMappings
+      tags: [catalog]
+      summary: Cursor page of imported test identities by state (03.1.2)
+      description: >-
+        `case:read`. Keyset-ordered on `(created_at, id)`, oldest first (00 §9.1). `state` is `unmapped`
+        (the default), `mapped` or `conflicted`; a dismissed identity is a `mapped` one with a null
+        `case_id`. Any other `state` is 422 `request_invalid` (`details[].path` = `state`), as is a
+        cursor this endpoint did not issue (`cursor`) and a `limit` outside 1–200 (`limit`). `name` and
+        `suite_key` are text from an untrusted report: show them as text only. A project of another org
+        is the same 404 as a missing one; a credential scoped to another project is 403
+        `project_scope_mismatch`.
+      x-permission: case:read
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/CaseImportStateFilter'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Page of imported identities
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseImportMappingListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    post:
+      operationId: createCaseImportMapping
+      tags: [catalog]
+      summary: Register an imported identity and bind it to a case (03.1.2)
+      description: >-
+        `case:write`. Records the identity before any report names it and binds it to `case_id` in one
+        step. 201 for a new identity, 200 when the identity was already known and now stands bound to
+        this case (a repeat of the same binding writes no second audit row). A dismissed identity is
+        bound by this call. 409 `mapping_conflict` when the identity is already bound to another case,
+        or the case already stands for another identity. 422 `request_invalid` for a `producer_id` that
+        is not a lowercase word of 1–64 characters, a `name` or `suite_key` that is oversized (512
+        characters each), holds a control or format character or an unpaired surrogate, a blank `name`
+        (`details[].path` = `name`), or a `case_id` that is not a live catalog case of this
+        project (`details[].path` = `/case_id`, reason `case_not_found`). A body member other than the
+        four named is refused. Nothing is written on a refusal.
+      x-permission: case:write
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCaseImportMappingRequest'
+      responses:
+        '200':
+          description: The identity was already known; it now stands bound to the case
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseImportMappingDto'
+        '201':
+          description: The identity was registered and bound
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseImportMappingDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /case-import-mappings/{m}/resolve:
+    post:
+      operationId: resolveCaseImportMapping
+      tags: [catalog]
+      summary: Bind a pending imported identity to a case, or dismiss it (03.1.2)
+      description: >-
+        `case:write`. The body holds exactly one of `case_id` (bind) and `action: dismiss` (the identity
+        stands for no case); both or neither is 422 `request_invalid`. A proposal never binds anything:
+        only this call does. Repeating the decision already taken is 200 and writes no second audit
+        row. A dismissed identity can still be bound; any other change to a decided identity, or a
+        case that already stands for another identity, is 409 `mapping_conflict`. A `case_id` that is not a live catalog case of the
+        identity's project is 422 (`details[].path` = `/case_id`, reason `case_not_found`). An unknown
+        id, or another org's, is 404 `not_found`; the permission is evaluated against the mapping's own
+        project.
+      x-permission: case:write
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/CaseImportMappingId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolveCaseImportMappingRequest'
+      responses:
+        '200':
+          description: The identity as it now stands
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseImportMappingDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
         '422':
           $ref: '#/components/responses/Unprocessable'
         '429':
@@ -13437,6 +13599,21 @@ components:
       schema:
         type: string
         format: uuid
+    CaseImportMappingId:
+      name: m
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    CaseImportStateFilter:
+      name: state
+      in: query
+      required: false
+      description: Only identities in this state; defaults to `unmapped`. An unknown value is a 422.
+      schema:
+        type: string
+        enum: [unmapped, mapped, conflicted]
     TrackerConnectionId:
       name: c
       in: path
@@ -14403,8 +14580,10 @@ components:
             The effective discrepancy codes, as distinct words in canonical
             order: `malformed` alone for a malformed report, otherwise the stored
             codes (`count_mismatch`, `unmapped_case`, `duplicate_case`,
-            `status_mismatch`). The per-code counts are stored on the row and are
-            not served here.
+            `status_mismatch`, `identity_dropped`). `identity_dropped` says that an
+            unmapped testcase's identity was not recorded for mapping, because its
+            text cannot be stored or a recording bound was reached. The per-code
+            counts are stored on the row and are not served here.
           items:
             type: string
             enum:
@@ -14413,6 +14592,7 @@ components:
               - unmapped_case
               - duplicate_case
               - status_mismatch
+              - identity_dropped
         summary:
           $ref: '#/components/schemas/ReportComparisonSummary'
         cases:
@@ -20550,6 +20730,118 @@ components:
             $ref: '#/components/schemas/TrackerBugDto'
         next_cursor:
           type: [string, 'null']
+    CaseImportMappingDto:
+      type: object
+      description: >-
+        One imported test identity and what has been decided about it. `name` and `suite_key` come from
+        an untrusted report: render them as text only.
+      additionalProperties: false
+      required:
+        [
+          id,
+          project_id,
+          producer_id,
+          suite_key,
+          name,
+          state,
+          case_id,
+          proposed_case_id,
+          dismissed,
+          first_seen_run_id,
+          resolved_at,
+          created_at,
+        ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        project_id:
+          type: string
+          format: uuid
+        producer_id:
+          type: string
+          description: The producer kind that reports the identity.
+        suite_key:
+          type: string
+          maxLength: 512
+          description: The report's `classname`; empty when the report omits it.
+        name:
+          type: string
+          maxLength: 512
+          description: The test name as reported.
+        state:
+          type: string
+          enum: [unmapped, mapped, conflicted]
+          description: >-
+            `unmapped` waits for a decision; `conflicted` has two or more candidate cases, or a proposal
+            that disagrees with a new one; `mapped` was decided by a person, either bound or dismissed.
+        case_id:
+          type: [string, 'null']
+          format: uuid
+          description: The bound case; `null` while pending and when dismissed.
+        proposed_case_id:
+          type: [string, 'null']
+          format: uuid
+          description: The one case whose name and path answer to the identity. It binds nothing.
+        dismissed:
+          type: boolean
+          description: True when the identity was decided to stand for no case.
+        first_seen_run_id:
+          type: [string, 'null']
+          format: uuid
+          description: The run that first reported the identity; `null` for a manual registration.
+        resolved_at:
+          type: [string, 'null']
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+    CaseImportMappingListResponse:
+      type: object
+      additionalProperties: false
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CaseImportMappingDto'
+        next_cursor:
+          type: [string, 'null']
+          description: The opaque cursor of the next page, or `null` on the last page.
+    CreateCaseImportMappingRequest:
+      type: object
+      additionalProperties: false
+      required: [producer_id, name, case_id]
+      properties:
+        producer_id:
+          type: string
+          pattern: '^[a-z][a-z0-9-]{0,63}$'
+        suite_key:
+          type: string
+          maxLength: 512
+          description: The report's `classname`; omitted or empty for none.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 512
+        case_id:
+          type: string
+          format: uuid
+    ResolveCaseImportMappingRequest:
+      type: object
+      description: Exactly one of `case_id` and `action`.
+      additionalProperties: false
+      oneOf:
+        - required: [case_id]
+        - required: [action]
+      properties:
+        case_id:
+          type: string
+          format: uuid
+        action:
+          type: string
+          enum: [dismiss]
+          description: '`dismiss`: the identity stands for no case.'
     TrackerItemLinkDto:
       type: object
       additionalProperties: false

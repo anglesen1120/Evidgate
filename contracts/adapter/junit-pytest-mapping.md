@@ -265,6 +265,10 @@ so the function has no `malformed` branch at all.
      mapped. One execution owns one event: the kept case keeps its position,
      sequence and echo and takes the repeat's raw/normalised pair only when the
      repeat is more severe.
+   - `identity_dropped` — not the mapper's own: the report path adds one entry
+     with the count of unmapped identities that were not recorded for mapping
+     (unstorable text, or a recording bound reached), so the count is the
+     report's and not the engine's. The symbol index pins the constant.
 2. `status_mismatch` — for each of `failures`, `errors` and `skipped` whose
    declared value is **non-null** and differs from the observed count, one entry.
    Declared `tests` is never compared here (`count_mismatch` already covers it).
@@ -273,7 +277,8 @@ so the function has no `malformed` branch at all.
    the observed cases do not cover the document, and that code already explains
    the difference.
 3. Canonical order of the result: `malformed`, `count_mismatch`, `unmapped_case`,
-   `duplicate_case`, `status_mismatch`; each code's entries stay together. A code
+   `duplicate_case`, `status_mismatch`, `identity_dropped`; each code's entries
+   stay together. A code
    outside that list (a future one) goes last, in first-seen order. `malformed`
    leads the order so a derived `malformed` and the stored codes can never
    disagree about position; `Compare` itself never returns it.
@@ -297,7 +302,8 @@ evidence of a passing run — completeness reads the events, and no event exists
   leaves no row.
 
 Stored codes are therefore exactly `count_mismatch`, `unmapped_case`,
-`duplicate_case` (`duplicate_case` predates this contract) and `status_mismatch`.
+`duplicate_case` (`duplicate_case` predates this contract), `status_mismatch` and,
+when the report path drops an unmapped identity, `identity_dropped`.
 
 ### `malformed` is derived, never stored
 
@@ -344,7 +350,8 @@ a hostile or unknown string cannot fail the row and hide the refusal.
   testcase leaves none — one mapped testcase at position 1 stores sequence 1 and
   declares `(1, 1)` — so only the report records it, as `unmapped_case`.
   The two vocabularies stay distinct: the report's discrepancy codes
-  (`count_mismatch`, `unmapped_case`, `duplicate_case`, `status_mismatch`) are the
+  (`count_mismatch`, `unmapped_case`, `duplicate_case`, `status_mismatch`,
+  `identity_dropped`) are the
   mapper's own, while the reconciler's reasons (`count_mismatch`, `unknown_status`,
   `artifact_missing`, `setup_error`, `missing_shard`, `missing_result`) are the
   run-level verdict, and only those decide completeness.
@@ -382,6 +389,7 @@ every constant of the listed types has a row.
 | `JUnitDiscrepancies.CountMismatch`           | `count_mismatch`  | declared `tests` differs from the document's testcases               |
 | `JUnitDiscrepancies.Malformed`               | `malformed`       | the derived code of a refused document; never stored                 |
 | `JUnitDiscrepancies.StatusMismatch`          | `status_mismatch` | a declared status counter differs from the observed count            |
+| `JUnitDiscrepancies.IdentityDropped`         | `identity_dropped` | an unmapped identity was not recorded for mapping                    |
 | `PlannedExecutionIndex.MaxClassnameLength`   | `512`             | the longest `classname` inspected before it is unresolved            |
 | `PlannedExecutionIndex.MaxNameLength`        | `512`             | the longest `name` inspected before it is unresolved                 |
 | `PlannedExecutionIndex.MaxClassnameSegments` | `32`              | the most dotted segments a `classname` may carry                     |

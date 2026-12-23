@@ -315,6 +315,10 @@ internal sealed partial class TenantRowFactory
             // tracker_sync (0143) closes the selection address in a CHECK the generic text candidate cannot satisfy;
             // its selection jsonb keeps the generic '{}' object and next_sync_at stays in the future.
             ("public.tracker_sync", "selection_hash") => "sha256:" + new string('a', 64),
+            // imported test identities (0157): name_hash is the content address and state is closed; a fresh
+            // insert is unmapped with every decision column null, which satisfies the decision CHECK.
+            ("public.case_import_identity", "name_hash") => "sha256:" + new string('a', 64),
+            ("public.case_import_identity", "state") => "unmapped",
             _ => (object?)null,
         };
 

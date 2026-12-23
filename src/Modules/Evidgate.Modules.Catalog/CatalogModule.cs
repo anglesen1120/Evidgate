@@ -29,6 +29,8 @@ internal static class CatalogModule
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidator<CreateSuiteCommand>, CreateSuiteCommandValidator>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidator<CreateFixtureCommand>, CreateFixtureCommandValidator>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidator<CreateFixtureRevisionCommand>, CreateFixtureRevisionCommandValidator>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidator<CreateCaseImportMappingCommand>, CreateCaseImportMappingCommandValidator>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidator<ResolveCaseImportMappingCommand>, ResolveCaseImportMappingCommandValidator>());
 
         // The sidecar reader validates against contracts/catalog/sidecar.v1.json; the compiled set is built on first
         // use, so a host that never syncs a tree pays nothing at start-up.
@@ -40,6 +42,8 @@ internal static class CatalogModule
         services.TryAddSingleton<SidecarManifestReader>();
         services.TryAddSingleton<CaseDiscovery>();
         services.TryAddScoped<ICaseIdentityService, CaseIdentityService>();
+        services.TryAddScoped<ICaseImportRegistry, CaseImportRegistry>();
+        services.TryAddScoped<ICaseImportMatcher, CaseImportMatcher>();
         services.TryAddScoped<ITestRevisionStore, TestRevisionStore>();
         services.TryAddSingleton<SuiteRevisionPlanner>();
         services.TryAddScoped<ICatalogContracts, CatalogContracts>();

@@ -35,9 +35,6 @@ internal sealed partial class ParseRawReportHandler
     /// <summary>The most distinct discrepancy codes the row's shape CHECK admits.</summary>
     private const int MaxDiscrepancyCodes = 16;
 
-    /// <summary>The empty discrepancy array, as the column's own default spells it.</summary>
-    private const string EmptyDiscrepancies = "[]";
-
     /// <summary>
     /// One attempt's row as the insert reads it: the parser release that judged the report, what the document declared,
     /// what the mapper observed, and the discrepancy counts that explain a difference between the two.
@@ -54,7 +51,7 @@ internal sealed partial class ParseRawReportHandler
     /// <param name="ObservedFailures">The mapped cases the mapper stored as <c>failed</c>.</param>
     /// <param name="ObservedErrors">The mapped cases the mapper stored as <c>error</c>.</param>
     /// <param name="ObservedSkipped">The mapped cases the mapper stored as <c>skipped</c>.</param>
-    /// <param name="Discrepancies">The <c>{code, count}</c> array as one <c>jsonb</c> parameter.</param>
+    /// <param name="Discrepancies">The <c>{code, count}</c> array, serialized only by the insert.</param>
     private sealed record RawReportDraft(
         string Outcome,
         string? Reason,
@@ -68,7 +65,7 @@ internal sealed partial class ParseRawReportHandler
         int ObservedFailures,
         int ObservedErrors,
         int ObservedSkipped,
-        string Discrepancies);
+        IReadOnlyList<ReportedDiscrepancy> Discrepancies);
 
     /// <summary>One discrepancy of the row: its closed code word and how many times the mapper reported it.</summary>
     /// <param name="Code">One <see cref="JUnitDiscrepancies"/> value.</param>
@@ -170,7 +167,7 @@ internal sealed partial class ParseRawReportHandler
             observed_failures = report.ObservedFailures,
             observed_errors = report.ObservedErrors,
             observed_skipped = report.ObservedSkipped,
-            discrepancies = report.Discrepancies,
+            discrepancies = JsonSerializer.Serialize(report.Discrepancies),
         };
 
     /// <summary>
@@ -214,14 +211,9 @@ internal sealed partial class ParseRawReportHandler
     /// reaches this row.
     /// </summary>
     /// <param name="codes">The codes the check returned, already in canonical order.</param>
-    /// <returns>The array as one <c>jsonb</c> parameter.</returns>
-    private static string AggregateDiscrepancies(IReadOnlyList<string> codes)
+    /// <returns>The array, in first-seen order.</returns>
+    private static IReadOnlyList<ReportedDiscrepancy> AggregateDiscrepancies(IReadOnlyList<string> codes)
     {
-        if (codes.Count == 0)
-        {
-            return EmptyDiscrepancies;
-        }
-
         var counts = new Dictionary<string, int>(StringComparer.Ordinal);
         var firstSeen = new List<string>(Math.Min(codes.Count, MaxDiscrepancyCodes));
 
@@ -240,7 +232,7 @@ internal sealed partial class ParseRawReportHandler
             }
         }
 
-        return JsonSerializer.Serialize(firstSeen.Select(code => new ReportedDiscrepancy(code, counts[code])));
+        return [.. firstSeen.Select(code => new ReportedDiscrepancy(code, counts[code]))];
     }
 
     /// <summary>How many mapped cases the mapper stored with one normalised status.</summary>
