@@ -8,9 +8,10 @@ namespace Evidgate.Modules.Orchestrator.Application.Releases;
 
 /// <summary>One component of a create-release body.</summary>
 /// <param name="ComponentKey">The component's key inside its release: <c>[a-z0-9][a-z0-9_-]{0,63}</c>.</param>
-/// <param name="Digest">The build digest the component was exercised at: <c>sha256:</c> + 64 lower-case hex.</param>
-/// <param name="EnvironmentRevisionId">The environment revision the digest was built for, resolved inside the project.</param>
-internal sealed record ReleaseComponentRequest(string ComponentKey, string Digest, Guid EnvironmentRevisionId);
+/// <param name="Label">The free build label, NFC normalized, or null when none was named.</param>
+/// <param name="Digest">The build digest the component was exercised at: <c>sha256:</c> + 64 lower-case hex, or null when only a label was named.</param>
+/// <param name="EnvironmentRevisionId">The environment revision the digest was built for, resolved inside the project when a digest was named.</param>
+internal sealed record ReleaseComponentRequest(string ComponentKey, string? Label, string? Digest, Guid? EnvironmentRevisionId);
 
 /// <summary>One validated create-release body: a name, the state to store and at least one component.</summary>
 internal sealed record ReleaseRequest(string Name, string State, IReadOnlyList<ReleaseComponentRequest> Components);
@@ -26,7 +27,7 @@ internal static class ReleaseBody
     private static readonly string[] TopLevelMembers = ["name", "state", "components"];
 
     /// <summary>The members of one component.</summary>
-    private static readonly string[] ComponentMembers = ["component_key", "digest", "environment_revision_id"];
+    private static readonly string[] ComponentMembers = ["component_key", "label", "digest", "environment_revision_id"];
 
     /// <summary>Parses bytes already bounded by the route, preserving its syntax and member-specific errors.</summary>
     internal static (ReleaseRequest Request, Error? Error) Parse(ReadOnlyMemory<byte> content)
@@ -202,24 +203,53 @@ internal static class ReleaseBody
             return (null, new ErrorDetail($"/components/{index}/component_key", "duplicate", index));
         }
 
-        if (!item.TryGetProperty("digest", out var digestElement))
+        // A declared member with JSON null is still a member of the wrong type: invalid_value, never "absent".
+        string? label = null;
+        if (item.TryGetProperty("label", out var labelElement))
         {
+            label = labelElement.ValueKind == JsonValueKind.String
+                ? ReleaseRules.NormalizeLabel(labelElement.GetString())
+                : null;
+            if (label is null)
+            {
+                return (null, new ErrorDetail($"/components/{index}/label", "invalid_value", index));
+            }
+        }
+
+        string? digest = null;
+        if (item.TryGetProperty("digest", out var digestElement))
+        {
+            if (digestElement.ValueKind != JsonValueKind.String || !DigestShape.IsSha256(digestElement.GetString()))
+            {
+                return (null, new ErrorDetail($"/components/{index}/digest", "invalid_value", index));
+            }
+
+            digest = digestElement.GetString();
+        }
+        else if (label is null)
+        {
+            // A component names a build either by digest or by label; naming neither keeps the original required detail.
             return (null, new ErrorDetail($"/components/{index}/digest", "required", index));
         }
 
-        if (digestElement.ValueKind != JsonValueKind.String || !DigestShape.IsSha256(digestElement.GetString()))
-        {
-            return (null, new ErrorDetail($"/components/{index}/digest", "invalid_value", index));
-        }
-
+        Guid? environmentRevisionId = null;
         if (!item.TryGetProperty("environment_revision_id", out var revisionElement))
         {
-            return (null, new ErrorDetail($"/components/{index}/environment_revision_id", "required", index));
+            if (digest is not null)
+            {
+                return (null, new ErrorDetail($"/components/{index}/environment_revision_id", "required", index));
+            }
+        }
+        else if (revisionElement.ValueKind == JsonValueKind.String && Guid.TryParse(revisionElement.GetString(), out var revisionId))
+        {
+            environmentRevisionId = revisionId;
+        }
+        else
+        {
+            return (null, new ErrorDetail($"/components/{index}/environment_revision_id", "invalid_format", index));
         }
 
-        return revisionElement.ValueKind == JsonValueKind.String && Guid.TryParse(revisionElement.GetString(), out var revisionId)
-            ? (new ReleaseComponentRequest(keyElement.GetString()!, digestElement.GetString()!, revisionId), null)
-            : (null, new ErrorDetail($"/components/{index}/environment_revision_id", "invalid_format", index));
+        return (new ReleaseComponentRequest(keyElement.GetString()!, label, digest, environmentRevisionId), null);
     }
 
     /// <summary>

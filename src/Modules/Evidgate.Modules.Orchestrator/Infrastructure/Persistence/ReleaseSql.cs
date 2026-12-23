@@ -38,10 +38,10 @@ internal static class ReleaseSql
     /// (<see cref="UnresolvedRevisions"/>) answers the 422 before this statement runs.
     /// </summary>
     internal const string InsertComponents = """
-        insert into public.release_component (id, org_id, release_id, component_key, digest, environment_revision_id)
-        select r.id, @org_id, @release_id, r.component_key, r.digest, r.environment_revision_id
+        insert into public.release_component (id, org_id, release_id, component_key, label, digest, environment_revision_id)
+        select r.id, @org_id, @release_id, r.component_key, r.label, r.digest, r.environment_revision_id
           from jsonb_to_recordset(@rows::jsonb)
-               as r(id uuid, component_key text, digest text, environment_revision_id uuid)
+               as r(id uuid, component_key text, label text, digest text, environment_revision_id uuid)
         """;
 
     /// <summary>The one transition the guard permits: a `draft` release becomes `active`; a replay of it is a no-op.</summary>
@@ -77,9 +77,23 @@ internal static class ReleaseSql
     /// through the same statement, so a release is compared exactly as it is declared.
     /// </summary>
     internal const string ComponentsByRelease = """
-        select c.component_key, c.digest, c.environment_revision_id
+        select c.component_key, c.label, c.digest, c.environment_revision_id
           from public.release_component c
          where c.org_id = @org_id and c.release_id = @release_id
+         order by c.component_key
+        """;
+
+    /// <summary>
+    /// A release's component set for the reader the bind freeze uses: one statement, a release left join its
+    /// components, filtered to the caller's org, project and release. No row means the release is unknown, another
+    /// tenant's or a sibling project's, which are the same null answer.
+    /// </summary>
+    internal const string ComponentSetByRelease = """
+        select r.state, c.component_key, c.label, c.digest, c.environment_revision_id
+          from public.release r
+          left join public.release_component c
+            on c.org_id = r.org_id and c.release_id = r.id
+         where r.id = @release_id and r.org_id = @org_id and r.project_id = @project_id
          order by c.component_key
         """;
 
@@ -129,13 +143,17 @@ internal static class ReleaseSql
         on conflict (org_id, release_id, run_id, component_key) do nothing
         """;
 
-    /// <summary>Every component bound for one pair, with its digest, ordered by component key.</summary>
+    /// <summary>
+    /// Every component bound for one pair, with its digest, ordered by component key. A component without a digest
+    /// never matches a run, so a direct row naming one is not reported as a bound build.
+    /// </summary>
     internal const string BoundComponentsByPair = """
         select c.component_key, c.digest
           from public.release_run rr
           join public.release_component c
             on c.org_id = rr.org_id and c.release_id = rr.release_id and c.component_key = rr.component_key
          where rr.org_id = @org_id and rr.release_id = @release_id and rr.run_id = @run_id
+           and c.digest is not null
          order by c.component_key
         """;
 

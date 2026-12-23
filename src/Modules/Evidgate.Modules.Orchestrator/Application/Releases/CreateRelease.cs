@@ -159,7 +159,18 @@ internal sealed class CreateReleaseCommandHandler(
         IReadOnlyList<ReleaseComponentRequest> components,
         CancellationToken cancellationToken)
     {
-        var rows = JsonSerializer.Serialize(components.Select((component, index) => new RevisionProbe(index, component.EnvironmentRevisionId)));
+        // A label-only component names no revision and is not probed; the index keeps the request position it answers at.
+        var probes = components
+            .Select((component, index) => (component, index))
+            .Where(item => item.component.EnvironmentRevisionId is not null)
+            .Select(item => new RevisionProbe(item.index, item.component.EnvironmentRevisionId!.Value))
+            .ToList();
+        if (probes.Count == 0)
+        {
+            return [];
+        }
+
+        var rows = JsonSerializer.Serialize(probes);
         var unresolved = await db.QueryAsync<int>(
             ReleaseSql.UnresolvedRevisions,
             new { project_id = projectId, rows },
@@ -173,6 +184,7 @@ internal sealed class CreateReleaseCommandHandler(
         JsonSerializer.Serialize(components.Select(component => new ComponentRow(
             Guid.CreateVersion7(),
             component.ComponentKey,
+            component.Label,
             component.Digest,
             component.EnvironmentRevisionId)));
 
@@ -180,8 +192,9 @@ internal sealed class CreateReleaseCommandHandler(
     private sealed record ComponentRow(
         [property: JsonPropertyName("id")] Guid Id,
         [property: JsonPropertyName("component_key")] string ComponentKey,
-        [property: JsonPropertyName("digest")] string Digest,
-        [property: JsonPropertyName("environment_revision_id")] Guid EnvironmentRevisionId);
+        [property: JsonPropertyName("label")] string? Label,
+        [property: JsonPropertyName("digest")] string? Digest,
+        [property: JsonPropertyName("environment_revision_id")] Guid? EnvironmentRevisionId);
 
     /// <summary>One component as the environment-revision probe reads it: its request index and the revision it names.</summary>
     private sealed record RevisionProbe(

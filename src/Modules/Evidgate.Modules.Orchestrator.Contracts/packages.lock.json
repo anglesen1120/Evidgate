@@ -8,6 +8,9 @@
         "resolved": "18.13.4",
         "contentHash": "R/EkzNp9FRxDC5m81PVtytvlXgy04CKEv6YL4gvcooK1/UcfFfMyN6dec27O4kcmRc7dhooZZ2jkRsE2Ajv9uw=="
       },
+      "evidgate.buildingblocks.canonicalization": {
+        "type": "Project"
+      },
       "evidgate.buildingblocks.sharedkernel": {
         "type": "Project"
       }

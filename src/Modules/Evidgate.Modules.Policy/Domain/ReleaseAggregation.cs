@@ -152,7 +152,7 @@ internal static class ReleaseAggregationRules
     internal const string MixedPolicyRevisions = "mixed_policy_revisions";
 
     /// <summary>The aggregate of a release too large to read: every component is missing and nothing can pass.</summary>
-    internal static ReleaseAggregate Exceeded(IReadOnlyList<(string Key, string Digest)> components)
+    internal static ReleaseAggregate Exceeded(IReadOnlyList<(string Key, string? Digest)> components)
     {
         ArgumentNullException.ThrowIfNull(components);
 
@@ -166,7 +166,7 @@ internal static class ReleaseAggregationRules
 
     /// <summary>Aggregates one release.</summary>
     internal static ReleaseAggregate Aggregate(
-        IReadOnlyList<(string Key, string Digest)> components,
+        IReadOnlyList<(string Key, string? Digest)> components,
         IReadOnlyList<AggregationBinding> bindings,
         IReadOnlyDictionary<Guid, AggregationVerdict> verdicts)
     {
@@ -218,10 +218,16 @@ internal static class ReleaseAggregationRules
 
     private static (ComponentEvaluation Evaluation, int Position, AggregationVerdict? Verdict) Component(
         string key,
-        string digest,
+        string? digest,
         IReadOnlyList<AggregationBinding> bindings,
         IReadOnlyDictionary<Guid, AggregationVerdict> verdicts)
     {
+        // A component that names no digest never matches any run, whatever bindings exist: it is unbound, never a pass.
+        if (digest is null)
+        {
+            return (Gap(key, RunUnbound), -1, null);
+        }
+
         var usable = false;
         var chosen = -1;
         for (var i = 0; i < bindings.Count; i++)
