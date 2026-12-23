@@ -9,7 +9,7 @@
   "body": {
     "error": {
       "code": "healing_unavailable",
-      "message": "AI processing is not available for this project right now.",
+      "message": "Synthetic refusal: the AI gateway is closed for this project.",
       "request_id": "018f0000-0000-7000-8000-0000a7420026",
       "retryable": false,
       "details": []
