@@ -1,0 +1,1 @@
+Xuất hóa đơn: tệp CSV liệt kê mọi hóa đơn của tháng được chọn. Tháng không có hóa đơn tạo tệp chỉ có dòng tiêu đề. Bộ kiểm định đã duyệt mục này, không cần xem lại.

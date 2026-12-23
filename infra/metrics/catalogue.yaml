@@ -125,6 +125,15 @@ entries:
     labels: [field, reason]
     source: src/BuildingBlocks/Observability/EvidgateTelemetry.RoleProfiles.cs
 
+  - id: injection_event_lost
+    instrument: injection_event_lost_total
+    meter: evidgate
+    kind: counter
+    unit: '{event}'
+    description: injection_attempt security events that could not be stored while the generation went on, counted after its transaction commits. Any increase means a suspicion was detected and left no row; no alert rule is deployed yet.
+    labels: []
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.Injection.cs
+
   - id: artifact_failure_rate
     instrument: evidgate_artifact_failure_total
     meter: evidgate

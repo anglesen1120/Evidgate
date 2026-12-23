@@ -10,8 +10,10 @@ using Evidgate.Modules.Authoring.Domain;
 using Evidgate.Modules.Authoring.Infrastructure.Generation;
 using Evidgate.Modules.Healing.Application;
 using Evidgate.Modules.Healing.Contracts;
+using Evidgate.Testing;
 using Mediator;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Xunit;
 
 namespace Tenancy.IntegrationTests;
@@ -51,6 +53,9 @@ internal sealed partial class GenerationEvalWorld : IAsyncDisposable
 
     internal GenerationEvalProvider Provider { get; } = new();
 
+    /// <summary>Everything the host logged at its configured levels, arrangement included.</summary>
+    internal CapturingLoggerProvider Logs { get; } = new();
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     internal static async Task<GenerationEvalWorld> StartAsync(
@@ -72,6 +77,7 @@ internal sealed partial class GenerationEvalWorld : IAsyncDisposable
                     limits?.Invoke(options.MaxOutputTokens);
                 });
                 services.AddAuthoringGenerationJobs();
+                services.AddSingleton<ILoggerProvider>(_ => world!.Logs);
                 if (live is null)
                 {
                     services.PostConfigure<HealingProviderOptions>(options => options.Kind = HealingProviderKind.Mock);

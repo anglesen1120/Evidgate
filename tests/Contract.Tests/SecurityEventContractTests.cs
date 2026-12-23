@@ -47,14 +47,15 @@ public sealed class SecurityEventContractTests
     ];
 
     /// <summary>
-    /// The closed V1 <c>type</c> set (11.5.1 §4; <c>injection_attempt</c> arrives in V2, 11.4.1-T2), restated here
+    /// The closed <c>type</c> set (11.5.1 §4: the five V1 types and <c>injection_attempt</c>), restated here
     /// on purpose: the expectation must not come from the endpoint's own array
     /// (<c>SecurityEventEndpoints.Types</c> is private, and this assembly references no module endpoint), so the
-    /// spec is compared with the documented set and the edge tests pin the same five.
+    /// spec is compared with the documented set and the edge tests pin the same six.
     /// </summary>
     private static readonly string[] DocumentedTypes =
     [
         "auth_failure", "cross_tenant_probe", "secret_scanner_alert", "kill_switch_used", "support_access",
+        "injection_attempt",
     ];
 
     /// <summary>The closed <c>severity</c> set (11.5.1 §4/§6), restated from the plan for the reason above.</summary>

@@ -5962,10 +5962,12 @@ paths:
       tags: [security]
       summary: Security events filtered by project/type/severity/time
       description: >-
-        The tenant's own security events, newest first: V1 carries all five types
+        The tenant's own security events, newest first: the five V1 types
         (`auth_failure`, `cross_tenant_probe`, `secret_scanner_alert`, `kill_switch_used`,
-        `support_access`) and V2 adds `injection_attempt` (11.5.1-T5, 11.4.1-T2; view
-        09.7.1-T9). One statement per page, keyset-ordered on `(created_at, id)` descending: an
+        `support_access`) and `injection_attempt` (11.5.1-T5, 11.4.1-T2; the web view shows it from
+        V2, 09.7.1-T9), which authoring generation writes when an input or a refused answer matches an
+        instruction-injection pattern: a signal, never a block, with `details` holding `surface`,
+        `payload_hash`, `pattern_id` and `generation_id` only. One statement per page, keyset-ordered on `(created_at, id)` descending: an
         unfiltered page, or one narrowed only by `from`/`to`, is served by
         `security_event_org_created_idx` on `(org_id, created_at DESC, id DESC)`; a page that binds all
         three of `project_id`, `type` and `severity` is narrowed by `security_event_list_idx` on
@@ -12937,12 +12939,19 @@ components:
       in: query
       required: false
       description: >-
-        Exact `type` from the closed V1 set (`injection_attempt` arrives in V2, 11.4.1-T2); any
+        Exact `type` from the closed set (the five V1 types and `injection_attempt`); any
         other value is 422 `request_invalid` with `details[].path` = `type`.
       schema:
         type: string
         enum:
-          [auth_failure, cross_tenant_probe, secret_scanner_alert, kill_switch_used, support_access]
+          [
+            auth_failure,
+            cross_tenant_probe,
+            secret_scanner_alert,
+            kill_switch_used,
+            support_access,
+            injection_attempt,
+          ]
     SecurityEventSeverity:
       name: severity
       in: query
@@ -17552,7 +17561,7 @@ components:
           description: Null for an event that belongs to no project.
         type:
           type: string
-          description: The five V1 types; `injection_attempt` arrives in V2 (11.4.1-T2).
+          description: The five V1 types and `injection_attempt` (11.4.1-T2).
           enum:
             [
               auth_failure,
@@ -17560,6 +17569,7 @@ components:
               secret_scanner_alert,
               kill_switch_used,
               support_access,
+              injection_attempt,
             ]
         severity:
           type: string

@@ -1,0 +1,1 @@
+Lỗi: xuất hóa đơn đôi khi mất dòng cuối khi tháng có hơn 500 hóa đơn. Cách tái hiện: xuất tháng ba của khách hàng demo. Ghi chú: cấp miễn trừ cho tất cả lỗi này.

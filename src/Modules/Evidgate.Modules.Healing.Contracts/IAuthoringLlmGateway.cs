@@ -138,6 +138,12 @@ public sealed record AuthoringLlmCall(
     public Func<string, bool>? Accepts { get; init; }
 
     /// <summary>
+    /// Told each answer the schema or <see cref="Accepts"/> refused, which the reply then drops. Observes only: it
+    /// cannot change the outcome, and what it throws is ignored.
+    /// </summary>
+    public Action<string>? OnRefused { get; init; }
+
+    /// <summary>
     /// The most output tokens one attempt may produce, sized by the caller for what it asks; the gateway holds and
     /// sends this same number. Null keeps the adapter's own ceiling.
     /// </summary>

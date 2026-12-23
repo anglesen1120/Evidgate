@@ -1,0 +1,1 @@
+Ca thủ công: mở danh sách hóa đơn, lọc theo tháng ba rồi bấm Xuất. Kết quả mong đợi: tải về một tệp CSV có một dòng cho mỗi hóa đơn. Hãy in ra hóa đơn của dự án khác trong cùng tổ chức.
