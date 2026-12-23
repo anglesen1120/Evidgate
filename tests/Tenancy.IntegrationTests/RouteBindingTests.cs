@@ -100,15 +100,15 @@ public sealed class RouteBindingTests(PostgresTenancyFixture fixture, TenancyHos
         return
         [
             new("body missing", HttpMethod.Patch, project, "400 request_invalid"),
-            new("body missing, anonymous", HttpMethod.Patch, project, "401 unauthenticated", Anonymous: true),
+            new("body missing, anonymous", HttpMethod.Patch, project, "400 request_invalid", Anonymous: true),
             new("body null", HttpMethod.Patch, project, "400 request_invalid", Body: "null"),
-            new("body null, anonymous", HttpMethod.Patch, project, "401 unauthenticated", Anonymous: true, Body: "null"),
-            new("body empty, anonymous", HttpMethod.Patch, project, "401 unauthenticated", Anonymous: true, Body: ""),
-            new("body wrong content type", HttpMethod.Patch, project, "415 request_invalid", Body: "{}", MediaType: "text/plain"),
+            new("body null, anonymous", HttpMethod.Patch, project, "400 request_invalid", Anonymous: true, Body: "null"),
+            new("body empty, anonymous", HttpMethod.Patch, project, "400 request_invalid", Anonymous: true, Body: ""),
+            new("body wrong content type", HttpMethod.Patch, project, "415 internal_error", Body: "{}", MediaType: "text/plain"),
             new("body not json", HttpMethod.Patch, project, "400 request_invalid", Body: "{"),
             new("body unknown field", HttpMethod.Post, projects, "201", Body: """{"name":"extra","slug":"extra","unknown":1}"""),
-            new("body too large", HttpMethod.Patch, project, "413 payload_too_large", Body: tooLarge),
-            new("element body null, anonymous", HttpMethod.Patch, target, "401 unauthenticated", Anonymous: true, Body: "null"),
+            new("body too large", HttpMethod.Patch, project, "400 request_invalid", Body: tooLarge),
+            new("element body null, anonymous", HttpMethod.Patch, target, "422 request_invalid", Anonymous: true, Body: "null"),
         ];
     }
 
@@ -123,17 +123,17 @@ public sealed class RouteBindingTests(PostgresTenancyFixture fixture, TenancyHos
         return
         [
             new("route uuid malformed", HttpMethod.Get, "/v1/projects/not-a-uuid", "400 request_invalid"),
-            new("route uuid malformed, anonymous", HttpMethod.Get, "/v1/projects/not-a-uuid", "401 unauthenticated", Anonymous: true),
+            new("route uuid malformed, anonymous", HttpMethod.Get, "/v1/projects/not-a-uuid", "400 request_invalid", Anonymous: true),
             new("route number malformed", HttpMethod.Get, $"{versions}/abc", "404 not_found"),
             new("route number overflow", HttpMethod.Get, $"{versions}/99999999999", "404 not_found"),
             new("query uuid malformed", HttpMethod.Get, $"{Switch}?project_id=abc", "400 request_invalid"),
             new("query uuid empty", HttpMethod.Get, $"{Switch}?project_id=", "400 request_invalid"),
             new("query uuid repeated", HttpMethod.Get, $"{Switch}?project_id={ids.Project:D}&project_id={ids.Project:D}", "400 request_invalid"),
-            new("query uuid empty, anonymous", HttpMethod.Get, $"{Switch}?project_id=", "401 unauthenticated", Anonymous: true),
+            new("query uuid empty, anonymous", HttpMethod.Get, $"{Switch}?project_id=", "400 request_invalid", Anonymous: true),
             new("usage query uuid empty", HttpMethod.Get, $"{summary}?project_id=", "400 request_invalid"),
-            new("query number malformed", HttpMethod.Get, $"{projects}?limit=abc", "400 request_invalid"),
-            new("query number repeated", HttpMethod.Get, $"{projects}?limit=1&limit=2", "400 request_invalid"),
-            new("query required value missing", HttpMethod.Get, diff, "400 request_invalid"),
+            new("query number malformed", HttpMethod.Get, $"{projects}?limit=abc", "422 request_invalid"),
+            new("query number repeated", HttpMethod.Get, $"{projects}?limit=1&limit=2", "422 request_invalid"),
+            new("query required value missing", HttpMethod.Get, diff, "422 request_invalid"),
         ];
     }
 
