@@ -24,7 +24,9 @@ import { RequestStateComponent } from '../../../shared/ui/states/request-state.c
 import { AuthoringDataService } from '../authoring-data.service';
 import { featureChoices } from '../requirements/requirement-editor-choices';
 import { requirementBodyCount } from '../requirements/requirement-form';
+import { ATTACHMENT_NOTE_TEXT } from './generation-attachment-messages';
 import { GenerationAttachmentComponent } from './generation-attachment.component';
+import { GenerationAttachmentStore } from './generation-attachment.store';
 import { GenerationFlowStore } from './generation-flow.store';
 import { blockingText } from './generation-messages';
 import { GenerationScopeComponent } from './generation-scope.component';
@@ -51,6 +53,7 @@ export class GenerationInputStageComponent {
   private readonly authoring = inject(AuthoringDataService);
   private readonly policy = inject(NarrowMutationPolicy);
   protected readonly flow = inject(GenerationFlowStore);
+  private readonly attachment = inject(GenerationAttachmentStore);
 
   readonly projectName = input.required<string>();
   readonly settingsVersion = input.required<number | null>();
@@ -114,18 +117,23 @@ export class GenerationInputStageComponent {
       id: 'generation-requirement',
       label: $localize`:@@authoring.generation.requirement-label:Requirement text`,
       describedBy: 'generation-requirement-count',
+      // While a file is still on its way, only the attachment speaks: it may supply the text.
       error: () =>
-        this.flow.requirement().trim() === '' && this.flow.document() === null
+        this.flow.requirement().trim() === '' &&
+        this.flow.document() === null &&
+        !this.flow.attachmentPending()
           ? blockingText('empty_requirement', this.flow.locale())
           : null,
     },
     {
       id: 'generation-attachment',
       label: $localize`:@@authoring.generation.attachment-field:Attachment`,
-      error: () =>
-        this.flow.attachmentPending()
-          ? blockingText('attachment_pending', this.flow.locale())
-          : null,
+      error: () => {
+        const locale = this.flow.locale();
+        if (this.flow.attachmentPending()) return blockingText('attachment_pending', locale);
+        // A refused file is never silently left out of the analysis.
+        return this.attachment.phase() === 'failed' ? ATTACHMENT_NOTE_TEXT.unusable[locale] : null;
+      },
     },
     {
       id: 'generation-node',

@@ -55,8 +55,8 @@ export const ATTACHMENT_REASON_TEXT: Readonly<Record<AttachmentReason, Localized
     en: 'Upload failed: storage refused the file.',
   },
   storage_stalled: {
-    vi: 'Tải lên thất bại: việc truyền tệp đã ngừng tiến triển.',
-    en: 'Upload failed: the transfer stopped making progress.',
+    vi: 'Tải lên thất bại: việc truyền tệp đã ngừng tiến triển hoặc kéo dài quá lâu.',
+    en: 'Upload failed: the transfer stopped making progress or took too long.',
   },
   scan_delayed: {
     vi: 'Việc kiểm tra tệp đang lâu hơn bình thường.',
@@ -124,20 +124,29 @@ export const ATTACHMENT_PHASE_TEXT: Readonly<Record<BusyPhase, Localized>> = {
     vi: 'Đang kiểm tra tệp; chưa thể dùng cho AI.',
     en: 'The attachment is being scanned and cannot yet be used for AI.',
   },
-  cancelling: { vi: 'Đang huỷ tải lên.', en: 'Cancelling the upload.' },
+  cancelling: { vi: 'Đang hủy tải lên.', en: 'Cancelling the upload.' },
 };
 
+export interface AttachmentNews {
+  readonly phase: AttachmentPhase;
+  readonly reason: AttachmentReason | null;
+  readonly image: boolean;
+  readonly recordFailed: boolean;
+  readonly extractionFailed: boolean;
+  readonly dropped: 'cancelled' | 'removed' | null;
+}
+
 /** The one line a screen reader hears when the attachment changes step; empty for no news. */
-export function attachmentAnnouncement(
-  phase: AttachmentPhase,
-  reason: AttachmentReason | null,
-  image: boolean,
-  locale: GenerationLocale,
-): string {
-  if (phase === 'empty') return '';
+export function attachmentAnnouncement(news: AttachmentNews, locale: GenerationLocale): string {
+  const { phase, reason } = news;
+  if (phase === 'empty') {
+    return news.dropped === null ? '' : ATTACHMENT_NOTE_TEXT[news.dropped][locale];
+  }
   if (phase === 'failed') return reason === null ? '' : ATTACHMENT_REASON_TEXT[reason][locale];
   if (phase !== 'ready') return ATTACHMENT_PHASE_TEXT[phase][locale];
-  return ATTACHMENT_NOTE_TEXT[image ? 'imageReady' : 'documentReady'][locale];
+  if (news.extractionFailed) return ATTACHMENT_NOTE_TEXT.extractionFailed[locale];
+  if (news.image && news.recordFailed) return ATTACHMENT_NOTE_TEXT.recordFailed[locale];
+  return ATTACHMENT_NOTE_TEXT[news.image ? 'imageReady' : 'documentReady'][locale];
 }
 
 export const ATTACHMENT_NOTE_TEXT = {
@@ -157,6 +166,12 @@ export const ATTACHMENT_NOTE_TEXT = {
   extractionFailed: {
     vi: 'Không trích xuất được văn bản; xem mã lý do bên dưới.',
     en: 'Text extraction failed; inspect the reason code below.',
+  },
+  cancelled: { vi: 'Đã hủy việc tải lên.', en: 'The upload was cancelled.' },
+  removed: { vi: 'Đã gỡ tệp.', en: 'The file was removed.' },
+  unusable: {
+    vi: 'Không thể dùng tệp này. Hãy gỡ tệp hoặc chọn tệp khác.',
+    en: 'This file cannot be used. Remove it or choose another file.',
   },
   otherNode: {
     vi: 'Tệp này đã được ghi nhận dưới một nút tính năng khác. Chọn lại nút đó, hoặc tải tệp lên lại.',

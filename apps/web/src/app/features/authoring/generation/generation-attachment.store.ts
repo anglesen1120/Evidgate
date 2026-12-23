@@ -19,6 +19,7 @@ import { isApiRequestError } from '../../../core/http/api-error';
 import { KeyedIntent } from '../../../core/http/keyed-intent';
 import { createRetryAfterWait } from '../../../core/http/retry';
 import { abortableDelay } from '../../../shared/time/abortable-delay';
+import { attachmentAnnouncement } from './generation-attachment-messages';
 import {
   canRetry,
   classifyFile,
@@ -75,6 +76,8 @@ interface AttachmentState {
   readonly problem: AttachmentProblem | null;
   /** The intake that keeps an image as a reference; documents get theirs when analysed. */
   readonly reference: 'none' | 'recording' | 'recorded' | 'failed';
+  /** How the last file left, so that the empty attachment can say what happened. */
+  readonly dropped: 'cancelled' | 'removed' | null;
 }
 
 const EMPTY_ATTACHMENT = {
@@ -84,6 +87,7 @@ const EMPTY_ATTACHMENT = {
   artifactId: null,
   problem: null,
   reference: 'none',
+  dropped: null,
 } as const satisfies Omit<AttachmentState, 'projectId'>;
 
 const BUSY: Partial<Record<AttachmentPhase, true>> = {
@@ -120,14 +124,36 @@ export const GenerationAttachmentStore = signalStore(
     retryWait: createRetryAfterWait(),
     io: createIo(),
   })),
-  withComputed((store) => ({
-    busy: computed(() => BUSY[store.phase()] === true),
-    /** Bytes are on their way: leaving now loses the upload. */
-    transferring: computed(() => {
-      const phase = store.phase();
-      return phase === 'preparing' || phase === 'uploading' || phase === 'completing';
-    }),
-  })),
+  withComputed((store) => {
+    /** The server could not extract text from this upload. */
+    const extractionFailed = computed(() => {
+      const extraction = store.flow.extraction();
+      return extraction !== null && extraction.artifactId === store.artifactId();
+    });
+    return {
+      extractionFailed,
+      busy: computed(() => BUSY[store.phase()] === true),
+      /** Bytes are on their way: leaving now loses the upload. */
+      transferring: computed(() => {
+        const phase = store.phase();
+        return phase === 'preparing' || phase === 'uploading' || phase === 'completing';
+      }),
+      /** The line a screen reader hears for the current step or outcome. */
+      announcement: computed(() =>
+        attachmentAnnouncement(
+          {
+            phase: store.phase(),
+            reason: store.problem()?.reason ?? null,
+            image: store.file()?.kind === 'requirement_image',
+            recordFailed: store.reference() === 'failed',
+            extractionFailed: extractionFailed(),
+            dropped: store.dropped(),
+          },
+          store.flow.locale(),
+        ),
+      ),
+    };
+  }),
   withMethods((store) => {
     function set(changes: Partial<AttachmentState>): void {
       patchState(store, changes);
@@ -155,6 +181,11 @@ export const GenerationAttachmentStore = signalStore(
       store.io.referenceIntent.settle(null);
       store.retryWait.clear();
       set(EMPTY_ATTACHMENT);
+    }
+
+    function drop(dropped: 'cancelled' | 'removed'): void {
+      discard();
+      patchState(store, { dropped });
     }
 
     /** The new upload's id once storage holds its bytes; null when it was stopped or failed. */
@@ -295,7 +326,7 @@ export const GenerationAttachmentStore = signalStore(
         fail(problemFromError(error.error));
       } finally {
         // The cancelled run has stopped: only now is the attachment gone.
-        if (store.io.abort === abort && store.phase() === 'cancelling') discard();
+        if (store.io.abort === abort && store.phase() === 'cancelling') drop('cancelled');
       }
     }
 
@@ -343,7 +374,7 @@ export const GenerationAttachmentStore = signalStore(
         if (store.reference() !== 'failed' || projectId === null || artifactId === null) return;
         void recordReference(projectId, artifactId, store.io.abort.signal);
       },
-      remove: discard,
+      remove: (): void => drop('removed'),
       dispose(): void {
         store.io.abort.abort();
         store.io.job = null;

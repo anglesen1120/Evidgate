@@ -1,4 +1,9 @@
-import { PRESIGNED_STALL_MS, sendPresigned, type PresignedTransfer } from './presigned-upload';
+import {
+  PRESIGNED_MIN_BYTES_PER_SECOND,
+  PRESIGNED_STALL_MS,
+  sendPresigned,
+  type PresignedTransfer,
+} from './presigned-upload';
 
 /** A request the spec drives by hand: what was set on it, and which event it answers with. */
 class FakeXhr {
@@ -97,6 +102,28 @@ describe('sendPresigned', () => {
     await vi.advanceTimersByTimeAsync(PRESIGNED_STALL_MS - 1);
     FakeXhr.last.upload.onprogress?.({ loaded: 1 });
     await vi.advanceTimersByTimeAsync(PRESIGNED_STALL_MS - 1);
+    expect(settled).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(settled).toEqual({ kind: 'stalled' });
+  });
+
+  it('gives a same-origin transfer the time its size needs, then gives up', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        (_url: string, init: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => {
+            init.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+          }),
+      ),
+    );
+    const url = new URL('/storage/put', globalThis.location.href).href;
+    // Ten seconds of data at the slowest accepted rate, on top of the stall allowance.
+    const large = new Blob([new Uint8Array(PRESIGNED_MIN_BYTES_PER_SECOND * 10)]);
+    let settled: unknown;
+    void sendPresigned(request({ url, body: large })).then((value) => (settled = value));
+    await vi.advanceTimersByTimeAsync(PRESIGNED_STALL_MS + 9_999);
     expect(settled).toBeUndefined();
     await vi.advanceTimersByTimeAsync(1);
     expect(settled).toEqual({ kind: 'stalled' });

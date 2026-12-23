@@ -4,8 +4,8 @@
   tabindex="-1"
   role="group"
   aria-labelledby="generation-attachment-title"
-  [attr.aria-describedby]="'generation-attachment-hint'"
-  class="grid min-w-0 gap-(--eg-space-3) rounded-(--eg-radius-md) border border-border p-(--eg-space-4) wrap-anywhere"
+  [attr.aria-describedby]="describedBy()"
+  class="grid min-w-0 gap-(--eg-space-3) rounded-(--eg-radius-md) border border-border p-(--eg-space-4) wrap-anywhere focus-visible:outline-solid focus-visible:outline-(length:--eg-focus-width) focus-visible:outline-ring focus-visible:outline-offset-(--eg-focus-offset)"
   data-generation-attachment
   [attr.data-phase]="store.phase()"
   [attr.data-reason]="problem()?.reason ?? null"
@@ -88,7 +88,12 @@
       data-attachment-problem
       [attr.data-reason]="failure.reason"
     >
-      <p class="m-0 font-medium text-destructive">{{ failure.sentence }}</p>
+      <p
+        class="m-0 font-medium"
+        [class]="failure.reason === 'scan_delayed' ? 'text-(--eg-warning-fg)' : 'text-destructive'"
+      >
+        {{ failure.sentence }}
+      </p>
       @if (failure.limit; as limit) {
         <p class="m-0" i18n="@@authoring.generation.attachment-cap">Server limit: {{ limit }}</p>
       }
@@ -104,7 +109,11 @@
       }
       @if (failure.code; as code) {
         <p class="m-0">
-          <span i18n="@@authoring.generation.server-code">Server code</span>
+          @if (failure.reason === 'storage_refused') {
+            <span i18n="@@authoring.generation.attachment-storage-status">Storage status</span>
+          } @else {
+            <span i18n="@@authoring.generation.server-code">Server code</span>
+          }
           <code class="ms-(--eg-space-2)"
             ><bdi>{{ code }}</bdi></code
           >
@@ -114,9 +123,9 @@
         <p class="m-0">{{ detail }}</p>
       }
     </div>
-    @if (failure.reason === 'rate_limited' && editable()) {
+    @if (failure.wait && editable()) {
       <app-retry-after
-        [kind]="'rate_limited'"
+        [kind]="failure.reason === 'rate_limited' ? 'rate_limited' : 'unavailable'"
         [retryAfterSeconds]="failure.retryAfterSeconds"
         [retryEligible]="store.retryWait.ready()"
         (retry)="retry()"
@@ -168,6 +177,7 @@
           <button
             hlmBtn
             type="button"
+            [variant]="'outline'"
             class="min-h-(--eg-control-touch)"
             data-attachment-retry
             (click)="retry()"
@@ -180,6 +190,7 @@
           <button
             hlmBtn
             type="button"
+            [variant]="'outline'"
             class="min-h-(--eg-control-touch)"
             data-attachment-record
             (click)="recordAgain()"
@@ -192,6 +203,7 @@
           <button
             hlmBtn
             type="button"
+            [variant]="'outline'"
             class="min-h-(--eg-control-touch)"
             data-attachment-upload-again
             (click)="uploadAgain()"
@@ -219,10 +231,10 @@
           <button
             hlmBtn
             type="button"
-            [variant]="'ghost'"
+            [variant]="'outline'"
             class="min-h-(--eg-control-touch)"
             data-attachment-remove
-            (click)="remove()"
+            (click)="confirmingRemove.set(true)"
             i18n="@@authoring.generation.attachment-remove"
           >
             Remove file
@@ -243,3 +255,11 @@
 
   <app-field-feedback [field]="field()" />
 </div>
+
+@if (confirmingRemove()) {
+  <app-generation-remove-dialog
+    [fileName]="store.file()?.name ?? ''"
+    (confirmed)="remove()"
+    (dismissed)="confirmingRemove.set(false)"
+  />
+}

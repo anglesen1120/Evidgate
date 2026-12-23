@@ -39,13 +39,19 @@ describe('attachment models', () => {
       problemFromError(apiFailure(overrides).error).reason;
     expect(reason({ kind: 'rate_limited', code: 'quota_exceeded' })).toBe('quota');
     expect(reason({ kind: 'payload_too_large', code: 'payload_too_large' })).toBe('oversized');
-    expect(
-      reason({
-        kind: 'validation',
-        details: [{ path: 'kind', reason: 'media_type_not_allowed' }],
-      }),
-    ).toBe('unsupported_type');
-    expect(reason({ kind: 'validation', details: [{ path: 'sha256', reason: 'x' }] })).toBe(
+    // The server's envelope: the refusal is the code, the details only name the field.
+    const refusals = [
+      ['kind_disabled', 'kind', 'disabled', 'kind_disabled'],
+      ['media_type_not_allowed', 'media_type', 'not_allowed', 'unsupported_type'],
+      ['size_out_of_range', 'declared_bytes', 'out_of_range', 'empty_file'],
+    ] as const;
+    for (const [code, path, detail, state] of refusals) {
+      const problem = problemFromError(
+        apiFailure({ kind: 'validation', code, details: [{ path, reason: detail }] }).error,
+      );
+      expect(problem).toMatchObject({ reason: state, code });
+    }
+    expect(reason({ kind: 'validation', code: 'validation_failed', retryable: false })).toBe(
       'request_refused',
     );
     expect(reason({ kind: 'not_found', code: 'artifact_not_found', retryable: false })).toBe(
@@ -67,6 +73,8 @@ describe('attachment models', () => {
 
   it('reads byte counts in bytes, KB and MB of the locale', () => {
     expect(formatBytes(1023, 'en')).toContain('1,023');
+    expect(formatBytes(1, 'en')).toBe('1 byte');
+    expect(formatBytes(18, 'en')).toBe('18 bytes');
     expect(formatBytes(1536, 'en')).toBe('1.5 kB');
     expect(formatBytes(10_485_760, 'vi')).toBe('10 MB');
   });

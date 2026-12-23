@@ -437,12 +437,10 @@ export const GenerationFlowStore = signalStore(
         ) {
           return;
         }
-        edit({
-          attachmentPending: pending,
-          document,
-          intakeId: null,
-          intakeSignature: null,
-        });
+        // Kept even while a create runs: a settled attachment does not report again.
+        patchState(store, { attachmentPending: pending, document });
+        // Test cases read no attachment, so their estimate and confirmation stand.
+        if (store.outputKind() === 'checklist') edit({ intakeId: null, intakeSignature: null });
       },
       setFeatureNode(featureNodeId: string | null): void {
         edit({ featureNodeId, intakeId: null, intakeSignature: null });

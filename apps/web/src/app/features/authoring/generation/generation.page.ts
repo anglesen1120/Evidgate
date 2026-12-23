@@ -35,7 +35,6 @@ import { DesktopRequiredNoticeComponent } from '../../../shared/ui/narrow/deskto
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow/narrow-mutation-policy';
 import { HeaderActionsDirective, PageHeaderComponent } from '../../../shared/ui/page-header';
 import { LiveStatusComponent } from '../../../shared/ui/states/live-status.component';
-import { attachmentAnnouncement } from './generation-attachment-messages';
 import { GenerationAttachmentStore } from './generation-attachment.store';
 import { GenerationCasesStageComponent } from './generation-cases-stage.component';
 import { GenerationEstimateStageComponent } from './generation-estimate-stage.component';
@@ -91,6 +90,7 @@ import {
 })
 export class GenerationPage {
   private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
   private readonly session = inject(SessionStore);
   private readonly settings = inject(AiSettingsDataService);
@@ -166,13 +166,9 @@ export class GenerationPage {
         ? ''
         : $localize`:@@authoring.generation.announce-estimate:The credit estimate is ready.`;
     }
-    if (this.stage() === 'input' && this.attachment.phase() !== 'empty') {
-      return attachmentAnnouncement(
-        this.attachment.phase(),
-        this.attachment.problem()?.reason ?? null,
-        this.attachment.file()?.kind === 'requirement_image',
-        this.locale,
-      );
+    if (this.stage() === 'input') {
+      const attachment = this.attachment.announcement();
+      if (attachment !== '') return attachment;
     }
     if (this.run.stillRunning()) return RUN_TEXT.stillRunning[this.locale];
     return this.run.announcement();
@@ -269,7 +265,7 @@ export class GenerationPage {
       event.returnValue = '';
     };
     view?.addEventListener('beforeunload', warn);
-    inject(DestroyRef).onDestroy(() => view?.removeEventListener('beforeunload', warn));
+    this.destroyRef.onDestroy(() => view?.removeEventListener('beforeunload', warn));
   }
 
   protected select(value: unknown): void {
@@ -312,6 +308,8 @@ export class GenerationPage {
   }
 
   private focusHeading(focus: 'always' | 'if-lost'): void {
+    // The user may have left while the request that leads here was still running.
+    if (this.destroyRef.destroyed) return;
     afterNextRender(
       () => {
         if (focus === 'if-lost' && !this.focusIsLost()) return;

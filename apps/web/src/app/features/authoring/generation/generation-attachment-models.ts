@@ -133,26 +133,24 @@ export function canRetry(problem: AttachmentProblem): boolean {
   return RETRYABLE[problem.reason] === true;
 }
 
+/** Refusals the server names by its error code. A size outside the range is a size not above zero. */
 const REFUSED_REASONS: Readonly<Record<string, AttachmentReason>> = {
+  quota_exceeded: 'quota',
   kind_disabled: 'kind_disabled',
   media_type_not_allowed: 'unsupported_type',
-  size_out_of_range: 'oversized',
+  size_out_of_range: 'empty_file',
+  payload_too_large: 'oversized',
 };
 
 /** Reduces one failed call of the upload flow to the state the screen shows. */
 export function problemFromError(error: ApiError): AttachmentProblem {
-  const retryAfterSeconds = error.retryAfterSeconds;
-  const reason = error.details[0]?.reason;
-  const code = reason ?? error.code;
-  if (error.code === 'quota_exceeded') return problemOf('quota', { code: error.code });
+  const { code, retryAfterSeconds } = error;
+  const named = REFUSED_REASONS[code];
+  if (named !== undefined) return problemOf(named, { code });
   if (error.kind === 'forbidden') return problemOf('denied', { code });
   if (error.kind === 'payload_too_large') return problemOf('oversized', { code });
   if (error.kind === 'rate_limited') {
     return problemOf('rate_limited', { code, retryAfterSeconds });
-  }
-  if (error.kind === 'validation') {
-    const known = reason === undefined ? undefined : REFUSED_REASONS[reason];
-    return problemOf(known ?? 'request_refused', { code });
   }
   return problemOf(error.retryable ? 'api_failed' : 'request_refused', {
     code,
@@ -174,6 +172,8 @@ export function formatBytes(bytes: number, locale: string): string {
   return new Intl.NumberFormat(locale, {
     style: 'unit',
     unit,
+    // The short form of a byte count has no plural ("18 byte").
+    unitDisplay: unit === 'byte' ? 'long' : 'short',
     maximumFractionDigits: 1,
   }).format(value);
 }

@@ -84,7 +84,9 @@ import fixture79 from '../../../../../../fixtures/web-api/authoring-generation-u
 import fixture80 from '../../../../../../fixtures/web-api/authoring-generation-unknown-code-detail/input.json';
 import fixture81 from '../../../../../../fixtures/web-api/authoring-generation-upload-blocked-url/input.json';
 import fixture82 from '../../../../../../fixtures/web-api/authoring-generation-upload-denied-url/input.json';
+import fixture92 from '../../../../../../fixtures/web-api/authoring-generation-upload-disabled-url/input.json';
 import fixture83 from '../../../../../../fixtures/web-api/authoring-generation-upload-quota-url/input.json';
+import fixture93 from '../../../../../../fixtures/web-api/authoring-generation-upload-rate-limited-url/input.json';
 import fixture84 from '../../../../../../fixtures/web-api/authoring-generation-upload-ready-complete/input.json';
 import fixture85 from '../../../../../../fixtures/web-api/authoring-generation-upload-ready-input/input.json';
 import fixture86 from '../../../../../../fixtures/web-api/authoring-generation-upload-ready-policy/input.json';
@@ -93,6 +95,7 @@ import fixture88 from '../../../../../../fixtures/web-api/authoring-generation-u
 import fixture89 from '../../../../../../fixtures/web-api/authoring-generation-upload-rejected-complete/input.json';
 import fixture90 from '../../../../../../fixtures/web-api/authoring-generation-upload-scanning-input/input.json';
 import fixture91 from '../../../../../../fixtures/web-api/authoring-generation-upload-slow-url/input.json';
+import fixture94 from '../../../../../../fixtures/web-api/authoring-generation-upload-unavailable-url/input.json';
 import type { FixtureCatalogRow } from './fixture-document';
 
 export const FIXTURE_CATALOG_AUTHORING_GENERATION_ROWS: readonly FixtureCatalogRow[] = [
@@ -179,7 +182,9 @@ export const FIXTURE_CATALOG_AUTHORING_GENERATION_ROWS: readonly FixtureCatalogR
   { name: 'authoring-generation-unknown-code-detail', document: fixture80 },
   { name: 'authoring-generation-upload-blocked-url', document: fixture81 },
   { name: 'authoring-generation-upload-denied-url', document: fixture82 },
+  { name: 'authoring-generation-upload-disabled-url', document: fixture92 },
   { name: 'authoring-generation-upload-quota-url', document: fixture83 },
+  { name: 'authoring-generation-upload-rate-limited-url', document: fixture93 },
   { name: 'authoring-generation-upload-ready-complete', document: fixture84 },
   { name: 'authoring-generation-upload-ready-input', document: fixture85 },
   { name: 'authoring-generation-upload-ready-policy', document: fixture86 },
@@ -188,4 +193,5 @@ export const FIXTURE_CATALOG_AUTHORING_GENERATION_ROWS: readonly FixtureCatalogR
   { name: 'authoring-generation-upload-rejected-complete', document: fixture89 },
   { name: 'authoring-generation-upload-scanning-input', document: fixture90 },
   { name: 'authoring-generation-upload-slow-url', document: fixture91 },
+  { name: 'authoring-generation-upload-unavailable-url', document: fixture94 },
 ];

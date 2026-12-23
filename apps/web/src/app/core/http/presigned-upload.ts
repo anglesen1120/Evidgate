@@ -4,8 +4,19 @@
 // browser is told to send no credentials.
 import { InjectionToken } from '@angular/core';
 
-/** No byte accepted and no answer for this long ends the transfer instead of hanging. */
+/** No byte accepted and no answer for this long ends a transfer that reports its progress. */
 export const PRESIGNED_STALL_MS = 60_000;
+
+/** The slowest rate at which a transfer without progress events is still waited for. */
+export const PRESIGNED_MIN_BYTES_PER_SECOND = 64 * 1024;
+
+/**
+ * The total time a transfer without progress events may take: its size at the slowest accepted
+ * rate, plus the stall allowance.
+ */
+export function presignedDeadlineMs(bytes: number): number {
+  return PRESIGNED_STALL_MS + Math.ceil((bytes * 1000) / PRESIGNED_MIN_BYTES_PER_SECOND);
+}
 
 export interface PresignedTransfer {
   readonly url: string;
@@ -18,7 +29,8 @@ export interface PresignedTransfer {
 
 /**
  * `blocked` is a request the browser never completed (network, CORS or content security policy),
- * `refused` an answer outside 2xx, `stalled` a transfer that stopped moving.
+ * `refused` an answer outside 2xx, `stalled` a transfer that stopped moving or, where progress
+ * cannot be seen, outlived its total deadline.
  */
 export type PresignedUploadOutcome =
   | { readonly kind: 'sent' }
@@ -32,7 +44,7 @@ export type PresignedUpload = (request: PresignedTransfer) => Promise<PresignedU
 /**
  * `XMLHttpRequest`, the only browser transport that reports upload progress. It sends cookies to
  * its own origin whatever `withCredentials` says, so a same-origin target goes through `fetch`,
- * which can omit them and reports no progress.
+ * which can omit them and reports no progress: it is bounded by a total deadline instead.
  */
 export const sendPresigned: PresignedUpload = (request) => {
   const target = new URL(request.url, globalThis.location.href);
@@ -42,20 +54,20 @@ export const sendPresigned: PresignedUpload = (request) => {
 };
 
 async function sendWithoutCredentials(request: PresignedTransfer): Promise<PresignedUploadOutcome> {
-  const stall = new AbortController();
-  const timer = setTimeout(() => stall.abort(), PRESIGNED_STALL_MS);
+  const deadline = new AbortController();
+  const timer = setTimeout(() => deadline.abort(), presignedDeadlineMs(request.body.size));
   try {
     const response = await fetch(request.url, {
       method: 'PUT',
       headers: request.headers,
       body: request.body,
       credentials: 'omit',
-      signal: AbortSignal.any([request.signal, stall.signal]),
+      signal: AbortSignal.any([request.signal, deadline.signal]),
     });
     return response.ok ? { kind: 'sent' } : { kind: 'refused', status: response.status };
   } catch {
     if (request.signal.aborted) return { kind: 'aborted' };
-    return { kind: stall.signal.aborted ? 'stalled' : 'blocked' };
+    return { kind: deadline.signal.aborted ? 'stalled' : 'blocked' };
   } finally {
     clearTimeout(timer);
   }

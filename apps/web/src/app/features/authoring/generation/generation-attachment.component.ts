@@ -12,6 +12,7 @@ import {
   input,
   LOCALE_ID,
   resource,
+  signal,
   viewChild,
 } from '@angular/core';
 import { HlmButton } from '@evidgate/ui/button';
@@ -33,10 +34,17 @@ import {
 import { canRetry, formatBytes, typeLabel } from './generation-attachment-models';
 import { GenerationAttachmentStore } from './generation-attachment.store';
 import { GenerationFlowStore } from './generation-flow.store';
+import { GenerationRemoveDialogComponent } from './generation-remove-dialog.component';
 
 @Component({
   selector: 'app-generation-attachment',
-  imports: [HlmButton, FieldFeedbackComponent, RequestStateComponent, RetryAfterComponent],
+  imports: [
+    HlmButton,
+    FieldFeedbackComponent,
+    GenerationRemoveDialogComponent,
+    RequestStateComponent,
+    RetryAfterComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './generation-attachment.component.html',
   host: { class: 'block min-w-0' },
@@ -54,6 +62,11 @@ export class GenerationAttachmentComponent {
 
   private readonly region = viewChild.required<ElementRef<HTMLElement>>('region');
   private focusWithin = false;
+  protected readonly confirmingRemove = signal(false);
+  /** The hint, and the field error once it is shown. */
+  protected readonly describedBy = computed(() =>
+    ['generation-attachment-hint', this.field().describedBy()].filter(Boolean).join(' '),
+  );
 
   protected readonly editable = computed(
     () => this.flow.canGenerate() && !this.flow.narrow() && !this.flow.submitting(),
@@ -104,7 +117,7 @@ export class GenerationAttachmentComponent {
     if (phase === 'empty' || phase === 'failed') return null;
     if (phase !== 'ready') return ATTACHMENT_PHASE_TEXT[phase][locale];
     if (this.store.file()?.kind !== 'requirement_image') {
-      return this.extractionFailed() ? null : ATTACHMENT_NOTE_TEXT.documentReady[locale];
+      return this.store.extractionFailed() ? null : ATTACHMENT_NOTE_TEXT.documentReady[locale];
     }
     return ATTACHMENT_NOTE_TEXT.imageReady[locale];
   });
@@ -120,6 +133,10 @@ export class GenerationAttachmentComponent {
     if (this.store.phase() !== 'failed' || problem === null) return null;
     const locale = this.flow.locale();
     const limit = problem.capBytes === null ? null : formatBytes(problem.capBytes, this.locale);
+    const retryable = canRetry(problem);
+    // A wait the server asked for is shown and counted, never a button that does nothing.
+    const wait =
+      retryable && (problem.reason === 'rate_limited' || problem.retryAfterSeconds !== null);
     return {
       reason: problem.reason,
       sentence: ATTACHMENT_REASON_TEXT[problem.reason][locale],
@@ -129,7 +146,8 @@ export class GenerationAttachmentComponent {
           : null,
       code: problem.code,
       limit,
-      retry: canRetry(problem) && problem.reason !== 'rate_limited',
+      wait,
+      retry: retryable && !wait,
       retryAfterSeconds: problem.retryAfterSeconds,
     };
   });
@@ -140,12 +158,8 @@ export class GenerationAttachmentComponent {
       : null,
   );
 
-  protected readonly extractionFailed = computed(() => {
-    const extraction = this.flow.extraction();
-    return extraction !== null && extraction.artifactId === this.store.artifactId();
-  });
   protected readonly extraction = computed(() => {
-    if (!this.extractionFailed()) return null;
+    if (!this.store.extractionFailed()) return null;
     const code = this.flow.extraction()?.code ?? null;
     const locale = this.flow.locale();
     return {
@@ -160,7 +174,7 @@ export class GenerationAttachmentComponent {
       intake !== null &&
       intake.artifactId === this.store.artifactId() &&
       intake.nodeId !== this.flow.featureNodeId() &&
-      !this.extractionFailed();
+      !this.store.extractionFailed();
     return bound ? ATTACHMENT_NOTE_TEXT.otherNode[this.flow.locale()] : null;
   });
 
@@ -205,6 +219,7 @@ export class GenerationAttachmentComponent {
   }
 
   protected remove(): void {
+    this.confirmingRemove.set(false);
     if (!this.mayChange()) return;
     this.region().nativeElement.focus();
     this.store.remove();

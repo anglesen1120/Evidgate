@@ -92,6 +92,29 @@ const STATES: readonly State[] = [
     reason: 'denied',
   },
   {
+    name: 'kind-disabled',
+    variants: [upload('disabled')],
+    file: PDF,
+    phase: 'failed',
+    reason: 'kind_disabled',
+  },
+  {
+    name: 'rate-limited',
+    variants: [upload('rate-limited')],
+    file: PDF,
+    phase: 'failed',
+    reason: 'rate_limited',
+    shows: 'app-retry-after',
+  },
+  {
+    name: 'unavailable',
+    variants: [upload('unavailable')],
+    file: PDF,
+    phase: 'failed',
+    reason: 'api_failed',
+    shows: 'app-retry-after',
+  },
+  {
     name: 'scanning',
     variants: ['?fixture.variant.getAuthoringInput=scanning'],
     file: PDF,
@@ -187,6 +210,25 @@ for (const locale of ['vi', 'en'] as const) {
       await check(page, `${locale} ${state.name} 390`);
     });
   }
+
+  test(`${locale}: removing the attachment asks first`, async ({ page }) => {
+    await reach(page, locale, { name: 'remove', file: PDF, phase: 'ready' });
+    const dialog = page.locator('[data-remove-dialog]');
+    await tabTo(page, '[data-attachment-remove]');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('[data-remove-keep]')).toBeFocused();
+    await check(page, `${locale} remove-question 1440`);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator('[data-attachment-remove]')).toBeFocused();
+
+    await page.keyboard.press('Enter');
+    await expect(page.locator('[data-remove-keep]')).toBeFocused();
+    await tabTo(page, '[data-remove-confirm]');
+    await page.keyboard.press('Enter');
+    await expect(region(page)).toHaveAttribute('data-phase', 'empty');
+    await expect(region(page)).toBeFocused();
+  });
 
   test(`${locale}: keyboard upload, cancel, and the question before leaving`, async ({ page }) => {
     await open(page, locale, [upload('slow')]);

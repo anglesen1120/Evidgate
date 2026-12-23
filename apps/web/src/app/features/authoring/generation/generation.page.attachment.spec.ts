@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import type { NodeDto } from '@evidgate/sdk';
+import type { CreateIntakeResponse, NodeDto } from '@evidgate/sdk';
 
 import { AiSettingsDataService } from '../../../core/data/ai-settings-data.service';
 import { AuthoringAttachmentDataService } from '../../../core/data/authoring-attachment-data.service';
@@ -189,6 +189,7 @@ describe('GenerationPage attachment', () => {
     await settle();
     await click('[data-stage-tab="input"]');
     expect(find('[data-attachment-extraction]')?.textContent).toContain('encryption_unsupported');
+    await vi.waitFor(() => expect(announced()).toContain('Text extraction failed'));
     expect(find('[data-attachment-choose]')).not.toBeNull();
   });
 
@@ -208,6 +209,46 @@ describe('GenerationPage attachment', () => {
     await vi.waitFor(() => expect(announced()).toContain('The document is ready.'));
   });
 
+  it('keeps a refused file from being silently left out of the analysis', async () => {
+    attachments.send.mockResolvedValue({ kind: 'blocked' });
+    await open();
+    await pick(synthetic());
+    await vi.waitFor(() => expect(phase()).toBe('failed'));
+    const field = find('#generation-attachment')!;
+    await click('[data-generation-analyse]');
+    expect(data.createIntake).not.toHaveBeenCalled();
+    const described = field.getAttribute('aria-describedby')!.split(' ');
+    expect(described).toHaveLength(2);
+    expect(document.getElementById(described[1]!)?.textContent).toContain('cannot be used');
+  });
+
+  it('asks before removing the file and announces the removal', async () => {
+    await open();
+    await pick(synthetic());
+    await vi.waitFor(() => expect(phase()).toBe('ready'));
+    await click('[data-attachment-remove]');
+    await click('[data-remove-keep]');
+    await vi.waitFor(() => expect(find('[data-remove-dialog]')).toBeNull());
+    expect(phase()).toBe('ready');
+    await click('[data-attachment-remove]');
+    await click('[data-remove-confirm]');
+    await vi.waitFor(() => expect(phase()).toBe('empty'));
+    await vi.waitFor(() => expect(announced()).toBe('The file was removed.'));
+  });
+
+  it('leaves quietly while the analysis is still being prepared', async () => {
+    const intake = deferred<CreateIntakeResponse>();
+    data.createIntake.mockReturnValue(intake.promise);
+    await open();
+    await pick(synthetic());
+    await vi.waitFor(() => expect(phase()).toBe('ready'));
+    find('[data-generation-analyse]')!.click();
+    await turns();
+    expect(await TestBed.inject(Router).navigateByUrl('/elsewhere')).toBe(true);
+    intake.resolve({ intake_id: 'i1', state: 'ready', caps: {} as never, version: 1 });
+    await settle();
+  });
+
   it('blocks the analysis while the attachment is unsettled', async () => {
     attachments.read.mockResolvedValue(view({ state: 'uploaded', scan_state: 'pending' }));
     await open();
@@ -218,6 +259,7 @@ describe('GenerationPage attachment', () => {
     await click('[data-attachment-cancel]');
     await vi.waitFor(() => expect(phase()).toBe('empty'));
     expect(document.activeElement?.id).toBe('generation-attachment');
+    await vi.waitFor(() => expect(announced()).toBe('The upload was cancelled.'));
   });
 
   it('asks before leaving during an upload and stays or leaves as answered', async () => {
