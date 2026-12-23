@@ -172,13 +172,9 @@ public sealed partial class AuthoringChecklistGenerationTests
 
     private async Task<Guid> SeedImageIntakeAsync(World world)
     {
-        var run = await RunRowSeeder.SeedRunAsync(Fixture, world.Database, world.Org);
-        var executionKey = Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture)
-            + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture);
-        await RunRowSeeder.PlanExecutionAsync(Fixture, world.Database, world.Org, run, executionKey);
         var artifact = Guid.CreateVersion7();
         var intake = Guid.CreateVersion7();
-        var key = $"org/{world.Org:D}/project/{world.Project:D}/run/{run:D}/attempt/{executionKey}/1/{artifact:D}";
+        var key = $"org/{world.Org:D}/project/{world.Project:D}/input/{artifact:D}";
         var checksum = "sha256:" + new string('a', 64);
         await Fixture.ExecuteAsync(
             world.Database,
@@ -186,7 +182,7 @@ public sealed partial class AuthoringChecklistGenerationTests
                 CultureInfo.InvariantCulture,
                 $"""
                 insert into public.artifact (id, org_id, project_id, run_id, execution_key, attempt_no, kind, object_key, media_type, checksum, sensitivity, scan_state, state, bytes, failure_code)
-                values ('{artifact:D}', '{world.Org:D}', '{world.Project:D}', '{run:D}', '{executionKey}', 1,
+                values ('{artifact:D}', '{world.Org:D}', '{world.Project:D}', null, null, null,
                         'requirement_image', '{key}', 'image/png', '{checksum}', 'normal', 'pending', 'ready', 128, null);
                 insert into public.authoring_intake (id, org_id, project_id, feature_node_id, kind, artifact_id, media_type, declared_bytes, caps)
                 values ('{intake:D}', '{world.Org:D}', '{world.Project:D}', null, 'image', '{artifact:D}', 'image/png', 128, jsonb_build_object());
