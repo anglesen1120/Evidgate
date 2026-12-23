@@ -241,6 +241,106 @@ public sealed class NotificationSendTests(PostgresTenancyFixture fixture)
         world.Sender.Sends.Single().Message.Recipient.ShouldBe(Address);
     }
 
+    [Fact]
+    public async Task Send_SuppressedAddress_EndsSuppressedWithNoCallAndReleasesLink()
+    {
+        await using var dedicated = await fixture.CreateDedicatedDatabaseAsync();
+        var source = new FakeNotificationLinkSource();
+        await using var world = NotificationTestWorld.Start(fixture, dedicated.Name, emailEnabled: true, linkSource: source);
+        var org = await world.SeedOrganizationAsync();
+        var membership = Guid.CreateVersion7();
+        const string address = "suppressed.person@example.test";
+        await world.SuppressAddressAsync(address);
+        var id = await world.EnqueueAndGetIdAsync(org, InviteRequest("invite:suppressed", address, membership));
+
+        await world.RunSendAsync(org, id);
+
+        var row = (await world.ReadAsync(id))!;
+        row.State.ShouldBe("suppressed");
+        row.LastErrorCode.ShouldBe(NotificationSendHandler.AddressSuppressedCode);
+        row.Attempts.ShouldBe(0);
+        world.Sender.Sends.ShouldBeEmpty();
+        source.ResolveCalls.ShouldBe(0);
+        source.ReleaseCalls.ShouldBe(1);
+        source.Released.Single()["membership_id"].ShouldBe(membership.ToString("D"));
+    }
+
+    [Fact]
+    public async Task Send_QuotaOptedOut_SuppressesOnlyQuotaWarnings()
+    {
+        await using var dedicated = await fixture.CreateDedicatedDatabaseAsync();
+        var source = new FakeNotificationLinkSource();
+        await using var world = NotificationTestWorld.Start(fixture, dedicated.Name, emailEnabled: true, linkSource: source);
+        var org = await world.SeedOrganizationAsync();
+        await world.SetPreferenceAsync(org, enabled: false);
+        var quota = await world.EnqueueAndGetIdAsync(org, QuotaRequest("quota:opted-out", "quota@example.test"));
+        var invite = await world.EnqueueAndGetIdAsync(
+            org,
+            InviteRequest("invite:still-sent", "invitee@example.test", Guid.CreateVersion7()));
+        var grant = await world.EnqueueAndGetIdAsync(org, SupportGrantRequest("grant:still-sent", "grantee@example.test"));
+
+        await world.RunSendAsync(org, quota);
+        await world.RunSendAsync(org, invite);
+        await world.RunSendAsync(org, grant);
+
+        var quotaRow = (await world.ReadAsync(quota))!;
+        quotaRow.State.ShouldBe("suppressed");
+        quotaRow.LastErrorCode.ShouldBe(NotificationSendHandler.CategoryOptedOutCode);
+        (await world.ReadAsync(invite))!.State.ShouldBe("sent");
+        (await world.ReadAsync(grant))!.State.ShouldBe("sent");
+        world.Sender.Sends.Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task Send_WithoutSuppressionPepper_DefersLikeMailOff()
+    {
+        await using var dedicated = await fixture.CreateDedicatedDatabaseAsync();
+        var source = new FakeNotificationLinkSource();
+        await using var world = NotificationTestWorld.Start(
+            fixture,
+            dedicated.Name,
+            emailEnabled: true,
+            linkSource: source,
+            pepper: null);
+        var org = await world.SeedOrganizationAsync();
+        var id = await world.EnqueueAndGetIdAsync(org, InviteRequest("invite:no-pepper", "invitee@example.test", Guid.CreateVersion7()));
+
+        var deferred = await Should.ThrowAsync<TaskDeferredException>(() => world.RunSendAsync(org, id));
+
+        deferred.Delay.ShouldBe(NotificationSendHandler.DeferWhileUseful);
+        var row = (await world.ReadAsync(id))!;
+        row.State.ShouldBe("pending");
+        row.Attempts.ShouldBe(0);
+        world.Sender.Sends.ShouldBeEmpty();
+        source.ResolveCalls.ShouldBe(0);
+    }
+
+    private static NotificationRequest QuotaRequest(string key, string recipient) =>
+        new(
+            key,
+            NotificationTemplates.QuotaWarning,
+            recipient,
+            "en",
+            new Dictionary<string, string>
+            {
+                [NotificationParameters.OrganizationName] = "Acme",
+                [NotificationParameters.Metric] = "runs",
+                [NotificationParameters.UsedPercent] = "80",
+                [NotificationParameters.Period] = "2026-12",
+            });
+
+    private static NotificationRequest SupportGrantRequest(string key, string recipient) =>
+        new(
+            key,
+            NotificationTemplates.SupportGrant,
+            recipient,
+            "en",
+            new Dictionary<string, string>
+            {
+                [NotificationParameters.OrganizationName] = "Acme",
+                [NotificationParameters.ExpiresAt] = "2026-12-24T12:00:00Z",
+            });
+
     private static NotificationRequest InviteRequest(
         string key,
         string recipient,

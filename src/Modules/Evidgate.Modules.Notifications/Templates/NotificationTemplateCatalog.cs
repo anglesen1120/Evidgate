@@ -15,6 +15,8 @@ internal static class NotificationTemplateCatalog
         RequiresLink: true,
         PrintedParameters: [NotificationParameters.OrganizationName, NotificationParameters.ExpiresAt]);
 
+    private static readonly TemplateDefinition SignInLinkDefinition = new(RequiresLink: true, PrintedParameters: []);
+
     private static readonly TemplateDefinition SupportGrantDefinition = new(
         RequiresLink: false,
         PrintedParameters: [NotificationParameters.OrganizationName, NotificationParameters.ExpiresAt]);
@@ -30,12 +32,12 @@ internal static class NotificationTemplateCatalog
         ]);
 
     /// <summary>Whether a template carries a link that must be resolved at send time.</summary>
-    /// <exception cref="ArgumentException">The template is not one of <see cref="NotificationTemplates.All"/>.</exception>
+    /// <exception cref="ArgumentException">The template is unknown.</exception>
     internal static bool RequiresLink(string template) =>
         Definition(template).RequiresLink;
 
     /// <summary>The values a template prints, so a request without one is refused before it is stored.</summary>
-    /// <exception cref="ArgumentException">The template is not one of <see cref="NotificationTemplates.All"/>.</exception>
+    /// <exception cref="ArgumentException">The template is unknown.</exception>
     internal static IReadOnlyList<string> PrintedParameters(string template) =>
         Definition(template).PrintedParameters;
 
@@ -124,12 +126,12 @@ internal static class NotificationTemplateCatalog
     {
         if (link is null)
         {
-            throw new ArgumentException("an invite mail needs its link", nameof(link));
+            throw new ArgumentException("the mail needs its link", nameof(link));
         }
 
         if (!link.IsAbsoluteUri || link.Scheme != Uri.UriSchemeHttps || string.IsNullOrEmpty(link.Host))
         {
-            throw new ArgumentException("an invite link must be an absolute https URI", nameof(link));
+            throw new ArgumentException("the link must be an absolute https URI", nameof(link));
         }
 
         return link.AbsoluteUri;
@@ -152,6 +154,7 @@ internal static class NotificationTemplateCatalog
         return template switch
         {
             NotificationTemplates.Invite => InviteDefinition,
+            NotificationTemplates.SignInLink => SignInLinkDefinition,
             NotificationTemplates.SupportGrant => SupportGrantDefinition,
             NotificationTemplates.QuotaWarning => QuotaWarningDefinition,
             _ => throw new ArgumentException("unknown notification template", nameof(template)),
@@ -160,7 +163,9 @@ internal static class NotificationTemplateCatalog
 
     private static TemplateCopy Copy(string template, string locale)
     {
-        if (!NotificationTemplates.All.Contains(template, StringComparer.Ordinal))
+        // Not in All: the sign-in link is rendered from memory and never stored (see NotificationTemplates.SignInLink).
+        if (template != NotificationTemplates.SignInLink
+            && !NotificationTemplates.All.Contains(template, StringComparer.Ordinal))
         {
             throw new ArgumentException("unknown notification template", nameof(template));
         }

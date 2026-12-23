@@ -304,6 +304,7 @@ internal sealed partial class TenantRowFactory
         // A support grant's id has a database default, so it is not generated above, yet the suite addresses every tenant
         // row by its `id`. Same for platform_operator (support_grant's parent) and invite_mail_secret (keyed by membership).
         if (table is "public.support_grant" or "public.platform_operator" or "public.invite_mail_secret"
+            or "public.notification_preference" or "public.invite_mail_admission"
             && !values.ContainsKey(TenantFkScan.TenantKeyColumn))
         {
             values[TenantFkScan.TenantKeyColumn] = forcedId ?? Guid.CreateVersion7();

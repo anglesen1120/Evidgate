@@ -8,6 +8,7 @@ internal static class VietnameseCopy
     internal static TemplateCopy For(string template) => template switch
     {
         NotificationTemplates.Invite => Invite,
+        NotificationTemplates.SignInLink => SignInLink,
         NotificationTemplates.SupportGrant => SupportGrant,
         NotificationTemplates.QuotaWarning => QuotaWarning,
         _ => throw new ArgumentException("unknown notification template", nameof(template)),
@@ -32,6 +33,24 @@ internal static class VietnameseCopy
         <p>Mở liên kết bên dưới để chấp nhận lời mời. Liên kết chỉ dùng được một lần và có hiệu lực đến {expires_at}:</p>
         <p><a href="{link}">{link}</a></p>
         <p>Nếu bạn không chờ một lời mời, hãy bỏ qua email này.</p>
+        """);
+
+    private static readonly TemplateCopy SignInLink = new(
+        "Liên kết đăng nhập Evidgate của bạn",
+        """
+        Xin chào,
+
+        Mở liên kết bên dưới để đăng nhập Evidgate. Liên kết chỉ dùng được một lần, hết hạn sau ít phút và chỉ mở được trong trình duyệt nơi bạn đã yêu cầu:
+
+        {link}
+
+        Nếu bạn không yêu cầu đăng nhập, hãy bỏ qua email này.
+        """,
+        """
+        <p>Xin chào,</p>
+        <p>Mở liên kết bên dưới để đăng nhập Evidgate. Liên kết chỉ dùng được một lần, hết hạn sau ít phút và chỉ mở được trong trình duyệt nơi bạn đã yêu cầu:</p>
+        <p><a href="{link}">{link}</a></p>
+        <p>Nếu bạn không yêu cầu đăng nhập, hãy bỏ qua email này.</p>
         """);
 
     private static readonly TemplateCopy SupportGrant = new(

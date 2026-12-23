@@ -1086,6 +1086,7 @@ internal static class RouteRequests
         Add("DELETE", "/v1/projects/{p}/authoring/reports/{r}/shares/{s}", ctx => new(HttpMethod.Delete,
             $"/v1/projects/{ctx.ProjectId}/authoring/reports/{ctx.AuthoringVersionId}/shares/{Guid.CreateVersion7()}"));
         Add("GET", "/v1/shared-report", _ => new(HttpMethod.Get, "/v1/shared-report"));
+        Add("POST", "/v1/webhooks/email-provider", _ => new(HttpMethod.Post, "/v1/webhooks/email-provider"));
         // 13.1.1-T3: the version timeline (routes 22, 23) and the four restore routes (6, 11, 18, 24). The version id is
         // fresh, so a granted call answers 404 like the entity ids above; the restore routes carry If-Match exactly as
         // the spec declares them — routes 6/11/18 a row tag, route 24 none.

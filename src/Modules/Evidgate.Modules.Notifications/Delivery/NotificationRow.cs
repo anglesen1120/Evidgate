@@ -15,7 +15,9 @@ internal static class NotificationStates
 
     internal const string DeadLetter = "dead_letter";
 
-    internal static bool IsTerminal(string state) => state is Sent or Failed or DeadLetter;
+    internal const string Suppressed = "suppressed";
+
+    internal static bool IsTerminal(string state) => state is Sent or Failed or DeadLetter or Suppressed;
 }
 
 /// <summary>One locked <c>notification</c> row. Params stay JSON text here so no caller mutates the stored shape.</summary>

@@ -13,6 +13,7 @@ using Evidgate.Modules.Identity.Contracts;
 using Evidgate.Modules.Identity.Domain;
 using Evidgate.Modules.Identity.Infrastructure.Persistence;
 using Evidgate.Modules.Identity.Invites;
+using Evidgate.Modules.Notifications.Contracts;
 using FluentValidation;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
@@ -114,6 +115,8 @@ internal sealed class InviteMemberCommandHandler(
     InviteSecrets inviteSecrets,
     InviteSecretCarrier inviteSecretCarrier,
     InviteMailSecrets inviteMailSecrets,
+    INotificationDeliverySettings notificationSettings,
+    IInviteMailAllowance inviteMailAllowance,
     TimeProvider clock)
     : ICommandHandler<InviteMemberCommand, Result<InviteIssuedView>>
 {
@@ -290,26 +293,35 @@ internal sealed class InviteMemberCommandHandler(
             ?? throw new InvalidOperationException(
                 $"the membership {membership.Id} was inserted in this transaction yet cannot be read back");
 
-        // One outbox row per mint, in the same transaction (§7): ids and the kind only.
-        await InviteNotifications.EnqueueAsync(
-            outbox,
-            view.Id,
-            orgId,
-            InviteNotifications.InviteKind,
-            view.Version,
-            cancellationToken).ConfigureAwait(false);
+        var mailOn = notificationSettings.EmailEnabled;
+        var mailQueued = mailOn
+            && await inviteMailAllowance.TryReserveAsync(view.InvitedEmail, cancellationToken).ConfigureAwait(false);
 
-        // The sealed token only outlives this request when mail is on; the membership trigger deletes it on
-        // any later status or token change.
-        await inviteMailSecrets.SealAsync(orgId, view.Id, view.Version, mint.Full, cancellationToken)
-            .ConfigureAwait(false);
+        // Over the mail cap the invite still stands, with no outbox row and no sealed token. With mail off the
+        // outbox row is kept as before, and the seal itself writes nothing.
+        if (!mailOn || mailQueued)
+        {
+            // One outbox row per mint, in the same transaction (§7): ids and the kind only.
+            await InviteNotifications.EnqueueAsync(
+                outbox,
+                view.Id,
+                orgId,
+                InviteNotifications.InviteKind,
+                view.Version,
+                cancellationToken).ConfigureAwait(false);
+
+            // The sealed token only outlives this request when mail is on; the membership trigger deletes it on
+            // any later status or token change.
+            await inviteMailSecrets.SealAsync(orgId, view.Id, view.Version, mint.Full, cancellationToken)
+                .ConfigureAwait(false);
+        }
 
         // The token travels outside the Result, so the response store never holds it.
         inviteSecretCarrier.Token = mint.Full;
 
         audit.Describe(new AuditObject("membership", view.Id.ToString("D")));
 
-        return Result.Success(InviteIssuedView.From(view, inviteToken: null), status: 201);
+        return Result.Success(InviteIssuedView.From(view, inviteToken: null, mailQueued), status: 201);
     }
 
     /// <summary>The partial unique index of the pending address (0011).</summary>

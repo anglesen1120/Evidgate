@@ -63,11 +63,14 @@ internal sealed class NotificationTestWorld : IAsyncDisposable
 
     internal string AppConnectionString => Fixture.AppConnectionString(Database);
 
+    internal const string TestPepper = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+
     internal static NotificationTestWorld Start(
         PostgresTenancyFixture fixture,
         string database,
         bool emailEnabled = true,
-        FakeNotificationLinkSource? linkSource = null)
+        FakeNotificationLinkSource? linkSource = null,
+        string? pepper = TestPepper)
     {
         var app = NpgsqlDataSource.Create(fixture.AppConnectionString(database));
         var clock = new FakeTimeProvider(new DateTimeOffset(2026, 12, 23, 12, 0, 0, TimeSpan.Zero));
@@ -79,6 +82,7 @@ internal sealed class NotificationTestWorld : IAsyncDisposable
             {
                 ["EVIDGATE:Notifications:EmailEnabled"] = emailEnabled ? "true" : "false",
                 ["EVIDGATE:Notifications:From"] = "Evidgate <no-reply@evidgate.test>",
+                ["EVIDGATE:Notifications:SuppressionPepper"] = pepper,
                 ["EVIDGATE:Login:PublicBaseUrl"] = "https://app.evidgate.test",
             })
             .Build();
@@ -136,6 +140,33 @@ internal sealed class NotificationTestWorld : IAsyncDisposable
             ("email", email));
         await seed.CommitAsync();
         return id;
+    }
+
+    internal async Task SuppressAddressAsync(string address)
+    {
+        var suppressions = Provider.GetRequiredService<EmailSuppressions>();
+        var eventId = "evt-" + Guid.NewGuid().ToString("N");
+        var payloadHash = System.Security.Cryptography.SHA256.HashData(
+            System.Text.Encoding.UTF8.GetBytes(eventId));
+        var outcome = await suppressions.RecordAsync(address, "bounce", eventId, payloadHash, TestContext.Current.CancellationToken);
+        if (outcome != "recorded")
+        {
+            throw new InvalidOperationException($"the suppression was not recorded: {outcome}");
+        }
+    }
+
+    internal async Task SetPreferenceAsync(Guid org, bool enabled)
+    {
+        await using var seed = await TenantScope.BeginAsync(Fixture.OwnerConnectionString(Database));
+        await seed.ExecuteAsync(
+            """
+            insert into public.notification_preference (org_id, category, enabled)
+            values (@org_id, 'quota_warning', @enabled)
+            on conflict (org_id, category) do update set enabled = excluded.enabled
+            """,
+            ("org_id", org),
+            ("enabled", enabled));
+        await seed.CommitAsync();
     }
 
     internal async Task EnqueueAsync(Guid org, NotificationRequest request, bool commit = true)

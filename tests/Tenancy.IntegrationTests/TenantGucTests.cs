@@ -313,7 +313,11 @@ public sealed partial class TenantGucTests
                 (id, org_id, notification_key, template, locale, recipient_email, params, expires_at)
             values (gen_random_uuid(), '{orgId}', 'probe', 'invite', 'en', 'probe@example.test', jsonb_build_object(), now() + interval '1 hour');
             insert into public.invite_mail_secret (org_id, membership_id, invite_version, sealed_token)
-            values ('{orgId}', '{aiMembership}', 1, 'sealed')
+            values ('{orgId}', '{aiMembership}', 1, 'sealed');
+            insert into public.notification_preference (org_id, category, enabled)
+            values ('{orgId}', 'quota_warning', false);
+            insert into public.invite_mail_admission (org_id, recipient_hash)
+            values ('{orgId}', decode(repeat('aa', 32), 'hex'))
             """);
         await SeedDraftAsync(scope, orgId, projectId, aiMembership);
         await SeedSupportGrantAsync(database, scope, orgId, projectId, aiAuthor);

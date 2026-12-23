@@ -167,7 +167,7 @@ internal sealed partial class RequestMagicLinkCommandHandler(
         }
         catch (Exception exception)
         {
-            EvidgateTelemetry.RecordMagicLinkMailFailure();
+            EvidgateTelemetry.RecordMagicLinkMail("failed");
             LogMailFailed(exception.GetType().Name);
         }
     }

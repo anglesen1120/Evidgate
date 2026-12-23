@@ -51,6 +51,7 @@ public abstract class InviteMailTestBase : InviteTestBase
             ["EVIDGATE:Login:PublicBaseUrl"] = PublicBaseUrl,
             ["EVIDGATE:Notifications:EmailEnabled"] = emailEnabled ? "true" : "false",
             ["EVIDGATE:Notifications:From"] = "Evidgate <no-reply@evidgate.test>",
+            ["EVIDGATE:Notifications:SuppressionPepper"] = Convert.ToBase64String(new byte[32]),
         };
 
         return IdentityApiFactory.Start(

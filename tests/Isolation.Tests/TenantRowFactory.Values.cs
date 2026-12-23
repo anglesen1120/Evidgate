@@ -330,6 +330,8 @@ internal sealed partial class TenantRowFactory
             ("public.notification", "locale") => "en",
             ("public.notification", "recipient_email") =>
                 "probe" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture)[..8] + "@example.test",
+            // notification_preference (0170) closes category to the one optional category.
+            ("public.notification_preference", "category") => "quota_warning",
             // invite_mail_secret's sealed_token is any text not starting with the token prefix; the generic text
             // candidate satisfies both bounds, and invite_version's generic 1 satisfies its floor.
             _ => (object?)null,
