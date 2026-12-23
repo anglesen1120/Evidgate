@@ -78,6 +78,75 @@ export function isKnownOutcomeCode(code: string | null | undefined): boolean {
   return code !== null && code !== undefined && Object.hasOwn(OUTCOME_TEXT, code);
 }
 
+/** One sentence per run `error.code` the server records; a gateway reason stays generic. */
+export const RUN_ERROR_TEXT: Readonly<Record<string, Localized>> = {
+  llm_timeout: {
+    vi: 'Nhà cung cấp AI không trả lời trong thời gian cho phép.',
+    en: 'The AI provider did not answer within the time allowed.',
+  },
+  llm_provider_error: {
+    vi: 'Nhà cung cấp AI trả về lỗi.',
+    en: 'The AI provider returned an error.',
+  },
+  llm_call_failed: {
+    vi: 'Không thực hiện được lần gọi AI.',
+    en: 'The AI call could not be completed.',
+  },
+  llm_call_error: {
+    vi: 'Lần gọi AI kết thúc với lỗi không xác định.',
+    en: 'The AI call ended with an unspecified error.',
+  },
+  llm_call_missing: {
+    vi: 'Không tìm thấy bản ghi của lần gọi AI.',
+    en: 'No record of the AI call was found.',
+  },
+  generation_interrupted: {
+    vi: 'Yêu cầu tạo bị gián đoạn sau khi lần gọi AI có thể đã được gửi.',
+    en: 'Generation was interrupted after the AI call may have been sent.',
+  },
+  input_unavailable: {
+    vi: 'Không còn đọc được đầu vào hoặc cấu hình mà yêu cầu này sử dụng.',
+    en: 'The input or settings this request uses can no longer be read.',
+  },
+  input_too_large: {
+    vi: 'Đầu vào cùng cấu hình vượt quá giới hạn kích thước của một lần gọi AI.',
+    en: 'The input and settings together exceed the size limit of one AI call.',
+  },
+  draft_write_failed: {
+    vi: 'Không ghi được bản nháp; không có bản nháp nào được tạo.',
+    en: 'The drafts could not be written; no draft was created.',
+  },
+  unavailable: {
+    vi: 'Máy chủ tạm thời không ghi được kết quả.',
+    en: 'The server was temporarily unable to store the result.',
+  },
+  llm_schema_violation: {
+    vi: 'Kết quả AI không đúng cấu trúc bắt buộc nên không có bản nháp nào được tạo.',
+    en: 'AI output did not match the required schema, so no draft was created.',
+  },
+  healing_unavailable: {
+    vi: 'Tính năng AI không khả dụng cho dự án này tại thời điểm chạy.',
+    en: 'AI processing was not available for this project when it ran.',
+  },
+  ai_credit_exhausted: {
+    vi: 'Tổ chức không đủ tín dụng AI cho lần gọi này.',
+    en: 'The organization did not have enough AI credits for this call.',
+  },
+  budget_exceeded: {
+    vi: 'Lần gọi AI vượt ngân sách được áp dụng.',
+    en: 'The AI call exceeded the applicable budget.',
+  },
+  ai_spend_cap_reached: {
+    vi: 'Đã chạm trần chi tiêu AI trong ngày của nền tảng.',
+    en: 'The platform’s daily AI spend ceiling has been reached.',
+  },
+};
+
+/** The sentence of one run error code; an unknown token is generic. */
+export function runErrorText(code: string, locale: GenerationLocale): string {
+  return RUN_ERROR_TEXT[code]?.[locale] ?? UNKNOWN_OUTCOME_TEXT[locale];
+}
+
 /** One line per blocking state, with the action the design copy names in every state. */
 export const BLOCKING_TEXT: Readonly<Record<BlockingKind, Localized>> = {
   missing_generate_permission: {
@@ -231,6 +300,14 @@ export const BLOCKING_TEXT: Readonly<Record<BlockingKind, Localized>> = {
   not_supported: {
     vi: 'Yêu cầu có một trường chưa được hỗ trợ.',
     en: 'The request contains a field that is not supported.',
+  },
+  not_a_draft: {
+    vi: 'Một bản nháp đã chọn không còn là bản nháp; hãy tải lại rồi chọn lại.',
+    en: 'A selected draft is no longer a draft; reload and select again.',
+  },
+  not_in_generation: {
+    vi: 'Một mục đã chọn không thuộc yêu cầu tạo này; hãy tải lại rồi chọn lại.',
+    en: 'A selected item does not belong to this generation; reload and select again.',
   },
   unknown_refusal: {
     vi: 'Máy chủ từ chối yêu cầu vì một lý do chưa được nhận diện.',

@@ -160,6 +160,19 @@ describe('generation models', () => {
         apiError({ kind: 'conflict', status: 409, code: 'idempotency_conflict' }),
         'idempotency_conflict',
       ],
+      [
+        apiError({
+          kind: 'conflict',
+          status: 409,
+          code: 'invalid_transition',
+          details: [{ path: '/refs/0/entity_id', reason: 'not_a_draft' }],
+        }),
+        'not_a_draft',
+      ],
+      [
+        apiError({ details: [{ path: '/refs/0/entity_id', reason: 'not_in_generation' }] }),
+        'not_in_generation',
+      ],
     ];
     for (const [error, kind] of cases) {
       expect(blockingOf(error).kind, error.code).toBe(kind);

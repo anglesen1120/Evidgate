@@ -356,12 +356,15 @@ describe('GenerationPage', () => {
         state: 'failed',
         outcome_code: 'timeout',
         progress: { stage: 'generate', eta_class: null },
+        error: { code: 'llm_timeout', retryable: true, stage: 'generate' },
       }),
       etag: '"2"',
       retryAfterSeconds: null,
     });
     await open(`${BASE}?run=${RUN}`);
     expect(find('[data-outcome-code]')?.textContent?.trim()).toBe('timeout');
+    expect(find('[data-outcome-error]')?.textContent?.trim()).toBe('llm_timeout');
+    expect(find('[data-outcome-error-sentence]')?.textContent).toContain('did not answer');
     await click('[data-generation-retry]');
     expect(find('textarea')).not.toBeNull();
     expect(data.create).not.toHaveBeenCalled();

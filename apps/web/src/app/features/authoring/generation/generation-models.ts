@@ -60,6 +60,8 @@ export type BlockingKind =
   | 'input_too_large'
   | 'action_not_available'
   | 'not_supported'
+  | 'not_a_draft'
+  | 'not_in_generation'
   | 'unknown_refusal';
 
 /** A blocking state plus the machine code the server sent, kept as text for the code field. */
@@ -111,6 +113,7 @@ const REFUSAL_BY_REASON: Readonly<Record<string, BlockingKind>> = {
   input_too_large: 'input_too_large',
   action_not_available: 'action_not_available',
   not_supported: 'not_supported',
+  not_in_generation: 'not_in_generation',
 };
 
 const ITEM_REASON_BY_PATH: Readonly<Record<string, BlockingKind>> = {
@@ -136,6 +139,10 @@ export function blockingOf(error: ApiError, fallback: BlockingKind = 'unknown_re
   }
   if (error.code === 'idempotency_conflict') {
     return { kind: 'idempotency_conflict', code: error.code, retryAfterSeconds };
+  }
+  // Accept answers this as a 409, not a 422, so the reason is read before the status kinds.
+  if (error.details.some((detail) => detail.reason === 'not_a_draft')) {
+    return { kind: 'not_a_draft', code: 'not_a_draft', retryAfterSeconds };
   }
   if (error.kind === 'forbidden') {
     return { kind: 'missing_generate_permission', code: error.code, retryAfterSeconds };

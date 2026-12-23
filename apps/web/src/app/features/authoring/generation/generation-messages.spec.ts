@@ -8,6 +8,7 @@ import {
   generationAnnouncement,
   isKnownOutcomeCode,
   outcomeText,
+  runErrorText,
   stageAnnouncement,
   transitionKey,
 } from './generation-messages';
@@ -45,6 +46,32 @@ describe('generation messages', () => {
       expect(isKnownOutcomeCode('ok')).toBe(true);
     }
     expect(UNAVAILABLE_TEXT.en).toBe('Unavailable');
+  });
+
+  it('gives every run error code the server records its own sentence, and others the generic one', () => {
+    const codes = [
+      'llm_timeout',
+      'llm_provider_error',
+      'llm_call_failed',
+      'llm_call_error',
+      'llm_call_missing',
+      'generation_interrupted',
+      'input_unavailable',
+      'input_too_large',
+      'draft_write_failed',
+      'unavailable',
+      'llm_schema_violation',
+      'healing_unavailable',
+      'ai_credit_exhausted',
+      'budget_exceeded',
+      'ai_spend_cap_reached',
+    ];
+    for (const locale of LOCALES) {
+      const sentences = codes.map((code) => runErrorText(code, locale));
+      expect(new Set(sentences).size).toBe(codes.length);
+      expect(sentences).not.toContain(UNKNOWN_OUTCOME_TEXT[locale]);
+      expect(runErrorText('constructor', locale)).toBe(UNKNOWN_OUTCOME_TEXT[locale]);
+    }
   });
 
   it('gives every blocking kind its own non-empty vi and en sentence', () => {

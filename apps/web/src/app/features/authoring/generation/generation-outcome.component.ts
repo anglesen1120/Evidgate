@@ -7,7 +7,7 @@ import { HlmAlert, HlmAlertDescription } from '@evidgate/ui/alert';
 import { HlmButton } from '@evidgate/ui/button';
 
 import { GenerationFlowStore } from './generation-flow.store';
-import { outcomeText, UNAVAILABLE_TEXT } from './generation-messages';
+import { outcomeText, runErrorText, UNAVAILABLE_TEXT } from './generation-messages';
 
 @Component({
   selector: 'app-generation-outcome',
@@ -39,7 +39,8 @@ import { outcomeText, UNAVAILABLE_TEXT } from './generation-messages';
           <dt class="text-muted-foreground" i18n="@@authoring.generation.error-code">
             Error code (server text)
           </dt>
-          <dd class="m-0">
+          <dd class="m-0 grid gap-(--eg-space-1)">
+            <span data-outcome-error-sentence>{{ errorSentence(code) }}</span>
             <code data-outcome-error
               ><bdi>{{ code }}</bdi></code
             >
@@ -84,4 +85,6 @@ export class GenerationOutcomeComponent {
   protected readonly sentence = computed(() =>
     outcomeText(this.detail().outcome_code, this.flow.locale()),
   );
+  protected readonly errorSentence = (code: string): string =>
+    runErrorText(code, this.flow.locale());
 }
