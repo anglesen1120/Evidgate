@@ -8,7 +8,7 @@ namespace Identity.IntegrationTests.Operators.Http;
 
 /// <summary>The composed AI view, daily-cap writes and the cap-raise refusal.</summary>
 [Trait("Category", "Docker")]
-public sealed class AiSettingsCapAndViewTests(DatabaseFixture fixture)
+public sealed partial class AiSettingsCapAndViewTests(DatabaseFixture fixture)
 {
     [Fact]
     public async Task Get_ai_returns_catalog_etags_switch_and_cap_raise_permission_false()

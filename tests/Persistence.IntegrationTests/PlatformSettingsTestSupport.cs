@@ -51,12 +51,19 @@ internal static class PlatformSettingsTestSupport
     /// <summary>
     /// Seeds a staff session directly for the operator. <paramref name="signInAge"/> backdates
     /// <c>created_at</c> (the fifteen-minute rule); <paramref name="live"/> false leaves it idle-expired.
+    /// A <paramref name="transaction"/> makes <c>now()</c> the transaction's, so a test can ask about the age
+    /// to the second.
     /// </summary>
     internal static async Task<byte[]> AddSessionAsync(
-        NpgsqlConnection owner, Guid operatorId, TimeSpan signInAge, bool live = true)
+        NpgsqlConnection owner,
+        Guid operatorId,
+        TimeSpan signInAge,
+        bool live = true,
+        NpgsqlTransaction? transaction = null)
     {
         var hash = Hash();
         await using var command = owner.CreateCommand();
+        command.Transaction = transaction;
         command.CommandText =
             """
             insert into public.platform_operator_session

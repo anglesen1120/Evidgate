@@ -83,6 +83,10 @@ DEFINER_AUDIT_EXEMPT = {
         "(`operator.sign_in` / `operator.sign_out` / `operator.session.ended_disabled`), so the request path "
         "that merely proves a session stays live writes nothing; the operator gate is the audit row of each act"
     ),
+    "evidgate.operator_signed_in_recently": (
+        "created 0169_healing_console_switch_recent_sign_in.sql (bytea[]): read-only age check of the caller's own "
+        "staff session, asked before a secret is sent to an outside check; the act that follows writes the audit row"
+    ),
     "evidgate.purge_expired_idempotency": "T80 sweep: bounded cross-tenant delete of expired rows; the function writes no audit row itself, the caller IdempotencyPurgeTaskHandler records the removed total of each task fire through evidgate.record_sweep_audit",
     "evidgate.purge_expired_ci_token_issue": "Historical 0019 purger, dropped by 0134; lint checks each CREATE independently of later DROP statements",
     "evidgate.purge_expired_authoring_changes": (

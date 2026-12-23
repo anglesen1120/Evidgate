@@ -1,5 +1,6 @@
 {
   "display_id": "0192f3a4-7b1c-7a55-9d3e-5b2f6c8e1a40",
   "idle_expires_at": "2026-12-23T09:30:00+00:00",
-  "absolute_expires_at": "2026-12-23T17:00:00+00:00"
+  "absolute_expires_at": "2026-12-23T17:00:00+00:00",
+  "signed_in_recently": true
 }

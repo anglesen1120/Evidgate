@@ -5,6 +5,8 @@ export interface OperatorSession {
   readonly displayId: string;
   readonly idleExpiresAt: string;
   readonly absoluteExpiresAt: string;
+  /** Whether the server still takes a secret or a guarded command from this sign-in. */
+  readonly signedInRecently: boolean;
 }
 
 export interface SettingsRevision {
@@ -22,11 +24,19 @@ export interface SettingsSecretStatus {
   readonly rotatedAt: string | null;
 }
 
+/** What consumers of a field use now, which differs from the stored value until something is published. */
+export interface AppliedValue {
+  readonly value: unknown;
+  readonly source: 'deployment' | 'revision';
+}
+
 export interface SettingsView {
   readonly group: string;
   readonly schemaVersion: number;
   readonly revision: SettingsRevision;
   readonly fields: Readonly<Record<string, unknown>>;
+  /** Empty for a group whose answer names no applied values: the stored fields are then in force. */
+  readonly applied: Readonly<Record<string, AppliedValue>>;
   readonly secrets: Readonly<Record<string, SettingsSecretStatus>>;
 }
 
@@ -45,38 +55,38 @@ export interface SettingsHistoryPage {
   readonly nextCursor: string | null;
 }
 
-type Read<T> = (value: unknown) => T;
+export type Read<T> = (value: unknown) => T;
 
-class WireShapeError extends Error {}
+export class WireShapeError extends Error {}
 
-function object(value: unknown): Readonly<Record<string, unknown>> {
+export function object(value: unknown): Readonly<Record<string, unknown>> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     throw new WireShapeError('expected an object');
   }
   return value as Readonly<Record<string, unknown>>;
 }
 
-const text: Read<string> = (value) => {
+export const text: Read<string> = (value) => {
   if (typeof value !== 'string') throw new WireShapeError('expected a string');
   return value;
 };
 
-const whole: Read<number> = (value) => {
+export const whole: Read<number> = (value) => {
   if (!Number.isSafeInteger(value)) throw new WireShapeError('expected a whole number');
   return value as number;
 };
 
-const flag: Read<boolean> = (value) => {
+export const flag: Read<boolean> = (value) => {
   if (typeof value !== 'boolean') throw new WireShapeError('expected a boolean');
   return value;
 };
 
 // The server omits or nulls an absent member; both read as null, a wrong type does not.
-function optional<T>(read: Read<T>): Read<T | null> {
+export function optional<T>(read: Read<T>): Read<T | null> {
   return (value) => (value === null || value === undefined ? null : read(value));
 }
 
-function list<T>(read: Read<T>): Read<T[]> {
+export function list<T>(read: Read<T>): Read<T[]> {
   return (value) => {
     if (!Array.isArray(value)) throw new WireShapeError('expected an array');
     return value.map(read);
@@ -89,10 +99,11 @@ export const readSessionWire: Read<OperatorSession> = (value) => {
     displayId: text(body['display_id']),
     idleExpiresAt: text(body['idle_expires_at']),
     absoluteExpiresAt: text(body['absolute_expires_at']),
+    signedInRecently: flag(body['signed_in_recently']),
   };
 };
 
-const revision: Read<SettingsRevision> = (value) => {
+export const readRevisionWire: Read<SettingsRevision> = (value) => {
   const body = object(value);
   return {
     id: text(body['id']),
@@ -109,23 +120,41 @@ const secretStatus: Read<SettingsSecretStatus> = (value) => {
   return { configured: flag(body['configured']), rotatedAt: optional(text)(body['rotated_at']) };
 };
 
+function mapOf<T>(read: Read<T>): Read<Record<string, T>> {
+  return (value) =>
+    Object.fromEntries(Object.entries(object(value)).map(([name, entry]) => [name, read(entry)]));
+}
+
+export const readSecretsWire: Read<Record<string, SettingsSecretStatus>> = mapOf(secretStatus);
+
+const applied: Read<AppliedValue> = (value) => {
+  const body = object(value);
+  const source = text(body['source']);
+  if (source !== 'deployment' && source !== 'revision') {
+    throw new WireShapeError('expected deployment or revision');
+  }
+  if (body['value'] === undefined) throw new WireShapeError('expected a value');
+  return { value: body['value'], source };
+};
+
+export const readAppliedWire: Read<Record<string, AppliedValue>> = mapOf(applied);
+
 export const readSettingsWire: Read<SettingsView> = (value) => {
   const body = object(value);
   return {
     group: text(body['group']),
     schemaVersion: whole(body['schema_version']),
-    revision: revision(body['revision']),
+    revision: readRevisionWire(body['revision']),
     fields: object(body['fields']),
-    secrets: Object.fromEntries(
-      Object.entries(object(body['secrets'])).map(([slot, status]) => [slot, secretStatus(status)]),
-    ),
+    applied: optional(readAppliedWire)(body['applied']) ?? {},
+    secrets: readSecretsWire(body['secrets']),
   };
 };
 
 const historyItem: Read<SettingsHistoryItem> = (value) => {
   const body = object(value);
   return {
-    ...revision(body),
+    ...readRevisionWire(body),
     predecessorId: optional(text)(body['predecessor_id']),
     schemaVersion: whole(body['schema_version']),
     before: optional(object)(body['before']),

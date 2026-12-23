@@ -61,13 +61,14 @@ async function writeLocalizedDist(root, { en = true, vi = true } = {}) {
  * Run the gate against `distDir`. `locales` maps to `EVIDGATE_WEB_LOCALES` and is removed from
  * the child environment when `undefined`, which is the production path (angular.json decides).
  */
-function runGate(distDir, { locales } = {}) {
+function runGate(distDir, { locales, app } = {}) {
   const env = { ...process.env, EVIDGATE_WEB_DIST_DIR: distDir };
   delete env.EVIDGATE_WEB_LOCALES;
   if (locales !== undefined) {
     env.EVIDGATE_WEB_LOCALES = locales;
   }
-  const result = spawnSync(process.execPath, [SCRIPT], { encoding: 'utf8', env });
+  const args = app === undefined ? [SCRIPT] : [SCRIPT, app];
+  const result = spawnSync(process.execPath, args, { encoding: 'utf8', env });
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }
 
@@ -188,4 +189,51 @@ test('EVIDGATE_WEB_LOCALES replaces the expected locale set', async (t) => {
 
   assert.equal(status, 0, stderr);
   assert.match(stdout, /fr initial JS/);
+});
+
+// The console's limits are its own: a bundle the customer app would accept fails there.
+test('a console initial bundle over its budget fails, where the web app would pass', async (t) => {
+  const root = await tempRoot(t);
+  const dist = await writeLocalizedDist(join(root, 'browser'));
+  await writeFile(join(dist, 'vi', 'main.js'), randomBytes(140 * 1024));
+
+  assert.equal(runGate(dist).status, 0);
+  const { status, stderr } = runGate(dist, { app: 'console' });
+
+  assert.equal(status, 1);
+  assert.match(stderr, /vi initial JS/);
+  assert.match(stderr, /over 130\.0 kB/);
+});
+
+test('a console lazy chunk over its budget fails, naming the chunk', async (t) => {
+  const root = await tempRoot(t);
+  const dist = await writeLocalizedDist(join(root, 'browser'));
+  await writeFile(join(dist, 'en', 'chunk-screen.js'), randomBytes(70 * 1024));
+
+  const { status, stderr } = runGate(dist, { app: 'console' });
+
+  assert.equal(status, 1);
+  assert.match(stderr, /en lazy chunk chunk-screen\.js/);
+  assert.match(stderr, /over 60\.0 kB/);
+});
+
+test('a console build within its budgets passes', async (t) => {
+  const root = await tempRoot(t);
+  const dist = await writeLocalizedDist(join(root, 'browser'));
+
+  const { status, stdout, stderr } = runGate(dist, { app: 'console' });
+
+  assert.equal(status, 0, stderr);
+  assert.match(stdout, /bundle budget of console/);
+});
+
+test('an unknown application name fails', async (t) => {
+  const root = await tempRoot(t);
+
+  const { status, stderr } = runGate(await writeLocalizedDist(join(root, 'browser')), {
+    app: 'admin',
+  });
+
+  assert.equal(status, 1);
+  assert.match(stderr, /unknown application "admin"/);
 });
