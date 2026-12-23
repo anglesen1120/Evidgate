@@ -183,7 +183,7 @@ create policy invite_mail_secret_owner_backfill on public.invite_mail_secret for
 revoke all on public.invite_mail_secret from public;
 revoke all on public.invite_mail_secret from evidgate_app, evidgate_operator, evidgate_worker, evidgate_worker_sched;
 grant select, delete on public.invite_mail_secret to evidgate_app;
-grant insert (org_id, membership_id, invite_version, sealed_token) on public.invite_mail_secret to evidgate_app;
+grant insert (id, org_id, membership_id, invite_version, sealed_token) on public.invite_mail_secret to evidgate_app;
 
 -- Revoke, accept, expiry and resend all change the status or the hash, whichever code path does it.
 create or replace function evidgate.invite_mail_secret_discard() returns trigger

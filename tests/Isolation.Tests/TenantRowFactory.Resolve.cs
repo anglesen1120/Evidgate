@@ -277,7 +277,9 @@ internal sealed partial class TenantRowFactory
 
         foreach (var column in _schema.ColumnsOf(table))
         {
-            if (values.ContainsKey(column.Name) || !column.NotNull || column.HasDefault || column.IsGenerated)
+            // notification.recipient_email is nullable (blanked once terminal) yet required while the row is open (0166).
+            var required = column.NotNull || (table, column.Name) is ("public.notification", "recipient_email");
+            if (values.ContainsKey(column.Name) || !required || column.HasDefault || column.IsGenerated)
             {
                 continue;
             }
@@ -299,10 +301,9 @@ internal sealed partial class TenantRowFactory
             }
         }
 
-        // A support grant's id has a database default, so it is not generated above, yet the suite addresses every
-        // tenant row by its `id`.
-        // The same holds for platform_operator, the parent support_grant.operator_user_id names.
-        if (table is "public.support_grant" or "public.platform_operator"
+        // A support grant's id has a database default, so it is not generated above, yet the suite addresses every tenant
+        // row by its `id`. Same for platform_operator (support_grant's parent) and invite_mail_secret (keyed by membership).
+        if (table is "public.support_grant" or "public.platform_operator" or "public.invite_mail_secret"
             && !values.ContainsKey(TenantFkScan.TenantKeyColumn))
         {
             values[TenantFkScan.TenantKeyColumn] = forcedId ?? Guid.CreateVersion7();

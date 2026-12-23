@@ -9,6 +9,7 @@ using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Authorization;
 using Evidgate.Modules.Identity.Invites;
 using Evidgate.Modules.Notifications.Contracts;
+using Evidgate.Modules.Notifications.Delivery;
 using Evidgate.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -236,20 +237,23 @@ public abstract class InviteMailTestBase : InviteTestBase
             [("id", Guid.CreateVersion7()), ("email", email), ("locale", locale)],
             Token);
 
+    // The Api host composes no task queue, so there is no handler registry to ask: the adapter the queue would use is
+    // built around the module's own registered handler.
     private static async Task RunScopedTaskAsync(IdentityApiFactory factory, Guid org, string taskType, string payload)
     {
-        var registry = factory.Services.GetRequiredService<ITaskHandlerRegistry>();
-        registry.TryGet(taskType, out var invoker).ShouldBeTrue($"the host registers a handler for '{taskType}'");
-
-        if (invoker!.OpensOwnTransactions)
+        if (taskType == NotificationSendTaskType)
         {
-            await invoker.InvokeWithoutScopeAsync(payload, org, Token);
+            var send = new TransactionlessTaskHandlerAdapter<NotificationSendPayload>(
+                factory.Services.GetRequiredService<NotificationSendHandler>());
+            await send.InvokeWithoutScopeAsync(payload, org, Token);
             return;
         }
 
+        var notify = new TaskHandlerAdapter<InviteNotifyPayload>(
+            factory.Services.GetRequiredService<InviteNotifyTaskHandler>());
         var scopes = factory.Services.GetRequiredService<ITenantScopeFactory>();
         await using var scope = await scopes.BeginAsync(org, cancellationToken: Token);
-        await invoker.InvokeAsync(payload, scope, Token);
+        await notify.InvokeAsync(payload, scope, Token);
         await scope.CommitAsync(Token);
     }
 }
