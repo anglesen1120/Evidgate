@@ -1,0 +1,145 @@
+<section hlmCard class="min-w-0" aria-labelledby="generation-profile-title" data-generation-profile>
+  <div hlmCardHeader>
+    <h2
+      hlmCardTitle
+      id="generation-profile-title"
+      [size]="'subsection'"
+      i18n="@@authoring.generation.profile-title"
+    >
+      How the generator writes
+    </h2>
+    <p hlmCardDescription i18n="@@authoring.generation.profile-description">
+      The role profile and note are part of this request. Changing either needs a new estimate.
+    </p>
+  </div>
+  <div hlmCardContent class="grid min-w-0 gap-(--eg-space-5)">
+    @if (locked(); as reason) {
+      <p class="m-0 text-sm" data-generation-profile-locked>{{ reason }}</p>
+    }
+    <div class="grid min-w-0 gap-(--eg-space-2)">
+      <label hlmLabel [for]="profileField.id">{{ profileField.label }}</label>
+      <hlm-select
+        [value]="selectedKey()"
+        [itemToString]="labelOf"
+        [disabled]="disabled()"
+        (valueChange)="choose($event)"
+      >
+        <hlm-select-trigger
+          class="h-auto min-h-(--eg-control-touch) w-full text-start whitespace-normal wrap-anywhere"
+          data-generation-profile-select
+          [buttonId]="profileField.id"
+          [aria-describedby]="profileField.describedBy()"
+          [aria-invalid]="profileField.invalid()"
+          [forceInvalid]="profileField.invalid()"
+        >
+          <hlm-select-value />
+        </hlm-select-trigger>
+        <hlm-select-content
+          *hlmSelectPortal
+          class="overflow-y-hidden [&>[role=listbox]]:min-h-0 [&>[role=listbox]]:overflow-y-auto"
+          [aria-label]="profileField.label"
+        >
+          <hlm-select-item [value]="defaultKey">{{ defaultLabel }}</hlm-select-item>
+          @for (option of options(); track option.key) {
+            <hlm-select-item [value]="option.key" [disabled]="option.retired">
+              <bdi class="wrap-anywhere">{{ profileLabel(option.choice) }}</bdi>
+              @if (option.retired) {
+                <span i18n="@@authoring.generation.profile-retired-mark">
+                  — retired, not usable for new runs
+                </span>
+              }
+            </hlm-select-item>
+          }
+        </hlm-select-content>
+      </hlm-select>
+      <app-field-feedback [field]="profileField" data-generation-profile-error />
+      @if (status() !== 'ready') {
+        <app-request-state
+          [status]="status()"
+          [error]="failure()"
+          [loadingLabel]="loadingLabel"
+          [retryEligible]="true"
+          (retry)="read.reload()"
+        />
+      }
+      @if (!canRead()) {
+        <p
+          class="m-0 text-sm text-muted-foreground"
+          data-generation-profile-unreadable
+          i18n="@@authoring.generation.profile-unreadable"
+        >
+          Listing role profiles needs authoring:read. The platform default prompt is used.
+        </p>
+      }
+      @if (empty()) {
+        <p
+          class="m-0 text-sm text-muted-foreground"
+          data-generation-profile-empty
+          i18n="@@authoring.generation.profile-empty"
+        >
+          No role profile allows this output kind yet. The platform default prompt is used.
+        </p>
+      }
+      @if (newer(); as version) {
+        <p
+          class="m-0 text-sm"
+          data-generation-profile-newer
+          i18n="@@authoring.generation.profile-newer"
+        >
+          Version {{ version }} is now the latest. This run keeps the version you chose until you
+          choose again.
+        </p>
+      }
+      @if (canRead()) {
+        <a
+          hlmBtn
+          [variant]="'link'"
+          class="min-h-(--eg-control-touch) justify-self-start px-0"
+          [routerLink]="profilesRoute()"
+          data-generation-profile-manage
+          i18n="@@authoring.generation.profile-manage"
+        >
+          Manage role profiles
+        </a>
+      }
+    </div>
+    <div class="grid min-w-0 gap-(--eg-space-2)">
+      <label hlmLabel [for]="noteField.id">{{ noteField.label }}</label>
+      <textarea
+        hlmInput
+        [id]="noteField.id"
+        name="run-note"
+        rows="3"
+        dir="auto"
+        autocomplete="off"
+        class="min-h-(--eg-control-touch) w-full resize-y wrap-anywhere"
+        data-generation-run-note
+        [value]="flow.runNote()"
+        [disabled]="disabled() || flow.profile() === null"
+        [aria-describedby]="noteField.describedBy()"
+        [attr.aria-invalid]="noteField.ariaInvalid()"
+        [forceInvalid]="noteField.invalid()"
+        (input)="typeNote($event)"
+      ></textarea>
+      <p id="generation-run-note-help" class="m-0 text-sm text-muted-foreground">
+        @if (flow.profile() === null) {
+          <span i18n="@@authoring.generation.run-note-needs-profile">
+            Choose a role profile to add a note. The platform default prompt takes none.
+          </span>
+        } @else {
+          <span i18n="@@authoring.generation.run-note-help">
+            Added to the role text for this run only and recorded redacted with the run.
+          </span>
+        }
+      </p>
+      <p
+        id="generation-run-note-count"
+        class="m-0 flex flex-wrap gap-(--eg-space-1) text-sm text-muted-foreground"
+      >
+        <span data-generation-run-note-count>{{ flow.noteLength() }} / {{ limit }}</span>
+        <span i18n="@@authoring.generation.run-note-characters">characters</span>
+      </p>
+      <app-field-feedback [field]="noteField" data-generation-run-note-error />
+    </div>
+  </div>
+</section>

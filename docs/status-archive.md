@@ -2321,6 +2321,18 @@ Moved verbatim from `docs/status-carried.md`. Body limits are declared per route
 | The login, invite and link limiters share one per-`RemoteIpAddress` pool, so clients behind one proxy share a budget (02.3.1-T2 security review SEC7, S81, accepted) | The invite, link and callback limiter prefixes added by S81 sit in the same pool as the login throttle; behind a load balancer every client shares the proxy address until `ForwardedHeaders` with a known-proxy list is configured. It extends the single-node row (02.3.1-T1.1 hand-over, S70) with the three new prefixes and adds no new mechanism. The AUTHENTICATED cookie path has no per-IP limiter at all: its only cheap refusal is the SEC-3 shape check before any HMAC or statement (`SessionAuthenticationStore.LooksMinted`, 02.3.2-T1 delivery S85), so a caller that guesses the exact minted shape still buys one index probe per request — an abuse-limit decision for this row, not a 02.3.2 gap | receiver: 10.1.1-T3; hand-over Notes: `plans/features/02-identity-tenancy/02.3.1-federated-login.md:200` |
 | Closed by S362 (#740, a94d4a75): the Api now trusts forwarded headers only from listed proxies and `ClientIp` keys every limiter; No forwarded-headers handling: limiter keys use the socket address, so an edge or reverse proxy makes every client share one key (10.11.1-T3, S132) | Extends the row "The login, invite and link limiters share one per-`RemoteIpAddress` pool" (S81): no `UseForwardedHeaders` under `src/` on `535fe560`, `ExchangeRateLimiter.ClientKey` keys on `RemoteIpAddress` (null maps to one key `none`), so behind a proxy or edge one client can lock all clients out of sign-in and CI exchange. T1.2 must trust forwarded headers only from configured proxies/networks, never `ASPNETCORE_FORWARDEDHEADERS_ENABLED`; T2.1 must test an untrusted header. Record §3.1, E1. [OPEN] | receiver: 10.11.1-T1 (T1.2, T1.3); recorded in the 10.11.1 plan Notes |
 
+## Carried rows closed by S743 (moved verbatim from docs/status-carried.md)
+
+| Item | Detail | Receiver |
+|---|---|---|
+|Role text refusals have no vi/en strings (13.2.2-T4, S740)|`role_profile_required` and `redaction_blocked` have no catalogue entry. The generation screen sends a seed profile and no run note, so it cannot reach them; the screen that adds the note or profile choice adds both languages.|13.2.2-T6|
+
+Replaced by S743 (the run note and profile source parts are fixed; the edited row stays in docs/status-carried.md):
+
+| Item | Detail | Receiver |
+|---|---|---|
+| Generation screen differs from the reference page (S742) | No `G1` phase badge; draft test cases are cards, not the preview table; the meta line omits the period; the shared "Show full" button is 32px below 768px; at 390 two banners push the stage down; priority label and read-only requirement box styling; raw `default`/`seed` source values in the run record; no project key, no sparkle icon on Analyse, a heavy heading on the empty estimate tab; no run note field (the server refuses `run_note`); one "Queue changes" button instead of separate Comment, Merge, Split and Delete buttons; the attachment sits inside the requirement card and the scanning/sensitivity note is missing. | receiver: 13.4.1-T6; owner review of the badge and the card layout |
+
 ## Moved from `docs/status-carried.md` by S750 (13.3.1-T5, 13.2.2-T7)
 
 | Item | Detail | Receiver |

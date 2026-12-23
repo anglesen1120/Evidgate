@@ -143,6 +143,7 @@ export class GenerationPage {
   ]);
   protected readonly manualRoute = computed(() => [...this.projectRoute(), 'authoring']);
   protected readonly settingsRoute = computed(() => [...this.projectRoute(), 'ai-settings']);
+  protected readonly profilesRoute = computed(() => [...this.settingsRoute(), 'role-profiles']);
   protected readonly usageRoute = computed(() =>
     this.session.has('usage:read') ? ['/orgs', this.orgId(), 'usage'] : null,
   );

@@ -74,6 +74,7 @@
 
 import { API_BASE_PATH } from '../http/api-origin';
 import { GENERATION_ROUTES } from './fixture-generation-routes';
+import { ROLE_PROFILE_ROUTES } from './fixture-role-profile-routes';
 import { TRACKER_ROUTES } from './fixture-tracker-routes';
 
 /** The HTTP methods an operation of `contracts/openapi.yaml` is served with here. */
@@ -371,6 +372,7 @@ export const FIXTURE_ROUTES: readonly FixtureRoute[] = [
   { operationId: 'getAiCredit', method: 'GET', path: '/orgs/{o}/ai-credit' },
   // The authoring generation flow; rows live in their own module.
   ...GENERATION_ROUTES,
+  ...ROLE_PROFILE_ROUTES,
   // The tracker-connection scenario (Jira Cloud / Linear); rows live in their own module.
   ...TRACKER_ROUTES,
 ];

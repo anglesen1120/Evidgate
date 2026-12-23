@@ -48,7 +48,6 @@ export type BlockingKind =
   | 'routing_unconfigured'
   | 'idempotency_conflict'
   | 'gateway_unavailable'
-  | 'no_seed_profile'
   | 'intake_rejected'
   | 'intake_unreadable'
   | 'empty_input'
@@ -58,6 +57,14 @@ export type BlockingKind =
   | 'profile_not_found'
   | 'profile_retired'
   | 'output_kind_not_allowed'
+  | 'profile_invalid'
+  | 'profile_secret'
+  | 'profile_redaction'
+  | 'note_too_long'
+  | 'note_invalid_text'
+  | 'note_secret'
+  | 'note_redaction'
+  | 'note_not_supported'
   | 'input_not_found'
   | 'image_input_not_supported'
   | 'input_state_invalid'
@@ -83,7 +90,11 @@ export interface Blocking {
   readonly code: string | null;
   /** `Retry-After` in whole seconds when the answer carried one. */
   readonly retryAfterSeconds: number | null;
+  /** The role-text control the refusal belongs to, when it names one. */
+  readonly field?: SelectionField;
 }
+
+export type SelectionField = 'role_profile' | 'run_note';
 
 /** `cache_hit` reuses validated output at zero credits; every other cost is the server's number. */
 export function displayCostMicro(estimate: GenerationEstimateResponse): number | null {
@@ -122,9 +133,6 @@ const REFUSAL_BY_REASON: Readonly<Record<string, BlockingKind>> = {
   feature_node_mismatch: 'feature_node_mismatch',
   feature_node_not_found: 'feature_node_not_found',
   parent_kind_invalid: 'parent_kind_invalid',
-  profile_not_found: 'profile_not_found',
-  profile_retired: 'profile_retired',
-  output_kind_not_allowed: 'output_kind_not_allowed',
   input_too_large: 'input_too_large',
   not_supported: 'not_supported',
   not_in_generation: 'not_in_generation',
@@ -148,10 +156,59 @@ const ITEM_REASON_BY_PATH: Readonly<Record<string, BlockingKind>> = {
   checklist_item_retired: 'item_retired',
 };
 
+/** A reason at the role profile or note path means something else than the same word elsewhere. */
+const SELECTION_REFUSALS: Readonly<
+  Record<
+    string,
+    {
+      readonly field: SelectionField;
+      readonly reasons: Readonly<Record<string, BlockingKind>>;
+    }
+  >
+> = {
+  '/role_profile_ref': {
+    field: 'role_profile',
+    reasons: {
+      profile_not_found: 'profile_not_found',
+      profile_retired: 'profile_retired',
+      output_kind_not_allowed: 'output_kind_not_allowed',
+      required: 'profile_invalid',
+      invalid: 'profile_invalid',
+      secret_value_detected: 'profile_secret',
+      redaction_blocked: 'profile_redaction',
+    },
+  },
+  '/run_note': {
+    field: 'run_note',
+    reasons: {
+      too_long: 'note_too_long',
+      invalid_text: 'note_invalid_text',
+      secret_value_detected: 'note_secret',
+      redaction_blocked: 'note_redaction',
+      not_supported: 'note_not_supported',
+      role_profile_required: 'note_not_supported',
+    },
+  },
+};
+
+function selectionBlocking(error: ApiError): Blocking | null {
+  for (const { path, reason } of error.details) {
+    const refusal = path === undefined ? undefined : SELECTION_REFUSALS[path];
+    if (refusal === undefined) continue;
+    return {
+      kind: refusal.reasons[reason] ?? 'unknown_refusal',
+      code: reason,
+      retryAfterSeconds: error.retryAfterSeconds,
+      field: refusal.field,
+    };
+  }
+  return null;
+}
+
 /**
  * Reduces one failed estimate or create to its typed blocking state. A 422 reason is read from
- * `details` (the item paths first); a known envelope code or transport kind maps to its own
- * state; anything unrecognized stays `unknown_refusal` with the raw code kept.
+ * `details` (role profile and note paths, then item paths); a known envelope code or transport
+ * kind maps to its own state; anything unrecognized stays `unknown_refusal` with the raw code.
  */
 export function blockingOf(error: ApiError, fallback: BlockingKind = 'unknown_refusal'): Blocking {
   const retryAfterSeconds = error.retryAfterSeconds;
@@ -172,6 +229,8 @@ export function blockingOf(error: ApiError, fallback: BlockingKind = 'unknown_re
     return { kind: 'missing_generate_permission', code: error.code, retryAfterSeconds };
   }
   if (error.kind === 'validation') {
+    const selection = selectionBlocking(error);
+    if (selection !== null) return selection;
     const reason = refusalReason(error);
     if (reason !== null) {
       const kind = refusedKind(reason);
@@ -227,6 +286,10 @@ export interface GenerationInput {
   readonly featureNodeId: string | null;
   readonly outputKind: OutputKind;
   readonly selectedItemIds: readonly string[];
+  /** `null` runs the platform default prompt. */
+  readonly roleProfile: GenerationRoleProfileRef | null;
+  /** The normalized one-run note; empty when none or without a role profile. */
+  readonly runNote: string;
 }
 
 /**
@@ -251,11 +314,8 @@ export function inputBlocking(input: GenerationInput): Blocking | null {
   return null;
 }
 
-/**
- * The identity of the exact input an estimate was computed for. Any change to text, node,
- * output kind or the selected ids changes it, so a stale estimate or confirmation never matches.
- */
-export function inputSignature(input: GenerationInput): string {
+/** The identity of the source an intake holds: the role choice does not change it. */
+export function contentSignature(input: GenerationInput): string {
   const checklist = input.outputKind === 'checklist';
   return JSON.stringify([
     input.outputKind,
@@ -267,27 +327,34 @@ export function inputSignature(input: GenerationInput): string {
 }
 
 /**
- * The request body for a confirmed input. The role profile comes from the seed lookup; a
- * missing template blocks before this is called.
+ * The identity of the exact request an estimate was computed for. Any change to the source, the
+ * role profile or the note changes it, so a stale estimate or confirmation never matches.
  */
+export function inputSignature(input: GenerationInput): string {
+  return JSON.stringify([contentSignature(input), input.roleProfile, input.runNote]);
+}
+
+/** The body estimate and create send; the default prompt names no profile and takes no note. */
 export function generationRequest(
   input: GenerationInput,
   intakeId: string | undefined,
-  roleProfile: GenerationRoleProfileRef,
 ): CreateGenerationRequest {
+  const role =
+    input.roleProfile === null
+      ? {}
+      : {
+          role_profile_ref: input.roleProfile,
+          ...(input.runNote === '' ? {} : { run_note: input.runNote }),
+        };
   if (input.outputKind === 'checklist') {
     return {
       action: 'checklist',
       intake_id: intakeId ?? '',
       ...(input.featureNodeId === null ? {} : { feature_node_id: input.featureNodeId }),
-      role_profile_ref: roleProfile,
+      ...role,
     };
   }
-  return {
-    action: 'test_case',
-    checklist_item_ids: [...input.selectedItemIds],
-    role_profile_ref: roleProfile,
-  };
+  return { action: 'test_case', checklist_item_ids: [...input.selectedItemIds], ...role };
 }
 
 /** True for a generation state the poller keeps following. */

@@ -9,9 +9,11 @@ import { HashChipComponent } from '../../../shared/ui/chips';
 import { CopyableIdentifierComponent } from '../../../shared/ui/values/copyable-identifier.component';
 import { GenerationFlowStore } from './generation-flow.store';
 import { UNAVAILABLE_TEXT } from './generation-messages';
+import { profileSourceLabel } from './generation-profile';
 
 const REF_LABELS: Readonly<Record<string, string>> = {
   id: $localize`:@@authoring.generation.ref-id:ID`,
+  profile_id: $localize`:@@authoring.generation.ref-profile-id:Profile ID`,
   version_no: $localize`:@@authoring.generation.ref-version:Version`,
   template_version: $localize`:@@authoring.generation.ref-template-version:Template version`,
   content_hash: $localize`:@@authoring.generation.ref-content-hash:Content hash`,
@@ -19,14 +21,25 @@ const REF_LABELS: Readonly<Record<string, string>> = {
   code: $localize`:@@authoring.generation.ref-code:Code`,
 };
 
+/** The role pin names its source in words, and its version is the one the run was pinned to. */
+const PINNED_VERSION = $localize`:@@authoring.generation.ref-pinned-version:Pinned version`;
+
 /** One field per returned key, so nothing the run row recorded is hidden; hashes are chips. */
-function refFields(ref: Readonly<Record<string, unknown>>, unavailable: string) {
-  return Object.entries(ref).map(([key, value]) => ({
-    key,
-    label: REF_LABELS[key] ?? key,
-    hash: key === 'content_hash' && typeof value === 'string',
-    value: value === null ? unavailable : typeof value === 'string' ? value : JSON.stringify(value),
-  }));
+function refFields(ref: Readonly<Record<string, unknown>>, unavailable: string, rolePin = false) {
+  return Object.entries(ref).map(([key, value]) => {
+    const text = typeof value === 'string' ? value : JSON.stringify(value);
+    return {
+      key,
+      label: rolePin && key === 'version_no' ? PINNED_VERSION : (REF_LABELS[key] ?? key),
+      hash: key === 'content_hash' && typeof value === 'string',
+      value:
+        value === null
+          ? unavailable
+          : rolePin && key === 'source'
+            ? profileSourceLabel(text)
+            : text,
+    };
+  });
 }
 
 @Component({
@@ -117,7 +130,7 @@ export class GenerationProvenanceComponent {
       {
         id: 'profile',
         label: $localize`:@@authoring.generation.profile-ref:Role profile`,
-        fields: refFields(detail.role_profile_ref, unavailable),
+        fields: refFields(detail.role_profile_ref, unavailable, true),
       },
     ];
   });

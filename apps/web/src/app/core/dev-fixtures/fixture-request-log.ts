@@ -12,7 +12,7 @@ export interface FixtureCallRecord {
   readonly method: string;
   readonly url: string;
   readonly headers: Readonly<Record<string, readonly string[]>>;
-  /** Only authoring queue JSON is retained; other bodies can contain credentials or uploads. */
+  /** Retained only for the writes a spec inspects; other bodies can hold credentials or uploads. */
   readonly body?: unknown;
 }
 
