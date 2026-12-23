@@ -40,20 +40,20 @@ internal sealed class RerunRunCommandHandler(
     ICaptureOptionsReader captureOptionsReader,
     Lazy<ContractSchemaSet> schemas,
     IOptions<IngestionLimits> ingestionLimits)
-    : ICommandHandler<RerunRunCommand, Result<RunRerunCreated>>
+    : ICommandHandler<RerunRunCommand, Result<RunRerunOutcome>>
 {
     private const string ScopeMember = "rerun_scope";
     private const string InvalidValue = "invalid_value";
 
     /// <inheritdoc />
-    public async ValueTask<Result<RunRerunCreated>> Handle(RerunRunCommand command, CancellationToken cancellationToken)
+    public async ValueTask<Result<RunRerunOutcome>> Handle(RerunRunCommand command, CancellationToken cancellationToken)
     {
         using var activity = EvidgateTelemetry.StartModuleActivity(ModuleName.Orchestrator, nameof(RerunRunCommand));
 
         var parsedScope = ParseScope(command.Body);
         if (!parsedScope.IsSuccess)
         {
-            return Result.Failure<RunRerunCreated>(parsedScope.Error!);
+            return Result.Failure<RunRerunOutcome>(parsedScope.Error!);
         }
 
         var scope = scopes.Require();
@@ -64,13 +64,13 @@ internal sealed class RerunRunCommandHandler(
             .ConfigureAwait(false);
         if (parent is null || OrchestratorScope.Project(parent.ProjectId, principals, tenant) is not null)
         {
-            return Result.Failure<RunRerunCreated>(OrchestratorErrors.RunNotFound);
+            return Result.Failure<RunRerunOutcome>(OrchestratorErrors.RunNotFound);
         }
 
         var rerunScope = parsedScope.Value;
         if (rerunScope == "failed_subset" && parent.CurrentEvidenceRevisionId is null)
         {
-            return Result.Failure<RunRerunCreated>(OrchestratorErrors.NoSourceRevision);
+            return Result.Failure<RunRerunOutcome>(OrchestratorErrors.NoSourceRevision);
         }
 
         PlannedSet? planned = null;
@@ -79,7 +79,7 @@ internal sealed class RerunRunCommandHandler(
             var derived = await DeriveWholeManifestAsync(parent, cancellationToken).ConfigureAwait(false);
             if (!derived.IsSuccess)
             {
-                return Result.Failure<RunRerunCreated>(derived.Error!);
+                return Result.Failure<RunRerunOutcome>(derived.Error!);
             }
 
             planned = derived.Value;
@@ -91,7 +91,7 @@ internal sealed class RerunRunCommandHandler(
         var captureConfig = RunCaptureConfig.Build(runId, parent.ProjectId, captureOptions, schemas.Value);
         if (!captureConfig.IsSuccess)
         {
-            return Result.Failure<RunRerunCreated>(captureConfig.Error!);
+            return Result.Failure<RunRerunOutcome>(captureConfig.Error!);
         }
 
         var written = await writer
@@ -105,14 +105,14 @@ internal sealed class RerunRunCommandHandler(
             .ConfigureAwait(false);
         if (!written.IsSuccess)
         {
-            return Result.Failure<RunRerunCreated>(written.Error!);
+            return Result.Failure<RunRerunOutcome>(written.Error!);
         }
 
         activity?.SetTag("evidgate.run_id", runId.ToString("D"));
         activity?.SetTag("evidgate.run.rerun_scope", rerunScope);
 
         return Result.Success(
-            new RunRerunCreated(runId, parent.Id, rerunScope, "queued", parent.UnverifiedRef, captureConfig.Value),
+            new RunRerunOutcome(runId, parent.Id, rerunScope, "queued", parent.UnverifiedRef, captureConfig.Value),
             201);
     }
 

@@ -54,8 +54,12 @@ public static partial class OrchestratorEndpoints
             return Result.Failure<RunRerunCreated>(tooLarge);
         }
 
-        return await mediator.Send(
+        var outcome = await mediator.Send(
             new RerunRunCommand(r, bytes, IdempotencyKey(context)),
             cancellationToken).ConfigureAwait(false);
+
+        return outcome.IsSuccess
+            ? Result.Success(outcome.Value.ToBody(), outcome.Status)
+            : Result.Failure<RunRerunCreated>(outcome.Error!);
     }
 }

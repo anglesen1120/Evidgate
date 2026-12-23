@@ -18,7 +18,7 @@ namespace Evidgate.Modules.Orchestrator.Application.Runs;
 internal sealed record RerunRunCommand(
     Guid ParentRunId,
     [property: JsonIgnore] ReadOnlyMemory<byte> Body,
-    string IdempotencyKey) : ICommand<Result<RunRerunCreated>>, IIdempotentCommand
+    string IdempotencyKey) : ICommand<Result<RunRerunOutcome>>, IIdempotentCommand
 {
     /// <summary>The stable operation the key is claimed for.</summary>
     string IIdempotentCommand.Operation => "run:rerun";
@@ -51,4 +51,19 @@ internal sealed record RerunRunCommand(
 
     private static string RawSha256(ReadOnlyMemory<byte> body) =>
         "raw-sha256:" + Convert.ToHexStringLower(SHA256.HashData(body.Span));
+}
+
+/// <summary>
+/// What a rerun stores for replay. As on create, the document stays a JSON string here: the idempotency record is
+/// <c>jsonb</c>, which would reorder an embedded object and break byte identity.
+/// </summary>
+internal sealed record RunRerunOutcome(
+    Guid RunId,
+    Guid ParentRunId,
+    string RerunScope,
+    string State,
+    bool UnverifiedRef,
+    string CaptureConfig)
+{
+    public RunRerunCreated ToBody() => new(RunId, ParentRunId, RerunScope, State, UnverifiedRef, CaptureConfig);
 }
