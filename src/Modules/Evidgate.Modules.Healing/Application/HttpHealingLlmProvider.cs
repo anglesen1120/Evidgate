@@ -44,6 +44,9 @@ internal sealed class HealingLlmOptions
     /// client timeout — is what bounds the call.
     /// </summary>
     internal TimeSpan TotalTimeout => (AttemptTimeout * (MaxTransportRetries + 1)) + TimeSpan.FromSeconds(2);
+
+    /// <summary>How long one check of a candidate key may take before it counts as not verified.</summary>
+    internal TimeSpan KeyCheckTimeout { get; set; } = TimeSpan.FromSeconds(10);
 }
 
 /// <summary>The typed client the healing LLM adapter is reached through.</summary>
@@ -51,6 +54,9 @@ internal static class HealingLlmHttpClients
 {
     /// <summary>Name of the resilience pipeline wrapped around the client.</summary>
     internal const string Pipeline = "healing-llm";
+
+    /// <summary>The client a candidate key is checked through: the same handlers and no retry.</summary>
+    internal const string KeyCheck = "healing-llm-key-check";
 
     /// <summary>
     /// Hard ceiling on the response body, checked against <c>Content-Length</c> and again while streaming. An answer is a
@@ -98,7 +104,7 @@ internal sealed class HttpHealingLlmProvider(HttpClient client, IOptions<Healing
 
             // The output ceiling the gateway held in the budget: the provider stops there, so the output a call can
             // bill never exceeds what the reservation counted for it.
-            max_tokens = options.Value.ReservedOutputTokens,
+            max_tokens = request.MaxOutputTokens ?? options.Value.ReservedOutputTokens,
         });
 
         using var content = new StringContent(body, Encoding.UTF8, "application/json");
@@ -111,6 +117,10 @@ internal sealed class HttpHealingLlmProvider(HttpClient client, IOptions<Healing
             deadline.CancelAfter(options.Value.TotalTimeout);
 
             using var message = new HttpRequestMessage(HttpMethod.Post, HealingLlmHttpClients.GeneratePath) { Content = content };
+            if (request.Credential is { } credential)
+            {
+                message.Options.Set(HealingLlmApiKeyHandler.CredentialKey, credential);
+            }
 
             // Headers only: the body is then read under the byte cap instead of being buffered whole by the client.
             using var response = await client

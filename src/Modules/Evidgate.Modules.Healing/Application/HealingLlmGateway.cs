@@ -1,6 +1,5 @@
 using Evidgate.BuildingBlocks.Observability;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
-using Evidgate.BuildingBlocks.SharedKernel.Secrets;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Healing.Contracts;
 using Evidgate.Modules.Healing.Domain;
@@ -136,7 +135,8 @@ internal sealed partial class HealingLlmGateway(
     AiSpendCap spendCap,
     AiTransferIntentStore intents,
     HealingLlmTransactions transactions,
-    ISecretProvider secrets,
+    IAiCallAdmission admissions,
+    AiModelCatalog catalog,
     ITaskAlertSink alerts,
     IOptions<HealingProviderOptions> options,
     IOptions<HealingLlmOptions> llmOptions,
@@ -178,16 +178,20 @@ internal sealed partial class HealingLlmGateway(
             throw new ArgumentException("a call id must not be the empty id", nameof(callId));
         }
 
-        if (await AdmissionRefusalAsync(orgId, request, cancellationToken).ConfigureAwait(false) is { } refusal)
+        var (admission, refusal) = await AdmitAsync(orgId, request, cancellationToken).ConfigureAwait(false);
+        if (admission is null)
         {
-            return refusal;
+            return Refuse(refusal!);
         }
+
+        // Only the admission supplies a key: a caller's request never chooses one.
+        request = request with { Credential = admission.Credential };
 
         // Compiled before the first attempt: a declaration that does not compile is a caller bug, and refusing it here
         // keeps the provider, the budget and the table out of a failure that has nothing to do with them.
         var schema = HealingLlmResponseSchema.Compile(request.ResponseSchema);
         var check = new AnswerCheck(schema, accepts);
-        return await InvokeAttemptsAsync(orgId, request, check, callId ?? Guid.CreateVersion7(), cancellationToken)
+        return await InvokeAttemptsAsync(orgId, request, check, callId ?? Guid.CreateVersion7(), admission, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -197,6 +201,7 @@ internal sealed partial class HealingLlmGateway(
         HealingLlmRequest request,
         AnswerCheck check,
         Guid callId,
+        AiAdmission admission,
         CancellationToken cancellationToken)
     {
         // The caller sees what the whole call spent, not only the attempt that happened to answer last (AC7).
@@ -204,7 +209,7 @@ internal sealed partial class HealingLlmGateway(
         var totalCost = 0m;
         HealingLlmInvocation? last = null;
         var redacted = new RedactedPayload();
-        var credit = new CallCredit(orgId, request.ProjectId, callId);
+        var credit = new CallCredit(orgId, request.ProjectId, callId, admission);
         HealingLlmReservation? reservation = null;
 
         for (var attempt = 1; ; attempt++)
@@ -292,11 +297,11 @@ internal sealed partial class HealingLlmGateway(
         }
 
         // The tenant pays for the status the caller will see, so this follows the schema check.
-        credit.Add(CallCredit.AmountMicro(status, result.Cost, notSent, EstimateMicro(reservation)));
+        credit.Add(CallCredit.AmountMicro(status, result.Cost, notSent, EstimateMicro(credit, reservation)));
         if (!notSent)
         {
             // Whatever the status, a sent request may be billed: the platform counts it even when the tenant pays nothing.
-            credit.AddPlatform(result.Cost > 0m ? CreditMath.ToMicro(result.Cost) : EstimateMicro(reservation));
+            credit.AddPlatform(result.Cost > 0m ? CreditMath.ToMicro(result.Cost) : EstimateMicro(credit, reservation));
         }
 
         if (reservation is not null && !notSent && !ReportsUsage(result))
@@ -350,20 +355,21 @@ internal sealed partial class HealingLlmGateway(
     };
 
     /// <summary>
-    /// The guard the call stops at before any reservation, or null when it may proceed: no selected provider, a switch
-    /// that forbids acting, or a key that cannot be read. Shadow and enabled both proceed — shadow healing still analyses.
+    /// The guard the call stops at before any reservation: no selected provider, a switch that forbids acting, or a
+    /// published configuration that cannot serve the model. Shadow and enabled both proceed — shadow healing still
+    /// analyses. Returns what the call was admitted with, or the reason it was not.
     /// </summary>
     /// <param name="orgId">The tenant the call belongs to.</param>
     /// <param name="request">The call about to be placed.</param>
     /// <param name="cancellationToken">Cancellation.</param>
-    private async Task<Result<HealingLlmInvocation>?> AdmissionRefusalAsync(
+    private async Task<(AiAdmission? Admission, string? Refusal)> AdmitAsync(
         Guid orgId,
         HealingLlmRequest request,
         CancellationToken cancellationToken)
     {
         if (options.Value.Kind == HealingProviderKind.None)
         {
-            return Refuse(HealingLlmRefusals.ProviderDisabled);
+            return (null, HealingLlmRefusals.ProviderDisabled);
         }
 
         var mode = await transactions
@@ -374,19 +380,9 @@ internal sealed partial class HealingLlmGateway(
                 cancellationToken)
             .ConfigureAwait(false);
 
-        if (!Acts(mode))
-        {
-            return Refuse(HealingLlmRefusals.HealingDisabled);
-        }
-
-        // Before any hold, so a missing key leaves nothing reserved; the handler reads it again at send time.
-        if (options.Value.Kind == HealingProviderKind.Http
-            && (await HealingLlmApiKeyHandler.ReadKeyAsync(secrets, options.Value, cancellationToken).ConfigureAwait(false)).Fault is not null)
-        {
-            return Refuse(HealingLlmRefusals.HealingUnavailable);
-        }
-
-        return null;
+        return Acts(mode)
+            ? await admissions.AdmitAsync(request.Model, cancellationToken).ConfigureAwait(false)
+            : (null, HealingLlmRefusals.HealingDisabled);
     }
 
     private static bool Acts(HealingAvailability mode) =>

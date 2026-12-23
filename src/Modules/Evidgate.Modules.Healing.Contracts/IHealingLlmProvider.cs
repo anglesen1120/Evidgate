@@ -98,6 +98,12 @@ public sealed record HealingLlmRequest(
     string Payload,
     string? ResponseSchema)
 {
+    /// <summary>The key this call was admitted with; null to use the deployment's configured secret.</summary>
+    public HealingProviderCredential? Credential { get; init; }
+
+    /// <summary>A tighter output ceiling than the adapter's own; null keeps it.</summary>
+    public int? MaxOutputTokens { get; init; }
+
     /// <summary>
     /// The record's textual form without the two members that carry text (AC6). A request can reach a log line, an
     /// exception message or a debugger through <see cref="object.ToString"/> alone, so the prompt body and the declared

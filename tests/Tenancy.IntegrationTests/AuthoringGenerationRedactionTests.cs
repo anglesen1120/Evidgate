@@ -299,7 +299,7 @@ internal sealed class AuthoringSeamWorld(
         var scopes = scope.ServiceProvider.GetRequiredService<ITenantScopeFactory>();
         await using var tenant = await scopes.BeginAsync(
             org, project, readOnlyTransaction: true, TestContext.Current.CancellationToken);
-        return await seam.HasCreditAsync(org, TestContext.Current.CancellationToken);
+        return await seam.HasCreditAsync(org, null, TestContext.Current.CancellationToken);
     }
 
     internal async Task SeedSwitchAsync(string mode)
@@ -387,7 +387,7 @@ internal sealed class AuthoringSeamWorld(
     internal long CallReserveMicro()
     {
         using var scope = provider.CreateScope();
-        return scope.ServiceProvider.GetRequiredService<IAuthoringLlmGateway>().CallReserveMicro();
+        return scope.ServiceProvider.GetRequiredService<IAuthoringLlmGateway>().CallReserveMicro(null);
     }
 
     /// <summary>The AI credit account's reserved hold, read as the owner.</summary>

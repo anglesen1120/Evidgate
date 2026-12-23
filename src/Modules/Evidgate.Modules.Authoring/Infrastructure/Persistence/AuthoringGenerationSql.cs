@@ -9,7 +9,7 @@ internal static class AuthoringGenerationSql
 {
     /// <summary>The row a retried request names again: its hash decides replay or conflict.</summary>
     internal const string ByKey = """
-        select g.id, g.request_hash as RequestHash, g.state, g.model_tier as ModelTier,
+        select g.id, g.request_hash as RequestHash, g.state, g.model_tier as ModelTier, g.model,
                g.cache_hit or (g.state = 'queued' and exists (
                    select 1
                      from public.authoring_generation_cache c
@@ -176,6 +176,9 @@ internal static class AuthoringGenerationSql
 
         /// <summary>Whether the row was answered from the cache.</summary>
         public bool CacheHit { get; init; }
+
+        /// <summary>The routed model id, which prices the receipt.</summary>
+        public string Model { get; init; } = string.Empty;
     }
 
     /// <summary>One live node as the start reads it.</summary>

@@ -40,6 +40,9 @@ internal static class HealingLlmRefusals
     /// <summary>The provider key is missing or unreadable, so no call can be placed.</summary>
     internal const string HealingUnavailable = "healing_unavailable";
 
+    /// <summary>The installed catalog does not list the model, so it has no price and no call is placed.</summary>
+    internal const string ModelNotSupported = "model_not_supported";
+
     /// <summary>The call id already holds a credit reserve, so the same invocation is not sent twice.</summary>
     internal const string CallIdReused = "call_id_reused";
 
@@ -49,6 +52,7 @@ internal static class HealingLlmRefusals
             ProviderDisabled,
             HealingDisabled,
             HealingUnavailable,
+            ModelNotSupported,
             ProviderNotApproved,
             BudgetExceeded,
             BudgetNotProvisioned,
@@ -132,6 +136,13 @@ internal static class HealingLlmRefusals
         HealingUnavailable => new Error(
             ApiErrorCode.Unavailable,
             "the healing LLM provider cannot be used by this deployment right now",
+            503,
+            Retryable: false,
+            Details: Detail(reason)),
+
+        ModelNotSupported => new Error(
+            ApiErrorCode.Unavailable,
+            "this deployment does not support the requested AI model",
             503,
             Retryable: false,
             Details: Detail(reason)),

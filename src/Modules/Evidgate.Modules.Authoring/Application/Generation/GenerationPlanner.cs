@@ -1,5 +1,6 @@
 using System.Globalization;
 using Evidgate.BuildingBlocks.Contracts.Validation;
+using Evidgate.BuildingBlocks.Persistence.PlatformSettings;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Authoring.Contracts;
 using Evidgate.Modules.Authoring.Domain;
@@ -77,6 +78,7 @@ internal sealed class GenerationPlanner(
     GenerationInputReader inputs,
     GenerationSourceReader sources,
     GenerationRouting routing,
+    IPlatformSettings platformSettings,
     GenerationCache cache,
     IAuthoringLlmGateway gateway,
     Lazy<ContractSchemaSet> schemas)
@@ -172,7 +174,10 @@ internal sealed class GenerationPlanner(
             refusal ?? GenerationErrors.ProfileSourceMismatch(ask.RoleProfileSource, profile?.Pin)), null);
     }
 
-    /// <summary>Routes a prepared request and looks its key up; null when the routing configuration is missing.</summary>
+    /// <summary>
+    /// Routes a prepared request and looks its key up; null when the routing configuration is missing or the published
+    /// AI settings cannot be read.
+    /// </summary>
     /// <param name="orgId">The organization of the open scope.</param>
     /// <param name="projectId">The project.</param>
     /// <param name="prepared">A request with a resolved profile.</param>
@@ -186,7 +191,18 @@ internal sealed class GenerationPlanner(
         ArgumentNullException.ThrowIfNull(prepared);
 
         var (spec, source, settings, profile, _) = prepared;
-        if (routing.Resolve(spec.Action, source.InputCodePoints, source.ScopeItems) is not { } route)
+        var ai = await platformSettings.RequireFreshAsync(AiSettingsContract.Group, cancellationToken)
+            .ConfigureAwait(false);
+        if (ai is null)
+        {
+            return null;
+        }
+
+        var published = ai.RevisionId is null
+            ? null
+            : new GenerationModels(
+                ai.GetString(AiSettingsContract.SmallModel), ai.GetString(AiSettingsContract.LargeModel));
+        if (routing.Resolve(spec.Action, source.InputCodePoints, source.ScopeItems, published) is not { } route)
         {
             return null;
         }

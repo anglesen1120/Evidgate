@@ -36,12 +36,16 @@ internal sealed partial class HealingLlmGateway
         private long _consumed;
         private long _platform;
 
-        internal CallCredit(Guid orgId, Guid projectId, Guid callId)
+        internal CallCredit(Guid orgId, Guid projectId, Guid callId, AiAdmission admission)
         {
             OrgId = orgId;
             ProjectId = projectId;
             CallId = callId;
+            Admission = admission;
         }
+
+        /// <summary>The ceiling, price and key the call was admitted with; every hold and settlement uses them.</summary>
+        internal AiAdmission Admission { get; }
 
         internal Guid OrgId { get; }
 
@@ -131,15 +135,17 @@ internal sealed partial class HealingLlmGateway
     private partial void LogAlertFailed(string exceptionType);
 
     /// <summary>The per-attempt estimate the budget and the credit hold, in micro-credit.</summary>
-    private long EstimateMicro(HealingLlmReservation? reservation) =>
-        Math.Max(1, CreditMath.ToMicro(reservation?.Cost ?? llmOptions.Value.ReservedCostPerCall));
+    private static long EstimateMicro(CallCredit credit, HealingLlmReservation? reservation) =>
+        Math.Max(1, reservation is null ? credit.Admission.AttemptMicro : CreditMath.ToMicro(reservation.Cost));
+
+    /// <summary>The cost the project budget holds for one attempt at the admitted price.</summary>
+    private static decimal AttemptCost(AiAdmission admission) => admission.AttemptMicro / 1_000_000m;
 
     /// <summary>The reserve of one call: the attempt allowance, clamped to what a 64-bit amount can hold.</summary>
-    private long ReserveMicro()
+    private static long ReserveMicro(long attemptMicro)
     {
-        var estimate = EstimateMicro(null);
         var attempts = HealingLlmRequestRules.MaxAttempts;
-        return estimate > long.MaxValue / attempts ? long.MaxValue : estimate * attempts;
+        return attemptMicro > long.MaxValue / attempts ? long.MaxValue : attemptMicro * attempts;
     }
 
     /// <summary>
@@ -175,15 +181,15 @@ internal sealed partial class HealingLlmGateway
                     }
 
                     var (verdict, reservation) = await ledger
-                        .ReserveAsync(request.ProjectId, EstimatedTokens(request), llmOptions.Value.ReservedCostPerCall, ct)
+                        .ReserveAsync(request.ProjectId, EstimatedTokens(request), AttemptCost(credit.Admission), ct)
                         .ConfigureAwait(false);
                     if (BudgetRefusal(verdict) is { } budgetReason)
                     {
                         return ((HealingLlmReservation?)null, budgetReason);
                     }
 
-                    var amount = ReserveMicro();
-                    await spendCap.ArmAsync(ct).ConfigureAwait(false);
+                    var amount = ReserveMicro(credit.Admission.AttemptMicro);
+                    await spendCap.ArmAsync(credit.Admission.CapMicro, ct).ConfigureAwait(false);
                     var appended = await meter
                         .ReserveAsync(orgId, request.ProjectId, credit.CallId, amount, ct)
                         .ConfigureAwait(false);
@@ -210,7 +216,7 @@ internal sealed partial class HealingLlmGateway
                     }
 
                     credit.ReservedMicro = amount;
-                    alert = await spendCap.ClaimedAlertAsync(ct).ConfigureAwait(false);
+                    alert = await spendCap.ClaimedAlertAsync(credit.Admission.CapMicro, ct).ConfigureAwait(false);
                     return (reservation, (string?)null);
                 },
                 cancellationToken)
@@ -243,7 +249,7 @@ internal sealed partial class HealingLlmGateway
             return;
         }
 
-        await spendCap.ArmAsync(cancellationToken).ConfigureAwait(false);
+        await spendCap.ArmAsync(credit.Admission.CapMicro, cancellationToken).ConfigureAwait(false);
         var settled = await meter
             .SettleAsync(
                 credit.OrgId,
@@ -259,7 +265,7 @@ internal sealed partial class HealingLlmGateway
             return;
         }
 
-        credit.Alert = await spendCap.ClaimedAlertAsync(cancellationToken).ConfigureAwait(false);
+        credit.Alert = await spendCap.ClaimedAlertAsync(credit.Admission.CapMicro, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Runs a transaction that may settle the credit, then delivers the alert it claimed and committed.</summary>

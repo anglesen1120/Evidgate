@@ -67,9 +67,9 @@ internal sealed class AuthoringLlmGateway(
     }
 
     /// <inheritdoc />
-    public async ValueTask<bool> HasCreditAsync(Guid orgId, CancellationToken cancellationToken) =>
+    public async ValueTask<bool> HasCreditAsync(Guid orgId, string? model, CancellationToken cancellationToken) =>
         await AvailableCreditMicroAsync(orgId, cancellationToken).ConfigureAwait(false) is { } available
-        && available >= gateway.CallReserveMicro();
+        && available >= gateway.CallReserveMicro(model);
 
     /// <inheritdoc />
     public async ValueTask<long?> AvailableCreditMicroAsync(Guid orgId, CancellationToken cancellationToken)
@@ -94,7 +94,7 @@ internal sealed class AuthoringLlmGateway(
         && await optins.FindPendingAsync(provider, projectId, cancellationToken).ConfigureAwait(false) is not null;
 
     /// <inheritdoc />
-    public long CallReserveMicro() => gateway.CallReserveMicro();
+    public long CallReserveMicro(string? model) => gateway.CallReserveMicro(model);
 
     /// <inheritdoc />
     public async Task<AuthoringLlmCallRecord> FindCallAsync(Guid orgId, Guid callId, CancellationToken cancellationToken)
@@ -228,6 +228,7 @@ internal sealed class AuthoringLlmGateway(
         HealingLlmRefusals.BudgetExceeded => AuthoringLlmRefusal.BudgetExceeded,
         HealingLlmRefusals.AiSpendCapReached => AuthoringLlmRefusal.SpendCapReached,
         HealingLlmRefusals.HealingUnavailable => AuthoringLlmRefusal.ProviderKeyUnavailable,
+        HealingLlmRefusals.ModelNotSupported => AuthoringLlmRefusal.ModelNotSupported,
         _ => AuthoringLlmRefusal.Other,
     };
 

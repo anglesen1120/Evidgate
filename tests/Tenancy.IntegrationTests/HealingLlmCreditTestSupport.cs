@@ -7,6 +7,7 @@ using Evidgate.Modules.Healing.Domain;
 using Evidgate.Modules.Usage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using Xunit;
 
 namespace Tenancy.IntegrationTests;
@@ -58,6 +59,19 @@ internal static class HealingLlmTestSeams
 {
     /// <summary>A secret provider whose provider key is present, so only the case under test can refuse.</summary>
     internal static ISecretProvider ReadableKey() => new FixedKey();
+
+    /// <summary>The catalog of a deployment that listed no model: every call holds the adapter's default.</summary>
+    internal static AiModelCatalog Catalog() =>
+        new(Options.Create(new AiModelCatalogOptions()), Options.Create(new HealingLlmOptions()));
+
+    /// <summary>An admission under no ceiling with the configured key, so only the case under test can refuse.</summary>
+    internal static IAiCallAdmission Admission() => new OpenAdmission(Catalog().QuoteMicroOf(null));
+
+    private sealed class OpenAdmission(long attemptMicro) : IAiCallAdmission
+    {
+        public Task<(AiAdmission? Admission, string? Refusal)> AdmitAsync(string model, CancellationToken cancellationToken) =>
+            Task.FromResult<(AiAdmission?, string?)>((new AiAdmission(long.MaxValue, attemptMicro, null), null));
+    }
 
     private sealed class FixedKey : ISecretProvider
     {

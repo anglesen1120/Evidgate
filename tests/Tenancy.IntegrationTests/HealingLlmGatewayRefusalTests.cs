@@ -149,10 +149,11 @@ public sealed class HealingLlmGatewayRefusalTests
             Availability(),
             new HealingLlmBudgetLedger(db, scopes),
             new HealingLlmFakeCreditMeter(),
-            new AiSpendCap(db, Options.Create(new HealingProviderOptions { Kind = HealingProviderKind.Mock })),
+            new AiSpendCap(db),
             new AiTransferIntentStore(db, scopes),
             new HealingLlmTransactions((ITenantScopeFactory)scopes),
-            HealingLlmTestSeams.ReadableKey(),
+            HealingLlmTestSeams.Admission(),
+            HealingLlmTestSeams.Catalog(),
             Substitute.For<ITaskAlertSink>(),
             Options.Create(new HealingProviderOptions
             {

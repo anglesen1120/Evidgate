@@ -26,13 +26,15 @@ public enum OperatorAccess
 /// For a tenant-scoped read, the permission a support grant must cover; without one the route stays closed.
 /// </param>
 /// <param name="ObjectType">What the tenant's audit row says was read; set together with <paramref name="Permission"/>.</param>
-/// <param name="SettingsPublish">True for the one platform command a signed-in operator may run: publishing a registered settings group.</param>
+/// <param name="SettingsPublish">True for publishing a registered settings group, which a signed-in operator may run.</param>
+/// <param name="StaffCommand">True for a named platform command a signed-in operator may run.</param>
 public sealed record OperatorAccessMetadata(
     OperatorAccess Access,
     bool AnonymousEntry = false,
     string? Permission = null,
     string? ObjectType = null,
-    bool SettingsPublish = false);
+    bool SettingsPublish = false,
+    bool StaffCommand = false);
 
 /// <summary>Route-builder helpers that attach <see cref="OperatorAccessMetadata"/>.</summary>
 public static class OperatorAccessExtensions
@@ -59,6 +61,18 @@ public static class OperatorAccessExtensions
 
         return builder.WithMetadata(
             new OperatorAccessMetadata(OperatorAccess.TenantScoped, Permission: permission, ObjectType: objectType));
+    }
+
+    /// <summary>
+    /// Declares a platform command the gate opens for a signed-in operator. The route names the one change it makes;
+    /// a platform command without this, or a settings publish, stays closed.
+    /// </summary>
+    public static TBuilder RequireOperatorStaffCommand<TBuilder>(this TBuilder builder)
+        where TBuilder : IEndpointConventionBuilder
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+
+        return builder.WithMetadata(new OperatorAccessMetadata(OperatorAccess.PlatformCommand, StaffCommand: true));
     }
 
     /// <summary>
