@@ -120,7 +120,8 @@ EVIDGATE__SESSION__PEPPER=$(rv_random_base64 32)"
 # values travel on stdin, never in argv, and the file is replaced by one rename.
 rv_env_add_missing() {
   local key value add="" file
-  for key in EVIDGATE__INVITE__PEPPER EVIDGATE__INVITE__PEPPERVERSION EVIDGATE_OPERATOR_AUTH_PASSWORD; do
+  for key in EVIDGATE__INVITE__PEPPER EVIDGATE__INVITE__PEPPERVERSION \
+    EVIDGATE__MAGICLINK__PEPPER EVIDGATE__MAGICLINK__PEPPERVERSION EVIDGATE_OPERATOR_AUTH_PASSWORD; do
     case "$key" in
       *PEPPERVERSION) value=1 ;;
       *_PASSWORD)
@@ -128,8 +129,8 @@ rv_env_add_missing() {
         [ "${#value}" -eq 48 ] || rv_die "the generated role password is not 24 bytes of hex"
         ;;
       *)
-        value="$(rv_random_base64 32)" || rv_die "cannot generate the invite pepper"
-        [ "${#value}" -eq 44 ] || rv_die "the generated invite pepper is not 32 base64 bytes"
+        value="$(rv_random_base64 32)" || rv_die "cannot generate the pepper for $key"
+        [ "${#value}" -eq 44 ] || rv_die "the generated pepper for $key is not 32 base64 bytes"
         ;;
     esac
     add="${add}${key}=${value}"$'\n'

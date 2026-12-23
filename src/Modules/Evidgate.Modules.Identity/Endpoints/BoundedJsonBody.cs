@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Unicode;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Microsoft.AspNetCore.Http;
@@ -67,12 +68,51 @@ internal static class BoundedJsonBody
 
         try
         {
-            return (JsonDocument.Parse(limited.ToArray()), null);
+            var bytes = limited.ToArray();
+            var document = JsonDocument.Parse(bytes);
+            if (HasReadableText(bytes))
+            {
+                return (document, null);
+            }
+
+            document.Dispose();
         }
         catch (JsonException)
         {
-            return (null, Invalid("the request body is not valid JSON"));
+            // Answered below, like text the parser accepts but cannot hand back.
         }
+
+        return (null, Invalid("the request body is not valid JSON"));
+    }
+
+    // The parser accepts a lone surrogate escape and bytes that are not UTF-8; reading such a member or name
+    // later throws, which would answer 500.
+    private static bool HasReadableText(ReadOnlySpan<byte> json)
+    {
+        if (!Utf8.IsValid(json))
+        {
+            return false;
+        }
+
+        var reader = new Utf8JsonReader(json);
+        while (reader.Read())
+        {
+            if (!reader.ValueIsEscaped)
+            {
+                continue;
+            }
+
+            try
+            {
+                _ = reader.GetString();
+            }
+            catch (InvalidOperationException)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <summary>The 413 of a body over the route's cap.</summary>

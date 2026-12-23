@@ -48,6 +48,7 @@ public sealed class RateLimitGateSeamBoundaryTests
         "src/Modules/Evidgate.Modules.Identity/Endpoints/InviteTokenEndpoints.cs",
         "src/Modules/Evidgate.Modules.Identity/Endpoints/LinkEndpoints.cs",
         "src/Modules/Evidgate.Modules.Identity/Endpoints/LoginEndpoints.cs",
+        "src/Modules/Evidgate.Modules.Identity/Endpoints/MagicLinkEndpoints.cs",
         "src/Modules/Evidgate.Modules.Identity/Operators/OperatorSignIn.cs",
     ];
 

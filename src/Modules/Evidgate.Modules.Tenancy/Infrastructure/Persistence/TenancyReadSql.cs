@@ -44,7 +44,8 @@ internal static class TenancyReadSql
                updated_at,
                version,
                max_projects,
-               max_seats
+               max_seats,
+               magic_link_enabled
           from public.organization
          where id = @org_id
         """;

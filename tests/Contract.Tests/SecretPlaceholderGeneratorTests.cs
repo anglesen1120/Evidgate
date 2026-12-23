@@ -59,7 +59,7 @@ public sealed partial class SecretPlaceholderGeneratorTests : IDisposable
             }
         }
 
-        foreach (var name in new[] { SecretNames.CiPepper, SecretNames.CiSigningKey, SecretNames.SessionPepper, SecretNames.InvitePepper })
+        foreach (var name in new[] { SecretNames.CiPepper, SecretNames.CiSigningKey, SecretNames.SessionPepper, SecretNames.InvitePepper, SecretNames.MagicLinkPepper })
         {
             Convert.FromBase64String((await secrets.GetSecretAsync(name, TestContext.Current.CancellationToken))!).Length.ShouldBeGreaterThanOrEqualTo(32);
         }

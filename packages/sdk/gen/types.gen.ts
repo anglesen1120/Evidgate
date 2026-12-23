@@ -1012,6 +1012,10 @@ export type OrganizationDto = {
      * Active memberships the org may hold; null = no limit (enforced by plan 12).
      */
     max_seats: number | null;
+    /**
+     * Whether members of this organization may sign in with an e-mailed one-time link (an organization with the switch off refuses the method for its active members).
+     */
+    magic_link_enabled: boolean;
 };
 
 /**
@@ -2010,6 +2014,10 @@ export type UpdateOrganizationRequest = {
      * New Entra tenant allow list: at most 16 D-format GUIDs, de-duplicated; the all-zero id and Microsoft's personal-accounts tenant are refused. An empty array clears the list (admits nobody); omitted or null leaves it unchanged.
      */
     allowed_entra_tenant_ids?: Array<string> | null;
+    /**
+     * Whether members may sign in with an e-mailed one-time link: true enables, false refuses the method for every active member of this organization, omitted or null leaves it unchanged.
+     */
+    magic_link_enabled?: boolean | null;
 };
 
 /**
@@ -3630,6 +3638,20 @@ export type LinkManualCaseRequest = {
 export type LinkManualCaseResponse = {
     link_id: string | null;
     changed: boolean;
+};
+
+/**
+ * Body of `POST /v1/auth/magic-link/request`: the address to send a sign-in link to. An absent, non-string or over-long value is 422 `request_invalid`.
+ */
+export type MagicLinkRequest = {
+    email: string;
+};
+
+/**
+ * Body of `POST /v1/auth/magic-link/verify`: the token from the link fragment. An absent, empty, non-string or over-long value is 422 `request_invalid`; every other value that is not a live token for this browser, a malformed one included, is 401 `token_invalid`.
+ */
+export type MagicLinkVerifyRequest = {
+    token: string;
 };
 
 /**
@@ -6216,6 +6238,94 @@ export type StageInviteTokenResponses = {
 };
 
 export type StageInviteTokenResponse = StageInviteTokenResponses[keyof StageInviteTokenResponses];
+
+export type RequestMagicLinkData = {
+    body: MagicLinkRequest;
+    path?: never;
+    query?: never;
+    url: '/auth/magic-link/request';
+};
+
+export type RequestMagicLinkErrors = {
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type RequestMagicLinkError = RequestMagicLinkErrors[keyof RequestMagicLinkErrors];
+
+export type RequestMagicLinkResponses = {
+    /**
+     * Accepted, with the magic-link cookie and an empty JSON body. The same answer for every address, known or unknown.
+     */
+    202: {
+        [key: string]: unknown;
+    };
+};
+
+export type RequestMagicLinkResponse = RequestMagicLinkResponses[keyof RequestMagicLinkResponses];
+
+export type VerifyMagicLinkData = {
+    body: MagicLinkVerifyRequest;
+    path?: never;
+    query?: never;
+    url: '/auth/magic-link/verify';
+};
+
+export type VerifyMagicLinkErrors = {
+    /**
+     * 401 `token_invalid` — the token is unknown, expired, replayed, killed, malformed, presented from another browser, or was consumed by a sign-in that then failed; the answer is identical in every case. No session is issued, and the magic cookie is kept.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 `account_disabled` (the account is disabled), `no_membership` (the account holds no active membership, or an organization of the account does not allow this sign-in method; which one and why is not said) or `forbidden` (foreign `Origin`). No session is issued.
+     */
+    403: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type VerifyMagicLinkError = VerifyMagicLinkErrors[keyof VerifyMagicLinkErrors];
+
+export type VerifyMagicLinkResponses = {
+    /**
+     * Signed in: no body, and the browser now holds the session cookie pair; the magic-link cookie is deleted.
+     */
+    204: void;
+};
+
+export type VerifyMagicLinkResponse = VerifyMagicLinkResponses[keyof VerifyMagicLinkResponses];
 
 export type CreateDevSessionData = {
     body: DevSessionRequest;
