@@ -28,7 +28,7 @@ The carried item **UI library evaluation ADR (S211)** needed a library decision,
 
 ### Dependencies and provenance
 
-Exact direct versions and licences are registered in [ADR-0002](0002-compatibility-and-licence-matrix.md): Brain 1.9.0, clsx 2.1.1, class-variance-authority 0.7.1, tailwind-merge 3.7.0, tw-animate-css 1.4.0, Tailwind/PostCSS packages above. [Brain's published metadata](https://registry.npmjs.org/@spartan-ng/brain/1.9.0) declares Luxon an optional peer; it is not installed directly because no adopted primitive imports it. No new direct package declares a `postinstall` script; installation used `--ignore-scripts`.
+Exact direct versions and licences are registered in [ADR-0002](0002-compatibility-and-licence-matrix.md): Brain 1.9.0, clsx 2.1.1, class-variance-authority 0.7.1, tailwind-merge 3.7.3, tw-animate-css 1.5.0, Tailwind/PostCSS packages above. [Brain's published metadata](https://registry.npmjs.org/@spartan-ng/brain/1.9.0) declares Luxon an optional peer; it is not installed directly because no adopted primitive imports it. No new direct package declares a `postinstall` script; installation used `--ignore-scripts`.
 
 `lightningcss` (MPL-2.0, unmodified, build-time only, never included in `dist`) is now also reached through [`@tailwindcss/node` 4.3.4](https://registry.npmjs.org/@tailwindcss/node/4.3.4) on the product build path; the existing licence-policy exception is left unchanged, and the owner may refresh its reason text, which still names only the vite/vitest path.
 
