@@ -104,13 +104,17 @@ public sealed partial class ReconcileRunTests : IClassFixture<TenancyHostPool>
         int attemptsSkip = 0,
         int slots = 1,
         string? database = null,
-        Action<IServiceCollection>? configure = null)
+        Action<IServiceCollection>? configure = null,
+        int? suiteMemberCount = null,
+        int plannedCount = 0)
     {
         var world = await IngestTestWorld.StartAsync(
             _fixture,
             IngestTestWorld.Writer(),
             slots: slots,
             database: database,
+            suiteMemberCount: suiteMemberCount,
+            plannedCount: plannedCount,
             services: services =>
             {
                 services.AddEvidgateTasks(new ConfigurationBuilder().Build());
@@ -498,7 +502,11 @@ public sealed partial class ReconcileRunTests : IClassFixture<TenancyHostPool>
     /// (the schema's <c>required_artifacts</c> member) and pins the run to it: the requirement source the finisher reads
     /// through <c>IPolicyContracts</c> (D-S123-Q3). The migration role writes it, like every other seeded parent.
     /// </summary>
-    private async Task<Guid> SeedPinnedPolicyAsync(IngestTestWorld world, Guid runId, string requiredKind)
+    private Task<Guid> SeedPinnedPolicyAsync(IngestTestWorld world, Guid runId, string requiredKind) =>
+        SeedPinnedPolicyBodyAsync(world, runId, $"{{\"required_artifacts\":[\"{requiredKind}\"]}}");
+
+    /// <summary>The same pinned active policy revision with an arbitrary JSON <paramref name="body"/>.</summary>
+    private async Task<Guid> SeedPinnedPolicyBodyAsync(IngestTestWorld world, Guid runId, string body)
     {
         var id = Guid.CreateVersion7();
         await using var scope = await TenantScope.BeginAsync(_fixture.OwnerConnectionString(world.Database));
@@ -511,7 +519,7 @@ public sealed partial class ReconcileRunTests : IClassFixture<TenancyHostPool>
             ("org_id", world.Org),
             ("project_id", world.Project),
             ("hash", "sha256:" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes($"policy|{runId:D}")))),
-            ("body", $"{{\"required_artifacts\":[\"{requiredKind}\"]}}"),
+            ("body", body),
             ("created_by", Guid.CreateVersion7()))).ShouldBe(1);
         await scope.CommitAsync();
 
