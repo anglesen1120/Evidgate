@@ -1,0 +1,38 @@
+{
+  "manual_test_case_id": "0198a000-0000-7000-8000-000000000002",
+  "manual_test_case_version_no": 1,
+  "environment_key": "staging",
+  "environment_revision_hash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "content": "// evidgate.script: 00000000-0000-8000-8000-000000000000\n",
+  "content_hash": "sha256:d4a3710dfc052a3a894704ed51888ab5ebc022ebc3a09542b132e8835f47f92a",
+  "steps": [
+    {
+      "no": 1,
+      "binding_state": "bound",
+      "source": "rules",
+      "locator": {
+        "strategy": "role",
+        "value": "button",
+        "name": "Save"
+      },
+      "pre_action_check": {
+        "exists": true,
+        "unique": true,
+        "visible": true,
+        "enabled": true
+      }
+    },
+    {
+      "no": 2,
+      "binding_state": "unbound",
+      "reason": "ambiguous_match",
+      "source": "none"
+    },
+    {
+      "no": 3,
+      "binding_state": "not_applicable",
+      "reason": "navigation_only",
+      "source": "none"
+    }
+  ]
+}

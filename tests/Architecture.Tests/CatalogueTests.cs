@@ -80,11 +80,6 @@ public sealed class CatalogueTests
             "billing:read",
             "12.4.1",
             "plans/features/12-pilot-commercial/12.4.1-cost-is-known-before-price-is.md:105 — 12.4.1-T2.1 `GetInvoiceWorksheet` (`billing:read`, line 50)"),
-        new(
-            // Its consumer's plan has not landed, so the story that seeds the code names the receiver.
-            "script:generate",
-            "13.1.1",
-            "plans/features/13-product-phases/13.1.1-feature-tree-and-manual-test-cases.md:39 — AC17 seeds `script:generate` and names 13.5.1 as its consumer (route-less here)"),
     ];
 
     /// <summary>

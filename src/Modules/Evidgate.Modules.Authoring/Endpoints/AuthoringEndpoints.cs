@@ -77,6 +77,9 @@ public static class AuthoringEndpoints
         // Checklist generation: queue one, list, read, cancel and accept its drafts.
         AuthoringGenerationEndpoints.MapAuthoringGenerationEndpoints(authoring);
 
+        // Generated scripts: the generation context, register, list and detail under their own base path.
+        AuthoringGeneratedScriptEndpoints.MapAuthoringGeneratedScriptEndpoints(group);
+
         return group;
     }
 }

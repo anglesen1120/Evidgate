@@ -21,6 +21,8 @@ import {
   maxTokenExchangeBytes,
   maxUploadUrlBytes,
   assertRequestBodyWithinCap,
+  maxGenerationContextBytes,
+  maxRegisterScriptBytes,
   requestBodyCaps,
 } from './requestCaps.js';
 import { jsonResponse } from './commands/cliSpec.testing.js';
@@ -126,6 +128,8 @@ const serverLimits: Record<string, number> = {
   'POST /ci/token': 4096,
   'POST /artifacts/upload-url': 8 * 1024,
   'POST /runs/{r}/events': 1_048_576,
+  'POST /projects/{p}/generated-scripts/context': 4096,
+  'POST /projects/{p}/generated-scripts': 1024 * 1024,
 };
 
 describe('request body caps', () => {
@@ -135,12 +139,14 @@ describe('request body caps', () => {
       expect(cap, route).toBeLessThanOrEqual(serverLimits[route]!);
     }
     expect([
+      maxGenerationContextBytes,
       maxManifestBytes,
+      maxRegisterScriptBytes,
       maxRunCreateBytes,
       maxFinalizeBytes,
       maxTokenExchangeBytes,
       maxUploadUrlBytes,
-    ]).toEqual([32 * 1024 * 1024, 65536, 8192, 4096, 8192]);
+    ]).toEqual([4096, 32 * 1024 * 1024, 1024 * 1024, 65536, 8192, 4096, 8192]);
   });
 
   describe.each(Object.keys(sends))('%s', (route) => {

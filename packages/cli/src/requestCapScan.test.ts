@@ -31,6 +31,10 @@ const directFetchAllowList: Readonly<Record<string, string>> = {
     'wraps the SDK request that the request interceptor already measured',
   'commands/gate.ts#refuseRedirects':
     'passes the SDK request through unchanged after the request interceptor measured its body; only a refused redirect is rewritten',
+  'generate/guardProxy.ts#<module>':
+    'loopback forward proxy for the exploration browser; it forwards requests the browser already issued to an origin-pinned IP and never builds a CLI API request body',
+  'generate/originPolicy.ts#<module>':
+    'IP classification for the origin pin via net.BlockList/isIP; it opens no connection and sends no data',
 };
 
 function productionFiles(dir: string): string[] {

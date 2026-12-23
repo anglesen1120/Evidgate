@@ -277,8 +277,8 @@ internal sealed partial class TenantRowFactory
 
         foreach (var column in _schema.ColumnsOf(table))
         {
-            // notification.recipient_email is nullable (blanked once terminal) yet required while the row is open (0166).
-            var required = column.NotNull || (table, column.Name) is ("public.notification", "recipient_email");
+            // Nullable yet required: an open notification's recipient_email, and an unbound script step's reason.
+            var required = column.NotNull || (table, column.Name) is ("public.notification", "recipient_email") or ("public.generated_script_step", "reason");
             if (values.ContainsKey(column.Name) || !required || column.HasDefault || column.IsGenerated)
             {
                 continue;
@@ -300,7 +300,7 @@ internal sealed partial class TenantRowFactory
                 values["input_text"] = "probe";
             }
         }
-
+        await KeepStepKeyDistinctAsync(table, org, corruptedForeignKey, values, cancellationToken);
         // The suite addresses every tenant row by `id`: set one where it has a database default or is not the key.
         if (table is "public.support_grant" or "public.platform_operator" or "public.invite_mail_secret"
             or "public.notification_preference" or "public.invite_mail_admission"

@@ -138,7 +138,7 @@ public sealed class ApiTokenBoundaryTests(PostgresTenancyFixture fixture) : IAsy
     }
 
     [Fact]
-    public async Task ListAndRevoke_ForeignTenant_ReturnsEmptyPageAndNotFoundWithoutMutation()
+    public async Task ListAndRevoke_ForeignTenant_ReturnsNotFoundWithoutMutation()
     {
         var (api, client, user, org, project) = await StartAsync();
         await using var _ = api;
@@ -147,9 +147,10 @@ public sealed class ApiTokenBoundaryTests(PostgresTenancyFixture fixture) : IAsy
         var otherUser = Guid.CreateVersion7();
         var otherOrg = await CreateOrgAsync(client, otherUser, "other-tenant");
         var foreign = await client.SendAsync(HttpMethod.Get, $"/v1/projects/{project}/api-tokens", Admin(otherUser, otherOrg));
-        foreign.Status.ShouldBe(HttpStatusCode.OK);
-        foreign.Body.GetProperty("items").GetArrayLength().ShouldBe(0);
-        foreign.Body.GetProperty("next_cursor").ValueKind.ShouldBe(System.Text.Json.JsonValueKind.Null);
+        foreign.Status.ShouldBe(HttpStatusCode.NotFound);
+        var foreignBody = foreign.Body.GetRawText();
+        foreignBody.ShouldNotContain("seeded");
+        foreignBody.ShouldNotContain(seeded.Prefix);
         (await client.SendAsync(HttpMethod.Delete, $"/v1/api-tokens/{seeded.Id}", Admin(otherUser, otherOrg)))
             .Status.ShouldBe(HttpStatusCode.NotFound);
         (await fixture.ScalarAsync<bool>(Database, $"select revoked_at is null from public.api_token where id = '{seeded.Id}'"))
