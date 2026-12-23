@@ -20,12 +20,13 @@ public sealed class MailSettingsQaBoundaryTests(DatabaseFixture fixture)
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    private static readonly TimeSpan JustInside = TimeSpan.FromMinutes(14) + TimeSpan.FromSeconds(59);
+    // Half a minute of slack: the age is compared with the database clock while the request runs.
+    private static readonly TimeSpan JustInside = TimeSpan.FromMinutes(14) + TimeSpan.FromSeconds(30);
 
     private static readonly TimeSpan JustOutside = TimeSpan.FromMinutes(15) + TimeSpan.FromSeconds(1);
 
     [Fact]
-    public async Task Sign_in_at_fourteen_minutes_fifty_nine_publishes_both_groups_and_requests_a_diagnostic()
+    public async Task Sign_in_just_inside_fifteen_minutes_publishes_both_groups_and_requests_a_diagnostic()
     {
         await using var world = await MailDiagnosticWorld.CreateAsync(fixture);
         var defaultView = await SettingsApi.ViewAsync(world.Operator, MagicLinkGroup);

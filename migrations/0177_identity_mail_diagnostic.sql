@@ -157,6 +157,7 @@ $$;
 
 -- One test send for a signed-in operator; nothing of the recipient or the provider is stored to show.
 -- A test whose task ran out of attempts never ends its own row, so it reads as failed until the task is replayed.
+-- The task is written with the row, so a missing one was swept after it was given up.
 create or replace function evidgate.mail_diagnostic_view(p_token_hashes bytea[], p_id uuid)
 returns table (
   diagnostic_id uuid, revision_id uuid, state text, failure_code text, created_at timestamptz, finished_at timestamptz)
@@ -166,8 +167,8 @@ security definer
 set search_path = ''
 as $$
   select d.id, d.revision_id,
-         case when d.state = 'queued' and t.state = 'dead_letter' then 'failed' else d.state end,
-         case when d.state = 'queued' and t.state = 'dead_letter' then 'attempts_exhausted' else d.failure_code end,
+         case when d.state = 'queued' and (t.id is null or t.state = 'dead_letter') then 'failed' else d.state end,
+         case when d.state = 'queued' and (t.id is null or t.state = 'dead_letter') then 'attempts_exhausted' else d.failure_code end,
          d.created_at, d.finished_at
     from public.mail_diagnostic d
     left join public.task t on t.idempotency_key = 'mail.diagnostic:' || d.id::text

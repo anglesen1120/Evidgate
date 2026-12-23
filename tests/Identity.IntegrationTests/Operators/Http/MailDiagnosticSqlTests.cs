@@ -67,6 +67,14 @@ public sealed class MailDiagnosticSqlTests(DatabaseFixture fixture)
 
         var replayed = await world.GetAsync(id);
         replayed.Json.GetProperty("state").GetString().ShouldBe("queued", replayed.Body);
+
+        await SettingsDb.ExecuteAsync(
+            world.Database,
+            "delete from public.task where idempotency_key = @key",
+            ("key", "mail.diagnostic:" + id.ToString("D")));
+
+        var swept = await world.GetAsync(id);
+        swept.Json.GetProperty("state").GetString().ShouldBe("failed", swept.Body);
     }
 
     private static Task SetTaskStateAsync(MailDiagnosticWorld world, Guid id, string state) =>
