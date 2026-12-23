@@ -158,7 +158,7 @@ describe('generation models', () => {
       [apiError({ kind: 'unavailable', status: 503, code: 'unavailable' }), 'gateway_unavailable'],
       [
         apiError({ kind: 'conflict', status: 409, code: 'idempotency_conflict' }),
-        'unknown_refusal',
+        'idempotency_conflict',
       ],
     ];
     for (const [error, kind] of cases) {

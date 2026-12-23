@@ -25,9 +25,8 @@
         [variant]="'outline'"
         class="min-h-(--eg-control-touch) justify-self-start"
         (click)="inputRequested.emit()"
-        i18n="@@authoring.generation.back-input"
       >
-        Back to input
+        <span i18n="@@authoring.generation.back-input">Back to input</span>
       </button>
     } @else {
       @if (run.detail(); as detail) {

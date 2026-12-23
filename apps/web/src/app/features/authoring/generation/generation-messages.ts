@@ -164,6 +164,10 @@ export const BLOCKING_TEXT: Readonly<Record<BlockingKind, Localized>> = {
     vi: 'Chưa cấu hình định tuyến AI nên không thể tạo.',
     en: 'AI routing is not configured, so generation cannot be queued.',
   },
+  idempotency_conflict: {
+    vi: 'Khóa yêu cầu này đã được dùng cho một yêu cầu khác; hãy kiểm tra đầu vào rồi ước tính lại.',
+    en: 'This request key was already used for a different request; check the input and estimate again.',
+  },
   gateway_unavailable: {
     vi: 'AI tạm thời không khả dụng; không tự thử lại.',
     en: 'AI is temporarily unavailable; no automatic retry occurs.',

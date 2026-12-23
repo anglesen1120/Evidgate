@@ -14,7 +14,7 @@
     "state": "blocked",
     "outcome_code": "blocked_kill_switch",
     "progress": {
-      "stage": "validate",
+      "stage": "queued",
       "eta_class": null
     },
     "cache_hit": false,

@@ -43,6 +43,7 @@ export type BlockingKind =
   | 'healing_provider_not_approved'
   | 'healing_unavailable'
   | 'routing_unconfigured'
+  | 'idempotency_conflict'
   | 'gateway_unavailable'
   | 'no_seed_profile'
   | 'intake_rejected'
@@ -132,6 +133,9 @@ export function blockingOf(error: ApiError, fallback: BlockingKind = 'unknown_re
   }
   if (error.code === 'healing_unavailable') {
     return { kind: 'healing_unavailable', code: error.code, retryAfterSeconds };
+  }
+  if (error.code === 'idempotency_conflict') {
+    return { kind: 'idempotency_conflict', code: error.code, retryAfterSeconds };
   }
   if (error.kind === 'forbidden') {
     return { kind: 'missing_generate_permission', code: error.code, retryAfterSeconds };
