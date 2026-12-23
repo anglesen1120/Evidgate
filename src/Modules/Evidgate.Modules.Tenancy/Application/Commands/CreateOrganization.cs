@@ -66,6 +66,7 @@ internal sealed class CreateOrganizationCommandHandler(
     ITenantScopeAccessor scopes,
     IRequestPrincipalAccessor principals,
     IOrganizationFounder founder,
+    IOrganizationSignInDefaults signInDefaults,
     IAuditTrail audit)
     : ICommandHandler<CreateOrganizationCommand, Result<OrganizationDto>>
 {
@@ -91,6 +92,11 @@ internal sealed class CreateOrganizationCommandHandler(
             return Result.Failure<OrganizationDto>(TenancyErrors.OrgNotFound);
         }
 
+        // Read before the context (and its transaction) exists: no outside read runs inside the insert's transaction.
+        var magicLinkEnabled = await signInDefaults
+            .MagicLinkEnabledAsync(cancellationToken)
+            .ConfigureAwait(false);
+
         await using var context = contexts.Create();
 
         await context.Organizations.AddAsync(
@@ -99,6 +105,7 @@ internal sealed class CreateOrganizationCommandHandler(
                 Id = command.OrgId,
                 Name = command.Name.Trim(),
                 Slug = command.Slug,
+                MagicLinkEnabled = magicLinkEnabled,
             },
             cancellationToken).ConfigureAwait(false);
 

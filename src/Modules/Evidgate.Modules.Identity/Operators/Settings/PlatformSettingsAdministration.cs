@@ -17,10 +17,10 @@ internal sealed partial class PlatformSettingsAdministration(
     IPlatformSecretProtector protector,
     ILogger<PlatformSettingsAdministration> logger)
 {
-    private static readonly Error Unauthenticated = new(
+    internal static readonly Error Unauthenticated = new(
         ApiErrorCode.Unauthenticated, "sign in to the operator console", StatusCodes.Status401Unauthorized);
 
-    private static readonly Error SignInRequired = Error.Denied(
+    internal static readonly Error SignInRequired = Error.Denied(
         "sign_in_required", "writing a secret needs a sign-in from the last fifteen minutes; sign in again");
 
     private static readonly Error UnknownGroup = Error.NotFound("no such settings group");
@@ -117,7 +117,8 @@ internal sealed partial class PlatformSettingsAdministration(
         }
 
         // Asked before the group's check, which may send the new secret outside; staging asks the database again.
-        if (request.Secrets.Values.Any(secret => !string.IsNullOrWhiteSpace(secret))
+        if ((definition.RequiresRecentSignIn
+                || request.Secrets.Values.Any(secret => !string.IsNullOrWhiteSpace(secret)))
             && !await staff.SignedInRecentlyAsync(hashes, cancellationToken).ConfigureAwait(false))
         {
             return Refused(SignInRequired);
