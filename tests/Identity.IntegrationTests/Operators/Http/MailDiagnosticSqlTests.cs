@@ -59,7 +59,7 @@ public sealed class MailDiagnosticSqlTests(DatabaseFixture fixture)
         var hashes = await world.SessionHashAsync();
 
         // The app role: no table privilege, no operator definer, its own read and finish work.
-        await using (var connection = await fixture.AppDataSource.OpenConnectionAsync(Token))
+        await using (var connection = await world.Database.AppDataSource.OpenConnectionAsync(Token))
         {
             (await ScalarStringAsync(connection, "select current_user")).ShouldBe("evidgate_app");
             (await SqlStateAsync(() => ScalarLongAsync(connection, "select count(*) from public.mail_diagnostic")))
@@ -88,7 +88,7 @@ public sealed class MailDiagnosticSqlTests(DatabaseFixture fixture)
         }
 
         // The operator-auth role: no table privilege, its view works, the worker pair and the request stay closed.
-        await using (var connection = new NpgsqlConnection(fixture.OperatorAuthConnectionString))
+        await using (var connection = world.OperatorAuthConnection())
         {
             await connection.OpenAsync(Token);
             (await ScalarStringAsync(connection, "select current_user")).ShouldBe("evidgate_operator_auth");

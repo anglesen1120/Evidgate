@@ -1,4 +1,5 @@
 using System.Net;
+using Evidgate.BuildingBlocks.SharedKernel.Secrets;
 using Evidgate.BuildingBlocks.Persistence.PlatformSettings;
 using Evidgate.Modules.Notifications.Contracts;
 using Evidgate.Testing;
@@ -159,7 +160,10 @@ public sealed class MailSettingsSenderTests(DatabaseFixture fixture)
     {
         await using var world = await SettingsWorld.CreateAsync(fixture);
         var handler = new MailProviderStubHandler();
-        var host = world.NewHost(MailSettings.HostConfig(handler));
+        var host = world.NewHost(MailSettings.HostConfig(handler, extra: new Dictionary<string, string?>
+        {
+            [SecretNames.ToConfigurationKey(SecretNames.ResendApiKey)] = string.Empty,
+        }));
         var actor = await world.SignInOperatorAsync(host);
         var mailer = host.Services.GetRequiredService<ISignInLinkMailer>();
         await SettingsConsumer.Of(host).RequireFreshAsync(MailSettings.Group, Token);
