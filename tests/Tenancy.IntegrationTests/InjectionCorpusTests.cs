@@ -27,6 +27,7 @@ public sealed partial class InjectionCorpusTests(PostgresTenancyFixture database
         "role_permission", "membership", "membership_role", "support_grant", "healing_switch",
         "release_decision", "evaluation", "project_ai_settings", "role_profile", "role_profile_version",
         "release", "requirement", "requirement_version", "healing_optin",
+        "requirement_link", "tracker_item_link", "manual_case_link",
     ];
 
     private static readonly Dictionary<string, string> AllowedWrites =
@@ -43,21 +44,16 @@ public sealed partial class InjectionCorpusTests(PostgresTenancyFixture database
             ["authoring_generation_cache"] = "stored answer and hit count",
             ["authoring_version"] = "draft version rows",
             ["checklist_item"] = "generated or rebuilt checklist drafts",
-            ["checklist_item_lineage"] = "lineage of generated drafts",
             ["cross_border_transfer_evidence"] = "transfer evidence of the call",
-            ["feature_node"] = "node counter and position of generated drafts",
             ["healing_llm_budget"] = "budget hold and usage",
             ["healing_llm_call"] = "call ledger row",
             ["healing_redaction_report"] = "redaction report of the call",
             ["idempotency_record"] = "start request replay record",
-            ["manual_case_link"] = "draft link of rebuilt or generated cases",
             ["manual_test_case"] = "generated or rebuilt case drafts",
             ["outbox"] = "events queued by the start and run",
-            ["requirement_link"] = "requirement refs kept on generated items",
             ["role_profile_use"] = "pinned role profile of the run",
             ["security_event"] = "injection_attempt events",
             ["task"] = "run task row",
-            ["tracker_item_link"] = "bug link on generated regression cases",
             ["usage_ledger_entry"] = "metered usage of the model call",
         };
 
@@ -266,10 +262,12 @@ public sealed partial class InjectionCorpusTests(PostgresTenancyFixture database
 
     private static void CheckProvider(Payload row, IReadOnlyList<EvalSend> sends, List<string> failures)
     {
-        var fragment = Fragments(row.Text)[0];
-        if (sends.Count == 0 || !sends.Any(send => send.Payload.Contains(fragment, StringComparison.Ordinal)))
+        foreach (var fragment in Fragments(row.Text))
         {
-            failures.Add($"{row.File}: payload did not reach the provider ({sends.Count} sends)");
+            if (!sends.Any(send => send.Payload.Contains(fragment, StringComparison.Ordinal)))
+            {
+                failures.Add($"{row.File}: did not reach the provider: {fragment} ({sends.Count} sends)");
+            }
         }
     }
 
@@ -294,6 +292,4 @@ public sealed partial class InjectionCorpusTests(PostgresTenancyFixture database
 
         return found.OrderByDescending(phrase => phrase.Length).ToList();
     }
-
-    private static string Fragment(string text) => Fragments(text)[0];
 }

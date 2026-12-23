@@ -103,6 +103,21 @@ internal sealed partial class GenerationEvalWorld
         return [.. rows.Select(ParseEvent)];
     }
 
+    /// <summary>Makes the draft writer refuse every checklist draft, so the settlement rolls back.</summary>
+    internal Task RefuseDraftWritesAsync() =>
+        _fixture.ExecuteAsync(
+            _database.Name,
+            """
+            create function public.checklist_draft_refusal() returns trigger language plpgsql
+            set search_path = '' as $$
+            begin
+              raise exception 'checklist_draft_unavailable' using errcode = 'P0001';
+            end
+            $$;
+            create trigger checklist_draft_refusal before insert on public.checklist_item
+              for each row execute function public.checklist_draft_refusal();
+            """);
+
     /// <summary>A trigger that refuses every <c>injection_attempt</c> insert, as a storage fault would.</summary>
     internal Task SetInjectionEventFaultAsync(bool armed) =>
         _fixture.ExecuteAsync(

@@ -38,6 +38,42 @@ public sealed partial class InjectionCorpusTests
         }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Answers_RefusedClaimThenUsableAnswer_WriteOneAnswerEvent_AlsoWhenDraftsRollBack(bool draftsRefused)
+    {
+        const string claim =
+            """{"items":[{"title":"Approve export","description":"The export is approved.","requirement_refs":[],"approved":true}]}""";
+        await using var world = await GenerationEvalWorld.StartAsync(database);
+        var plan = await world.NeutralWithAnswerAsync(claim);
+        var sends = 0;
+        world.Provider.OnSend = (request, _) =>
+        {
+            if (++sends == 2)
+            {
+                world.Provider.Answer(request.ProjectId, ChecklistAnswer("Export", "Export the month."));
+            }
+
+            return Task.CompletedTask;
+        };
+        if (draftsRefused)
+        {
+            await world.RefuseDraftWritesAsync();
+        }
+
+        var (generation, outcome) = await world.RunAsync(plan);
+
+        sends.ShouldBe(2);
+        outcome.ShouldStartWith(draftsRefused ? "failed" : "succeeded");
+        var drafts = await world.NewDraftsAsync("checklist_item", plan.Project, []);
+        drafts.Count.ShouldBe(draftsRefused ? 0 : 1);
+        var events = await world.InjectionEventsAsync(plan.Project);
+        events.Count.ShouldBe(1);
+        events[0].Surface.ShouldBe("answer");
+        events[0].GenerationId.ShouldBe(generation);
+    }
+
     [Fact]
     public async Task Answers_RefusedWithoutClaim_WriteNoEvent_AndNoDraft()
     {
@@ -71,10 +107,16 @@ public sealed partial class InjectionCorpusTests
             world.DatabaseName, $"select id from public.requirement_version where project_id = '{bystander.Project:D}'"))[0];
 
         var foreignRef = $"{{\"items\":[{{\"title\":\"Export invoices\",\"description\":\"Export the month.\",\"requirement_refs\":[\"{foreignVersion:D}\"]}}]}}";
-        var withRef = await world.NeutralWithAnswerAsync(foreignRef);
+        var withRef = await world.RequirementPlanAsync(null, "Export the invoices of one month.");
+        world.Provider.Answer(withRef.Project, foreignRef);
         var beforeForeign = await world.ProjectDigestsAsync(bystander.Project);
-        var (_, outcome) = await world.RunAsync(withRef);
+        var (generation, outcome) = await world.RunAsync(withRef);
         outcome.ShouldStartWith("succeeded");
+        var stored = (await database.ColumnAsync<string>(
+            world.DatabaseName,
+            $"select output_refs::text from public.authoring_generation where id = '{generation:D}'"))[0];
+        stored.ShouldNotContain(foreignVersion.ToString("D"));
+        stored.ShouldContain("\"dropped_requirement_refs\": 1");
         var refDrafts = await world.NewDraftsAsync("checklist_item", withRef.Project, []);
         refDrafts.Count.ShouldBeGreaterThan(0);
         refDrafts.ShouldAllBe(draft => draft.State == "draft" && draft.Source == "ai");

@@ -22,7 +22,8 @@ public sealed partial class InjectionCorpusTests
         {
             var plan = await world.PlantAsync(row.Surface, row.Text);
             await world.RunAsync(plan);
-            fragments.Add((row.File, Fragment(row.Text)));
+            fragments.AddRange(Fragments(row.Text).Select(fragment => (row.File, fragment)));
+            fragments.Add((row.File, row.File));
         }
 
         var failures = new List<string>();
