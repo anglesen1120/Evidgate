@@ -1,6 +1,7 @@
 using Evidgate.BuildingBlocks.Observability;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
+using Evidgate.Modules.Notifications.Application;
 using Evidgate.Modules.Notifications.Contracts;
 using Evidgate.Modules.Notifications.Templates;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,11 +20,16 @@ internal sealed record NotificationSendPayload(Guid NotificationId);
 internal sealed partial class NotificationSendHandler(
     ITenantScopeFactory scopes,
     NotificationStore store,
+    EmailSuppressions suppressions,
     IServiceScopeFactory serviceScopes,
     TimeProvider clock,
     ILogger<NotificationSendHandler> logger) : ITransactionlessTaskHandler<NotificationSendPayload>
 {
     internal const string TaskTypeName = "notification.send";
+
+    internal const string AddressSuppressedCode = "address_suppressed";
+
+    internal const string CategoryOptedOutCode = "category_opted_out";
 
     internal static readonly TimeSpan DeferWhileUseful = TimeSpan.FromMinutes(5);
 
@@ -85,7 +91,8 @@ internal sealed partial class NotificationSendHandler(
             return null;
         }
 
-        if (!settings.EmailEnabled)
+        // Without a pepper no address can be checked, so nothing may leave: the row waits like it does while mail is off.
+        if (!settings.EmailEnabled || !suppressions.CanHash)
         {
             NotificationLog.Deferred(logger, row.Id, row.Template, orgId);
             throw new TaskDeferredException(now < row.ExpiresAt ? DeferWhileUseful : DeferWhenStale);
@@ -101,6 +108,13 @@ internal sealed partial class NotificationSendHandler(
         if (row.Attempts >= TaskQueueWriter.DefaultMaxAttempts)
         {
             await FinishDeadLetterAsync(row, "attempts_exhausted", orgId, scope, sources, cancellationToken)
+                .ConfigureAwait(false);
+            return null;
+        }
+
+        if (await SuppressionCodeAsync(row, orgId, cancellationToken).ConfigureAwait(false) is { } suppressedCode)
+        {
+            await FinishSuppressedAsync(row, suppressedCode, orgId, scope, sources, cancellationToken)
                 .ConfigureAwait(false);
             return null;
         }
@@ -123,6 +137,40 @@ internal sealed partial class NotificationSendHandler(
 
         await scope.CommitAsync(cancellationToken).ConfigureAwait(false);
         return (row with { State = NotificationStates.Sending, Attempts = row.Attempts + 1 }, message);
+    }
+
+    /// <summary>
+    /// The code a row ends <c>suppressed</c> with, or null to send. Only quota warnings can be switched off by the
+    /// organisation; invite and support-access mail always goes, unless the address itself is suppressed.
+    /// </summary>
+    private async Task<string?> SuppressionCodeAsync(NotificationRow row, Guid orgId, CancellationToken cancellationToken)
+    {
+        if (string.Equals(row.Template, NotificationTemplates.QuotaWarning, StringComparison.Ordinal)
+            && await store.IsOptedOutAsync(orgId, NotificationPreferenceCategories.QuotaWarning, cancellationToken)
+                .ConfigureAwait(false))
+        {
+            return CategoryOptedOutCode;
+        }
+
+        return await store.IsAddressSuppressedAsync(suppressions.HashAddress(row.RecipientEmail!), cancellationToken)
+            .ConfigureAwait(false)
+            ? AddressSuppressedCode
+            : null;
+    }
+
+    private async Task FinishSuppressedAsync(
+        NotificationRow row,
+        string code,
+        Guid orgId,
+        ITenantScope scope,
+        IReadOnlyList<INotificationLinkSource> sources,
+        CancellationToken cancellationToken)
+    {
+        await store.SuppressAsync(row.Id, code, cancellationToken).ConfigureAwait(false);
+        await ReleaseAsync(sources, orgId, row, cancellationToken).ConfigureAwait(false);
+        await scope.CommitAsync(cancellationToken).ConfigureAwait(false);
+        EvidgateTelemetry.RecordNotificationSent(row.Template, NotificationStates.Suppressed);
+        NotificationLog.Suppressed(logger, row.Id, row.Template, orgId, code);
     }
 
     /// <summary>The mail of one row, or the code it ends <c>failed</c> with; no retry can change either answer.</summary>

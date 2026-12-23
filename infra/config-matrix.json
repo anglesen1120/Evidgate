@@ -4305,6 +4305,46 @@
       "note": "the email provider's API key, named once in `SecretNames` (`ResendApiKey`) and resolved by the sender through ISecretProvider at each send; it is never bound from configuration (the options member has an internal setter) and appears in no log, exception message or options snapshot. Used only while EMAILENABLED is true, so no environment must hold it."
     },
     {
+      "key": "EVIDGATE__NOTIFICATIONS__SUPPRESSIONPEPPER",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "string",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": true,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "env-file",
+        "staging": "secret-store",
+        "prod": "secret-store"
+      },
+      "note": "`EVIDGATE:Notifications:SuppressionPepper` (resolved through ISecretProvider, never bound): base64 of at least 32 bytes behind the HMAC of each suppressed address. Required at boot while EMAILENABLED is true outside Development; without it nothing is sent and the provider webhook answers 503. Both hosts must hold the same value. Changing it makes every stored suppression stop matching."
+    },
+    {
+      "key": "EVIDGATE__NOTIFICATIONS__RESENDWEBHOOKSECRET",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "string",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": true,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "env-file",
+        "staging": "secret-store",
+        "prod": "secret-store"
+      },
+      "note": "`EVIDGATE:Notifications:ResendWebhookSecret` (resolved through ISecretProvider, never bound): the `whsec_` signing secret of the provider webhook. Absent is valid: `POST /v1/webhooks/email-provider` then answers 503. A present value in another shape fails the boot naming the key."
+    },
+    {
       "key": "EVIDGATE__AUTHORING__GENERATION__ROUTING__CAPS__MAXDOCUMENTBYTES",
       "scope": "runtime",
       "consumers": ["api", "worker"],

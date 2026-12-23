@@ -35,6 +35,10 @@ var IDEMPOTENCY_EXEMPT = {
     'naturally idempotent: the same body upserts the same two windows on (org_id, project_id), so a replay creates no second row and cannot change the answer (06.4.1 §5)',
   'put /projects/{p}/artifact-kind-policy/{kind}':
     'naturally idempotent: the same body upserts the same five-knob row on (org_id, project_id, kind), so a replay creates no second row and cannot change the answer',
+  'put /orgs/{o}/notification-preferences':
+    'naturally idempotent under If-Match: the same body writes the same value on (org_id, category), the second save is a no-op at the same version, and a stale tag is 412 (02.10.1)',
+  'post /webhooks/email-provider':
+    'idempotent by the provider event id: a redelivery answers the same 204 and another body under one id is 409, so no client key applies (02.10.1)',
   'post /auth/magic-link/request':
     'no resource is created: the route answers the same 202 and stages a short-lived __Host-evidgate_magic cookie, so a repeat rewrites only the browser own cookie (02.3.4)',
   'post /auth/magic-link/verify':

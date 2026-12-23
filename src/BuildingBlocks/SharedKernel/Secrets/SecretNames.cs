@@ -106,6 +106,12 @@ public static class SecretNames
     /// <summary>API key of the mail provider; read at send time and needed only while mail is on.</summary>
     public const string ResendApiKey = "EVIDGATE__NOTIFICATIONS__RESENDAPIKEY";
 
+    /// <summary>Base64 key behind the address hashes of the suppression list; required while mail is on.</summary>
+    public const string NotificationSuppressionPepper = "EVIDGATE__NOTIFICATIONS__SUPPRESSIONPEPPER";
+
+    /// <summary>The provider's <c>whsec_</c> webhook signing secret; without it the webhook route answers 503.</summary>
+    public const string ResendWebhookSecret = "EVIDGATE__NOTIFICATIONS__RESENDWEBHOOKSECRET";
+
     private static readonly string[] Names =
     [
         DatabaseConnectionString,
@@ -131,6 +137,8 @@ public static class SecretNames
         OperatorConnectionString,
         OperatorDataConnectionString,
         ResendApiKey,
+        NotificationSuppressionPepper,
+        ResendWebhookSecret,
     ];
 
     /// <summary>Every known secret name; a name outside this list is rejected by the provider.</summary>

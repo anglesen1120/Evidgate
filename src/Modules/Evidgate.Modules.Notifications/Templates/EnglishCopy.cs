@@ -8,6 +8,7 @@ internal static class EnglishCopy
     internal static TemplateCopy For(string template) => template switch
     {
         NotificationTemplates.Invite => Invite,
+        NotificationTemplates.SignInLink => SignInLink,
         NotificationTemplates.SupportGrant => SupportGrant,
         NotificationTemplates.QuotaWarning => QuotaWarning,
         _ => throw new ArgumentException("unknown notification template", nameof(template)),
@@ -32,6 +33,24 @@ internal static class EnglishCopy
         <p>Open the link below to accept the invitation. The link is single use and valid until {expires_at}:</p>
         <p><a href="{link}">{link}</a></p>
         <p>If you did not expect this invitation, you can ignore this email.</p>
+        """);
+
+    private static readonly TemplateCopy SignInLink = new(
+        "Your Evidgate sign-in link",
+        """
+        Hello,
+
+        Open the link below to sign in to Evidgate. The link is single use, expires shortly, and works only in the browser where you asked for it:
+
+        {link}
+
+        If you did not ask to sign in, you can ignore this email.
+        """,
+        """
+        <p>Hello,</p>
+        <p>Open the link below to sign in to Evidgate. The link is single use, expires shortly, and works only in the browser where you asked for it:</p>
+        <p><a href="{link}">{link}</a></p>
+        <p>If you did not ask to sign in, you can ignore this email.</p>
         """);
 
     private static readonly TemplateCopy SupportGrant = new(

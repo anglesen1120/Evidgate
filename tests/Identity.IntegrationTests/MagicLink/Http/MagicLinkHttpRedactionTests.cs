@@ -87,9 +87,24 @@ public sealed class MagicLinkHttpRedactionTests(DatabaseFixture fixture) : Magic
             union all
             select coalesce(string_agg(t::text, ' '), '')
               from public.magic_link_throttle t
-            union all
-            select coalesce(string_agg(a::text, ' '), '')
+              union all
+              select coalesce(string_agg(a::text, ' '), '')
               from public.audit_log a
+              union all
+              select coalesce(string_agg(n::text, ' '), '')
+              from public.notification n
+              union all
+              select coalesce(string_agg(o::text, ' '), '')
+              from public.outbox o
+              union all
+              select coalesce(string_agg(p::text, ' '), '')
+              from public.notification_preference p
+              union all
+              select coalesce(string_agg(s::text, ' '), '')
+              from public.email_suppression s
+              union all
+              select coalesce(string_agg(i::text, ' '), '')
+              from public.invite_mail_admission i
             """);
         var logText = string.Join('\n', logs.Entries.Select(entry => entry.Message + " " + entry.Category));
         var tagText = string.Join('\n', tagValues);
@@ -105,12 +120,19 @@ public sealed class MagicLinkHttpRedactionTests(DatabaseFixture fixture) : Magic
 
         var tags = tagValues.ToList();
         tags.ShouldNotBeEmpty("the metric listener must have captured the magic-link counters");
-        tags.ShouldAllBe(tag => tag.StartsWith("outcome=", StringComparison.Ordinal), "only the closed outcome label may travel");
-        var outcomes = tags.Select(tag => tag["outcome=".Length..]).Distinct().ToList();
+        tags.ShouldAllBe(
+            tag => tag.StartsWith("outcome=", StringComparison.Ordinal)
+                || tag.StartsWith("result=", StringComparison.Ordinal),
+            "only the closed outcome and result labels may travel");
+        var outcomes = tags.Where(tag => tag.StartsWith("outcome=", StringComparison.Ordinal))
+            .Select(tag => tag["outcome=".Length..]).Distinct().ToList();
         outcomes.ShouldContain("accepted");
         outcomes.ShouldContain("ok");
         string[] closed = ["accepted", "throttled_ip", "invalid", "ok", "wrong_browser", "gone", "no_membership", "disabled"];
         outcomes.ShouldBeSubsetOf(closed);
+        var results = tags.Where(tag => tag.StartsWith("result=", StringComparison.Ordinal))
+            .Select(tag => tag["result=".Length..]).Distinct().ToList();
+        results.ShouldBeSubsetOf(["sent", "failed", "dropped", "suppressed"]);
 
         var loginProviders = await OwnerTextListAsync(
             "select coalesce(metadata->>'provider', '') from public.audit_log where action = 'auth.login'");

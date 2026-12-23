@@ -47,7 +47,7 @@ internal static partial class NotificationLog
     [LoggerMessage(
         EventId = 2804,
         Level = LogLevel.Debug,
-        Message = "Notification {NotificationId} for template {Template} in organization {OrgId} deferred while mail is off")]
+        Message = "Notification {NotificationId} for template {Template} in organization {OrgId} deferred while mail is off or the suppression pepper is missing")]
     public static partial void Deferred(
         ILogger logger,
         Guid notificationId,
@@ -59,6 +59,17 @@ internal static partial class NotificationLog
         Level = LogLevel.Debug,
         Message = "Notification {NotificationId} in organization {OrgId} skipped in state {State}")]
     public static partial void Skipped(ILogger logger, Guid notificationId, Guid orgId, string state);
+
+    [LoggerMessage(
+        EventId = 2806,
+        Level = LogLevel.Information,
+        Message = "Notification {NotificationId} for template {Template} in organization {OrgId} suppressed with {Code}")]
+    public static partial void Suppressed(
+        ILogger logger,
+        Guid notificationId,
+        string template,
+        Guid orgId,
+        string code);
 
     [LoggerMessage(
         EventId = 2809,

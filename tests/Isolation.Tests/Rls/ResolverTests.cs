@@ -70,11 +70,13 @@ public sealed partial class ResolverTests : HarnessTest
         ["evidgate_resolve.entra_tenant_admits_user"] = [],
         ["evidgate_resolve.magic_link_issue"] = ["outcome", "recipient", "preferred_locale"],
         ["evidgate_resolve.magic_link_consume"] = ["outcome", "user_id"],
+        ["evidgate_resolve.email_is_suppressed"] = [],
+        ["evidgate_resolve.email_suppression_record"] = [],
     };
 
     /// <summary>
     /// Platform-scope rows (<c>user</c>, <c>user_identity</c>, <c>session</c>, own profiles, the shared key
-    /// ring, login replay set, rate-limit windows and magic-link challenges) have no <c>org_id</c>: their
+    /// ring, login replay set, rate-limit windows, magic-link challenges and suppressed mail addresses) have no <c>org_id</c>: their
     /// first result column is not a tenant tuple; admin revocation authorizes inside <c>session_revoke_one</c>.
     /// </summary>
     private static readonly HashSet<string> PlatformScopeResolvers = new(StringComparer.Ordinal)
@@ -93,6 +95,8 @@ public sealed partial class ResolverTests : HarnessTest
         "evidgate_resolve.entra_tenant_admits_user",
         "evidgate_resolve.magic_link_issue",
         "evidgate_resolve.magic_link_consume",
+        "evidgate_resolve.email_is_suppressed",
+        "evidgate_resolve.email_suppression_record",
     };
 
     /// <summary>
@@ -166,6 +170,7 @@ public sealed partial class ResolverTests : HarnessTest
         ["evidgate.healing_switch_set_system_operator"] = "0164_healing_console_switch.sql",
         ["evidgate.magic_link_cleanup"] = "0167_identity_email_magic_link.sql",
         ["evidgate.operator_signed_in_recently"] = "0169_healing_console_switch_recent_sign_in.sql",
+        ["evidgate.email_suppression_lift"] = "0170_notification_suppression_preference_invite_cap.sql",
         ["evidgate.api_token_creator_disabled"] = "0171_identity_api_token_audit_actor.sql",
     };
 

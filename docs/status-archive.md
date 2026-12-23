@@ -2368,6 +2368,13 @@ Moved verbatim from `docs/status-carried.md`. Body limits are declared per route
 | Sign-in settings view before the first publish (13.12.3-T1, S746) | Until a secret is published the deployment pair applies, but the operator view shows the client id stored at the group's first read, so a later deployment change is not visible there and nothing warns. | receiver: 13.12.3-T2 |
 | A second console tab can show "session ended" while the session is alive (13.12.1-T4, S755) | Each tab keeps its own idle deadline, so activity in one does not move another's. The stale tab clears its data and asks for a sign-in; the server session is unaffected. | receiver: 13.12.2-T2 |
 
+## Carried rows closed by S759 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+| Magic-link mail and screens are not built (02.3.4-T1, 02.3.4-T3, S753) | No `IMagicLinkMail` is registered, so the request route answers 503 `unavailable` in every deployment until 02.3.4-T2 registers one. AC2's mail half, AC11 and AC12 are open; the sign-in screens (T4) do not exist. [OPEN] | receiver: 02.3.4-T2, 02.3.4-T4 |
+| No cap on invite mail (02.10.1-T2, S752) | An admin who repeats resend, or cancel and invite, sends another mail each time to any address; no limit per recipient or organisation. Harmless while mail is off; must be closed before `notifications.email_enabled` is true. | receiver: 02.10.1-T3; runbook precondition |
+
 ## Carried rows closed by S762 (moved verbatim from docs/status-carried.md)
 
 | Item | Blocker | Owner |

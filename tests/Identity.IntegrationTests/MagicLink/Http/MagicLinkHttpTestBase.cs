@@ -30,15 +30,15 @@ public abstract class MagicLinkHttpTestBase : TenantTest
     }
 
     /// <summary>Seeds one user through the owner seam.</summary>
-    protected async Task<Guid> SeedUserAsync(string address, string status = "active")
+    protected async Task<Guid> SeedUserAsync(string address, string status = "active", string? preferredLocale = "en")
     {
         var id = Guid.CreateVersion7();
         await Fixture.SeedAsync(
             """
             insert into public."user" (id, email, status, preferred_locale)
-            values (@id, @email, @status, 'en')
+            values (@id, @email, @status, @locale)
             """,
-            [("id", id), ("email", address), ("status", status)],
+            [("id", id), ("email", address), ("status", status), ("locale", (object?)preferredLocale ?? DBNull.Value)],
             Token);
         return id;
     }
@@ -74,10 +74,12 @@ public abstract class MagicLinkHttpTestBase : TenantTest
     }
 
     /// <summary>Seeds an active member of one enabled organization and returns (user, org).</summary>
-    protected async Task<(Guid UserId, Guid OrgId)> SeedActiveMemberAsync(string? address = null)
+    protected async Task<(Guid UserId, Guid OrgId)> SeedActiveMemberAsync(
+        string? address = null,
+        string? preferredLocale = "en")
     {
         var org = await SeedOrgAsync();
-        var user = await SeedUserAsync(address ?? NewAddress("member"));
+        var user = await SeedUserAsync(address ?? NewAddress("member"), preferredLocale: preferredLocale);
         await SeedMembershipAsync(org, user);
         return (user, org);
     }

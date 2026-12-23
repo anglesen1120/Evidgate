@@ -63,6 +63,7 @@ export const KNOWN_API_SEGMENTS: ReadonlySet<string> = new Set<string>([
   'download-url',
   'drafts',
   'dry-run',
+  'email-provider',
   'environment-revisions',
   'environments',
   'estimate',
@@ -96,6 +97,7 @@ export const KNOWN_API_SEGMENTS: ReadonlySet<string> = new Set<string>([
   'manual-cases',
   'memberships',
   'nodes',
+  'notification-preferences',
   'oidc',
   'optin-requests',
   'orgs',
@@ -158,6 +160,7 @@ export const KNOWN_API_SEGMENTS: ReadonlySet<string> = new Set<string>([
   'waivers',
   'webhook-deliveries',
   'webhook-endpoints',
+  'webhooks',
 ]);
 
 /**
