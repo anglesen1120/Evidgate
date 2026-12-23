@@ -1,0 +1,18 @@
+{
+  "operation_id": "createAuthoringGeneration",
+  "variant": "idempotency-conflict",
+  "status": 409,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000a7420025"
+  },
+  "latency_ms": 0,
+  "body": {
+    "error": {
+      "code": "idempotency_conflict",
+      "message": "This Idempotency-Key was used with a different request.",
+      "request_id": "018f0000-0000-7000-8000-0000a7420025",
+      "retryable": false,
+      "details": []
+    }
+  }
+}

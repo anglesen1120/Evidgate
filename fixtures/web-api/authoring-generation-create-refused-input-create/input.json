@@ -1,0 +1,23 @@
+{
+  "operation_id": "createAuthoringGeneration",
+  "variant": "create-refused-input",
+  "status": 422,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000a7420022"
+  },
+  "latency_ms": 0,
+  "body": {
+    "error": {
+      "code": "request_invalid",
+      "message": "The intake is not ready for generation.",
+      "request_id": "018f0000-0000-7000-8000-0000a7420022",
+      "retryable": false,
+      "details": [
+        {
+          "path": "/intake_id",
+          "reason": "input_state_invalid"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "operation_id": "createAuthoringGeneration",
+  "variant": "routing-unconfigured",
+  "status": 503,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000a7420028"
+  },
+  "latency_ms": 0,
+  "body": {
+    "error": {
+      "code": "unavailable",
+      "message": "Generation cannot be routed until the routing configuration is set.",
+      "request_id": "018f0000-0000-7000-8000-0000a7420028",
+      "retryable": false,
+      "details": [
+        {
+          "path": "/routing",
+          "reason": "routing_unconfigured"
+        }
+      ]
+    }
+  }
+}

@@ -41,4 +41,14 @@ describe('featureChoices', () => {
     expect(choices.map((choice) => choice.id)).toEqual(['parent', 'leaf', 'child']);
     expect(listTree).toHaveBeenCalledTimes(2);
   });
+
+  it('shows a bidi override in a title instead of letting it reorder the label', async () => {
+    const hostile = { ...node('node-429002', 0), title: 'Pay \u202Enow' };
+    const listTree = vi.fn().mockResolvedValue({ items: [hostile], next_cursor: null });
+
+    const [choice] = await featureChoices({ listTree }, 'p1', new AbortController().signal);
+
+    expect(choice?.label).not.toContain('\u202E');
+    expect(choice?.label).toMatch(/Pay ⟨U\+202E⟩now · …429002$/);
+  });
 });
