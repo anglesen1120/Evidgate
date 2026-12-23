@@ -102,6 +102,45 @@ describe('events send', () => {
     expect((await stat(join(spoolDir, runId, producer))).mode & 0o777).toBe(0o700);
   });
 
+  it('never sends EVIDGATE_API_TOKEN to the ingest endpoint or the exchange', async () => {
+    const apiToken = 'evg_p_apisecretvalue';
+    const input = await tempDir();
+    const spoolDir = await tempDir();
+    const file = join(input, 'events.jsonl');
+    await writeFile(file, `${envelopeText(1)}\n`);
+    const clock = virtualClock();
+    const stub = stubFetch((call) => acked(call));
+    const out = capture();
+
+    const code = await invoke(
+      sendArgv(['--from', file]),
+      baseEnv(spoolDir, { EVIDGATE_API_TOKEN: apiToken }),
+      out,
+      {
+        fetch: stub.fetchImpl,
+        now: clock.now,
+        sleep: clock.sleep,
+        random: () => 0.5,
+      },
+    );
+
+    expect(code).toBe(0);
+    // Positive control: both the exchange and the batch were really sent.
+    expect(stub.exchanges).toHaveLength(1);
+    expect(stub.calls).toHaveLength(1);
+    for (const call of [...stub.exchanges, ...stub.calls]) {
+      const wire = call.body.toString('utf8');
+      expect(call.url).not.toContain(apiToken);
+      expect(call.headers.get('authorization') ?? '').not.toContain(apiToken);
+      expect(wire).not.toContain(apiToken);
+    }
+    for (const path of await listFiles(join(spoolDir, runId))) {
+      expect(await readFile(path, 'utf8')).not.toContain(apiToken);
+    }
+    expect(out.stdout.join('')).not.toContain(apiToken);
+    expect(out.stderr.join('')).not.toContain(apiToken);
+  });
+
   it('prints one JSON document with --json, including the nothing-to-send case', async () => {
     const input = await tempDir();
     const spoolDir = await tempDir();

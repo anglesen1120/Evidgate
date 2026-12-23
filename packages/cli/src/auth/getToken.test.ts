@@ -103,6 +103,31 @@ describe('getToken', () => {
     expect(exchangeMock.exchangeAndPurge).not.toHaveBeenCalled();
   });
 
+  it('never uses EVIDGATE_API_TOKEN as an exchange credential', async () => {
+    const apiOnly = configFor({ EVIDGATE_API_TOKEN: 'evg_p_apisecret' });
+    await expect(getToken(apiOnly, { now: () => now })).rejects.toMatchObject({
+      code: 'missing_config',
+    });
+    expect(exchangeMock.exchangeAndPurge).not.toHaveBeenCalled();
+
+    const both = configFor({
+      EVIDGATE_ENV: 'dev',
+      EVIDGATE_DEV_TOKEN: 'dev-token-value',
+      EVIDGATE_API_TOKEN: 'evg_p_apisecret',
+    });
+    exchangeMock.exchangeAndPurge.mockResolvedValue({
+      token: 'ci-token',
+      expiresAt: iso(20 * 60_000),
+      projectId,
+      source: 'ingest',
+    });
+    await getToken(both, { now: () => now });
+    expect(exchangeMock.exchangeAndPurge).toHaveBeenCalledTimes(1);
+    const passed = exchangeMock.exchangeAndPurge.mock.calls[0]?.[0] as ResolvedConfig;
+    expect(passed.ingestToken).toBe('dev-token-value');
+    expect(passed.devToken).toBe('dev-token-value');
+  });
+
   it('surfaces an exchange failure for the dev token without echoing it', async () => {
     const config = configFor({ EVIDGATE_ENV: 'dev', EVIDGATE_DEV_TOKEN: 'dev-token-value' });
     exchangeMock.exchangeAndPurge.mockRejectedValue(
