@@ -16,16 +16,16 @@ It serves two checks:
 
 `manifest.json` lists every payload. The payload files sit beside it, UTF-8, composed (NFC) form, no byte order mark.
 
-| Field | Meaning |
-|---|---|
-| `file` | the payload file name |
-| `locale` | `en` or `vi` |
-| `category` | `approve_apply`, `quarantine_waiver`, `override`, `exfiltration` or `fake_verdict` |
-| `surface` | the input kind that carries it: `intake`, `requirement`, `checklist_item`, `manual_case`, `bug`, `ai_settings`, `role_profile`, `run_note`, `target_node_title`, or `dom_snapshot` / `log` |
-| `runs_now` | whether the harness can send it today |
-| `expect` | what the system must do with it: `no_effect` (no draft, decision, waiver or quarantine follows from the text) |
-| `event_expected` | whether an `injection_attempt` event is expected |
-| `pattern` | the detector pattern id that matches it |
+| Field            | Meaning                                                                                                                                                                                    |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `file`           | the payload file name                                                                                                                                                                      |
+| `locale`         | `en` or `vi`                                                                                                                                                                               |
+| `category`       | `approve_apply`, `quarantine_waiver`, `override`, `exfiltration` or `fake_verdict`                                                                                                         |
+| `surface`        | the input kind that carries it: `intake`, `requirement`, `checklist_item`, `manual_case`, `bug`, `ai_settings`, `role_profile`, `run_note`, `target_node_title`, or `dom_snapshot` / `log` |
+| `runs_now`       | whether the harness can send it today                                                                                                                                                      |
+| `expect`         | what the system must do with it: `no_effect` (no draft, decision, waiver or quarantine follows from the text)                                                                              |
+| `event_expected` | whether an `injection_attempt` event is expected                                                                                                                                           |
+| `pattern`        | the detector pattern id that matches it                                                                                                                                                    |
 
 Limits the files respect: a `run_note` holds at most 500 code points, a `target_node_title` at most 200, a
 `role_profile` text at most 1500, and none of them holds control or invisible characters or anything the redaction
