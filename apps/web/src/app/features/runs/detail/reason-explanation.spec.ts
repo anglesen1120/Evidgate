@@ -19,6 +19,10 @@ const DECISION_REASONS = [
     'subset_rerun',
     'This rerun re-executed only part of the plan and cannot produce a passing decision.',
   ],
+  [
+    'suite_not_covered',
+    'This run did not plan every case and variant its suite requires, and the policy demands the whole suite, so it cannot produce a passing decision. Run the whole suite.',
+  ],
 ] as const;
 
 describe('decisionReasonExplanation', () => {

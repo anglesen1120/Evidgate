@@ -7,7 +7,7 @@ using Xunit;
 /// <summary>The golden decision rows the contract assigns, each as one named theory case.</summary>
 public sealed class DecisionMatrixTests
 {
-    public static TheoryData<string> RowNames => ["M1_All_Required_Cases_Passed", "M2_RequiredFailureWithMissingEvidence", "M3_MissingShard", "M4_BuildMismatch", "M5_UnknownStatus", "M6_SetupError", "M7_ExpectedCountZero", "M8_ExpectedCountZeroDeclaredEmptyAllowed", "M9_CriticalCaseSkipped", "M13_RequiredArtifactMissing", "M16_StaleEpochOnly"];
+    public static TheoryData<string> RowNames => ["M1_All_Required_Cases_Passed", "M2_RequiredFailureWithMissingEvidence", "M3_MissingShard", "M4_BuildMismatch", "M5_UnknownStatus", "M6_SetupError", "M7_ExpectedCountZero", "M8_ExpectedCountZeroDeclaredEmptyAllowed", "M9_CriticalCaseSkipped", "M13_RequiredArtifactMissing", "M16_StaleEpochOnly", "M20_NarrowerThanPinnedSuite"];
 
     [Theory]
     [MemberData(nameof(RowNames))]
@@ -168,6 +168,15 @@ public sealed class DecisionMatrixTests
             EvaluationDecision.Inconclusive,
             [MissingReasonCode.StaleEpoch],
             [EvaluationReason.StaleEpochOnly]),
+
+        "M20_NarrowerThanPinnedSuite" => new(
+            Scenarios.Evidence(suite: Scenarios.Narrow),
+            Scenarios.Policy(requiredCaseKeys: []),
+            EvaluationCompleteness.Complete,
+            EvaluationOutcome.AllPassed,
+            EvaluationDecision.Inconclusive,
+            [],
+            [EvaluationReason.SuiteNotCovered]),
 
         _ => throw new ArgumentOutOfRangeException(nameof(name), name, "not a matrix row of this contract"),
     };

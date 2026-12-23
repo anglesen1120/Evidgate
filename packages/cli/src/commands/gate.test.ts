@@ -173,6 +173,40 @@ describe('gate', () => {
     expect(stub.calls).toHaveLength(1);
   });
 
+  it('exits 2 and prints suite_not_covered for a partial-suite INCONCLUSIVE', async () => {
+    const env = await devEnv(dirs);
+    const stub = devStubFetch(() =>
+      decided(evaluated({ decision: 'INCONCLUSIVE', reasons: ['suite_not_covered'] })),
+    );
+    const out = capture();
+
+    const { code } = await invoke(gateArgv(['--run', runId]), env, out, stub.fetchImpl);
+
+    expect(code).toBe(2);
+    expect(out.stdout.join('')).toBe(`gate: INCONCLUSIVE (run ${runId})\n  - suite_not_covered\n`);
+  });
+
+  it('exits 2 and prints suite_not_covered alongside other reasons in --json', async () => {
+    const env = await devEnv(dirs);
+    const stub = devStubFetch(() =>
+      decided(
+        evaluated({
+          decision: 'INCONCLUSIVE',
+          reasons: ['critical_not_executed', 'suite_not_covered'],
+        }),
+      ),
+    );
+    const out = capture();
+
+    const { code } = await invoke(gateArgv(['--run', runId, '--json']), env, out, stub.fetchImpl);
+
+    expect(code).toBe(2);
+    expect(JSON.parse(out.stdout.join(''))).toMatchObject({
+      decision: 'INCONCLUSIVE',
+      reasons: ['critical_not_executed', 'suite_not_covered'],
+    });
+  });
+
   describe('unreadable responses', () => {
     const cases: ReadonlyArray<readonly [string, () => Response]> = [
       ['a lower-case decision', () => decided(evaluated({ decision: 'pass' }))],
