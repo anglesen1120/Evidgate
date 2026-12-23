@@ -1,13 +1,14 @@
 // The unsaved values beside the newer ones on the server. Nothing is sent from here: the operator
 // picks whose values the form holds, or publishes the kept ones over the newer revision.
 
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { HlmButton } from '@evidgate/ui/button';
 import { escapeFormatChars } from '@web/shared/ui/values/ref-name-display';
 
 import { BannerComponent } from '../ui/banner.component';
-import { fieldText } from './settings-group';
-import { SettingsStore } from './settings.store';
+import { SECRET_DROPPED } from '../ui/secret-field.component';
+import { fieldText, inForce } from './settings-group';
+import type { SettingsStore } from './settings.store';
 
 @Component({
   selector: 'ops-conflict-panel',
@@ -70,12 +71,15 @@ import { SettingsStore } from './settings.store';
           }
         </tbody>
       </table>
+      @if (store().droppedSlots().length > 0) {
+        <p class="m-0">{{ secretDropped }}</p>
+      }
       <div class="flex flex-wrap gap-(--eg-space-3)">
         <button
           type="button"
           hlmBtn
           [variant]="'outline'"
-          (click)="store.useCurrent()"
+          (click)="store().useCurrent()"
           i18n="@@console.conflict.use-current"
         >
           Use the current values
@@ -84,7 +88,7 @@ import { SettingsStore } from './settings.store';
           type="button"
           hlmBtn
           [variant]="'outline'"
-          (click)="store.keepMine()"
+          (click)="store().keepMine()"
           i18n="@@console.conflict.keep"
         >
           Keep my values and review
@@ -97,21 +101,23 @@ import { SettingsStore } from './settings.store';
   `,
 })
 export class ConflictPanelComponent {
-  protected readonly store = inject(SettingsStore);
+  readonly store = input.required<SettingsStore>();
+  protected readonly secretDropped = SECRET_DROPPED;
   protected readonly heading = $localize`:@@console.conflict.title:Someone else published a newer revision`;
   protected readonly yoursLabel = $localize`:@@console.conflict.yours:Yours (not saved)`;
   protected readonly currentLabel = $localize`:@@console.conflict.current:Current on the server`;
   protected readonly revision = computed(() =>
-    escapeFormatChars(this.store.current()?.view.revision.id ?? ''),
+    escapeFormatChars(this.store().current()?.view.revision.id ?? ''),
   );
   protected readonly rows = computed(() => {
-    const draft = this.store.draft();
-    const values = this.store.current()?.view.fields;
-    return this.store.group.fields.map((field) => ({
+    const store = this.store();
+    const draft = store.draft();
+    const view = store.current()?.view;
+    return store.group.fields.map((field) => ({
       name: field.name,
-      label: field.label,
+      label: field.rowLabel ?? field.label,
       yours: escapeFormatChars(draft[field.name] ?? ''),
-      current: fieldText(values?.[field.name]),
+      current: fieldText(inForce(view, field.name)),
     }));
   });
 }

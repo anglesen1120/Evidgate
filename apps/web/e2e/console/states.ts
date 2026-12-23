@@ -9,14 +9,17 @@ export type Locale = 'en' | 'vi';
 export interface State {
   readonly id: string;
   /** The prototype page and `state` value this one is compared with; absent for app-only states. */
-  readonly prototype?: { readonly page: '01-sign-in' | '02-settings'; readonly state: string };
+  readonly prototype?: {
+    readonly page: '01-sign-in' | '02-settings' | '04-customer-sign-in';
+    readonly state: string;
+  };
   drive(page: Page, mock: OperatorMock, locale: Locale): Promise<void>;
 }
 
 export const consolePath = (locale: Locale, route: string): string =>
   `/internal/operator/console/${locale}/${route}`;
 
-export const FIELD = '#settings-field-max_lifetime_days';
+export const FIELD = '#settings-field-api-token-max_lifetime_days';
 export const SIGN_OUT = 'header button[aria-busy]';
 export const OLDER = 'ops-revision-history button[aria-busy]';
 export const DIALOG = '[role="dialog"]';

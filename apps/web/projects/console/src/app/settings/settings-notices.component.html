@@ -1,0 +1,91 @@
+@let context = store().group.context;
+@if (store().screen().status === 'ready') {
+  @if (store().conflict()) {
+    <ops-conflict-panel [store]="store()" />
+  }
+  @if (store().notice(); as notice) {
+    @switch (notice.kind) {
+      @case ('published') {
+        @if (published(); as published) {
+          <ops-banner
+            [tone]="'success'"
+            [announce]="'status'"
+            [heading]="published.heading"
+            [takesFocus]="true"
+          >
+            <p class="m-0">{{ published.body }}</p>
+          </ops-banner>
+        }
+      }
+      @case ('copied') {
+        <ops-banner [tone]="'info'" [announce]="'status'">
+          @if (context) {
+            <p class="m-0 font-semibold">{{ context }}</p>
+          }
+          <p class="m-0">{{ copiedText(notice.revision) }}</p>
+        </ops-banner>
+      }
+      @case ('used-current') {
+        <ops-banner
+          [tone]="'info'"
+          [announce]="'status'"
+          [heading]="usedCurrentHeading"
+          [takesFocus]="true"
+        >
+          @if (context) {
+            <p class="m-0 font-semibold">{{ context }}</p>
+          }
+          <p class="m-0" i18n="@@console.notice.used-current-body">
+            Your unsaved values were dropped and nothing was sent. Change a value to publish again.
+          </p>
+        </ops-banner>
+      }
+      @case ('kept') {
+        <ops-banner
+          [tone]="'info'"
+          [announce]="'status'"
+          [heading]="keptHeading"
+          [takesFocus]="true"
+        >
+          @if (context) {
+            <p class="m-0 font-semibold">{{ context }}</p>
+          }
+          <p class="m-0" i18n="@@console.notice.kept-body">
+            They are not saved. Publishing creates a new revision on top of the one now on the
+            server.
+          </p>
+        </ops-banner>
+      }
+    }
+  }
+  @if (store().failure(); as failure) {
+    @if (failure.message) {
+      <ops-banner [tone]="'destructive'">
+        @if (context) {
+          <p class="m-0 font-semibold">{{ context }}</p>
+        }
+        <p class="m-0">{{ failure.message }}</p>
+        @if (failure.requestId) {
+          <p class="m-0 text-xs">
+            <span i18n="@@console.revision.request">Request id</span>
+            <code class="ms-(--eg-space-2)">{{ failure.requestId }}</code>
+          </p>
+        }
+        @if (failure.signInAgain) {
+          <ops-sign-in-again />
+        }
+        @if (failure.unconfirmed) {
+          <button
+            type="button"
+            hlmBtn
+            [variant]="'outline'"
+            (click)="store().reread()"
+            i18n="@@console.publish.read-again"
+          >
+            Read the current values
+          </button>
+        }
+      </ops-banner>
+    }
+  }
+}

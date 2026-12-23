@@ -454,6 +454,154 @@
         <source>Read the current values</source>
         <target state="translated">Đọc giá trị hiện tại</target>
       </trans-unit>
+      <trans-unit id="console.sign-in-settings.title" datatype="html">
+        <source>Customer sign-in</source>
+        <target state="translated">Đăng nhập khách hàng</target>
+      </trans-unit>
+      <trans-unit id="console.sign-in-settings.oidc" datatype="html">
+        <source>OpenID Connect sign-in</source>
+        <target state="translated">Đăng nhập OpenID Connect</target>
+      </trans-unit>
+      <trans-unit id="console.sign-in-settings.revisions" datatype="html">
+        <source><x id="provider" equiv-text="provider"/> revisions</source>
+        <target state="translated">Các bản sửa đổi của <x id="provider" equiv-text="provider"/></target>
+      </trans-unit>
+      <trans-unit id="console.sign-in-settings.description" datatype="html">
+        <source>Affects customers only; operator sign-in does not change.</source>
+        <target state="translated">Chỉ ảnh hưởng đến khách hàng. Đăng nhập của người vận hành không đổi.</target>
+      </trans-unit>
+      <trans-unit id="console.sign-in-settings.change-column" datatype="html">
+        <source>Change (Client ID)</source>
+        <target state="translated">Thay đổi (Client ID)</target>
+      </trans-unit>
+      <trans-unit id="console.sign-in-settings.first-save" datatype="html">
+        <source>The first save needs both the client ID and the secret.</source>
+        <target state="translated">Lần lưu đầu cần cả Client ID và khoá bí mật.</target>
+      </trans-unit>
+      <trans-unit id="console.sign-in-settings.client-id" datatype="html">
+        <source>Client ID</source>
+        <target state="translated">Client ID</target>
+      </trans-unit>
+      <trans-unit id="console.sign-in-settings.client-id-row" datatype="html">
+        <source>Client ID (<x id="provider" equiv-text="provider"/>)</source>
+        <target state="translated">Client ID (<x id="provider" equiv-text="provider"/>)</target>
+      </trans-unit>
+      <trans-unit id="console.sign-in-settings.client-id-invalid" datatype="html">
+        <source>Enter the client ID without spaces. Nothing was saved.</source>
+        <target state="translated">Hãy nhập Client ID, không chứa khoảng trắng. Chưa có gì được lưu.</target>
+      </trans-unit>
+      <trans-unit id="console.sign-in-settings.client-secret" datatype="html">
+        <source>Client secret</source>
+        <target state="translated">Khoá bí mật của client</target>
+      </trans-unit>
+      <trans-unit id="console.sign-in-settings.client-secret-required" datatype="html">
+        <source>Enter the client secret. The first save needs it. Nothing was saved.</source>
+        <target state="translated">Hãy nhập khoá bí mật của client. Lần lưu đầu tiên cần khoá này. Chưa có gì được lưu.</target>
+      </trans-unit>
+      <trans-unit id="console.sign-in-settings.published" datatype="html">
+        <source>The change is saved. Any secret you typed has been cleared.</source>
+        <target state="translated">Thay đổi đã được lưu. Khoá bí mật bạn đã nhập (nếu có) đã được xoá trống.</target>
+      </trans-unit>
+      <trans-unit id="console.sign-in-settings.publish-google" datatype="html">
+        <source>Publish Google settings</source>
+        <target state="translated">Công bố cho Google</target>
+      </trans-unit>
+      <trans-unit id="console.sign-in-settings.published-google" datatype="html">
+        <source>Google Workspace settings published</source>
+        <target state="translated">Đã công bố cấu hình Google Workspace</target>
+      </trans-unit>
+      <trans-unit id="console.sign-in-settings.publish-entra" datatype="html">
+        <source>Publish Entra ID settings</source>
+        <target state="translated">Công bố cho Entra ID</target>
+      </trans-unit>
+      <trans-unit id="console.sign-in-settings.published-entra" datatype="html">
+        <source>Microsoft Entra ID settings published</source>
+        <target state="translated">Đã công bố cấu hình Microsoft Entra ID</target>
+      </trans-unit>
+      <trans-unit id="console.reauth.return" datatype="html">
+        <source>What you typed is not kept. You will return to the console start page: open this screen again and enter it again.</source>
+        <target state="translated">Nội dung bạn đã nhập không được giữ lại. Bạn sẽ quay về trang đầu của bảng điều khiển: mở lại màn hình này và nhập lại.</target>
+      </trans-unit>
+      <trans-unit id="console.reauth.cancel" datatype="html">
+        <source>Cancel</source>
+        <target state="translated">Huỷ</target>
+      </trans-unit>
+      <trans-unit id="console.reauth.secret-title" datatype="html">
+        <source>Sign in again to change a secret</source>
+        <target state="translated">Đăng nhập lại để thay đổi khoá bí mật</target>
+      </trans-unit>
+      <trans-unit id="console.reauth.command-title" datatype="html">
+        <source>Sign in again to continue</source>
+        <target state="translated">Đăng nhập lại để tiếp tục</target>
+      </trans-unit>
+      <trans-unit id="console.reauth.secret-body" datatype="html">
+        <source>The server accepts a secret only from a sign-in made in the last 15 minutes. Nothing was saved.</source>
+        <target state="translated">Máy chủ chỉ nhận khoá bí mật từ lần đăng nhập trong vòng 15 phút gần nhất. Chưa có gì được lưu.</target>
+      </trans-unit>
+      <trans-unit id="console.reauth.command-body" datatype="html">
+        <source>This command needs a sign-in made in the last 15 minutes. Nothing was sent.</source>
+        <target state="translated">Lệnh này cần lần đăng nhập trong vòng 15 phút gần nhất. Chưa có gì được gửi.</target>
+      </trans-unit>
+      <trans-unit id="console.settings.revision-active" datatype="html">
+        <source>Revision <x id="revision" equiv-text="revision"/> is active.</source>
+        <target state="translated">Đang dùng bản sửa đổi <x id="revision" equiv-text="revision"/>.</target>
+      </trans-unit>
+      <trans-unit id="console.settings.source-deployment" datatype="html">
+        <source>Value in use: from the deployment configuration.</source>
+        <target state="translated">Giá trị đang dùng: từ cấu hình triển khai.</target>
+      </trans-unit>
+      <trans-unit id="console.settings.source-revision" datatype="html">
+        <source>Value in use: from the published revision.</source>
+        <target state="translated">Giá trị đang dùng: từ bản sửa đổi đã công bố.</target>
+      </trans-unit>
+      <trans-unit id="console.publish.secret-unavailable" datatype="html">
+        <source>The server could not keep the new secret, so nothing was saved. Type it again and publish.</source>
+        <target state="translated">Máy chủ không giữ được khoá bí mật mới nên chưa có gì được lưu. Hãy nhập lại và công bố.</target>
+      </trans-unit>
+      <trans-unit id="console.secret.not-verified" datatype="html">
+        <source>The provider gave no clear answer, so nothing was changed. The working one is still in use. Type it again to retry.</source>
+        <target state="translated">Nhà cung cấp không trả lời rõ ràng nên chưa có gì thay đổi. Khoá đang dùng vẫn giữ nguyên. Hãy nhập lại để thử lại.</target>
+      </trans-unit>
+      <trans-unit id="console.secret.timeout" datatype="html">
+        <source>The provider did not answer in time. Nothing was changed; the working one is still in use. Type it again to retry.</source>
+        <target state="translated">Nhà cung cấp không trả lời kịp. Chưa có gì thay đổi, khoá đang dùng vẫn giữ nguyên. Hãy nhập lại để thử lại.</target>
+      </trans-unit>
+      <trans-unit id="console.secret.required" datatype="html">
+        <source>Type the secret. It is needed for this change.</source>
+        <target state="translated">Hãy nhập khoá bí mật. Thay đổi này cần khoá đó.</target>
+      </trans-unit>
+      <trans-unit id="console.secret.rejected" datatype="html">
+        <source>The server could not validate this value. The working one is still in use. Type it again.</source>
+        <target state="translated">Máy chủ không xác thực được giá trị này. Khoá đang dùng vẫn giữ nguyên. Hãy nhập lại.</target>
+      </trans-unit>
+      <trans-unit id="console.history.secret-changed" datatype="html">
+        <source>Secret changed: <x id="names" equiv-text="names"/></source>
+        <target state="translated">Khoá bí mật đã đổi: <x id="names" equiv-text="names"/></target>
+      </trans-unit>
+      <trans-unit id="console.secret.dropped" datatype="html">
+        <source>The secret you typed was discarded. Type it again if you still want to change it.</source>
+        <target state="translated">Khoá bí mật bạn đã nhập đã bị huỷ. Hãy nhập lại nếu bạn vẫn muốn thay đổi.</target>
+      </trans-unit>
+      <trans-unit id="console.secret.not-configured" datatype="html">
+        <source>Not configured</source>
+        <target state="translated">Chưa cấu hình</target>
+      </trans-unit>
+      <trans-unit id="console.secret.rotated" datatype="html">
+        <source>Configured · last rotated</source>
+        <target state="translated">Đã cấu hình · đổi lần cuối</target>
+      </trans-unit>
+      <trans-unit id="console.secret.deployment" datatype="html">
+        <source>Configured · supplied by the deployment</source>
+        <target state="translated">Đã cấu hình · do bản triển khai cung cấp</target>
+      </trans-unit>
+      <trans-unit id="console.secret.hint-first" datatype="html">
+        <source>Required for the first save. It is not shown again after saving.</source>
+        <target state="translated">Bắt buộc ở lần lưu đầu tiên. Sau khi lưu sẽ không hiển thị lại.</target>
+      </trans-unit>
+      <trans-unit id="console.secret.hint-keep" datatype="html">
+        <source>Leave blank to keep the current one. The stored value is never shown.</source>
+        <target state="translated">Để trống để giữ khoá hiện tại. Giá trị đã lưu không bao giờ được hiển thị.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

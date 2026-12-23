@@ -1,0 +1,89 @@
+<section hlmCard [attr.aria-labelledby]="titleId()">
+  <div hlmCardHeader class="border-b border-border">
+    @if (headingLevel() === 3) {
+      <h3 hlmCardTitle [id]="titleId()">{{ store().group.formTitle }}</h3>
+    } @else {
+      <h2 hlmCardTitle [id]="titleId()">{{ store().group.formTitle }}</h2>
+    }
+  </div>
+  <div hlmCardContent>
+    <form class="grid gap-(--eg-space-5)" novalidate (submit)="submit($event)">
+      @if (form().feedback.summary().length > 0) {
+        <app-form-error-summary [summaryId]="summaryId()" [feedback]="form().feedback" />
+      }
+      @for (row of form().fields; track row.item.name) {
+        @let source = sourceText(row.item.name);
+        <div class="grid gap-(--eg-space-3)">
+          <label hlmLabel [for]="row.feedback.id">{{ row.item.label }}</label>
+          <input
+            hlmInput
+            [type]="row.item.kind"
+            [attr.inputmode]="row.item.kind === 'number' ? 'numeric' : null"
+            [attr.min]="row.item.kind === 'number' ? row.item.min : null"
+            [attr.max]="row.item.kind === 'number' ? row.item.max : null"
+            autocomplete="off"
+            [attr.autocapitalize]="'off'"
+            spellcheck="false"
+            class="w-full"
+            [id]="row.feedback.id"
+            [name]="row.item.name"
+            [value]="store().draft()[row.item.name]"
+            [readOnly]="store().publishing()"
+            [forceInvalid]="row.feedback.invalid()"
+            [attr.aria-invalid]="row.feedback.ariaInvalid()"
+            [aria-describedby]="
+              (source ? row.feedback.id + '-source ' : '') + (row.feedback.describedBy() ?? '')
+            "
+            (input)="edit(row.item.name, $event)"
+            (blur)="row.feedback.blur()"
+          />
+          <app-field-feedback [field]="row.feedback" />
+          @if (row.item.hint) {
+            <p class="m-0 text-xs text-muted-foreground" [id]="row.feedback.hintId">
+              {{ row.item.hint }}
+            </p>
+          }
+          @if (source) {
+            <p class="m-0 text-xs text-muted-foreground" [id]="row.feedback.id + '-source'">
+              {{ source }}
+            </p>
+          }
+        </div>
+      }
+      @for (row of form().secrets; track row.item.name) {
+        <ops-secret-field
+          [field]="row.feedback"
+          [status]="status(row.item.name)"
+          [firstSave]="firstSave(row.item)"
+          [readOnly]="store().publishing()"
+          [dropped]="dropped(row.item.name)"
+          (typed)="typed(row.item.name, $event)"
+        />
+      }
+      @if (store().group.footnote; as footnote) {
+        <p class="m-0 text-xs text-muted-foreground">{{ footnote }}</p>
+      }
+      @if (store().group.firstSaveNote; as note) {
+        <p class="m-0 text-xs text-muted-foreground">
+          {{ unconfigured() ? note : activeRevision() }}
+        </p>
+      }
+      <div class="flex flex-wrap justify-end">
+        <button
+          #publish
+          type="submit"
+          hlmBtn
+          [disabled]="store().blocked()"
+          [attr.aria-busy]="store().publishing()"
+          [attr.aria-disabled]="store().publishing() || store().blocked()"
+        >
+          {{ store().group.publishLabel }}
+        </button>
+      </div>
+    </form>
+  </div>
+</section>
+
+@if (store().group.secrets?.length) {
+  <ops-reauth-dialog [open]="store().reauth()" (closed)="closeReauth()" />
+}

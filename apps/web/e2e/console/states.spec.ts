@@ -11,6 +11,7 @@ import {
   watchProblems,
 } from './checks';
 import { OperatorMock } from './operator-mock';
+import { SIGN_IN_STATES } from './sign-in-states';
 import { STATES, type Locale, type State } from './states';
 
 const WIDTHS = [
@@ -32,7 +33,7 @@ async function render(context: BrowserContext, state: State, locale: Locale) {
   return { page, problems };
 }
 
-for (const state of STATES) {
+for (const state of [...STATES, ...SIGN_IN_STATES]) {
   for (const size of WIDTHS) {
     for (const theme of THEMES) {
       test(`${state.id} at ${size.width}, ${theme}`, async ({ browser, baseURL }) => {

@@ -6,6 +6,7 @@ import {
   type ElementRef,
   inject,
   Injector,
+  input,
   signal,
   viewChild,
 } from '@angular/core';
@@ -14,13 +15,13 @@ import { HlmButton } from '@evidgate/ui/button';
 import { HlmCardImports } from '@evidgate/ui/card';
 import { HlmTableImports } from '@evidgate/ui/table';
 import { AbsoluteTimeComponent } from '@web/shared/time/absolute-time.component';
+import { escapeFormatChars } from '@web/shared/ui/values/ref-name-display';
 
 import type { SettingsHistoryItem } from '../api/operator-wire';
 import { ActorComponent } from './actor.component';
-import { fieldId } from './current-value-form.component';
 import { RevisionDialogComponent } from './revision-dialog.component';
-import { fieldText } from './settings-group';
-import { SettingsStore } from './settings.store';
+import { fieldId, fieldText } from './settings-group';
+import type { SettingsStore } from './settings.store';
 
 @Component({
   selector: 'ops-revision-history',
@@ -37,10 +38,14 @@ import { SettingsStore } from './settings.store';
   templateUrl: './revision-history.component.html',
 })
 export class RevisionHistoryComponent {
-  protected readonly store = inject(SettingsStore);
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
-  protected readonly items = this.store.history.items;
+  readonly store = input.required<SettingsStore>();
+  /** 3 when the screen puts the card under a section heading. */
+  readonly headingLevel = input<2 | 3>(2);
+  protected readonly heading = $localize`:@@console.history.title:Revision history`;
+  protected readonly items = computed(() => this.store().history.items());
+  protected readonly titleId = computed(() => `history-title-${this.store().group.anchor}`);
   protected readonly viewed = signal<SettingsHistoryItem | null>(null);
   private opener: HTMLElement | null = null;
   private readonly title = viewChild.required<ElementRef<HTMLElement>>('title');
@@ -50,7 +55,7 @@ export class RevisionHistoryComponent {
     const [first, ...rest] = this.items();
     return (
       rest.length === 0 &&
-      this.store.history.nextCursor() === null &&
+      this.store().history.nextCursor() === null &&
       (first === undefined || first.actorId === null)
     );
   });
@@ -60,15 +65,28 @@ export class RevisionHistoryComponent {
       ? $localize`:@@console.history.shown-one:Showing 1 revision`
       : $localize`:@@console.history.shown:Showing ${count}:count: revisions`;
   });
-  protected readonly caption = $localize`:@@console.history.caption:Revisions of ${this.store.group.id}:group:, newest first`;
+  protected readonly caption = computed(
+    () =>
+      $localize`:@@console.history.caption:Revisions of ${this.store().group.id}:group:, newest first`,
+  );
 
   protected change(item: SettingsHistoryItem): string {
-    return this.store.group.fields
-      .map((field) => {
-        const before = item.before === null ? '—' : fieldText(item.before[field.name]);
-        return `${before} → ${fieldText(item.after[field.name])}`;
+    return this.store()
+      .group.fields.map((field) => {
+        const before = item.before === null ? '—' : fieldText(item.before[field.name]) || '—';
+        return `${before} → ${fieldText(item.after[field.name]) || '—'}`;
       })
       .join(', ');
+  }
+
+  /** Which secrets a revision replaced, by the label the form gives them. */
+  protected secretChange(item: SettingsHistoryItem): string | null {
+    if (item.changedSecrets.length === 0) return null;
+    const known = this.store().group.secrets ?? [];
+    const names = item.changedSecrets.map(
+      (slot) => known.find((secret) => secret.name === slot)?.label ?? escapeFormatChars(slot),
+    );
+    return $localize`:@@console.history.secret-changed:Secret changed: ${names.join(', ')}:names:`;
   }
 
   protected viewLabel(revision: number): string {
@@ -88,9 +106,10 @@ export class RevisionHistoryComponent {
 
   protected copy(item: SettingsHistoryItem): void {
     this.viewed.set(null);
-    this.store.copy(item);
-    const [field] = this.store.group.fields;
-    if (field) this.focusLater(() => this.document.getElementById(fieldId(field)));
+    this.store().copy(item);
+    const { group } = this.store();
+    const [field] = group.fields;
+    if (field) this.focusLater(() => this.document.getElementById(fieldId(group, field.name)));
   }
 
   private focusLater(target: () => HTMLElement | null): void {

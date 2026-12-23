@@ -1,7 +1,14 @@
-// One settings screen: what the server holds, what has been typed, and what the last publish did.
-// Component-scoped, so leaving the screen or losing the session drops all of it.
+// One settings group on screen: what the server holds, what has been typed, and what the last
+// publish did. Component-scoped, so leaving the screen or losing the session drops all of it. A
+// secret is never part of it: `publish` takes the typed values and passes them on.
 
-import { computed, inject } from '@angular/core';
+import {
+  computed,
+  createEnvironmentInjector,
+  DestroyRef,
+  EnvironmentInjector,
+  inject,
+} from '@angular/core';
 import {
   patchState,
   signalStore,
@@ -16,7 +23,7 @@ import { type CurrentSettings, OperatorApi } from '../api/operator-api';
 import type { SettingsHistoryItem } from '../api/operator-wire';
 import { HistoryWalk } from './history-walk';
 import { type PublishFailure, publishFailure } from './publish-failure';
-import { fieldText, SETTINGS_GROUP, type SettingsGroup } from './settings-group';
+import { fieldDraft, inForce, SETTINGS_GROUP, type SettingsGroup } from './settings-group';
 
 export type ScreenState =
   | { readonly status: 'loading' }
@@ -44,6 +51,15 @@ interface SettingsState {
   readonly notice: Notice | null;
   readonly failure: PublishFailure | null;
   readonly publishing: boolean;
+  /** Slots with something typed into them now; never what was typed. */
+  readonly typedSlots: readonly string[];
+  /**
+   * Slots whose typed value was taken for an attempt that has not succeeded, so it has to be typed
+   * again. Held here because a conflict rebuilds the form.
+   */
+  readonly droppedSlots: readonly string[];
+  /** The server wants a newer sign-in before it takes this change. */
+  readonly reauth: boolean;
 }
 
 const INITIAL: SettingsState = {
@@ -55,25 +71,33 @@ const INITIAL: SettingsState = {
   notice: null,
   failure: null,
   publishing: false,
+  typedSlots: [],
+  droppedSlots: [],
+  reauth: false,
 };
 
 function textOf(
   group: SettingsGroup,
-  values: Readonly<Record<string, unknown>>,
+  value: (name: string) => unknown,
 ): Readonly<Record<string, string>> {
   return Object.fromEntries(
-    group.fields.map((field) => [field.name, fieldText(values[field.name])]),
+    group.fields.map((field) => [field.name, fieldDraft(value(field.name))]),
   );
 }
 
-/** Whether the form holds something other than the revision it was read from. */
+function draftOf(group: SettingsGroup, current: CurrentSettings): Readonly<Record<string, string>> {
+  return textOf(group, (name) => inForce(current.view, name));
+}
+
+/** Whether the form holds something other than the values it was read from. */
 function differs(
   group: SettingsGroup,
   current: CurrentSettings | null,
   draft: Readonly<Record<string, string>>,
 ): boolean {
-  const values = current?.view.fields;
-  return group.fields.some((field) => draft[field.name] !== fieldText(values?.[field.name]));
+  return group.fields.some(
+    (field) => draft[field.name] !== fieldDraft(inForce(current?.view, field.name)),
+  );
 }
 
 export const SettingsStore = signalStore(
@@ -90,7 +114,7 @@ export const SettingsStore = signalStore(
   withComputed((store) => ({
     /** After dropping the draft, publishing waits for a new value. */
     blocked: computed(() => {
-      if (store.notice()?.kind !== 'used-current') return false;
+      if (store.notice()?.kind !== 'used-current' || store.typedSlots().length > 0) return false;
       return !differs(store.group, store.current(), store.draft());
     }),
   })),
@@ -106,7 +130,7 @@ export const SettingsStore = signalStore(
           current,
           screen: { status: 'ready' },
           draftOwed: false,
-          ...(keepDraft ? {} : { draft: textOf(store.group, current.view.fields) }),
+          ...(keepDraft ? {} : { draft: draftOf(store.group, current) }),
         });
       } catch (failure) {
         if (!isApiRequestError(failure)) throw failure;
@@ -116,7 +140,8 @@ export const SettingsStore = signalStore(
   })),
   withMethods((store) => ({
     async load(): Promise<void> {
-      patchState(store, { screen: { status: 'loading' } });
+      // The form is rebuilt, so no secret field holds anything.
+      patchState(store, { screen: { status: 'loading' }, typedSlots: [], droppedSlots: [] });
       // A comparison or an unanswered publish still owed keeps the typed values.
       await store._read(store.conflict() || store.draftOwed());
     },
@@ -132,13 +157,30 @@ export const SettingsStore = signalStore(
     edit(name: string, value: string): void {
       patchState(store, { draft: { ...store.draft(), [name]: value }, failure: null });
     },
+    /** Records that a secret field has or lost content, never the content. */
+    noteTyped(slot: string, typed: boolean): void {
+      const others = store.typedSlots().filter((name) => name !== slot);
+      patchState(store, {
+        typedSlots: typed ? [...others, slot] : others,
+        ...(typed
+          ? { failure: null, droppedSlots: store.droppedSlots().filter((name) => name !== slot) }
+          : {}),
+      });
+    },
+    /** The slots whose value a submit attempt has just emptied from the form. */
+    noteTaken(slots: readonly string[]): void {
+      patchState(store, { droppedSlots: slots });
+    },
     clearFailure(): void {
       patchState(store, { failure: null });
+    },
+    closeReauth(): void {
+      patchState(store, { reauth: false });
     },
     useCurrent(): void {
       const current = store.current();
       if (current === null) return;
-      const draft = textOf(store.group, current.view.fields);
+      const draft = draftOf(store.group, current);
       patchState(store, { draft, conflict: false, notice: { kind: 'used-current' } });
     },
     keepMine(): void {
@@ -147,7 +189,7 @@ export const SettingsStore = signalStore(
     /** Client only: publishing them later quotes the current revision like any other change. */
     copy(revision: SettingsHistoryItem): void {
       patchState(store, {
-        draft: textOf(store.group, revision.after),
+        draft: textOf(store.group, (name) => revision.after[name]),
         failure: null,
         notice: { kind: 'copied', revision: revision.seq },
       });
@@ -155,6 +197,10 @@ export const SettingsStore = signalStore(
   })),
   withMethods((store) => ({
     async _refused(error: ApiError): Promise<void> {
+      if (error.code === 'sign_in_required') {
+        patchState(store, { reauth: true });
+        return;
+      }
       switch (error.kind) {
         case 'unauthenticated':
           return;
@@ -171,23 +217,37 @@ export const SettingsStore = signalStore(
     },
   })),
   withMethods((store) => ({
-    async publish(): Promise<void> {
+    /** `secrets` holds only the slots being written; the caller empties its fields first. */
+    async publish(secrets: Readonly<Record<string, string>> = {}): Promise<void> {
       const current = store.current();
-      const usable = store.screen().status === 'ready' && !store.blocked() && !store.publishing();
-      if (current === null || !usable) return;
+      const usable = store.screen().status === 'ready' && !store.publishing();
+      const written = Object.keys(secrets).length > 0;
+      if (current === null || !usable || (store.blocked() && !written)) return;
       const draft = store.draft();
       const fields = Object.fromEntries(
-        store.group.fields.map((field) => [field.name, Number(draft[field.name])]),
+        store.group.fields.map((field) => [
+          field.name,
+          field.kind === 'number' ? Number(draft[field.name]) : draft[field.name],
+        ]),
       );
       patchState(store, { publishing: true, conflict: false, failure: null, notice: null });
       try {
-        const published = await store._api.publish(store.group.id, fields, current.etag);
+        const published = await store._api.publish(
+          store.group.id,
+          fields,
+          current.etag,
+          written ? secrets : undefined,
+        );
         const { view } = published;
+        const values = Object.fromEntries(
+          store.group.fields.map((field) => [field.name, inForce(view, field.name)]),
+        );
         patchState(store, {
           current: published,
           // Values copied in while the answer was awaited are still the operator's.
-          ...(store.draft() === draft ? { draft: textOf(store.group, view.fields) } : {}),
-          notice: { kind: 'published', revision: view.revision.seq, values: view.fields },
+          ...(store.draft() === draft ? { draft: draftOf(store.group, published) } : {}),
+          notice: { kind: 'published', revision: view.revision.seq, values },
+          droppedSlots: [],
         });
         await store.history.reload();
       } catch (failure) {
@@ -201,3 +261,13 @@ export const SettingsStore = signalStore(
 );
 
 export type SettingsStore = InstanceType<typeof SettingsStore>;
+
+/** A store for one group, for a screen that shows several; call in an injection context. */
+export function createSettingsStore(group: SettingsGroup): SettingsStore {
+  const injector = createEnvironmentInjector(
+    [SettingsStore, { provide: SETTINGS_GROUP, useValue: group }],
+    inject(EnvironmentInjector),
+  );
+  inject(DestroyRef).onDestroy(() => injector.destroy());
+  return injector.get(SettingsStore);
+}

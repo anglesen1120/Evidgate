@@ -5,6 +5,7 @@ import type { Page, Request, Route } from '@playwright/test';
 import historyWire from '../../../../fixtures/operator-console/settings-history.json';
 import settingsWire from '../../../../fixtures/operator-console/settings.json';
 import sessionWire from '../../../../fixtures/operator-console/session.json';
+import { type Provider, SignInMock } from './sign-in-mock';
 
 /** The page's clock: the prototype's example afternoon. */
 export const NOW = '2030-01-12T14:00:00Z';
@@ -13,13 +14,16 @@ const OTHER_OPERATOR = '00000000-0000-4000-8000-00000000a002';
 const GROUP = 'identity.api_token';
 const REQUEST_ID = 'req-example-0007';
 
-export type Endpoint = 'session' | 'signOut' | 'settings' | 'history' | 'publish' | 'authStart';
+type TokenEndpoint = 'session' | 'signOut' | 'settings' | 'history' | 'publish' | 'authStart';
+type SignInAction = 'settings' | 'history' | 'publish';
+export type Endpoint = TokenEndpoint | `${Provider}-${SignInAction}`;
 
 export interface Refusal {
   readonly kind: 'refuse';
   readonly status: number;
   readonly code: string;
   readonly path?: string;
+  readonly reason?: string;
   readonly retryAfter?: number;
 }
 
@@ -28,7 +32,7 @@ export type Answer = Refusal | { readonly kind: 'lost' } | { readonly kind: 'hol
 export const refuse = (
   status: number,
   code: string,
-  more: { path?: string; retryAfter?: number } = {},
+  more: { path?: string; reason?: string; retryAfter?: number } = {},
 ): Refusal => ({ kind: 'refuse', status, code, ...more });
 
 interface Revision {
@@ -64,6 +68,7 @@ export class OperatorMock {
   readonly calls: string[] = [];
   revisions: Revision[] = [...HISTORY];
   pageSize = 20;
+  readonly signIn = new SignInMock();
   private readonly scripted = new Map<Endpoint, Answer>();
   private signedIn = true;
   private skipped = 0;
@@ -126,6 +131,7 @@ export class OperatorMock {
     // An aborted navigation leaves the page where it is: the moment before Google answers.
     if (endpoint === 'authStart') return route.abort('aborted');
     if (!this.signedIn) return this.refused(route, refuse(401, 'unauthenticated'));
+    if (isSignIn(endpoint)) return this.signInAnswer(route, request, endpoint);
     switch (endpoint) {
       case 'session':
         return this.json(route, this.session());
@@ -141,6 +147,23 @@ export class OperatorMock {
     }
   }
 
+  private signInAnswer(
+    route: Route,
+    request: Request,
+    endpoint: `${Provider}-${SignInAction}`,
+  ): Promise<void> {
+    const [provider, action] = endpoint.split('-') as [Provider, SignInAction];
+    if (action === 'history') return this.json(route, this.signIn.history(provider));
+    if (action === 'publish') {
+      if (request.headers()['if-match'] !== this.signIn.etag(provider)) {
+        return this.refused(route, refuse(412, 'precondition_failed'));
+      }
+      this.signIn.publish(provider, request.postDataJSON(), NOW);
+    }
+    const etag = this.signIn.etag(provider);
+    return this.json(route, this.signIn.view(provider), { etag });
+  }
+
   private headers(more: Record<string, string> = {}): Record<string, string> {
     const now = Date.parse(NOW) + this.skipped + (Date.now() - this.started);
     return { date: new Date(now).toUTCString(), ...more };
@@ -151,13 +174,13 @@ export class OperatorMock {
   }
 
   private refused(route: Route, answer: Refusal): Promise<void> {
-    const { status, code, path, retryAfter } = answer;
+    const { status, code, path, reason = 'out_of_range', retryAfter } = answer;
     const error = {
       code,
       message: 'refused',
       request_id: REQUEST_ID,
       retryable: status === 429 || status === 503,
-      details: path === undefined ? [] : [{ path, reason: 'out_of_range' }],
+      details: path === undefined ? [] : [{ path, reason }],
     };
     const headers = retryAfter === undefined ? {} : { 'retry-after': String(retryAfter) };
     return route.fulfill({ status, json: { error }, headers: this.headers(headers) });
@@ -216,9 +239,24 @@ export class OperatorMock {
   }
 }
 
+function isSignIn(endpoint: Endpoint): endpoint is `${Provider}-${SignInAction}` {
+  return endpoint.includes('-');
+}
+
+function signInEndpoints(provider: Provider): Record<string, Endpoint> {
+  const group = `/internal/operator/settings/signin.${provider}`;
+  return {
+    [`GET ${group}`]: `${provider}-settings`,
+    [`GET ${group}/history`]: `${provider}-history`,
+    [`PUT ${group}`]: `${provider}-publish`,
+  };
+}
+
 function endpointOf(method: string, path: string): Endpoint | null {
   const group = `/internal/operator/settings/${GROUP}`;
   const known: Record<string, Endpoint> = {
+    ...signInEndpoints('google'),
+    ...signInEndpoints('entra'),
     'GET /internal/operator/session': 'session',
     'POST /internal/operator/session/sign-out': 'signOut',
     'GET /internal/operator/auth/start': 'authStart',
