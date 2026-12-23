@@ -1,0 +1,18 @@
+{
+  "operation_id": "listChecklistItems",
+  "variant": "forbidden",
+  "status": 403,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000a742004d"
+  },
+  "latency_ms": 0,
+  "body": {
+    "error": {
+      "code": "permission_denied",
+      "message": "This account cannot read checklist items in this project.",
+      "request_id": "018f0000-0000-7000-8000-0000a742004d",
+      "retryable": false,
+      "details": []
+    }
+  }
+}

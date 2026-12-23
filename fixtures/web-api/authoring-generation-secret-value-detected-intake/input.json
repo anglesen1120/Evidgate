@@ -1,0 +1,23 @@
+{
+  "operation_id": "createAuthoringIntake",
+  "variant": "secret-value-detected",
+  "status": 422,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000a7420008"
+  },
+  "latency_ms": 0,
+  "body": {
+    "error": {
+      "code": "request_invalid",
+      "message": "The intake text looks like it holds a secret.",
+      "request_id": "018f0000-0000-7000-8000-0000a7420008",
+      "retryable": false,
+      "details": [
+        {
+          "path": "/text",
+          "reason": "secret_value_detected"
+        }
+      ]
+    }
+  }
+}

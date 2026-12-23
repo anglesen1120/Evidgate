@@ -186,7 +186,14 @@ export class FixtureHttpBackend implements HttpBackend {
       return this.authoringCases.entry(request, this.toggles.variantFor('listManualCases'));
     }
     if (/^\/projects\/[^/]+\/authoring\/checklist-items$/.test(path)) {
-      return this.authoringItems.entry(request, this.toggles.variantFor('listChecklistItems'));
+      const variant = this.toggles.variantFor('listChecklistItems');
+      // The scenario models ok, empty, error and the query checks; any other variant a review
+      // names is served from the corpus when one exists.
+      const catalog =
+        variant === 'ok' || variant === 'empty' || variant === 'error'
+          ? undefined
+          : findFixtureEntry('listChecklistItems', variant);
+      return catalog ?? this.authoringItems.entry(request, variant);
     }
     return undefined;
   }

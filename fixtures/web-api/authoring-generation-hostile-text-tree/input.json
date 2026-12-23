@@ -1,0 +1,34 @@
+{
+  "operation_id": "listAuthoringTree",
+  "variant": "hostile-text",
+  "status": 200,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000a7420052"
+  },
+  "latency_ms": 0,
+  "body": {
+    "items": [
+      {
+        "node_id": "018f0000-0000-7000-8000-000000000102",
+        "parent_id": null,
+        "kind": "feature",
+        "title": "<img src=x onerror=alert(1)> AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "position": 0,
+        "version": 1,
+        "child_count": 0,
+        "item_count": 0
+      },
+      {
+        "node_id": "018f0000-0000-7000-8000-0000b7429002",
+        "parent_id": null,
+        "kind": "feature",
+        "title": "\u202ejavascript:alert(1)",
+        "position": 1,
+        "version": 1,
+        "child_count": 0,
+        "item_count": 0
+      }
+    ],
+    "next_cursor": null
+  }
+}
