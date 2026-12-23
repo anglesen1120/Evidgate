@@ -331,6 +331,8 @@ The 45 table rows above (13.2.2-T1 and 08.5.5-T2 are the ones added after the S6
 | 06.5.2 | 06.5.2-T1, 06.5.2-T2 | #1539 | Migration `0159` (`storage_usage_daily`, FORCE RLS), daily roll-up per project over a 7-day window, one ledger row per project and day for `artifact_gb_month`, egress reported as unavailable. No reader route yet (carried row) |
 | 06.4.5 | 06.4.5-T1 | #1539 | Deletion re-run tests, one audit assertion per repair path, two backlog alert rules (data only, `routing: none`), retention store check before marking; open limits are carried rows (S736) |
 | 13.3.1 | 13.3.1-T3 (T3.2–T3.4); every T3 sub-row is now built, recount at the wave gate | #1540 | Migration `0160` (answer cache accepts the new actions); `action=rebuild` replaces AI drafts in one transaction, `action=translate` writes checked translations under the same parent, one charge rule for refused answers. Mock provider only, no screen; open items are carried rows (S737) |
+| 02.11.1 | 02.11.1-T1 (T1.1, T1.2) | #1541 | GitHub sign-in removed (provider, options, secret, SDK value, button); migration `0161` deletes `github` identity rows and limits the provider check to `google` and `entra` |
+| 02.3.1 | 02.3.1-T4 (T4.1, T4.2) | #1541 | Microsoft Entra ID sign-in, `organization.allowed_entra_tenant_ids` (API only), tenant policy at sign-in and invite binding, `GET /v1/auth/providers`. Not proven against a live Microsoft tenant; removing a tenant does not end live sessions (carried rows, S738) |
 
 ## 3-4. Delivered waves
 
