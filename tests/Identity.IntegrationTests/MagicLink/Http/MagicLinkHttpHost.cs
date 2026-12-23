@@ -60,6 +60,7 @@ internal sealed class MagicLinkHttpHost : WebApplicationFactory<Program>
     private readonly ILoggerProvider? _logProvider;
     private readonly int _requestLimit;
     private readonly int _verifyLimit;
+    private readonly string? _publicBaseUrl;
 
     private MagicLinkHttpHost(
         DatabaseFixture fixture,
@@ -67,8 +68,10 @@ internal sealed class MagicLinkHttpHost : WebApplicationFactory<Program>
         IMagicLinkMail? mail,
         ILoggerProvider? logProvider,
         int requestLimit,
-        int verifyLimit)
+        int verifyLimit,
+        bool withPublicBaseUrl)
     {
+        _publicBaseUrl = withPublicBaseUrl ? PublicBaseUrl : null;
         _connectionString = fixture.AppConnectionString;
         _magicPepper = withPepper
             ? Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))
@@ -98,11 +101,13 @@ internal sealed class MagicLinkHttpHost : WebApplicationFactory<Program>
         IMagicLinkMail? mail = null,
         ILoggerProvider? logProvider = null,
         int requestLimit = 1000,
-        int verifyLimit = 1000)
+        int verifyLimit = 1000,
+        bool withPublicBaseUrl = true)
     {
         ArgumentNullException.ThrowIfNull(fixture);
 
-        return new MagicLinkHttpHost(fixture, withPepper, mail, logProvider, requestLimit, verifyLimit);
+        return new MagicLinkHttpHost(
+            fixture, withPepper, mail, logProvider, requestLimit, verifyLimit, withPublicBaseUrl);
     }
 
     /// <inheritdoc />
@@ -118,7 +123,7 @@ internal sealed class MagicLinkHttpHost : WebApplicationFactory<Program>
             ["EVIDGATE:SESSION:PEPPERVERSION"] = "3",
             ["EVIDGATE:SESSION:IDLESECONDS"] = "600",
             ["EVIDGATE:SESSION:ABSOLUTESECONDS"] = "3600",
-            ["EVIDGATE:Login:PublicBaseUrl"] = PublicBaseUrl,
+            ["EVIDGATE:Login:PublicBaseUrl"] = _publicBaseUrl,
             ["EVIDGATE:Login:StateLifetimeSeconds"] = "600",
             ["EVIDGATE:Login:RetryAfterSeconds"] = "30",
             ["EVIDGATE:Invite:Pepper"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)),

@@ -24,11 +24,11 @@ namespace Evidgate.Modules.Identity.Endpoints;
 /// origin-checked and <c>Cache-Control: no-store</c>.
 /// </summary>
 /// <remarks>
-/// Order on both routes: the client-address limiter first (so a flood is refused before any body work), then the
-/// configuration check (pepper, and for a request also the mail seam and public base URL) which answers one 503
-/// for every address before the body is read, then the origin check, then the bounded body. Verify deletes the
-/// magic cookie once the token was judged, never on a refusal the browser may retry. No token, link, cookie value
-/// or address is logged, counted, echoed or traced.
+/// Order on both routes: the origin check first (a foreign page must not spend the visitor's budget), then the
+/// client-address limiter, then the configuration check (pepper, and for a request also the mail seam), which
+/// answers one 503 for every address before the body is read, then the bounded body. A request without the public
+/// base URL answers that 503 before the origin check. Verify deletes the magic cookie only on 204 and 403. No
+/// token, link, cookie value or address is logged, counted, echoed or traced.
 /// </remarks>
 internal static class MagicLinkEndpoints
 {
@@ -85,8 +85,15 @@ internal static class MagicLinkEndpoints
     {
         context.Response.Headers.CacheControl = NoStore;
 
-        // Before the limiter: a foreign page must not be able to use up the visitor's per-IP budget.
+        // Without the public base URL there is no origin to compare with: that is missing configuration, not a
+        // foreign page.
         var login = loginOptions.Value;
+        if (OriginCheck.PublicBaseUri(login) is not { } publicBase)
+        {
+            return Result.Failure(MagicLinkErrors.Unavailable(context, login));
+        }
+
+        // Before the limiter: a foreign page must not be able to use up the visitor's per-IP budget.
         if (OriginCheck.Refused(context, login) is { } foreign)
         {
             return Result.Failure(foreign);
@@ -110,10 +117,8 @@ internal static class MagicLinkEndpoints
             return Result.Failure(throttled);
         }
 
-        // One 503 for every address while pepper, seam or public base URL is missing, before the body is read.
-        if (!secrets.CanHash
-            || context.RequestServices.GetService<IMagicLinkMail>() is not { } mail
-            || OriginCheck.PublicBaseUri(login) is not { } publicBase)
+        // One 503 for every address while the pepper or the mail seam is missing, before the body is read.
+        if (!secrets.CanHash || context.RequestServices.GetService<IMagicLinkMail>() is not { } mail)
         {
             return Result.Failure(MagicLinkErrors.Unavailable(context, login));
         }

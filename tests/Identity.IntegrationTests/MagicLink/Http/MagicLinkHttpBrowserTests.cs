@@ -114,6 +114,53 @@ public sealed class MagicLinkHttpBrowserTests(DatabaseFixture fixture) : MagicLi
         AssertVerifyRefused(verified, HttpStatusCode.Unauthorized);
         (await ErrorCodeAsync(verified)).ShouldBe("token_invalid");
         (await SessionCountAsync(userId)).ShouldBe(0);
+        await transaction.RollbackAsync(Token);
+
+        // A parallel request that cannot even reach the address's throttle row answers the same way.
+        await using var rowHold = await holder.BeginTransactionAsync(Token);
+        await using (var lockRow = holder.CreateCommand())
+        {
+            lockRow.CommandText = "select 1 from public.magic_link_throttle for update";
+            await lockRow.ExecuteNonQueryAsync(Token);
+        }
+
+        using var queued = await RequestAsync(client, address, cookie);
+        queued.StatusCode.ShouldBe(HttpStatusCode.Accepted);
+        mail.Messages.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_Foreign_Page_Cannot_Use_Up_The_Per_Ip_Budget()
+    {
+        using var host = MagicLinkHttpHost.Start(
+            Fixture, mail: new CapturingMagicLinkMail(), requestLimit: 1, verifyLimit: 1);
+        using var client = host.CreateClient();
+
+        foreach (var (path, json) in new[] { (RequestPath, """{"email":"a@example.test"}"""), (VerifyPath, """{"token":"x"}""") })
+        {
+            for (var attempt = 0; attempt < 3; attempt++)
+            {
+                using var foreign = await PostJsonAsync(client, path, json, origin: "https://evil.example");
+                foreign.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+            }
+
+            using var own = await PostJsonAsync(client, path, json);
+            own.StatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests, path);
+        }
+    }
+
+    [Fact]
+    public async Task A_Browser_On_A_Host_Without_The_Public_Base_Url_Is_Told_503_Not_403()
+    {
+        using var host = MagicLinkHttpHost.Start(
+            Fixture, mail: new CapturingMagicLinkMail(), withPublicBaseUrl: false);
+        using var client = host.CreateClient();
+
+        using var response = await PostJsonAsync(
+            client, RequestPath, """{"email":"a@example.test"}""", origin: PublicBaseUrl);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
+        (await ErrorCodeAsync(response)).ShouldBe("unavailable");
     }
 
     [Theory]

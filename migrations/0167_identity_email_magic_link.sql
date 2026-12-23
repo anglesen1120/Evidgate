@@ -180,14 +180,19 @@ begin
 
   -- One upsert decides and counts, so parallel requests for one address cannot read the same count; it also holds
   -- the row until commit, which serialises the keep-newest-three step below.
-  insert into public.magic_link_throttle as t (email_hmac, window_started_at, attempts)
-  values (p_email_hmac, pg_catalog.now(), 1)
-  on conflict (email_hmac) do update
-    set window_started_at = case when t.window_started_at + v_window <= pg_catalog.now()
-                                 then pg_catalog.now() else t.window_started_at end,
-        attempts = case when t.window_started_at + v_window <= pg_catalog.now()
-                        then 1 else least(t.attempts + 1, p_limit + 1) end
-  returning t.attempts into v_attempts;
+  begin
+    insert into public.magic_link_throttle as t (email_hmac, window_started_at, attempts)
+    values (p_email_hmac, pg_catalog.now(), 1)
+    on conflict (email_hmac) do update
+      set window_started_at = case when t.window_started_at + v_window <= pg_catalog.now()
+                                   then pg_catalog.now() else t.window_started_at end,
+          attempts = case when t.window_started_at + v_window <= pg_catalog.now()
+                          then 1 else least(t.attempts + 1, p_limit + 1) end
+    returning t.attempts into v_attempts;
+  exception when lock_not_available then
+    -- Parallel requests queued behind one that waits on a busy audit chain: the same silent answer, uncounted.
+    v_busy := true;
+  end;
 
   -- `lower(email)` uses the 0041 index; the C-collation comparison keeps a non-ASCII stored address from folding
   -- onto an ASCII one.
@@ -205,7 +210,7 @@ begin
              case when v_matches = 1 and v_status = 'active' then v_user_id end, p_email) as admitted);
 
   v_throttled := v_attempts > p_limit;
-  v_send := not v_throttled and pg_catalog.cardinality(v_orgs) > 0;
+  v_send := not v_busy and not v_throttled and pg_catalog.cardinality(v_orgs) > 0;
 
   begin
     update public.magic_link_challenge c
