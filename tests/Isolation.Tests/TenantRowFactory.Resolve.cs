@@ -301,8 +301,7 @@ internal sealed partial class TenantRowFactory
             }
         }
 
-        // A support grant's id has a database default, so it is not generated above, yet the suite addresses every tenant
-        // row by its `id`. Same for platform_operator (support_grant's parent) and invite_mail_secret (keyed by membership).
+        // The suite addresses every tenant row by `id`: set one where it has a database default or is not the key.
         if (table is "public.support_grant" or "public.platform_operator" or "public.invite_mail_secret"
             or "public.notification_preference" or "public.invite_mail_admission"
             && !values.ContainsKey(TenantFkScan.TenantKeyColumn))
