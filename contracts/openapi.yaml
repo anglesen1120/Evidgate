@@ -8451,7 +8451,9 @@ paths:
         `checklist_item_retired` at `/checklist_item_ids/{i}`). `action = rebuild` and
         `action = translate` name 1 to 10 live items (`checklist_item_ids`) or cases
         (`manual_case_ids`) of one kind (`mixed_kinds` at `/manual_case_ids`); a case that is unknown,
-        deleted or foreign is `manual_case_not_found`. A rebuild takes only AI drafts
+        deleted or foreign is `manual_case_not_found`. A row whose own fields hold a value that is
+        masked before it is sent (an e-mail address, a phone number, a secret) is `masked_value` at
+        its index, for both actions and the estimate. A rebuild takes only AI drafts
         (`not_a_draft`), refuses a draft a person edited unless `confirm_edited` is true
         (`draft_edited`) and an item with live test cases (`item_has_cases`), replaces each draft with
         a new one in one change and never reads a stored answer; a draft accepted, edited or deleted

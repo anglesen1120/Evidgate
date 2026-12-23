@@ -68,6 +68,17 @@ public sealed partial class HealingLlmGatewayTests
         services.ServiceProvider.GetRequiredService<IAuthoringLlmGateway>().WouldMask(text).ShouldBe(expected);
     }
 
+    /// <summary>Text too large to send once escaped is not a masked value, and the probe does not throw.</summary>
+    [Fact]
+    public async Task AuthoringProbe_WouldMask_TextTooLargeToSend_IsNotReportedMasked()
+    {
+        await using var world = await StartAsync(_ => { });
+        await using var services = world.Provider.CreateAsyncScope();
+
+        services.ServiceProvider.GetRequiredService<IAuthoringLlmGateway>()
+            .WouldMask(new string('\u3008', 200_000)).ShouldBeFalse();
+    }
+
     /// <summary>An escaped lone surrogate is unstorable, refused before the schema, and leaves no open hold.</summary>
     [Fact]
     public async Task AuthoringCall_LoneSurrogate_IsSchemaViolationAndNotPending()

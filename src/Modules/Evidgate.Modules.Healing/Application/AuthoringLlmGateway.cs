@@ -112,7 +112,17 @@ internal sealed class AuthoringLlmGateway(
     public bool WouldMask(string text)
     {
         // Wrapped as the call wraps it, so the answer is the one the send would give.
-        var payload = prompts.Build("record", [new PromptSegment(PromptSegmentKind.Record, "record", text)]).Payload;
+        string payload;
+        try
+        {
+            payload = prompts.Build("record", [new PromptSegment(PromptSegmentKind.Record, "record", text)]).Payload;
+        }
+        catch (ArgumentException)
+        {
+            // Too large once escaped to be sent at all; the call refuses it before any charge.
+            return false;
+        }
+
         return !string.Equals(redaction.Redact(payload).Text, payload, StringComparison.Ordinal);
     }
 

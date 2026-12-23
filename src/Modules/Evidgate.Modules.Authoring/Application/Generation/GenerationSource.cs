@@ -37,6 +37,7 @@ internal sealed record GenerationSource(
 /// <param name="Description">The description, or null.</param>
 /// <param name="Precondition">The precondition of a case, or null.</param>
 /// <param name="StepsJson">The steps document of a case, or null for an item.</param>
+/// <param name="OwnText">The row's own fields as the prompt sends them.</param>
 internal sealed record GenerationTarget(
     Guid Id,
     Guid ParentId,
@@ -45,7 +46,8 @@ internal sealed record GenerationTarget(
     string Title,
     string? Description,
     string? Precondition,
-    string? StepsJson);
+    string? StepsJson,
+    string OwnText);
 
 /// <summary>Which rows a rebuild or translate names, as the request sends them and the generation row keeps them.</summary>
 /// <param name="Action"><c>rebuild</c> or <c>translate</c>.</param>

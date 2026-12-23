@@ -161,8 +161,21 @@ internal sealed partial class GenerationSourceReader
             isCase ? [.. rows.Select(row => row.ParentId).Distinct()] : [])
         {
             Targets = [.. rows.Select(row => new GenerationTarget(
-                row.Id, row.ParentId, row.Priority, row.Position, row.Title, row.Description, row.Precondition, row.Steps))],
+                row.Id, row.ParentId, row.Priority, row.Position, row.Title, row.Description, row.Precondition, row.Steps,
+                OwnText(row, isCase)))],
         };
+    }
+
+    // What the row itself holds, as it is sent: no id line and none of the context a rebuild adds around it.
+    private static string OwnText(AuthoringGenerationSourceSql.TargetRow row, bool isCase)
+    {
+        if (!isCase)
+        {
+            return TargetItemText(row, isRebuild: false);
+        }
+
+        var text = CaseText(row, isRebuild: false);
+        return text[(text.IndexOf('\n', StringComparison.Ordinal) + 1)..];
     }
 
     // A translation reads only what it must translate; a rebuild also gets the context to do better.

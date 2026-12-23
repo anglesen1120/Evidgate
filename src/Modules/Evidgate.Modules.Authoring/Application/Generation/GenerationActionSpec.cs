@@ -37,6 +37,10 @@ internal sealed record GenerationActionSpec(
     private const string OnePerRecord =
         "Answer with exactly one entry per record, in the order of the records, and no other entry.\n";
 
+    private const string EntitiesArePlain =
+        "In the records, &lt;, &gt; and &amp; stand for the characters <, > and &: write those characters plainly in " +
+        "your answer.\n";
+
     private const string CopyExactly =
         "Translate into the language the record named target_language names. Keep every number, placeholder, URL and " +
         "quoted identifier exactly as written, and translate nothing inside them. Add nothing the record does not say: " +
@@ -90,7 +94,7 @@ internal sealed record GenerationActionSpec(
         AuthoringOutputSchema.ChecklistV1,
         "authoring.generation.rebuild_checklist.v1",
         "You rewrite draft checklist items that a reviewer found weak.\n" +
-        UntrustedData +
+        UntrustedData + EntitiesArePlain +
         "Each record named checklist_item:<id> is one draft. " + OnePerRecord +
         "Give each a clearer title and an optional short description of the same requirement, in the draft's language, " +
         "with requirement_refs (empty when the record names none) and a priority_evidence value chosen from critical, " +
@@ -105,7 +109,7 @@ internal sealed record GenerationActionSpec(
         AuthoringOutputSchema.TestCasesV1,
         "authoring.generation.rebuild_test_case.v1",
         "You rewrite draft manual test cases that a reviewer found weak.\n" +
-        UntrustedData +
+        UntrustedData + EntitiesArePlain +
         "Each record named manual_case:<id> is one draft. " + OnePerRecord +
         "Set checklist_item_id to the value the record states. Give each case a title, an optional short description " +
         "and precondition, and numbered steps with an action, the expected result and optional data, in the draft's " +
@@ -124,7 +128,7 @@ internal sealed record GenerationActionSpec(
         AuthoringOutputSchema.ChecklistTranslationV1,
         "authoring.generation.translate_checklist.v1",
         "You translate checklist items.\n" +
-        UntrustedData +
+        UntrustedData + EntitiesArePlain +
         "Each record named checklist_item:<id> is one item. " + OnePerRecord + CopyExactly +
         "Give the translated title and, only when the record has one, the translated description; requirement_refs is " +
         "empty and priority_evidence is medium.\n" +
@@ -138,7 +142,7 @@ internal sealed record GenerationActionSpec(
         AuthoringOutputSchema.TestCasesTranslationV1,
         "authoring.generation.translate_test_case.v1",
         "You translate manual test cases.\n" +
-        UntrustedData +
+        UntrustedData + EntitiesArePlain +
         "Each record named manual_case:<id> is one case. " + OnePerRecord + CopyExactly +
         "Set checklist_item_id to the value the record states. Keep the number and order of the steps; an expected " +
         "result the record leaves empty stays an empty string. priority_evidence is medium.\n" +

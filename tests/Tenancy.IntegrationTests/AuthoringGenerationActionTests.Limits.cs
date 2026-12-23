@@ -103,4 +103,35 @@ public sealed partial class AuthoringGenerationActionTests
                 world, client, ActionBody("translate", template, CaseIds, [source], targetLanguage: "vi"));
         });
     }
+
+    [Fact]
+    public async Task Translate_SourceWithAFormatCharacter_AcceptsAnAnswerWithoutIt()
+    {
+        await WithWorldAsync(async (world, client) =>
+        {
+            await SeedLanguagesAsync(world, "en", "vi");
+            var source = await SeedDraftItemAsync(
+                world, "Open https://shop.example/cart\u200B", state: "active", source: "manual");
+            world.Spy.Content = ItemsAnswer("Mở https://shop.example/cart");
+
+            var generation = await RunActionAsync(
+                world, client, ActionBody("translate", world.Template, ItemIds, [source], targetLanguage: "vi"));
+
+            (await RunStateAsync(world, generation)).ShouldBe("succeeded ok 500 false false");
+        });
+    }
+
+    [Fact]
+    public async Task Rebuild_MaskedValueInTheParentTitle_DoesNotRefuseTheDraft()
+    {
+        await WithWorldAsync(async (world, client) =>
+        {
+            var parent = await SeedDraftItemAsync(world, "Holds SECRET-VALUE", state: "active", source: "manual");
+            var draft = await SeedCaseAsync(world, parent, "Check the total", state: "draft", source: "ai");
+            var template = await SeedTestCaseTemplateAsync(world);
+            world.Spy.Masks = text => text.Contains("SECRET-VALUE", StringComparison.Ordinal);
+
+            await QueueAsync(world, client, ActionBody("rebuild", template, CaseIds, [draft]));
+        });
+    }
 }

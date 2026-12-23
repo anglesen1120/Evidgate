@@ -56,6 +56,9 @@ internal static partial class GenerationTranslationStructure
     // An empty field stays empty: an unknown expected result must not be invented by translating it.
     private static bool Field(string? source, string? translated)
     {
+        // The prompt drops format characters (a pasted zero-width space), so no answer can carry them over.
+        source = source is null ? null : FormatCharacter().Replace(source, string.Empty);
+        translated = translated is null ? null : FormatCharacter().Replace(translated, string.Empty);
         if (string.IsNullOrWhiteSpace(source) || string.IsNullOrWhiteSpace(translated))
         {
             return string.IsNullOrWhiteSpace(source) && string.IsNullOrWhiteSpace(translated);
@@ -81,6 +84,9 @@ internal static partial class GenerationTranslationStructure
 
         return tokens;
     }
+
+    [GeneratedRegex(@"\p{Cf}", RegexOptions.CultureInvariant, 1000)]
+    private static partial Regex FormatCharacter();
 
     [GeneratedRegex("""https?://[^\s"'<>()“”‘’`]+""", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 1000)]
     private static partial Regex Url();

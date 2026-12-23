@@ -232,13 +232,11 @@ internal sealed class GenerationPlanner(
     {
         var isCase = ask.ManualCaseIds is not null;
         var ids = (ask.ManualCaseIds ?? ask.ChecklistItemIds!).ToList();
-        for (var index = 0; index < source.Targets.Count; index++)
+        foreach (var target in source.Targets)
         {
-            // A case record opens with its item's id, which is not tenant text.
-            var text = source.Records[index].Text;
-            if (gateway.WouldMask(isCase ? text[(text.IndexOf('\n', StringComparison.Ordinal) + 1)..] : text))
+            if (gateway.WouldMask(target.OwnText))
             {
-                var at = ids.IndexOf(source.Targets[index].Id);
+                var at = ids.IndexOf(target.Id);
                 return GenerationErrors.Invalid(
                     string.Create(CultureInfo.InvariantCulture, $"{(isCase ? "/manual_case_ids" : "/checklist_item_ids")}/{at}"),
                     "masked_value",
