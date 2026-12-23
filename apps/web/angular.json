@@ -40,15 +40,8 @@
             "polyfills": ["@angular/localize/init"],
             "styles": ["src/styles.css"],
             "assets": [
-              {
-                "glob": "theme-init.js",
-                "input": "src"
-              },
-              {
-                "glob": "*-OFL.txt",
-                "input": "src/styles/fonts",
-                "output": "fonts-licences"
-              }
+              { "glob": "theme-init.js", "input": "src" },
+              { "glob": "*-OFL.txt", "input": "src/styles/fonts", "output": "fonts-licences" }
             ],
             "outputPath": "dist",
             "i18nMissingTranslation": "error"
@@ -116,6 +109,7 @@
               "sourceMap": false,
               "extractLicenses": true,
               "localize": ["en", "vi"],
+              "statsJson": true,
               "fileReplacements": [
                 {
                   "replace": "src/app/features/auth/login/login-extension.ts",
@@ -200,12 +194,7 @@
             "exclude": ["e2e/**"],
             "reporters": [
               ["default", {}],
-              [
-                "junit",
-                {
-                  "outputFile": "test-results/junit.xml"
-                }
-              ]
+              ["junit", { "outputFile": "test-results/junit.xml" }]
             ]
           }
         }
