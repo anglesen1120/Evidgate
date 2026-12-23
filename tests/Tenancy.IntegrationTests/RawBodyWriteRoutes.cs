@@ -121,6 +121,7 @@ internal static class RawBodyWriteRoutes
             DeclaredLimit: 64 * 1024,
             HandlerRefusesFirst: false),
         new("orchestrator.run-cancel", HttpMethod.Post, $"/v1/runs/{Run}/cancel", 4 * 1024, Unauthenticated, """{"reason":"stop tests"}"""),
+        new("orchestrator.run-rerun", HttpMethod.Post, $"/v1/runs/{Run}/rerun", 4 * 1024, Unauthenticated, """{"rerun_scope":"full"}"""),
         new("orchestrator.run-finalize", HttpMethod.Post, $"/v1/runs/{Run}/finalize", 8 * 1024, ProducerUnauthenticated, """{"shard":0}"""),
         new("release.create", HttpMethod.Post, $"/v1/projects/{Project}/releases", 64 * 1024, Unauthenticated, """{"version":"1.0.0"}"""),
         new("release.bind-run", HttpMethod.Post, $"/v1/releases/{Release}/runs", 64 * 1024, Unauthenticated, """{"run_id":"018f0000-0000-7000-8000-00000000a008"}"""),

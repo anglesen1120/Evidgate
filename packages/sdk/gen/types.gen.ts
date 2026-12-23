@@ -76,6 +76,14 @@ export type RunStateDto = {
      * False for a run created before runs stored their capture configuration; such a run has no document and no back-fill.
      */
     capture_config_stored: boolean;
+    /**
+     * The run this rerun was created from (`run.parent_run_id`, 05.5.1); null for an ordinary create.
+     */
+    parent_run_id: string | null;
+    /**
+     * The scope the rerun selected (`run.rerun_scope`, 05.5.1); null for an ordinary create.
+     */
+    rerun_scope: 'full' | 'failed_subset' | null;
     run_id: string;
     state: 'created' | 'queued' | 'running' | 'collecting' | 'complete' | 'incomplete' | 'canceled';
     /**
@@ -594,6 +602,22 @@ export type RunCreated = {
     unverified_ref: boolean;
 };
 
+export type RerunRunRequest = {
+    rerun_scope: 'full' | 'failed_subset';
+};
+
+export type RunRerunCreated = {
+    run_id: string;
+    parent_run_id: string;
+    rerun_scope: 'full' | 'failed_subset';
+    state: 'queued';
+    unverified_ref: boolean;
+    /**
+     * The new run's capture configuration, built from the project's current capture options when the rerun is created; a replayed Idempotency-Key answers the first document.
+     */
+    config?: ConfigV1;
+};
+
 /**
  * Optional producer-declared run identity. Every value stored from this block marks the run `unverified_ref = true`. An unknown member is 422 `request_invalid` (`details[].path` `/ref/<member>`, reason `additional_properties`), like every other shape failure of this body.
  */
@@ -848,6 +872,9 @@ export type Decision = unknown & {
      * Null while pending, never `[]`; closed eight-code list.
      */
     missing: Array<'missing_shard' | 'count_mismatch' | 'artifact_missing' | 'build_mismatch' | 'unknown_status' | 'setup_error' | 'stale_epoch' | 'missing_result'> | null;
+    /**
+     * Closed reason tokens (00 §8.6), ordered by token. `subset_rerun` marks a `failed_subset` rerun: a clean subset is never PASS.
+     */
     reasons: Array<string> | null;
     policy_hash: string | null;
     manifest_hash: string | null;
@@ -7957,10 +7984,7 @@ export type GetRunDecisionResponses = {
 export type GetRunDecisionResponse = GetRunDecisionResponses[keyof GetRunDecisionResponses];
 
 export type RerunRunData = {
-    body: {
-        rerun_scope: string;
-        selection?: Array<string>;
-    };
+    body: RerunRunRequest;
     headers: {
         /**
          * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
@@ -7996,6 +8020,10 @@ export type RerunRunErrors = {
      */
     409: ErrorEnvelope;
     /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
      * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
      */
     422: ErrorEnvelope;
@@ -8013,11 +8041,9 @@ export type RerunRunError = RerunRunErrors[keyof RerunRunErrors];
 
 export type RerunRunResponses = {
     /**
-     * Rerun created (`parent_run_id` set)
+     * Rerun created (`parent_run_id` and `rerun_scope` stored)
      */
-    201: {
-        run_id: string;
-    };
+    201: RunRerunCreated;
 };
 
 export type RerunRunResponse = RerunRunResponses[keyof RerunRunResponses];

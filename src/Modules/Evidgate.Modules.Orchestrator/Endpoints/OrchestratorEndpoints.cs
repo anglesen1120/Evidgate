@@ -70,6 +70,8 @@ public static partial class OrchestratorEndpoints
             .Produces(StatusCodes.Status200OK)
             .WithSummary("Upload and verify a run manifest (05.1.1)");
 
+        MapRerunRoute(group);
+
         group.MapPost("/projects/{p}/runs", CreateRunAsync)
             .WithHandlerOwnedBodyLimit()
             .Accepts<CreateRunRequest>("application/json")

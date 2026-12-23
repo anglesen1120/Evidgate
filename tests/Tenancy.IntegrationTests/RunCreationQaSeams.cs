@@ -76,6 +76,13 @@ internal sealed class ThrowingProducerRegistry(IProducerRegistry inner) : IProdu
         throw new InvalidOperationException("simulated crash at the producer-slot registration, before commit");
 
     /// <inheritdoc />
+    public ValueTask<Result<IReadOnlyList<ProducerSlotRef>>> RegisterSlotsAsync(
+        Guid runId,
+        IReadOnlyList<int> shardIndexes,
+        CancellationToken cancellationToken) =>
+        throw new InvalidOperationException("simulated crash at the producer-slot registration, before commit");
+
+    /// <inheritdoc />
     public ValueTask<Result<ProducerSlotBinding>> BindOrCheckAsync(
         Guid runId,
         string producerId,

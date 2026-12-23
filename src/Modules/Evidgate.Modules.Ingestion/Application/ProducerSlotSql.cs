@@ -6,16 +6,16 @@ namespace Evidgate.Modules.Ingestion.Application;
 internal static class ProducerSlotSql
 {
     /// <summary>
-    /// The per-shard insert of one run (AC2, P2): the ids arrive as a <c>uuid[]</c> and the shard
-    /// index is the array's 1-based ordinal, so every slot is written in one statement.
+    /// The per-shard insert of one run (AC2, P2): the ids and the 1-based shard indexes arrive as two parallel
+    /// arrays, so every slot is written in one statement.
     /// <c>on conflict do nothing</c> absorbs a concurrent registration on either run-scoped unique
     /// (<c>producer_slot_run_producer_key</c>/<c>producer_slot_run_shard_key</c>) instead of raising a
     /// 23505 that would abort the caller's transaction; the caller re-reads and decides.
     /// </summary>
     internal const string InsertSlots = """
         insert into public.producer_slot (id, org_id, run_id, shard_index, producer_id)
-        select u.id, @org_id, @run_id, u.ord, 'shard-' || u.ord
-          from unnest(@ids::uuid[]) with ordinality as u(id, ord)
+        select u.id, @org_id, @run_id, u.shard_index, 'shard-' || u.shard_index
+          from unnest(@ids::uuid[], @shard_indexes::integer[]) as u(id, shard_index)
         on conflict do nothing
         """;
 
