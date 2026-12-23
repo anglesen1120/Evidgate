@@ -172,14 +172,14 @@ public sealed partial class EvidenceCompleteTests
     {
         var services = world.Host.Services;
         var audit = services.GetRequiredService<IAuditTrail>();
-        var handler = new CompleteArtifactUploadHandler(
+        var writer = new ArtifactCompletionWriter(
             services.GetRequiredService<ITenantDbContextFactory<EvidenceDbContext>>(),
             services.GetRequiredService<IOutboxWriter>(),
-            audit,
             services.GetRequiredService<ITenantDb>(),
             services.GetRequiredService<IOptions<ParseRunnerOptions>>(),
             services.GetRequiredService<IRawReportProducerKindReader>(),
             scopes);
+        var handler = new CompleteArtifactUploadHandler(writer, audit);
 
         var factory = services.GetRequiredService<ITenantScopeFactory>();
         var token = TestContext.Current.CancellationToken;

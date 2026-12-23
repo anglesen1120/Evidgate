@@ -55,6 +55,10 @@
   </p>
 </div>
 
+@if (leave.asking()) {
+  <app-generation-leave-dialog (answered)="leave.answer($event)" />
+}
+
 <ng-template #panel>
   @switch (stage()) {
     @case ('input') {

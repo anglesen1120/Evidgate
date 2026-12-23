@@ -84,7 +84,7 @@ internal static class ArtifactReadModel
 /// <param name="Id">The artifact id.</param>
 /// <param name="OrgId">The owning organization.</param>
 /// <param name="ProjectId">The owning project.</param>
-/// <param name="RunId">The run the artifact belongs to.</param>
+/// <param name="RunId">The run the artifact belongs to, or null for a run-less requirement input.</param>
 /// <param name="Kind">One of the ten contract kinds.</param>
 /// <param name="MediaType">The stored media type.</param>
 /// <param name="State">The artifact's lifecycle state.</param>
@@ -101,7 +101,7 @@ internal sealed record ArtifactReadRow(
     Guid Id,
     Guid OrgId,
     Guid ProjectId,
-    Guid RunId,
+    Guid? RunId,
     string Kind,
     string MediaType,
     string State,

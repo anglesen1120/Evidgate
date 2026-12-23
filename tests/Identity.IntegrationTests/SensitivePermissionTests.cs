@@ -89,6 +89,10 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
         // The intake read answers only for a row the intake route recorded; this suite records none (the tenancy
         // tests own the rows), so the scan would see the 404. Its 403/404 cases are in the isolation world.
         "/v1/projects/{p}/authoring/intakes/{i}",
+        // The requirement-attachment read answers only for an input artifact an upload recorded; this suite mints none
+        // (the upload presigns through object storage this host does not configure), so the scan would see the 404.
+        // Its 403/404 cases are in the isolation world; the upload-policy read answers 200 and is scanned.
+        "/v1/projects/{p}/authoring/inputs/{a}",
 
         // The generation detail answers only for a generation row; this suite creates none (the tenancy tests own
         // those rows), so the scan would see the 404. Its isolation cases are in the isolation world; the list is scanned.
@@ -566,6 +570,11 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
             // contract kind's static default with an empty rule list, so the route is callable here like the retention
             // read above — kind names, the effective switch and rule type/name pairs, no secret among them.
             ["/v1/projects/{p}/artifact-kind-policy"] = $"/v1/projects/{project}/artifact-kind-policy",
+
+            // The requirement-attachment policy read: a project with no override answers the static limits per
+            // kind (kind names, booleans, byte caps and media types, no secret among them). The input read is the
+            // skipped entry above.
+            ["/v1/projects/{p}/authoring/inputs/upload-policy"] = $"/v1/projects/{project}/authoring/inputs/upload-policy",
             ["/v1/projects/{p}/quarantine"] = $"/v1/projects/{project}/quarantine",
             ["/v1/projects/{p}/deploy-targets"] = $"/v1/projects/{project}/deploy-targets",
             ["/v1/projects/{p}/runs"] = $"/v1/projects/{project}/runs",

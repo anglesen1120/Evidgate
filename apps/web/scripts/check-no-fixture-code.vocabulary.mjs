@@ -30,7 +30,20 @@ const BUILTIN_ROLE_NAMES = new Set([
   'Billing operator',
 ]);
 
+// The two input media types the attachment control labels by name; the upload policy, the view and
+// the signed `Content-Type` header of the upload URL carry them.
+const INPUT_MEDIA_TYPES = new Set([
+  'application/pdf',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+]);
+
 export const ENUM_MEMBERS = new Map([
+  ['media_types', INPUT_MEDIA_TYPES],
+  ['media_type', INPUT_MEDIA_TYPES],
+  ['Content-Type', INPUT_MEDIA_TYPES],
+  // `failure_code` of an input upload or its extraction; the generation screen maps each to a
+  // sentence.
+  ['failure_code', new Set(['encryption_unsupported', 'secret_rejected'])],
   ['name', BUILTIN_ROLE_NAMES],
   // `contracts/schemas/authoring-import.v1.json` `properties.format.const`, the export document's
   // discriminator; production code carries it inside longer identifiers.
@@ -73,7 +86,18 @@ export const ENUM_MEMBERS = new Map([
   // `kind` also names the authoring tree node kind: `enum: [module, feature, category,
   // sub_category]` of NodeDto (and its sibling node schemas) in contracts/openapi.yaml (~14031); the feature tree
   // page compares it, so production code carries `sub_category`.
-  ['kind', new Set(['branch', 'tag', 'pull_request', 'sub_category'])],
+  // `requirement_document`/`requirement_image` are the input kinds of the authoring upload routes.
+  [
+    'kind',
+    new Set([
+      'branch',
+      'tag',
+      'pull_request',
+      'sub_category',
+      'requirement_document',
+      'requirement_image',
+    ]),
+  ],
   ['trigger_event', new Set(['push', 'pull_request', 'schedule', 'manual', 'dispatch'])],
   // The security view renders the closed SecurityEventItem.type vocabulary, so these protocol
   // words occur in production too; an unlisted type remains fixture data.

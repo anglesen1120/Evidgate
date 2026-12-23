@@ -99,6 +99,8 @@ const READY: Readonly<Record<string, string>> = {
   RequirementsPage: 'app-requirements-page app-requirements-list app-data-table',
   RequirementEditor: 'app-requirements-page app-requirement-editor form',
   AiSettingsPage: 'app-ai-settings-page [data-ai-save]',
+  // The upload limits are read from the server, so their rows prove the input step holds content.
+  GenerationPage: 'app-generation-page [data-attachment-limit]:first-child',
   ReportHistoryPage: 'app-report-history-page app-data-table',
   ReportBuilderPage: 'app-report-builder-page app-report-builder-form',
   ReportViewPage: 'app-report-view-page app-report-document-view',

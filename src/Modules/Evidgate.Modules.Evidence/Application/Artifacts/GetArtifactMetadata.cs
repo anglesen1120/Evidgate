@@ -56,9 +56,30 @@ internal sealed class GetArtifactMetadataHandler(
             .ReadAsync(db, query.ArtifactId, canReadSensitive, cancellationToken)
             .ConfigureAwait(false);
 
-        return row is null
-            || EvidenceProjectScope.Project(row.ProjectId, principals.Current?.ProjectScope, context.ProjectId) is not null
-            ? Result.Failure<ArtifactMetadataView>(EvidenceErrors.ArtifactNotFound)
-            : Result.Success(ArtifactMetadataView.From(row));
+        if (row is null
+            || EvidenceProjectScope.Project(row.ProjectId, principals.Current?.ProjectScope, context.ProjectId) is not null)
+        {
+            return Result.Failure<ArtifactMetadataView>(EvidenceErrors.ArtifactNotFound);
+        }
+
+        // A run-less requirement input is additionally gated by authoring:read: a missing run never makes a row
+        // visible to every artifact:read holder (00 §9.3).
+        if (row.RunId is null)
+        {
+            if (principals.Current is not { } caller)
+            {
+                return Result.Failure<ArtifactMetadataView>(EvidenceEndpoints.Unauthenticated);
+            }
+
+            var authoring = await permissions
+                .EvaluateAsync(Permissions.Authoring.Read, caller, context, cancellationToken)
+                .ConfigureAwait(false);
+            if (!authoring.IsGranted)
+            {
+                return Result.Failure<ArtifactMetadataView>(authoring.ToError());
+            }
+        }
+
+        return Result.Success(ArtifactMetadataView.From(row));
     }
 }

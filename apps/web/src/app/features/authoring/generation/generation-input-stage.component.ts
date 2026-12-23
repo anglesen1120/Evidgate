@@ -24,6 +24,10 @@ import { RequestStateComponent } from '../../../shared/ui/states/request-state.c
 import { AuthoringDataService } from '../authoring-data.service';
 import { featureChoices } from '../requirements/requirement-editor-choices';
 import { requirementBodyCount } from '../requirements/requirement-form';
+import { ATTACHMENT_NOTE_TEXT } from './generation-attachment-messages';
+import { GenerationAttachmentComponent } from './generation-attachment.component';
+import { canRetry } from './generation-attachment-models';
+import { GenerationAttachmentStore } from './generation-attachment.store';
 import { GenerationFlowStore } from './generation-flow.store';
 import { blockingText } from './generation-messages';
 import { GenerationScopeComponent } from './generation-scope.component';
@@ -39,6 +43,7 @@ import { GenerationScopeComponent } from './generation-scope.component';
     FieldFeedbackComponent,
     FormErrorSummaryComponent,
     RequestStateComponent,
+    GenerationAttachmentComponent,
     GenerationScopeComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,6 +54,7 @@ export class GenerationInputStageComponent {
   private readonly authoring = inject(AuthoringDataService);
   private readonly policy = inject(NarrowMutationPolicy);
   protected readonly flow = inject(GenerationFlowStore);
+  private readonly attachment = inject(GenerationAttachmentStore);
 
   readonly projectName = input.required<string>();
   readonly settingsVersion = input.required<number | null>();
@@ -112,10 +118,25 @@ export class GenerationInputStageComponent {
       id: 'generation-requirement',
       label: $localize`:@@authoring.generation.requirement-label:Requirement text`,
       describedBy: 'generation-requirement-count',
+      // While a file is still on its way, only the attachment speaks: it may supply the text.
       error: () =>
-        this.flow.requirement().trim() === ''
+        this.flow.requirement().trim() === '' &&
+        this.flow.document() === null &&
+        !this.flow.attachmentPending()
           ? blockingText('empty_requirement', this.flow.locale())
           : null,
+    },
+    {
+      id: 'generation-attachment',
+      label: $localize`:@@authoring.generation.attachment-field:Attachment`,
+      error: () => {
+        const locale = this.flow.locale();
+        if (this.flow.attachmentPending()) return blockingText('attachment_pending', locale);
+        // A failed file is never silently left out of the analysis.
+        const problem = this.attachment.problem();
+        if (this.attachment.phase() !== 'failed' || problem === null) return null;
+        return ATTACHMENT_NOTE_TEXT[canRetry(problem) ? 'notReady' : 'unusable'][locale];
+      },
     },
     {
       id: 'generation-node',
@@ -127,7 +148,8 @@ export class GenerationInputStageComponent {
     },
   ]);
   protected readonly textField = this.feedback.fields[0]!;
-  protected readonly nodeField = this.feedback.fields[1]!;
+  protected readonly attachmentField = this.feedback.fields[1]!;
+  protected readonly nodeField = this.feedback.fields[2]!;
   protected readonly nodePlaceholder = $localize`:@@authoring.generation.node-placeholder:Select a feature node`;
   protected readonly emptyTreeTitle = $localize`:@@authoring.generation.node-empty:No feature node exists yet`;
 

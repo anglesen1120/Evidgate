@@ -1,0 +1,20 @@
+{
+  "operation_id": "getAuthoringInput",
+  "variant": "ok",
+  "status": 200,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000a7480010"
+  },
+  "latency_ms": 0,
+  "body": {
+    "artifact_id": "018f0000-0000-7000-8000-0000c7480001",
+    "kind": "requirement_document",
+    "media_type": "application/pdf",
+    "file_name": "synthetic-requirement.pdf",
+    "bytes": 2048,
+    "state": "ready",
+    "scan_state": "clean",
+    "failure_code": null,
+    "created_at": "2026-12-20T08:00:00Z"
+  }
+}

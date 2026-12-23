@@ -39,9 +39,16 @@ internal static class ArtifactCapturePolicy
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(artifact);
 
+        // A requirement-input artifact belongs to its own project and to no run (0165), so its policy is resolved
+        // from the row's project column; a run-bound row still resolves through its run.
+        if (artifact.RunId is not { } runId)
+        {
+            return await ResolveAsync(context, artifact.ProjectId, artifact.Kind, cancellationToken).ConfigureAwait(false);
+        }
+
         // The artifact's composite run key makes the run exist, so an absent one is a broken database, not an outcome.
         var runProjects = await context.Database
-            .SqlQuery<Guid>($"select project_id as \"Value\" from public.run where org_id = {artifact.OrgId} and id = {artifact.RunId}")
+            .SqlQuery<Guid>($"select project_id as \"Value\" from public.run where org_id = {artifact.OrgId} and id = {runId}")
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
         if (runProjects.Count != 1)
