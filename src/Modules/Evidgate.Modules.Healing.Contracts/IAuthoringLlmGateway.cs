@@ -13,7 +13,10 @@ public interface IAuthoringLlmGateway
     ValueTask<AuthoringLlmRefusal?> CheckAccessAsync(Guid projectId, CancellationToken cancellationToken);
 
     /// <summary>True when the organization can cover what one call reserves. Run inside the caller's tenant scope.</summary>
-    ValueTask<bool> HasCreditAsync(Guid orgId, CancellationToken cancellationToken);
+    /// <param name="orgId">The organization.</param>
+    /// <param name="model">The routed model, or null before one is routed.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    ValueTask<bool> HasCreditAsync(Guid orgId, string? model, CancellationToken cancellationToken);
 
     /// <summary>
     /// The credit a new hold could take now: the balance, narrowed by what the period ceiling still leaves. Null
@@ -27,8 +30,11 @@ public interface IAuthoringLlmGateway
     /// </summary>
     ValueTask<bool> HasPendingOptInAsync(Guid projectId, CancellationToken cancellationToken);
 
-    /// <summary>The credit one call holds before it is sent: the most that call can cost the organization.</summary>
-    long CallReserveMicro();
+    /// <summary>
+    /// The credit one call of <paramref name="model"/> holds before it is sent: the most that call can cost the
+    /// organization. A model the catalog does not price is quoted at the default; admission then refuses it.
+    /// </summary>
+    long CallReserveMicro(string? model);
 
     /// <summary>
     /// What is on file for one call id of the organization: the only source of a call's cost. Run inside the caller's
@@ -86,6 +92,9 @@ public enum AuthoringLlmRefusal
 
     /// <summary>The provider key is missing or unreadable.</summary>
     ProviderKeyUnavailable,
+
+    /// <summary>The model the call was made for is no longer in the installed catalog.</summary>
+    ModelNotSupported,
 
     /// <summary>A refusal this seam has no member for; <see cref="AuthoringLlmReply.RefusalReason"/> names it.</summary>
     Other,

@@ -31,6 +31,9 @@ internal sealed class GenerationRoutingOptions
 /// <param name="Model">The configured model of that tier.</param>
 internal sealed record GenerationRoute(string Tier, string Model);
 
+/// <summary>The models of the two tiers as the published AI settings name them.</summary>
+internal sealed record GenerationModels(string Small, string Large);
+
 /// <summary>Chooses the model tier of a generation from the size of its input.</summary>
 internal sealed class GenerationRouting(IOptionsMonitor<GenerationRoutingOptions> options)
 {
@@ -46,12 +49,14 @@ internal sealed class GenerationRouting(IOptionsMonitor<GenerationRoutingOptions
     /// <param name="action">The generation action; only a served action is routed.</param>
     /// <param name="inputCodePoints">Size of the assembled input in code points.</param>
     /// <param name="scopeItems">Number of scope items the generation covers.</param>
+    /// <param name="published">The published models; null until the first publish, when the configured ones apply.</param>
     /// <returns>
     /// The route, or <c>null</c> (fail closed) for another action or when either model is missing or blank or either
     /// threshold is missing or not positive — the tier not chosen is judged too, so a half-configured deployment
     /// never runs.
     /// </returns>
-    public GenerationRoute? Resolve(string action, int inputCodePoints, int scopeItems)
+    public GenerationRoute? Resolve(
+        string action, int inputCodePoints, int scopeItems, GenerationModels? published = null)
     {
         if (!GenerationActionSpec.IsServed(action))
         {
@@ -59,7 +64,10 @@ internal sealed class GenerationRouting(IOptionsMonitor<GenerationRoutingOptions
         }
 
         var current = options.CurrentValue;
-        if (string.IsNullOrWhiteSpace(current.SmallModel) || string.IsNullOrWhiteSpace(current.LargeModel)
+        // A published blank is the stored baseline of a tier nobody configured then: the configured one applies.
+        var smallModel = string.IsNullOrWhiteSpace(published?.Small) ? current.SmallModel : published.Small;
+        var largeModel = string.IsNullOrWhiteSpace(published?.Large) ? current.LargeModel : published.Large;
+        if (string.IsNullOrWhiteSpace(smallModel) || string.IsNullOrWhiteSpace(largeModel)
             || current.SmallMaxInputChars is not > 0 || current.SmallMaxScopeItems is not > 0)
         {
             return null;
@@ -68,7 +76,7 @@ internal sealed class GenerationRouting(IOptionsMonitor<GenerationRoutingOptions
         var small = inputCodePoints <= current.SmallMaxInputChars && scopeItems <= current.SmallMaxScopeItems;
 
         return small
-            ? new GenerationRoute(Small, current.SmallModel.Trim())
-            : new GenerationRoute(Large, current.LargeModel.Trim());
+            ? new GenerationRoute(Small, smallModel.Trim())
+            : new GenerationRoute(Large, largeModel.Trim());
     }
 }

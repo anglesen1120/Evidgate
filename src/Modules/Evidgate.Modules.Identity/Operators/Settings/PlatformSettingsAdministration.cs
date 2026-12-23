@@ -115,9 +115,9 @@ internal sealed partial class PlatformSettingsAdministration(
             return Stale(context, current.Value.Head.Id);
         }
 
-        if (!await PassesCheckAsync(definition, request, cancellationToken).ConfigureAwait(false))
+        if (await CheckAsync(definition, current.Value, request, cancellationToken).ConfigureAwait(false) is { } rejected)
         {
-            return Refused(Error.Unprocessable("settings_check_failed", "the values did not pass the group's check"));
+            return Refused(rejected);
         }
 
         var secrets = SecretVersions(current.Value);
@@ -277,23 +277,32 @@ internal sealed partial class PlatformSettingsAdministration(
         return problems.Count == 0 ? null : Error.Invalid("the values are not valid for this group", problems);
     }
 
-    private async Task<bool> PassesCheckAsync(
-        PlatformSettingsGroup definition, SettingsPublishRequest request, CancellationToken cancellationToken)
+    private async Task<Error?> CheckAsync(
+        PlatformSettingsGroup definition,
+        StoredSettings current,
+        SettingsPublishRequest request,
+        CancellationToken cancellationToken)
     {
         if (definition.Check is not { } check)
         {
-            return true;
+            return null;
         }
 
+        var replaced = request.Secrets
+            .Where(secret => !string.IsNullOrWhiteSpace(secret.Value))
+            .ToDictionary(secret => secret.Key, secret => secret.Value, StringComparer.Ordinal);
         try
         {
-            return await check(request.Fields, cancellationToken).ConfigureAwait(false);
+            return await check(
+                    new PlatformSettingsCandidate(current.Values.GetProperty("fields"), request.Fields, replaced),
+                    cancellationToken)
+                .ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             // The type only: a provider's message can repeat what it was sent.
             LogCheckFailed(logger, definition.Name, exception.GetType().Name);
-            return false;
+            return Error.Unprocessable("settings_check_failed", "the values did not pass the group's check");
         }
     }
 

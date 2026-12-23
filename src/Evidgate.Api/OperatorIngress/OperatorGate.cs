@@ -16,10 +16,10 @@ public interface IOperatorGate
 
 /// <summary>
 /// The real gate, for requests the staff session authenticated. It admits the <see cref="OperatorAccess.Session"/>
-/// class, a publish of a registered settings group, and a tenant-scoped <c>GET</c> that declares the permission a
-/// support grant must cover and names its organization; the grant itself is checked by the route's filter.
-/// Everything else stays closed: a route that declares no permission, every other write, billing and every other
-/// platform command. Tests substitute their own
+/// class, a publish of a registered settings group, a platform command declared as a staff command, and a
+/// tenant-scoped <c>GET</c> that declares the permission a support grant must cover and names its organization; the
+/// grant itself is checked by the route's filter. Everything else stays closed: a route that declares no permission,
+/// every other write, billing and every other platform command. Tests substitute their own
 /// <see cref="IOperatorGate"/>.
 /// </summary>
 internal sealed class StaffSessionOperatorGate(IOptions<OperatorAuthOptions> options, IPlatformSettings settings)
@@ -45,6 +45,7 @@ internal sealed class StaffSessionOperatorGate(IOptions<OperatorAuthOptions> opt
 
         return ValueTask.FromResult(signedIn
             && (metadata.Access == OperatorAccess.Session
+                || metadata is { Access: OperatorAccess.PlatformCommand, StaffCommand: true }
                 || IsSettingsPublish(httpContext, metadata)
                 || IsGrantedRead(httpContext, metadata)));
     }

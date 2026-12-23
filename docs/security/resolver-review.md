@@ -447,3 +447,12 @@ All are owner-owned `SECURITY DEFINER` with `search_path = ''` and every relatio
 | `evidgate.platform_setting_effective(text)` | `evidgate_app` | A consumer's read: current and first revision values with secret version ids; no actor, history or ciphertext. | Read only. |
 | `evidgate.platform_secret_read(text, text, uuid)` | `evidgate_app` | Ciphertext of one activated version; a staged or retired one is not served. | Read only. |
 | `evidgate.platform_secret_retire_unused(integer)` | `evidgate_worker_sched` | Erases staged or superseded versions older than an hour that the current revision does not name. | A `platform_sweep_audit` row (`platform_secret.retire`, with the count) in the same transaction when at least one version was erased. |
+
+## 13. Console write of the platform healing switch (migration `0164`)
+
+Owner-owned `SECURITY DEFINER` with `search_path = ''`, every relation qualified, `lock_timeout` 2 s; `PUBLIC` and every other role are revoked.
+
+| Function | Non-owner EXECUTE | Scope and return shape | Audit boundary |
+|---|---|---|---|
+| `evidgate.healing_switch_set_system_operator(bytea[], text, text, integer, text)` | `evidgate_operator_auth` | Derives the operator from `operator_session_holder`, refuses a tenant transaction, compares the system row's version under its row lock and writes through `healing_switch_set_system`; answers `set`, `stale` or `unauthenticated` with the written row. | `healing.switch.system_set` from the switch definer and `healing.switch.console_set` with the request id, both in the same transaction; a refused or stale call writes none. |
+

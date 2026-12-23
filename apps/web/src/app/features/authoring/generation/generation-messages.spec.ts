@@ -67,6 +67,7 @@ describe('generation messages', () => {
       'ai_credit_exhausted',
       'budget_exceeded',
       'ai_spend_cap_reached',
+      'ai_model_not_supported',
     ];
     for (const locale of LOCALES) {
       const sentences = codes.map((code) => runErrorText(code, locale));

@@ -223,6 +223,7 @@ public sealed class OperatorHttpGateTests(DatabaseFixture fixture)
         var scopesBefore = host.TenantScopes.Opens;
         var expected = OperatorHttpRoutes.Expected().ToDictionary(route => (route.Method, route.Template));
         var refused = 0;
+        var staffCommands = new List<string>();
 
         foreach (var endpoint in OperatorHttpRoutes.Discover(host))
         {
@@ -241,6 +242,13 @@ public sealed class OperatorHttpGateTests(DatabaseFixture fixture)
                 continue;
             }
 
+            // A named staff command is opened for a signed-in operator on purpose; the set is pinned below.
+            if (metadata.StaffCommand)
+            {
+                staffCommands.Add($"{method} {template}");
+                continue;
+            }
+
             using var request = new HttpRequestMessage(new HttpMethod(method), path);
             AddProof(request, signed, proof: true);
             using var response = await client.SendAsync(request, Token);
@@ -253,6 +261,14 @@ public sealed class OperatorHttpGateTests(DatabaseFixture fixture)
         }
 
         refused.ShouldBeGreaterThan(0, "the operator ingress must declare at least one non-session class");
+        var expectedStaffCommands = new[]
+        {
+            "POST /internal/operator/healing/switch",
+            "PUT /internal/operator/ai-spend/global-cap",
+        };
+        staffCommands.Order(StringComparer.Ordinal).ToArray().ShouldBe(
+            expectedStaffCommands,
+            customMessage: "a new staff command must be added here on purpose");
         host.TenantScopes.Opens.ShouldBe(scopesBefore, "a refused request must open no tenant transaction");
         (await host.AuditCountAsync(subject)).ShouldBe(auditBefore);
         (await host.SessionCountAsync(subject)).ShouldBe(sessionBefore);

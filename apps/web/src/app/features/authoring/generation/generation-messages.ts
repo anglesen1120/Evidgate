@@ -145,6 +145,10 @@ export const RUN_ERROR_TEXT: Readonly<Record<string, Localized>> = {
     vi: 'Đã chạm trần chi tiêu AI trong ngày của nền tảng.',
     en: 'The platform’s daily AI spend ceiling has been reached.',
   },
+  ai_model_not_supported: {
+    vi: 'Mô hình AI của yêu cầu này không còn được hỗ trợ; hãy tạo yêu cầu mới.',
+    en: 'The AI model of this request is no longer supported; start a new request.',
+  },
 };
 
 /** The sentence of one run error code; an unknown token is generic. */

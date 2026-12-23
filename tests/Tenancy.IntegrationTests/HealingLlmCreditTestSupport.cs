@@ -7,6 +7,8 @@ using Evidgate.Modules.Healing.Domain;
 using Evidgate.Modules.Usage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
+using NSubstitute;
 using Xunit;
 
 namespace Tenancy.IntegrationTests;
@@ -58,6 +60,29 @@ internal static class HealingLlmTestSeams
 {
     /// <summary>A secret provider whose provider key is present, so only the case under test can refuse.</summary>
     internal static ISecretProvider ReadableKey() => new FixedKey();
+
+    /// <summary>A substituted database whose entries claim no spend alert, unlike its other scalar answers.</summary>
+    internal static void NoAlertClaimed(ITenantDb db) =>
+        db.ScalarAsync<string?>(
+                Arg.Is<string>(sql => sql.Contains("ai_spend_alert", StringComparison.Ordinal)),
+                Arg.Any<object?>(),
+                Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<string?>(null));
+
+    /// <summary>The catalog of a deployment that listed no model: every call holds the adapter's default.</summary>
+    internal static AiModelCatalog Catalog() =>
+        new(Options.Create(new AiModelCatalogOptions()), Options.Create(new HealingLlmOptions()));
+
+    /// <summary>An admission under no ceiling with the configured key, so only the case under test can refuse.</summary>
+    internal static IAiCallAdmission Admission() => new OpenAdmission(Catalog().QuoteMicroOf(null));
+
+    private sealed class OpenAdmission(long attemptMicro) : IAiCallAdmission
+    {
+        public Task<(AiAdmission? Admission, string? Refusal)> AdmitAsync(string model, CancellationToken cancellationToken) =>
+            Task.FromResult<(AiAdmission?, string?)>((new AiAdmission(long.MaxValue, attemptMicro, null), null));
+
+        public Task<long?> CapMicroAsync(CancellationToken cancellationToken) => Task.FromResult<long?>(long.MaxValue);
+    }
 
     private sealed class FixedKey : ISecretProvider
     {

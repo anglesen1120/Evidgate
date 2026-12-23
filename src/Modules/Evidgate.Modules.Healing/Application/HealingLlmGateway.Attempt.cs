@@ -132,7 +132,8 @@ internal sealed partial class HealingLlmGateway
         {
             // Bring the provider's numbers inside the row's bounds before recording, so an unknown status or impossible cost cannot fail the INSERT.
             var answer = HealingLlmResultRules.Recordable(
-                await provider.InvokeAsync(request with { Payload = outcome.Text }, cancellationToken).ConfigureAwait(false));
+                await SendToProviderAsync(request with { Payload = outcome.Text }, credit.Admission, cancellationToken)
+                    .ConfigureAwait(false));
             return (answer, outcome, false, proof);
         }
         catch (HealingLlmNotSentException)
@@ -151,6 +152,13 @@ internal sealed partial class HealingLlmGateway
             throw;
         }
     }
+
+    // Only the admission supplies a key, and only an adapter that reaches a real provider can present one.
+    private Task<HealingLlmResult> SendToProviderAsync(
+        HealingLlmRequest request, AiAdmission admission, CancellationToken cancellationToken) =>
+        provider is IHealingAdmittedProvider admitted
+            ? admitted.InvokeAsync(request, new HealingProviderCall(admission.Credential, null), cancellationToken)
+            : provider.InvokeAsync(request, cancellationToken);
 
     /// <summary>
     /// Commits the attempt row and the usage together. A settlement that fails keeps the hold (see the catches), except
@@ -225,7 +233,7 @@ internal sealed partial class HealingLlmGateway
             {
                 // The hold is settled first, so a refused retry is measured against real usage and makes this row final.
                 var (verdict, reserved) = await ledger
-                    .ReserveInSavepointAsync(request.ProjectId, EstimatedTokens(request), llmOptions.Value.ReservedCostPerCall, ct)
+                    .ReserveInSavepointAsync(request.ProjectId, EstimatedTokens(request), AttemptCost(credit.Admission), ct)
                     .ConfigureAwait(false);
                 // A switch turned off since the first attempt stops the retry too.
                 state.RetryRefusal = Acts(await availability.ResolveAsync(request.ProjectId, ct).ConfigureAwait(false))
@@ -326,7 +334,7 @@ internal sealed partial class HealingLlmGateway
     {
         // The platform's day keeps the estimate whatever happened; the tenant is charged nothing for a call the
         // caller cancelled, a timeout or a failure, because its final status is not ok.
-        credit.AddPlatform(EstimateMicro(reservation));
+        credit.AddPlatform(EstimateMicro(credit, reservation));
 
         var tokens = reservation?.Tokens ?? 0;
         var cost = reservation?.Cost ?? 0m;

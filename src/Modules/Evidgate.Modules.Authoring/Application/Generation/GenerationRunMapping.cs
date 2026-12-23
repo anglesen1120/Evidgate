@@ -38,6 +38,9 @@ internal static class GenerationRunMapping
     /// <summary>The refusal the gateway answers with when the platform's daily AI spend ceiling has no room.</summary>
     internal const string SpendCapReachedCode = "ai_spend_cap_reached";
 
+    /// <summary>The run's model left the installed catalog before it was called.</summary>
+    internal const string ModelNotSupportedCode = "ai_model_not_supported";
+
     // The terminals below leave cost and call id open: the run fills both from the ledger (WithCall), never from a reply.
 
     /// <summary>Maps a gateway refusal to its blocked or failed terminal shape.</summary>
@@ -56,6 +59,8 @@ internal static class GenerationRunMapping
                 "blocked", "budget_exceeded", GenerateStage, SpendCapReachedCode, true, null, null),
             AuthoringLlmRefusal.ProviderKeyUnavailable => new(
                 "blocked", "error", GenerateStage, GenerationErrors.HealingUnavailableCode, true, null, null),
+            AuthoringLlmRefusal.ModelNotSupported => new(
+                "blocked", "error", GenerateStage, ModelNotSupportedCode, false, null, null),
             AuthoringLlmRefusal.NotOptedIn => new(
                 "blocked", "blocked_no_optin", GenerateStage, null, false, null, null),
             AuthoringLlmRefusal.KillSwitch or AuthoringLlmRefusal.ProviderDisabled => new(

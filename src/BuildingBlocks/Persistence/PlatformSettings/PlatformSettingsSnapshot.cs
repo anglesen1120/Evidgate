@@ -37,6 +37,9 @@ public sealed class PlatformSettingsSnapshot
     /// <summary>An integer field's value.</summary>
     public int GetInt32(string field) => _fields.GetProperty(field).GetInt32();
 
+    /// <summary>A wide integer field's value.</summary>
+    public long GetInt64(string field) => _fields.GetProperty(field).GetInt64();
+
     /// <summary>A boolean field's value.</summary>
     public bool GetBoolean(string field) => _fields.GetProperty(field).GetBoolean();
 

@@ -106,6 +106,7 @@ public sealed class HealingLlmGatewayRefusalTests
                 await cancel.CancelAsync();
                 return (string?)"2026-11-13";
             });
+        HealingLlmTestSeams.NoAlertClaimed(db);
         var provider = new SpyProvider();
         var gateway = Gateway(provider, db, scopes, HealingProviderKind.Http);
 
@@ -149,10 +150,11 @@ public sealed class HealingLlmGatewayRefusalTests
             Availability(),
             new HealingLlmBudgetLedger(db, scopes),
             new HealingLlmFakeCreditMeter(),
-            new AiSpendCap(db, Options.Create(new HealingProviderOptions { Kind = HealingProviderKind.Mock })),
+            new AiSpendCap(db),
             new AiTransferIntentStore(db, scopes),
             new HealingLlmTransactions((ITenantScopeFactory)scopes),
-            HealingLlmTestSeams.ReadableKey(),
+            HealingLlmTestSeams.Admission(),
+            HealingLlmTestSeams.Catalog(),
             Substitute.For<ITaskAlertSink>(),
             Options.Create(new HealingProviderOptions
             {
