@@ -12,7 +12,8 @@ using Shouldly;
 namespace Tenancy.IntegrationTests;
 
 /// <summary>The request budgets a scene configures; the defaults are far above anything a test sends.</summary>
-internal sealed record IngressBudgets(int OrgRead = 1000, int OrgPresign = 1000, int CallerPresign = 1000)
+internal sealed record IngressBudgets(
+    int OrgRead = 1000, int OrgPresign = 1000, int CallerPresign = 1000, int CiExchange = 30)
 {
     /// <summary>Long enough that a window never rolls over while a test runs.</summary>
     internal const int WindowSeconds = 3600;
@@ -90,6 +91,7 @@ internal sealed class IngressAbuseScene : IAsyncDisposable
             ["EVIDGATE:Api:Ingress:OrgPresignPermits"] = budgets.OrgPresign.ToString(CultureInfo.InvariantCulture),
             ["EVIDGATE:Api:Ingress:CallerPresignPermits"] = budgets.CallerPresign.ToString(CultureInfo.InvariantCulture),
             ["EVIDGATE:Api:Ingress:PresignWindowSeconds"] = IngressBudgets.WindowSeconds.ToString(CultureInfo.InvariantCulture),
+            ["EVIDGATE:Identity:RateLimits:CiExchangeLimit"] = budgets.CiExchange.ToString(CultureInfo.InvariantCulture),
         };
 
         var origin = TenancyApiFactory.Ci(fixture.AppConnectionString(database), configuration);

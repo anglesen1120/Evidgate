@@ -16,6 +16,8 @@ Applied by Kestrel before a route runs.
 
 Every `POST`, `PUT`, `PATCH` and `DELETE` route declares its body limit; a test fails for a route that does not. Reference: [KestrelServerLimits](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.server.kestrel.core.kestrelserverlimits?view=aspnetcore-10.0). A 431 or a timeout is answered by the server itself and carries no error envelope.
 
+The body limit counts the bytes as received, so for a chunked request the chunk framing counts too. A client that sends tiny chunks reaches the limit before its decoded body does.
+
 There is no byte ceiling on responses. Lists are capped at 200 items.
 
 ## Request budgets

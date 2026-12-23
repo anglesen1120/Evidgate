@@ -13,6 +13,7 @@ public sealed class IngressCookieGuessingTests(PostgresFixture postgres)
     [Theory]
     [InlineData("POST", "/v1/roles")]
     [InlineData("PATCH", "/v1/roles/00000000-0000-0000-0000-000000000001")]
+    [InlineData("GET", "/v1/me")]
     public async Task A_Refused_Cookie_On_A_Mutation_Spends_The_AuthFailure_Budget(string method, string path)
     {
         await using var database = await postgres.CreateMigratedDatabaseAsync();
