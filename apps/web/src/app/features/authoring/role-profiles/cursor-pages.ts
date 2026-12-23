@@ -22,6 +22,9 @@ interface Target {
   readonly size: number;
 }
 
+/** A page with where it sits in the walk: the target moves on before its page arrives. */
+type Walked<T> = Page<T> & Omit<Target, 'size'>;
+
 function firstTarget(size: number = ROLE_PROFILE_PAGE_SIZE): Target {
   return { page: 1, cursors: [undefined], size };
 }
@@ -46,16 +49,24 @@ export function createCursorPages<S, T>(source: PageSource<S, T>) {
       const scope = source.scope();
       return scope ? { scope, ...target() } : undefined;
     },
-    loader: ({ params, abortSignal }) =>
-      source.load(params.scope, params.cursors[params.page - 1], params.size, abortSignal),
+    loader: async ({ params, abortSignal }): Promise<Walked<T>> => ({
+      ...(await source.load(
+        params.scope,
+        params.cursors[params.page - 1],
+        params.size,
+        abortSignal,
+      )),
+      page: params.page,
+      cursors: params.cursors,
+    }),
   });
   const error = computed(() => {
     const failure = pages.error();
     return isApiRequestError(failure) ? failure.error : null;
   });
   const current = linkedSignal<
-    { scope: S | undefined; loaded: Page<T> | undefined; failure: ApiError | null },
-    Page<T> | undefined
+    { scope: S | undefined; loaded: Walked<T> | undefined; failure: ApiError | null },
+    Walked<T> | undefined
   >({
     source: () => ({
       scope: source.scope(),
@@ -69,8 +80,9 @@ export function createCursorPages<S, T>(source: PageSource<S, T>) {
     },
   });
   const cycle = computed(() => {
-    const next = current()?.next_cursor;
-    return !!next && target().cursors.slice(0, target().page).includes(next);
+    const shown = current();
+    const next = shown?.next_cursor;
+    return !!next && shown.cursors.slice(0, shown.page).includes(next);
   });
   return {
     rows: computed(() => current()?.items ?? []),
@@ -82,11 +94,13 @@ export function createCursorPages<S, T>(source: PageSource<S, T>) {
     pageSize: computed(() => target().size),
     hasNext: computed(() => !!current()?.next_cursor && !cycle()),
     next(): void {
-      const cursor = current()?.next_cursor;
+      const shown = current();
+      const cursor = shown?.next_cursor;
       if (!cursor || pages.isLoading() || cycle()) return;
-      target.update(({ page, cursors, size }) => ({
-        page: page + 1,
-        cursors: [...cursors.slice(0, page), cursor],
+      // Counted from the page on screen, so a failed fetch is retried rather than skipped.
+      target.update(({ size }) => ({
+        page: shown.page + 1,
+        cursors: [...shown.cursors.slice(0, shown.page), cursor],
         size,
       }));
     },

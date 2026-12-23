@@ -46,6 +46,9 @@ export function refusal(
 export interface RoleProfilesSetup {
   writable: WritableSignal<boolean>;
   narrow: WritableSignal<boolean>;
+  /** The project the session publishes now; `null` while a scope guard resolves another. */
+  project: WritableSignal<{ id: string } | null>;
+  resolveScope: Mock;
   data: { list: Mock; seeds: Mock; read: Mock; versions: Mock; create: Mock; save: Mock };
   navigate: Mock;
   mount: <C, H extends ComponentHarness>(
@@ -57,6 +60,11 @@ export interface RoleProfilesSetup {
 export function setupRoleProfiles(options: { profileId?: string } = {}): RoleProfilesSetup {
   const writable = signal(true);
   const narrow = signal(false);
+  const project = signal<{ id: string } | null>({ id: 'p1' });
+  const resolveScope = vi.fn((_org: string, id: string) => {
+    project.set({ id });
+    return Promise.resolve('ok');
+  });
   const paramMap = new BehaviorSubject(
     convertToParamMap(options.profileId ? { profileId: options.profileId } : {}),
   );
@@ -84,7 +92,8 @@ export function setupRoleProfiles(options: { profileId?: string } = {}): RolePro
         provide: SessionStore,
         useValue: {
           currentOrg: signal({ id: 'o1' }),
-          currentProject: signal({ id: 'p1' }),
+          currentProject: project,
+          resolveScope,
           has: (code: string) => code !== 'project:write' || writable(),
         },
       },
@@ -107,5 +116,5 @@ export function setupRoleProfiles(options: { profileId?: string } = {}): RolePro
     return { fixture, harness };
   };
 
-  return { writable, narrow, data, navigate, mount };
+  return { writable, narrow, project, resolveScope, data, navigate, mount };
 }

@@ -4,13 +4,16 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   ElementRef,
   inject,
   linkedSignal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import type { RoleProfile } from '@evidgate/sdk';
+import { HlmBadge } from '@evidgate/ui/badge';
 import { HlmButton } from '@evidgate/ui/button';
 import { HlmCard, HlmCardContent, HlmCardHeader, HlmCardTitle } from '@evidgate/ui/card';
 import { HlmDialogImports, HlmDialogService } from '@evidgate/ui/dialog';
@@ -56,6 +59,7 @@ function conflictValues(draft: ProfileDraft | null, retired: boolean): readonly 
     ConflictDialogComponent,
     DesktopRequiredNoticeComponent,
     ForbiddenPatternComponent,
+    HlmBadge,
     HlmButton,
     HlmCard,
     HlmCardContent,
@@ -148,6 +152,11 @@ export class RoleProfileEditorPage {
   });
 
   constructor() {
+    // From the page, not the form: a narrow viewport removes the form while a create is in flight.
+    effect(() => {
+      const id = this.store.createdId();
+      if (id) untracked(() => void this.openCreated(id));
+    });
     afterRenderEffect(() => {
       if (this.narrow()) {
         const removed = this.lastFocused && !this.document.contains(this.lastFocused);
@@ -165,7 +174,7 @@ export class RoleProfileEditorPage {
   /** The route's deactivation question: unsaved text is never dropped without asking. */
   confirmLeave(): Promise<boolean> {
     // The conflict dialog already asks what to do with the draft.
-    if (this.store.conflictOpen()) return Promise.resolve(false);
+    if (this.store.conflictOpen()) return this.keepScope().then(() => false);
     if (!this.store.dirty()) return Promise.resolve(true);
     // A second navigation while the question is open takes the same answer.
     return (this.leaving ??= this.askToLeave());
@@ -181,7 +190,7 @@ export class RoleProfileEditorPage {
     this.lastFocused = event.target instanceof Element ? event.target : null;
   }
 
-  protected async openCreated(id: string): Promise<void> {
+  private async openCreated(id: string): Promise<void> {
     const scope = this.store.scope();
     if (!scope) return;
     await this.router.navigate(roleProfilesLink(scope, id), { state: { created: true } });
@@ -214,7 +223,15 @@ export class RoleProfileEditorPage {
     });
     const discard = (await firstValueFrom(ref.closed$, { defaultValue: false })) === true;
     this.leaving = null;
+    if (!discard) await this.keepScope();
     return discard;
+  }
+
+  /** The destination's guards have already moved the session; staying has to move it back. */
+  private async keepScope(): Promise<void> {
+    const opened = this.store.scope();
+    if (opened && !this.store.here())
+      await this.store.session.resolveScope(opened.org, opened.project);
   }
 
   private outcomeText(base: RoleProfile | undefined): string {

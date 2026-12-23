@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { TestBed, type ComponentFixture } from '@angular/core/testing';
 
 import { provideLayoutTestStubs } from '../../../shared/testing/layout.testing';
 import { RoleProfilesPage } from './role-profiles.page';
@@ -16,6 +16,7 @@ provideLayoutTestStubs();
 describe('RoleProfilesPage', () => {
   let setup: RoleProfilesSetup;
   let harness: RoleProfilesPageHarness;
+  let fixture: ComponentFixture<RoleProfilesPage>;
 
   beforeEach(() => {
     setup = setupRoleProfiles();
@@ -23,7 +24,7 @@ describe('RoleProfilesPage', () => {
   afterEach(() => TestBed.resetTestingModule());
 
   async function mount(): Promise<void> {
-    ({ harness } = await setup.mount(RoleProfilesPage, RoleProfilesPageHarness));
+    ({ fixture, harness } = await setup.mount(RoleProfilesPage, RoleProfilesPageHarness));
   }
 
   const clone = () => harness.click('[data-role-seed-clone]');
@@ -79,6 +80,9 @@ describe('RoleProfilesPage', () => {
     await clone();
 
     expect(await harness.textOf('[data-role-clone-error]')).toContain('Profile limit reached');
+    expect(await harness.textOf('[data-role-clone-error] [role="alert"]')).toContain(
+      `Could not clone ${SEEDS[0]?.profile_defaults.name}`,
+    );
     expect(setup.navigate).not.toHaveBeenCalled();
   });
 
@@ -137,5 +141,32 @@ describe('RoleProfilesPage', () => {
     await harness.click('[data-role-list] button[data-page="next"]');
 
     expect(setup.data.list).toHaveBeenLastCalledWith('p1', 'page-2', expect.anything(), 20);
+  });
+
+  it.each([
+    ['is pending', () => new Promise<never>(() => undefined)],
+    ['has failed', () => Promise.reject(refusal('unavailable', { status: 503 }))],
+  ])('reports no repeated cursor while the next page %s', async (_, answer) => {
+    setup.data.list.mockResolvedValueOnce({ items: SUMMARIES, next_cursor: 'page-2' });
+    await mount();
+    setup.data.list.mockImplementationOnce(answer);
+
+    // The harness waits for stability, which a page that never answers would withhold.
+    const screen = fixture.nativeElement as HTMLElement;
+    screen.querySelector<HTMLButtonElement>('[data-role-list] button[data-page="next"]')?.click();
+    await new Promise((resolve) => setTimeout(resolve));
+    TestBed.tick();
+
+    expect(setup.data.list).toHaveBeenLastCalledWith('p1', 'page-2', expect.anything(), 20);
+    expect(screen.textContent).not.toContain('repeated a page cursor');
+  });
+
+  it('stops the walk when the server repeats a cursor', async () => {
+    setup.data.list.mockResolvedValue({ items: SUMMARIES, next_cursor: 'page-2' });
+    await mount();
+
+    await harness.click('[data-role-list] button[data-page="next"]');
+
+    expect(await harness.text()).toContain('repeated a page cursor');
   });
 });

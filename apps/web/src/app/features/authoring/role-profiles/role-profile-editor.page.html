@@ -10,7 +10,13 @@
       >Back to role profiles</a
     >
   }
-  <app-page-header [title]="title()" [description]="description()" />
+  <app-page-header [title]="title()" [description]="description()">
+    @if (store.base()?.retired) {
+      <span appPageHeaderActions hlmBadge [variant]="'secondary'" data-role-retired-badge
+        ><ng-container i18n="@@authoring.role-profiles.retired">Retired</ng-container></span
+      >
+    }
+  </app-page-header>
   <app-desktop-required-notice class="empty:hidden" />
   <p class="m-0 min-h-(--eg-leading-sm) text-sm font-medium" role="status" data-role-status>
     {{ announcement() }}
@@ -45,7 +51,7 @@
       }
       @if (stale()) {
         <div class="flex flex-wrap items-center gap-(--eg-space-3)" data-role-conflict-notice>
-          <p class="m-0" i18n="@@authoring.role-profiles.conflict-notice">
+          <p class="m-0" role="status" i18n="@@authoring.role-profiles.conflict-notice">
             A newer version exists. Your draft is unchanged; reload the current version to continue.
           </p>
           <button
@@ -68,7 +74,7 @@
             >
           </h2>
         } @else {
-          <app-role-profile-form (created)="openCreated($event)" />
+          <app-role-profile-form />
         }
       } @else if (store.base(); as base) {
         <hlm-tabs [tab]="tab()" (tabActivated)="tab.set($event)" class="block min-w-0">

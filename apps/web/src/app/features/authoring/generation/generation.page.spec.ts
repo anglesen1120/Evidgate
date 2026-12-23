@@ -408,6 +408,10 @@ describe('GenerationPage', () => {
       const blocked = find('[data-generation-blocked]');
       expect(blocked?.dataset['kind']).toBe(refusal.kind);
       expect(blocked?.textContent).toContain(BLOCKING_TEXT[refusal.kind].en);
+      // A refusal about the profile must not send the member to edit the run input.
+      expect(
+        refusal.kind.startsWith('profile_') && blocked?.textContent?.includes('before sending'),
+      ).toBeFalsy();
       const manual = find('[data-generation-manual]');
       expect(manual).not.toBeNull();
       expect(manual?.getAttribute('href')).toBe(`/orgs/org-1/projects/${PROJECT}/authoring`);

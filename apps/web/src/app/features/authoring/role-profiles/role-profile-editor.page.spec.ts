@@ -1,5 +1,6 @@
 import { Location } from '@angular/common';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { firstValueFrom, Subject } from 'rxjs';
 
 import { provideLayoutTestStubs } from '../../../shared/testing/layout.testing';
 import { RoleProfileEditorPage } from './role-profile-editor.page';
@@ -169,6 +170,7 @@ describe('RoleProfileEditorPage', () => {
     );
     await harness.clickOutside('hlm-dialog-content button', 'Keep editing');
 
+    expect(await harness.attribute('[data-role-conflict-notice] p', 'role')).toBe('status');
     expect(await harness.value('role-name')).toBe('My name');
     expect(await harness.value('role-instructions')).toBe('My instructions');
     expect(await harness.value('role-reason')).toBe('My reason');
@@ -236,6 +238,31 @@ describe('RoleProfileEditorPage', () => {
     expect(await harness.disabled('[data-role-save]')).toBe(true);
     expect(await harness.textOf('[data-role-denied]')).toContain('project:write');
     expect(await harness.count('[data-role-retire]')).toBe(0);
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('[data-role-denied] ~ div #role-name')).not.toBeNull();
+  });
+
+  it('marks the required fields, and an unchosen language as invalid', async () => {
+    await open(null);
+
+    await harness.submit();
+
+    expect(await harness.attribute('#role-language', 'aria-invalid')).toBe('true');
+    for (const named of ['label[for="role-name"]', 'label[for="role-language"]', 'legend']) {
+      expect(await harness.textOf(named), named).toContain('(required)');
+    }
+    for (const id of ['role-description', 'role-instructions', 'role-reason']) {
+      expect(await harness.textOf(`label[for="${id}"]`), id).not.toContain('(');
+    }
+  });
+
+  it.each([true, false])('shows beside the title whether it is retired (%s)', async (retired) => {
+    setup = setupRoleProfiles({ profileId: HEAD.id });
+    setup.data.read.mockResolvedValue({ ...HEAD, retired });
+
+    await mount();
+
+    expect(await harness.count('app-page-header [data-role-retired-badge]')).toBe(retired ? 1 : 0);
   });
 
   it('shows stored content only on a narrow screen and keeps the unsaved draft', async () => {
@@ -275,6 +302,56 @@ describe('RoleProfileEditorPage', () => {
     await fixture.whenStable();
     await harness.clickOutside('[data-leave-discard]');
     await expect(leave).resolves.toBe(true);
+  });
+
+  it('keeps the draft and asks while a scope switch is being decided, then returns', async () => {
+    await open();
+    await harness.fill('role-name', 'Unsaved name');
+
+    for (const published of [null, { id: 'p2' }]) {
+      setup.project.set(published);
+      await fixture.whenStable();
+      await harness.submit();
+      const stay = fixture.componentInstance.confirmLeave();
+      await fixture.whenStable();
+      expect(await harness.count('[data-role-denied]')).toBe(0);
+      await harness.clickOutside('[data-leave-cancel]');
+      await expect(stay).resolves.toBe(false);
+      expect(await harness.value('role-name')).toBe('Unsaved name');
+      expect(setup.resolveScope).toHaveBeenLastCalledWith('o1', 'p1');
+    }
+    expect(setup.data.read).toHaveBeenCalledTimes(1);
+    expect(setup.data.save).not.toHaveBeenCalled();
+
+    await harness.submit();
+    expect(setup.data.save.mock.calls[0]?.[0]).toBe('p1');
+  });
+
+  it('opens a profile created after its form was removed, and never creates it twice', async () => {
+    await open(null);
+    const answer = new Subject<object>();
+    setup.data.create.mockReturnValue(firstValueFrom(answer));
+    await harness.fill('role-name', 'New profile');
+    await harness.click('#role-language');
+    await harness.clickOutside('hlm-select-item', 'English');
+    await harness.click('#role-kind-checklist');
+    await harness.submit();
+    expect(setup.data.create).toHaveBeenCalledTimes(1);
+
+    setup.narrow.set(true);
+    await fixture.whenStable();
+    answer.next({ id: 'created-profile', version_no: 1, content_hash: HEAD.content_hash });
+    await vi.waitFor(() =>
+      expect(setup.navigate).toHaveBeenCalledWith(
+        ['/orgs', 'o1', 'projects', 'p1', 'ai-settings', 'role-profiles', 'created-profile'],
+        { state: { created: true } },
+      ),
+    );
+
+    setup.narrow.set(false);
+    await fixture.whenStable();
+    await harness.submit();
+    expect(setup.data.create).toHaveBeenCalledTimes(1);
   });
 
   it('retires only after confirmation, sending the stored content unchanged', async () => {
@@ -368,7 +445,9 @@ describe('RoleProfileEditorPage', () => {
     expect(await harness.count('[data-role-version-detail] textarea')).toBe(0);
 
     expect(await harness.disabled('[data-role-version-compare="1"]')).toBe(true);
+    expect(await harness.attribute('[data-role-version-view="1"]', 'aria-pressed')).toBeNull();
     await harness.click('[data-role-version-select="2"]');
+    expect(await harness.attribute('[data-role-version-select="2"]', 'aria-pressed')).toBe('true');
     await harness.click('[data-role-version-compare="1"]');
 
     expect(await harness.count('[data-role-diff] [data-diff-row]')).toBe(6);

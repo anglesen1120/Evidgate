@@ -25,7 +25,7 @@ export const FIELD_LABELS: Readonly<Record<ProfileField, string>> = {
   language: $localize`:@@authoring.role-profiles.field-language:Language`,
   allowed_output_kinds: $localize`:@@authoring.role-profiles.field-kinds:Allowed output types`,
   style_instructions: $localize`:@@authoring.role-profiles.field-instructions:Style and priority instructions`,
-  reason: $localize`:@@authoring.role-profiles.field-reason:Save reason (optional)`,
+  reason: $localize`:@@authoring.role-profiles.field-reason:Save reason`,
 };
 
 const KIND_LABELS: Readonly<Record<OutputKind, string>> = {

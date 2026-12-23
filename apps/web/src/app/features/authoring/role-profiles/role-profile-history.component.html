@@ -18,16 +18,15 @@
           <button
             appRowAction
             type="button"
-            [icon]="'lucideInfo'"
             [label]="viewLabel(row.version_no)"
             [attr.aria-label]="viewLabel(row.version_no)"
-            [attr.aria-pressed]="viewedNo() === row.version_no"
             [attr.data-role-version-view]="row.version_no"
             (click)="view(row.version_no)"
           ></button>
           <button
             appRowAction
             type="button"
+            class="aria-pressed:bg-muted aria-pressed:inset-ring-2 aria-pressed:inset-ring-current"
             [icon]="'lucideCheck'"
             [label]="selectLabel(row.version_no)"
             [attr.aria-label]="selectLabel(row.version_no)"

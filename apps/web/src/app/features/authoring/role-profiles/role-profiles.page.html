@@ -155,6 +155,16 @@
       <div hlmCardContent class="grid min-w-0 gap-(--eg-space-4)">
         @if (store.failure(); as failure) {
           <div data-role-clone-error class="grid min-w-0 gap-(--eg-space-2)">
+            @if (failedTemplate(); as template) {
+              <p
+                role="alert"
+                class="m-0 text-sm font-medium wrap-anywhere"
+                i18n="@@authoring.role-profiles.clone-failed"
+              >
+                Could not clone <bdi>{{ template.name }}</bdi> ({{ template.kind }},
+                {{ template.language }}).
+              </p>
+            }
             @if (cloneProblem(); as problem) {
               <p role="alert" class="m-0 text-(--eg-danger-fg)">{{ problem }}</p>
             } @else {

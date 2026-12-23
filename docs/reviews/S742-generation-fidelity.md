@@ -26,7 +26,7 @@ from the reference page (S742)" in `docs/status-carried.md`.
 | Input      | "Analyse requirement" with sparkle icon                       | No icon; `hlm-icon` has no sparkle glyph                                | tracked: diff row                                                                                                         |
 | Input      | Scope card (project, settings, estimate, balance)             | Same; the `dl` held a `p` (axe `definition-list`)                       | fixed                                                                                                                     |
 | Input      | Empty input: action disabled                                  | Enabled; submit shows a linked error summary                            | deviation: UI36 (authoritative submit validation)                                                                         |
-| Input      | Role-profile selector, run note                               | None; the platform `qa` seed profile is looked up                       | tracked: 13.2.2-T6 (selector delta named in the design header)                                                            |
+| Input      | Role-profile selector, run note                               | Selector card with custom profiles, seeds and a platform default; optional run note | closed by 13.2.2-T6: rows in `S743-role-profile-fidelity.md`                                                              |
 | Estimate   | Cost, balance, cache reason                                   | Same                                                                    | match                                                                                                                     |
 | Estimate   | Credit meter `12 / 2 000` with bar                            | Numbers only                                                            | deviation: the estimate supplies no cap, and design Invariants forbid a guessed fill                                      |
 | Estimate   | "Before every AI action" card, usage warning and link         | Opt-in, grant and blocked sentences; usage link needs `usage:read`      | match                                                                                                                     |
@@ -51,7 +51,7 @@ per-draft priority warning (deviation: 13.3.1-AC11 flags an unmatched priority, 
 | --------------------------------------------------------------------------------- | --------------------------------------------------------- |
 | "Priority:" label on draft cards is larger than the status pills and sits lower   | tracked: diff row                                         |
 | Read-only requirement box looks editable and keeps the text cursor                | tracked: diff row                                         |
-| Run record shows raw `default` / `seed` source values, "ID" unavailable next to 0 | tracked: diff row                                         |
+| AI settings source in the run record is raw `default`; the profile source is labelled | tracked: diff row                                         |
 | Estimate tab without input shows the heavy "AI generation cannot proceed" heading | tracked: diff row                                         |
 | At 390 px the two stacked banners push the stage far down                         | tracked: diff row                                         |
 | Shared "Show full" button is 32 px high below 768 px with a fine pointer          | tracked: diff row (44 px on coarse pointers)              |

@@ -21,7 +21,7 @@ import { createRetryAfterWait } from '../../../core/http/retry';
 import { SessionStore } from '../../../core/session/session.store';
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow';
 import { AI_WRITE, normalized } from '../ai-settings/ai-settings.model';
-import { profileScope } from './role-profile-scope';
+import { openedScope, profileScope } from './role-profile-scope';
 import {
   contentOf,
   draftOf,
@@ -66,10 +66,19 @@ export const RoleProfileEditorStore = signalStore(
     intent: new KeyedIntent(),
   })),
   withProps((store) => ({
-    scope: profileScope(store.session),
+    published: profileScope(store.session),
     /** Empty on the route that creates a profile. */
     profileId: toSignal(store.route.paramMap.pipe(map((params) => params.get('profileId') ?? '')), {
       requireSync: true,
+    }),
+  })),
+  withProps((store) => ({ scope: openedScope(store.published, store.profileId, store.session) })),
+  withProps((store) => ({
+    /** Whether the session still publishes the project this editor was opened in. */
+    here: computed(() => {
+      const opened = store.scope();
+      const now = store.published();
+      return !!opened && now?.org === opened.org && now.project === opened.project;
     }),
   })),
   withProps((store) => ({
@@ -143,7 +152,16 @@ export const RoleProfileEditorStore = signalStore(
       dirty: computed(
         () => contentDirty() || (store.createdId() === '' && !outdated() && store.reason() !== ''),
       ),
-      canWrite: computed(() => !!store.scope() && store.session.has(AI_WRITE)),
+      // Elsewhere the session's grants belong to another project: the last answer holds.
+      canWrite: linkedSignal<{ open: boolean; here: boolean; write: boolean }, boolean>({
+        source: () => ({
+          open: !!store.scope(),
+          here: store.here(),
+          write: store.session.has(AI_WRITE),
+        }),
+        computation: (now, previous) =>
+          now.open && (now.here ? now.write : (previous?.value ?? false)),
+      }),
       error: computed(() => apiError(store.head.error())),
       conflictError: computed(() => apiError(store.conflict.error())),
     };
@@ -152,6 +170,7 @@ export const RoleProfileEditorStore = signalStore(
     /** `true` when a write may start now; every handler re-checks the live viewport. */
     function ready(): boolean {
       return (
+        store.here() &&
         store.canWrite() &&
         store.viewport.allowsMutation() &&
         store.retryWait.ready() &&
@@ -208,9 +227,9 @@ export const RoleProfileEditorStore = signalStore(
       }
     }
 
-    async function create(content: RoleProfileDocument): Promise<string | null> {
+    async function create(content: RoleProfileDocument): Promise<void> {
       const scope = store.scope();
-      if (!scope || !ready()) return null;
+      if (!scope || store.createdId() !== '' || !ready()) return;
       const reason = normalized(store.reason());
       const body = { content, ...(reason ? { reason } : {}) };
       const key = store.intent.keyFor({ project: scope.project, body });
@@ -219,25 +238,21 @@ export const RoleProfileEditorStore = signalStore(
       try {
         const receipt = await store.data.create(scope.project, body, key);
         store.intent.settle(null);
-        if (store.visit() !== visit) return null;
-        patchState(store, { createdId: receipt.id });
-        return receipt.id;
+        if (store.visit() === visit) patchState(store, { createdId: receipt.id });
       } catch (error) {
         settleFailure(error, visit);
-        return null;
       } finally {
         patchState(store, { saving: false });
       }
     }
 
     return {
-      /** Creates the profile, or saves a new version. Returns the id of a profile just created. */
-      async save(): Promise<string | null> {
+      /** Creates the profile, or saves a new version. */
+      async save(): Promise<void> {
         const content = contentOf(store.draft());
-        if (!content) return null;
-        if (store.profileId() === '') return create(content);
-        await write(content, store.base()?.retired ?? false, 'saved');
-        return null;
+        if (!content) return;
+        if (store.profileId() === '') await create(content);
+        else await write(content, store.base()?.retired ?? false, 'saved');
       },
       /** Retiring and reactivating keep the stored content; an edited draft is saved first. */
       async setRetired(retired: boolean): Promise<void> {

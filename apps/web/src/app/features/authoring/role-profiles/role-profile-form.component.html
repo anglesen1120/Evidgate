@@ -7,8 +7,23 @@
   >
     <app-form-error-summary [summaryId]="'role-error-summary'" [feedback]="feedback" />
 
+    @if (!store.canWrite()) {
+      <p
+        id="role-write-denied"
+        class="m-0 text-sm text-muted-foreground"
+        data-role-denied
+        i18n="@@authoring.role-profiles.write-denied"
+      >
+        You need project:write to create or change role profiles. You can read them.
+      </p>
+    }
+    <app-form-required-note [convention]="'mostly-optional'" />
+
     <div class="grid min-w-0 gap-(--eg-space-1)">
-      <label hlmLabel for="role-name">{{ labels.name }}</label>
+      <label hlmLabel for="role-name"
+        >{{ labels.name }}
+        <app-field-requirement [convention]="'mostly-optional'" [required]="true"
+      /></label>
       <input
         hlmInput
         class="w-full min-w-0"
@@ -65,7 +80,10 @@
     </div>
 
     <div class="grid min-w-0 gap-(--eg-space-1)">
-      <label hlmLabel for="role-language">{{ labels.language }}</label>
+      <label hlmLabel for="role-language"
+        >{{ labels.language }}
+        <app-field-requirement [convention]="'mostly-optional'" [required]="true"
+      /></label>
       <hlm-select
         name="language"
         [ngModel]="store.draft().language || null"
@@ -77,7 +95,8 @@
           class="w-full sm:w-64 pointer-coarse:min-h-(--eg-control-touch)"
           [buttonId]="'role-language'"
           [aria-describedby]="entries['language']?.describedBy() ?? null"
-          [attr.aria-invalid]="entries['language']?.ariaInvalid()"
+          [aria-invalid]="entries['language']?.invalid() ?? false"
+          [forceInvalid]="entries['language']?.invalid() ?? false"
         >
           <hlm-select-value
             placeholder="Choose a language"
@@ -104,6 +123,7 @@
     >
       <legend class="m-0 mb-(--eg-space-2) text-sm font-semibold">
         {{ labels.allowed_output_kinds }}
+        <app-field-requirement [convention]="'mostly-optional'" [required]="true" />
       </legend>
       <div class="flex flex-wrap gap-x-(--eg-space-5) gap-y-(--eg-space-3)">
         @for (kind of kinds; track kind) {
@@ -243,16 +263,6 @@
         </span>
       }
     </div>
-    @if (!store.canWrite()) {
-      <p
-        id="role-write-denied"
-        class="m-0 text-sm text-muted-foreground"
-        data-role-denied
-        i18n="@@authoring.role-profiles.write-denied"
-      >
-        You need project:write to create or change role profiles. You can read them.
-      </p>
-    }
   </form>
 </section>
 

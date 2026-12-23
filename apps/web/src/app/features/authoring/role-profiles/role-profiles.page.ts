@@ -30,7 +30,7 @@ import { escapeFormatChars } from '../../../shared/ui/values/ref-name-display';
 import { aiSettingsLink, roleProfilesLink } from './role-profile-scope';
 import { RoleProfileSeedsComponent } from './role-profile-seeds.component';
 import { copyLocale, reasonMessage } from './role-profiles.copy';
-import { kindsLabel, languageLabel, readable } from './role-profiles.model';
+import { kindLabel, kindsLabel, languageLabel, readable } from './role-profiles.model';
 import { RoleProfilesStore } from './role-profiles.store';
 
 type Cell = TemplateRef<DataTableCellContext<RoleProfileSummary>> | undefined;
@@ -83,6 +83,17 @@ export class RoleProfilesPage {
   protected readonly createLink = computed(() => {
     const scope = this.store.scope();
     return scope ? roleProfilesLink(scope, 'new') : null;
+  });
+  /** Which card was refused: the message sits above the whole catalogue. */
+  protected readonly failedTemplate = computed(() => {
+    const seed = this.store.failedSeed();
+    return seed
+      ? {
+          name: escapeFormatChars(seed.profile_defaults.name),
+          kind: kindLabel(seed.output_kind),
+          language: languageLabel(seed.locale),
+        }
+      : null;
   });
   protected readonly cloneProblem = computed(() => {
     const failure = this.store.failure();

@@ -30427,6 +30427,7 @@
       <trans-unit id="authoring.generation.run-note-label" datatype="html"><source>One-run note (optional)</source><target>Ghi chú cho một lượt chạy (không bắt buộc)</target></trans-unit>
       <trans-unit id="authoring.generation.run-note-needs-profile" datatype="html"><source> Choose a role profile to add a note. The platform default prompt takes none. </source><target>Hãy chọn một hồ sơ vai trò để thêm ghi chú. Prompt mặc định của nền tảng không nhận ghi chú.</target></trans-unit>
       <trans-unit id="authoring.generation.selection-blocked" datatype="html"><source> Correct the role profile or run note above before estimating. </source><target>Hãy sửa hồ sơ vai trò hoặc ghi chú ở trên trước khi ước tính.</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.clone-failed" datatype="html"><source> Could not clone <x id="START_TAG_BDI" ctype="x-bdi" equiv-text="&lt;bdi&gt;"/><x id="INTERPOLATION" equiv-text="{{ template.name }}"/><x id="CLOSE_TAG_BDI" ctype="x-bdi" equiv-text="&lt;/bdi&gt;"/> (<x id="INTERPOLATION_1" equiv-text="{{ template.kind }}"/>, <x id="INTERPOLATION_2" equiv-text="{{ template.language }}"/>). </source><target> Không nhân bản được <x id="START_TAG_BDI" ctype="x-bdi" equiv-text="&lt;bdi&gt;"/><x id="INTERPOLATION" equiv-text="{{ template.name }}"/><x id="CLOSE_TAG_BDI" ctype="x-bdi" equiv-text="&lt;/bdi&gt;"/> (<x id="INTERPOLATION_1" equiv-text="{{ template.kind }}"/>, <x id="INTERPOLATION_2" equiv-text="{{ template.language }}"/>). </target></trans-unit>
       <trans-unit id="authoring.role-profiles.active" datatype="html"><source>Active</source><target>Đang dùng</target></trans-unit>
       <trans-unit id="authoring.role-profiles.at-announcement" datatype="html"><source>Character limit reached.</source><target>Đã đạt giới hạn ký tự.</target></trans-unit>
       <trans-unit id="authoring.role-profiles.author" datatype="html"><source>Author membership</source><target>Thành viên tạo phiên bản</target></trans-unit>
@@ -30467,7 +30468,7 @@
       <trans-unit id="authoring.role-profiles.field-kinds" datatype="html"><source>Allowed output types</source><target>Loại đầu ra được phép</target></trans-unit>
       <trans-unit id="authoring.role-profiles.field-language" datatype="html"><source>Language</source><target>Ngôn ngữ</target></trans-unit>
       <trans-unit id="authoring.role-profiles.field-name" datatype="html"><source>Name</source><target>Tên</target></trans-unit>
-      <trans-unit id="authoring.role-profiles.field-reason" datatype="html"><source>Save reason (optional)</source><target>Lý do lưu (không bắt buộc)</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.field-reason" datatype="html"><source>Save reason</source><target>Lý do lưu</target></trans-unit>
       <trans-unit id="authoring.role-profiles.from-scratch" datatype="html"><source>Created from scratch</source><target>Tạo từ đầu</target></trans-unit>
       <trans-unit id="authoring.role-profiles.hash" datatype="html"><source>Content hash</source><target>Mã băm nội dung</target></trans-unit>
       <trans-unit id="authoring.role-profiles.history-caption" datatype="html"><source>Saved versions of this profile</source><target>Các phiên bản đã lưu của hồ sơ này</target></trans-unit>

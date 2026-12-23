@@ -6,7 +6,6 @@ import {
   DestroyRef,
   inject,
   LOCALE_ID,
-  output,
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -20,6 +19,10 @@ import { HlmSelectImports } from '@evidgate/ui/select';
 import { FieldFeedbackComponent } from '../../../shared/forms/field-feedback.component';
 import { createFormFeedback } from '../../../shared/forms/form-feedback';
 import { FormErrorSummaryComponent } from '../../../shared/forms/form-error-summary.component';
+import {
+  FieldRequirementComponent,
+  FormRequiredNoteComponent,
+} from '../../../shared/forms/form-requirement.component';
 import { RequestStateComponent } from '../../../shared/ui/states/request-state.component';
 import { count } from '../ai-settings/ai-settings.model';
 import { RoleProfileEditorStore } from './role-profile-editor.store';
@@ -70,7 +73,9 @@ const COUNTED: readonly ProfileTextField[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     FieldFeedbackComponent,
+    FieldRequirementComponent,
     FormErrorSummaryComponent,
+    FormRequiredNoteComponent,
     FormsModule,
     HlmButton,
     HlmCard,
@@ -89,7 +94,6 @@ export class RoleProfileFormComponent {
   protected readonly store = inject(RoleProfileEditorStore);
   private readonly locale = copyLocale(inject(LOCALE_ID));
   private destroyed = false;
-  readonly created = output<string>();
   protected readonly languages = LANGUAGES;
   protected readonly kinds = OUTPUT_KINDS;
   protected readonly kindLabel = kindLabel;
@@ -181,10 +185,8 @@ export class RoleProfileFormComponent {
   protected async save(): Promise<void> {
     if (this.locked() || !this.store.viewport.allowsMutation() || this.composing().size > 0) return;
     if (!this.feedback.submit()) return;
-    const id = await this.store.save();
-    if (this.destroyed) return;
-    if (id !== null) this.created.emit(id);
-    else if (this.store.failure()?.kind === 'validation') this.feedback.submit();
+    await this.store.save();
+    if (!this.destroyed && this.store.failure()?.kind === 'validation') this.feedback.submit();
   }
 
   private fieldError(field: ProfileField): string | null {
