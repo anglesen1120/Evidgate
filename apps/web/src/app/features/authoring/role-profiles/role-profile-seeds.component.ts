@@ -60,7 +60,8 @@ import { kindLabel, languageLabel } from './role-profiles.model';
               class="justify-self-start pointer-coarse:min-h-(--eg-control-touch)"
               data-role-seed-clone
               [id]="'role-seed-clone-' + seed.id"
-              [disabled]="!canClone() || cloning() !== ''"
+              [disabled]="!canClone()"
+              [attr.aria-disabled]="cloning() !== '' || null"
               [attr.aria-busy]="cloning() === seed.id"
               [attr.aria-labelledby]="'role-seed-clone-' + seed.id + ' role-seed-' + seed.id"
               [attr.aria-describedby]="canClone() ? null : deniedId()"

@@ -40,7 +40,7 @@ const listed = (scenario: RoleProfileFixtureScenario) =>
 
 describe('role profile response contracts', () => {
   it('validates every corpus answer and refusal against OpenAPI', () => {
-    expect(FIXTURE_CATALOG_ROLE_PROFILE_ROWS.length).toBe(17);
+    expect(FIXTURE_CATALOG_ROLE_PROFILE_ROWS.length).toBe(20);
     for (const { name, document } of FIXTURE_CATALOG_ROLE_PROFILE_ROWS) {
       expect(
         VALIDATOR.validateResponse(document.operation_id, document.status, document.body).errors,

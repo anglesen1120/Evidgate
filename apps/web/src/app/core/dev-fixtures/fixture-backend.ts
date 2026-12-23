@@ -88,7 +88,7 @@ import { AuthoringTreeFixtureScenario } from './fixture-authoring-tree';
 import { AuthoringCasesFixtureScenario } from './fixture-authoring-cases';
 import { AuthoringItemsFixtureScenario } from './fixture-authoring-items';
 import { AiSettingsFixtureScenario, aiSettingsPermissions } from './fixture-ai-settings';
-import { RoleProfileFixtureScenario } from './fixture-role-profile';
+import { RoleProfileFixtureScenario, roleProfilePermissions } from './fixture-role-profile';
 import {
   AuthoringEditorFixtureScenario,
   authoringEditorPermissions,
@@ -360,6 +360,7 @@ export class FixtureHttpBackend implements HttpBackend {
     return (
       dashboardFixture('GET', '/permissions', () => variant) ??
       aiSettingsPermissions(variant) ??
+      roleProfilePermissions(variant) ??
       authoringEditorPermissions(variant) ??
       findSettingsRetentionWriteFixture(variant) ??
       findCatalogOwnerPermissionsFixture(variant) ??

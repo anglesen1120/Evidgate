@@ -147,6 +147,10 @@ export function fixtureHeaders(entry: FixtureEntry): HttpHeaders {
   return headers.set(FIXTURE_RESPONSE_HEADER, entry.name);
 }
 
+/** The writes whose JSON a spec compares with the screen; their fixtures hold synthetic text. */
+const RETAINED_BODY =
+  /^\/projects\/[^/]+\/(authoring\/changes|authoring\/generations(\/estimate)?|role-profiles(\/[^/]+)?)$/;
+
 /**
  * Appends the request the backend is about to answer to the page-global log. A spec runs in Node
  * (`window` absent), and the log is a review seam, never app state, so a missing window is a no-op.
@@ -160,9 +164,9 @@ export function recordRequest(request: HttpRequest<unknown>, path: string | null
     headers[name.toLowerCase()] = request.headers.getAll(name) ?? [];
   }
   const captureBody =
-    request.method === 'POST' &&
+    (request.method === 'POST' || request.method === 'PUT') &&
     path !== null &&
-    /^\/projects\/[^/]+\/authoring\/changes$/.test(path);
+    RETAINED_BODY.test(path);
   const recorded: FixtureCallRecord = {
     method: request.method,
     url: request.url,

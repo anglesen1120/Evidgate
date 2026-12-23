@@ -84,6 +84,7 @@ export class RoleProfileEditorPage {
   private readonly document = inject(DOCUMENT);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly readOnlyHeading = viewChild<ElementRef<HTMLElement>>('readOnlyHeading');
+  private readonly retireButton = viewChild<ElementRef<HTMLButtonElement>>('retireButton');
   private lastFocused: Element | null = null;
   private leaving: Promise<boolean> | null = null;
   protected readonly narrow = this.store.viewport.narrow;
@@ -188,7 +189,13 @@ export class RoleProfileEditorPage {
 
   protected askRetirement(retired: boolean): void {
     if (!this.store.canWrite() || !this.store.viewport.allowsMutation()) return;
+    if (this.store.saving() || this.store.outdated() || !this.store.retryWait.ready()) return;
     this.confirming.set(retired);
+  }
+
+  /** The dialog's own restore can land on the skip link once confirming starts a save. */
+  protected focusRetireButton(): void {
+    this.retireButton()?.nativeElement.focus();
   }
 
   protected async confirmRetirement(): Promise<void> {

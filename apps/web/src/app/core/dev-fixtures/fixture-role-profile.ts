@@ -17,9 +17,32 @@ import checklistOnly from '../../../../../../fixtures/web-api/role-profile-check
 import templates from '../../../../../../fixtures/web-api/authoring-generation-input-ready-templates/input.json';
 import { findFixtureEntry } from './fixture-catalog';
 import type { FixtureEntry } from './fixture-catalog-entries';
+import permissions from '../../../../../../contracts/permissions.json';
 
 const PATH = /^\/projects\/[^/]+\/role-profiles(?:\/([^/]+))?(\/versions)?$/;
 const PROFILE_LIMIT = 20;
+
+/** Sessions no corpus row holds: a writer who can also generate, and a generator without reads. */
+const SESSIONS: Readonly<Record<string, readonly string[]>> = {
+  'role-profiles-write': [
+    'authoring:generate',
+    'authoring:read',
+    'authoring:write',
+    'organization:read',
+    'project:read',
+    'project:write',
+  ],
+  'role-profiles-generate-only': ['authoring:generate', 'organization:read', 'project:read'],
+};
+
+export function roleProfilePermissions(variant: string): FixtureEntry | undefined {
+  const codes = Object.hasOwn(SESSIONS, variant) ? SESSIONS[variant] : undefined;
+  if (!codes) return undefined;
+  return answer('listPermissions', {
+    items: permissions.permissions.filter((entry) => codes.includes(entry.code)),
+    next_cursor: null,
+  });
+}
 
 /** The versions of one profile, newest first. */
 type History = readonly [RoleProfile, ...RoleProfile[]];
@@ -76,6 +99,7 @@ function answer(operation: string, body: unknown, status = 200, version?: number
 export class RoleProfileFixtureScenario {
   private readonly profiles = seeded();
   private created = 0;
+  private listReads = 0;
 
   entry(
     request: HttpRequest<unknown>,
@@ -89,12 +113,7 @@ export class RoleProfileFixtureScenario {
       if (request.method === 'POST') {
         return variantFor('createProjectRoleProfile') === 'ok' ? this.create(request) : undefined;
       }
-      return variantFor('listProjectRoleProfiles') === 'ok'
-        ? answer('listProjectRoleProfiles', {
-            items: [...this.profiles.values()].map(summaryOf),
-            next_cursor: null,
-          })
-        : undefined;
+      return this.list(variantFor('listProjectRoleProfiles'));
     }
     if (request.method === 'PUT') {
       return this.save(request, id, variantFor('saveProjectRoleProfile'));
@@ -104,6 +123,34 @@ export class RoleProfileFixtureScenario {
     const history = this.profiles.get(id);
     if (!history) return findFixtureEntry('getProjectRoleProfile', 'not-found');
     return versions ? this.versions(history) : this.read(request, history);
+  }
+
+  /** `newer-head`: another editor saves the first profile between the first read and the next. */
+  private list(variant: string): FixtureEntry | undefined {
+    if (variant === 'newer-head') {
+      this.listReads += 1;
+      if (this.listReads === 2) this.saveElsewhere((head.body as RoleProfile).id);
+    } else if (variant !== 'ok') {
+      return undefined;
+    }
+    return answer('listProjectRoleProfiles', {
+      items: [...this.profiles.values()].map(summaryOf),
+      next_cursor: null,
+    });
+  }
+
+  private saveElsewhere(id: string): void {
+    const history = this.profiles.get(id);
+    if (!history) return;
+    const [current] = history;
+    const content = {
+      ...current.content,
+      style_instructions: 'Another fixture editor saved these instructions.',
+    };
+    this.profiles.set(id, [
+      { ...current, version_no: current.version_no + 1, content },
+      ...history,
+    ]);
   }
 
   private versions(history: History): FixtureEntry {
@@ -169,14 +216,7 @@ export class RoleProfileFixtureScenario {
     const [current] = history;
     if (variant === 'conflict') {
       // Another editor wins first, so the reload has something different to show.
-      const content = {
-        ...current.content,
-        style_instructions: 'Another fixture editor saved these instructions.',
-      };
-      this.profiles.set(id, [
-        { ...current, version_no: current.version_no + 1, content },
-        ...history,
-      ]);
+      this.saveElsewhere(id);
       return findFixtureEntry('saveProjectRoleProfile', 'conflict');
     }
     if (variant !== 'ok') return undefined;

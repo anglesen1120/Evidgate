@@ -49,20 +49,6 @@
         You need project:write to create or change role profiles. You can read them.
       </p>
     }
-    @if (store.failure(); as failure) {
-      <div data-role-clone-error class="grid min-w-0 gap-(--eg-space-2)">
-        @if (cloneProblem(); as problem) {
-          <p role="alert" class="m-0 text-(--eg-danger-fg)">{{ problem }}</p>
-        } @else {
-          <app-request-state
-            [status]="'error'"
-            [error]="failure"
-            [retryEligible]="store.retryWait.ready() && !!store.failedSeed()"
-            (retry)="store.failedSeed() && clone(store.failedSeed()!)"
-          />
-        }
-      </div>
-    }
     <section hlmCard data-role-list>
       <header hlmCardHeader class="border-b border-border">
         <h2 hlmCardTitle [size]="'section'" i18n="@@authoring.role-profiles.custom-heading">
@@ -133,17 +119,19 @@
             />
           }
         </app-request-state>
-        <app-data-table-pager
-          [page]="pages.page()"
-          [pageSize]="pages.pageSize()"
-          [total]="null"
-          [count]="pages.rows().length"
-          [hasNext]="pages.hasNext()"
-          [busy]="pages.busy()"
-          (previous)="pages.previous()"
-          (next)="pages.next()"
-          (pageSizeChange)="pages.setSize($event)"
-        />
+        @if (pages.loaded()) {
+          <app-data-table-pager
+            [page]="pages.page()"
+            [pageSize]="pages.pageSize()"
+            [total]="null"
+            [count]="pages.rows().length"
+            [hasNext]="pages.hasNext()"
+            [busy]="pages.busy()"
+            (previous)="pages.previous()"
+            (next)="pages.next()"
+            (pageSizeChange)="pages.setSize($event)"
+          />
+        }
         @if (pages.cycle()) {
           <p role="alert" i18n="@@authoring.role-profiles.cursor-cycle">
             The server repeated a page cursor. Change the page size to start again.
@@ -165,6 +153,20 @@
         </p>
       </header>
       <div hlmCardContent class="grid min-w-0 gap-(--eg-space-4)">
+        @if (store.failure(); as failure) {
+          <div data-role-clone-error class="grid min-w-0 gap-(--eg-space-2)">
+            @if (cloneProblem(); as problem) {
+              <p role="alert" class="m-0 text-(--eg-danger-fg)">{{ problem }}</p>
+            } @else {
+              <app-request-state
+                [status]="'error'"
+                [error]="failure"
+                [retryEligible]="store.retryWait.ready() && !!store.failedSeed()"
+                (retry)="store.failedSeed() && clone(store.failedSeed()!)"
+              />
+            }
+          </div>
+        }
         <app-request-state
           [status]="seedStatus()"
           [error]="store.seedError()"

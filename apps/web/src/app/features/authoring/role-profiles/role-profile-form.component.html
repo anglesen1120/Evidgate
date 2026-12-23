@@ -224,7 +224,10 @@
         type="submit"
         class="pointer-coarse:min-h-(--eg-control-touch)"
         data-role-save
-        [disabled]="locked() || !store.retryWait.ready()"
+        [disabled]="!store.canWrite()"
+        [attr.aria-disabled]="
+          store.saving() || store.outdated() || !store.retryWait.ready() || null
+        "
         [attr.aria-busy]="store.saving()"
         [attr.aria-describedby]="store.canWrite() ? null : 'role-write-denied'"
       >

@@ -141,16 +141,15 @@
                   @if (!narrow() && store.canWrite()) {
                     <div class="grid gap-(--eg-space-2) border-t border-border pt-(--eg-space-4)">
                       <button
+                        #retireButton
                         hlmBtn
                         type="button"
                         [variant]="'outline'"
                         class="justify-self-start pointer-coarse:min-h-(--eg-control-touch)"
                         [attr.data-role-retire]="base.retired ? 'reactivate' : 'retire'"
-                        [disabled]="
-                          store.contentDirty() ||
-                          store.saving() ||
-                          store.outdated() ||
-                          !store.retryWait.ready()
+                        [disabled]="store.contentDirty()"
+                        [attr.aria-disabled]="
+                          store.saving() || store.outdated() || !store.retryWait.ready() || null
                         "
                         [attr.aria-describedby]="
                           store.contentDirty() ? 'role-retire-blocked' : null
@@ -202,10 +201,12 @@
 />
 
 <hlm-dialog
-  role="alertdialog"
+  [role]="'alertdialog'"
   [state]="confirming() === null ? 'closed' : 'open'"
   [autoFocus]="'[data-role-retire-cancel]'"
+  [restoreFocus]="false"
   (stateChanged)="$event === 'closed' && confirming.set(null)"
+  (closed)="focusRetireButton()"
 >
   <hlm-dialog-content *hlmDialogPortal [showCloseButton]="false" [size]="'md'">
     <header hlmDialogHeader>

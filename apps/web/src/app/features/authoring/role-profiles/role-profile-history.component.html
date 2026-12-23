@@ -87,17 +87,19 @@
           </p>
         }
       </app-request-state>
-      <app-data-table-pager
-        [page]="pages.page()"
-        [pageSize]="pages.pageSize()"
-        [total]="null"
-        [count]="pages.rows().length"
-        [hasNext]="pages.hasNext()"
-        [busy]="pages.busy()"
-        (previous)="pages.previous()"
-        (next)="pages.next()"
-        (pageSizeChange)="pages.setSize($event)"
-      />
+      @if (pages.loaded()) {
+        <app-data-table-pager
+          [page]="pages.page()"
+          [pageSize]="pages.pageSize()"
+          [total]="null"
+          [count]="pages.rows().length"
+          [hasNext]="pages.hasNext()"
+          [busy]="pages.busy()"
+          (previous)="pages.previous()"
+          (next)="pages.next()"
+          (pageSizeChange)="pages.setSize($event)"
+        />
+      }
       @if (pages.cycle()) {
         <p role="alert" i18n="@@authoring.role-profiles.cursor-cycle">
           The server repeated a page cursor. Change the page size to start again.

@@ -104,6 +104,8 @@ import fixture100 from '../../../../../../fixtures/web-api/authoring-generation-
 import fixture101 from '../../../../../../fixtures/web-api/authoring-generation-note-invalid-text-estimate/input.json';
 import fixture102 from '../../../../../../fixtures/web-api/authoring-generation-note-secret-estimate/input.json';
 import fixture103 from '../../../../../../fixtures/web-api/authoring-generation-note-redaction-estimate/input.json';
+import fixture104 from '../../../../../../fixtures/web-api/authoring-generation-profile-pinned-create/input.json';
+import fixture105 from '../../../../../../fixtures/web-api/authoring-generation-profile-pinned-detail/input.json';
 import type { FixtureCatalogRow } from './fixture-document';
 
 export const FIXTURE_CATALOG_AUTHORING_GENERATION_ROWS: readonly FixtureCatalogRow[] = [
@@ -176,6 +178,8 @@ export const FIXTURE_CATALOG_AUTHORING_GENERATION_ROWS: readonly FixtureCatalogR
   { name: 'authoring-generation-opt-in-unavailable-estimate', document: fixture62 },
   { name: 'authoring-generation-profile-kind-estimate', document: fixture98 },
   { name: 'authoring-generation-profile-not-found-estimate', document: fixture96 },
+  { name: 'authoring-generation-profile-pinned-create', document: fixture104 },
+  { name: 'authoring-generation-profile-pinned-detail', document: fixture105 },
   { name: 'authoring-generation-profile-retired-estimate', document: fixture97 },
   { name: 'authoring-generation-profile-secret-estimate', document: fixture99 },
   { name: 'authoring-generation-provider-not-approved-create', document: fixture63 },

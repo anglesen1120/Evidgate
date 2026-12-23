@@ -17,6 +17,9 @@ import d13 from '../../../../../../fixtures/web-api/role-profile-save/input.json
 import d14 from '../../../../../../fixtures/web-api/role-profile-save-conflict/input.json';
 import d15 from '../../../../../../fixtures/web-api/role-profile-save-secret/input.json';
 import d16 from '../../../../../../fixtures/web-api/role-profile-save-unavailable/input.json';
+import d17 from '../../../../../../fixtures/web-api/role-profile-forbidden/input.json';
+import d18 from '../../../../../../fixtures/web-api/role-profile-unavailable/input.json';
+import d19 from '../../../../../../fixtures/web-api/role-profile-versions-unavailable/input.json';
 import type { FixtureCatalogRow } from './fixture-document';
 
 export const FIXTURE_CATALOG_ROLE_PROFILE_ROWS: readonly FixtureCatalogRow[] = [
@@ -37,4 +40,7 @@ export const FIXTURE_CATALOG_ROLE_PROFILE_ROWS: readonly FixtureCatalogRow[] = [
   { name: 'role-profile-save-conflict', document: d14 },
   { name: 'role-profile-save-secret', document: d15 },
   { name: 'role-profile-save-unavailable', document: d16 },
+  { name: 'role-profile-forbidden', document: d17 },
+  { name: 'role-profile-unavailable', document: d18 },
+  { name: 'role-profile-versions-unavailable', document: d19 },
 ];

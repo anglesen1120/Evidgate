@@ -160,6 +160,7 @@ export class RoleProfileHistoryComponent {
         header: $localize`:@@authoring.role-profiles.column-version:Version`,
         cell: (row) => row.version_no,
         role: 'number',
+        priority: 'primary',
         align: 'end',
         width: readable(9),
       },
@@ -171,7 +172,6 @@ export class RoleProfileHistoryComponent {
             ? $localize`:@@authoring.role-profiles.retired:Retired`
             : $localize`:@@authoring.role-profiles.active:Active`,
         role: 'text',
-        priority: 'primary',
         width: readable(13),
       },
       {

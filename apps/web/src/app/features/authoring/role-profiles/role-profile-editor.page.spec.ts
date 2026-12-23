@@ -217,7 +217,10 @@ describe('RoleProfileEditorPage', () => {
 
     await harness.submit();
 
-    expect(await harness.disabled('[data-role-save]')).toBe(true);
+    expect(await harness.attribute('[data-role-save]', 'aria-disabled')).toBe('true');
+    expect(await harness.disabled('[data-role-save]')).toBe(false);
+    await harness.submit();
+    expect(setup.data.save).toHaveBeenCalledTimes(1);
     expect(await harness.value('role-name')).toBe('Renamed');
     expect(await harness.count('[data-role-save-error]')).toBe(1);
   });
