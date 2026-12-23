@@ -158,4 +158,7 @@ public enum EvaluationReason
 
     /// <summary>Non-critical retry flips stayed within the policy's flaky budget; the decision is untouched.</summary>
     FlakyWithinBudget = 19,
+
+    /// <summary>The run re-executes only part of its parent's plan: it never passes, it can only confirm a failure.</summary>
+    SubsetRerun = 20,
 }

@@ -50,8 +50,12 @@ public sealed record EvaluationRunHeader(
 /// <param name="ProjectId">The run's <c>project_id</c>; the caller compares it with its own scope.</param>
 /// <param name="Purpose">The run's <c>purpose</c> (<c>regular</c> or <c>replay</c>).</param>
 /// <param name="IsFork">The run's <c>is_fork</c>: a fork run is advisory-only and its evaluation can never pass.</param>
-/// <param name="PlannedCount">The pinned manifest's <c>planned_count</c>, the count the run itself planned, not the number of execution rows below.</param>
+/// <param name="PlannedCount">
+/// The count the run itself planned, not the number of execution rows below: the pinned manifest's <c>planned_count</c>,
+/// except for a <c>failed_subset</c> rerun, whose plan is only its own planned executions.
+/// </param>
 /// <param name="SuiteRevisionId">The run's <c>suite_revision_id</c>, the key the catalogue read takes, so the catalogue never reads <c>run</c>.</param>
+/// <param name="Scope">How the run relates to an earlier run; both members are null for a run that is not a rerun.</param>
 /// <param name="Executions">The run's planned executions, in the plan's <c>execution_key</c> order, the order the evaluator assembles its result rows in.</param>
 public sealed record EvaluationRunPlan(
     Guid? PolicyRevisionId,
@@ -60,7 +64,20 @@ public sealed record EvaluationRunPlan(
     bool IsFork,
     int PlannedCount,
     Guid SuiteRevisionId,
+    RunScopeInfo Scope,
     IReadOnlyList<EvaluationPlannedExecution> Executions);
+
+/// <summary>The rerun columns of a run.</summary>
+/// <param name="RerunScope">The run's <c>rerun_scope</c> (<c>full</c> or <c>failed_subset</c>); null when it is not a rerun.</param>
+/// <param name="SourceEvidenceRevisionId">The frozen evidence revision a rerun was derived from; null when it is not a rerun.</param>
+public sealed record RunScopeInfo(string? RerunScope, Guid? SourceEvidenceRevisionId)
+{
+    /// <summary>The <c>rerun_scope</c> value of a rerun that re-executes only the failed part of its parent.</summary>
+    public const string FailedSubset = "failed_subset";
+
+    /// <summary>True when the run re-executes only part of its parent's plan, so it can never pass.</summary>
+    public bool IsSubset => RerunScope == FailedSubset;
+}
 
 /// <summary>One case the run planned to execute: its key, the case revision it names and whether it gates the decision.</summary>
 /// <param name="ExecutionKey">The planned execution's key, the 64 lowercase hex the run planned.</param>

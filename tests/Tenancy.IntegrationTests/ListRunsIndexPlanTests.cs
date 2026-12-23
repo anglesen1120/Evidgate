@@ -69,6 +69,14 @@ public sealed class ListRunsIndexPlanTests
         await AssertUsesIndexAsync(connection, transaction, ListRunsSql.NextPage(project), world, project, midRange, CreatedIndex);
         await AssertUsesIndexAsync(connection, transaction, ListRunsSql.FirstPage(project, Desc), world, project, null, CreatedIndex);
         await AssertUsesIndexAsync(connection, transaction, ListRunsSql.NextPage(project, Desc), world, project, midRange, CreatedIndex);
+
+        // Rerun scope, both orders: the partial index is declared descending and serves ascending by a backward scan.
+        var rerun = new RunListFilters(null, null, null, null, null, RerunScope: "failed_subset");
+        const string RerunIndex = "run_rerun_scope_idx";
+        await AssertUsesIndexAsync(connection, transaction, ListRunsSql.FirstPage(rerun), world, rerun, null, RerunIndex);
+        await AssertUsesIndexAsync(connection, transaction, ListRunsSql.NextPage(rerun), world, rerun, midRange, RerunIndex);
+        await AssertUsesIndexAsync(connection, transaction, ListRunsSql.FirstPage(rerun, Desc), world, rerun, null, RerunIndex);
+        await AssertUsesIndexAsync(connection, transaction, ListRunsSql.NextPage(rerun, Desc), world, rerun, midRange, RerunIndex);
     }
 
     private async Task SeedRunsAsync(RunCreationTests.World world)
@@ -92,6 +100,15 @@ public sealed class ListRunsIndexPlanTests
                    timestamptz '2026-01-01T00:00:00Z' + g * interval '1 second',
                    now() + interval '1 hour' + g * interval '1 second', 1440, 'branch', 'main', 7
               from generate_series(1, 200) g;
+            insert into public.run
+              (id, org_id, project_id, manifest_id, suite_revision_id, environment_revision_id,
+               created_at, collection_deadline_at, late_window_minutes, parent_run_id, rerun_scope)
+            select gen_random_uuid(), '{world.Org:D}', '{world.Project:D}', '{world.ManifestId:D}',
+                   '{world.SuiteRevision:D}', '{world.EnvironmentRevision:D}',
+                   timestamptz '2026-01-01T00:00:00Z' + g * interval '1 second',
+                   now() + interval '1 hour' + g * interval '1 second', 1440, parent.id, 'failed_subset'
+              from generate_series(1, 200) g
+             cross join (select id from public.run where project_id = '{world.Project:D}' limit 1) parent;
             analyze public.run;
             """);
     }
@@ -117,6 +134,11 @@ public sealed class ListRunsIndexPlanTests
         if (filters.PrNumber is { } prNumber)
         {
             command.Parameters.AddWithValue("pr_number", prNumber);
+        }
+
+        if (filters.RerunScope is { } rerunScope)
+        {
+            command.Parameters.AddWithValue("rerun_scope", rerunScope);
         }
 
         if (cursor is not null)

@@ -127,12 +127,13 @@ internal static class OrchestratorSql
         insert into public.run
                (id, org_id, project_id, manifest_id, policy_revision_id, suite_revision_id, environment_revision_id,
                 components, purpose, state, collection_deadline_at, late_window_minutes,
-                ref_kind, ref_name, pr_number, head_sha, base_sha, trigger_event, is_fork, unverified_ref, capture_config)
+                ref_kind, ref_name, pr_number, head_sha, base_sha, trigger_event, is_fork, unverified_ref, capture_config,
+                parent_run_id, rerun_scope, source_evidence_revision_id)
         values (@id, @org_id, @project_id, @manifest_id, @policy_revision_id::uuid, @suite_revision_id, @environment_revision_id,
                 @components::jsonb, 'regular', 'queued',
                 now() + @collection_timeout::interval, @late_window_minutes,
                 @ref_kind, @ref_name, @pr_number, @head_sha, @base_sha, @trigger_event, @is_fork, @unverified_ref,
-                @capture_config)
+                @capture_config, @parent_run_id::uuid, @rerun_scope, @source_evidence_revision_id::uuid)
         """;
 
     /// <summary>

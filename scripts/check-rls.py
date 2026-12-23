@@ -116,6 +116,12 @@ DEFINER_AUDIT_EXEMPT = {
         "queues is the observable outcome (the run's state, its evidence_revision row, the task row); a per-call "
         "audit row written by a read-only projection would be a write amplification on every ten-minute fire"
     ),
+    "evidgate.stuck_runs": (
+        "created 0173_orchestration_run_rerun_and_stuck_repair.sql (interval, integer): read-only scan of runs no "
+        "state change has moved past their deadline; it writes nothing, and each repair it leads to is written by "
+        "the sweep in the run's own tenant: the run_repair marker, the reconcile outbox row, and the alert's own "
+        "audit row"
+    ),
     "evidgate_resolve.login_upsert_identity": (
         "created 0042_identity_login_resolvers.sql:95 (text, text, text, text, uuid, uuid): pre-tenant, no org chain to "
         "write into — a federated login resolves a person before any tenant scope exists; the org-scoped `auth.login` "

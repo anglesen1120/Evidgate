@@ -1,42 +1,32 @@
 using System.Globalization;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Evidgate.BuildingBlocks.Observability;
-using Evidgate.BuildingBlocks.Persistence.Outbox;
-using Evidgate.BuildingBlocks.Persistence.Tenancy;
-using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
-using Evidgate.BuildingBlocks.SharedKernel.Messaging;
-using Evidgate.BuildingBlocks.SharedKernel.Modules;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
+using Evidgate.Modules.Catalog.Contracts;
 using Evidgate.Modules.Ingestion.Contracts;
 using Evidgate.Modules.Orchestrator.Application.Manifests;
-using Evidgate.Modules.Orchestrator.Contracts;
 using Evidgate.Modules.Orchestrator.Domain;
-using Evidgate.Modules.Orchestrator.Infrastructure.Persistence;
-using Mediator;
-using Microsoft.Extensions.Options;
-using Npgsql;
 
 namespace Evidgate.Modules.Orchestrator.Application.Runs;
 
-internal sealed partial class CreateRunCommandHandler
+/// <summary>
+/// The one derivation of a run's planned executions from a manifest document, shared by run creation and a full
+/// rerun: case ids through Catalog, variant hashes through Catalog's normaliser (computed once per distinct params
+/// object), the server-side <c>execution_key</c>, and the shard id from the shard plan's 1-based ordinal. Any
+/// unresolved case revision or variant, or a duplicate execution key, is a refusal before any write.
+/// </summary>
+internal static class RunPlanDeriver
 {
-    /// <summary>
-    /// Builds the planned executions from the manifest document: case ids through Catalog, variant hashes through
-    /// Catalog's normaliser (computed once per distinct params object), the server-side <c>execution_key</c>, and the
-    /// shard id from the shard plan's 1-based ordinal. Any unresolved case revision or variant, or a duplicate
-    /// execution key, is a refusal before any write.
-    /// </summary>
-    private async ValueTask<(PlannedSet? Planned, Error? Refusal)> DeriveAsync(
+    internal static async ValueTask<(PlannedSet? Planned, Error? Refusal)> DeriveAsync(
+        ICatalogContracts catalog,
         Guid projectId,
-        ManifestRow manifest,
+        string manifestDocument,
         IngestionLimits limits,
         CancellationToken cancellationToken)
     {
-        using var document = JsonDocument.Parse(manifest.Document);
+        using var document = JsonDocument.Parse(manifestDocument);
         var root = document.RootElement;
         var planned = root.GetProperty("planned_executions");
         var shards = root.GetProperty("shard_plan").GetProperty("shards");
@@ -88,13 +78,13 @@ internal sealed partial class CreateRunCommandHandler
             if (!caseIds.TryGetValue(caseRevisionIds[i], out var caseId))
             {
                 return (null, ManifestInvalidError(
-                    [new ErrorDetail($"/planned_executions/{i}/case_revision_id", UnknownCaseRevision, i)]));
+                    [new ErrorDetail($"/planned_executions/{i}/case_revision_id", CreateRunCommandHandler.UnknownCaseRevision, i)]));
             }
 
             if (hashes[i] is not { } variantHash)
             {
                 return (null, ManifestInvalidError(
-                    [new ErrorDetail($"/planned_executions/{i}/variant/params", InvalidVariant, i)]));
+                    [new ErrorDetail($"/planned_executions/{i}/variant/params", CreateRunCommandHandler.InvalidVariant, i)]));
             }
 
             var key = ExecutionKey.Compute(caseId, variantHash, targetEnvs[i]);
@@ -124,6 +114,7 @@ internal sealed partial class CreateRunCommandHandler
         // The manifest verifier guarantees the shards partition [0, count), so this is unreachable for a verified manifest.
         throw new InvalidOperationException($"planned execution {index} is not inside any shard of the manifest");
     }
+
     /// <summary>The 422 a manifest over one published cap earns: the cap name, its limit and the declared count.</summary>
     private static Error CapExceeded(string cap, long limit, long actual)
     {
@@ -135,32 +126,8 @@ internal sealed partial class CreateRunCommandHandler
             [new ErrorDetail(cap, ApiErrorCode.CapExceeded, Limit: limit, Actual: actual)]);
     }
 
-    private static Result<RunCreateOutcome> ManifestInvalid(IReadOnlyList<ErrorDetail> details) =>
-        Result.Failure<RunCreateOutcome>(ManifestInvalidError(details));
-
     private static Error ManifestInvalidError(IReadOnlyList<ErrorDetail> details) =>
         OrchestratorErrors.ManifestInvalid("the manifest cannot be used to create a run", details);
-
-    /// <summary>The manifest row the handler derives from (Dapper maps the snake_case columns).</summary>
-    private sealed class ManifestRow
-    {
-        public Guid SuiteRevisionId { get; set; }
-
-        public Guid? EnvironmentRevisionId { get; set; }
-
-        public string Document { get; set; } = string.Empty;
-    }
-
-    /// <summary>Whether the manifest's suite and environment revisions resolve in the project.</summary>
-    private sealed class RevisionRow
-    {
-        public bool SuiteKnown { get; set; }
-
-        public bool EnvironmentKnown { get; set; }
-    }
-
-    /// <summary>The one <c>jsonb</c> batch parameter of the planned-execution insert, plus the shard count for the slot registration.</summary>
-    private sealed record PlannedSet(string RowsJson, int ShardCount);
 
     /// <summary>One planned execution as the <c>jsonb_to_recordset</c> batch reads it (the wire names are the column names).</summary>
     private sealed record PlannedRow(
@@ -171,3 +138,6 @@ internal sealed partial class CreateRunCommandHandler
         [property: JsonPropertyName("target_env")] string TargetEnv,
         [property: JsonPropertyName("shard_id")] string ShardId);
 }
+
+/// <summary>The one <c>jsonb</c> batch parameter of the planned-execution insert, plus the shard count for the slot registration.</summary>
+internal sealed record PlannedSet(string RowsJson, int ShardCount);

@@ -27,6 +27,7 @@ internal static class OrchestratorModule
         // 06.1.2-T1: the read-only run-scope lookup upload-url needs (00 §5.5 C5: another module reaches the
         // Orchestrator only through its .Contracts project).
         services.TryAddScoped<IRunPlanReader, RunPlanReader>();
+        services.TryAddScoped<RunWriter>();
         services.TryAddScoped<IFrozenIncidentFailures, FrozenIncidentFailuresReader>();
 
         // The digest-match surface the evaluation path reads (build_mismatch): the stored bindings of a release/run
@@ -118,6 +119,11 @@ internal static class OrchestratorModule
         // the type claimable, and the schedule definition is what a deployed Worker's schedule runner fires.
         services.AddTaskHandler<ReconcileDeadlineSweepPayload, ReconcileDeadlineSweepTaskHandler>();
         services.AddTaskSchedule(ReconcileDeadlineSweeps.Sweep);
+
+        // The stuck-run sweep, and the schedule that fires it: a run the deadline sweep's reconcile could not move
+        // gets one more retry and then one alert row, never a page. Registered in both hosts like every module piece.
+        services.AddTaskHandler<StuckRunSweepPayload, StuckRunSweepTaskHandler>();
+        services.AddTaskSchedule(StuckRunSweeps.Sweep);
 
         return services;
     }

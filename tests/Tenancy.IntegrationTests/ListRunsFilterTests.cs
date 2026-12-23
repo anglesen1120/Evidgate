@@ -375,7 +375,12 @@ public sealed partial class ListRunsFilterTests : IClassFixture<TenancyHostPool>
     private Task SetRerunAsync(RunCreationTests.World world, Guid runId, Guid parentRunId, string scope) =>
         _fixture.ExecuteAsync(
             world.Database,
-            $"update public.run set parent_run_id = '{parentRunId:D}', rerun_scope = '{scope}' where id = '{runId:D}'");
+            // The link is immutable for every writer, so seeding it on an existing run lifts the guard for one statement.
+            $"""
+            alter table public.run disable trigger run_rerun_link_guard;
+            update public.run set parent_run_id = '{parentRunId:D}', rerun_scope = '{scope}' where id = '{runId:D}';
+            alter table public.run enable trigger run_rerun_link_guard;
+            """);
 
     /// <summary>Pins <c>created_at</c> so the page order is fixed for the run.</summary>
     private Task SetCreatedAtAsync(RunCreationTests.World world, Guid runId, string instant) =>

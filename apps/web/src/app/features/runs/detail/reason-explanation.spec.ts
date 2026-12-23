@@ -15,6 +15,10 @@ const DECISION_REASONS = [
   ['unknown_required_artifact_kind', 'The policy requires an unrecognized artifact kind.'],
   ['flaky_budget_exceeded', "Non-critical retry changes exceeded the policy's flaky-test budget."],
   ['advisory_only_run', 'This fork run is advisory only and cannot produce a passing decision.'],
+  [
+    'subset_rerun',
+    'This rerun re-executed only part of the plan and cannot produce a passing decision.',
+  ],
 ] as const;
 
 describe('decisionReasonExplanation', () => {

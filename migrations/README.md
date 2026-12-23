@@ -1651,3 +1651,8 @@ columns and update only `manual_run.release_id`; pinned cases and results are ap
 state change is `open` to `closed`, and a closed run takes no update and no result. An owner erasure deletes
 `manual_result`, then `manual_run_case`, then `manual_run`, before the authoring versions, cases, releases,
 environment revisions, memberships and project they reference.
+
+## Notes on reruns and stuck-run repair (`0173`)
+
+- `0173` adds `public.run.source_evidence_revision_id` (the parent revision a `failed_subset` rerun was selected from), the guard `run_rerun_link_guard` (no writer changes `parent_run_id`, `rerun_scope` or that column after insert), the reason `subset_rerun`, the table `public.run_repair` (one `reconcile_retry` and one `stuck_alert` row per run) and `evidgate.stuck_runs` (EXECUTE: `evidgate_worker_sched` only).
+- Locks: ACCESS EXCLUSIVE on `public.run` for the transaction, plus one scan per index and one of `public.evaluation` for the check; `lock_timeout` 5 s. Numbering: the migrator refuses a gap, so apply only on a tree that holds every number below `0173`. Deploy: the migrator before the API and Worker of this change. Rollback: roll the applications back; the older ones ignore the column, the table and the function, but must not have written runs that depend on them.
