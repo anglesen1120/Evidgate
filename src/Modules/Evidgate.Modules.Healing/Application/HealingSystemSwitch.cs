@@ -16,6 +16,7 @@ internal enum HealingSystemSwitchRefusal
     Invalid,
     Unauthenticated,
     Stale,
+    SignInRequired,
 }
 
 /// <summary>The stored switch row, or the reason nothing was written.</summary>
@@ -84,9 +85,16 @@ internal sealed partial class HealingSystemSwitchWriter(
 
         if (row.Outcome != "set")
         {
-            return new HealingSystemSwitchResult(row.Outcome == "stale"
-                ? HealingSystemSwitchRefusal.Stale
-                : HealingSystemSwitchRefusal.Unauthenticated);
+            return row.Outcome switch
+            {
+                "stale" => new HealingSystemSwitchResult(HealingSystemSwitchRefusal.Stale),
+                "sign_in_required" => new HealingSystemSwitchResult(
+                    HealingSystemSwitchRefusal.SignInRequired,
+                    Error: Error.Denied(
+                        "sign_in_required",
+                        "changing the platform switch needs a sign-in from the last fifteen minutes; sign in again")),
+                _ => new HealingSystemSwitchResult(HealingSystemSwitchRefusal.Unauthenticated),
+            };
         }
 
         // Who set the platform row and to what; the reason text stays out of the log (00 §5.7 S3).

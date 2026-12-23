@@ -10,6 +10,7 @@ import {
   SESSION_URL,
   SETTINGS_URL,
   sessionBody,
+  settle,
 } from '../console.test-support';
 import { SessionStore } from '../session/session.store';
 
@@ -21,11 +22,11 @@ async function signedIn(idleMs: number): Promise<ConsoleUnderTest> {
 }
 
 async function expectSignedOut(app: ConsoleUnderTest, heading: string): Promise<void> {
-  await vi.waitFor(() => expect(page.text()).toContain(heading));
+  await settle(() => expect(page.text()).toContain(heading));
   expect(app.router.url).toBe('/sign-in');
   expect(page.text()).not.toContain(OPERATOR);
   expect(document.querySelector('input')).toBeNull();
-  await vi.waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe(heading));
+  await settle(() => expect(document.activeElement?.textContent?.trim()).toBe(heading));
 }
 
 describe('the end of a session', () => {
@@ -59,7 +60,7 @@ describe('the end of a session', () => {
     page.button('Sign out').click();
     app.fail(await app.request('POST', '/internal/operator/session/sign-out'), 503, 'unavailable');
 
-    await vi.waitFor(() => expect(page.text()).toContain('Sign-out could not be confirmed'));
+    await settle(() => expect(page.text()).toContain('Sign-out could not be confirmed'));
     expect(page.input().value).toBe('90');
   });
 
@@ -70,7 +71,7 @@ describe('the end of a session', () => {
     const request = await app.request('POST', '/internal/operator/session/sign-out');
     app.fail(request, 403, 'csrf_failed');
 
-    await vi.waitFor(() => expect(page.link('Sign in again')).toContain('/auth/start'));
+    await settle(() => expect(page.link('Sign in again')).toContain('/auth/start'));
     expect(page.text()).toContain('The sign-out request could not be verified');
   });
 
@@ -122,12 +123,12 @@ describe('the end of a session', () => {
   it('warns before the idle deadline and reads the session to stay signed in', async () => {
     const app = await signedIn(90_000);
     await app.serveSettings(3, 90, HISTORY);
-    await vi.waitFor(() => expect(page.text()).toContain('Your session is about to expire'));
+    await settle(() => expect(page.text()).toContain('Your session is about to expire'));
 
     page.button('Stay signed in').click();
     (await app.request('GET', SESSION_URL)).flush(sessionBody());
 
-    await vi.waitFor(() => expect(page.text()).not.toContain('Your session is about to expire'));
+    await settle(() => expect(page.text()).not.toContain('Your session is about to expire'));
     expect(must(page.input(), 'the field').value).toBe('90');
   });
 });

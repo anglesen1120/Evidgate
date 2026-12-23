@@ -8,7 +8,7 @@ namespace Identity.IntegrationTests.Operators.Http;
 
 /// <summary>A published sign-in secret reaches no response, history, audit, outbox, log, trace, metric or table.</summary>
 [Trait("Category", "Docker")]
-public sealed class SignInSettingsSecretLeakTests(DatabaseFixture fixture)
+public sealed partial class SignInSettingsSecretLeakTests(DatabaseFixture fixture)
 {
     [Fact]
     public async Task Synthetic_secret_markers_reach_no_response_log_trace_metric_or_table()

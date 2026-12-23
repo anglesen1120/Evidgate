@@ -1626,6 +1626,11 @@ target)` and `session_revoke_audit_append(org, actor, object_type, object_id, me
 - `producer_slot_capture_guard` (BEFORE UPDATE OF `capture_control`) refuses to change a `false`, or to clear a `true`: `producer_slot_capture_control_reverted`, SQLSTATE `23514`.
 - Locks: ACCESS EXCLUSIVE on `public.run` and `public.producer_slot` for the transaction; adding the size CHECK scans `run` once; `lock_timeout` 5 s. Numbering: `0168` follows `0167`; the migrator refuses a gap. Deploy: the migrator before the API of this change. Rollback: deploy the previous API; both columns, the trigger and the grant may stay.
 
+## Notes on the console switch sign-in age (`0169`)
+
+- `0169` replaces `evidgate.healing_switch_set_system_operator` so that a sign-in older than 15 minutes answers `sign_in_required` and writes nothing, and adds `evidgate.operator_signed_in_recently` (EXECUTE: `evidgate_operator_auth` only), which the API asks before a new secret is sent to an outside check. `healing_switch_set_system` and its `psql` path are unchanged.
+- Locks: none on tables; `lock_timeout` 5 s. Numbering: the migrator refuses a gap, so apply only on a tree that holds every number below `0169`. Deploy: the migrator before the API of this change. Rollback: roll the API back first (it calls the new function on a secret write), then restore the `0164` function and drop `operator_signed_in_recently`.
+
 ## Notes on manual runs (`0172`)
 
 `manual_run`, `manual_run_case` and `manual_result` are tenant tables. The application role may insert the listed

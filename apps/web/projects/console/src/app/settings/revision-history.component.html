@@ -1,8 +1,10 @@
-<section hlmCard class="gap-0 pb-0" aria-labelledby="history-title">
+<section hlmCard class="gap-0 pb-0" [attr.aria-labelledby]="titleId()">
   <div hlmCardHeader class="border-b border-border">
-    <h2 #title hlmCardTitle id="history-title" tabindex="-1" i18n="@@console.history.title">
-      Revision history
-    </h2>
+    @if (headingLevel() === 3) {
+      <h3 #title hlmCardTitle [id]="titleId()" tabindex="-1">{{ heading }}</h3>
+    } @else {
+      <h2 #title hlmCardTitle [id]="titleId()" tabindex="-1">{{ heading }}</h2>
+    }
   </div>
 
   @if (untouched()) {
@@ -19,7 +21,7 @@
       <table hlmTable class="w-full max-md:block">
         <caption class="sr-only">
           {{
-            caption
+            caption()
           }}
         </caption>
         <thead hlmTHead class="max-md:sr-only">
@@ -29,8 +31,13 @@
             </th>
             <th hlmTh scope="col" i18n="@@console.revision.time">Time</th>
             <th hlmTh scope="col" i18n="@@console.revision.actor">Actor</th>
-            <th hlmTh scope="col">{{ store.group.changeColumn }}</th>
-            <th hlmTh scope="col" class="text-end" i18n="@@console.history.column-actions">
+            <th hlmTh scope="col">{{ store().group.changeColumn }}</th>
+            <th
+              hlmTh
+              scope="col"
+              class="text-end whitespace-nowrap"
+              i18n="@@console.history.column-actions"
+            >
               Actions
             </th>
           </tr>
@@ -70,8 +77,15 @@
                 hlmTd
                 class="max-md:flex max-md:h-auto max-md:justify-between max-md:gap-(--eg-space-4) max-md:p-0"
               >
-                <span class="md:hidden" aria-hidden="true">{{ store.group.changeColumn }}</span>
-                <span class="whitespace-nowrap tabular-nums">{{ change(item) }}</span>
+                <span class="shrink-0 md:hidden" aria-hidden="true">{{
+                  store().group.changeColumn
+                }}</span>
+                <span class="grid min-w-0 gap-(--eg-space-1) tabular-nums wrap-anywhere">
+                  <span>{{ change(item) }}</span>
+                  @if (secretChange(item); as note) {
+                    <span class="text-xs text-muted-foreground">{{ note }}</span>
+                  }
+                </span>
               </td>
               <td hlmTd class="text-end max-md:h-auto max-md:p-0 max-md:text-start">
                 <button
@@ -103,16 +117,16 @@
       hlmBtn
       [variant]="'outline'"
       [size]="'sm'"
-      [attr.aria-busy]="store.history.loading()"
-      [attr.aria-disabled]="store.history.loading() || store.history.nextCursor() === null"
-      (click)="store.history.older()"
+      [attr.aria-busy]="store().history.loading()"
+      [attr.aria-disabled]="store().history.loading() || store().history.nextCursor() === null"
+      (click)="store().history.older()"
       i18n="@@console.history.older"
     >
       Load older
     </button>
   </div>
 
-  @if (store.history.error()) {
+  @if (store().history.error()) {
     <div class="px-(--eg-space-5) pb-(--eg-space-4)" role="alert">
       <p class="m-0 text-sm text-(--eg-danger-fg)" i18n="@@console.history.failed">
         The revision history could not be loaded.
@@ -122,7 +136,7 @@
         hlmBtn
         [variant]="'link'"
         class="px-0"
-        (click)="store.history.reload()"
+        (click)="store().history.reload()"
         i18n="@@console.state.try-again"
       >
         Try again
@@ -131,4 +145,9 @@
   }
 </section>
 
-<ops-revision-dialog [revision]="viewed()" (closed)="close()" (copyValues)="copy($event)" />
+<ops-revision-dialog
+  [group]="store().group"
+  [revision]="viewed()"
+  (closed)="close()"
+  (copyValues)="copy($event)"
+/>

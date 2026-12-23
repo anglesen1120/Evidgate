@@ -3,6 +3,13 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { watchProblems } from './checks';
 import { OperatorMock } from './operator-mock';
+import {
+  clientField,
+  openSignIn,
+  publishButton,
+  secretField,
+  TYPED_SECRET,
+} from './sign-in-states';
 import { DIALOG, FIELD, OLDER, openSettings } from './states';
 
 /** Tabs until `target` holds the focus; fails instead of looping when it is not in the tab order. */
@@ -153,6 +160,68 @@ for (const [choice, notice, days] of [
     expect(mock.calls.filter((call) => call.startsWith('PUT'))).toHaveLength(1);
   });
 }
+
+test('a sign-in again request starts on Cancel and returns the focus', async ({ page }) => {
+  const mock = await OperatorMock.install(page);
+  await openSignIn(page, 'en');
+  mock.recentSignIn = false;
+  await tabTo(page, page.locator(secretField('google')));
+  await page.keyboard.type(TYPED_SECRET);
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Sign in again to change a secret' });
+  const cancel = dialog.getByRole('button', { name: 'Cancel' });
+
+  await expect(cancel).toBeFocused();
+  for (let press = 0; press < 4; press++) {
+    await page.keyboard.press('Tab');
+    await expect(page.locator(`${DIALOG} :focus`)).toHaveCount(1);
+  }
+  await page.keyboard.press('Escape');
+
+  await expect(dialog).toBeHidden();
+  await expect(page.locator(publishButton('google'))).toBeFocused();
+  await expect(page.locator(secretField('google'))).toHaveValue('');
+});
+
+test('a stale sign-in publish is settled by keyboard and sends nothing again', async ({ page }) => {
+  const mock = await OperatorMock.install(page);
+  await openSignIn(page, 'en');
+  mock.signIn.supersede('google', 'their-client.apps.googleusercontent.com');
+  await tabTo(page, page.locator(clientField('google')));
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.type('my-client.apps.googleusercontent.com');
+  await tabTo(page, page.locator(secretField('google')));
+  await page.keyboard.type(TYPED_SECRET);
+  await page.keyboard.press('Enter');
+  const consent = page.getByRole('alertdialog', { name: 'Use a new Google client secret?' });
+  await expect(consent.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('ops-conflict-panel h2')).toBeFocused();
+
+  await tabTo(page, page.getByRole('button', { name: 'Keep my values and review' }));
+  await page.keyboard.press('Enter');
+
+  await expect(page.locator('ops-banner h2')).toBeFocused();
+  await expect(page.locator(secretField('google'))).toHaveValue('');
+  await expect(page.locator(`${secretField('google')}-dropped`)).toBeVisible();
+  expect(mock.calls.filter((call) => call.startsWith('PUT'))).toHaveLength(1);
+});
+
+test('opening a revision empties a half-typed secret', async ({ page }) => {
+  await OperatorMock.install(page);
+  await openSignIn(page, 'en');
+  await tabTo(page, page.locator(secretField('entra')));
+  await page.keyboard.type(TYPED_SECRET);
+  const view = page.locator('ops-revision-history tbody button').first();
+
+  await tabTo(page, view);
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Escape');
+
+  await expect(view).toBeFocused();
+  await expect(page.locator(secretField('entra'))).toHaveValue('');
+});
 
 /** The focused element draws the product ring rather than the browser's own thin outline. */
 async function expectProductRing(target: Locator): Promise<void> {

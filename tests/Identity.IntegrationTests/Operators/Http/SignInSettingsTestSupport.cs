@@ -162,7 +162,8 @@ internal sealed class SignInRig : IAsyncDisposable
         TimeSpan? poll = null,
         CapturingLoggerProvider? logs = null,
         bool deployed = true,
-        Dictionary<string, string?>? extra = null) =>
+        Dictionary<string, string?>? extra = null,
+        Action<IServiceCollection>? configure = null) =>
         _world.NewHost(new SettingsHostConfig
         {
             Listen = listen,
@@ -177,6 +178,7 @@ internal sealed class SignInRig : IAsyncDisposable
                     .ConfigurePrimaryHttpMessageHandler(Endpoint.CreateHandler);
                 services.AddHttpClient(EntraLoginHttpClients.JwksClient)
                     .ConfigurePrimaryHttpMessageHandler(() => _entraJwks);
+                configure?.Invoke(services);
             },
         });
 

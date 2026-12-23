@@ -1,0 +1,173 @@
+<section hlmCard aria-labelledby="ai-switch-title">
+  <div hlmCardHeader class="border-b border-border">
+    <h2 hlmCardTitle id="ai-switch-title" i18n="@@console.ai.switch-heading">
+      Stop and restore AI
+    </h2>
+  </div>
+  <div hlmCardContent class="grid justify-items-start gap-(--eg-space-4)">
+    @if (store().failure(); as failure) {
+      <ops-banner class="justify-self-stretch" [tone]="'destructive'">
+        <p class="m-0">{{ failure.message }}</p>
+        @if (failure.requestId) {
+          <p class="m-0 text-xs">
+            <span i18n="@@console.revision.request">Request id</span>
+            <code class="ms-(--eg-space-2)">{{ failure.requestId }}</code>
+          </p>
+        }
+        @if (failure.signInAgain) {
+          <ops-sign-in-again />
+        }
+        @if (failure.unconfirmed) {
+          <button
+            type="button"
+            hlmBtn
+            [variant]="'outline'"
+            (click)="store().reread()"
+            i18n="@@console.ai.read-state"
+          >
+            Read the current state
+          </button>
+        }
+      </ops-banner>
+    }
+    <dl class="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-(--eg-space-5) gap-y-(--eg-space-3)">
+      <dt class="text-muted-foreground" i18n="@@console.ai.platform-mode">Platform mode</dt>
+      <dd class="m-0 font-semibold">
+        @if (overview().systemSwitch.mode; as mode) {
+          <code>{{ mode }}</code>
+        } @else {
+          <span i18n="@@console.ai.never-set">Never set</span>
+        }
+      </dd>
+      @if (overview().systemSwitch.setBy; as setBy) {
+        <dt class="text-muted-foreground" i18n="@@console.ai.set-by">Set by</dt>
+        <dd class="m-0 font-semibold">
+          <ops-actor [id]="setBy" [short]="true" [labelled]="true" />
+        </dd>
+      }
+      @if (overview().systemSwitch.at; as at) {
+        <dt class="text-muted-foreground" i18n="@@console.ai.last-change">Last changed</dt>
+        <dd class="m-0"><app-absolute-time [value]="at" /></dd>
+      }
+    </dl>
+    <p class="m-0 text-xs text-muted-foreground" i18n="@@console.ai.unavailable-hint">
+      The state "unavailable" is derived by the server and cannot be set by hand.
+    </p>
+    <button
+      #trigger
+      type="button"
+      hlmBtn
+      [variant]="stopped() ? 'default' : 'destructive'"
+      [attr.aria-busy]="store().busy()"
+      [attr.aria-disabled]="store().busy() || !overview().permissions.canSetSwitch"
+      [attr.aria-describedby]="overview().permissions.canSetSwitch ? null : 'ai-switch-denied'"
+      (click)="ask()"
+    >
+      @if (stopped()) {
+        <span i18n="@@console.ai.restore">Restore AI…</span>
+      } @else {
+        <span i18n="@@console.ai.stop">Stop AI…</span>
+      }
+    </button>
+    @if (!overview().permissions.canSetSwitch) {
+      <p
+        id="ai-switch-denied"
+        class="m-0 text-xs text-muted-foreground"
+        i18n="@@console.ai.switch-denied"
+      >
+        This account may not stop or restore AI.
+      </p>
+    }
+  </div>
+</section>
+
+<ops-command-dialog
+  [open]="asking() !== null"
+  [title]="title()"
+  [body]="body()"
+  [confirmLabel]="confirmLabel()"
+  [destructive]="asking() === 'stop'"
+  [confirmDisabled]="asking() === 'restore' && chosen() === null"
+  (confirmed)="confirm()"
+  (dismissed)="dismiss()"
+>
+  @if (asking() === 'restore') {
+    <fieldset
+      class="m-0 grid gap-(--eg-space-3) border-0 p-0"
+      [attr.aria-describedby]="'ai-mode-hint'"
+    >
+      <legend class="mb-(--eg-space-3) p-0 text-sm font-semibold" i18n="@@console.ai.choose-mode">
+        Choose a mode
+      </legend>
+      <label class="flex min-h-(--eg-control-touch) items-start gap-(--eg-space-3) text-sm">
+        <input
+          type="radio"
+          name="ai-restore-mode"
+          [value]="modes.enabled"
+          class="mt-1 size-4 shrink-0 accent-primary"
+          [checked]="chosen() === modes.enabled"
+          [disabled]="!overview().permissions.canEnable"
+          [attr.aria-describedby]="overview().permissions.canEnable ? null : 'ai-enabled-off'"
+          (change)="chosen.set(modes.enabled)"
+        />
+        <span>
+          <code>{{ modes.enabled }}</code> —
+          <ng-container i18n="@@console.ai.mode-enabled">repairs are applied</ng-container>
+          @if (!overview().permissions.canEnable) {
+            <span
+              id="ai-enabled-off"
+              class="block text-xs text-muted-foreground"
+              i18n="@@console.ai.enabled-unavailable"
+            >
+              The server does not offer this mode yet.
+            </span>
+          }
+        </span>
+      </label>
+      <label class="flex min-h-(--eg-control-touch) items-start gap-(--eg-space-3) text-sm">
+        <input
+          type="radio"
+          name="ai-restore-mode"
+          [value]="modes.shadow"
+          class="mt-1 size-4 shrink-0 accent-primary"
+          [checked]="chosen() === modes.shadow"
+          (change)="chosen.set(modes.shadow)"
+        />
+        <span>
+          <code>{{ modes.shadow }}</code> —
+          <ng-container i18n="@@console.ai.mode-shadow"
+            >proposals only, nothing applied</ng-container
+          >
+        </span>
+      </label>
+      <p id="ai-mode-hint" class="m-0 text-xs text-muted-foreground" i18n="@@console.ai.mode-hint">
+        No preselection. Restore runs only after you choose.
+      </p>
+    </fieldset>
+  }
+  <div class="grid gap-(--eg-space-3)">
+    <label hlmLabel for="ai-switch-reason" i18n="@@console.ai.reason">
+      Reason (optional, up to 2000 characters)
+    </label>
+    <textarea
+      #field
+      hlmInput
+      id="ai-switch-reason"
+      rows="3"
+      class="h-auto w-full resize-y"
+      [aria-describedby]="'ai-switch-reason-hint'"
+      [attr.maxlength]="reasonLimit"
+      [value]="reason()"
+      (input)="reason.set(field.value)"
+    ></textarea>
+    <p
+      id="ai-switch-reason-hint"
+      class="m-0 text-xs text-muted-foreground"
+      i18n="@@console.ai.reason-hint"
+    >
+      Do not paste keys or passwords here.
+    </p>
+  </div>
+</ops-command-dialog>
+
+<ops-reauth-dialog [open]="store().reauth()" [kind]="'command'" (closed)="closeReauth()" />

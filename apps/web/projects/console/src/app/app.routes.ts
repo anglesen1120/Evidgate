@@ -21,6 +21,17 @@ export const routes: Routes = [
         providers: [{ provide: SETTINGS_GROUP, useValue: API_TOKEN_GROUP }],
         loadComponent: () => import('./settings/settings.page').then((m) => m.SettingsPage),
       },
+      {
+        path: 'ai',
+        title: $localize`:@@console.ai.title:AI settings`,
+        loadComponent: () => import('./ai-settings/ai-settings.page').then((m) => m.AiSettingsPage),
+      },
+      {
+        path: 'customer-sign-in',
+        title: $localize`:@@console.sign-in-settings.title:Customer sign-in`,
+        loadComponent: () =>
+          import('./customer-sign-in/customer-sign-in.page').then((m) => m.CustomerSignInPage),
+      },
       { path: '', pathMatch: 'full', redirectTo: 'settings' },
     ],
   },

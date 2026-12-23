@@ -2357,3 +2357,13 @@ Moved verbatim from `docs/status-carried.md`. Body limits are declared per route
 | Item | Blocker | Owner |
 |---|---|---|
 | Capture options not delivered to runs (S241) | AC4 (the run-create configuration document carrying redaction rules and disabled kinds from `ICaptureOptionsReader`, `contracts/adapter/config.v1.json`) and AC5 (next-run-only effect, depends on AC4) of 06.2.2-T1 are not built; the reader exists, no run-create consumer calls it, so a project's capture options reach no adapter yet | receiver: 05.2.1 / 04.7.1 |
+
+## Carried rows closed by S756 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+| An old sign-in still runs the key check (13.12.2-T1, S745) | A session older than 15 minutes that submits a new provider key sends the provider request first and is then refused `sign_in_required`; the freshness rule lives only in the database function. | receiver: 13.12.2-T2 |
+| AI view shows stored blanks as models (13.12.2-T1, S745) | When the first console read happens before models are configured, `GET /internal/operator/ai` returns blank models while calls use the configured ones; publishing the blanks back is refused `unsupported_model`. | receiver: 13.12.2-T2 |
+| Settings drift warning can name the wrong side (13.12.2-T1, S745) | With a stored unpublished baseline (unbounded cap or blank model) the configured value applies, but the drift log still says the stored setting applies. | receiver: 13.12.2-T2 |
+| Sign-in settings view before the first publish (13.12.3-T1, S746) | Until a secret is published the deployment pair applies, but the operator view shows the client id stored at the group's first read, so a later deployment change is not visible there and nothing warns. | receiver: 13.12.3-T2 |
+| A second console tab can show "session ended" while the session is alive (13.12.1-T4, S755) | Each tab keeps its own idle deadline, so activity in one does not move another's. The stale tab clears its data and asks for a sign-in; the server session is unaffected. | receiver: 13.12.2-T2 |

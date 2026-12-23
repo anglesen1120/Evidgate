@@ -8,7 +8,7 @@ namespace Identity.IntegrationTests.Operators.Http;
 
 /// <summary>Publishing a customer sign-in pair takes effect on running hosts without a restart.</summary>
 [Trait("Category", "Docker")]
-public sealed class SignInSettingsPublishTests(DatabaseFixture fixture)
+public sealed partial class SignInSettingsPublishTests(DatabaseFixture fixture)
 {
     [Theory]
     [InlineData("google")]

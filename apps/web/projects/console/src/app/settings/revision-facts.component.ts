@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { HlmCardImports } from '@evidgate/ui/card';
 import { AbsoluteTimeComponent } from '@web/shared/time/absolute-time.component';
 import { CopyableIdentifierComponent } from '@web/shared/ui/values/copyable-identifier.component';
@@ -12,11 +12,13 @@ import { ActorComponent } from './actor.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block min-w-0' },
   template: `
-    <section hlmCard aria-labelledby="active-revision-title">
+    <section hlmCard [attr.aria-labelledby]="titleId()">
       <div hlmCardHeader class="border-b border-border">
-        <h2 hlmCardTitle id="active-revision-title" i18n="@@console.settings.active">
-          Active revision
-        </h2>
+        @if (headingLevel() === 3) {
+          <h3 hlmCardTitle [id]="titleId()">{{ heading }}</h3>
+        } @else {
+          <h2 hlmCardTitle [id]="titleId()">{{ heading }}</h2>
+        }
       </div>
       <div hlmCardContent>
         <dl
@@ -57,6 +59,10 @@ import { ActorComponent } from './actor.component';
 })
 export class RevisionFactsComponent {
   readonly view = input.required<SettingsView>();
+  /** 3 when the screen puts the card under a section heading. */
+  readonly headingLevel = input<2 | 3>(2);
+  protected readonly titleId = computed(() => `active-revision-title-${this.view().group}`);
+  protected readonly heading = $localize`:@@console.settings.active:Active revision`;
   protected readonly etagLabel = $localize`:@@console.revision.etag:Revision id (ETag)`;
   protected readonly requestLabel = $localize`:@@console.revision.request:Request id`;
 }
