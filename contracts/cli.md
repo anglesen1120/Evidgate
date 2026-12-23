@@ -1598,6 +1598,8 @@ generated SDK type, so the CLI never probes a member it cannot see:
   line per entry of `reasons`; `reasons: null` prints no reason line. A pending
   or timed-out run explains itself on stderr (`§6` redaction, control-character
   escaping, the 200-code-point and 50-line caps apply).
+- Reasons are printed as the server's closed codes, not localised. `suite_not_covered`
+  means the run did not plan every required case and variant of its suite while the policy demands the whole suite (exit 2).
 - `--json` prints exactly one object line on stdout. The five keys the gate has
   always printed come first, in their original order — `decision`,
   `completeness`, `evaluation_id`, `mode`, `url` — then the members the widened

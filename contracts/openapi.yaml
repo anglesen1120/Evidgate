@@ -16064,7 +16064,10 @@ components:
           type: [array, 'null']
           description: >-
             Closed reason tokens (00 §8.6), ordered by token. `subset_rerun` marks a
-            `failed_subset` rerun: a clean subset is never PASS.
+            `failed_subset` rerun: a clean subset is never PASS. `suite_not_covered` marks a
+            run that planned fewer than the required cases of its pinned suite revision under a
+            policy that demands the whole suite (an empty `required_cases`, or `required_suites`
+            naming that suite): the decision is INCONCLUSIVE, never PASS; run the whole suite.
           items:
             type: string
         policy_hash:
