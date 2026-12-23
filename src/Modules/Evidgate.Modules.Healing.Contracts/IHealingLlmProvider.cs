@@ -159,7 +159,7 @@ public interface IHealingLlmProvider
 
 /// <summary>What one admitted send carries beside the request; no caller of the gateway chooses any of it.</summary>
 /// <param name="Credential">The key the call was admitted with; null to use the deployment's configured secret.</param>
-/// <param name="MaxOutputTokens">A tighter output ceiling than the adapter's own; null keeps it.</param>
+/// <param name="MaxOutputTokens">The output ceiling of this send in place of the adapter's own; null keeps it.</param>
 public sealed record HealingProviderCall(HealingProviderCredential? Credential, int? MaxOutputTokens);
 
 /// <summary>An adapter that can present the admitted key to the provider.</summary>

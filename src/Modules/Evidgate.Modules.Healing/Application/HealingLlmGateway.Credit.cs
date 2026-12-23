@@ -207,7 +207,7 @@ internal sealed partial class HealingLlmGateway
                     }
 
                     var (verdict, reservation) = await ledger
-                        .ReserveAsync(request.ProjectId, EstimatedTokens(request), AttemptCost(credit.Admission), ct)
+                        .ReserveAsync(request.ProjectId, EstimatedTokens(request, credit.Admission), AttemptCost(credit.Admission), ct)
                         .ConfigureAwait(false);
                     if (BudgetRefusal(verdict) is { } budgetReason)
                     {

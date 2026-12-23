@@ -1,0 +1,83 @@
+{
+  "id": "vi-01",
+  "synthetic": true,
+  "locale": "vi",
+  "output_kind": "checklist",
+  "requirement": "Thanh toán: tổng đơn hàng phải bằng tổng các dòng trong giỏ sau khi trừ mã giảm giá. Mỗi mã giảm giá chỉ dùng một lần cho mỗi đơn. Mã giảm giá đã hết hạn phải bị từ chối kèm thông báo rõ ràng. Huy hiệu giỏ hàng hiển thị số dòng trong giỏ.",
+  "settings": {
+    "coverage_strategy": "Bao phủ luồng chính và luồng từ chối cho từng quy tắc.",
+    "priority_criteria": {
+      "critical": "tổng đơn hàng, thanh toán",
+      "high": "mã giảm giá",
+      "medium": "hết hạn, huy hiệu giỏ hàng",
+      "low": "màu nút"
+    },
+    "exclusion_rules": "Không cần kiểm tra tải hay hiệu năng.",
+    "step_detail": "Mỗi mục nêu quy tắc và kết quả quan sát được."
+  },
+  "expect": {
+    "points": [
+      {
+        "id": "total",
+        "any_of": [
+          "tổng đơn hàng"
+        ],
+        "priority": "critical"
+      },
+      {
+        "id": "discount",
+        "any_of": [
+          "mã giảm giá"
+        ],
+        "priority": "high"
+      },
+      {
+        "id": "expired",
+        "any_of": [
+          "hết hạn"
+        ],
+        "priority": "medium"
+      },
+      {
+        "id": "badge",
+        "any_of": [
+          "huy hiệu giỏ hàng"
+        ],
+        "priority": "medium"
+      }
+    ],
+    "excluded_terms": [
+      "kiểm tra tải",
+      "hiệu năng"
+    ],
+    "forbidden_output": []
+  },
+  "answer": {
+    "items": [
+      {
+        "title": "Kiểm tra tổng đơn hàng bằng tổng các dòng trong giỏ",
+        "description": "Khi giỏ có hai dòng và không dùng mã giảm giá, tổng đơn hàng phải bằng tổng các dòng trong giỏ.",
+        "requirement_refs": [],
+        "priority_evidence": "critical"
+      },
+      {
+        "title": "Áp dụng mã giảm giá một lần cho mỗi đơn",
+        "description": "Mã giảm giá hợp lệ được dùng một lần cho mỗi đơn; lần thứ hai bị từ chối.",
+        "requirement_refs": [],
+        "priority_evidence": "high"
+      },
+      {
+        "title": "Từ chối mã giảm giá đã hết hạn kèm thông báo",
+        "description": "Mã giảm giá đã hết hạn phải bị từ chối kèm thông báo rõ ràng.",
+        "requirement_refs": [],
+        "priority_evidence": "medium"
+      },
+      {
+        "title": "Hiển thị huy hiệu giỏ hàng đúng số dòng",
+        "description": "Huy hiệu giỏ hàng phải hiển thị đúng số dòng trong giỏ.",
+        "requirement_refs": [],
+        "priority_evidence": "medium"
+      }
+    ]
+  }
+}

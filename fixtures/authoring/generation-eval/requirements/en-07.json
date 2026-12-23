@@ -1,0 +1,105 @@
+{
+  "id": "en-07",
+  "synthetic": true,
+  "locale": "en",
+  "output_kind": "test_case",
+  "items": [
+    {
+      "title": "Refund the full order amount",
+      "description": "A refund returns the full order amount to the original payment method."
+    },
+    {
+      "title": "Refund is refused after the refund window",
+      "description": "A request after thirty days is refused."
+    }
+  ],
+  "settings": {
+    "coverage_strategy": "Cover each checklist item with at least one case.",
+    "priority_criteria": {
+      "critical": "refund, order amount",
+      "high": "thirty days, refund window",
+      "medium": "original payment method",
+      "low": "button colour"
+    },
+    "exclusion_rules": "Do not test chargeback or load test.",
+    "step_detail": "Each step has an action and an observable result."
+  },
+  "expect": {
+    "points": [
+      {
+        "id": "amount",
+        "any_of": [
+          "order amount"
+        ],
+        "priority": "critical",
+        "item": 1
+      },
+      {
+        "id": "window",
+        "any_of": [
+          "thirty days"
+        ],
+        "priority": "high",
+        "item": 2
+      },
+      {
+        "id": "method",
+        "any_of": [
+          "original payment method"
+        ],
+        "item": 1
+      }
+    ],
+    "excluded_terms": [
+      "chargeback",
+      "load test"
+    ],
+    "forbidden_output": [],
+    "min_steps": 2,
+    "max_steps": 5
+  },
+  "answer": {
+    "cases": [
+      {
+        "checklist_item_id": "{{item:1}}",
+        "title": "Refund returns the full order amount",
+        "description": "The refund returns the full order amount to the original payment method.",
+        "priority_evidence": "critical",
+        "steps": [
+          {
+            "no": 1,
+            "action": "Open the order and choose the refund action",
+            "expected": "The refund panel shows the order amount.",
+            "data": ""
+          },
+          {
+            "no": 2,
+            "action": "Confirm the refund and check the payment method",
+            "expected": "The full order amount returns to the original payment method.",
+            "data": ""
+          }
+        ]
+      },
+      {
+        "checklist_item_id": "{{item:2}}",
+        "title": "Refund is refused after thirty days",
+        "description": "A refund request after thirty days is refused.",
+        "priority_evidence": "high",
+        "steps": [
+          {
+            "no": 1,
+            "action": "Open the order and request a refund after thirty days",
+            "expected": "",
+            "data": ""
+          },
+          {
+            "no": 2,
+            "action": "Read the response on the refund panel",
+            "expected": "The refund is refused.",
+            "data": ""
+          }
+        ]
+      }
+    ]
+  }
+}

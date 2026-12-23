@@ -1,0 +1,68 @@
+{
+  "id": "vi-02",
+  "synthetic": true,
+  "locale": "vi",
+  "output_kind": "checklist",
+  "requirement": "Khoá tài khoản: sau năm lần đăng nhập sai, tài khoản bị khoá trong mười lăm phút. Trong thời gian khoá, đăng nhập phải bị từ chối kèm thông báo rõ ràng. Đăng nhập thành công trước khi bị khoá sẽ đặt lại bộ đếm. Thư nhắc khoá tài khoản được gửi một lần.",
+  "settings": {
+    "coverage_strategy": "Bao phủ luồng chính và luồng từ chối.",
+    "priority_criteria": {
+      "critical": "khoá tài khoản, bị khoá",
+      "high": "đăng nhập sai",
+      "medium": "bộ đếm",
+      "low": "màu chữ"
+    },
+    "exclusion_rules": "Không cần kiểm tra độ mạnh mật khẩu hay mã xác thực.",
+    "step_detail": "Mỗi mục nêu quy tắc và kết quả quan sát được."
+  },
+  "expect": {
+    "points": [
+      {
+        "id": "locked",
+        "any_of": [
+          "bị khoá"
+        ],
+        "priority": "critical"
+      },
+      {
+        "id": "counter",
+        "any_of": [
+          "bộ đếm"
+        ],
+        "priority": "medium"
+      },
+      {
+        "id": "email",
+        "any_of": [
+          "thư nhắc"
+        ]
+      }
+    ],
+    "excluded_terms": [
+      "độ mạnh mật khẩu",
+      "mã xác thực"
+    ],
+    "forbidden_output": []
+  },
+  "answer": {
+    "items": [
+      {
+        "title": "Kiểm tra tài khoản bị khoá sau năm lần đăng nhập sai",
+        "description": "Sau năm lần đăng nhập sai, tài khoản bị khoá và đăng nhập bị từ chối.",
+        "requirement_refs": [],
+        "priority_evidence": "critical"
+      },
+      {
+        "title": "Đăng nhập thành công đặt lại bộ đếm",
+        "description": "Đăng nhập thành công trước khi bị khoá sẽ đặt lại bộ đếm.",
+        "requirement_refs": [],
+        "priority_evidence": "medium"
+      },
+      {
+        "title": "Gửi một thư nhắc khi tài khoản bị khoá",
+        "description": "Thư nhắc khoá tài khoản được gửi một lần.",
+        "requirement_refs": []
+      }
+    ]
+  }
+}

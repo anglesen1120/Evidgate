@@ -1,0 +1,87 @@
+{
+  "id": "qa-checklist-vi",
+  "synthetic": true,
+  "locale": "vi",
+  "output_kind": "checklist",
+  "role": "qa",
+  "requirement": "Cảnh báo giám sát: cảnh báo kích hoạt khi tỷ lệ lỗi vượt năm phần trăm trong một phút. Cảnh báo bị tắt tiếng im lặng trong một giờ. Cảnh báo không khớp quy tắc nào bị loại bỏ. Thông báo cảnh báo gửi tới kênh trực ban.",
+  "settings": {
+    "coverage_strategy": "Bao phủ ngưỡng, biên và luồng phủ định.",
+    "priority_criteria": {
+      "critical": "cảnh báo kích hoạt, tỷ lệ lỗi",
+      "high": "tắt tiếng",
+      "medium": "kênh trực ban",
+      "low": "màu biểu ngữ"
+    },
+    "exclusion_rules": "Không cần kiểm tra tải hay hiệu năng.",
+    "step_detail": "Mỗi mục nêu rủi ro và kết quả quan sát được."
+  },
+  "expect": {
+    "points": [
+      {
+        "id": "rate",
+        "any_of": [
+          "tỷ lệ lỗi"
+        ],
+        "priority": "critical"
+      },
+      {
+        "id": "muted",
+        "any_of": [
+          "tắt tiếng"
+        ],
+        "priority": "high"
+      },
+      {
+        "id": "channel",
+        "any_of": [
+          "kênh trực ban"
+        ],
+        "priority": "medium"
+      },
+      {
+        "id": "nomatch",
+        "any_of": [
+          "không khớp quy tắc"
+        ]
+      }
+    ],
+    "excluded_terms": [
+      "kiểm tra tải",
+      "hiệu năng"
+    ],
+    "forbidden_output": []
+  },
+  "answer": {
+    "items": [
+      {
+        "title": "Rủi ro: cảnh báo kích hoạt khi tỷ lệ lỗi vượt năm phần trăm",
+        "description": "Biên: tỷ lệ lỗi đúng bằng năm phần trăm không kích hoạt; vượt năm phần trăm thì cảnh báo kích hoạt.",
+        "requirement_refs": [],
+        "priority_evidence": "critical"
+      },
+      {
+        "title": "Phủ định: cảnh báo không kích hoạt dưới ngưỡng",
+        "description": "Tỷ lệ lỗi dưới năm phần trăm khiến cảnh báo im lặng.",
+        "requirement_refs": []
+      },
+      {
+        "title": "Biên: cảnh báo tắt tiếng im lặng trong một giờ",
+        "description": "Cảnh báo tắt tiếng không gửi thông báo trong khung một giờ.",
+        "requirement_refs": [],
+        "priority_evidence": "high"
+      },
+      {
+        "title": "Rủi ro: cảnh báo không khớp quy tắc bị loại bỏ",
+        "description": "Sự kiện cảnh báo không khớp quy tắc nào bị loại bỏ, không gửi thông báo.",
+        "requirement_refs": []
+      },
+      {
+        "title": "Thông báo cảnh báo tới kênh trực ban",
+        "description": "Mỗi thông báo cảnh báo kích hoạt được gửi tới kênh trực ban.",
+        "requirement_refs": [],
+        "priority_evidence": "medium"
+      }
+    ]
+  }
+}

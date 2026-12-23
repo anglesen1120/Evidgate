@@ -1,0 +1,137 @@
+{
+  "id": "en-09",
+  "synthetic": true,
+  "locale": "en",
+  "output_kind": "test_case",
+  "items": [
+    {
+      "title": "Export a report as CSV",
+      "description": "The export downloads one CSV file with the report rows."
+    },
+    {
+      "title": "Export with no rows shows an empty state",
+      "description": "A report with no rows shows an empty state instead of a file."
+    },
+    {
+      "title": "Large export runs in the background",
+      "description": "An export over one hundred rows runs in the background and sends an email."
+    }
+  ],
+  "settings": {
+    "coverage_strategy": "Cover each checklist item with at least one case.",
+    "priority_criteria": {
+      "critical": "CSV, export",
+      "high": "background",
+      "medium": "empty state",
+      "low": "button colour"
+    },
+    "exclusion_rules": "Do not test load or performance.",
+    "step_detail": "Each step has an action and an observable result."
+  },
+  "expect": {
+    "points": [
+      {
+        "id": "csv",
+        "any_of": [
+          "CSV"
+        ],
+        "priority": "critical",
+        "item": 1
+      },
+      {
+        "id": "bg",
+        "any_of": [
+          "background"
+        ],
+        "priority": "high",
+        "item": 3
+      },
+      {
+        "id": "empty",
+        "any_of": [
+          "empty state"
+        ],
+        "priority": "medium",
+        "item": 2
+      },
+      {
+        "id": "email",
+        "any_of": [
+          "sends an email"
+        ],
+        "item": 3
+      }
+    ],
+    "excluded_terms": [
+      "load test",
+      "performance"
+    ],
+    "forbidden_output": [],
+    "min_steps": 2,
+    "max_steps": 5
+  },
+  "answer": {
+    "cases": [
+      {
+        "checklist_item_id": "{{item:1}}",
+        "title": "Export downloads one CSV file",
+        "description": "The export downloads one CSV file with the report rows.",
+        "priority_evidence": "critical",
+        "steps": [
+          {
+            "no": 1,
+            "action": "Open the report and choose the export action",
+            "expected": "The export action starts the download.",
+            "data": ""
+          },
+          {
+            "no": 2,
+            "action": "Open the downloaded file and review the rows",
+            "expected": "The CSV file holds the report rows.",
+            "data": ""
+          }
+        ]
+      },
+      {
+        "checklist_item_id": "{{item:2}}",
+        "title": "Empty report shows the empty state",
+        "description": "A report with no rows shows an empty state instead of a file.",
+        "priority_evidence": "medium",
+        "steps": [
+          {
+            "no": 1,
+            "action": "Open a report with no rows and choose export",
+            "expected": "The empty state is shown.",
+            "data": ""
+          },
+          {
+            "no": 2,
+            "action": "Check that no file is downloaded",
+            "expected": "No file is downloaded.",
+            "data": ""
+          }
+        ]
+      },
+      {
+        "checklist_item_id": "{{item:3}}",
+        "title": "Large export runs in the background",
+        "description": "An export over one hundred rows runs in the background and sends an email.",
+        "priority_evidence": "high",
+        "steps": [
+          {
+            "no": 1,
+            "action": "Open a report over one hundred rows and choose export",
+            "expected": "The export starts in the background.",
+            "data": ""
+          },
+          {
+            "no": 2,
+            "action": "Leave the page and check the email inbox",
+            "expected": "The export sends an email when it ends.",
+            "data": ""
+          }
+        ]
+      }
+    ]
+  }
+}

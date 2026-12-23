@@ -1,4 +1,5 @@
 using System.Text;
+using Evidgate.BuildingBlocks.SharedKernel.Security;
 
 namespace Evidgate.Modules.Healing.Application;
 

@@ -70,18 +70,32 @@ internal sealed class ParsingService : IParsing
         ArchiveCaps caps,
         Func<string, bool> selectEntry,
         long maxEntryBytes,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken) =>
+        SafeZipArchive.ReadEntries(content, maxBytes, OptionsOf(caps), selectEntry, maxEntryBytes, cancellationToken);
+
+    /// <inheritdoc />
+    public Result<IReadOnlyList<ArchiveEntry>> VisitArchiveEntries(
+        Stream content,
+        long maxBytes,
+        ArchiveCaps caps,
+        Func<string, bool> selectEntry,
+        long maxEntryBytes,
+        Action<IReadOnlyList<ArchiveEntry>> inspect,
+        Action<string, ReadOnlyMemory<byte>> visit,
+        CancellationToken cancellationToken) =>
+        SafeZipArchive.VisitEntries(
+            content, maxBytes, OptionsOf(caps), selectEntry, maxEntryBytes, inspect, visit, cancellationToken);
+
+    private static ZipArchiveOptions OptionsOf(ArchiveCaps caps)
     {
         ArgumentNullException.ThrowIfNull(caps);
 
-        var options = new ZipArchiveOptions(
+        return new ZipArchiveOptions(
             caps.MaxEntries,
             caps.MaxExpandedBytes,
             caps.MaxCompressionRatio,
             caps.RejectNestedArchives ? NoNestedArchives : ParsingLimits.MaxNesting,
             ParsingLimits.ParseTimeout);
-
-        return SafeZipArchive.ReadEntries(content, maxBytes, options, selectEntry, maxEntryBytes, cancellationToken);
     }
 
     /// <inheritdoc />

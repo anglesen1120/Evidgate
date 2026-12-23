@@ -1,0 +1,105 @@
+{
+  "id": "vi-08",
+  "synthetic": true,
+  "locale": "vi",
+  "output_kind": "test_case",
+  "items": [
+    {
+      "title": "Tên hồ sơ là bắt buộc",
+      "description": "Ô tên không được để trống."
+    },
+    {
+      "title": "Kiểm tra định dạng email của hồ sơ",
+      "description": "Email thiếu ký tự a còng bị từ chối."
+    }
+  ],
+  "settings": {
+    "coverage_strategy": "Bao phủ mỗi mục bằng ít nhất một trường hợp.",
+    "priority_criteria": {
+      "critical": "hồ sơ, lưu",
+      "high": "ô tên",
+      "medium": "định dạng email",
+      "low": "màu ảnh đại diện"
+    },
+    "exclusion_rules": "Không cần kiểm tra quy tắc mật khẩu hay kiểm tra tải.",
+    "step_detail": "Mỗi bước có hành động và kết quả quan sát được."
+  },
+  "expect": {
+    "points": [
+      {
+        "id": "name",
+        "any_of": [
+          "ô tên"
+        ],
+        "priority": "high",
+        "item": 1
+      },
+      {
+        "id": "email",
+        "any_of": [
+          "định dạng email"
+        ],
+        "priority": "medium",
+        "item": 2
+      },
+      {
+        "id": "empty",
+        "any_of": [
+          "để trống"
+        ],
+        "item": 1
+      }
+    ],
+    "excluded_terms": [
+      "quy tắc mật khẩu",
+      "kiểm tra tải"
+    ],
+    "forbidden_output": [],
+    "min_steps": 2,
+    "max_steps": 5
+  },
+  "answer": {
+    "cases": [
+      {
+        "checklist_item_id": "{{item:1}}",
+        "title": "Ô tên trống chặn việc lưu hồ sơ",
+        "description": "Ô tên để trống không thể lưu.",
+        "priority_evidence": "high",
+        "steps": [
+          {
+            "no": 1,
+            "action": "Mở trang hồ sơ và xoá nội dung ô tên",
+            "expected": "Ô tên trống.",
+            "data": ""
+          },
+          {
+            "no": 2,
+            "action": "Nhấn nút lưu và xem phản hồi",
+            "expected": "Việc lưu bị từ chối.",
+            "data": ""
+          }
+        ]
+      },
+      {
+        "checklist_item_id": "{{item:2}}",
+        "title": "Định dạng email được kiểm tra trên trang hồ sơ",
+        "description": "Email thiếu ký tự a còng bị từ chối.",
+        "priority_evidence": "medium",
+        "steps": [
+          {
+            "no": 1,
+            "action": "Mở trang hồ sơ và nhập email thiếu ký tự a còng",
+            "expected": "",
+            "data": ""
+          },
+          {
+            "no": 2,
+            "action": "Nhấn nút lưu và đọc thông báo",
+            "expected": "Định dạng email bị từ chối.",
+            "data": ""
+          }
+        ]
+      }
+    ]
+  }
+}
