@@ -53,6 +53,21 @@ public sealed partial class HealingLlmGatewayTests
         (await PlatformMicroAsync(world)).ShouldBe(CreditMath.ToMicro(0.02m));
     }
 
+    /// <summary>The probe answers as the send would: what is masked, and what a translation must keep.</summary>
+    [Theory]
+    [InlineData("step 1 data: 0912345678", true)]
+    [InlineData("step 1 data: qa@example.com", true)]
+    [InlineData("title: Type value=\"abc123\" in the box", true)]
+    [InlineData("title: Pay 42 at https://shop.example/cart with {{count}} and \"cart_total\" <now> & later", false)]
+    [InlineData("title: Kiểm tra tổng tiền là 1.000.000 đồng", false)]
+    public async Task AuthoringProbe_WouldMask_AnswersAsTheSendWould(string text, bool expected)
+    {
+        await using var world = await StartAsync(_ => { });
+        await using var services = world.Provider.CreateAsyncScope();
+
+        services.ServiceProvider.GetRequiredService<IAuthoringLlmGateway>().WouldMask(text).ShouldBe(expected);
+    }
+
     /// <summary>An escaped lone surrogate is unstorable, refused before the schema, and leaves no open hold.</summary>
     [Fact]
     public async Task AuthoringCall_LoneSurrogate_IsSchemaViolationAndNotPending()
@@ -211,16 +226,6 @@ public sealed partial class HealingLlmGatewayTests
 /// <summary>The single charge table is the one authority for who pays for each authoring outcome.</summary>
 public sealed class AuthoringChargeRuleTableTests
 {
-    public static IEnumerable<object[]> Rows() =>
-        AuthoringChargeRule.Rows.Select(row => new object[] { row.Key.ToString(), row.Value.ToString() });
-
-    [Theory]
-    [MemberData(nameof(Rows))]
-    public void PayerFor_EveryTableRow_MatchesTheTable(string outcome, string payer)
-    {
-        AuthoringChargeRule.PayerFor(Enum.Parse<AuthoringOutcome>(outcome)).ToString().ShouldBe(payer);
-    }
-
     [Fact]
     public void Table_CoversEveryOutcome_WithTheContractPayers()
     {

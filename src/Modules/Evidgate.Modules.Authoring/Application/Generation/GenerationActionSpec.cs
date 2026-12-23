@@ -120,8 +120,8 @@ internal sealed record GenerationActionSpec(
     private static readonly GenerationActionSpec TranslateChecklist = new(
         TranslateAction,
         ChecklistAction,
-        ChecklistGenerationOutput.SchemaKey,
-        AuthoringOutputSchema.ChecklistV1,
+        ChecklistGenerationOutput.TranslationSchemaKey,
+        AuthoringOutputSchema.ChecklistTranslationV1,
         "authoring.generation.translate_checklist.v1",
         "You translate checklist items.\n" +
         UntrustedData +
@@ -134,8 +134,8 @@ internal sealed record GenerationActionSpec(
     private static readonly GenerationActionSpec TranslateCases = new(
         TranslateAction,
         TestCaseAction,
-        TestCaseGenerationOutput.SchemaKey,
-        AuthoringOutputSchema.TestCasesV1,
+        TestCaseGenerationOutput.TranslationSchemaKey,
+        AuthoringOutputSchema.TestCasesTranslationV1,
         "authoring.generation.translate_test_case.v1",
         "You translate manual test cases.\n" +
         UntrustedData +

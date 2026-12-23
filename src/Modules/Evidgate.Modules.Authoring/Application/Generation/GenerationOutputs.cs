@@ -30,25 +30,26 @@ internal sealed record GenerationOutput(
         IReadOnlyList<GenerationTarget> targets,
         AiSettingsPriorityCriteria criteria)
     {
-        var parsed = ParseByKind(spec.OutputKind, schemas, content, requested, criteria);
+        var parsed = ParseByKind(spec, schemas, content, requested, criteria);
         return parsed is null || !spec.IsTargeted ? parsed : parsed.Matched(spec.Action, targets);
     }
 
     private static GenerationOutput? ParseByKind(
-        string outputKind,
+        GenerationActionSpec spec,
         ContractSchemaSet schemas,
         string? content,
         IReadOnlyList<Guid> requested,
         AiSettingsPriorityCriteria criteria)
     {
-        if (string.Equals(outputKind, GenerationActionSpec.TestCaseAction, StringComparison.Ordinal))
+        if (string.Equals(spec.OutputKind, GenerationActionSpec.TestCaseAction, StringComparison.Ordinal))
         {
-            return TestCaseGenerationOutput.Parse(schemas, content, requested, criteria) is { } cases
+            var translation = string.Equals(spec.Action, GenerationActionSpec.TranslateAction, StringComparison.Ordinal);
+            return TestCaseGenerationOutput.Parse(schemas, content, requested, criteria, translation) is { } cases
                 ? new GenerationOutput([], cases)
                 : null;
         }
 
-        return ChecklistGenerationOutput.Parse(schemas, content, criteria) is { } items
+        return ChecklistGenerationOutput.Parse(schemas, content, criteria, spec.OutputSchemaVersion) is { } items
             ? new GenerationOutput(items, [])
             : null;
     }

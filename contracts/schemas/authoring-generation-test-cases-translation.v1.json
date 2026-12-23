@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "authoring-generation-test-cases-translation.v1.json",
+  "title": "Translated test cases v1",
+  "description": "The only output a test-case translation accepts from a model: one case per source case, in order. The text bounds are the stored ones (title 500, description and precondition 4000, steps as authoring-steps.v1), and a step action may be empty where the source step is.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["cases"],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10,
+      "items": { "$ref": "#/$defs/case" }
+    }
+  },
+  "$defs": {
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["checklist_item_id", "title", "steps"],
+      "properties": {
+        "checklist_item_id": { "type": "string", "maxLength": 36 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 500, "pattern": "\\S" },
+        "description": { "type": "string", "maxLength": 4000 },
+        "precondition": { "type": "string", "maxLength": 4000 },
+        "priority_evidence": { "type": "string", "enum": ["critical", "high", "medium", "low"] },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "items": { "$ref": "#/$defs/step" }
+        }
+      }
+    },
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["no", "action", "expected"],
+      "properties": {
+        "no": { "type": "integer", "minimum": 1, "maximum": 1000 },
+        "action": { "type": "string", "maxLength": 2000 },
+        "expected": { "type": "string", "maxLength": 2000 },
+        "data": { "type": "string", "maxLength": 2000 }
+      }
+    }
+  }
+}

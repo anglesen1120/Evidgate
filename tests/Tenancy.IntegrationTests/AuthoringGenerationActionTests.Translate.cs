@@ -102,7 +102,7 @@ public sealed partial class AuthoringGenerationActionTests
             var facts = await ScalarStringAsync(
                 world,
                 $"select concat_ws('|', title, coalesce(description, ''), coalesce(precondition, ''), priority, state, source, "
-                + $"(checklist_item_id = '{parent:D}')::text, code <> '{sourceCode}'::text) "
+                + $"(checklist_item_id = '{parent:D}')::text, (code <> '{sourceCode}')::text) "
                 + $"from public.manual_test_case where id = '{draft:D}'");
             facts.ShouldBe(
                 "Thanh toán 42 tại https://shop.example/cart|Dùng {{count}} và \"cart_total\"|Giỏ có 42|high|draft|ai|true|true");
@@ -171,7 +171,7 @@ public sealed partial class AuthoringGenerationActionTests
                 world, client, ActionBody("translate", template, CaseIds, [source], targetLanguage: "vi"));
 
             world.Spy.InvokeCalls.ShouldBe(calls + 1);
-            (await GenerationFactsAsync(world, generation)).ShouldBe("failed|error|llm_schema_violation|0");
+            (await GenerationFactsAsync(world, generation)).ShouldBe("failed|llm_schema_violation|llm_schema_violation|0");
             (await RunStateAsync(world, generation)).ShouldBe("failed error 0 false false");
             (await DomainAsync(world)).ShouldBe(domainBefore);
 

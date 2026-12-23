@@ -36,6 +36,12 @@ public interface IAuthoringLlmGateway
     /// </summary>
     Task<AuthoringLlmCallRecord> FindCallAsync(Guid orgId, Guid callId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// True when the egress redaction would change this text, so a model would never see it as written. Pure; a
+    /// caller that needs a value back unchanged refuses before it pays for a call.
+    /// </summary>
+    bool WouldMask(string text);
+
     /// <summary>Places one call. The caller holds no tenant scope or transaction open.</summary>
     Task<AuthoringLlmReply> InvokeAsync(Guid orgId, AuthoringLlmCall request, CancellationToken cancellationToken);
 }
@@ -45,6 +51,8 @@ public enum AuthoringOutputSchema
 {
     ChecklistV1,
     TestCasesV1,
+    ChecklistTranslationV1,
+    TestCasesTranslationV1,
 }
 
 /// <summary>Why the gateway placed no answer.</summary>

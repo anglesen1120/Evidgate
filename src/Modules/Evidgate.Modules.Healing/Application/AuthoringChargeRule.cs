@@ -35,7 +35,8 @@ internal enum AuthoringPayer
 /// <summary>
 /// The one table of who pays for an authoring-generation answer: the tenant pays when the answer was usable or the
 /// tenant's own action wasted it, the platform when the fault is ours or the answer cannot be used. The gateway
-/// settles by it, so no caller restates a row.
+/// decides <c>Unusable</c>, <c>SwitchedOff</c> and <c>Written</c> before it settles. The other outcomes happen after
+/// that, when the call is already consumed: their rows record that the tenant keeps paying, and no code reads them.
 /// </summary>
 internal static class AuthoringChargeRule
 {

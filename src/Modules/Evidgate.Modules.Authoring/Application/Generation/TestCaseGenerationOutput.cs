@@ -29,6 +29,9 @@ internal static class TestCaseGenerationOutput
     /// <summary>The schema key of <c>contracts/schemas/authoring-generation-test-cases.v1.json</c>.</summary>
     internal const string SchemaKey = "authoring-generation-test-cases.v1";
 
+    /// <summary>The schema of translated cases: the stored text bounds, since they carry stored text.</summary>
+    internal const string TranslationSchemaKey = "authoring-generation-test-cases-translation.v1";
+
     /// <summary>
     /// Validates the model output, composes the text fields to NFC and maps each priority claim. The answer is taken
     /// whole or not at all: every case names a requested item, and every requested item has a case.
@@ -37,6 +40,9 @@ internal static class TestCaseGenerationOutput
     /// <param name="content">The raw model output.</param>
     /// <param name="requested">The items the run asked about.</param>
     /// <param name="criteria">The project's priority criteria.</param>
+    /// <param name="translation">
+    /// True for a translation: its own schema, and a step action may be empty, as a stored one may be.
+    /// </param>
     /// <returns>
     /// The cases, or <c>null</c> when the content is refused. Never throws on model output and never echoes content.
     /// </returns>
@@ -44,18 +50,20 @@ internal static class TestCaseGenerationOutput
         ContractSchemaSet schemas,
         string? content,
         IReadOnlyList<Guid> requested,
-        AiSettingsPriorityCriteria criteria)
+        AiSettingsPriorityCriteria criteria,
+        bool translation = false)
     {
         ArgumentNullException.ThrowIfNull(schemas);
         ArgumentNullException.ThrowIfNull(requested);
         ArgumentNullException.ThrowIfNull(criteria);
 
-        if (string.IsNullOrWhiteSpace(content) || !schemas.Contains(SchemaKey))
+        var schemaKey = translation ? TranslationSchemaKey : SchemaKey;
+        if (string.IsNullOrWhiteSpace(content) || !schemas.Contains(schemaKey))
         {
             return null;
         }
 
-        if (!schemas.Validate(SchemaKey, Encoding.UTF8.GetBytes(content)).IsValid)
+        if (!schemas.Validate(schemaKey, Encoding.UTF8.GetBytes(content)).IsValid)
         {
             return null;
         }
@@ -68,7 +76,7 @@ internal static class TestCaseGenerationOutput
             var parsed = new List<TestCaseDraftItem>(cases.GetArrayLength());
             foreach (var entry in cases.EnumerateArray())
             {
-                if (ParseCase(schemas, entry, requested, criteria) is not { } draft)
+                if (ParseCase(schemas, entry, requested, criteria, translation) is not { } draft)
                 {
                     return null;
                 }
@@ -90,7 +98,8 @@ internal static class TestCaseGenerationOutput
         ContractSchemaSet schemas,
         JsonElement entry,
         IReadOnlyList<Guid> requested,
-        AiSettingsPriorityCriteria criteria)
+        AiSettingsPriorityCriteria criteria,
+        bool translation)
     {
         if (!Guid.TryParseExact(entry.GetProperty("checklist_item_id").GetString(), "D", out var itemId)
             || !requested.Contains(itemId))
@@ -99,7 +108,7 @@ internal static class TestCaseGenerationOutput
         }
 
         var title = AuthoringText.Normalize(entry.GetProperty("title").GetString());
-        if (string.IsNullOrWhiteSpace(title) || Steps(schemas, entry.GetProperty("steps")) is not { } steps)
+        if (string.IsNullOrWhiteSpace(title) || Steps(schemas, entry.GetProperty("steps"), translation) is not { } steps)
         {
             return null;
         }
@@ -114,13 +123,13 @@ internal static class TestCaseGenerationOutput
         entry.TryGetProperty(name, out var element) ? AuthoringText.Normalize(element.GetString()) : null;
 
     // The stored document is checked against the same schema a hand-written case is.
-    private static string? Steps(ContractSchemaSet schemas, JsonElement proposed)
+    private static string? Steps(ContractSchemaSet schemas, JsonElement proposed, bool emptyActionAllowed)
     {
         var steps = new JsonArray();
         foreach (var step in proposed.EnumerateArray())
         {
             var action = AuthoringText.Normalize(step.GetProperty("action").GetString());
-            if (string.IsNullOrWhiteSpace(action))
+            if (action is null || (!emptyActionAllowed && string.IsNullOrWhiteSpace(action)))
             {
                 return null;
             }

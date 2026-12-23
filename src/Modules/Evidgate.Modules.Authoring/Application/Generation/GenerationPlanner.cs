@@ -1,3 +1,4 @@
+using System.Globalization;
 using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Authoring.Contracts;
@@ -77,6 +78,7 @@ internal sealed class GenerationPlanner(
     GenerationSourceReader sources,
     GenerationRouting routing,
     GenerationCache cache,
+    IAuthoringLlmGateway gateway,
     Lazy<ContractSchemaSet> schemas)
 {
     /// <summary>The most items or cases one run names.</summary>
@@ -157,6 +159,11 @@ internal sealed class GenerationPlanner(
             return (null, GenerationErrors.Invalid(spec.InputPath, "input_too_large", "the input exceeds the generation size limit"));
         }
 
+        if (spec.IsTargeted && profile is not null && MaskedTarget(ask, source) is { } masked)
+        {
+            return (null, masked);
+        }
+
         return (new PreparedGeneration(
             spec,
             source,
@@ -218,6 +225,28 @@ internal sealed class GenerationPlanner(
             cancellationToken).ConfigureAwait(false);
 
         return new GenerationQuote(route, cacheKey, stored is not null);
+    }
+
+    // A value masked before the send never reaches the model, so neither a rebuild nor a translation could keep it.
+    private Error? MaskedTarget(GenerationAsk ask, GenerationSource source)
+    {
+        var isCase = ask.ManualCaseIds is not null;
+        var ids = (ask.ManualCaseIds ?? ask.ChecklistItemIds!).ToList();
+        for (var index = 0; index < source.Targets.Count; index++)
+        {
+            // A case record opens with its item's id, which is not tenant text.
+            var text = source.Records[index].Text;
+            if (gateway.WouldMask(isCase ? text[(text.IndexOf('\n', StringComparison.Ordinal) + 1)..] : text))
+            {
+                var at = ids.IndexOf(source.Targets[index].Id);
+                return GenerationErrors.Invalid(
+                    string.Create(CultureInfo.InvariantCulture, $"{(isCase ? "/manual_case_ids" : "/checklist_item_ids")}/{at}"),
+                    "masked_value",
+                    "the row holds a value that is masked before it is sent, so it cannot be rebuilt or translated");
+            }
+        }
+
+        return null;
     }
 
     private Task<(GenerationSource? Source, Error? Error)> ReadSourceAsync(

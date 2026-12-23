@@ -112,7 +112,7 @@ public sealed partial class AuthoringGenerationActionTests
         await RunHandlerAsync(world, generation);
         var detail = await DetailAsync(world, client, generation);
         detail.Status.ShouldBe(HttpStatusCode.OK);
-        detail.Text("state").ShouldBe("succeeded", detail.ErrorMessage);
+        detail.Text("state").ShouldBe("succeeded");
         var draft = detail.Body.GetProperty("output_refs")[0].GetProperty("entity_id").GetGuid();
         return (generation, draft);
     }
