@@ -59,7 +59,7 @@ create table if not exists public.notification (
   created_at timestamptz not null default now(),
   sent_at timestamptz,
   updated_at timestamptz not null default now(),
-  version bigint not null default 1,
+  version integer not null default 1,
   constraint notification_pkey primary key (id),
   constraint notification_org_id_key unique (org_id, id),
   constraint notification_org_key_key unique (org_id, notification_key),
@@ -148,12 +148,15 @@ grant insert (id, org_id, notification_key, template, locale, recipient_email, p
 grant update (state, attempts, provider_message_id, last_error_code, sent_at) on public.notification to evidgate_app;
 
 create table if not exists public.invite_mail_secret (
+  id uuid not null default gen_random_uuid(),
   org_id uuid not null,
   membership_id uuid not null,
   invite_version bigint not null,
   sealed_token text not null,
   created_at timestamptz not null default now(),
   constraint invite_mail_secret_pkey primary key (org_id, membership_id),
+  -- The tenant key every business table carries; the membership stays the row's identity.
+  constraint invite_mail_secret_org_id_key unique (org_id, id),
   constraint invite_mail_secret_membership_fk foreign key (org_id, membership_id)
     references public.membership (org_id, id) on delete cascade,
   constraint invite_mail_secret_version_check check (invite_version >= 1),

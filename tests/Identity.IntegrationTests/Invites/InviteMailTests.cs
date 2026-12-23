@@ -187,6 +187,7 @@ public sealed class InviteMailTests : InviteMailTestBase
             var text = await TextOwnerAsync(sql, ("org", org));
             text.Contains("evgi_", StringComparison.Ordinal).ShouldBeFalse($"{table} must not hold the invite token");
             text.Contains(token, StringComparison.Ordinal).ShouldBeFalse($"{table} must not hold the full token");
+            text.Contains("invite_token", StringComparison.Ordinal).ShouldBeFalse($"{table} must not hold an invite link");
         }
 
         // The scan is not vacuous: the run wrote the notification, the outbox rows and the audit entry.

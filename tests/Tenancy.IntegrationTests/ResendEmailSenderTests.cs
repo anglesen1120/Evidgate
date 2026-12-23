@@ -257,7 +257,7 @@ public sealed partial class ResendEmailSenderTests
     [InlineData("http://api.resend.com/emails", false)]
     [InlineData("https://api.resend.com.evil.test/emails", false)]
     [InlineData("https://api.resend.com:8443/emails", false)]
-    [InlineData("https://user:pass@api.resend.com/emails", false)]
+    [InlineData("https://user@api.resend.com/emails", false)]
     [InlineData(null, false)]
     public void IsPinnedDestination_AllowsOnlyResendOverHttps(string? value, bool expected)
     {
