@@ -89,7 +89,8 @@ Your tests run with a short list of variables: `PATH`, `HOME`, `USERPROFILE`, `L
 `TMPDIR`, `PLAYWRIGHT_BROWSERS_PATH`, `DISPLAY`, `WAYLAND_DISPLAY`, the Windows system variables,
 and the `EVIDGATE_*` values the reporter needs. **No Evidgate token is in it**, and none of your
 other variables either. The tests still run under your account: code in them can read your files,
-including the token cache, so run only tests you trust. Set what your tests need in the Playwright
+including the token cache, and the environment of the `evidgate run` process, so run only tests you
+trust. Set what your tests need in the Playwright
 config (`webServer.env`, or `process.env` assignments there).
 
 Your own reporters, `testDir`, `webServer` and relative paths work as with `npx playwright test`.

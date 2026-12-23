@@ -86,7 +86,8 @@ Test của bạn chạy với một danh sách biến ngắn: `PATH`, `HOME`, `U
 `TMPDIR`, `PLAYWRIGHT_BROWSERS_PATH`, `DISPLAY`, `WAYLAND_DISPLAY`, các biến hệ thống của Windows,
 và các giá trị `EVIDGATE_*` mà reporter cần. **Không có token Evidgate nào**, và cũng không có biến
 nào khác của bạn. Test vẫn chạy dưới tài khoản của bạn: mã trong test đọc được tệp của bạn, kể cả
-bộ nhớ đệm token, nên chỉ chạy test bạn tin tưởng. Hãy đặt thứ test cần trong cấu hình Playwright
+bộ nhớ đệm token, và biến môi trường của tiến trình `evidgate run`, nên chỉ chạy test bạn tin
+tưởng. Hãy đặt thứ test cần trong cấu hình Playwright
 (`webServer.env`, hoặc gán `process.env` ở đó).
 
 Reporter riêng, `testDir`, `webServer` và đường dẫn tương đối hoạt động như khi chạy
