@@ -35,7 +35,7 @@ namespace Evidgate.Testing;
 /// <para>
 /// Foundation and Identity share that database with a tenant per test, or take a
 /// dedicated copy; only <c>tests/Isolation.Tests</c> resets between tests through
-/// <see cref="HarnessSuite"/>.
+/// <c>HarnessSuite</c>.
 /// </para>
 /// </summary>
 public sealed class DatabaseFixture : IAsyncLifetime
@@ -861,15 +861,4 @@ public sealed class DatabaseFixture : IAsyncLifetime
 
         return builder.ConnectionString;
     }
-}
-
-/// <summary>
-/// The collection of the reset-based suites: <c>tests/Isolation.Tests</c> is the only
-/// member, and <c>DisableParallelization</c> keeps its classes from resetting over one
-/// another — the tenant-per-test suites run in parallel without it.
-/// </summary>
-[CollectionDefinition(Name, DisableParallelization = true)]
-public sealed class HarnessSuite
-{
-    public const string Name = "postgres-harness";
 }
