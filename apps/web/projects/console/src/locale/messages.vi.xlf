@@ -66,6 +66,14 @@
         <source>Sign-out could not be confirmed. You are still signed in. Try again.</source>
         <target state="translated">Chưa xác nhận được việc đăng xuất. Bạn vẫn đang đăng nhập. Hãy thử lại.</target>
       </trans-unit>
+      <trans-unit id="console.shell.sign-out-unverified" datatype="html">
+        <source>The sign-out request could not be verified. You are still signed in. Sign in again, then sign out.</source>
+        <target>Không xác minh được yêu cầu đăng xuất. Bạn vẫn đang đăng nhập. Hãy đăng nhập lại rồi đăng xuất.</target>
+      </trans-unit>
+      <trans-unit id="console.session.sign-in-again" datatype="html">
+        <source>Sign in again</source>
+        <target>Đăng nhập lại</target>
+      </trans-unit>
       <trans-unit id="console.session.expiring.title" datatype="html">
         <source>Your session is about to expire</source>
         <target state="translated">Phiên sắp hết hạn</target>
@@ -427,7 +435,7 @@
         <target state="translated">Máy chủ không nhận được bản sửa đổi cần công bố đè lên; đây là lỗi của bảng điều khiển này. Chưa có gì được lưu.</target>
       </trans-unit>
       <trans-unit id="console.publish.csrf" datatype="html">
-        <source>The request could not be verified and nothing was saved. Publish again.</source>
+        <source>The request could not be verified and nothing was saved. Publishing again will not help: sign in again.</source>
         <target state="translated">Không xác minh được yêu cầu và chưa có gì được lưu. Hãy công bố lại.</target>
       </trans-unit>
       <trans-unit id="console.publish.rate-limited" datatype="html">

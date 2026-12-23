@@ -137,6 +137,10 @@ internal sealed class OperatorSignIn
         var presented = context.Request.Cookies[StateCookieName];
         _cookie.Delete(context);
 
+        // The cookie just went, so a refusal below can only send the operator back where they were from here.
+        var pending = _cookie.Unprotect(presented);
+        context.Items[PendingReturnKey] = pending?.ReturnUrl;
+
         if (await ThrottleAsync(context, "operator-callback:", cost: 2, cancellationToken).ConfigureAwait(false) is { } throttled)
         {
             return Result.Failure(throttled);
@@ -149,8 +153,6 @@ internal sealed class OperatorSignIn
 
         var query = context.Request.Query;
         var code = query["code"].ToString();
-        var pending = _cookie.Unprotect(presented);
-        context.Items[PendingReturnKey] = pending?.ReturnUrl;
         if (pending is null
             || pending.Provider != Provider
             || !LoginAttemptSecrets.FixedTimeEquals(pending.State, query["state"].ToString())

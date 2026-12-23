@@ -1,6 +1,7 @@
 <a
+  hlmBtn
+  class="fixed start-(--eg-space-3) top-(--eg-space-3) z-(--eg-z-dialog) min-h-(--eg-control-touch) max-w-[calc(100%-var(--eg-space-5))] -translate-y-[200%] transition-none! focus:translate-y-0"
   href="#content"
-  class="sr-only focus:not-sr-only focus:fixed focus:start-(--eg-space-4) focus:top-(--eg-space-4) focus:z-(--eg-z-menu) focus:rounded-(--eg-radius-md) focus:bg-card focus:px-(--eg-space-5) focus:py-(--eg-space-4)"
   (click)="skip($event)"
   i18n="@@console.shell.skip"
   >Skip to content</a
@@ -23,7 +24,7 @@
   >
     @for (entry of nav; track entry.path) {
       <a
-        class="flex min-h-(--eg-control-touch) items-center rounded-(--eg-radius-md) border-s-4 border-transparent px-(--eg-space-4) text-sm font-medium text-muted-foreground no-underline hover:bg-accent aria-[current=page]:border-(--eg-accent) aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground"
+        class="flex min-h-(--eg-control-touch) items-center rounded-(--eg-radius-md) border-s-4 border-transparent px-(--eg-space-4) text-sm font-medium text-muted-foreground no-underline hover:bg-accent focus-visible:outline-offset-(--eg-focus-offset) focus-visible:outline-solid focus-visible:outline-(length:--eg-focus-width) focus-visible:outline-ring aria-[current=page]:border-(--eg-accent) aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground"
         [routerLink]="entry.path"
         routerLinkActive
         [ariaCurrentWhenActive]="'page'"
@@ -50,7 +51,7 @@
         <ng-container [ngTemplateOutlet]="brand" />
         <details #menu class="mt-(--eg-space-3)">
           <summary
-            class="min-h-(--eg-control-touch) cursor-pointer content-center text-sm font-semibold"
+            class="min-h-(--eg-control-touch) cursor-pointer content-center text-sm font-semibold focus-visible:outline-offset-(--eg-focus-offset) focus-visible:outline-solid focus-visible:outline-(length:--eg-focus-width) focus-visible:outline-ring"
             i18n="@@console.shell.menu"
           >
             Menu
@@ -111,21 +112,31 @@
           Sign out
         </button>
       </div>
-      @if (signOutFailed()) {
-        <p
-          class="m-0 w-full text-sm text-(--eg-danger-fg)"
-          role="alert"
-          i18n="@@console.shell.sign-out-failed"
-        >
-          Sign-out could not be confirmed. You are still signed in. Try again.
-        </p>
+      @if (signOutFailure(); as failure) {
+        <div class="flex w-full flex-wrap items-center gap-(--eg-space-3)">
+          <p class="m-0 text-sm text-(--eg-danger-fg)" role="alert">
+            @if (failure === 'unverified') {
+              <ng-container i18n="@@console.shell.sign-out-unverified"
+                >The sign-out request could not be verified. You are still signed in. Sign in again,
+                then sign out.</ng-container
+              >
+            } @else {
+              <ng-container i18n="@@console.shell.sign-out-failed"
+                >Sign-out could not be confirmed. You are still signed in. Try again.</ng-container
+              >
+            }
+          </p>
+          @if (failure === 'unverified') {
+            <ops-sign-in-again />
+          }
+        </div>
       }
     </header>
 
     <main
       id="content"
       tabindex="-1"
-      class="mx-auto box-border max-w-[61.25rem] p-(--eg-space-7) max-md:p-(--eg-space-4)"
+      class="mx-auto box-border max-w-[61.25rem] p-(--eg-space-7) max-md:p-(--eg-space-4) focus-visible:-outline-offset-(--eg-focus-offset) focus-visible:outline-solid focus-visible:outline-(length:--eg-focus-width) focus-visible:outline-ring"
     >
       @if (!ended()) {
         <router-outlet />

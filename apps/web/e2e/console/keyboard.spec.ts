@@ -153,3 +153,32 @@ for (const [choice, notice, days] of [
     expect(mock.calls.filter((call) => call.startsWith('PUT'))).toHaveLength(1);
   });
 }
+
+/** The focused element draws the product ring rather than the browser's own thin outline. */
+async function expectProductRing(target: Locator): Promise<void> {
+  await expect(target).toBeFocused();
+  await expect(target).toHaveCSS('outline-style', 'solid');
+  await expect(target).toHaveCSS('outline-width', '2px');
+}
+
+test('the shell draws the product focus ring', async ({ page }) => {
+  await OperatorMock.install(page);
+  await openSettings(page, 'en');
+  const skip = page.getByRole('link', { name: 'Skip to content' });
+
+  await page.keyboard.press('Tab');
+  await expectProductRing(skip);
+  await page.keyboard.press('Enter');
+  await expectProductRing(page.locator('#content'));
+
+  await openSettings(page, 'en');
+  const link = page.getByRole('link', { name: 'Settings and history' });
+  await tabTo(page, link);
+  await expectProductRing(link);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openSettings(page, 'en');
+  const menu = page.locator('summary');
+  await tabTo(page, menu);
+  await expectProductRing(menu);
+});

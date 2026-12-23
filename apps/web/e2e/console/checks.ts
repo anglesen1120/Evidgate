@@ -180,6 +180,8 @@ export async function unreachable(page: Page): Promise<string[]> {
         faults.push(`clipped ${label(element)}`);
       }
       if (!element.matches('a[href], button, input, summary, [tabindex="0"]')) continue;
+      // The skip link waits above the window until it is focused, so it is measured that way.
+      if (element instanceof HTMLAnchorElement && element.hash === '#content') element.focus();
       element.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
       const box = element.getBoundingClientRect();
       const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);

@@ -13,6 +13,8 @@ export interface PublishFailure {
   readonly fields: readonly string[];
   /** The server may or may not have saved: a read is offered, never a resend. */
   readonly unconfirmed: boolean;
+  /** Only a new sign-in issues a new request token, so publishing again cannot help. */
+  readonly signInAgain: boolean;
 }
 
 export function publishFailure(error: ApiError, group: SettingsGroup): PublishFailure {
@@ -20,7 +22,7 @@ export function publishFailure(error: ApiError, group: SettingsGroup): PublishFa
     .filter((field) => error.details.some((detail) => detail.path === `/fields/${field.name}`))
     .map((field) => field.name);
   const requestId = error.requestId === null ? null : escapeFormatChars(error.requestId);
-  const failure = { requestId, fields, unconfirmed: false };
+  const failure = { requestId, fields, unconfirmed: false, signInAgain: false };
   if (error.status === 428) {
     return {
       ...failure,
@@ -30,7 +32,8 @@ export function publishFailure(error: ApiError, group: SettingsGroup): PublishFa
   if (error.kind === 'csrf_failed') {
     return {
       ...failure,
-      message: $localize`:@@console.publish.csrf:The request could not be verified and nothing was saved. Publish again.`,
+      signInAgain: true,
+      message: $localize`:@@console.publish.csrf:The request could not be verified and nothing was saved. Publishing again will not help: sign in again.`,
     };
   }
   if (error.kind === 'rate_limited') return { ...failure, message: waitMessage(error) };

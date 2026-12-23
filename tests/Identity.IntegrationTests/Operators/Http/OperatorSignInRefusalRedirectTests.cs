@@ -71,6 +71,14 @@ public sealed class OperatorSignInRefusalRedirectTests(DatabaseFixture fixture)
         using var api = await GetAsync(client, OperatorPaths.Callback + "?state=x&code=y", accept: "application/json");
         api.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
         (await ErrorCodeAsync(api)).ShouldBe("rate_limited");
+
+        var pending = await host.StartAsync(client, returnUrl: "/internal/operator/console/en/settings");
+        using var returning = await host.CallbackAsync(client, pending, configure: request =>
+        {
+            request.Headers.TryAddWithoutValidation("Accept", "text/html,application/xhtml+xml");
+            request.Headers.TryAddWithoutValidation("Sec-Fetch-Mode", "navigate");
+        });
+        LocationOf(returning).ShouldEndWith("&returnUrl=%2Finternal%2Foperator%2Fconsole%2Fen%2Fsettings");
     }
 
     [Theory]

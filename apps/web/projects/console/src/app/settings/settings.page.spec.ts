@@ -146,6 +146,95 @@ describe('a refused publish', () => {
   });
 });
 
+describe('an unanswered publish followed by a failed read', () => {
+  /** Publishes, loses the answer, fails the read it offers, then retries to a newer revision. */
+  async function retriedAfter(typed: string | null): Promise<ConsoleUnderTest> {
+    const app = await ConsoleUnderTest.settings();
+    if (typed !== null) page.type(typed);
+    page.submit();
+    (await app.request('PUT', SETTINGS_URL)).error(new ProgressEvent('error'));
+    await vi.waitFor(() => page.button('Read the current values'));
+    page.button('Read the current values').click();
+    app.fail(await app.request('GET', SETTINGS_URL), 503, 'unavailable');
+    (await app.request('GET', HISTORY_URL)).flush({ items: HISTORY, next_cursor: null });
+    await vi.waitFor(() => page.button('Try again'));
+    page.button('Try again').click();
+    await app.serveSettings(4, 120, NEWER);
+    await vi.waitFor(() => page.input());
+    return app;
+  }
+
+  it('keeps the typed value', async () => {
+    const app = await retriedAfter('180');
+
+    expect(page.input().value).toBe('180');
+    await app.expectNoPublish();
+  });
+
+  it('takes the newer value into a form nothing was typed in', async () => {
+    await retriedAfter(null);
+
+    await vi.waitFor(() => expect(page.input().value).toBe('120'));
+  });
+});
+
+describe('the re-read after an unanswered publish', () => {
+  it('takes the newer value into a form nothing was typed in', async () => {
+    const app = await ConsoleUnderTest.settings();
+    page.submit();
+    (await app.request('PUT', SETTINGS_URL)).error(new ProgressEvent('error'));
+    await vi.waitFor(() => page.button('Read the current values'));
+
+    page.button('Read the current values').click();
+    await app.serveSettings(4, 120, NEWER);
+
+    await vi.waitFor(() => expect(page.input().value).toBe('120'));
+  });
+});
+
+describe('while a publish is awaited', () => {
+  it('lets nothing be typed into the field', async () => {
+    const app = await ConsoleUnderTest.settings();
+    page.type('180');
+    page.submit();
+    await app.request('PUT', SETTINGS_URL);
+
+    await vi.waitFor(() => expect(page.input().readOnly).toBe(true));
+  });
+
+  it('keeps a value copied from the history', async () => {
+    const app = await ConsoleUnderTest.settings();
+    page.type('180');
+    page.submit();
+    const put = await app.request('PUT', SETTINGS_URL);
+
+    page.labelled('View revision 2').click();
+    await vi.waitFor(() => page.button('Copy these values into the form'));
+    page.button('Copy these values into the form').click();
+    app.answerSettings(put, 4, 180);
+    (await app.request('GET', HISTORY_URL)).flush({ items: NEWER, next_cursor: null });
+
+    await vi.waitFor(() => expect(page.input().readOnly).toBe(false));
+    expect(page.input().value).toBe('365');
+  });
+});
+
+describe('a refused request token', () => {
+  it('offers a new sign-in that returns here, and reads nothing to retry', async () => {
+    const app = await ConsoleUnderTest.settings();
+    page.type('180');
+    page.submit();
+
+    app.fail(await app.request('PUT', SETTINGS_URL), 403, 'csrf_failed');
+
+    await vi.waitFor(() =>
+      expect(page.link('Sign in again')).toMatch(/^\/internal\/operator\/auth\/start/),
+    );
+    expect(page.text()).toContain('Publishing again will not help');
+    app.http.expectNone(SESSION_URL);
+  });
+});
+
 describe('revision history', () => {
   it('appends the older page asked for with the cursor', async () => {
     const app = await ConsoleUnderTest.settings(HISTORY, 'cursor-1');

@@ -84,6 +84,7 @@ public sealed class OperatorConsoleServingTests(DatabaseFixture fixture)
     [Theory]
     [InlineData("vi/main-JOOPAYKZ.js", "text/javascript", Immutable)]
     [InlineData("vi/styles-EL7W4UZS.css", "text/css", Immutable)]
+    [InlineData("vi/chunk-CXulmY_Z.js", "text/javascript", Immutable)]
     [InlineData("en/media/Inter-latin-variable-NRMW37G5.woff2", "font/woff2", Immutable)]
     [InlineData("en/theme-init.js", "text/javascript", NoStore)]
     [InlineData("vi/fonts-licences/Inter-OFL.txt", "text/plain", NoStore)]

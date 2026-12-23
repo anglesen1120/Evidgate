@@ -85,6 +85,11 @@ export const page = {
       `button labelled "${label}"`,
     );
   },
+  link(name: string): string {
+    const links = [...document.querySelectorAll('a')];
+    const link = links.find((candidate) => candidate.textContent?.trim() === name);
+    return must(link?.getAttribute('href'), `link "${name}"`);
+  },
   input(): HTMLInputElement {
     return must(document.querySelector<HTMLInputElement>('input[type="number"]'), 'the field');
   },

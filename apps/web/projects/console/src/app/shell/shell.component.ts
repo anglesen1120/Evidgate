@@ -23,6 +23,7 @@ import { escapeFormatChars } from '@web/shared/ui/values/ref-name-display';
 
 import { OperatorApi } from '../api/operator-api';
 import { SessionDeadline } from '../session/session-deadline';
+import { SignInAgainComponent } from '../session/sign-in-again.component';
 import { SessionStore } from '../session/session.store';
 import { ExpiringDialogComponent } from './expiring-dialog.component';
 import { NAV_ENTRIES } from './nav';
@@ -36,6 +37,7 @@ import { NAV_ENTRIES } from './nav';
     RouterLink,
     RouterLinkActive,
     RouterOutlet,
+    SignInAgainComponent,
   ],
   providers: [SessionDeadline],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -51,7 +53,8 @@ export class ShellComponent {
   private readonly locale = inject(LOCALE_ID);
   private readonly menu = viewChild.required<ElementRef<HTMLDetailsElement>>('menu');
   protected readonly nav = NAV_ENTRIES;
-  protected readonly signOutFailed = signal(false);
+  /** `unverified`: the request token was refused, which only a new sign-in replaces. */
+  protected readonly signOutFailure = signal<'unconfirmed' | 'unverified' | null>(null);
   protected readonly stayFailed = signal(false);
   protected readonly leaving = signal(false);
 
@@ -102,12 +105,12 @@ export class ShellComponent {
   protected async signOut(): Promise<void> {
     if (this.leaving()) return;
     this.leaving.set(true);
-    this.signOutFailed.set(false);
+    this.signOutFailure.set(null);
     try {
       await this.api.signOut();
     } catch (failure) {
       if (!isApiRequestError(failure)) throw failure;
-      this.signOutFailed.set(true);
+      this.signOutFailure.set(failure.error.kind === 'csrf_failed' ? 'unverified' : 'unconfirmed');
       this.deadline.dismiss();
     } finally {
       this.leaving.set(false);

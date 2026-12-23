@@ -14,7 +14,6 @@ import { type ApiError, isApiRequestError } from '@web/core/http/api-error';
 
 import { type CurrentSettings, OperatorApi } from '../api/operator-api';
 import type { SettingsHistoryItem } from '../api/operator-wire';
-import { SessionStore } from '../session/session.store';
 import { HistoryWalk } from './history-walk';
 import { type PublishFailure, publishFailure } from './publish-failure';
 import { fieldText, SETTINGS_GROUP, type SettingsGroup } from './settings-group';
@@ -40,6 +39,8 @@ interface SettingsState {
   readonly draft: Readonly<Record<string, string>>;
   /** A newer revision refused a publish; the comparison stays until a choice or a new publish. */
   readonly conflict: boolean;
+  /** Typed values the server has not been seen to hold; a read must not replace them. */
+  readonly draftOwed: boolean;
   readonly notice: Notice | null;
   readonly failure: PublishFailure | null;
   readonly publishing: boolean;
@@ -50,6 +51,7 @@ const INITIAL: SettingsState = {
   current: null,
   draft: {},
   conflict: false,
+  draftOwed: false,
   notice: null,
   failure: null,
   publishing: false,
@@ -64,6 +66,16 @@ function textOf(
   );
 }
 
+/** Whether the form holds something other than the revision it was read from. */
+function differs(
+  group: SettingsGroup,
+  current: CurrentSettings | null,
+  draft: Readonly<Record<string, string>>,
+): boolean {
+  const values = current?.view.fields;
+  return group.fields.some((field) => draft[field.name] !== fieldText(values?.[field.name]));
+}
+
 export const SettingsStore = signalStore(
   withState(INITIAL),
   withProps(() => {
@@ -71,7 +83,6 @@ export const SettingsStore = signalStore(
     const group = inject(SETTINGS_GROUP);
     return {
       _api: api,
-      _session: inject(SessionStore),
       group,
       history: new HistoryWalk((cursor) => api.readHistory(group.id, cursor)),
     };
@@ -80,11 +91,7 @@ export const SettingsStore = signalStore(
     /** After dropping the draft, publishing waits for a new value. */
     blocked: computed(() => {
       if (store.notice()?.kind !== 'used-current') return false;
-      const values = store.current()?.view.fields;
-      const draft = store.draft();
-      return store.group.fields.every(
-        (field) => draft[field.name] === fieldText(values?.[field.name]),
-      );
+      return !differs(store.group, store.current(), store.draft());
     }),
   })),
   withMethods((store) => ({
@@ -98,6 +105,7 @@ export const SettingsStore = signalStore(
         patchState(store, {
           current,
           screen: { status: 'ready' },
+          draftOwed: false,
           ...(keepDraft ? {} : { draft: textOf(store.group, current.view.fields) }),
         });
       } catch (failure) {
@@ -109,13 +117,17 @@ export const SettingsStore = signalStore(
   withMethods((store) => ({
     async load(): Promise<void> {
       patchState(store, { screen: { status: 'loading' } });
-      // A comparison still owed keeps the typed values it compares.
-      await store._read(store.conflict());
+      // A comparison or an unanswered publish still owed keeps the typed values.
+      await store._read(store.conflict() || store.draftOwed());
     },
-    /** After an unanswered publish: the server's values again, the typed ones untouched. */
+    /**
+     * After an unanswered publish: the server's values again. Typed values stay, but an untouched
+     * form takes the new ones, or publishing it would put old values over a newer revision.
+     */
     async reread(): Promise<void> {
-      patchState(store, { failure: null });
-      await store._read(true);
+      const draftOwed = differs(store.group, store.current(), store.draft());
+      patchState(store, { failure: null, draftOwed });
+      await store._read(draftOwed);
     },
     edit(name: string, value: string): void {
       patchState(store, { draft: { ...store.draft(), [name]: value }, failure: null });
@@ -154,10 +166,6 @@ export const SettingsStore = signalStore(
         case 'forbidden':
           patchState(store, { screen: { status: 'failed', error } });
           return;
-        case 'csrf_failed':
-          // Reading the session issues a fresh token; a lost session ends here instead.
-          await refreshSession(store._session, store._api);
-          break;
       }
       patchState(store, { failure: publishFailure(error, store.group) });
     },
@@ -177,7 +185,8 @@ export const SettingsStore = signalStore(
         const { view } = published;
         patchState(store, {
           current: published,
-          draft: textOf(store.group, view.fields),
+          // Values copied in while the answer was awaited are still the operator's.
+          ...(store.draft() === draft ? { draft: textOf(store.group, view.fields) } : {}),
           notice: { kind: 'published', revision: view.revision.seq, values: view.fields },
         });
         await store.history.reload();
@@ -192,12 +201,3 @@ export const SettingsStore = signalStore(
 );
 
 export type SettingsStore = InstanceType<typeof SettingsStore>;
-
-async function refreshSession(session: SessionStore, api: OperatorApi): Promise<void> {
-  if (session.state().status !== 'signed-in') return;
-  try {
-    await api.readSession();
-  } catch (failure) {
-    if (!isApiRequestError(failure)) throw failure;
-  }
-}

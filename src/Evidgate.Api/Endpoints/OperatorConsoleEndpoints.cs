@@ -163,13 +163,22 @@ internal static class OperatorConsoleEndpoints
             ContentTypes.TryGetContentType(name, out var contentType) ? contentType : "application/octet-stream");
     }
 
-    /// <summary>True for a build output name that ends in the content hash: <c>main-JOOPAYKZ.js</c>, not <c>theme-init.js</c>.</summary>
+    /// <summary>
+    /// True for a build output name that ends in the content hash (<c>main-JOOPAYKZ.js</c>, <c>chunk-CXulmY_Z.js</c>),
+    /// not <c>theme-init.js</c>. Chunk hashes are base64url; a tail with no capital or digit reads as a word.
+    /// </summary>
     private static bool IsHashed(string name)
     {
         var stem = Path.GetFileNameWithoutExtension(name);
 
-        return stem.Length > HashLength
-            && stem[^(HashLength + 1)] == '-'
-            && stem[^HashLength..].All(c => char.IsAsciiDigit(c) || char.IsAsciiLetterUpper(c));
+        if (stem.Length <= HashLength || stem[^(HashLength + 1)] != '-')
+        {
+            return false;
+        }
+
+        var hash = stem[^HashLength..];
+
+        return hash.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-')
+            && hash.Any(c => char.IsAsciiDigit(c) || char.IsAsciiLetterUpper(c));
     }
 }

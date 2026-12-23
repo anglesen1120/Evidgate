@@ -53,6 +53,7 @@ export function fieldId(field: SettingsField): string {
                 [min]="entry.field.min"
                 [max]="entry.field.max"
                 [value]="store.draft()[entry.field.name]"
+                [readOnly]="store.publishing()"
                 [forceInvalid]="entry.feedback.invalid()"
                 [attr.aria-invalid]="entry.feedback.ariaInvalid()"
                 [aria-describedby]="entry.feedback.describedBy()"

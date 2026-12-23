@@ -7,6 +7,7 @@ import { PageHeaderComponent } from '@web/shared/ui/page-header/page-header.comp
 import { LoadingPatternComponent } from '@web/shared/ui/states/loading-pattern.component';
 import { escapeFormatChars } from '@web/shared/ui/values/ref-name-display';
 
+import { SignInAgainComponent } from '../session/sign-in-again.component';
 import { BannerComponent } from '../ui/banner.component';
 import { ConflictPanelComponent } from './conflict-panel.component';
 import { CurrentValueFormComponent } from './current-value-form.component';
@@ -18,6 +19,7 @@ import { SettingsStore } from './settings.store';
   selector: 'ops-settings-page',
   imports: [
     BannerComponent,
+    SignInAgainComponent,
     ConflictPanelComponent,
     CurrentValueFormComponent,
     HlmBadge,

@@ -90,6 +90,8 @@
       <span i18n="@@console.revision.request">Request id</span>
       <code class="ms-(--eg-space-2)">{{ failure.requestId }}</code>
     </p>
+    } @if (failure.signInAgain) {
+    <ops-sign-in-again />
     } @if (failure.unconfirmed) {
     <button
       type="button"

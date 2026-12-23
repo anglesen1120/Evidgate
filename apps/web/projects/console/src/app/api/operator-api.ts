@@ -10,7 +10,7 @@ import {
 } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom, type Observable } from 'rxjs';
-import { ApiRequestError, type ApiError } from '@web/core/http/api-error';
+import { ApiRequestError, isApiRequestError, type ApiError } from '@web/core/http/api-error';
 import { mapApiError, mapTimeoutError } from '@web/core/http/error-mapper';
 
 import {
@@ -63,6 +63,7 @@ export class OperatorApi {
     const response = await this.send(
       this.http.get<unknown>(settingsPath(group), { observe: 'response', timeout: TIMEOUT_MS }),
     );
+    this.recoverSession();
     return current(response);
   }
 
@@ -99,6 +100,14 @@ export class OperatorApi {
     return current(response);
   }
 
+  /** The entry check failed but reads answer now; without the session no deadline is running. */
+  private recoverSession(): void {
+    if (this.session.state().status !== 'unknown') return;
+    void this.readSession().catch((failure: unknown) => {
+      if (!isApiRequestError(failure)) throw failure;
+    });
+  }
+
   private async send<T>(request: Observable<HttpResponse<T>>): Promise<HttpResponse<T>> {
     try {
       const response = await firstValueFrom(request);
@@ -108,6 +117,9 @@ export class OperatorApi {
       if (!(failure instanceof HttpErrorResponse)) throw failure;
       const error = toApiError(failure);
       if (error.kind === 'unauthenticated') this.session.lost();
+      // A refusal was answered behind the session, so it moved the idle deadline too. No answer, or
+      // a server fault that may never have reached the session, does not.
+      else if (failure.status >= 400 && failure.status < 500) this.session.active();
       throw new ApiRequestError(error, { cause: failure });
     }
   }
