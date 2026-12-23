@@ -44,6 +44,8 @@ public sealed partial class AuthoringGuardFirstBoundaryTests
         "AuthoringTestReportEndpoints.GetAsync",
         "AuthoringTestReportEndpoints.JobAsync",
         "AuthoringTestReportEndpoints.ListAsync",
+        "ManualRunCreateReadEndpoints.GetAsync",
+        "ManualRunCreateReadEndpoints.ListAsync",
         "AuthoringReportShareEndpoints.ListAsync",
         "AuthoringVersionEndpoints.GetAsync",
         "AuthoringTrackerEndpoints.CallbackAsync",

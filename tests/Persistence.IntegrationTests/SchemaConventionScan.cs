@@ -261,6 +261,14 @@ internal static class SchemaConventionScan
             "public.invite_mail_secret",
             SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
             "Sealed invite tokens (migration 0166): a row is inserted and deleted, never updated (the app role holds no UPDATE), so it keeps created_at only — no updated_at/version and no version trigger. Its tenant key, composite membership FK and RLS are NOT exempt."),
+        new SchemaExemption(
+            "public.manual_run_case",
+            SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
+            "The pinned cases of a manual run (migration 0172): a case row is written once with its run and never updated or deleted (the app role holds no UPDATE/DELETE), so it keeps no created_at/updated_at/version and no version trigger. Its tenant key, composite FKs and RLS are NOT exempt."),
+        new SchemaExemption(
+            "public.manual_result",
+            SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
+            "Append-only manual test results (migration 0172): an attempt is inserted once and never updated or deleted (the manual_run_record_immutable trigger and revoked grants refuse it), so it keeps executed_at only — no created_at/updated_at/version and no version trigger. Its tenant key, composite FKs and RLS are NOT exempt."),
     ];
 
     /// <summary>

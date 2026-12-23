@@ -34,6 +34,7 @@ internal static class OrchestratorModule
         // pair and the release components the run does not match, derived on read from the two rows, never stored.
         services.TryAddScoped<IReleaseBindingReader, ReleaseBindingReader>();
         services.TryAddScoped<IReleaseAggregationReader, ReleaseAggregationReader>();
+        services.TryAddScoped<IReleaseTargetReader, ReleaseTargetReader>();
 
         // The release read's binding section: insertion order over the binding key, so no query here can become a
         // "latest run" join.

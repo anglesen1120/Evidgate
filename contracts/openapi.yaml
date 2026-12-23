@@ -9232,6 +9232,229 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '503':
           $ref: '#/components/responses/Unavailable'
+  /projects/{p}/manual-runs:
+    post:
+      operationId: createManualRun
+      tags: [authoring]
+      summary: Start a manual test run from a selection of cases
+      description: >-
+        `manual_run:write`. `selection` names exactly one of a feature node (with its subtree), 1 to 50
+        requirements (their directly linked cases and the cases of their linked checklist items) or 1 to
+        500 cases. Only approved cases are taken; retired and draft ones are counted in `excluded`. Each
+        case is pinned to the version current in the creating transaction, so a later edit never changes
+        the run. An empty result or more than 500 cases is 422 `request_invalid`. Any id that is not
+        visible in this project is 404 `not_found` and nothing is written; a `draft` release is 422
+        `release_not_active`.
+      x-permission: manual_run:write
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateManualRunRequest'
+      responses:
+        '201':
+          description: The run and its pinned cases
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManualRunCreatedDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    get:
+      operationId: listManualRuns
+      tags: [authoring]
+      summary: Cursor page of the project's manual runs, newest first
+      description: >-
+        `authoring:read`. Runs in `(created_at, id)` descending order. A `limit` outside 1..200 or a
+        garbled `cursor` is 422 `request_invalid`.
+      x-permission: authoring:read
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/AuthoringCursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Page of runs
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManualRunListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /manual-runs/{r}:
+    get:
+      operationId: getManualRun
+      tags: [authoring]
+      summary: One manual run with its pinned cases and latest results
+      description: >-
+        `authoring:read`. The run and a page of its cases in run order, each with the text of the
+        pinned version and the latest recorded result, null when none was recorded.
+      x-permission: authoring:read
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ManualRunId'
+        - $ref: '#/components/parameters/AuthoringCursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: The run
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManualRunDetailDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /manual-runs/{r}/results:
+    post:
+      operationId: recordManualResult
+      tags: [authoring]
+      summary: Append one result to a pinned case of an open run
+      description: >-
+        `manual_run:write`, a signed-in member only. Results are append-only: a correction is a new
+        row and the latest appended one is the case's result. `Idempotency-Key` is required: the same key
+        with the same body answers the same result, with another body 409 `idempotency_conflict`. A closed
+        run is 409 `manual_run_closed`. Artifact references are not accepted.
+      x-permission: manual_run:write
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ManualRunId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecordManualResultRequest'
+      responses:
+        '201':
+          description: The stored result
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManualResultDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /manual-runs/{r}/release:
+    post:
+      operationId: bindManualRunRelease
+      tags: [authoring]
+      summary: Bind an open manual run to a release
+      description: >-
+        `manual_run:write`. The release is named by id and must be an active release of the run's
+        project (`draft` is 422 `release_not_active`). Binding again while the run is open replaces the
+        release. A closed run is 409 `manual_run_closed`.
+      x-permission: manual_run:write
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ManualRunId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BindManualRunReleaseRequest'
+      responses:
+        '200':
+          description: The binding
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManualRunReleaseDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /projects/{p}/authoring/tree:
     get:
       operationId: listAuthoringTree
@@ -13627,6 +13850,14 @@ components:
       in: path
       required: true
       description: Requirement link id.
+      schema:
+        type: string
+        format: uuid
+    ManualRunId:
+      name: r
+      in: path
+      required: true
+      description: Manual run id.
       schema:
         type: string
         format: uuid
@@ -19572,6 +19803,194 @@ components:
           items:
             $ref: '#/components/schemas/RequirementCoverageCaseDto'
         next_code: { type: [string, 'null'] }
+    CreateManualRunRequest:
+      type: object
+      description: Body of `createManualRun`.
+      additionalProperties: false
+      required: [name, build_label, selection]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        build_label: { type: string, minLength: 1, maxLength: 128 }
+        selection:
+          $ref: '#/components/schemas/ManualRunSelectionRequest'
+        environment_revision_id: { type: [string, 'null'], format: uuid }
+        release_id: { type: [string, 'null'], format: uuid }
+    ManualRunSelectionRequest:
+      type: object
+      description: Exactly one of the three members.
+      additionalProperties: false
+      properties:
+        feature_node_id: { type: [string, 'null'], format: uuid }
+        requirement_ids:
+          {
+            type: [array, 'null'],
+            minItems: 1,
+            maxItems: 50,
+            items: { type: string, format: uuid },
+          }
+        case_ids:
+          {
+            type: [array, 'null'],
+            minItems: 1,
+            maxItems: 500,
+            items: { type: string, format: uuid },
+          }
+    ManualRunPinnedCaseDto:
+      type: object
+      description: One case pinned by a run.
+      required: [run_case_id, manual_test_case_id, authoring_version_id, position]
+      properties:
+        run_case_id: { type: string, format: uuid }
+        manual_test_case_id: { type: string, format: uuid }
+        authoring_version_id: { type: string, format: uuid }
+        position: { type: integer, minimum: 1 }
+    ManualRunExcludedDto:
+      type: object
+      description: Selected cases that were not taken, per reason.
+      required: [retired, not_approved]
+      properties:
+        retired: { type: integer, minimum: 0 }
+        not_approved: { type: integer, minimum: 0 }
+    ManualRunCreatedDto:
+      type: object
+      description: The 201 body of `createManualRun`.
+      required: [run_id, state, cases, excluded]
+      properties:
+        run_id: { type: string, format: uuid }
+        state: { type: string, enum: [open, closed] }
+        cases:
+          type: array
+          items:
+            $ref: '#/components/schemas/ManualRunPinnedCaseDto'
+        excluded:
+          $ref: '#/components/schemas/ManualRunExcludedDto'
+    ManualRunSummaryDto:
+      type: object
+      description: One row of the run list.
+      required:
+        [
+          run_id,
+          name,
+          build_label,
+          state,
+          environment_revision_id,
+          release_id,
+          case_count,
+          created_at,
+        ]
+      properties:
+        run_id: { type: string, format: uuid }
+        name: { type: string }
+        build_label: { type: string }
+        state: { type: string, enum: [open, closed] }
+        environment_revision_id: { type: [string, 'null'], format: uuid }
+        release_id: { type: [string, 'null'], format: uuid }
+        case_count: { type: integer, minimum: 0 }
+        created_at: { type: string, format: date-time }
+    ManualRunListResponse:
+      type: object
+      description: 00 §9.1 keyset page of runs, newest first.
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ManualRunSummaryDto'
+        next_cursor: { type: [string, 'null'] }
+    ManualResultDto:
+      type: object
+      description: One stored result.
+      required: [result_id, run_case_id, status, note, executed_by, executed_at, sequence]
+      properties:
+        result_id: { type: string, format: uuid }
+        run_case_id: { type: string, format: uuid }
+        status: { type: string, enum: [passed, failed, blocked, skipped] }
+        note: { type: [string, 'null'], maxLength: 4000 }
+        executed_by: { type: string, format: uuid }
+        executed_at: { type: string, format: date-time }
+        sequence: { type: integer, minimum: 1 }
+    ManualRunCaseDto:
+      type: object
+      description: One pinned case with its pinned text and latest result.
+      required:
+        [
+          run_case_id,
+          manual_test_case_id,
+          authoring_version_id,
+          version_no,
+          position,
+          content,
+          latest_result,
+        ]
+      properties:
+        run_case_id: { type: string, format: uuid }
+        manual_test_case_id: { type: string, format: uuid }
+        authoring_version_id: { type: string, format: uuid }
+        version_no: { type: integer, minimum: 1 }
+        position: { type: integer, minimum: 1 }
+        content:
+          type: object
+          additionalProperties: true
+          description: The case exactly as the pinned version stored it.
+        latest_result:
+          oneOf:
+            - $ref: '#/components/schemas/ManualResultDto'
+            - type: 'null'
+    ManualRunDetailDto:
+      type: object
+      description: The 200 body of `getManualRun`.
+      required:
+        [
+          run_id,
+          project_id,
+          name,
+          build_label,
+          state,
+          environment_revision_id,
+          release_id,
+          case_count,
+          created_at,
+          cases,
+          next_cursor,
+        ]
+      properties:
+        run_id: { type: string, format: uuid }
+        project_id: { type: string, format: uuid }
+        name: { type: string }
+        build_label: { type: string }
+        state: { type: string, enum: [open, closed] }
+        environment_revision_id: { type: [string, 'null'], format: uuid }
+        release_id: { type: [string, 'null'], format: uuid }
+        case_count: { type: integer, minimum: 0 }
+        created_at: { type: string, format: date-time }
+        cases:
+          type: array
+          items:
+            $ref: '#/components/schemas/ManualRunCaseDto'
+        next_cursor: { type: [string, 'null'] }
+    RecordManualResultRequest:
+      type: object
+      description: Body of `recordManualResult`.
+      additionalProperties: false
+      required: [run_case_id, status]
+      properties:
+        run_case_id: { type: string, format: uuid }
+        status: { type: string, enum: [passed, failed, blocked, skipped] }
+        note: { type: [string, 'null'], maxLength: 4000 }
+    BindManualRunReleaseRequest:
+      type: object
+      description: Body of `bindManualRunRelease`.
+      additionalProperties: false
+      required: [release_id]
+      properties:
+        release_id: { type: string, format: uuid }
+    ManualRunReleaseDto:
+      type: object
+      description: The 200 body of `bindManualRunRelease`.
+      required: [run_id, release_id]
+      properties:
+        run_id: { type: string, format: uuid }
+        release_id: { type: string, format: uuid }
     CreateTestReportRequest:
       type: object
       description: >-

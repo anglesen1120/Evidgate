@@ -1644,6 +1644,14 @@ target)` and `session_revoke_audit_append(org, actor, object_type, object_id, me
 - It adds `evidgate.api_token_creator_disabled(uuid)`: one boolean for a token id of the current organization (unknown or foreign = disabled), `security definer`, `search_path = ''`, EXECUTE for `evidgate_app` only. `evidgate_app` holds no privilege on `public."user"`.
 - Locks: the check is dropped and re-added NOT VALID and not validated (the old, narrower check already proved every existing row), so there is no table scan; `lock_timeout` is 5 s. Numbering: `0171` follows `0170`; the migrator refuses a gap. Deploy: the migrator before the API of this change. Rollback: deploy the previous API; the function and the wider check may stay.
 
+## Notes on manual runs (`0172`)
+
+`manual_run`, `manual_run_case` and `manual_result` are tenant tables. The application role may insert the listed
+columns and update only `manual_run.release_id`; pinned cases and results are append-only for every role. The only
+state change is `open` to `closed`, and a closed run takes no update and no result. An owner erasure deletes
+`manual_result`, then `manual_run_case`, then `manual_run`, before the authoring versions, cases, releases,
+environment revisions, memberships and project they reference.
+
 ## Notes on reruns and stuck-run repair (`0173`)
 
 - `0173` adds `public.run.source_evidence_revision_id` (the parent revision a `failed_subset` rerun was selected from), the guard `run_rerun_link_guard` (no writer changes `parent_run_id`, `rerun_scope` or that column after insert), the reason `subset_rerun`, the table `public.run_repair` (one `reconcile_retry` and one `stuck_alert` row per run) and `evidgate.stuck_runs` (EXECUTE: `evidgate_worker_sched` only).

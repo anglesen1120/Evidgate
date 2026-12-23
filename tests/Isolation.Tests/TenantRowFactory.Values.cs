@@ -336,6 +336,8 @@ internal sealed partial class TenantRowFactory
             ("public.notification_preference", "category") => "quota_warning",
             // invite_mail_secret's sealed_token is any text not starting with the token prefix; the generic text
             // candidate satisfies both bounds, and invite_version's generic 1 satisfies its floor.
+            // manual_result (0172) closes its status in a CHECK the generic text cannot satisfy.
+            ("public.manual_result", "status") => "passed",
             _ => (object?)null,
         };
 

@@ -98,6 +98,10 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
         // those rows), so the scan would see the 404. Its isolation cases are in the isolation world; the list is scanned.
         "/v1/projects/{p}/authoring/generations/{g}",
 
+        // 13.10.2's manual run detail answers only for a run row; this suite creates none (the tenancy tests own those
+        // rows), so the scan would see the 404. The list is scanned; its isolation cases are in the isolation world.
+        "/v1/manual-runs/{r}",
+
         // 08.6.3-T1's kill switch read: it needs `healing:triage`, which the member this suite signs in as does not hold
         // (403 `forbidden`), and its body is modes, timestamps and a redacted system row — no secret value or secret-named
         // member. Its shape, redaction and permission are asserted in Tenancy.IntegrationTests' HealingSwitchEndpointTests.
@@ -593,6 +597,9 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
             ["/v1/projects/{p}/authoring/reports"] = $"/v1/projects/{project}/authoring/reports",
             ["/v1/projects/{p}/authoring/generations"] = $"/v1/projects/{project}/authoring/generations",
             ["/v1/projects/{p}/authoring/versions"] = $"/v1/projects/{project}/authoring/versions",
+            // 13.10.2's manual run list: a project with no run answers an empty page (runs are Tenancy.IntegrationTests'
+            // subject), so the scan covers the route; its detail is the skipped entry above.
+            ["/v1/projects/{p}/manual-runs"] = $"/v1/projects/{project}/manual-runs",
             // 13.2.1-T1's AI settings reads: a project with no saved version answers the platform default document, an
             // empty history page and the platform template catalogue — bytes a member may read, no secret among them.
             // The version detail is the skipped entry above.

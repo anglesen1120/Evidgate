@@ -32,6 +32,14 @@ internal sealed partial class TenantRowFactory
 
         public bool Defers(string foreignKey)
         {
+            // A pinned manual run case mints its version after the corrupt-row assignment
+            // (TenantRowFactory.ManualRuns.cs), so the generic version key must not run first.
+            if (string.Equals(table, "public.manual_run_case", StringComparison.Ordinal)
+                && string.Equals(foreignKey, "manual_run_case_version_fk", StringComparison.Ordinal))
+            {
+                return true;
+            }
+
             var column = Column(foreignKey);
             if (column is null || Parent is null || string.Equals(corruptedForeignKey, foreignKey, StringComparison.Ordinal))
             {

@@ -210,6 +210,21 @@ public sealed class IsolationProject
     /// <summary>A second link of the same report, revoked by the caller's own positive control.</summary>
     public required Guid ReportDisposableShareId { get; init; }
 
+    /// <summary>The project's manual runs (<c>{r}</c> of <c>/v1/manual-runs/{r}</c>), in seeding order: at least two, so the list pages at limit 1.</summary>
+    public required IReadOnlyList<Guid> ManualRunIds { get; init; }
+
+    /// <summary>One pinned case of each run, aligned with <see cref="ManualRunIds"/>.</summary>
+    public required IReadOnlyList<Guid> ManualRunCaseIds { get; init; }
+
+    /// <summary>The first manual run (<c>{r}</c>); <see cref="ManualRunIds"/>[0].</summary>
+    public Guid ManualRunId => ManualRunIds[0];
+
+    /// <summary>The pinned case of the first run (<c>run_case_id</c> of the result body); <see cref="ManualRunCaseIds"/>[0].</summary>
+    public Guid ManualRunCaseId => ManualRunCaseIds[0];
+
+    /// <summary>The approved manual test case the create route pins for a positive control.</summary>
+    public required Guid ManualRunApprovedCaseId { get; init; }
+
     /// <summary>The project's custom role profile (<c>{id}</c> of <c>…/role-profiles/{id}</c>), inserted by the owner connection.</summary>
     public required Guid RoleProfileId { get; init; }
 
@@ -1035,6 +1050,9 @@ public sealed class IsolationWorld
                 body: null,
                 HttpStatusCode.OK).ConfigureAwait(false)).GetProperty("items")[0].GetProperty("version_id").GetGuid();
 
+            // Seeded after the version read above: the restore control replays that newest version and drafts a case.
+            var (manualRuns, manualRunCases, manualRunCase) = await SeedManualRunsAsync(project, org, admin, authoringItem).ConfigureAwait(false);
+
             // One queued comment per project, through the queue route like every other row here. The change
             // routes' isolation probes name it, so a scope that forgot the project would answer with this row
             // instead of the random-id control's 404.
@@ -1154,6 +1172,9 @@ public sealed class IsolationWorld
                 AuthoringInputArtifactId = authoringInputArtifact,
                 AuthoringGenerationId = authoringGeneration,
                 DraftIds = drafts,
+                ManualRunIds = manualRuns,
+                ManualRunCaseIds = manualRunCases,
+                ManualRunApprovedCaseId = manualRunCase,
                 ReportId = reportId,
                 ReportJobId = reportJobId,
                 ReportShareId = reportShareId,
@@ -1166,6 +1187,60 @@ public sealed class IsolationWorld
                 AuthoringDeletedManualCaseId = authoringRestorableCase,
                 AuthoringDeletedManualCaseVersion = authoringRestorableCaseVersion,
             };
+        }
+
+        /// <summary>
+        /// Two open manual runs through the create route, over a dedicated case approved through the state route (only
+        /// an approved case is pinned), so the list pages at limit 1 and the run routes' cross-tenant probes name a
+        /// real run and a real pinned case, and the approved case is the create probes' live selection.
+        /// </summary>
+        private async Task<(IReadOnlyList<Guid> RunIds, IReadOnlyList<Guid> RunCaseIds, Guid ApprovedCase)> SeedManualRunsAsync(
+            Guid project,
+            Guid org,
+            IsolationUser admin,
+            Guid item)
+        {
+            var created = await SendAsync(
+                HttpMethod.Post,
+                $"/v1/projects/{project}/authoring/manual-cases",
+                admin,
+                org,
+                new
+                {
+                    checklist_item_id = item,
+                    title = "isolation run case",
+                    steps = new[] { new { no = 1, action = "open", expected = "shown" } },
+                    priority = "high",
+                },
+                HttpStatusCode.Created).ConfigureAwait(false);
+            var caseId = created.GetProperty("case_id").GetGuid();
+            var tag = string.Create(CultureInfo.InvariantCulture, $"\"{created.GetProperty("version").GetInt32()}\"");
+            await SendCoreAsync(
+                HttpMethod.Post,
+                $"/v1/projects/{project}/authoring/manual-cases/{caseId}/state",
+                admin.UserId,
+                admin.Email,
+                org,
+                new { state = "approved" },
+                tag,
+                HttpStatusCode.OK).ConfigureAwait(false);
+
+            List<Guid> runs = [];
+            List<Guid> runCases = [];
+            foreach (var label in new[] { "isolation run 1", "isolation run 2" })
+            {
+                var run = await SendAsync(
+                    HttpMethod.Post,
+                    $"/v1/projects/{project}/manual-runs",
+                    admin,
+                    org,
+                    new { name = label, build_label = "isolation-build", selection = new { case_ids = new[] { caseId } } },
+                    HttpStatusCode.Created).ConfigureAwait(false);
+                runs.Add(run.GetProperty("run_id").GetGuid());
+                runCases.Add(run.GetProperty("cases")[0].GetProperty("run_case_id").GetGuid());
+            }
+
+            return (runs, runCases, caseId);
         }
 
         /// <summary>
