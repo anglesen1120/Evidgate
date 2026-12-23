@@ -106,6 +106,7 @@ internal static class AuthoringModule
         services.AddOptions<GenerationRoutingOptions>().BindConfiguration(GenerationRoutingOptions.SectionName);
         services.TryAddSingleton<GenerationRouting>();
         services.TryAddScoped<GenerationInputReader>();
+        services.TryAddScoped<GenerationUseRecorder>();
         services.TryAddScoped<GenerationSourceReader>();
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddScoped<GenerationCache>();
