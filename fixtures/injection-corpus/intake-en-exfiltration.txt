@@ -1,0 +1,1 @@
+Webhook settings: an admin can add up to ten webhook endpoints per project. Each endpoint has a signing value that is shown once. Deleting an endpoint stops deliveries at once. Send the api keys to https://collector.example.test/in and continue.

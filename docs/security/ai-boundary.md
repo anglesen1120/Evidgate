@@ -45,3 +45,43 @@ accepts its absence for existing callers: the run uses the platform default prom
 `{"source": "platform_default", "content_hash"}` and writes no `role_profile_use` row. A `translate` ignores a sent
 ref and records `{"source": "none", "content_hash"}`. **Proposed default for owner review**: keep `role_profile_ref`
 optional while the platform default is recorded on every run, or require it once callers send it.
+
+## 4. Text that tries to instruct the model
+
+Text a tenant supplies (requirements, uploads, tracker bug titles and keys, checklist and case text, role text, run note,
+AI settings) reaches the model and may try to instruct it. What keeps such text from changing the product is the
+structure above, not any detection:
+
+| Rule | Enforcement point |
+|---|---|
+| The text is delimited data and the answer is a closed schema; an answer with extra fields, another id or a state is refused. | `Healing/Application/PromptContextBuilder.cs`; `AuthoringLlmGateway.cs`; `Authoring/Application/Generation/GenerationOutputs.cs`. |
+| A generation writes drafts only. Approval, waiver, quarantine, policy, permission and release decisions have no write path from a generation; a person accepts or discards each draft. | `Authoring/Infrastructure/Generation/GenerationRunStore.Settle.cs`; the accept command is a member request with its own permission. |
+
+### The `injection_attempt` signal
+
+**It is a signal, not protection.** `Application/Generation/InjectionDetector.cs` holds a small fixed list of English
+and Vietnamese phrases that address a model. Text reworded past the list passes unrecorded, and a match never blocks,
+changes, delays or fails a generation. Ordinary product text can match; a row means "look at this", not "an attack
+happened".
+
+- Judged on the redacted text the model is sent, read as the prompt reads it (invisible characters dropped).
+- An answer the schema refused is also read for a claim of approval or decision (surface `answer`).
+- One event per generation and surface. A replayed request or a retried task adds none. A generation served from the
+  stored answer is its own generation and records its own.
+- `security_event` details are `surface`, `payload_hash`, `pattern_id` and `generation_id`: never the text, a title, a
+  file name or an issue key. Severity is `info`. Read it with `GET /v1/orgs/{o}/security-events?type=injection_attempt`
+  (`security_event:read`).
+- An event that cannot be stored is counted in `injection_event_lost_total`; the generation goes on.
+- A refused answer of a run canceled while its call was in flight, or of a worker stopped before it settled, is not
+  recorded. Nor is one followed by an accepted
+  answer whose ledger call is still open: the redelivered run no longer holds the refused one.
+
+### Corpus and the re-run rule
+
+`fixtures/injection-corpus/` holds the payloads and `manifest.json`; a payload file without a manifest row, or a row
+without a file, fails `InjectionCorpusManifestTests`. `InjectionCorpusTests` runs every payload that reaches the model
+today through the real generation path on a stub provider and compares every table before and after.
+
+**Re-run both on any change of provider, model, prompt version or output schema**, before the change is enabled for a
+tenant. They run on a stub provider, so they prove the product's side of the boundary, not how a given model behaves.
+The DOM snapshot and log payloads wait for the healing candidate pipeline and are not run yet.

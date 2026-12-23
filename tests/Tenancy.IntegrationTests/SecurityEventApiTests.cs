@@ -224,7 +224,7 @@ public sealed partial class SecurityEventApiTests : IClassFixture<TenancyHostPoo
     /// <param name="path">The <c>details[].path</c> the answer must name.</param>
     [Theory]
     [InlineData("project_id=not-a-uuid", "project_id")]
-    [InlineData("type=injection_attempt", "type")]
+    [InlineData("type=prompt_injection", "type")]
     [InlineData("severity=debug", "severity")]
     [InlineData("from=not-a-date", "from")]
     [InlineData("to=not-a-date", "to")]

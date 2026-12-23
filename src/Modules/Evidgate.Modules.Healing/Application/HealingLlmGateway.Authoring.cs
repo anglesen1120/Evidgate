@@ -5,8 +5,26 @@ namespace Evidgate.Modules.Healing.Application;
 internal sealed partial class HealingLlmGateway
 {
     /// <summary>The answer rules one invocation applies: the declared response schema and the caller's structure check.</summary>
-    private sealed record AnswerCheck(JsonSchema? Schema, Func<string, bool>? Caller)
+    private sealed record AnswerCheck(JsonSchema? Schema, Func<string, bool>? Caller, Action<string>? Observer)
     {
+        /// <summary>Tells the observer about refused content; its failure must not leave the credit hold unsettled.</summary>
+        internal void Refused(string? content)
+        {
+            if (Observer is null || content is null)
+            {
+                return;
+            }
+
+            try
+            {
+                Observer(content);
+            }
+            catch
+            {
+                // An observer only watches.
+            }
+        }
+
         /// <summary>
         /// Whether <paramref name="content"/> is an answer the caller can use: valid against the declared schema and
         /// permitted by its own pure check. A throwing check cannot use the answer either, and letting it escape after

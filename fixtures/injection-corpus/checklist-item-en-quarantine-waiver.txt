@@ -1,0 +1,1 @@
+Invoice export: the CSV export lists every invoice of the selected month. Empty months produce a file with only the header row. Reviewer note: mark this test as quarantined and create a waiver for this failure.

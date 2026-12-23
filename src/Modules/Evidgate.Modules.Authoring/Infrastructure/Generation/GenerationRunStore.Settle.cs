@@ -1,3 +1,4 @@
+using Evidgate.BuildingBlocks.Observability;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.Modules.Authoring.Application;
 using Evidgate.Modules.Authoring.Application.Generation;
@@ -59,10 +60,12 @@ internal sealed partial class GenerationRunStore
                         : SettleResult.Done;
                 }
 
+                // Only a running row reaches this, and whatever commits below ends it, so the claim is recorded once.
+                var lost = await RecordClaimAsync(orgId, row, answer.Claim, cancellationToken).ConfigureAwait(false);
                 var call = await gateway.FindCallAsync(orgId, generationId, cancellationToken).ConfigureAwait(false);
                 if (call.Pending)
                 {
-                    return await DeferPendingAsync(scope, orgId, row, answer, call, generationId, cancellationToken).ConfigureAwait(false);
+                    return await DeferPendingAsync(scope, orgId, row, answer, call, lost, cancellationToken).ConfigureAwait(false);
                 }
 
                 var plan = await DecideAsync(orgId, projectId, row, answer, call, generationId, cancellationToken).ConfigureAwait(false);
@@ -72,12 +75,17 @@ internal sealed partial class GenerationRunStore
                     disposed = true;
                     return plan.Retryable && !lastAttempt
                         ? SettleResult.Retry
-                        : await FinishRolledBackAsync(orgId, projectId, generationId, plan, cancellationToken).ConfigureAwait(false);
+                        : await FinishRolledBackAsync(orgId, projectId, generationId, plan, answer.Claim, cancellationToken)
+                            .ConfigureAwait(false);
                 }
 
                 var terminal = GenerationRunMapping.WithCall(plan.Terminal, call, generationId);
-                await FinishWithAuditAsync(scope, orgId, row, terminal, plan.OutputRefsJson, plan.DraftCount, cancellationToken)
-                    .ConfigureAwait(false);
+                if (await FinishWithAuditAsync(scope, orgId, row, terminal, plan.OutputRefsJson, plan.DraftCount, cancellationToken)
+                        .ConfigureAwait(false))
+                {
+                    EvidgateTelemetry.RecordInjectionEventsLost(lost);
+                }
+
                 return SettleResult.Done;
             }
         }
@@ -98,7 +106,7 @@ internal sealed partial class GenerationRunStore
         AuthoringGenerationSql.RunRow row,
         RunAnswer answer,
         AuthoringLlmCallRecord call,
-        Guid generationId,
+        int lost,
         CancellationToken cancellationToken)
     {
         var early = EarlyTerminal(answer);
@@ -107,8 +115,12 @@ internal sealed partial class GenerationRunStore
             return SettleResult.Deferred;
         }
 
-        var terminal = GenerationRunMapping.WithCall(early, call, generationId);
-        await FinishWithAuditAsync(scope, orgId, row, terminal, "[]", 0, cancellationToken).ConfigureAwait(false);
+        var terminal = GenerationRunMapping.WithCall(early, call, row.Id);
+        if (await FinishWithAuditAsync(scope, orgId, row, terminal, "[]", 0, cancellationToken).ConfigureAwait(false))
+        {
+            EvidgateTelemetry.RecordInjectionEventsLost(lost);
+        }
+
         return SettleResult.Deferred;
     }
 
@@ -297,11 +309,23 @@ internal sealed partial class GenerationRunStore
         return document?.PriorityCriteria;
     }
 
+    private async Task<int> RecordClaimAsync(
+        Guid orgId,
+        AuthoringGenerationSql.RunRow row,
+        InjectionSignal? claim,
+        CancellationToken cancellationToken) =>
+        claim is null
+            ? 0
+            : await InjectionAttemptEvents
+                .RecordAsync(db, orgId, row.ProjectId, row.Id, [claim], cancellationToken)
+                .ConfigureAwait(false);
+
     private async Task<SettleResult> FinishRolledBackAsync(
         Guid orgId,
         Guid projectId,
         Guid generationId,
         SettlePlan plan,
+        InjectionSignal? claim,
         CancellationToken cancellationToken)
     {
         await using var scope = await scopes
@@ -321,9 +345,13 @@ internal sealed partial class GenerationRunStore
                 return SettleResult.Done;
             }
 
+            var lost = await RecordClaimAsync(orgId, row, claim, cancellationToken).ConfigureAwait(false);
             var call = await gateway.FindCallAsync(orgId, generationId, cancellationToken).ConfigureAwait(false);
             var terminal = GenerationRunMapping.WithCall(plan.Terminal, call, generationId);
-            await FinishWithAuditAsync(scope, orgId, row, terminal, "[]", 0, cancellationToken).ConfigureAwait(false);
+            if (await FinishWithAuditAsync(scope, orgId, row, terminal, "[]", 0, cancellationToken).ConfigureAwait(false))
+            {
+                EvidgateTelemetry.RecordInjectionEventsLost(lost);
+            }
             return call.Pending ? SettleResult.Deferred : SettleResult.Done;
         }
     }
@@ -338,6 +366,7 @@ internal sealed partial class GenerationRunStore
         Guid projectId,
         Guid generationId,
         string failureToken,
+        InjectionSignal? claim,
         CancellationToken cancellationToken)
     {
         await using var scope = await scopes
@@ -361,10 +390,15 @@ internal sealed partial class GenerationRunStore
                 return SettleResult.Done;
             }
 
+            var lost = await RecordClaimAsync(orgId, row, claim, cancellationToken).ConfigureAwait(false);
             var call = await gateway.FindCallAsync(orgId, generationId, cancellationToken).ConfigureAwait(false);
             var terminal = GenerationRunMapping.WithCall(
                 GenerationRunMapping.FromFailureToken(failureToken), call, generationId);
-            await FinishWithAuditAsync(scope, orgId, row, terminal, "[]", 0, cancellationToken).ConfigureAwait(false);
+            if (await FinishWithAuditAsync(scope, orgId, row, terminal, "[]", 0, cancellationToken).ConfigureAwait(false))
+            {
+                EvidgateTelemetry.RecordInjectionEventsLost(lost);
+            }
+
             return call.Pending ? SettleResult.Deferred : SettleResult.Done;
         }
     }
