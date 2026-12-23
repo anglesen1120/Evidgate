@@ -5,7 +5,13 @@ import { ApiRequestError } from '@web/core/http/api-error';
 
 import { unreadableAnswer } from '../api/operator-api';
 import { readSettingsWire } from '../api/operator-wire';
-import { fieldText, type SettingsField, type SettingsGroup } from '../settings/settings-group';
+import {
+  fieldText,
+  inForce,
+  type SettingsField,
+  type SettingsGroup,
+  shownValue,
+} from '../settings/settings-group';
 
 export const CAP_FIELD = 'daily_cap_micro';
 /** The stored number that means no ceiling is set. */
@@ -80,28 +86,44 @@ export function aiModelsGroup(choices: () => readonly string[]): SettingsGroup {
 
 export function aiCapGroup(): SettingsGroup {
   const context = $localize`:@@console.ai.cap-title:Daily spend cap (platform)`;
+  const publishLabel = $localize`:@@console.ai.save-cap:Save cap`;
+  const cap: SettingsField = {
+    kind: 'number',
+    name: CAP_FIELD,
+    label: $localize`:@@console.ai.cap:Cap (integer micro-units)`,
+    hint: $localize`:@@console.ai.cap-hint:Counted per UTC day. Changing the cap does not reset today's spend. Alert at 80%, once a day.`,
+    invalid: $localize`:@@console.ai.cap-invalid:Enter a whole number of 0 or more. The current cap is still in use.`,
+    min: 0,
+    max: NO_CEILING - 1,
+    unset: { from: NO_CEILING, label: $localize`:@@console.ai.cap-unset:Not published` },
+  };
   return {
     id: 'ai.spend',
     anchor: 'ai-cap',
     title: context,
     formTitle: context,
     context,
-    publishLabel: $localize`:@@console.ai.save-cap:Save cap`,
+    publishLabel,
     description: '',
     changeColumn: $localize`:@@console.ai.cap-change:Change (micro-units)`,
     namesSource: true,
-    fields: [
-      {
-        kind: 'number',
-        name: CAP_FIELD,
-        label: $localize`:@@console.ai.cap:Cap (integer micro-units)`,
-        hint: $localize`:@@console.ai.cap-hint:Counted per UTC day. Changing the cap does not reset today's spend. Alert at 80%, once a day.`,
-        invalid: $localize`:@@console.ai.cap-invalid:Enter a whole number of 0 or more. The current cap is still in use.`,
-        min: 0,
-        max: NO_CEILING - 1,
-        unset: { from: NO_CEILING, label: $localize`:@@console.ai.cap-unset:Not published` },
-      },
-    ],
+    fields: [cap],
+    // The console cannot raise a cap, so no save of a new value can be taken back here.
+    confirmation(view, draft) {
+      const stored = inForce(view, CAP_FIELD);
+      const next = Number(draft[CAP_FIELD]);
+      if (next === stored) return null;
+      const from = shownValue(cap, stored);
+      const change = $localize`:@@console.ai.cap-confirm-body:Daily cap in micro-units: now ${from}:old:, new ${next}:new:. The cap cannot be raised again from the console.`;
+      return {
+        title: $localize`:@@console.ai.cap-confirm-title:Save the new spend cap?`,
+        body:
+          next === 0
+            ? `${change} ${$localize`:@@console.ai.cap-confirm-zero:With a cap of 0, every AI call will be refused.`}`
+            : change,
+        confirmLabel: publishLabel,
+      };
+    },
     published: (_, values) => ({
       heading: $localize`:@@console.ai.cap-saved-title:Spend cap saved`,
       body: $localize`:@@console.ai.cap-saved:The new cap of ${fieldText(values[CAP_FIELD])}:cap: micro-units applies to the next AI call. Today's spend is not reset.`,

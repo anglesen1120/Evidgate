@@ -7,7 +7,10 @@ import {
   SPEND_URL,
   CAP_URL,
   UNBOUNDED,
+  answer,
   capView,
+  confirmCap,
+  dialog,
   etag,
   screen,
   capInput,
@@ -21,8 +24,7 @@ describe('the daily spend cap', () => {
 
   it('refuses a raised cap in its own panel and leaves the rest usable', async () => {
     const app = await screen();
-    type(capInput(), '900');
-    submit(capInput());
+    await confirmCap('900');
     const put = await app.request('PUT', CAP_URL);
     expect(put.request.body).toEqual({ daily_cap_micro: 900 });
     expect(put.request.headers.get('If-Match')).toBe(`"${revisionId(2)}"`);
@@ -36,10 +38,57 @@ describe('the daily spend cap', () => {
     await app.request('PUT', MODELS_URL);
   });
 
-  it('saves a lowered cap and says today is not reset', async () => {
+  it('names the old and the new cap, and sends nothing when cancelled', async () => {
     const app = await screen();
     type(capInput(), '100');
     submit(capInput());
+    const cancel = await answer('Cancel');
+
+    expect(dialog()?.textContent).toContain('now 500, new 100');
+    expect(dialog()?.textContent).toContain('cannot be raised again from the console');
+    expect(dialog()?.textContent).not.toContain('every AI call');
+    app.http.expectNone(CAP_URL);
+    cancel.click();
+
+    await settle(() => expect(dialog()).toBeNull());
+    await app.expectNoPublish();
+    app.http.expectNone(CAP_URL);
+    expect(capInput().value).toBe('100');
+  });
+
+  it('says a cap of 0 refuses every AI call before it is sent', async () => {
+    const app = await screen();
+    type(capInput(), '0');
+    submit(capInput());
+    await answer('Cancel');
+
+    expect(dialog()?.textContent).toContain('now 500, new 0');
+    expect(dialog()?.textContent).toContain('every AI call will be refused');
+    app.http.expectNone(CAP_URL);
+  });
+
+  it('names an unpublished old cap instead of its stored number', async () => {
+    await screen({ cap: UNBOUNDED });
+    type(capInput(), '100');
+    submit(capInput());
+    await answer('Cancel');
+
+    expect(dialog()?.textContent).toContain('now Not published, new 100');
+    expect(dialog()?.textContent).not.toContain(String(UNBOUNDED));
+  });
+
+  it('saves an unchanged cap without asking', async () => {
+    const app = await screen();
+    submit(capInput());
+
+    const put = await app.request('PUT', CAP_URL);
+    expect(put.request.body).toEqual({ daily_cap_micro: 500 });
+    expect(dialog()).toBeNull();
+  });
+
+  it('saves a lowered cap and says today is not reset', async () => {
+    const app = await screen();
+    await confirmCap('100');
 
     (await app.request('PUT', CAP_URL)).flush(capView(3, 100), etag(3));
     (await app.request('GET', `${SPEND_URL}/history`)).flush({ items: [], next_cursor: null });
@@ -48,11 +97,12 @@ describe('the daily spend cap', () => {
     expect(page.text()).toContain("Today's spend is not reset");
   });
 
-  it('sends one cap publish when Save cap is pressed twice', async () => {
+  it('sends one cap publish when Save cap is pressed twice and confirmed', async () => {
     const app = await screen();
     type(capInput(), '100');
     submit(capInput());
     submit(capInput());
+    (await answer('Save cap')).click();
     const put = await app.request('PUT', CAP_URL);
     expect(put.request.body).toEqual({ daily_cap_micro: 100 });
     put.flush(capView(3, 100), etag(3));
@@ -75,6 +125,7 @@ describe('the daily spend cap', () => {
         ),
       );
       expect(capInput().getAttribute('aria-invalid')).toBe('true');
+      expect(dialog()).toBeNull();
       await app.expectNoPublish();
       app.http.expectNone(CAP_URL);
     },
@@ -82,8 +133,7 @@ describe('the daily spend cap', () => {
 
   it('sends the two cap edges: 0 and one below no ceiling', async () => {
     const app = await screen();
-    type(capInput(), '0');
-    submit(capInput());
+    await confirmCap('0');
     const zero = await app.request('PUT', CAP_URL);
     expect(zero.request.body).toEqual({ daily_cap_micro: 0 });
     zero.flush(capView(3, 0), etag(3));
@@ -91,8 +141,7 @@ describe('the daily spend cap', () => {
     await settle(() => expect(page.text()).toContain('AI calls are refused: the cap is 0'));
     await settle(() => expect(page.button('Save cap').getAttribute('aria-busy')).toBe('false'));
 
-    type(capInput(), String(UNBOUNDED - 1));
-    submit(capInput());
+    await confirmCap(String(UNBOUNDED - 1));
     const edge = await app.request('PUT', CAP_URL);
     expect(edge.request.headers.get('If-Match')).toBe(`"${revisionId(3)}"`);
     expect(edge.request.body).toEqual({ daily_cap_micro: UNBOUNDED - 1 });
@@ -103,8 +152,7 @@ describe('the daily spend cap', () => {
 
   it('says the cap save is unconfirmed when the 200 answer cannot be read', async () => {
     const app = await screen();
-    type(capInput(), '100');
-    submit(capInput());
+    await confirmCap('100');
     const put = await app.request('PUT', CAP_URL);
     put.flush({ not: 'a settings view' }, etag(3));
 

@@ -34,6 +34,12 @@ export async function saveCap(page: Page, value: string): Promise<void> {
   await page.locator(SAVE_CAP).click();
 }
 
+/** Saves a new cap and answers the question every such save asks. */
+export async function confirmCap(page: Page, value: string): Promise<void> {
+  await saveCap(page, value);
+  await consent(page);
+}
+
 export async function choose(page: Page, field: string, model: string): Promise<void> {
   await page.locator(field).click();
   await page.getByRole('option', { name: model }).click();
@@ -96,7 +102,7 @@ const CARD_STATES: readonly State[] = [
   }),
   state('success-cap', 'success-cap', async (page, _mock, locale) => {
     await openAi(page, locale);
-    await saveCap(page, '10000000');
+    await confirmCap(page, '10000000');
     await expect(banner(page, 'success').locator('h2')).toBeFocused();
   }),
   state('invalid', 'invalid', async (page, mock, locale) => {
@@ -118,19 +124,25 @@ const CARD_STATES: readonly State[] = [
     mock.ai.canRaiseCap = false;
     await openAi(page, locale);
     mock.script('aiCapPublish', refuse(403, 'billing_write_required'));
-    await saveCap(page, '90000000');
+    await confirmCap(page, '90000000');
     await expect(banner(page, 'destructive')).toBeVisible();
     await expect(page.locator(PUBLISH)).toBeEnabled();
   }),
   state('expired', 'expired', async (page, mock, locale) => {
     await openAi(page, locale);
     mock.endSession();
-    await saveCap(page, '10000000');
+    await confirmCap(page, '10000000');
     await expect(banner(page, 'warning').locator('h2')).toBeFocused();
   }),
   state('consent', null, async (page, _mock, locale) => {
     await openAi(page, locale);
     await publishKey(page);
+    await expect(page.locator(CONSENT)).toBeVisible();
+  }),
+  // The longer of the two wordings: a cap of 0 adds what it refuses.
+  state('confirm-cap', null, async (page, _mock, locale) => {
+    await openAi(page, locale);
+    await saveCap(page, '0');
     await expect(page.locator(CONSENT)).toBeVisible();
   }),
   state('reauth', 'reauth', async (page, mock, locale) => {

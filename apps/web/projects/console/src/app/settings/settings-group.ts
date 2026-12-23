@@ -55,6 +55,14 @@ export interface PublishedNotice {
   readonly body: string;
 }
 
+/** A question the operator answers before a publish is sent. */
+export interface Confirmation {
+  readonly title: string;
+  /** What publishing changes. */
+  readonly body: string;
+  readonly confirmLabel: string;
+}
+
 export interface SettingsGroup {
   readonly id: string;
   /** Keeps element ids apart when one screen shows several groups. */
@@ -75,6 +83,11 @@ export interface SettingsGroup {
   /** Said while nothing is configured; afterwards the form names the active revision instead. */
   readonly firstSaveNote?: string;
   published(revision: number, values: Readonly<Record<string, unknown>>): PublishedNotice;
+  /**
+   * Set for a group whose publish is confirmed for what it changes, asked only about a form that
+   * passed validation. `null` publishes without asking. A typed secret brings its own `consent`.
+   */
+  confirmation?(view: SettingsView, draft: Readonly<Record<string, string>>): Confirmation | null;
   /** Set for a group whose publish has a route of its own. */
   write?(
     api: OperatorApi,

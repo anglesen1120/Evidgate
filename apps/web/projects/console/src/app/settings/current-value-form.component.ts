@@ -1,4 +1,5 @@
-// The form of one settings group: its fields, its write-only secrets and the publish button.
+// The form of one settings group: its fields, its write-only secrets and the publish button, with the
+// question asked first when what would be sent needs one.
 
 import {
   afterNextRender,
@@ -32,6 +33,7 @@ import { SecretFieldComponent } from '../ui/secret-field.component';
 import { secretRefusalText } from './publish-failure';
 import {
   accepts,
+  type Confirmation,
   draftValue,
   fieldDraft,
   fieldId,
@@ -58,7 +60,7 @@ const UNSTORED: SettingsSecretStatus = { configured: false, rotatedAt: null };
     SecretFieldComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'block min-w-0', '(window:pagehide)': 'dropSecrets()' },
+  host: { class: 'block min-w-0', '(window:pagehide)': 'drop()' },
   templateUrl: './current-value-form.component.html',
 })
 export class CurrentValueFormComponent {
@@ -74,9 +76,9 @@ export class CurrentValueFormComponent {
   /** Slots submitted with nothing but spaces, which the server would read as "keep the old one". */
   private readonly blank = signal<readonly string[]>([]);
   private readonly checking = signal(false);
-  /** Typed values waiting for the operator's consent; dropped on any other way out. */
+  /** The secrets of the publish waiting for an answer; dropped on any other way out. */
   private held: Readonly<Record<string, string>> | null = null;
-  protected readonly consent = signal<SettingsSecret['consent'] | null>(null);
+  protected readonly asking = signal<Confirmation | null>(null);
   protected readonly busy = computed(() => this.checking() || this.store().publishing());
 
   protected readonly titleId = computed(() => `current-value-title-${this.store().group.anchor}`);
@@ -128,7 +130,7 @@ export class CurrentValueFormComponent {
     return $localize`:@@console.settings.revision-active:Revision ${seq}:revision: is active.`;
   });
 
-  protected readonly consentLabel = $localize`:@@console.secret.consent-publish:Publish with the new secret`;
+  private readonly consentLabel = $localize`:@@console.secret.consent-publish:Publish with the new secret`;
 
   protected status(slot: string): SettingsSecretStatus {
     return this.store().current()?.view.secrets[slot] ?? UNSTORED;
@@ -152,7 +154,7 @@ export class CurrentValueFormComponent {
     return (
       store.droppedSlots().includes(slot) &&
       !this.busy() &&
-      this.consent() === null &&
+      this.asking() === null &&
       !store.conflict() &&
       store.failure()?.reasons[`/secrets/${slot}`] === undefined
     );
@@ -177,45 +179,52 @@ export class CurrentValueFormComponent {
   protected async submit(event: Event): Promise<void> {
     event.preventDefault();
     const store = this.store();
-    if (this.busy()) return;
+    if (this.busy() || this.asking() !== null) return;
     const secrets = this.takeSecrets();
     // A server refusal of the last attempt must not block this one.
     store.clearFailure();
     if (!this.form().feedback.submit()) return;
     const [slot] = store.group.secrets?.filter((secret) => secret.name in secrets) ?? [];
     if (!slot) {
-      await this.send(secrets);
+      const view = store.current()?.view;
+      const question = view && store.group.confirmation?.(view, store.draft());
+      if (question) this.ask(secrets, question);
+      else await this.send(secrets);
       return;
     }
     this.checking.set(true);
     const recent = await store.confirmRecentSignIn();
     this.checking.set(false);
     if (!recent) return;
-    this.held = secrets;
-    this.consent.set(slot.consent);
+    this.ask(secrets, { ...slot.consent, confirmLabel: this.consentLabel });
   }
 
-  protected async confirmSecrets(): Promise<void> {
+  protected async confirm(): Promise<void> {
     const secrets = this.held;
-    this.dropSecrets();
+    this.drop();
     if (!secrets) return;
     this.focusPublish();
     await this.send(secrets);
   }
 
-  protected cancelSecrets(): void {
-    this.dropSecrets();
+  protected cancel(): void {
+    this.drop();
     this.focusPublish();
   }
 
-  protected dropSecrets(): void {
+  protected drop(): void {
     this.held = null;
-    this.consent.set(null);
+    this.asking.set(null);
   }
 
   protected closeReauth(): void {
     this.store().closeReauth();
     this.focusPublish();
+  }
+
+  private ask(secrets: Readonly<Record<string, string>>, question: Confirmation): void {
+    this.held = secrets;
+    this.asking.set(question);
   }
 
   private async send(secrets: Readonly<Record<string, string>>): Promise<void> {

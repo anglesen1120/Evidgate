@@ -111,12 +111,12 @@
 
 @if (store().group.secrets?.length) {
   <ops-reauth-dialog [open]="store().reauth()" (closed)="closeReauth()" />
-  <ops-command-dialog
-    [open]="consent() !== null"
-    [title]="consent()?.title ?? ''"
-    [body]="consent()?.body ?? ''"
-    [confirmLabel]="consentLabel"
-    (confirmed)="confirmSecrets()"
-    (dismissed)="cancelSecrets()"
-  />
 }
+<ops-command-dialog
+  [open]="asking() !== null"
+  [title]="asking()?.title ?? ''"
+  [body]="asking()?.body ?? ''"
+  [confirmLabel]="asking()?.confirmLabel ?? ''"
+  (confirmed)="confirm()"
+  (dismissed)="cancel()"
+/>

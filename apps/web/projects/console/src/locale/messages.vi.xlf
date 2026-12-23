@@ -630,6 +630,18 @@
         <source>Change (micro-units)</source>
         <target state="translated">Thay đổi (đơn vị micro)</target>
       </trans-unit>
+      <trans-unit id="console.ai.cap-confirm-body" datatype="html">
+        <source>Daily cap in micro-units: now <x id="old" equiv-text="from"/>, new <x id="new" equiv-text="next"/>. The cap cannot be raised again from the console.</source>
+        <target state="translated">Hạn mức mỗi ngày (đơn vị micro): hiện tại <x id="old" equiv-text="from"/>, mới <x id="new" equiv-text="next"/>. Không thể nâng lại hạn mức từ bảng điều khiển.</target>
+      </trans-unit>
+      <trans-unit id="console.ai.cap-confirm-title" datatype="html">
+        <source>Save the new spend cap?</source>
+        <target state="translated">Lưu hạn mức chi phí mới?</target>
+      </trans-unit>
+      <trans-unit id="console.ai.cap-confirm-zero" datatype="html">
+        <source>With a cap of 0, every AI call will be refused.</source>
+        <target state="translated">Với hạn mức bằng 0, mọi lần gọi AI đều bị từ chối.</target>
+      </trans-unit>
       <trans-unit id="console.ai.cap-hint" datatype="html">
         <source>Counted per UTC day. Changing the cap does not reset today's spend. Alert at 80%, once a day.</source>
         <target state="translated">Tính theo ngày UTC. Đổi hạn mức không đặt lại chi phí hôm nay. Cảnh báo ở mức 80%, mỗi ngày một lần.</target>

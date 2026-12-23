@@ -6,11 +6,13 @@ import { LARGE_MODEL, NEXT_MODEL, SMALL_MODEL, STOP_REASON } from './ai-mock';
 import {
   CAP_FIELD,
   choose,
+  confirmCap,
   KEY_FIELD,
   LARGE_FIELD,
   openAi,
   PUBLISH,
   publishKey,
+  SAVE_CAP,
   saveCap,
   SMALL_FIELD,
   SWITCH_BUTTON,
@@ -150,7 +152,7 @@ test('a refused cap raise stays in its panel', async ({ page }) => {
   await openAi(page, 'en');
   mock.script('aiCapPublish', refuse(403, 'billing_write_required'));
 
-  await saveCap(page, '90000000');
+  await confirmCap(page, '90000000');
 
   await expect(page.locator('ops-banner h2')).toHaveText('You may not change the spend cap');
   await expect(page.locator(CAP_FIELD)).toHaveValue('90000000');
@@ -159,6 +161,39 @@ test('a refused cap raise stays in its panel', async ({ page }) => {
   await choose(page, LARGE_FIELD, NEXT_MODEL);
   await page.locator(PUBLISH).click();
   await expect(page.locator('ops-banner h2').first()).toHaveText('Published');
+});
+
+test('a cap save asks from Cancel, sends nothing until confirmed and returns the focus', async ({
+  page,
+}) => {
+  const mock = await OperatorMock.install(page);
+  await openAi(page, 'en');
+  const dialog = page.getByRole('alertdialog', { name: 'Save the new spend cap?' });
+  const cancel = dialog.getByRole('button', { name: 'Cancel' });
+  const save = page.locator(SAVE_CAP);
+
+  for (const way of ['Enter', 'Escape']) {
+    await saveCap(page, '0');
+    await expect(cancel).toBeFocused();
+    await expect(dialog).toContainText('now 25000000, new 0');
+    await expect(dialog).toContainText('every AI call will be refused');
+    expect(await axeViolations(page)).toEqual([]);
+    expect(writes(mock)).toEqual([]);
+
+    await page.keyboard.press(way);
+
+    await expect(dialog).toBeHidden();
+    await expect(save).toBeFocused();
+    expect(writes(mock)).toEqual([]);
+  }
+
+  await page.keyboard.press('Enter');
+  await expect(cancel).toBeFocused();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+
+  await expect(page.locator('ops-banner h2').first()).toHaveText('Spend cap saved');
+  expect(writes(mock)).toEqual(['PUT /internal/operator/ai-spend/global-cap']);
 });
 
 test('stopping AI is confirmed from Cancel and returns the focus', async ({ page }) => {

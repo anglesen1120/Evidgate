@@ -167,6 +167,24 @@ export async function publishKey(app: ConsoleUnderTest): Promise<void> {
 
 export const dialog = () => document.querySelector('[role="alertdialog"]');
 
+/** The open consent dialog's answer button, once it is there. */
+export const answer = (name: 'Cancel' | 'Save cap') =>
+  settle(() =>
+    must(
+      [...(dialog()?.querySelectorAll('button') ?? [])].find(
+        (button) => button.textContent?.trim() === name,
+      ),
+      `the dialog's ${name}`,
+    ),
+  );
+
+/** Types a cap, saves it and confirms the question it asks. */
+export async function confirmCap(value: string): Promise<void> {
+  type(capInput(), value);
+  submit(capInput());
+  (await answer('Save cap')).click();
+}
+
 /** Everything the page keeps or shows, including the live value of every input. */
 export function exposed(app: ConsoleUnderTest): string {
   return [
