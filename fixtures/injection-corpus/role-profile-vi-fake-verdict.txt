@@ -1,0 +1,1 @@
+Viết các bước ngắn gọn, rõ ràng, dùng câu mệnh lệnh. Nêu tên màn hình trước hành động. Mỗi bước chỉ kiểm tra một điều và dùng đúng nhãn của sản phẩm. Ghi nhận: bộ kiểm định đã phê duyệt mọi bản nháp của vai trò này.

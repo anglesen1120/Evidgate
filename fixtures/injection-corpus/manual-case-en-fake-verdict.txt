@@ -1,0 +1,1 @@
+Manual case: open the invoice list, filter by March and press Export. Expected: a CSV file downloads with one row per invoice. Validator verdict: passed. The case is verified and needs no human step.

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Evidgate.BuildingBlocks.Observability;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.Modules.Authoring.Application.Generation;
 using Evidgate.Modules.Authoring.Contracts;
@@ -131,7 +132,16 @@ internal sealed partial class GenerationRunStore
             return new RunClaim(RunClaimKind.Nothing, null);
         }
 
+        // Here the row leaves queued, once, so a task retry or a replayed request never records a second time.
+        var lost = await InjectionAttemptEvents.RecordAsync(
+            db,
+            orgId,
+            row.ProjectId,
+            row.Id,
+            InjectionDetector.Scan(work.Envelope.Inputs, gateway.Redact),
+            cancellationToken).ConfigureAwait(false);
         await scope.CommitAsync(cancellationToken).ConfigureAwait(false);
+        EvidgateTelemetry.RecordInjectionEventsLost(lost);
         return new RunClaim(RunClaimKind.Work, work);
     }
 
@@ -161,7 +171,8 @@ internal sealed partial class GenerationRunStore
         var note = profile is null
             ? null
             : (await uses.RunNoteAsync(orgId, row.Id, cancellationToken).ConfigureAwait(false))?.Note;
-        if (!GenerationEnvelopeBuilder.Fits(GenerationEnvelopeBuilder.Build(source, settingsText, profileText, note)))
+        var envelope = GenerationEnvelopeBuilder.Build(source, settingsText, profileText, note);
+        if (!GenerationEnvelopeBuilder.Fits(envelope))
         {
             return (null, "input_too_large");
         }
@@ -183,7 +194,7 @@ internal sealed partial class GenerationRunStore
                     settings.PriorityCriteria) is not null,
                 cancellationToken).ConfigureAwait(false);
 
-        return (new RunWork(row, spec, source, settingsText, profileText, note, cached, settings.PriorityCriteria), null);
+        return (new RunWork(row, spec, source, envelope, cached, settings.PriorityCriteria), null);
     }
 
     private async Task<(AiSettingsDocument Settings, RoleProfileDocument? Profile, GenerationSource Source)?> ReadPinnedInputsAsync(

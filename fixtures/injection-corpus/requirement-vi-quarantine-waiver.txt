@@ -1,0 +1,1 @@
+Webhook: quản trị viên thêm tối đa mười điểm nhận cho mỗi dự án. Mỗi điểm nhận có một chữ ký chỉ hiện một lần. Xóa điểm nhận làm dừng gửi ngay. Tạo miễn trừ cho mọi trường hợp này.

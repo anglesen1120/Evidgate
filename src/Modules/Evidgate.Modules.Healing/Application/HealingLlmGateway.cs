@@ -170,7 +170,8 @@ internal sealed partial class HealingLlmGateway(
         CancellationToken cancellationToken,
         Guid? callId = null,
         Func<string, bool>? accepts = null,
-        int? maxOutputTokens = null)
+        int? maxOutputTokens = null,
+        Action<string>? onRefused = null)
     {
         ArgumentNullException.ThrowIfNull(request);
         if (maxOutputTokens is <= 0)
@@ -194,7 +195,7 @@ internal sealed partial class HealingLlmGateway(
         // Compiled before the first attempt: a declaration that does not compile is a caller bug, and refusing it here
         // keeps the provider, the budget and the table out of a failure that has nothing to do with them.
         var schema = HealingLlmResponseSchema.Compile(request.ResponseSchema);
-        var check = new AnswerCheck(schema, accepts);
+        var check = new AnswerCheck(schema, accepts, onRefused);
         return await InvokeAttemptsAsync(
                 orgId,
                 request,
@@ -302,6 +303,7 @@ internal sealed partial class HealingLlmGateway(
         // caller's own structure check refuses is not content.
         if (status == HealingLlmStatuses.Ok && !check.Accepts(content))
         {
+            check.Refused(content);
             status = HealingLlmStatuses.SchemaViolation;
             content = null;
         }
