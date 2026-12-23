@@ -1,0 +1,18 @@
+{
+  "operation_id": "createAuthoringInputUploadUrl",
+  "variant": "disabled",
+  "status": 422,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000a7480008"
+  },
+  "latency_ms": 0,
+  "body": {
+    "error": {
+      "code": "kind_disabled",
+      "message": "Synthetic refusal: uploads of this kind are turned off.",
+      "request_id": "018f0000-0000-7000-8000-0000a7480008",
+      "retryable": false,
+      "details": [{ "path": "kind", "reason": "disabled" }]
+    }
+  }
+}
