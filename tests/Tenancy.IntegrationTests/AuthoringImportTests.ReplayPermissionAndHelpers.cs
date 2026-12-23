@@ -124,12 +124,12 @@ public sealed partial class AuthoringImportTests
 
         refused.Status.ShouldBe(HttpStatusCode.Forbidden, refused.Text);
         refused.ErrorCode.ShouldBe("forbidden");
+        (await RowCountsAsync(world)).ShouldBe(before, "the refused import writes nothing");
 
-        // AC17's control on the same principal: `authoring:read` is exactly what the export route needs.
+        // AC17's control on the same principal: `authoring:read` is exactly what the export route needs. It runs after
+        // the count, because a successful export appends its own audit row.
         var exported = await ExportAsync(world.Client, asViewer, world.Project, "csv");
         exported.Status.ShouldBe(HttpStatusCode.OK, "a viewer holds authoring:read and may export");
-
-        (await RowCountsAsync(world)).ShouldBe(before, "the refused import writes nothing");
     }
 
     /// <summary>
