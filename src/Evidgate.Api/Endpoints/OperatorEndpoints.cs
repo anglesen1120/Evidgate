@@ -65,6 +65,9 @@ public static class OperatorEndpoints
 
         app.MapOperatorSessionEndpoints();
 
+        // Live platform settings: reads for any signed-in operator, publish for registered groups only.
+        app.MapPlatformSettingsOperatorEndpoints();
+
         // Grant requests, and the tenant reads a tenant-approved grant opens.
         app.MapSupportOperatorEndpoints();
     }
