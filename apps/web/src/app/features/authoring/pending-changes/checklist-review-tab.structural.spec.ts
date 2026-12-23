@@ -165,6 +165,21 @@ describe('ChecklistReviewTabComponent merge and split', () => {
     expect(await ui.overlayValue('#split-title-1')).toBe('Pay by wallet');
   });
 
+  it('brings a server refusal into view and gives it focus', async () => {
+    queue.mockRejectedValue(new ApiRequestError(pendingError('conflict', 409)));
+    const ui = await open('split');
+    await ui.type('#split-title-0', 'Pay by card');
+    await ui.type('#split-title-1', 'Pay by wallet');
+    const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView');
+    scrolled.mockClear();
+    await ui.overlayClick('[data-queue-submit]');
+    await fixture.whenStable();
+    const box = document.querySelector('[data-queue-refusal]');
+    expect(document.activeElement).toBe(box);
+    expect(scrolled.mock.contexts).toContain(box);
+    expect(scrolled).toHaveBeenLastCalledWith({ block: 'center' });
+  });
+
   it('says each refused reason in words, and keeps only an unknown code', async () => {
     queue.mockRejectedValue(
       new ApiRequestError({
@@ -215,6 +230,23 @@ describe('ChecklistReviewTabComponent merge and split', () => {
     const survivor = document.querySelector('[data-merge-survivor] bdi');
     expect(survivor?.textContent).toBe('Item under review');
   });
+
+  it.each(['merge', 'split'] as const)(
+    "puts the tab's own reason back when an edited %s dialog is cancelled",
+    async (kind) => {
+      const ui = await open(kind);
+      await ui.overlayClick('[data-queue-cancel]');
+      await fixture.whenStable();
+      await ui.type('#review-reason', 'Typed on the form');
+      await ui.click(`[data-review-${kind}]`);
+      await fixture.whenStable();
+      expect(await ui.overlayValue('#queue-reason')).toBe('Typed on the form');
+      await ui.type('#queue-reason', 'Typed in the dialog');
+      await ui.overlayClick('[data-queue-cancel]');
+      await fixture.whenStable();
+      expect(await ui.overlayValue('#review-reason')).toBe('Typed on the form');
+    },
+  );
 
   it.each(['merge', 'split'] as const)(
     'drops the reason of an abandoned %s when its dialog is cancelled',

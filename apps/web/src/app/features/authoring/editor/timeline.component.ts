@@ -32,6 +32,7 @@ import { RowActionComponent } from '../../../shared/ui/data-table/row-action.com
 import { DataTablePagerComponent } from '../../../shared/ui/data-table/data-table-pager.component';
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow';
 import { createFormFeedback } from '../../../shared/forms/form-feedback';
+import { focusRefusalHeading, requestRefusalFocus } from '../../../shared/a11y/step-focus';
 import { reasonProblem, reasonRefusal } from '../authoring-reason';
 import { errorOf, WRITE_REASON } from './editor.model';
 import { EditorStore } from './editor.store';
@@ -147,6 +148,8 @@ export class TimelineComponent {
   private readonly heading = viewChild<ElementRef<HTMLElement>>('timelineHeading');
   private readonly restoreStatus = viewChild<ElementRef<HTMLElement>>('restoreStatus');
   private readonly timelineStatus = viewChild<ElementRef<HTMLElement>>('timelineStatus');
+  private readonly restoreFailure = viewChild<ElementRef<HTMLElement>>('restoreFailure');
+  private readonly failureFocus = signal(false);
   private readonly table = viewChild(DataTableComponent<AuthoringVersionListItemDto>);
   private readonly versionCell =
     viewChild<TemplateRef<DataTableCellContext<AuthoringVersionListItemDto>>>('versionCell');
@@ -204,6 +207,15 @@ export class TimelineComponent {
       if (this.viewport.narrow() && this.dialogWasOpen) this.heading()?.nativeElement.focus();
       this.dialogWasOpen = open;
     });
+    focusRefusalHeading({
+      request: this.failureFocus,
+      heading: this.restoreFailure,
+      afterRender: true,
+    });
+    // Focusing does not scroll a panel the sticky footer covers, so it is centred explicitly.
+    afterRenderEffect(() =>
+      this.restoreFailure()?.nativeElement.scrollIntoView({ block: 'center' }),
+    );
   }
   private focusAppended(version: number, rows: readonly AuthoringVersionListItemDto[]): void {
     const host = this.host.nativeElement;
@@ -321,5 +333,6 @@ export class TimelineComponent {
         this.confirmation.set(null);
       }
     } else if (reasonRefusal(this.store.failure())) this.focusReason();
+    else requestRefusalFocus(this.failureFocus, this.panelFailure());
   }
 }

@@ -1,7 +1,18 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import {
+  afterRenderEffect,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  input,
+  linkedSignal,
+  output,
+  viewChild,
+} from '@angular/core';
 import { HlmButton } from '@evidgate/ui/button';
 import { HlmDialogImports } from '@evidgate/ui/dialog';
 import type { ApiError } from '../../../core/http/api-error';
+import { focusRefusalHeading } from '../../../shared/a11y/step-focus';
 import type { FormFeedback } from '../../../shared/forms/form-feedback';
 import { FormErrorSummaryComponent } from '../../../shared/forms/form-error-summary.component';
 import { InlineFeedbackComponent } from '../../../shared/ui/states/inline-feedback.component';
@@ -64,7 +75,7 @@ export const QUEUE_REASON_FIELD = 'queue-reason';
             />
           }
           @if (refusal(); as refused) {
-            <div data-queue-refusal>
+            <div #refusalBox tabindex="-1" data-queue-refusal>
               <app-inline-feedback [tone]="'destructive'" [title]="refused.title" />
               @for (line of refused.lines; track line) {
                 <p class="m-0 text-sm wrap-anywhere">{{ line }}</p>
@@ -117,6 +128,21 @@ export class QueueDialogComponent {
   protected readonly reasonField = computed(() =>
     this.feedback().fields.find((field) => field.id === QUEUE_REASON_FIELD),
   );
+  private readonly refusalBox = viewChild<ElementRef<HTMLElement>>('refusalBox');
+  // Re-armed by each new answer; only a press of this dialog's submit can produce one.
+  private readonly refusalFocus = linkedSignal(() => this.refusal() !== null);
+
+  constructor() {
+    focusRefusalHeading({
+      request: this.refusalFocus,
+      heading: this.refusalBox,
+      afterRender: true,
+    });
+    // Focusing does not scroll a box the sticky footer covers, so it is centred explicitly.
+    afterRenderEffect(() => {
+      if (this.refusal()) this.refusalBox()?.nativeElement.scrollIntoView({ block: 'center' });
+    });
+  }
   protected send(event: Event): void {
     event.preventDefault();
     if (!this.busy() && this.feedback().submit()) this.submitted.emit();

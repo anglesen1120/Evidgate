@@ -380,31 +380,33 @@ describe('TimelineComponent', () => {
     expect(await harness.text()).toContain('Previously loaded versions are retained');
     expect(data.restoreVersion).not.toHaveBeenCalled();
   });
-  it('a failed restore leaves confirmation open without fabricating an appended row', async () => {
-    data.restoreVersion.mockRejectedValue(
-      new ApiRequestError({
-        kind: 'unavailable',
-        status: 503,
-        code: 'unavailable',
-        message: 'Unavailable',
-        details: [],
-        retryable: true,
-        retryAfterSeconds: null,
-        requestId: null,
-      }),
-    );
-    const { fixture, harness } = await mount();
-    await harness.click('[data-inspect-version="version-2"]');
-    await harness.click('[data-restore-open]');
-    const dialog =
-      await TestbedHarnessEnvironment.documentRootLoader(fixture).getHarness(RestoreHarness);
-    await dialog.confirm();
-    expect(await dialog.errorPanels()).toBe(1);
-    expect(await dialog.reason()).toBe('Restore the earlier steps');
-    expect(await harness.ids()).toEqual(['version-3', 'version-2']);
-    expect(data.restoreVersion).toHaveBeenCalledTimes(1);
-    expect(state.appended).toBe(false);
-  });
+  it.each([
+    ['unavailable', 503],
+    ['not_found', 404],
+  ] as const)(
+    'a restore refused as %s stays open, shows the panel in view and appends no row',
+    async (kind, status) => {
+      data.restoreVersion.mockRejectedValue(apiError(kind, status));
+      const { fixture, harness } = await mount();
+      await harness.click('[data-inspect-version="version-2"]');
+      await harness.click('[data-restore-open]');
+      const dialog =
+        await TestbedHarnessEnvironment.documentRootLoader(fixture).getHarness(RestoreHarness);
+      const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView');
+      scrolled.mockClear();
+      await dialog.confirm();
+      await fixture.whenStable();
+      const panel = document.querySelector('[data-restore-failure]');
+      expect(document.activeElement).toBe(panel);
+      expect(scrolled.mock.contexts).toContain(panel);
+      expect(scrolled).toHaveBeenLastCalledWith({ block: 'center' });
+      expect(await dialog.errorPanels()).toBe(1);
+      expect(await dialog.reason()).toBe('Restore the earlier steps');
+      expect(await harness.ids()).toEqual(['version-3', 'version-2']);
+      expect(data.restoreVersion).toHaveBeenCalledTimes(1);
+      expect(state.appended).toBe(false);
+    },
+  );
   it('a local no-match keeps page one, and changing the filter on a later page resets cursors', async () => {
     const { harness } = await mount();
     await harness.filter('no such reason');

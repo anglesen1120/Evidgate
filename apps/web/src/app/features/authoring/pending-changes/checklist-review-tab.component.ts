@@ -199,6 +199,8 @@ export class ChecklistReviewTabComponent {
     source: this.structural,
     computation: () => false,
   });
+  /** The tab's own reason as it stood when a merge or split dialog opened over it. */
+  private readonly formReason = linkedSignal({ source: this.scope, computation: () => '' });
   private readonly inspection = viewChild<ElementRef<HTMLElement>>('inspection');
   private focused: HTMLElement | null = null;
   constructor() {
@@ -237,11 +239,12 @@ export class ChecklistReviewTabComponent {
     if (!this.policy.allowsMutation() || this.blocked()) return;
     this.store.clearEnqueueError();
     this.queued.set(false);
+    this.formReason.set(this.reason());
     this.structural.set(kind);
   }
-  /** Also fires when a queued change closes the dialog; only an abandoned one drops its reason. */
+  /** Also fires when a queued change closes the dialog; only an abandoned one drops its edits. */
   protected dismissStructural(): void {
-    if (!this.structuralDone()) this.reason.set('');
+    if (!this.structuralDone()) this.reason.set(this.formReason());
     this.structural.set(null);
   }
   protected async queueMerge({ survivorId, sourceIds }: PendingMerge): Promise<void> {

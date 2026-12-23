@@ -400,6 +400,25 @@ for (const locale of LOCALES) {
     await expect(receipt.locator('dl.facts dd > span')).toHaveText([splitLabel, splitLabel]);
   });
 
+  test(`a refused merge is scrolled into view and focused (${locale})`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto(
+      withVariant(reviewCase(locale), 'fixture.variant.queueAuthoringChange=duplicate'),
+    );
+    const tab = await openReviewTab(page);
+    const dialog = page.locator('[data-queue-dialog]');
+    await press(page, tab.locator('[data-review-merge]'));
+    await waitForDialogAnimations(page, '[data-queue-dialog]');
+    await press(page, dialog.locator('#merge-item-1'), 'Space');
+    await press(page, dialog.locator('[data-queue-submit]'));
+    const refusal = dialog.locator('[data-queue-refusal]');
+    await expect(refusal).toBeFocused();
+    await expect(refusal).toBeInViewport({ ratio: 1 });
+    // In the viewport is not enough: the sticky footer paints over the end of the scroll area.
+    const footer = await dialog.locator('[data-slot="dialog-footer"]').boundingBox();
+    const box = await refusal.boundingBox();
+    expect(box!.y + box!.height).toBeLessThanOrEqual(footer!.y);
+  });
   for (const theme of THEMES) {
     test(`merge and split queue dialogs pass axe without sideways scroll (${locale}, ${theme})`, async ({
       page,

@@ -322,12 +322,14 @@
       />
     }
     @if (panelFailure(); as failure) {
-      <app-request-state
-        [status]="'error'"
-        [error]="failure"
-        [retryEligible]="!blocked()"
-        (retry)="restore()"
-      />
+      <div #restoreFailure tabindex="-1" data-restore-failure>
+        <app-request-state
+          [status]="'error'"
+          [error]="failure"
+          [retryEligible]="!blocked()"
+          (retry)="restore()"
+        />
+      </div>
     }
     <footer hlmDialogFooter>
       <button
