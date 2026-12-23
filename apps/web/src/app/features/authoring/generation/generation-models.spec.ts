@@ -126,8 +126,25 @@ describe('generation models', () => {
       ],
       [apiError({ details: [{ path: '/run_note', reason: 'not_supported' }] }), 'not_supported'],
       [
-        apiError({ details: [{ path: '/action', reason: 'action_not_available' }] }),
-        'action_not_available',
+        apiError({ details: [{ path: '/checklist_item_ids/0', reason: 'draft_edited' }] }),
+        'draft_edited',
+      ],
+      [
+        apiError({ details: [{ path: '/checklist_item_ids/0', reason: 'item_has_cases' }] }),
+        'item_has_cases',
+      ],
+      [apiError({ details: [{ path: '/manual_case_ids', reason: 'mixed_kinds' }] }), 'mixed_kinds'],
+      [
+        apiError({ details: [{ path: '/target_language', reason: 'language_not_enabled' }] }),
+        'language_not_enabled',
+      ],
+      [
+        apiError({ details: [{ path: '/manual_case_ids/0', reason: 'manual_case_not_found' }] }),
+        'manual_case_not_found',
+      ],
+      [
+        apiError({ details: [{ path: '/checklist_item_ids/1', reason: 'masked_value' }] }),
+        'masked_value',
       ],
       [
         apiError({ kind: 'forbidden', status: 403, code: 'healing_provider_not_approved' }),

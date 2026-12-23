@@ -112,6 +112,10 @@ export const RUN_ERROR_TEXT: Readonly<Record<string, Localized>> = {
     vi: 'Đầu vào cùng cấu hình vượt quá giới hạn kích thước của một lần gọi AI.',
     en: 'The input and settings together exceed the size limit of one AI call.',
   },
+  stale_target: {
+    vi: 'Mục cần thay thế đã thay đổi trong lúc chạy; không có bản nháp nào được ghi.',
+    en: 'The row to replace changed while the run was in progress; no draft was written.',
+  },
   draft_write_failed: {
     vi: 'Không ghi được bản nháp; không có bản nháp nào được tạo.',
     en: 'The drafts could not be written; no draft was created.',
@@ -293,10 +297,6 @@ export const BLOCKING_TEXT: Readonly<Record<BlockingKind, Localized>> = {
     vi: 'Đầu vào vượt quá giới hạn kích thước cho phép.',
     en: 'The input is larger than the allowed size.',
   },
-  action_not_available: {
-    vi: 'Hành động này chưa được hỗ trợ trên máy chủ.',
-    en: 'This action is not served by the server yet.',
-  },
   not_supported: {
     vi: 'Yêu cầu có một trường chưa được hỗ trợ.',
     en: 'The request contains a field that is not supported.',
@@ -308,6 +308,30 @@ export const BLOCKING_TEXT: Readonly<Record<BlockingKind, Localized>> = {
   not_in_generation: {
     vi: 'Một mục đã chọn không thuộc yêu cầu tạo này; hãy tải lại rồi chọn lại.',
     en: 'A selected item does not belong to this generation; reload and select again.',
+  },
+  draft_edited: {
+    vi: 'Bản nháp đã được chỉnh sửa; cần xác nhận thay thế trước khi tạo lại.',
+    en: 'The draft was edited; replacing it needs confirmation first.',
+  },
+  item_has_cases: {
+    vi: 'Mục đã có ca kiểm thử nên không thể thay thế.',
+    en: 'The item already has test cases, so it cannot be replaced.',
+  },
+  mixed_kinds: {
+    vi: 'Mỗi lần chạy chỉ chọn mục danh mục kiểm tra hoặc ca kiểm thử, không chọn cả hai.',
+    en: 'One run takes checklist items or test cases, not both.',
+  },
+  language_not_enabled: {
+    vi: 'Ngôn ngữ này chưa được bật trong cài đặt AI của dự án.',
+    en: 'This language is not enabled in the project’s AI settings.',
+  },
+  manual_case_not_found: {
+    vi: 'Một ca kiểm thử đã chọn không còn tồn tại.',
+    en: 'A selected test case no longer exists.',
+  },
+  masked_value: {
+    vi: 'Một mục đã chọn chứa giá trị bị che trước khi gửi nên không thể tạo lại hoặc dịch.',
+    en: 'A selected row holds a value that is masked before sending, so it cannot be rebuilt or translated.',
   },
   unknown_refusal: {
     vi: 'Máy chủ từ chối yêu cầu vì một lý do chưa được nhận diện.',

@@ -48,7 +48,6 @@ const REASON_REFUSALS: readonly (readonly [string, BlockingKind, string])[] = [
   ['profile_retired', 'profile_retired', '/role_profile_ref'],
   ['output_kind_not_allowed', 'output_kind_not_allowed', '/role_profile_ref'],
   ['input_too_large', 'input_too_large', '/requirement'],
-  ['action_not_available', 'action_not_available', '/action'],
   ['not_supported', 'not_supported', '/extra'],
 ];
 

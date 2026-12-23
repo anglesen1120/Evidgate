@@ -58,10 +58,15 @@ export type BlockingKind =
   | 'feature_node_not_found'
   | 'parent_kind_invalid'
   | 'input_too_large'
-  | 'action_not_available'
   | 'not_supported'
   | 'not_a_draft'
   | 'not_in_generation'
+  | 'draft_edited'
+  | 'item_has_cases'
+  | 'mixed_kinds'
+  | 'language_not_enabled'
+  | 'manual_case_not_found'
+  | 'masked_value'
   | 'unknown_refusal';
 
 /** A blocking state plus the machine code the server sent, kept as text for the code field. */
@@ -111,9 +116,14 @@ const REFUSAL_BY_REASON: Readonly<Record<string, BlockingKind>> = {
   profile_retired: 'profile_retired',
   output_kind_not_allowed: 'output_kind_not_allowed',
   input_too_large: 'input_too_large',
-  action_not_available: 'action_not_available',
   not_supported: 'not_supported',
   not_in_generation: 'not_in_generation',
+  draft_edited: 'draft_edited',
+  item_has_cases: 'item_has_cases',
+  mixed_kinds: 'mixed_kinds',
+  language_not_enabled: 'language_not_enabled',
+  manual_case_not_found: 'manual_case_not_found',
+  masked_value: 'masked_value',
 };
 
 const ITEM_REASON_BY_PATH: Readonly<Record<string, BlockingKind>> = {

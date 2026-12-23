@@ -59,6 +59,7 @@ describe('generation messages', () => {
       'input_unavailable',
       'input_too_large',
       'draft_write_failed',
+      'stale_target',
       'unavailable',
       'llm_schema_violation',
       'healing_unavailable',
