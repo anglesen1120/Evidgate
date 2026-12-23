@@ -85,6 +85,11 @@ export class TimelineComponent {
         : (previous?.value ?? null),
   });
   protected readonly errorOf = errorOf;
+  /** A refused reason is already said on its field, so only other failures get the panel. */
+  protected readonly panelFailure = computed(() => {
+    const failure = this.store.failure();
+    return failure && reasonRefusal(failure) === null ? failure : null;
+  });
   // One per opening, so the next confirmation does not open already marked as refused.
   protected readonly feedback = linkedSignal({
     source: () => this.confirmation(),

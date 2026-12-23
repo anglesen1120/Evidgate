@@ -203,6 +203,7 @@ describe('TimelineComponent', () => {
     await dialog.confirm();
     await fixture.whenStable();
     expect(await dialog.invalid()).toBe('true');
+    expect(await dialog.errorPanels()).toBe(0);
     expect(await dialog.reason()).toBe('Restore the earlier steps');
     await dialog.fillReason('Without the token');
     expect(await dialog.invalid()).not.toBe('true');
@@ -398,6 +399,7 @@ describe('TimelineComponent', () => {
     const dialog =
       await TestbedHarnessEnvironment.documentRootLoader(fixture).getHarness(RestoreHarness);
     await dialog.confirm();
+    expect(await dialog.errorPanels()).toBe(1);
     expect(await dialog.reason()).toBe('Restore the earlier steps');
     expect(await harness.ids()).toEqual(['version-3', 'version-2']);
     expect(data.restoreVersion).toHaveBeenCalledTimes(1);

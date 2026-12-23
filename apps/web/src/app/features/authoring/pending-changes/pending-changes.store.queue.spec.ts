@@ -1,5 +1,4 @@
 import { ApiRequestError } from '../../../core/http/api-error';
-import { PENDING_COPY } from './pending-changes.copy';
 import {
   PROJECT,
   COMMENT_ID,
@@ -88,7 +87,9 @@ describe('PendingChangesStore mutations', () => {
       ),
     );
     await store().queueDelete(TARGET_ID);
-    expect(store().enqueueError()?.message).toBe(PENDING_COPY.duplicatePending);
+    expect(store().enqueueError()?.details).toEqual([
+      { path: '/change_type', reason: 'change_already_pending' },
+    ]);
   });
 
   it('keeps a queue submission alive while checklist facts load', async () => {

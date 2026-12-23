@@ -132,6 +132,16 @@ async function applyOnly(page: Page, tab: Locator, changeId: string): Promise<Lo
   );
   return receipt;
 }
+/** Which id a lineage starts from and ends at is on screen, not only in the copy button's name. */
+async function expectLineageShown(receipt: Locator, [from, to]: string[]): Promise<void> {
+  const ends = receipt.locator('[data-lineage-end]');
+  await expect(ends).toHaveCount(6);
+  await expect(ends.locator('> span')).toHaveText([from, to, from, to, from, to]);
+  for (const end of await ends.all()) {
+    await expect(end.locator('> span')).toBeVisible();
+    await expect(end.locator('.preview-value')).toBeVisible();
+  }
+}
 async function selectSupported(page: Page): Promise<void> {
   for (const id of [MERGE, SPLIT]) {
     const box = page.getByRole('checkbox', { name: new RegExp(id) });
@@ -173,6 +183,10 @@ for (const locale of LOCALES) {
         await page.keyboard.press('Enter');
         await expect(page.locator('[data-pending-preview-content]')).toContainText(
           'Please confirm the refund wording with support.',
+        );
+        // Vietnamese once headed this with the word for "purpose".
+        await expect(page.locator('[data-pending-preview-content]')).toContainText(
+          locale === 'vi' ? 'Mục tiêu' : 'Target item',
         );
         const view = page.getByRole('dialog');
         await expect(view.locator('[data-pending-view-title]')).toBeFocused();
@@ -263,6 +277,10 @@ for (const locale of LOCALES) {
     await expect(receipt).toContainText(MERGE);
     await expect(receipt).toContainText(SPLIT);
     await expect(receipt.locator('dl.facts dd > span')).toHaveCount(3);
+    await expectLineageShown(
+      receipt,
+      locale === 'vi' ? ['Từ mục', 'Đến mục'] : ['From item', 'To item'],
+    );
     expect(await calls(page)).toHaveLength(1);
     await page.setViewportSize({ width: 390, height: 844 });
     // The shell swaps to its narrow layout after the resize, so the width settles a moment later.

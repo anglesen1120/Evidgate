@@ -321,7 +321,7 @@
         (valueChange)="store.editReason($event)"
       />
     }
-    @if (store.failure(); as failure) {
+    @if (panelFailure(); as failure) {
       <app-request-state
         [status]="'error'"
         [error]="failure"

@@ -387,13 +387,7 @@ export const PendingChangesStore = signalStore(
       } catch (error) {
         if (isCancellation(error)) return false;
         const failure = fail(error, PENDING_COPY.queueFailed);
-        patchState(store, {
-          enqueueError:
-            failure.kind === 'conflict' &&
-            failure.details.some((detail) => detail.reason === 'change_already_pending')
-              ? { ...failure, message: PENDING_COPY.duplicatePending }
-              : failure,
-        });
+        patchState(store, { enqueueError: failure });
         if (!failure.retryable) store._keys.dropQueue();
         if (failure.kind === 'conflict') await reload();
         noteWait(failure);

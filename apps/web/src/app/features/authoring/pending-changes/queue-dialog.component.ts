@@ -7,6 +7,7 @@ import { FormErrorSummaryComponent } from '../../../shared/forms/form-error-summ
 import { InlineFeedbackComponent } from '../../../shared/ui/states/inline-feedback.component';
 import { VersionReasonFieldComponent } from '../editor/version-reason-field.component';
 import { PENDING_COPY } from './pending-changes.copy';
+import { queueRefusal } from './pending-changes.refusals';
 import { PENDING_UI } from './pending-changes.ui-copy';
 
 /** The id a queue dialog gives its reason field in its form feedback. */
@@ -62,11 +63,11 @@ export const QUEUE_REASON_FIELD = 'queue-reason';
               (valueChange)="reasonChange.emit($event)"
             />
           }
-          @if (failure(); as error) {
+          @if (refusal(); as refused) {
             <div data-queue-refusal>
-              <app-inline-feedback [tone]="'destructive'" [title]="error.message" />
-              @for (detail of error.details; track $index) {
-                <p class="m-0 text-sm wrap-anywhere">{{ detail.path }} {{ detail.reason }}</p>
+              <app-inline-feedback [tone]="'destructive'" [title]="refused.title" />
+              @for (line of refused.lines; track line) {
+                <p class="m-0 text-sm wrap-anywhere">{{ line }}</p>
               }
             </div>
           }
@@ -109,6 +110,10 @@ export class QueueDialogComponent {
   readonly submitted = output<void>();
   readonly dismissed = output<void>();
   protected readonly copy = PENDING_COPY;
+  protected readonly refusal = computed(() => {
+    const error = this.failure();
+    return error ? queueRefusal(error) : null;
+  });
   protected readonly reasonField = computed(() =>
     this.feedback().fields.find((field) => field.id === QUEUE_REASON_FIELD),
   );

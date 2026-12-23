@@ -10,6 +10,7 @@ import { SessionStore } from '../../../core/session/session.store';
 import { provideLayoutTestStubs } from '../../../shared/testing/layout.testing';
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow/narrow-mutation-policy';
 import { ChecklistReviewTabComponent } from './checklist-review-tab.component';
+import { PENDING_COPY } from './pending-changes.copy';
 import { CHANGE, ITEM, PROJECT, PendingUiHarness, pendingError } from './pending-changes.testing';
 
 const OTHER = '018f0000-0000-7000-8000-000000000009';
@@ -157,7 +158,75 @@ describe('ChecklistReviewTabComponent merge and split', () => {
     await ui.type('#split-title-1', 'Pay by wallet');
     await ui.overlayClick('[data-queue-submit]');
     await fixture.whenStable();
-    expect(await ui.overlayText('[data-queue-refusal]')).toContain('change_already_pending');
+    const refusal = await ui.overlayText('[data-queue-refusal]');
+    expect(refusal).toContain(PENDING_COPY.queueFailed);
+    expect(refusal).toContain(PENDING_COPY.duplicatePending);
+    expect(refusal).not.toContain('change_already_pending');
     expect(await ui.overlayValue('#split-title-1')).toBe('Pay by wallet');
   });
+
+  it('says each refused reason in words, and keeps only an unknown code', async () => {
+    queue.mockRejectedValue(
+      new ApiRequestError({
+        ...pendingError('validation', 422),
+        details: [
+          { path: '/payload/new_items/0/title', reason: 'payload_invalid' },
+          { path: '/payload/new_items/1/title', reason: 'payload_invalid' },
+          { path: '/payload', reason: 'brand_new_code' },
+        ],
+      }),
+    );
+    const ui = await open('split');
+    await ui.type('#split-title-0', 'Pay by card');
+    await ui.type('#split-title-1', 'Pay by wallet');
+    await ui.overlayClick('[data-queue-submit]');
+    await fixture.whenStable();
+    const refusal = await ui.overlayText('[data-queue-refusal]');
+    expect(refusal.match(/A value in this change is not accepted/g)).toHaveLength(1);
+    expect(refusal).toContain('The server refused this change: brand_new_code.');
+    expect(refusal).not.toContain('payload_invalid');
+    expect(refusal).not.toContain('/payload');
+  });
+
+  it('shows the pending limit without the detail code behind it', async () => {
+    queue.mockRejectedValue(
+      new ApiRequestError({
+        ...pendingError('rate_limited', 429),
+        code: 'quota_exceeded',
+        details: [{ path: '/pending', reason: 'reached' }],
+      }),
+    );
+    const ui = await open('split');
+    await ui.type('#split-title-0', 'Pay by card');
+    await ui.type('#split-title-1', 'Pay by wallet');
+    await ui.overlayClick('[data-queue-submit]');
+    await fixture.whenStable();
+    expect((await ui.overlayText('[data-queue-refusal]')).trim()).toBe(PENDING_COPY.quotaExceeded);
+  });
+
+  it('names the current item instead of its id while the loaded items do not hold it', async () => {
+    checklistItems.mockResolvedValue({
+      items: [item(OTHER, 'Pay with a card')],
+      next_cursor: 'more',
+    });
+    await open('merge');
+    const label = document.querySelector('label[for="merge-item-0"] bdi');
+    expect(label?.textContent).toBe('Item under review');
+    const survivor = document.querySelector('[data-merge-survivor] bdi');
+    expect(survivor?.textContent).toBe('Item under review');
+  });
+
+  it.each(['merge', 'split'] as const)(
+    'drops the reason of an abandoned %s when its dialog is cancelled',
+    async (kind) => {
+      const ui = await open(kind);
+      await ui.type('#queue-reason', 'Not after all');
+      await ui.overlayClick('[data-queue-cancel]');
+      await fixture.whenStable();
+      expect(await ui.overlayValue('#review-reason')).toBe('');
+      await ui.click(`[data-review-${kind}]`);
+      await fixture.whenStable();
+      expect(await ui.overlayValue('#queue-reason')).toBe('');
+    },
+  );
 });

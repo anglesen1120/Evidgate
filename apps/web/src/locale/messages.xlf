@@ -5784,6 +5784,62 @@
           <context context-type="linenumber">179</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="authoring.pending-changes.lineage-from" datatype="html">
+        <source>From item</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.copy.ts</context>
+          <context context-type="linenumber">33</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.lineage-to" datatype="html">
+        <source>To item</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.copy.ts</context>
+          <context context-type="linenumber">34</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.merge-current-item" datatype="html">
+        <source>Item under review</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/merge-queue-dialog.component.ts</context>
+          <context context-type="linenumber">147</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.queue-refused-payload" datatype="html">
+        <source>A value in this change is not accepted. Check what you entered and queue it again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.refusals.ts</context>
+          <context context-type="linenumber">33</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.queue-refused-deleted" datatype="html">
+        <source>An item this change names was deleted. Cancel and reload before queueing again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.refusals.ts</context>
+          <context context-type="linenumber">35</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.queue-refused-comment" datatype="html">
+        <source>A comment needs 1 to 2,000 characters.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.refusals.ts</context>
+          <context context-type="linenumber">37</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.queue-refused-survivor" datatype="html">
+        <source>The surviving item must be one of the merged items.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.refusals.ts</context>
+          <context context-type="linenumber">43</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.pending-changes.queue-refused-split" datatype="html">
+        <source>A split needs 2 to 20 new items.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/pending-changes/pending-changes.refusals.ts</context>
+          <context context-type="linenumber">46</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="authoring.review-context.reason" datatype="html">
         <source>Change reason</source>
         <context-group purpose="location">
@@ -10708,6 +10764,27 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-editor.page.html</context>
           <context context-type="linenumber">55,60</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.scope-lost" datatype="html">
+        <source> Nothing can be saved until it opens. Your draft is kept. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-scope-notice.component.ts</context>
+          <context context-type="linenumber">16,18</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.scope-lost-title" datatype="html">
+        <source>The project of this profile could not be opened again</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-scope-notice.component.ts</context>
+          <context context-type="linenumber">40</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.scope-retry" datatype="html">
+        <source> Try again </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-scope-notice.component.ts</context>
+          <context context-type="linenumber">30,33</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.role-profiles.review-conflict" datatype="html">
