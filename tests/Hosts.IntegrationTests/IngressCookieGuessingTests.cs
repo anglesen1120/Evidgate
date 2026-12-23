@@ -9,7 +9,7 @@ namespace Hosts.IntegrationTests;
 /// <summary>
 /// Every served route that refuses an unknown session cookie counts the refusal against the address, whether the
 /// middleware, the tenant filter or a handler looked it up; otherwise the choice of route decides whether a guess
-/// is bounded.
+/// is bounded. A route that answers something else than 401 before it judges the cookie is not covered.
 /// </summary>
 [Trait("Category", "Docker")]
 public sealed class IngressCookieGuessingTests(PostgresFixture postgres)
@@ -46,7 +46,10 @@ public sealed class IngressCookieGuessingTests(PostgresFixture postgres)
 
             foreach (var method in endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods ?? ["GET"])
             {
-                var path = Regex.Replace(template, @"\{[^}]+\}", _ => Guid.NewGuid().ToString("D"));
+                var path = Regex.Replace(
+                    template,
+                    @"\{[^}]+\}",
+                    match => match.Value.Contains(":int", StringComparison.Ordinal) ? "1" : Guid.NewGuid().ToString("D"));
 
                 // Two addresses can share a partition; a first answer of 429 moves on to another one.
                 var (from, first) = (string.Empty, 429);
