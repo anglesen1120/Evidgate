@@ -6,7 +6,13 @@ import {
   type WritableSignal,
 } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
+import {
+  ActivatedRoute,
+  convertToParamMap,
+  provideRouter,
+  Router,
+  type ParamMap,
+} from '@angular/router';
 import type { ComponentHarness, ComponentHarnessConstructor } from '@angular/cdk/testing';
 import type { RoleProfile, RoleProfileSummary, RolePromptTemplate } from '@evidgate/sdk';
 import { BehaviorSubject } from 'rxjs';
@@ -49,6 +55,8 @@ export interface RoleProfilesSetup {
   /** The project the session publishes now; `null` while a scope guard resolves another. */
   project: WritableSignal<{ id: string } | null>;
   resolveScope: Mock;
+  /** The route address; a new value stands for the router reusing the editor. */
+  paramMap: BehaviorSubject<ParamMap>;
   data: { list: Mock; seeds: Mock; read: Mock; versions: Mock; create: Mock; save: Mock };
   navigate: Mock;
   mount: <C, H extends ComponentHarness>(
@@ -66,7 +74,11 @@ export function setupRoleProfiles(options: { profileId?: string } = {}): RolePro
     return Promise.resolve('ok');
   });
   const paramMap = new BehaviorSubject(
-    convertToParamMap(options.profileId ? { profileId: options.profileId } : {}),
+    convertToParamMap({
+      orgId: 'o1',
+      projectId: 'p1',
+      ...(options.profileId ? { profileId: options.profileId } : {}),
+    }),
   );
   const receipt = { id: HEAD.id, version_no: 3, content_hash: HEAD.content_hash };
   const data = {
@@ -116,5 +128,5 @@ export function setupRoleProfiles(options: { profileId?: string } = {}): RolePro
     return { fixture, harness };
   };
 
-  return { writable, narrow, project, resolveScope, data, navigate, mount };
+  return { writable, narrow, project, resolveScope, paramMap, data, navigate, mount };
 }

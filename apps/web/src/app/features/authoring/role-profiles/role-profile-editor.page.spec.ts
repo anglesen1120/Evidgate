@@ -1,5 +1,6 @@
 import { Location } from '@angular/common';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { convertToParamMap } from '@angular/router';
 import { firstValueFrom, Subject } from 'rxjs';
 
 import { provideLayoutTestStubs } from '../../../shared/testing/layout.testing';
@@ -325,6 +326,23 @@ describe('RoleProfileEditorPage', () => {
 
     await harness.submit();
     expect(setup.data.save.mock.calls[0]?.[0]).toBe('p1');
+  });
+
+  it("drops one project's new-profile draft when the router reuses it for another", async () => {
+    await open(null);
+    await harness.fill('role-name', 'Draft of p1');
+
+    setup.project.set({ id: 'p2' });
+    setup.paramMap.next(convertToParamMap({ orgId: 'o1', projectId: 'p2' }));
+    await fixture.whenStable();
+
+    expect(await harness.value('role-name')).toBe('');
+    await harness.fill('role-name', 'Profile of p2');
+    await harness.click('#role-language');
+    await harness.clickOutside('hlm-select-item', 'English');
+    await harness.click('#role-kind-checklist');
+    await harness.submit();
+    expect(setup.data.create.mock.calls[0]?.[0]).toBe('p2');
   });
 
   it('opens a profile created after its form was removed, and never creates it twice', async () => {

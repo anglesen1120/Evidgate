@@ -71,8 +71,16 @@ export const RoleProfileEditorStore = signalStore(
     profileId: toSignal(store.route.paramMap.pipe(map((params) => params.get('profileId') ?? '')), {
       requireSync: true,
     }),
+    address: toSignal(
+      store.route.paramMap.pipe(
+        map((params) =>
+          ['orgId', 'projectId', 'profileId'].map((key) => params.get(key) ?? '').join('/'),
+        ),
+      ),
+      { requireSync: true },
+    ),
   })),
-  withProps((store) => ({ scope: openedScope(store.published, store.profileId, store.session) })),
+  withProps((store) => ({ scope: openedScope(store.published, store.address, store.session) })),
   withProps((store) => ({
     /** Whether the session still publishes the project this editor was opened in. */
     here: computed(() => {

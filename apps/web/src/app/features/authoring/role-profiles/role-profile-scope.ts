@@ -27,20 +27,21 @@ export function profileScope(session: ScopeSession): Signal<ProfileScope | undef
 
 /**
  * The project an editor was opened in. A scope guard publishes the destination (or nothing) before
- * the leave question is asked, so only the loss of the read grant in that project releases it.
+ * the leave question is asked, so it is released only by the loss of the read grant there, or by
+ * a new route address: the router reuses this editor between two projects' creation pages.
  */
 export function openedScope(
   published: Signal<ProfileScope | undefined>,
-  profileId: Signal<string>,
+  address: Signal<string>,
   session: ScopeSession,
 ): Signal<ProfileScope | undefined> {
   const retained = linkedSignal<
-    { published: ProfileScope | undefined; id: string },
+    { published: ProfileScope | undefined; address: string },
     ProfileScope | undefined
   >({
-    source: () => ({ published: published(), id: profileId() }),
+    source: () => ({ published: published(), address: address() }),
     computation: (now, previous) =>
-      previous?.value && previous.source.id === now.id ? previous.value : now.published,
+      previous?.value && previous.source.address === now.address ? previous.value : now.published,
   });
   return computed(() => {
     const opened = retained();
