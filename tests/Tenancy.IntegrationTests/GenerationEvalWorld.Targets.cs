@@ -22,7 +22,7 @@ internal sealed partial class GenerationEvalWorld
                 """
                 insert into public.manual_test_case
                     (id, org_id, project_id, checklist_item_id, code, title, steps, priority, state, source)
-                values (@id, @org, @project, @item, @code, @title, @steps::jsonb, 'medium', 'draft', 'manual')
+                values (@id, @org, @project, @item, @code, @title, @steps::jsonb, 'medium', 'draft', 'ai')
                 """,
                 ("id", ids[index]),
                 ("org", _org),

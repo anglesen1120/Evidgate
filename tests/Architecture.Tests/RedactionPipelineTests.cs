@@ -57,6 +57,43 @@ public sealed class RedactionPipelineTests
         outcome.Text.ShouldEndWith("\nafter");
     }
 
+    public static TheoryData<string, NormalizationForm> VietnameseForms => new()
+    {
+        { "Mật khẩu", NormalizationForm.FormC },
+        { "Mật khẩu", NormalizationForm.FormD },
+        { "mật mã", NormalizationForm.FormD },
+        { "Khóa bí mật", NormalizationForm.FormC },
+        { "Khóa bí mật", NormalizationForm.FormD },
+        { "mat khau", NormalizationForm.FormC },
+    };
+
+    [Theory]
+    [MemberData(nameof(VietnameseForms))]
+    public void Redact_VietnameseLabelledCredential_MasksTheValueOnly(string label, NormalizationForm form)
+    {
+        var value = "Hunter" + "2!2024";
+        var payload = ("Đăng nhập bằng " + label + ": " + value + ". Sau đó mở trang chủ.").Normalize(form);
+
+        var outcome = Pipeline.Redact(payload);
+
+        outcome.Blocked.ShouldBeFalse();
+        outcome.Text.ShouldBe(payload.Replace(value, "[redacted:labelled_credential]", StringComparison.Ordinal));
+        outcome.Report.Findings.ShouldHaveSingleItem().RuleId.ShouldBe("labelled_credential");
+    }
+
+    [Theory]
+    [InlineData(NormalizationForm.FormC)]
+    [InlineData(NormalizationForm.FormD)]
+    public void Redact_VietnamesePasswordPolicyProse_StaysReadable(NormalizationForm form)
+    {
+        var payload = "Mật khẩu: tối thiểu 8 ký tự, có chữ và số.\nKhóa bí mật: bắt buộc.".Normalize(form);
+
+        var outcome = Pipeline.Redact(payload);
+
+        outcome.Text.ShouldBe(payload);
+        outcome.Report.Findings.ShouldBeEmpty();
+    }
+
     [Fact]
     public void Redact_LeavesBenignTextByteIdentical()
     {

@@ -181,13 +181,15 @@ internal sealed partial class GenerationEvalWorld : IAsyncDisposable
                     ("hash", IntakeText.Hash(text)));
             }
 
+            // Items of a checklist fixture are only ever targets of a rebuild, which replaces untouched AI drafts.
+            var targets = fixture.OutputKind == "checklist";
             for (var index = 0; index < items.Count; index++)
             {
                 await seed.ExecuteAsync(
                     """
                     insert into public.checklist_item
                         (id, org_id, project_id, feature_node_id, title, description, priority, state, source, position)
-                    values (@id, @org, @project, @node, @title, @description, 'medium', 'active', 'manual', @position)
+                    values (@id, @org, @project, @node, @title, @description, 'medium', @state, @source, @position)
                     """,
                     ("id", items[index]),
                     ("org", _org),
@@ -195,6 +197,8 @@ internal sealed partial class GenerationEvalWorld : IAsyncDisposable
                     ("node", node),
                     ("title", fixture.Items![index].Title),
                     ("description", fixture.Items[index].Description),
+                    ("state", targets ? "draft" : "active"),
+                    ("source", targets ? "ai" : "manual"),
                     ("position", index));
             }
 
