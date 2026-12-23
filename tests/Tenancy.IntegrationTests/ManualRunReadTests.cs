@@ -39,17 +39,18 @@ public sealed class ManualRunReadTests : IClassFixture<TenancyHostPool>
             .First(c => c.GetProperty("manual_test_case_id").GetGuid() == withResult);
         var resultRunCaseId = resultCase.GetProperty("run_case_id").GetGuid();
 
+        // The later sequence carries the earlier clock time: the sequence decides what is latest, not the timestamp.
         await world.ExecuteAsync($"""
             insert into public.manual_result
-                (id, org_id, project_id, manual_run_id, manual_run_case_id, seq, status, note, executed_by)
+                (id, org_id, project_id, manual_run_id, manual_run_case_id, seq, status, note, executed_by, executed_at)
             select gen_random_uuid(), '{world.Org:D}', '{world.Project:D}', '{runId:D}', '{resultRunCaseId:D}', 1,
-                   'failed', 'first note', m.id
+                   'failed', 'first note', m.id, now()
               from public.membership m
              where m.org_id = '{world.Org:D}' and m.user_id = '{world.Admin:D}';
             insert into public.manual_result
-                (id, org_id, project_id, manual_run_id, manual_run_case_id, seq, status, note, executed_by)
+                (id, org_id, project_id, manual_run_id, manual_run_case_id, seq, status, note, executed_by, executed_at)
             select gen_random_uuid(), '{world.Org:D}', '{world.Project:D}', '{runId:D}', '{resultRunCaseId:D}', 2,
-                   'passed', 'latest note', m.id
+                   'passed', 'latest note', m.id, now() - interval '1 hour'
               from public.membership m
              where m.org_id = '{world.Org:D}' and m.user_id = '{world.Admin:D}';
             """);
