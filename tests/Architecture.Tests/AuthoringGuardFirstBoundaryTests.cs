@@ -81,6 +81,7 @@ public sealed partial class AuthoringGuardFirstBoundaryTests
         "ManualRunCreateReadEndpoints.CreateAsync",
         "ManualRunResultEndpoints.AppendResultAsync",
         "ManualRunResultEndpoints.BindReleaseAsync",
+        "ManualRunCloseEndpoints.CloseAsync",
     ];
 
     [Fact]

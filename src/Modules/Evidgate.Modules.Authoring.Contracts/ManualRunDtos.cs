@@ -151,3 +151,18 @@ public sealed record BindManualRunReleaseRequest(Guid ReleaseId);
 /// <param name="RunId">The run.</param>
 /// <param name="ReleaseId">The release it is now bound to.</param>
 public sealed record ManualRunReleaseDto(Guid RunId, Guid ReleaseId);
+
+/// <summary>The 200 answer of a close: the frozen evidence revision and what it holds.</summary>
+/// <param name="RunId">The run that was closed.</param>
+/// <param name="ManualEvidenceRevisionId">The immutable revision that froze the run.</param>
+/// <param name="ReleaseId">The release the run was bound to when it closed; null for an unbound run.</param>
+/// <param name="ContentHash"><c>sha256:&lt;hex&gt;</c> over the run, release, component-set hash and results.</param>
+/// <param name="CaseCount">How many pinned cases the revision holds.</param>
+/// <param name="WithoutResultCount">How many of them had no result when the run closed.</param>
+public sealed record ManualRunCloseDto(
+    Guid RunId,
+    Guid ManualEvidenceRevisionId,
+    Guid? ReleaseId,
+    string ContentHash,
+    int CaseCount,
+    int WithoutResultCount);

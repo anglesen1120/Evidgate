@@ -633,7 +633,7 @@ export type RunRef = {
 };
 
 /**
- * Body of `POST /v1/projects/{p}/releases`. Closed: a member the body does not declare, a repeated member and a declared member of the wrong JSON type are `422 request_invalid`; only unparseable bytes are `400 request_invalid`; a body of this declared shape that breaks a release rule is `422 release_invalid`. `state` defaults to `draft`; `active` is accepted at create and freezes the component list from then on (a `draft` release needs at least one component before it can become `active`). Each `component_key` is unique within the request, and its `environment_revision_id` must resolve inside the project in the path.
+ * Body of `POST /v1/projects/{p}/releases`. Closed: a member the body does not declare, a repeated member and a declared member of the wrong JSON type are `422 request_invalid`; only unparseable bytes are `400 request_invalid`; a body of this declared shape that breaks a release rule is `422 release_invalid`. `state` defaults to `draft`; `active` is accepted at create and freezes the component list from then on (a `draft` release needs at least one component before it can become `active`). Each `component_key` is unique within the request. A component names a build by `digest` or by `label` (at least one); a named `environment_revision_id` must resolve inside the project in the path, and is required when a `digest` is named.
  */
 export type ReleaseCreateRequest = {
     /**
@@ -651,7 +651,7 @@ export type ReleaseCreateRequest = {
 };
 
 /**
- * One required component of a new release — a key, the exact build digest and the environment revision it was built in.
+ * One required component of a new release: a key, and a build named by a free `label`, an exact `digest`, or both. A component naming only a `label` is never matched by a run.
  */
 export type ReleaseCreateComponent = {
     /**
@@ -659,13 +659,17 @@ export type ReleaseCreateComponent = {
      */
     component_key: string;
     /**
-     * The component's build digest: `sha256:` and 64 lower-case hex characters.
+     * Free build label: 1..128 Unicode code points after NFC normalization, already trimmed and printable — no control (Cc), formatting (Cf) or line/paragraph-separator (Zl, Zp) character. Stored NFC normalized; never matched against a run and never checked for credential shape.
      */
-    digest: string;
+    label?: string;
     /**
-     * The environment revision the component was built in; it must belong to the project in the path.
+     * The component's build digest: `sha256:` and 64 lower-case hex characters. Optional when `label` is named; required when `label` is absent.
      */
-    environment_revision_id: string;
+    digest?: string;
+    /**
+     * The environment revision the component was built in; it must belong to the project in the path. Required when `digest` is named; optional otherwise, and validated when present.
+     */
+    environment_revision_id?: string;
 };
 
 /**
@@ -732,7 +736,7 @@ export type ReleaseBindResult = {
      */
     bound: Array<ReleaseBoundComponent>;
     /**
-     * Every release component the run does not match, ordered by component key: the key and the reason only, with no digest echoed back. Never stored: derived on read from the release's components and the run's recorded `components`.
+     * Every release component the run does not match, ordered by component key: the key and the reason only, with no digest echoed back. A component that names only a label never matches and appears as `component_missing`. Never stored: derived on read from the release's components and the run's recorded `components`.
      */
     mismatched: Array<ReleaseBindMismatch>;
 };
@@ -754,18 +758,28 @@ export type ReleaseBoundComponent = {
 export type ReleaseBindMismatch = {
     component_key: string;
     /**
-     * `digest_mismatch` — the run recorded another digest for the key; `component_missing` — the run recorded no usable digest for it.
+     * `digest_mismatch` — the run recorded another digest for the key; `component_missing` — the run recorded no usable digest for it, or the component names only a label.
      */
     reason: 'digest_mismatch' | 'component_missing';
 };
 
 /**
- * One immutable component of a release, as read back by `GET /v1/releases/{id}`.
+ * One immutable component of a release, as read back by `GET /v1/releases/{id}`. A member the component does not have is omitted from the body, so old releases keep their exact bytes.
  */
 export type ReleaseComponentDetail = {
     component_key: string;
-    digest: string;
-    environment_revision_id: string;
+    /**
+     * The free build label the component declared, stored NFC normalized; omitted when none.
+     */
+    label?: string;
+    /**
+     * The build digest; omitted for a component that names only a label.
+     */
+    digest?: string;
+    /**
+     * The environment revision the digest was built for; omitted when none.
+     */
+    environment_revision_id?: string;
 };
 
 /**
@@ -3443,6 +3457,18 @@ export type BindManualRunReleaseRequest = {
 export type ManualRunReleaseDto = {
     run_id: string;
     release_id: string;
+};
+
+/**
+ * The 200 body of `closeManualRun`; repeated closes answer the same values.
+ */
+export type ManualRunCloseDto = {
+    run_id: string;
+    manual_evidence_revision_id: string;
+    release_id: string | null;
+    content_hash: string;
+    case_count: number;
+    without_result_count: number;
 };
 
 /**
@@ -16625,6 +16651,70 @@ export type RecordManualResultResponses = {
 };
 
 export type RecordManualResultResponse = RecordManualResultResponses[keyof RecordManualResultResponses];
+
+export type CloseManualRunData = {
+    body?: never;
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        /**
+         * Manual run id.
+         */
+        r: string;
+    };
+    query?: never;
+    url: '/manual-runs/{r}/close';
+};
+
+export type CloseManualRunErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type CloseManualRunError = CloseManualRunErrors[keyof CloseManualRunErrors];
+
+export type CloseManualRunResponses = {
+    /**
+     * The frozen evidence revision
+     */
+    200: ManualRunCloseDto;
+};
+
+export type CloseManualRunResponse = CloseManualRunResponses[keyof CloseManualRunResponses];
 
 export type BindManualRunReleaseData = {
     body: BindManualRunReleaseRequest;

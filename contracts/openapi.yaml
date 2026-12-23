@@ -3014,20 +3014,23 @@ paths:
     post:
       operationId: createRelease
       tags: [releases]
-      summary: Create a digest-bound release
+      summary: Create a release of fixed component builds
       description: >-
-        Creates one immutable release of the project named in the path: each entry of `components` fixes one
-        component to an exact build `digest`, written with the release row in one tenant transaction, and the answer
-        is the release's id. `state` defaults to `draft`; `active` is accepted at create, and from then on the
+        Creates one immutable release of the project named in the path: each entry of `components` either fixes one
+        component to an exact build `digest` or names it only by a free build `label`, written with the release row
+        in one tenant transaction, and the answer is the release's id. A component naming only a `label` never
+        matches a run. `state` defaults to `draft`; `active` is accepted at create, and from then on the
         components are immutable — no update route exists, and the app role holds no UPDATE or DELETE grant on
         `release_component` (a trigger refuses both for every role). Semantic failures are `422 release_invalid` with
         `details[]` naming the member (`/components/{index}/<member>`, with the index repeated): a `name` that is
         missing, untrimmed, empty, over 128 characters, carrying a control character or shaped like a
         credential; a `state` outside `draft`/`active`; a `components` member that is missing or empty;
         more than 100 components; a component that is not an object; a `component_key` that is missing, outside
-        `[a-z0-9][a-z0-9_-]{0,63}` or repeated in the request; a `digest` that is missing or outside
-        `sha256:<64 lowercase hex>`; and an `environment_revision_id` that is missing, not a UUID, or does not resolve
-        inside this project. The same name in the same project is `409 release_name_conflict`. The status split is the
+        `[a-z0-9][a-z0-9_-]{0,63}` or repeated in the request; a `label` that is not a string, empty, untrimmed,
+        over 128 code points after NFC, or carrying a control or invisible character; a `digest` that is missing
+        when no `label` is named, or outside `sha256:<64 lowercase hex>`; and an `environment_revision_id` that is
+        missing when a `digest` is named, not a UUID, or does not resolve inside this project. The same name in the
+        same project is `409 release_name_conflict`. The status split is the
         one the other closed bodies use: `400 request_invalid` only when the bytes are not JSON at all, `422
         request_invalid` when the body is JSON but not the declared shape (a root that is not an object, a member this
         route does not accept, an undecodable member name, a repeated member, a declared member of the wrong JSON
@@ -3167,9 +3170,11 @@ paths:
         Binds the run named in the body to the release in the path by exact build digest: for every release component
         whose `component_key` the run's recorded `components` carry at the same `digest`, one `release_run` row is
         written; a key the run records at another digest, or does not record at all, writes nothing and is reported in
-        `mismatched[]` with the reason `digest_mismatch` or `component_missing`. A release key the run's `components`
-        do not declare is a mismatch, never a wildcard; a key the run records but the release does not declare is
-        ignored. Nothing recency-based is involved: no timestamp, no "latest run" selection, and the mismatch list is
+        `mismatched[]` with the reason `digest_mismatch` or `component_missing`. A release component that names only
+        a `label` has no digest to match, so it is reported as `component_missing` and writes no row. A release key
+        the run's `components` do not declare is a mismatch, never a wildcard; a key the run records but the release
+        does not declare is ignored. Nothing recency-based is involved: no timestamp, no "latest run" selection, and
+        the mismatch list is
         computed on every read from the two stored rows rather than persisted. A run whose identity is a fork, and a run
         created with `purpose: replay`, are refused `422 fork_run_not_bindable` / `422 replay_release_not_allowed`:
         neither is evidence of this release's build. The `bound[]` answer lists every row the
@@ -9396,6 +9401,50 @@ paths:
           $ref: '#/components/responses/Conflict'
         '413':
           $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /manual-runs/{r}/close:
+    post:
+      operationId: closeManualRun
+      tags: [authoring]
+      summary: Close an open manual run into an immutable evidence revision
+      description: >-
+        `manual_run:write`, signed-in member only, `Idempotency-Key` required, no request body. The run row is
+        locked before its state is read. A closed run answers its stored receipt (same revision, hash and
+        counts) and writes nothing; a closed run without a revision is 409 `manual_run_closed`. An open run
+        bound to a release pins the release's component-set hash: a release the project cannot see is 404, a
+        draft is 422 `release_not_active` and the run stays open. The frozen results hold one entry per pinned
+        case in ordinal `manual_test_case_id` order with its latest result, or explicit nulls when none was
+        recorded, and `content_hash` is `sha256:` over the RFC 8785 form of `{manual_run_id, release_id,
+        release_components_hash, results}`.
+      x-permission: manual_run:write
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ManualRunId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/XsrfToken'
+      responses:
+        '200':
+          description: The frozen evidence revision
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManualRunCloseDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/Unprocessable'
         '429':
@@ -15641,7 +15690,9 @@ components:
         `400 request_invalid`; a body of this declared shape that breaks a release rule is `422 release_invalid`.
         `state` defaults to `draft`; `active` is accepted at create and freezes the component list from then on (a
         `draft` release needs at least one component before it can become `active`). Each `component_key` is unique
-        within the request, and its `environment_revision_id` must resolve inside the project in the path.
+        within the request. A component names a build by `digest` or by `label` (at least one); a named
+        `environment_revision_id` must resolve inside the project in the path, and is required when a `digest` is
+        named.
       additionalProperties: false
       required: [name, components]
       properties:
@@ -15672,23 +15723,35 @@ components:
     ReleaseCreateComponent:
       type: object
       description: >-
-        One required component of a new release — a key, the exact build digest and the environment revision it was
-        built in.
+        One required component of a new release: a key, and a build named by a free `label`, an exact `digest`, or
+        both. A component naming only a `label` is never matched by a run.
       additionalProperties: false
-      required: [component_key, digest, environment_revision_id]
+      required: [component_key]
       properties:
         component_key:
           type: string
           pattern: '^[a-z0-9][a-z0-9_-]{0,63}$'
           description: ASCII component key, unique within the request and on `(org_id, release_id, component_key)`.
+        label:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: >-
+            Free build label: 1..128 Unicode code points after NFC normalization, already trimmed and printable —
+            no control (Cc), formatting (Cf) or line/paragraph-separator (Zl, Zp) character. Stored NFC normalized;
+            never matched against a run and never checked for credential shape.
         digest:
           type: string
           pattern: '^sha256:[0-9a-f]{64}$'
-          description: "The component's build digest: `sha256:` and 64 lower-case hex characters."
+          description: >-
+            The component's build digest: `sha256:` and 64 lower-case hex characters. Optional when `label` is
+            named; required when `label` is absent.
         environment_revision_id:
           type: string
           format: uuid
-          description: The environment revision the component was built in; it must belong to the project in the path.
+          description: >-
+            The environment revision the component was built in; it must belong to the project in the path.
+            Required when `digest` is named; optional otherwise, and validated when present.
     ReleaseCreated:
       type: object
       description: "`201` answer of `POST /v1/projects/{p}/releases`: the new release's id."
@@ -15810,8 +15873,8 @@ components:
           type: array
           description: >-
             Every release component the run does not match, ordered by component key: the key and the reason only, with no
-            digest echoed back. Never stored: derived on read from the release's components and the run's recorded
-            `components`.
+            digest echoed back. A component that names only a label never matches and appears as `component_missing`.
+            Never stored: derived on read from the release's components and the run's recorded `components`.
           items:
             $ref: '#/components/schemas/ReleaseBindMismatch'
     ReleaseBoundComponent:
@@ -15843,22 +15906,31 @@ components:
           enum: [digest_mismatch, component_missing]
           description: >-
             `digest_mismatch` — the run recorded another digest for the key; `component_missing` — the run recorded no
-            usable digest for it.
+            usable digest for it, or the component names only a label.
     ReleaseComponentDetail:
       type: object
-      description: One immutable component of a release, as read back by `GET /v1/releases/{id}`.
+      description: >-
+        One immutable component of a release, as read back by `GET /v1/releases/{id}`. A member the component does
+        not have is omitted from the body, so old releases keep their exact bytes.
       additionalProperties: false
-      required: [component_key, digest, environment_revision_id]
+      required: [component_key]
       properties:
         component_key:
           type: string
           pattern: '^[a-z0-9][a-z0-9_-]{0,63}$'
+        label:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: The free build label the component declared, stored NFC normalized; omitted when none.
         digest:
           type: string
           pattern: '^sha256:[0-9a-f]{64}$'
+          description: The build digest; omitted for a component that names only a label.
         environment_revision_id:
           type: string
           format: uuid
+          description: The environment revision the digest was built for; omitted when none.
     ReleaseComponentDecision:
       type: object
       description: One declared component of a release and what the aggregation found for it.
@@ -19939,6 +20011,17 @@ components:
       properties:
         run_id: { type: string, format: uuid }
         release_id: { type: string, format: uuid }
+    ManualRunCloseDto:
+      type: object
+      description: The 200 body of `closeManualRun`; repeated closes answer the same values.
+      required: [run_id, manual_evidence_revision_id, release_id, content_hash, case_count, without_result_count]
+      properties:
+        run_id: { type: string, format: uuid }
+        manual_evidence_revision_id: { type: string, format: uuid }
+        release_id: { type: [string, 'null'], format: uuid }
+        content_hash: { type: string, pattern: '^sha256:[0-9a-f]{64}$' }
+        case_count: { type: integer, minimum: 1 }
+        without_result_count: { type: integer, minimum: 0 }
     CreateTestReportRequest:
       type: object
       description: >-

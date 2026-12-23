@@ -104,10 +104,13 @@ internal sealed class ManualRunWorld : IAsyncDisposable
 
     internal static string RunPath(Guid runId) => string.Create(CultureInfo.InvariantCulture, $"/v1/manual-runs/{runId:D}");
 
-    internal static async Task<ManualRunWorld> StartAsync(PostgresTenancyFixture fixture, TenancyHostPool hosts)
+    internal static async Task<ManualRunWorld> StartAsync(
+        PostgresTenancyFixture fixture,
+        TenancyHostPool hosts,
+        Action<Microsoft.Extensions.DependencyInjection.IServiceCollection>? services = null)
     {
         var database = await fixture.SharedDatabaseAsync();
-        var api = hosts.RealResolver(database);
+        var api = hosts.RealResolver(database, services: services);
         var client = api.CreateClient();
         var ids = Seeded.Create();
         await fixture.ExecuteAsync(database, ids.Sql(Unique.Slug("run")));

@@ -86,5 +86,7 @@ public static partial class AuditMetadata
         "run_case_id",
         "result_id",
         "release_id",
+        // The evidence revision a close froze the run into.
+        "manual_evidence_revision_id",
     };
 }

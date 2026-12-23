@@ -925,6 +925,33 @@ public sealed partial class TenantGucTests
             ("manual_run_id", manualRunId),
             ("manual_run_case_id", manualRunCaseId),
             ("executed_by", aiMembership));
+        // The revision that freezes the run (migration 0176) and the closed state it requires: the deferred trigger
+        // applies to the owner too, so both are written in this one transaction, at the revision's own instant.
+        var manualEvidenceRevisionId = Guid.CreateVersion7();
+        await scope.ExecuteAsync(
+            """
+            insert into public.manual_evidence_revision
+                (id, org_id, project_id, manual_run_id, results, content_hash)
+            values (@id, @org_id, @project_id, @manual_run_id, @results::jsonb, @content_hash)
+            """,
+            ("id", manualEvidenceRevisionId),
+            ("org_id", orgId),
+            ("project_id", projectId),
+            ("manual_run_id", manualRunId),
+            ("results", "[{\"manual_test_case_id\":\"" + manualTestCaseId.ToString("D")
+                + "\",\"authoring_version_id\":\"" + manualCaseVersionId.ToString("D")
+                + "\",\"run_case_id\":\"" + manualRunCaseId.ToString("D")
+                + "\",\"result_id\":null,\"status\":null,\"executed_at\":null}]"),
+            ("content_hash", "sha256:" + new string('d', 64)));
+        await scope.ExecuteAsync(
+            """
+            update public.manual_run
+               set state = 'closed',
+                   closed_at = (select closed_at from public.manual_evidence_revision where id = @revision_id)
+             where id = @manual_run_id
+            """,
+            ("revision_id", manualEvidenceRevisionId),
+            ("manual_run_id", manualRunId));
         // The requirement head and its first version: the head number names the version inserted with it.
         var requirementId = Guid.CreateVersion7();
         await scope.ExecuteAsync(
