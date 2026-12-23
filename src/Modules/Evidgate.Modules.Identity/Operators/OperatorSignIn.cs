@@ -4,6 +4,7 @@ using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Identity.Ci;
 using Evidgate.Modules.Identity.Login;
 using Evidgate.Modules.Identity.Login.Google;
+using Evidgate.Modules.Identity.Login.Settings;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
@@ -65,7 +66,7 @@ internal sealed class OperatorSignIn
         ArgumentNullException.ThrowIfNull(customer);
 
         _options = options.Value;
-        _workforce = WorkforceClient(_options, customer.Value);
+        _workforce = WorkforceEndpoints(customer.Value);
         _cookie = new LoginStateCookie(protection, clock, StateCookieName, StateCookiePurpose, () => StateLifetime);
         _validator = new GoogleIdTokenValidator(jwks, _workforce, clock);
         _clients = clients;
@@ -98,7 +99,7 @@ internal sealed class OperatorSignIn
         var nonce = LoginAttemptSecrets.New();
         var verifier = LoginAttemptSecrets.New();
         var authorization = CreateProvider().BuildAuthorizationUrl(new LoginAuthorizationRequest(
-            state, nonce, LoginAttemptSecrets.Challenge(verifier), _options.CallbackUri!));
+            state, nonce, LoginAttemptSecrets.Challenge(verifier), _options.CallbackUri!, _options.ClientId!));
 
         _cookie.Write(context, new LoginStatePayload(
             LoginStateCookie.PayloadVersion,
@@ -156,7 +157,14 @@ internal sealed class OperatorSignIn
             }
 
             var exchanged = await CreateProvider()
-                .CompleteAsync(new LoginCallbackRequest(code, pending.Verifier, pending.Nonce, _options.CallbackUri!), cancellationToken)
+                .CompleteAsync(
+                    new LoginCallbackRequest(
+                        code,
+                        pending.Verifier,
+                        pending.Nonce,
+                        _options.CallbackUri!,
+                        new LoginClient(_options.ClientId!, _options.ClientSecret!, SecretVersion: null)),
+                    cancellationToken)
                 .ConfigureAwait(false);
 
             if (exchanged.Identity is not { } identity)
@@ -261,12 +269,10 @@ internal sealed class OperatorSignIn
     private GoogleLoginProvider CreateProvider() =>
         new(_clients.CreateClient(HttpClientName), _validator, _workforce, _providerLogger);
 
-    /// <summary>The customer client's Google endpoints and budgets with the workforce client's own credentials.</summary>
-    private static IOptions<GoogleLoginOptions> WorkforceClient(OperatorAuthOptions options, GoogleLoginOptions customer) =>
+    /// <summary>The customer login's Google endpoints and budgets; the workforce client travels with each request.</summary>
+    private static IOptions<GoogleLoginOptions> WorkforceEndpoints(GoogleLoginOptions customer) =>
         Microsoft.Extensions.Options.Options.Create(new GoogleLoginOptions
         {
-            ClientId = options.ClientId,
-            ClientSecret = options.ClientSecret,
             AuthorizationEndpoint = customer.AuthorizationEndpoint,
             TokenEndpoint = customer.TokenEndpoint,
             JwksUri = customer.JwksUri,

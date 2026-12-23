@@ -1,6 +1,7 @@
 using Evidgate.Modules.Identity.Login.Audit;
 using Evidgate.Modules.Identity.Login.Completion;
 using Evidgate.Modules.Identity.Login.Linking;
+using Evidgate.Modules.Identity.Login.Settings;
 using Evidgate.Modules.Identity.Sessions;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
@@ -65,6 +66,7 @@ internal static class FederatedLoginServiceCollectionExtensions
         // 02.3.1-T2 (Q1): the staged-invite cookie of POST /v1/auth/invite-token. Same Data Protection ring and
         // a purpose of its own, so a login cookie can never be read as an invite one (or the reverse).
         services.TryAddSingleton<InviteTokenCookie>();
+        services.TryAddSingleton<LoginClients>();
         services.TryAddSingleton<ILoginReplayCache, LoginReplayCache>();
 
         // 02.3.1-T1.4: the real completion — the user/identity upsert, the active-membership check, the

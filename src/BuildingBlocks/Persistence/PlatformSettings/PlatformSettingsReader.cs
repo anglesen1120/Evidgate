@@ -25,6 +25,13 @@ public interface IPlatformSettings
     /// <summary>The secret a snapshot's slot names, or null when it has none or it cannot be opened.</summary>
     ValueTask<string?> ReadSecretAsync(
         PlatformSettingsSnapshot snapshot, string slot, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// One named secret version, for work that began under an earlier revision: null once the version is retired
+    /// (no longer active or superseded) or cannot be opened.
+    /// </summary>
+    ValueTask<string?> ReadSecretVersionAsync(
+        string group, string slot, Guid version, CancellationToken cancellationToken);
 }
 
 internal sealed partial class PlatformSettingsReader : IPlatformSettings
@@ -95,7 +102,15 @@ internal sealed partial class PlatformSettingsReader : IPlatformSettings
     {
         ArgumentNullException.ThrowIfNull(snapshot);
 
-        if (_protector is null || snapshot.SecretVersion(slot) is not { } version)
+        return snapshot.SecretVersion(slot) is { } version
+            ? await ReadSecretVersionAsync(snapshot.Group, slot, version, cancellationToken).ConfigureAwait(false)
+            : null;
+    }
+
+    public async ValueTask<string?> ReadSecretVersionAsync(
+        string group, string slot, Guid version, CancellationToken cancellationToken)
+    {
+        if (_protector is null)
         {
             return null;
         }
@@ -104,17 +119,17 @@ internal sealed partial class PlatformSettingsReader : IPlatformSettings
         {
             await using var command = _dataSource.CreateCommand(
                 "select evidgate.platform_secret_read(@group, @slot, @version)");
-            command.Parameters.AddWithValue("group", snapshot.Group);
+            command.Parameters.AddWithValue("group", group);
             command.Parameters.AddWithValue("slot", slot);
             command.Parameters.AddWithValue("version", version);
 
             return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is byte[] ciphertext
-                ? _protector.Unprotect(snapshot.Group, slot, version, ciphertext)
+                ? _protector.Unprotect(group, slot, version, ciphertext)
                 : null;
         }
         catch (Exception exception) when (exception is NpgsqlException or CryptographicException or TimeoutException)
         {
-            LogReadFailed(exception, snapshot.Group);
+            LogReadFailed(exception, group);
             PlatformSettingsMetrics.RecordRefreshFailed();
             return null;
         }

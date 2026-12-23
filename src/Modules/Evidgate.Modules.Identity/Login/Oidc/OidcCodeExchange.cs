@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text;
 using System.Text.Json;
 using Evidgate.BuildingBlocks.Pipeline.Serialization;
@@ -106,16 +107,6 @@ internal static class OidcCodeExchange
             return new OidcExchangeResult(null, LoginFailure.TokenInvalid, OidcLogCategory.TokenInvalid);
         }
 
-        var form = new Dictionary<string, string>(StringComparer.Ordinal)
-        {
-            ["grant_type"] = "authorization_code",
-            ["code"] = request.Code,
-            ["redirect_uri"] = request.RedirectUri.AbsoluteUri,
-            ["client_id"] = settings.ClientId,
-            ["client_secret"] = settings.ClientSecret,
-            ["code_verifier"] = request.CodeVerifier,
-        };
-
         // One linked deadline for the send AND the body read: with ResponseHeadersRead the client's own
         // timeout stops at the headers, so a body that stalls after them would otherwise hold the request,
         // the pooled connection and the caller's slot until the client disconnects.
@@ -128,10 +119,7 @@ internal static class OidcCodeExchange
             // ResponseHeadersRead, not PostAsync: with PostAsync the whole provider body would be buffered
             // before MaxResponseBytes could be checked, so a huge or unbounded body would win. Here the body
             // is only read below, under the cap and under the same deadline.
-            using var post = new HttpRequestMessage(HttpMethod.Post, new Uri(settings.TokenEndpoint, UriKind.Absolute))
-            {
-                Content = new FormUrlEncodedContent(form),
-            };
+            using var post = TokenRequest(settings, request.Code, request.CodeVerifier, request.RedirectUri);
 
             response = await http.SendAsync(post, HttpCompletionOption.ResponseHeadersRead, timeout.Token).ConfigureAwait(false);
         }
@@ -154,6 +142,59 @@ internal static class OidcCodeExchange
             }
         }
     }
+
+    /// <summary>
+    /// The OAuth <c>error</c> code the token endpoint refused a code exchange with, or null when the answer is not
+    /// a readable refusal (a success, a 429, a 5xx, another status or an unusable body). Nothing else of the body
+    /// is read. Transport failures and the deadline surface to the caller.
+    /// </summary>
+    internal static async Task<string?> RefusalCodeAsync(
+        HttpClient http,
+        OidcExchangeSettings settings,
+        string code,
+        string codeVerifier,
+        Uri redirectUri,
+        CancellationToken deadline)
+    {
+        ArgumentNullException.ThrowIfNull(http);
+
+        using var post = TokenRequest(settings, code, codeVerifier, redirectUri);
+        using var response = await http
+            .SendAsync(post, HttpCompletionOption.ResponseHeadersRead, deadline)
+            .ConfigureAwait(false);
+        if (response.StatusCode is not (HttpStatusCode.BadRequest or HttpStatusCode.Unauthorized))
+        {
+            return null;
+        }
+
+        var read = await BoundedHttpBody
+            .ReadJsonAsync(response.Content, settings.MaxResponseBytes, requireObject: true, deadline)
+            .ConfigureAwait(false);
+        if (read.Status != BoundedBodyStatus.Ok)
+        {
+            return null;
+        }
+
+        using var document = read.Document!;
+        return document.RootElement.TryGetProperty("error", out var error) && error.ValueKind == JsonValueKind.String
+            ? error.GetString()
+            : null;
+    }
+
+    private static HttpRequestMessage TokenRequest(
+        OidcExchangeSettings settings, string code, string codeVerifier, Uri redirectUri) =>
+        new(HttpMethod.Post, new Uri(settings.TokenEndpoint, UriKind.Absolute))
+        {
+            Content = new FormUrlEncodedContent(new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["grant_type"] = "authorization_code",
+                ["code"] = code,
+                ["redirect_uri"] = redirectUri.AbsoluteUri,
+                ["client_id"] = settings.ClientId,
+                ["client_secret"] = settings.ClientSecret,
+                ["code_verifier"] = codeVerifier,
+            }),
+        };
 
     private static OidcExchangeResult Unavailable() =>
         new(null, LoginFailure.ProviderUnavailable, OidcLogCategory.ProviderUnavailable);

@@ -47,7 +47,8 @@ public sealed partial class EntraTokenValidationTests
     public void EntraProvider_AuthorizationUrl_CarriesTheOidcAndPkceParameters()
     {
         var idp = new FakeEntraIdp();
-        var request = new LoginAuthorizationRequest("test-state-1", FakeEntraIdp.DefaultNonce, "test-code-challenge-1", FakeEntraIdp.RedirectUri);
+        var request = new LoginAuthorizationRequest(
+            "test-state-1", FakeEntraIdp.DefaultNonce, "test-code-challenge-1", FakeEntraIdp.RedirectUri, FakeEntraIdp.ClientId);
 
         var url = idp.Provider.BuildAuthorizationUrl(request);
 
@@ -105,20 +106,7 @@ public sealed partial class EntraTokenValidationTests
     }
 
     [Fact]
-    public async Task EntraProvider_Unconfigured_IsProviderUnavailable_WithoutAnOutboundCall()
-    {
-        var idp = new FakeEntraIdp(options: FakeEntraIdp.Options(clientSecret: null));
-
-        idp.Provider.IsConfigured.ShouldBeFalse();
-        var result = await idp.Provider.CompleteAsync(idp.Callback(), TestContext.Current.CancellationToken);
-
-        result.Failure.ShouldBe(LoginFailure.ProviderUnavailable);
-        idp.TokenHandler.Calls.ShouldBe(0);
-        idp.JwksHandler.Calls.ShouldBe(0);
-    }
-
-    [Fact]
-    public void EntraComposition_Unconfigured_IsNotOffered()
+    public void EntraComposition_Unconfigured_HidesWithoutAClient()
     {
         var idp = new FakeEntraIdp();
         using var services = idp.Compose(
@@ -128,20 +116,19 @@ public sealed partial class EntraTokenValidationTests
         var providers = services.GetServices<ILoginProvider>().ToArray();
         var provider = providers.ShouldHaveSingleItem();
         provider.Name.ShouldBe("entra");
-        provider.IsOffered.ShouldBeFalse("without both settings Entra is off and answers like an unknown provider");
-        LoginProviderCatalog.Find(providers, "entra").ShouldBeNull();
+        provider.HiddenWithoutClient.ShouldBeTrue("without a client Entra is off and answers like an unknown provider");
+        provider.DeploymentClient.ShouldBeNull("half a pair is no client");
     }
 
     [Fact]
-    public void EntraComposition_Configured_IsOffered()
+    public void EntraComposition_Configured_HasTheDeploymentsClient()
     {
         var idp = new FakeEntraIdp();
         using var services = idp.Compose();
 
         var providers = services.GetServices<ILoginProvider>().ToArray();
         var provider = providers.ShouldHaveSingleItem();
-        provider.IsOffered.ShouldBeTrue();
-        LoginProviderCatalog.Find(providers, "entra").ShouldBeSameAs(provider);
+        provider.DeploymentClient.ShouldNotBeNull().ClientId.ShouldBe(FakeEntraIdp.ClientId);
     }
 
     [Fact]
@@ -274,7 +261,7 @@ public sealed partial class EntraTokenValidationTests
             spec.SigningCredentials = stranger.Credentials();
         });
 
-        (await idp.Validator.ValidateAsync(unknown, FakeEntraIdp.DefaultNonce, TestContext.Current.CancellationToken)).Failure
+        (await idp.Validator.ValidateAsync(unknown, FakeEntraIdp.DefaultNonce, FakeEntraIdp.ClientId, TestContext.Current.CancellationToken)).Failure
             .ShouldBe(LoginFailure.TokenInvalid);
         idp.JwksHandler.Calls.ShouldBe(1, "an unknown kid forces exactly one refresh");
 
@@ -285,12 +272,12 @@ public sealed partial class EntraTokenValidationTests
             spec.SigningKey = rotated;
             spec.SigningCredentials = rotated.Credentials();
         });
-        (await idp.Validator.ValidateAsync(rotatedToken, FakeEntraIdp.DefaultNonce, TestContext.Current.CancellationToken)).Failure
+        (await idp.Validator.ValidateAsync(rotatedToken, FakeEntraIdp.DefaultNonce, FakeEntraIdp.ClientId, TestContext.Current.CancellationToken)).Failure
             .ShouldBe(LoginFailure.TokenInvalid, "inside the minimum refresh window the cache fails closed without another fetch");
         idp.JwksHandler.Calls.ShouldBe(1);
 
         idp.Clock.Advance(TimeSpan.FromSeconds(31));
-        (await idp.Validator.ValidateAsync(rotatedToken, FakeEntraIdp.DefaultNonce, TestContext.Current.CancellationToken)).Identity
+        (await idp.Validator.ValidateAsync(rotatedToken, FakeEntraIdp.DefaultNonce, FakeEntraIdp.ClientId, TestContext.Current.CancellationToken)).Identity
             .ShouldNotBeNull("after the window the refresh finds the rotated key");
         idp.JwksHandler.Calls.ShouldBe(2);
     }
@@ -315,9 +302,9 @@ public sealed partial class EntraTokenValidationTests
         });
 
         var cancellationToken = TestContext.Current.CancellationToken;
-        var first = idp.Validator.ValidateAsync(token, FakeEntraIdp.DefaultNonce, cancellationToken);
+        var first = idp.Validator.ValidateAsync(token, FakeEntraIdp.DefaultNonce, FakeEntraIdp.ClientId, cancellationToken);
         await entered.Task.WaitAsync(cancellationToken);
-        var second = idp.Validator.ValidateAsync(token, FakeEntraIdp.DefaultNonce, cancellationToken);
+        var second = idp.Validator.ValidateAsync(token, FakeEntraIdp.DefaultNonce, FakeEntraIdp.ClientId, cancellationToken);
         release.SetResult();
 
         (await first).Failure.ShouldBe(LoginFailure.TokenInvalid);
@@ -356,7 +343,7 @@ public sealed partial class EntraTokenValidationTests
         listener.Start();
 
         var idp = new FakeEntraIdp();
-        (await idp.Validator.ValidateAsync(idp.Mint(), FakeEntraIdp.DefaultNonce, TestContext.Current.CancellationToken))
+        (await idp.Validator.ValidateAsync(idp.Mint(), FakeEntraIdp.DefaultNonce, FakeEntraIdp.ClientId, TestContext.Current.CancellationToken))
             .Identity.ShouldNotBeNull();
 
         // The counter is process-wide, so Google tests running beside this one land here too.

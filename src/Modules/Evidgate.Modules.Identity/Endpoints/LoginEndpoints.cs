@@ -3,6 +3,7 @@ using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Identity.Ci;
 using Evidgate.Modules.Identity.Login;
+using Evidgate.Modules.Identity.Login.Settings;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -160,6 +161,7 @@ public static partial class LoginEndpoints
         HttpContext context,
         string provider,
         IEnumerable<ILoginProvider> providers,
+        LoginClients clients,
         LoginStateCookie cookie,
         ExchangeRateLimiter limiter,
         IOptions<LoginOptions> options,
@@ -183,7 +185,9 @@ public static partial class LoginEndpoints
         }
 
         var login = options.Value;
-        var selected = LoginProviderCatalog.Find(providers, provider);
+        var (selected, client) = await LoginProviderCatalog
+            .FindAsync(providers, clients, provider, cancellationToken)
+            .ConfigureAwait(false);
 
         if (selected is null)
         {
@@ -193,7 +197,7 @@ public static partial class LoginEndpoints
         }
 
         var returnUrl = ReturnUrlPolicy.Resolve(context.Request.Query["returnUrl"]);
-        var began = BeginAuthorization(context, selected, cookie, options, clock, returnUrl, linkUserId: null);
+        var began = BeginAuthorization(context, selected, client, cookie, options, clock, returnUrl, linkUserId: null);
         if (!began.IsSuccess)
         {
             return Result.Failure(began.Error!);
@@ -211,6 +215,7 @@ public static partial class LoginEndpoints
     /// </summary>
     /// <param name="context">The request the cookie is written on.</param>
     /// <param name="provider">A registered provider; the caller has already resolved the route value.</param>
+    /// <param name="client">The client the provider uses now; the cookie keeps it for the callback.</param>
     /// <param name="cookie">The pending-login cookie store.</param>
     /// <param name="options">The bound login options (public base URL, retry-after, lifetimes).</param>
     /// <param name="clock">The clock the attempt is stamped with.</param>
@@ -226,6 +231,7 @@ public static partial class LoginEndpoints
     internal static Result<Uri> BeginAuthorization(
         HttpContext context,
         ILoginProvider provider,
+        LoginClientState client,
         LoginStateCookie cookie,
         IOptions<LoginOptions> options,
         TimeProvider clock,
@@ -241,7 +247,7 @@ public static partial class LoginEndpoints
 
         var login = options.Value;
         var callbackUri = login.CallbackUri(provider.Name);
-        if (!provider.IsConfigured || callbackUri is null)
+        if (client.Pin is not { } pin || callbackUri is null)
         {
             return Result.Failure<Uri>(LoginErrors.Unavailable(context, provider.Name, login).Error!);
         }
@@ -262,7 +268,7 @@ public static partial class LoginEndpoints
         try
         {
             authorization = provider.BuildAuthorizationUrl(
-                new LoginAuthorizationRequest(state, nonce, LoginAttemptSecrets.Challenge(verifier), callbackUri));
+                new LoginAuthorizationRequest(state, nonce, LoginAttemptSecrets.Challenge(verifier), callbackUri, pin.ClientId));
         }
         catch (ArgumentException)
         {
@@ -271,13 +277,20 @@ public static partial class LoginEndpoints
             return Result.Failure<Uri>(LoginErrors.Unavailable(context, provider.Name, login).Error!);
         }
 
-        cookie.Write(context, NewPending(provider.Name, state, nonce, verifier, returnUrl, issuedAt, linkUserId));
+        cookie.Write(context, NewPending(provider.Name, state, nonce, verifier, returnUrl, issuedAt, linkUserId, pin));
 
         return Result.Success(authorization);
     }
     /// <summary>The pending-attempt payload; a link names its account and so changes the purpose (see <see cref="BeginAuthorization"/>).</summary>
     private static LoginStatePayload NewPending(
-        string provider, string state, string nonce, string verifier, string returnUrl, DateTimeOffset issuedAt, Guid? linkUserId) =>
+        string provider,
+        string state,
+        string nonce,
+        string verifier,
+        string returnUrl,
+        DateTimeOffset issuedAt,
+        Guid? linkUserId,
+        LoginClientPin client) =>
         new(
             LoginStateCookie.PayloadVersion,
             provider,
@@ -287,7 +300,9 @@ public static partial class LoginEndpoints
             returnUrl,
             issuedAt,
             linkUserId is null ? LoginStatePayload.PurposeLogin : LoginStatePayload.PurposeLink,
-            linkUserId);
+            linkUserId,
+            client.ClientId,
+            client.SecretVersion);
 
     /// <summary>
     /// Spends up to <paramref name="cost"/> units of the client's window in the login budget and returns the

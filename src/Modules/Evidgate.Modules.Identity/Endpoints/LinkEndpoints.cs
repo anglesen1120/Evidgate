@@ -5,6 +5,7 @@ using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Identity.Ci;
 using Evidgate.Modules.Identity.Login;
+using Evidgate.Modules.Identity.Login.Settings;
 using Evidgate.Modules.Identity.Login.Linking;
 using Evidgate.Modules.Identity.Sessions;
 using Evidgate.Modules.Identity.Sessions.Http;
@@ -129,6 +130,7 @@ internal static class LinkEndpoints
         HttpContext context,
         string provider,
         IEnumerable<ILoginProvider> providers,
+        LoginClients clients,
         LoginStateCookie stateCookie,
         ISessionRequestAuthenticator authenticator,
         ExchangeRateLimiter limiter,
@@ -159,7 +161,9 @@ internal static class LinkEndpoints
             return Result.Failure(foreign);
         }
 
-        var selected = LoginProviderCatalog.Find(providers, provider);
+        var (selected, client) = await LoginProviderCatalog
+            .FindAsync(providers, clients, provider, cancellationToken)
+            .ConfigureAwait(false);
         if (selected is null)
         {
             return Result.Failure(LoginErrors.UnknownProvider);
@@ -180,7 +184,8 @@ internal static class LinkEndpoints
         // The same helper the sign-in route uses, with the calling account as the link target: one place
         // builds the cookie, the PKCE challenge and the authorization URL, so the two cannot drift apart, and
         // the callback decides from the SIGNED state cookie which seam completes the attempt.
-        var began = LoginEndpoints.BeginAuthorization(context, selected, stateCookie, options, clock, returnUrl, resolved.Value);
+        var began = LoginEndpoints.BeginAuthorization(
+            context, selected, client, stateCookie, options, clock, returnUrl, resolved.Value);
         if (!began.IsSuccess)
         {
             return Result.Failure(began.Error!);

@@ -144,5 +144,5 @@ public sealed class GoogleHostedDomainTests
     }
 
     private static ValueTask<LoginProviderResult> ValidateAsync(GoogleValidatorHarness harness, string token) =>
-        harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, TestContext.Current.CancellationToken);
+        harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, GoogleTestHarness.ClientId, TestContext.Current.CancellationToken);
 }

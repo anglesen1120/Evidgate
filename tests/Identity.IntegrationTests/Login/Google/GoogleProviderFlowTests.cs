@@ -30,7 +30,7 @@ public sealed class GoogleProviderFlowTests
         var harness = new FlowHarness();
 
         harness.Provider.Name.ShouldBe("google");
-        harness.Provider.IsConfigured.ShouldBeTrue();
+        harness.Provider.DeploymentClient.ShouldBe(GoogleTestHarness.Client);
     }
 
     [Fact]
@@ -59,7 +59,7 @@ public sealed class GoogleProviderFlowTests
     public void GoogleProvider_AuthorizationUrl_EscapesEveryValue()
     {
         var harness = new FlowHarness();
-        var request = new LoginAuthorizationRequest("a&b=c d", "nonce&1", "challenge+=1", GoogleTestHarness.RedirectUri);
+        var request = new LoginAuthorizationRequest("a&b=c d", "nonce&1", "challenge+=1", GoogleTestHarness.RedirectUri, GoogleTestHarness.ClientId);
 
         var url = harness.Provider.BuildAuthorizationUrl(request);
 
@@ -75,7 +75,7 @@ public sealed class GoogleProviderFlowTests
     public void GoogleProvider_AuthorizationUrl_RequiresStateNonceAndChallenge()
     {
         var harness = new FlowHarness();
-        var incomplete = new LoginAuthorizationRequest(string.Empty, GoogleTestHarness.Nonce, "challenge", GoogleTestHarness.RedirectUri);
+        var incomplete = new LoginAuthorizationRequest(string.Empty, GoogleTestHarness.Nonce, "challenge", GoogleTestHarness.RedirectUri, GoogleTestHarness.ClientId);
 
         Should.Throw<ArgumentException>(() => harness.Provider.BuildAuthorizationUrl(incomplete));
     }
@@ -256,11 +256,11 @@ public sealed class GoogleProviderFlowTests
     }
 
     [Fact]
-    public async Task GoogleProvider_UnconfiguredProvider_IsProviderUnavailable_WithoutAnOutboundCall()
+    public async Task GoogleProvider_BlankEndpoint_IsProviderUnavailable_WithoutAnOutboundCall()
     {
-        var harness = new FlowHarness(settings: GoogleTestHarness.Options(clientSecret: null));
+        var harness = new FlowHarness(settings: GoogleTestHarness.OptionsWithoutTokenEndpoint());
 
-        harness.Provider.IsConfigured.ShouldBeFalse();
+        harness.Provider.HasEndpoints.ShouldBeFalse();
         var result = await harness.Provider.CompleteAsync(Callback(), TestContext.Current.CancellationToken);
 
         result.Failure.ShouldBe(LoginFailure.ProviderUnavailable);
@@ -282,13 +282,13 @@ public sealed class GoogleProviderFlowTests
     }
 
     private static LoginAuthorizationRequest AuthorizationRequest() =>
-        new("test-state-1", GoogleTestHarness.Nonce, "test-code-challenge-1", GoogleTestHarness.RedirectUri);
+        new("test-state-1", GoogleTestHarness.Nonce, "test-code-challenge-1", GoogleTestHarness.RedirectUri, GoogleTestHarness.ClientId);
 
     private static LoginCallbackRequest Callback(string code = "test-authorization-code") => new(
         Code: code,
         CodeVerifier: "test-code-verifier-0123456789abcdef",
         Nonce: GoogleTestHarness.Nonce,
-        RedirectUri: GoogleTestHarness.RedirectUri);
+        RedirectUri: GoogleTestHarness.RedirectUri, Client: GoogleTestHarness.Client);
 
     private static string TokenJson(string idToken) =>
         $$"""{"access_token":"ignored","token_type":"Bearer","expires_in":3599,"id_token":"{{idToken}}"}""";
