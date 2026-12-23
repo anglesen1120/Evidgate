@@ -51,6 +51,47 @@ public sealed partial class PlatformSettingsDefinerTests
     }
 
     [Fact]
+    public async Task Sign_in_age_question_turns_at_fifteen_minutes()
+    {
+        var database = await _fixture.CreateDatabaseAsync();
+        await using var owner = await OpenAsync(_fixture.OwnerConnectionString(database));
+        var operatorId = await AddOperatorAsync(owner);
+
+        // The session guard refuses to move created_at, so the sessions are inserted already backdated. One
+        // transaction keeps now() fixed for the insert and the question: a second of margin holds under load.
+        // The owner asks because it owns the definer; the roles that may call it are pinned below.
+        await using var transaction = await owner.BeginTransactionAsync(Token);
+        var inside = await AddSessionAsync(
+            owner, operatorId, new TimeSpan(0, 14, 59), transaction: transaction);
+        var outside = await AddSessionAsync(
+            owner, operatorId, new TimeSpan(0, 15, 1), transaction: transaction);
+
+        (await ScalarAsync<bool>(
+                owner, "select evidgate.operator_signed_in_recently(@hashes)", transaction, ("hashes", new[] { inside })))
+            .ShouldBeTrue("a sign-in one second inside the fifteen minutes is recent");
+        (await ScalarAsync<bool>(
+                owner, "select evidgate.operator_signed_in_recently(@hashes)", transaction, ("hashes", new[] { outside })))
+            .ShouldBeFalse("a sign-in one second past the fifteen minutes is not recent");
+
+        // The console switch definer refuses at the same boundary before it reads the version; both calls
+        // roll back with the transaction.
+        (await ScalarAsync<string>(
+                owner,
+                "select outcome from evidgate.healing_switch_set_system_operator(@hashes, 'disabled', 'boundary', 0, 'boundary-outside')",
+                transaction,
+                ("hashes", new[] { outside })))
+            .ShouldBe("sign_in_required");
+        (await ScalarAsync<string>(
+                owner,
+                "select outcome from evidgate.healing_switch_set_system_operator(@hashes, 'disabled', 'boundary', 0, 'boundary-inside')",
+                transaction,
+                ("hashes", new[] { inside })))
+            .ShouldBe("set");
+
+        await transaction.RollbackAsync(Token);
+    }
+
+    [Fact]
     public async Task Sign_in_age_question_is_callable_only_by_the_operator_auth_role()
     {
         var database = await _fixture.CreateDatabaseAsync();
