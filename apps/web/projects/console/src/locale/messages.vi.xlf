@@ -436,7 +436,7 @@
       </trans-unit>
       <trans-unit id="console.publish.csrf" datatype="html">
         <source>The request could not be verified and nothing was saved. Publishing again will not help: sign in again.</source>
-        <target state="translated">Không xác minh được yêu cầu và chưa có gì được lưu. Hãy công bố lại.</target>
+        <target state="translated">Không xác minh được yêu cầu và chưa có gì được lưu. Công bố lại sẽ không có tác dụng: hãy đăng nhập lại.</target>
       </trans-unit>
       <trans-unit id="console.publish.rate-limited" datatype="html">
         <source>Too many requests. Nothing was saved. Try again shortly.</source>
