@@ -39,7 +39,7 @@ public sealed class ResolverTests : SessionTestBase
         var subject = Unique.Text("subject");
         await OwnerExecuteAsync(
             "insert into public.user_identity (id, user_id, provider, subject) "
-            + "values (@id, @user_id, 'github', @subject)",
+            + "values (@id, @user_id, 'google', @subject)",
             ("id", Guid.CreateVersion7()),
             ("user_id", userId),
             ("subject", subject));

@@ -119,7 +119,7 @@ internal sealed partial class TrackerImportPageWriter
             return linked;
         }
 
-        tally.Updated++;
+        tally.MarkUpdated(child.Id);
         return Result.Success();
     }
 

@@ -61,9 +61,7 @@ internal sealed class FaultInjectingObjectStorage : IObjectStorage, IDisposable
         services.Remove(descriptor);
         services.AddSingleton<IObjectStorage>(provider =>
         {
-            decorator.Attach((IObjectStorage)ActivatorUtilities.CreateInstance(
-                provider, descriptor.ImplementationType
-                    ?? throw new InvalidOperationException("the IObjectStorage registration has no implementation type")));
+            decorator.Attach((IObjectStorage)descriptor.Activate(provider));
 
             return decorator;
         });

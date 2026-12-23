@@ -110,6 +110,7 @@
         class="min-w-0 max-w-full overflow-x-auto focus-visible:outline-ring"
       >
         <app-data-table
+          [fitToContainer]="true"
           [busy]="fetching()"
           [progressAtPager]="true"
           [rowHeight]="'default'"
@@ -150,6 +151,36 @@
 
 <ng-template #updatedCell let-row>
   <app-absolute-time [value]="row.updated_at" />
+</ng-template>
+
+<ng-template #idCell let-row>
+  <!-- The floor keeps the shortened value readable beside its two buttons. -->
+  <div class="min-w-[12rem]">
+    <app-copyable-identifier
+      [value]="row.requirement_id"
+      [label]="copy.dialog.id"
+      [compact]="true"
+    />
+  </div>
+</ng-template>
+
+<ng-template #parentCell let-row>
+  @if (row.parent_requirement_id === null) {
+    <span class="text-muted-foreground">{{ copy.notSet }}</span>
+  } @else {
+    @let title = parentTitle(row);
+    @if (title !== undefined) {
+      <span class="block min-w-[8rem] wrap-anywhere">{{ title }}</span>
+    } @else {
+      <div class="min-w-[12rem]">
+        <app-copyable-identifier
+          [value]="row.parent_requirement_id"
+          [label]="copy.columns.parent"
+          [compact]="true"
+        />
+      </div>
+    }
+  }
 </ng-template>
 
 <ng-template #viewCell let-row>

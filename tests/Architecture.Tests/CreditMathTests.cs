@@ -130,6 +130,31 @@ public class CreditMathTests
     }
 
     [Fact]
+    public void Consume_ReleasesTheWholeHold_AndARefundMustEqualIt()
+    {
+        var held = new CreditBalance(0, 100);
+
+        CreditMath.TryApply(held, CreditEntryKind.Consume, 40, out var spent, 100).ShouldBeTrue();
+        spent.ShouldBe(new CreditBalance(60, 0));
+        CreditMath.TryApply(held, CreditEntryKind.Consume, 101, out _, 100).ShouldBeFalse();
+        CreditMath.TryApply(held, CreditEntryKind.Refund, 100, out var refunded, 100).ShouldBeTrue();
+        refunded.ShouldBe(new CreditBalance(100, 0));
+        CreditMath.TryApply(held, CreditEntryKind.Refund, 99, out _, 100).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void ToMicro_RoundsUpPositiveCosts_AndClampsAtTheLongMaximum()
+    {
+        CreditMath.ToMicro(0m).ShouldBe(0);
+        CreditMath.ToMicro(-1m).ShouldBe(0);
+        CreditMath.ToMicro(0.0000001m).ShouldBe(1);
+        CreditMath.ToMicro(1m).ShouldBe(1_000_000);
+        CreditMath.ToMicro(1.0000001m).ShouldBe(1_000_001);
+        CreditMath.ToMicro(9_223_372_036_854.775807m).ShouldBe(long.MaxValue);
+        CreditMath.ToMicro(decimal.MaxValue).ShouldBe(long.MaxValue);
+    }
+
+    [Fact]
     public void Wire_NamesMatchTheColumnCheck()
     {
         Kinds.Select(CreditMath.Wire).ShouldBe(["grant", "reserve", "consume", "refund", "expire", "adjust"]);

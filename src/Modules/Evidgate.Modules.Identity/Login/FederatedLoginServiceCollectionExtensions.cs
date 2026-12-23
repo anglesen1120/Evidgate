@@ -1,6 +1,7 @@
 using Evidgate.Modules.Identity.Login.Audit;
 using Evidgate.Modules.Identity.Login.Completion;
 using Evidgate.Modules.Identity.Login.Linking;
+using Evidgate.Modules.Identity.Login.Settings;
 using Evidgate.Modules.Identity.Sessions;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
@@ -15,7 +16,7 @@ namespace Evidgate.Modules.Identity.Login;
 /// Composition of the federated login (02.3.1-T1.1, 02.3.1-T1.4): the options of <c>EVIDGATE:Login</c>, the
 /// pending-login cookie, the one-time <c>state</c> record, the session store of 02.3.2-T1 and the login
 /// completion that turns a verified identity into a session. The providers themselves are registered by each
-/// provider's own extension (02.3.1-T1.2's <c>AddGoogleLogin</c>, 02.3.1-T1.3's <c>AddGitHubLogin</c>), and
+/// provider's own extension (<c>AddGoogleLogin</c>, <c>AddEntraLogin</c>), and
 /// the routes resolve them as <see cref="ILoginProvider"/>.
 /// </summary>
 /// <remarks>
@@ -65,6 +66,7 @@ internal static class FederatedLoginServiceCollectionExtensions
         // 02.3.1-T2 (Q1): the staged-invite cookie of POST /v1/auth/invite-token. Same Data Protection ring and
         // a purpose of its own, so a login cookie can never be read as an invite one (or the reverse).
         services.TryAddSingleton<InviteTokenCookie>();
+        services.TryAddSingleton<LoginClients>();
         services.TryAddSingleton<ILoginReplayCache, LoginReplayCache>();
 
         // 02.3.1-T1.4: the real completion — the user/identity upsert, the active-membership check, the

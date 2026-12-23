@@ -7,10 +7,14 @@ using Evidgate.BuildingBlocks.Persistence.Secrets;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.Pipeline;
 using Evidgate.Modules.Authoring;
+using Evidgate.Modules.Authoring.Infrastructure.Generation;
 using Evidgate.Modules.Authoring.Infrastructure.Intake.Jobs;
 using Evidgate.Modules.Authoring.Infrastructure.Reports;
+using Evidgate.Modules.Authoring.Trackers.Infrastructure;
 using Evidgate.Modules.Catalog;
 using Evidgate.Modules.Evidence;
+using Evidgate.Modules.Evidence.Application.Deletion;
+using Evidgate.Modules.Evidence.Application.StorageUsage;
 using Evidgate.Modules.Evidence.Infrastructure.Parsing.Runner;
 using Evidgate.Modules.Healing;
 using Evidgate.Modules.Identity;
@@ -94,6 +98,10 @@ public static class WorkerHost
         // Api — which shares every other module piece — must never be able to resolve IParseRunner or claim the task
         // (06.3.6 review, security finding).
         builder.Services.AddParseRunner(builder.Configuration);
+        // The retention job and the orphan sweeper: they delete and list objects, so only the Worker composes them.
+        builder.Services.AddEvidenceArtifactSweeps();
+        // The daily storage usage roll-up: it scans every tenant and writes metering rows, so only the Worker composes it.
+        builder.Services.AddEvidenceStorageUsage();
         // 07.1.1-T1: the policy module, so every handler the Api composes resolves here too.
         builder.Services.AddPolicyModule();
         // 02.2.1-T1.2: both entry points compose the same module set (00 §5.1 A1).
@@ -108,6 +116,9 @@ public static class WorkerHost
         builder.Services.AddAuthoringIntakeJobs();
         // The report snapshot build handler: it claims `authoring_test_report_build` tasks, so only the Worker composes it.
         builder.Services.AddAuthoringReportJobs();
+        builder.Services.AddAuthoringTrackerJobs();
+        // The generation run handler: it claims `authoring_generation_run` tasks, so only the Worker composes it.
+        builder.Services.AddAuthoringGenerationJobs();
 
         // 01.5.1-T1.2/T1.4: the durable task queue — claim loops per queue and the
         // cron schedule runner. Both are registered in every worker; the unique fire
@@ -216,5 +227,8 @@ public static class WorkerHost
         // The Worker composes the Identity module too, so a limiter budget the store cannot honour refuses the boot
         // here with one named line, as in the Api, instead of through the host's start-failure stack trace.
         host.Services.ValidateRateLimitOptions();
+
+        // Intake caps: an out-of-range limit must refuse the boot, never run loosened.
+        host.Services.ValidateAuthoringOptions();
     }
 }

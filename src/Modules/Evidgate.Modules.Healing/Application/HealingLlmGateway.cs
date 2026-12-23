@@ -1,10 +1,10 @@
-using System.Data.Common;
 using Evidgate.BuildingBlocks.Observability;
+using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Healing.Contracts;
+using Evidgate.Modules.Healing.Domain;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using Npgsql;
 
 namespace Evidgate.Modules.Healing.Application;
 
@@ -114,19 +114,30 @@ internal sealed record HealingLlmInvocation(HealingLlmResult Result, Guid CallId
 /// </para>
 /// <para>
 /// A reservation is released in a fresh scope only for a failure before the request is sent. Once the provider call has
-/// started, a throw, a cancel, a timeout or a failed settlement keeps the estimate charged (an error row records it),
-/// because the provider may have billed the call. A hard process kill between the phases leaks the same way until the
-/// period resets; every such leak can only over-count,
-/// which makes the next reservation refuse sooner. Real usage above an estimate is charged at settlement, so a call can
-/// overshoot a cap by its excess until the provider enforces an output ceiling. The reset belongs to the reset schedule.
+/// started, a throw, a cancel, a timeout or a failed settlement keeps the estimate on the project's budget and on the
+/// platform's daily counter, because the provider may have billed the call. The tenant's AI credit pays only when the
+/// call's final status is <c>ok</c>: an answer the schema refused (on either attempt), a call the caller cancelled, a
+/// timeout and any failure cost the tenant nothing, while the project's budget and the platform's day keep what the
+/// provider may have billed. A hard process kill between the phases
+/// leaks until the period resets; such a leak over-counts, except that a cost above the hold that is never settled stays
+/// counted on the platform only as the hold. Real usage above
+/// an estimate is charged at settlement (the tenant's credit stays capped at its hold), so a call can overshoot a cap by
+/// its excess until the provider enforces an output ceiling. The reset belongs to the reset schedule.
 /// </para>
 /// </remarks>
 internal sealed partial class HealingLlmGateway(
     IHealingLlmProvider provider,
     HealingLlmCallRecorder recorder,
+    HealingOptInStore optins,
     IHealingAvailabilityResolver availability,
     HealingLlmBudgetLedger ledger,
+    IAiCreditMeter meter,
+    AiSpendCap spendCap,
+    AiTransferIntentStore intents,
     HealingLlmTransactions transactions,
+    IAiCallAdmission admissions,
+    AiModelCatalog catalog,
+    ITaskAlertSink alerts,
     IOptions<HealingProviderOptions> options,
     IOptions<HealingLlmOptions> llmOptions,
     IRedactionPipeline redaction,
@@ -136,6 +147,15 @@ internal sealed partial class HealingLlmGateway(
     /// <param name="orgId">The tenant the call belongs to, from the caller's authenticated context.</param>
     /// <param name="request">The call; its payload is the raw prompt text, which the gateway masks before any send.</param>
     /// <param name="cancellationToken">Cancellation of the call.</param>
+    /// <param name="callId">
+    /// The id the call's credit is held under and its reporting row takes, or null to let the gateway choose. It names
+    /// one invocation: an id whose credit was already held is refused rather than sent again.
+    /// </param>
+    /// <param name="accepts">
+    /// A pure check of the raw answer the caller runs its own structure rules in; false means it cannot use the
+    /// answer. Runs after the schema check and before settlement, so a refused answer retries once and pays nothing.
+    /// </param>
+    /// <param name="maxOutputTokens">The most output tokens one attempt may produce, or null for the adapter's own.</param>
     /// <returns>
     /// The outcome, with the id of the row that reports it, or the failure of a guard that refused the call.
     /// </returns>
@@ -143,72 +163,103 @@ internal sealed partial class HealingLlmGateway(
     /// The request cannot be attributed, or its declared schema is not a JSON Schema document. Both are refused before
     /// the provider is called, so neither spends a token nor writes a row.
     /// </exception>
-    /// <exception cref="InvalidOperationException">The caller holds a tenant scope open.</exception>
+    /// <exception cref="InvalidOperationException">The caller holds a tenant scope open, or the call id was already used.</exception>
     internal async Task<Result<HealingLlmInvocation>> InvokeAsync(
         Guid orgId,
         HealingLlmRequest request,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Guid? callId = null,
+        Func<string, bool>? accepts = null,
+        int? maxOutputTokens = null)
     {
         ArgumentNullException.ThrowIfNull(request);
+        if (maxOutputTokens is <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(maxOutputTokens), "an output ceiling is a positive number");
+        }
+
 
         HealingLlmRequestRules.EnsureValid(request);
-
-        if (await AdmissionRefusalAsync(orgId, request, cancellationToken).ConfigureAwait(false) is { } refusal)
+        if (callId == Guid.Empty)
         {
-            return refusal;
+            throw new ArgumentException("a call id must not be the empty id", nameof(callId));
+        }
+
+        var (admission, refusal) = await AdmitAsync(orgId, request, cancellationToken).ConfigureAwait(false);
+        if (admission is null)
+        {
+            return Refuse(refusal!);
         }
 
         // Compiled before the first attempt: a declaration that does not compile is a caller bug, and refusing it here
         // keeps the provider, the budget and the table out of a failure that has nothing to do with them.
         var schema = HealingLlmResponseSchema.Compile(request.ResponseSchema);
+        var check = new AnswerCheck(schema, accepts);
+        return await InvokeAttemptsAsync(
+                orgId,
+                request,
+                check,
+                callId ?? Guid.CreateVersion7(),
+                admission with { MaxOutputTokens = maxOutputTokens },
+                cancellationToken)
+            .ConfigureAwait(false);
+    }
 
+    /// <summary>Runs the bounded attempts of a validated call under its credit reserve and collects their spend.</summary>
+    private async Task<Result<HealingLlmInvocation>> InvokeAttemptsAsync(
+        Guid orgId,
+        HealingLlmRequest request,
+        AnswerCheck check,
+        Guid callId,
+        AiAdmission admission,
+        CancellationToken cancellationToken)
+    {
         // The caller sees what the whole call spent, not only the attempt that happened to answer last (AC7).
         var totalTokens = 0L;
         var totalCost = 0m;
         HealingLlmInvocation? last = null;
         var redacted = new RedactedPayload();
+        var credit = new CallCredit(orgId, request.ProjectId, callId, admission);
+        HealingLlmReservation? reservation = null;
 
         for (var attempt = 1; ; attempt++)
         {
-            var (verdict, reservation) = await transactions
-                .RunAsync(
-                    orgId,
-                    request.ProjectId,
-                    ct => ledger.ReserveAsync(request.ProjectId, EstimatedTokens(request), llmOptions.Value.ReservedCostPerCall, ct),
-                    cancellationToken)
-                .ConfigureAwait(false);
-
-            if (BudgetRefusal(verdict) is { } budgetReason)
+            if (attempt == 1)
             {
-                // A refused retry leaves the first attempt's recorded failure as the outcome: it is final, and nothing
-                // more may be spent.
-                if (last is not null)
+                var (reserved, refusal) = await ReserveAsync(orgId, request, credit, cancellationToken).ConfigureAwait(false);
+                if (refusal is not null)
                 {
-                    EvidgateTelemetry.RecordHealingLlmRefused(budgetReason);
-                    return Result.Success(last);
+                    return Refuse(refusal);
                 }
 
-                return Refuse(budgetReason);
+                reservation = reserved;
             }
 
-            var attemptResult = await RunAttemptAsync(orgId, request, attempt, schema, reservation, redacted, cancellationToken)
+            var attemptResult = await RunAttemptAsync(orgId, request, attempt, check, reservation, credit, redacted, cancellationToken)
                 .ConfigureAwait(false);
+
+            // A revoke caught before the first send refuses the call; on a retry the recorded status answers.
+            if (attempt == 1 && attemptResult.Status == HealingLlmStatuses.BlockedNoOptin)
+            {
+                return Refuse(HealingLlmRefusals.ProviderNotApproved);
+            }
 
             // A token total that two attempts could push past int is clamped instead of wrapping negative.
             totalTokens = Math.Min(totalTokens + attemptResult.Tokens, int.MaxValue);
             totalCost += attemptResult.Cost;
 
-            last = new HealingLlmInvocation(
-                new HealingLlmResult(
-                    attemptResult.Status,
-                    attemptResult.Status == HealingLlmStatuses.Ok ? attemptResult.Content : null,
-                    (int)totalTokens,
-                    totalCost),
-                attemptResult.CallId);
+            last = Invocation(attemptResult, (int)totalTokens, totalCost);
 
-            // AC1: one fresh call answers a schema violation; a second refusal is final and the caller sees no content.
-            if (attemptResult.Status == HealingLlmStatuses.SchemaViolation && attempt < HealingLlmRequestRules.MaxAttempts)
+            // A refused retry leaves the first attempt's recorded failure as the outcome: it is final, and no more is spent.
+            if (attemptResult.RetryRefusal is { } retryReason)
             {
+                EvidgateTelemetry.RecordHealingLlmRefused(retryReason);
+                return Result.Success(last);
+            }
+
+            if (attemptResult.RetryPlanned)
+            {
+                reservation = attemptResult.RetryReservation;
                 continue;
             }
 
@@ -216,21 +267,52 @@ internal sealed partial class HealingLlmGateway(
         }
     }
 
+    // Only an accepted answer carries content; the totals are the whole call's.
+    private static HealingLlmInvocation Invocation(AttemptOutcome attempt, int tokens, decimal cost) =>
+        new(
+            new HealingLlmResult(
+                attempt.Status,
+                attempt.Status == HealingLlmStatuses.Ok ? attempt.Content : null,
+                tokens,
+                cost),
+            attempt.CallId);
+
     /// <summary>
     /// One two-phase attempt: the reservation is already committed, the provider runs outside any transaction, and the
     /// settlement commits usage and the row together. A failure before the request is sent releases the reservation; once it may have been sent, the estimate stays charged.
     /// </summary>
-    private async Task<(string Status, string? Content, int Tokens, decimal Cost, Guid CallId)> RunAttemptAsync(
+    private async Task<AttemptOutcome> RunAttemptAsync(
         Guid orgId,
         HealingLlmRequest request,
         int attempt,
-        Corvus.Json.Validator.JsonSchema? schema,
+        AnswerCheck check,
         HealingLlmReservation? reservation,
+        CallCredit credit,
         RedactedPayload redacted,
         CancellationToken cancellationToken)
     {
-        var (result, outcome, notSent) = await SendAsync(orgId, request, attempt, reservation, redacted, cancellationToken)
+        var (result, outcome, notSent, proof) = await SendAsync(orgId, request, attempt, reservation, credit, redacted, cancellationToken)
             .ConfigureAwait(false);
+        credit.MeteredMicro = ReportsUsage(result) && result.Cost > 0m ? CreditMath.ToMicro(result.Cost) : null;
+
+        var status = result.Status;
+        var content = result.Content;
+
+        // Fail closed: an empty answer, a body that is not JSON, one the declared schema refuses, or one the
+        // caller's own structure check refuses is not content.
+        if (status == HealingLlmStatuses.Ok && !check.Accepts(content))
+        {
+            status = HealingLlmStatuses.SchemaViolation;
+            content = null;
+        }
+
+        // The tenant pays for the status the caller will see, so this follows the schema check.
+        credit.Add(CallCredit.AmountMicro(status, result.Cost, notSent, EstimateMicro(credit, reservation)));
+        if (!notSent)
+        {
+            // Whatever the status, a sent request may be billed: the platform counts it even when the tenant pays nothing.
+            credit.AddPlatform(result.Cost > 0m ? CreditMath.ToMicro(result.Cost) : EstimateMicro(credit, reservation));
+        }
 
         if (reservation is not null && !notSent && !ReportsUsage(result))
         {
@@ -239,177 +321,12 @@ internal sealed partial class HealingLlmGateway(
             result = result with { Tokens = reservation.Tokens, Cost = reservation.Cost };
         }
 
-        var status = result.Status;
-        var content = result.Content;
-
-        // Fail closed: an empty answer, a body that is not JSON, or one the declared schema refuses is not content.
-        if (status == HealingLlmStatuses.Ok && !HealingLlmResponseSchema.Accepts(schema, content))
-        {
-            status = HealingLlmStatuses.SchemaViolation;
-            content = null;
-        }
-
-        var callId = await SettleAttemptAsync(orgId, request, attempt, status, result, reservation, outcome.Report)
+        // One fresh call answers a schema violation; a second refusal is final and the caller sees no content.
+        var willRetry = status == HealingLlmStatuses.SchemaViolation && attempt < HealingLlmRequestRules.MaxAttempts;
+        var settled = await SettleAttemptAsync(orgId, request, attempt, status, result, reservation, willRetry, credit, outcome.Report, proof)
             .ConfigureAwait(false);
-        return (status, content, result.Tokens, result.Cost, callId);
-    }
-
-    /// <summary>Mask, then send the masked text, or send nothing when the mask could not be trusted (NotSent: it never left).</summary>
-    private async Task<(HealingLlmResult Result, RedactionOutcome Outcome, bool NotSent)> SendAsync(
-        Guid orgId,
-        HealingLlmRequest request,
-        int attempt,
-        HealingLlmReservation? reservation,
-        RedactedPayload redacted,
-        CancellationToken cancellationToken)
-    {
-        // Nothing has left the process yet, so nothing can have been billed: a cancel here gives the hold back whole.
-        await ReleaseIfCancelledAsync(orgId, request.ProjectId, reservation, cancellationToken).ConfigureAwait(false);
-
-        // After every admission guard and the budget hold, before the first byte can leave: the one place the payload
-        // is masked (once per call; a retry sends the same masked text), outside any transaction.
-        RedactionOutcome outcome;
-        try
-        {
-            outcome = redacted.Outcome ??= redaction.Redact(request.Payload);
-        }
-        catch
-        {
-            // A pipeline fault sends nothing, so the hold goes back whole and the fault is the caller's to see.
-            await ReleaseAsync(orgId, request.ProjectId, reservation).ConfigureAwait(false);
-            throw;
-        }
-
-        if (outcome.Blocked)
-        {
-            // A secret-shaped value survived masking: no provider is reached, nothing is billed, the row says why.
-            LogLeakBlocked(request.ProjectId, outcome.Report.Findings.Count);
-            return (new HealingLlmResult(HealingLlmStatuses.BlockedLeak, null, 0, 0m), outcome, true);
-        }
-
-        // The mask runs synchronously and can outlive the caller's patience: a cancel seen now still sends nothing.
-        await ReleaseIfCancelledAsync(orgId, request.ProjectId, reservation, cancellationToken).ConfigureAwait(false);
-
-        try
-        {
-            // Bring the provider's numbers inside the row's bounds before recording, so an unknown status or impossible cost cannot fail the INSERT.
-            var answer = HealingLlmResultRules.Recordable(
-                await provider.InvokeAsync(request with { Payload = outcome.Text }, cancellationToken).ConfigureAwait(false));
-            return (answer, outcome, false);
-        }
-        catch (HealingLlmNotSentException)
-        {
-            // A handler refused before the send, so nothing can have been billed: settling zero usage records the
-            // error row and returns the whole hold, unlike the unknown-outcome failures below that keep it charged.
-            return (new HealingLlmResult(HealingLlmStatuses.Error, null, 0, 0m), outcome, true);
-        }
-        catch
-        {
-            // The request may have left the process, so the provider may bill it whatever the outcome was: the hold
-            // stays as the charge (an over-count at worst) and an error row records it. Refunding here would let
-            // repeated failing calls drain the budget past its cap.
-            await ChargeEstimateAsync(orgId, request, attempt, reservation, outcome.Report).ConfigureAwait(false);
-            throw;
-        }
-    }
-
-    /// <summary>
-    /// Commits the attempt row and the usage together. A settlement that fails keeps the hold (see the catches), except
-    /// for a refused call: nothing was sent, so a settlement that rolls back gives the hold back.
-    /// </summary>
-    private async Task<Guid> SettleAttemptAsync(
-        Guid orgId,
-        HealingLlmRequest request,
-        int attempt,
-        string status,
-        HealingLlmResult result,
-        HealingLlmReservation? reservation,
-        RedactionReport report)
-    {
-        var rolledBack = false;
-        try
-        {
-            // The provider was paid whether or not the caller is still listening, so the settlement ignores cancellation.
-            var callId = await transactions
-                .RunAsync(
-                    orgId,
-                    request.ProjectId,
-                    async ct =>
-                    {
-                        try
-                        {
-                            var id = await recorder
-                                .RecordAsync(request, attempt, status, result.Tokens, result.Cost, report, ct)
-                                .ConfigureAwait(false);
-
-                            if (reservation is not null)
-                            {
-                                await ledger.SettleAsync(request.ProjectId, reservation, result.Tokens, result.Cost, ct)
-                                    .ConfigureAwait(false);
-                            }
-
-                            return id;
-                        }
-                        catch
-                        {
-                            rolledBack = true;
-                            throw;
-                        }
-                    },
-                    CancellationToken.None)
-                .ConfigureAwait(false);
-
-            return callId;
-        }
-        catch when (rolledBack && status == HealingLlmStatuses.BlockedLeak)
-        {
-            // The hold was committed before the mask ran and the rollback took the row, its report and the audit entry
-            // with it. Nothing left the process, so the hold goes back in a fresh scope and the failure still surfaces.
-            await ReleaseAsync(orgId, request.ProjectId, reservation).ConfigureAwait(false);
-            throw;
-        }
-        catch (Exception exception) when (exception is DbException or IOException)
-        {
-            // The provider answered, so its usage is owed whether or not the ledger took it. The hold stays as the charge:
-            // releasing after a refused or lost settlement would refund billed spend (or subtract it twice), so the
-            // counters can only over-count until the period resets.
-            LogSettlementUnknown(exception, request.ProjectId);
-            throw;
-        }
-    }
-
-    /// <summary>
-    /// Records a call whose outcome is unknown as an error row at the held estimate and settles the hold to exactly that,
-    /// so the counters keep the charge. Faults here are logged: the hold stays either way and must not mask the failure.
-    /// </summary>
-    private async Task ChargeEstimateAsync(
-        Guid orgId,
-        HealingLlmRequest request,
-        int attempt,
-        HealingLlmReservation? reservation,
-        RedactionReport report)
-    {
-        if (reservation is null)
-        {
-            return;
-        }
-
-        try
-        {
-            _ = await SettleAttemptAsync(
-                    orgId,
-                    request,
-                    attempt,
-                    HealingLlmStatuses.Error,
-                    new HealingLlmResult(HealingLlmStatuses.Error, null, reservation.Tokens, reservation.Cost),
-                    reservation,
-                    report)
-                .ConfigureAwait(false);
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            LogSettlementUnknown(exception, request.ProjectId);
-        }
+        return new AttemptOutcome(
+            status, content, result.Tokens, result.Cost, settled.CallId, settled.RetryPlanned, settled.RetryReservation, settled.RetryRefusal);
     }
 
     /// <summary>
@@ -422,11 +339,18 @@ internal sealed partial class HealingLlmGateway(
         && result.Status != HealingLlmStatuses.Error
         && (result.Tokens > 0 || result.Cost > 0m);
 
+    /// <summary>The destination the deployment runs: the name the tenant must have approved for the project.</summary>
+    private string ProviderName =>
+        options.Value.ProviderName
+        ?? throw new InvalidOperationException("the healing LLM gateway ran without a selected provider");
+
     /// <summary>The tokens to hold for one attempt: the prompt and schema estimate plus the output ceiling.</summary>
     /// <param name="request">The call about to be placed.</param>
-    private int EstimatedTokens(HealingLlmRequest request) =>
+    /// <param name="admission">What the call was admitted with, including its output ceiling.</param>
+    private int EstimatedTokens(HealingLlmRequest request, AiAdmission admission) =>
         (int)Math.Min(
-            (((long)request.Payload.Length + (request.ResponseSchema?.Length ?? 0)) / 4) + 1 + llmOptions.Value.ReservedOutputTokens,
+            (((long)request.Payload.Length + (request.ResponseSchema?.Length ?? 0)) / 4) + 1
+                + (admission.MaxOutputTokens ?? llmOptions.Value.ReservedOutputTokens),
             int.MaxValue);
 
     /// <summary>The refusal reason a budget verdict maps to, or null when the reservation was taken or is not needed.</summary>
@@ -443,20 +367,21 @@ internal sealed partial class HealingLlmGateway(
     };
 
     /// <summary>
-    /// The guard the call stops at before any reservation, or null when it may proceed: no selected provider, or a switch
-    /// that forbids acting. Shadow and enabled both proceed — shadow healing still analyses.
+    /// The guard the call stops at before any reservation: no selected provider, a switch that forbids acting, or a
+    /// published configuration that cannot serve the model. Shadow and enabled both proceed — shadow healing still
+    /// analyses. Returns what the call was admitted with, or the reason it was not.
     /// </summary>
     /// <param name="orgId">The tenant the call belongs to.</param>
     /// <param name="request">The call about to be placed.</param>
     /// <param name="cancellationToken">Cancellation.</param>
-    private async Task<Result<HealingLlmInvocation>?> AdmissionRefusalAsync(
+    private async Task<(AiAdmission? Admission, string? Refusal)> AdmitAsync(
         Guid orgId,
         HealingLlmRequest request,
         CancellationToken cancellationToken)
     {
         if (options.Value.Kind == HealingProviderKind.None)
         {
-            return Refuse(HealingLlmRefusals.ProviderDisabled);
+            return (null, HealingLlmRefusals.ProviderDisabled);
         }
 
         var mode = await transactions
@@ -467,10 +392,13 @@ internal sealed partial class HealingLlmGateway(
                 cancellationToken)
             .ConfigureAwait(false);
 
-        return mode is HealingAvailability.Enabled or HealingAvailability.Shadow
-            ? null
-            : Refuse(HealingLlmRefusals.HealingDisabled);
+        return Acts(mode)
+            ? await admissions.AdmitAsync(request.Model, cancellationToken).ConfigureAwait(false)
+            : (null, HealingLlmRefusals.HealingDisabled);
     }
+
+    private static bool Acts(HealingAvailability mode) =>
+        mode is HealingAvailability.Enabled or HealingAvailability.Shadow;
 
     /// <summary>The refusal of one call: counted once, then returned as the typed failure.</summary>
     /// <param name="reason">One of <see cref="HealingLlmRefusals"/>' constants.</param>

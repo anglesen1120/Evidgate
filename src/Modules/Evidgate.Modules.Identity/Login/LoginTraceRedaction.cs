@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Evidgate.Modules.Identity.Operators;
 
 namespace Evidgate.Modules.Identity.Login;
 
@@ -20,6 +21,9 @@ internal static class LoginTraceRedaction
     /// <summary>The route prefix both federated-login routes are mounted under (<c>LoginEndpoints</c>).</summary>
     internal const string LoginPathPrefix = "/v1/auth/oidc/";
 
+    /// <summary>The staff sign-in routes, whose callback query carries the same pair.</summary>
+    internal const string OperatorPathPrefix = OperatorPaths.AuthPrefix;
+
     /// <summary>The span tag that carries the query string on its own.</summary>
     internal const string QueryTag = "url.query";
 
@@ -40,6 +44,7 @@ internal static class LoginTraceRedaction
     internal static bool IsLoginRoute(string? path) =>
         !string.IsNullOrEmpty(path)
         && (path.StartsWith(LoginPathPrefix, StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith(OperatorPathPrefix, StringComparison.OrdinalIgnoreCase)
             || IsTrackerCallbackRoute(path));
 
     /// <summary>

@@ -28,8 +28,11 @@ describe('ShellComponent', () => {
     has: (permission: string) => permission === 'project:read',
   };
 
+  let loadQuota: Mock;
+
   beforeEach(async () => {
     restoreBrowserApis = stubScopeBrowserApis();
+    loadQuota = vi.fn();
     vi.stubGlobal('innerWidth', 1440);
     await TestBed.configureTestingModule({
       imports: [ShellComponent],
@@ -38,7 +41,7 @@ describe('ShellComponent', () => {
         provideZonelessChangeDetection(),
         provideRouter([{ path: '**', component: NotFoundPage }]),
         { provide: SessionStore, useValue: session },
-        { provide: QuotaStore, useValue: { badge: signal(null), load: vi.fn() } },
+        { provide: QuotaStore, useValue: { badge: signal(null), load: loadQuota } },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(ShellComponent);
@@ -71,6 +74,11 @@ describe('ShellComponent', () => {
     expect(root.querySelector('nav[aria-label="Primary navigation"]')).not.toBeNull();
     expect(root.querySelector('router-outlet')).not.toBeNull();
     expect(root.textContent).not.toContain('QA engineer');
+  });
+
+  it('creates no quota badge and asks for no quota before the phase that serves runs', () => {
+    expect(root.querySelector('app-quota-badge')).toBeNull();
+    expect(loadQuota).not.toHaveBeenCalled();
   });
 
   it('keeps the sticky navigation viewport inside the full-height desktop sidebar', () => {

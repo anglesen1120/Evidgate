@@ -170,7 +170,21 @@ export function seedQuery(seed: OnboardingSeed): string {
  * override an operation the seed pins.
  */
 export function seedQueryWith(seed: OnboardingSeed, extra: readonly string[]): string {
-  return `?${[WIZARD_GRANTS, ...SEED_TOGGLES[seed], ...extra].join('&')}`;
+  const toggles = [WIZARD_GRANTS, trackerConnectionsToggle('empty'), ...SEED_TOGGLES[seed]];
+  return `?${[...toggles, ...extra].join('&')}`;
+}
+
+/** The answer to step 2's one tracker read; a seed has no connection unless a spec says so. */
+export function trackerConnectionsToggle(variant: string): string {
+  return `fixture.variant.listTrackerConnections=${variant}`;
+}
+
+/** Step 2's ingest token page sits in a collapsed section under the choice. */
+export async function openCiSection(page: Page): Promise<void> {
+  const toggle = page.getByTestId('onboarding-ci-toggle');
+  await expect(toggle).toBeVisible();
+  if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 }
 
 /** Fixture variants for the explicit commands on the optional credential page. */

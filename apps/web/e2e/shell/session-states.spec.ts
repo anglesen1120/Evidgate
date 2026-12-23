@@ -36,10 +36,9 @@ test.describe('no usable session (AC5)', () => {
     await expect(page.getByRole('navigation')).toHaveCount(0);
     await expect(page.locator('#main-content')).toHaveCount(0);
     // 09.1.1-T5.1 replaced the T4 placeholder with the real sign-in screen: the page is a login
-    // card that offers the provider buttons its flow has (D-S98-Q3) and no password field.
+    // card that offers the provider button its flow has (D-S98-Q3) and no password field.
     await expect(page.locator('main h1')).toHaveText('Sign in to Evidgate');
     await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeEnabled();
-    await expect(page.getByRole('button', { name: 'Continue with GitHub' })).toBeEnabled();
     await expect(page.locator('main input')).toHaveCount(0);
     // No notice: nothing happened to this tab yet.
     await expect(page.locator('.login-notice')).toHaveText('');

@@ -26,7 +26,7 @@ Legend as in [`../../AGENTS.md`](../../AGENTS.md): ✅ verified with a link · �
 
 **Rules.**
 
-1. **Never write `public.healing_switch` by hand.** The supported tenant/project path is the route (§5.1); the system path is the definer `evidgate.healing_switch_set_system`, introduced by `0052_healing_switch.sql` and rewritten with its final ACL and audit insert by `0105_platform_operator_role.sql`. Its dedicated runtime grantee is `evidgate_platform_operator`, reached through `psql` (§5.2). A hand `UPDATE` bypasses the API Apply clamp, minimum-reason validation and audit/outbox path; it does **not** bypass the column CHECKs on stored modes and the 2000-character maximum.
+1. **Never write `public.healing_switch` by hand.** The supported tenant/project path is the route (§5.1); the system path is the definer `evidgate.healing_switch_set_system`, introduced by `0052_healing_switch.sql` and rewritten with its final ACL and audit insert by `0105_platform_operator_role.sql`. Its dedicated runtime grantee is `evidgate_platform_operator`, reached through `psql` (§5.2); a signed-in operator reaches it through the console route (§5.2, last paragraph), which calls it from `evidgate.healing_switch_set_system_operator` (`0164_healing_console_switch.sql`). A hand `UPDATE` bypasses the API Apply clamp, minimum-reason validation and audit/outbox path; it does **not** bypass the column CHECKs on stored modes and the 2000-character maximum.
 2. **Never try to set `unavailable`.** It is a derived observation; three enforcing layers refuse to store it (§3).
 3. **Write a reason.** It is optional in `healing-switch-set.v1` and in `HEALING_SWITCH_COPY.reasonLabel`, but it is the human context stored with the change. Tenant/project audit metadata records the new mode; platform audit records old/new modes, not the reason.
 4. **A first write on a scope has no earlier mode to restore.** A system flip leaves `old_mode` in `public.platform_operator_audit` — `null` when that call created the row — while a tenant/project audit entry stores only the new mode, and a `PUT` on a scope with no row **creates** it (§7). For a scope with no row, record the posture you replaced. Record the `X-Request-Id` the response **echoes** for every member flip (send a safe token of your own when you want the value known in advance) — the echoed value is the only handle that ties the audit entry back to your own write (§5.1).
@@ -37,7 +37,7 @@ Legend as in [`../../AGENTS.md`](../../AGENTS.md): ✅ verified with a link · �
 
 | Scope | Row identity | Who writes it | Route |
 |---|---|---|---|
-| `system` | one row, `org_id` NULL; partial unique `healing_switch_system_key` (`0052_healing_switch.sql`) | a human in `psql` as `evidgate_platform_operator`, through the definer; final grant in `0105_platform_operator_role.sql` | `select * from evidgate.healing_switch_set_system(…)` (§5.2); the operator POST remains fail-closed |
+| `system` | one row, `org_id` NULL; partial unique `healing_switch_system_key` (`0052_healing_switch.sql`) | a human in `psql` as `evidgate_platform_operator`, through the definer; final grant in `0105_platform_operator_role.sql`. Or a signed-in operator through the console route | `select * from evidgate.healing_switch_set_system(…)` (§5.2), or `POST /internal/operator/healing/switch` by a signed-in operator |
 | `tenant` | one row per org; `healing_switch_tenant_key` (`0052_healing_switch.sql`) | a member holding `healing:configure` | `PUT /v1/healing/switch` with `scope: tenant` (`HealingEndpoints.MapHealingEndpoints`) |
 | `project` | one row per org/project; `healing_switch_project_key` (`0052_healing_switch.sql`) | the same permission, project in scope | `PUT /v1/healing/switch` with `scope: project` and `project_id` |
 
@@ -92,7 +92,7 @@ How to verify it on a live deployment:
 |---|---|---|---|---|
 | `tenant`, `project` | `healing:configure` | `[Permission(Permissions.Healing.Configure)]`, `SetHealingSwitchCommandHandler` | built-in `tenant_admin` only; tenant-assignable/non-reserved (`0010_identity_permission_catalogue.sql`, `contracts/permissions.json`) | ✅ shipped |
 | `tenant`, `project` (read) | `healing:triage` | `[Permission(Permissions.Healing.Triage)]`, `GetHealingSwitchQueryHandler` | built-in `qa_engineer` only; tenant-assignable/non-reserved (same catalogue) | ✅ shipped |
-| `system` (HTTP) | planned `platform_operator` identity and audited support grant | `RequireOperatorFilter` on the operator route | planned platform operator | ⚠️ `DenyAllOperatorGate` denies every caller; current app-role writer also lacks definer EXECUTE |
+| `system` (HTTP) | staff session on the operator origin plus an opened `PlatformCommand` class | `OperatorIngressMiddleware` + `StaffSessionOperatorGate` (`RequireOperatorAccess(OperatorAccess.PlatformCommand)`) | planned platform operator | ⚠️ the gate admits only the staff-session class, so this route answers 401 without a staff session and 403 with one (404 off the operator origin or when `EVIDGATE__OPERATOR__ORIGIN` is unset); the app-role writer also lacks definer EXECUTE |
 | `system` (database) | dedicated runtime EXECUTE grant to `evidgate_platform_operator`; `PUBLIC`, app, operator, worker and scheduler revoked | definer ACL in `0105_platform_operator_role.sql` | authorized person at `psql`, never the Api process | ✅ shipped migration; deployment verification pending |
 
 Two boundaries worth stating explicitly:
@@ -176,7 +176,7 @@ unset PGPASSWORD
 
 The Apply write gate is Api-side, not in the definer: `HealingSystemSwitchWriter.SetAsync` rejects `enabled` while Apply is off, whereas SQL accepts it. On read, `HealingApplyClamp.Apply` additionally turns an otherwise `enabled` resolution into `shadow` while Apply is off; scope views still show stored `enabled`. Storing it through SQL does not demonstrate that healing apply is on.
 
-**Not possible yet:** `POST /internal/operator/healing/switch` cannot write on the shipped host. `DenyAllOperatorGate` refuses every caller; even with a gate override, the app-role writer lacks definer EXECUTE and returns a forbidden result. The operator-access receiver is 02.8.1-T2.1 (`plans/features/02-identity-tenancy/02.8.1-time-boxed-operator-access.md`), alongside the support-grant work in T1. Its operator-role access plan does not itself specify a credential authorized to call this platform-only definer: that system-write wiring remains an owner decision. Keep using the dedicated SQL path until both boundaries are explicitly resolved.
+**Console path.** A signed-in operator on the operator origin reads `GET /internal/operator/ai`; `system_switch.etag` is the row version (`"0"` while there is no row). `POST /internal/operator/healing/switch` with that value as `If-Match`, the antiforgery token and `{"mode": "disabled", "reason": "…"}` writes the same row through the same definer. The operator is taken from the session, never from the body. No `If-Match` is `428`; a version that is no longer current, for example after a `psql` flip, is `412` and writes nothing: read again. The route needs the API and the `evidgate_operator_auth` connection to be up, so `psql` stays the path when they are not.
 
 ### 5.3 The web UI
 
@@ -208,10 +208,10 @@ Then, in the order of §2.2:
 
 What is unaffected, and how that is known:
 
-- **No direct ingest/run/gate reader was found, but the resolver does have a consumer.** `HealingLlmGateway.AdmissionRefusalAsync` calls `IHealingAvailabilityResolver.ResolveAsync`: enabled/shadow permit LLM admission; disabled/unavailable refuse it. `Refuse` records `evidgate_healing_llm_refused_total` through `EvidgateTelemetry.RecordHealingLlmRefused`. A flip is therefore not behaviorless; uninterrupted core operation remains a live-drill assertion.
+- **No direct ingest/run/gate reader was found, but the resolver does have a consumer.** `HealingLlmGateway.AdmitAsync` calls `IHealingAvailabilityResolver.ResolveAsync`: enabled/shadow permit LLM admission; disabled/unavailable refuse it. `Refuse` records `evidgate_healing_llm_refused_total` through `EvidgateTelemetry.RecordHealingLlmRefused`. A flip is therefore not behaviorless; uninterrupted core operation remains a live-drill assertion.
 - **Tenant/project changes emit one outbox event per stored version.** `HealingSwitchEvents.EnqueueAsync` produces `healing.switch_changed`; no handler registers that task type yet. The SQL system function instead appends platform audit and emits no such outbox event (`0105_platform_operator_role.sql`).
 - **Apply remains V2.** 08.6.1-T1.5 owns flag-gated apply/approve registration and switch checks (`plans/features/08-healing-learning/08.6.1-validation-pr-and-approval-binding.md`). `DECISIONS.md`, Safe-healing rule 9, requires switches before apply and uninterrupted tests/gates on dependency failure; `HealingModeGate` and `HealingApplyClamp` enforce the current default-off posture.
-- ⚠️ **Drill pending:** 10.7.1-T5.2 must observe uninterrupted ingest/runs/gates. No such observation is claimed here. **Not possible yet:** dependency-derived `unavailable` needs 08.6.3-T2.1. In-flight re-checks, including between gateway retries, belong to 08.6.3-T2.2 (`plans/features/08-healing-learning/08.6.3-kill-switches-and-degradation.md`); current gateway admission is not a physical cancellation channel for an already-started provider call, and that task defines no such channel.
+- ⚠️ **Drill pending:** 10.7.1-T5.2 must observe uninterrupted ingest/runs/gates. No such observation is claimed here. **Not possible yet:** dependency-derived `unavailable` needs 08.6.3-T2.1. The gateway reads the switch again before a retry, so a flip stops the second attempt; other in-flight re-checks belong to 08.6.3-T2.2 (`plans/features/08-healing-learning/08.6.3-kill-switches-and-degradation.md`). None of this cancels a provider call already started, and that task defines no such channel.
 
 ## 7. Rolling a flip back
 
@@ -253,6 +253,8 @@ The old mode is not in the new tenant/project entry; find the preceding entry fo
 | `version` | the switch row's version after the call |
 | `created_at` | when the call ran |
 
+A flip through the console route (`0164_healing_console_switch.sql`) writes that row and, in the same transaction, a `healing.switch.console_set` row with the same columns plus `operator_id` and `request_id`.
+
 Reason is omitted because it can contain customer details. `platform_operator_audit` follows `0088_platform_sweep_audit.sql`: no `org_id`, FORCE RLS, owner-only insert/read policies, and an append-only UPDATE/DELETE guard raising `23514` when a row reaches it. `0105_platform_operator_role.sql` grants `evidgate_operator` SELECT but no policy, so it sees zero rows; app/worker/scheduler/platform-operator table privileges are revoked. The `platform` exception is in `contracts/rls-exceptions.txt`. Use only the authorized emergency `evidgate_owner` reader in §5.2.
 
 This implements the switch half of carried row **"A-F2 healing_switch_set_system has no durable audit record (S301)"** (`docs/status-carried.md`, same row title; `docs/security/resolver-review.md`, A-F2). Those historical tracker descriptions do not override the migration. Other org-less security events still await the separate platform security-event receiver (D-S137-OWNER); tracker close-out belongs to its status owner.
@@ -260,16 +262,16 @@ This implements the switch half of carried row **"A-F2 healing_switch_set_system
 ## 9. Known gaps
 
 - **Durable system audit exists in the migration.** `0105_platform_operator_role.sql` implements A-F2's switch half (§8). ✅ Actual deployment remains drill-pending.
-- **Not possible yet: system flip through operator HTTP.** `DenyAllOperatorGate` and the definer ACL both block it (§5.2). Receiver: 02.8.1-T2.1 plus support-grant work in 02.8.1-T1; the dedicated platform-write credential wiring is not specified by that task and remains an owner decision. `[OPEN]`
+- **System flip through operator HTTP** works for a signed-in operator (§5.2). No console screen offers it yet.
 - **Not possible yet: the full API/UI enabled leg with shipped defaults.** Apply defaults false (`HealingOptions`, `infra/config-matrix.json`), so `HealingModeGate.Check` returns 422 `mode_not_available`. 08.6.1-T1.5 owns the flag-gated apply path, and 08.6.3-T3 owns its prerequisite drill (`plans/features/08-healing-learning/08.6.1-validation-pr-and-approval-binding.md`, Rollout). The definer accepts stored `enabled`, but `HealingApplyClamp` reports `shadow` while Apply is off; SQL storage alone does not verify enablement. Check the actual deployment flag in the pending drill. `[OPEN]`
-- **The gateway consumes resolution; in-flight control remains incomplete.** `HealingLlmGateway.AdmissionRefusalAsync` refuses disabled/unavailable before admission. **Not possible yet:** its retry-loop re-check needs 08.6.3-T2.2. No physical cancellation channel for an already-started provider call is implemented or specified by that task; do not claim one. `[OPEN]`
+- **The gateway consumes resolution; in-flight control remains incomplete.** `HealingLlmGateway.AdmitAsync` refuses disabled/unavailable before admission, and a switch turned off since the first attempt stops the retry. No physical cancellation channel for an already-started provider call is implemented or specified by that task; do not claim one. `[OPEN]`
 - **Not possible yet: observe dependency-produced unavailable.** `GetHealingSwitchQueryHandler.Handle` returns null dependency fields until 08.6.3-T2.1 implements `IHealingDependencyHealth` (`plans/features/08-healing-learning/08.6.3-kill-switches-and-degradation.md`). This runbook can check non-settability, not observe that future degradation path. `[OPEN]`
 - **Not possible yet: link the healing-false-positive deployment alert or run its planned lint.** 10.3.1-T5.1 owns `infra/alerts/<env>/` and `scripts/check-alerts.sh` (`plans/features/10-operations/10.3.1-telemetry-and-alerting.md`, Tasks). Neither exists in this checkout; the planned alert's runbook target remains **this file**. The security-event catalogue in `docs/security/alert-rules.md` is a different surface, not proof that this deployment alert exists. `[OPEN]`
 - **Drill pending:** 10.7.1-T5.2 and AC6 remain open in the repository. The live executor must verify tooling/connectivity, deployed schema/ACLs and credentials, member permissions/current cookies, effective Apply configuration, and uninterrupted ingest/runs/gates. No second-person staging execution is claimed. `[OPEN]`
 
 ## 10. Related runbooks
 
-- [dead-letter](dead-letter.md) — failed queue work; its §5.4 describes durable replay audit and the remaining fail-closed ingress limitation, not a shared missing-audit gap.
+- [dead-letter](dead-letter.md) — failed queue work; its §5.4 describes durable replay audit and the remaining refused tenant-scoped ingress limitation, not a shared missing-audit gap.
 - [stuck run](stuck-run.md) — a run past its collection deadline.
 - [incident process](incident-process.md) — severity ladder, on-call expectation and postmortem (10.7.1-T6).
 - [breach](breach.md) — security incidents; a kill-switch flip during one belongs in its timeline.
@@ -296,7 +298,8 @@ Every route, permission, table, column and UI path this runbook uses, and where 
 | `evidgate_platform_operator` (no table privileges; schema usage + definer EXECUTE) | role | `0105_platform_operator_role.sql`; `scripts/env/bootstrap-db.sh` credentials mode |
 | `PUT /v1/healing/switch` | route | `HealingEndpoints.MapHealingEndpoints`; OpenAPI `setHealingSwitch` |
 | `GET /v1/healing/switch` | route | `HealingEndpoints.MapHealingEndpoints`; OpenAPI `getHealingSwitch` |
-| `POST /internal/operator/healing/switch` (fail-closed) | route | `OperatorEndpoints.MapOperatorEndpoints`, `SetHealingSwitchSystemAsync`; `DenyAllOperatorGate` |
+| `POST /internal/operator/healing/switch` (staff command) | route | `AiSettingsOperatorRoutes.MapAiSettingsOperatorEndpoints`; `OperatorIngressMiddleware` + `StaffSessionOperatorGate` |
+| `evidgate.healing_switch_set_system_operator(bytea[], text, text, integer, text)` | definer, `evidgate_operator_auth` only | `0164_healing_console_switch.sql` |
 | `healing:configure` | permission/catalogue | `Permissions.Healing.Configure`; `contracts/permissions.json`; `0010_identity_permission_catalogue.sql` |
 | `healing:triage` | permission/catalogue | `Permissions.Healing.Triage`; same catalogue sources |
 | `membership_role` supports several roles | table/unique | `0011_identity_membership.sql`, `membership_role_membership_role_key` |
@@ -311,7 +314,7 @@ Every route, permission, table, column and UI path this runbook uses, and where 
 | `HealingAvailability` / `HealingAvailabilityModes` | enum/wire vocabulary | `src/Modules/Evidgate.Modules.Healing.Contracts/HealingAvailability.cs` |
 | `HealingAvailabilityResolution.Resolve` / `Rank` / `NoRowDefault` | pure ranking/default | same Contracts file |
 | `HealingApplyClamp.Apply` | effective-resolution clamp | `src/Modules/Evidgate.Modules.Healing/Application/HealingSwitches.cs`; `GetHealingSwitchQueryHandler.Handle` |
-| `IHealingAvailabilityResolver` + gateway consumer | contract/consumer | `HealingAvailabilityResolver.ResolveAsync`; `HealingLlmGateway.AdmissionRefusalAsync`; `HealingModule` registration |
+| `IHealingAvailabilityResolver` + gateway consumer | contract/consumer | `HealingAvailabilityResolver.ResolveAsync`; `HealingLlmGateway.AdmitAsync`; `HealingModule` registration |
 | `HealingModeGate.Check` | mode/reason validation | `src/Modules/Evidgate.Modules.Healing/Application/HealingSwitches.cs` |
 | `HealingScopeGuard.Project` | project boundary | same application file |
 | `HealingSwitchSql.Resolution`, `UpsertTenant`, `UpsertProject` | SQL | same application file |

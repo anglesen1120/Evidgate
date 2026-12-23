@@ -5,7 +5,7 @@ import { isApiRequestError, type ApiError } from '../../../core/http/api-error';
 import { RETAINED_ROWS_CAP } from '../../../shared/keyset-retention';
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow';
 import { RequirementEditorStore } from './requirement-editor.store';
-import { KeyedIntent } from './requirements-intent';
+import { KeyedIntent } from '../../../core/http/keyed-intent';
 import { RequirementsDataService } from '../../../core/data/requirements-data.service';
 import { RequirementsRoute } from './requirements-route';
 import { advanceWindow, keysetWindow } from './requirements-window';

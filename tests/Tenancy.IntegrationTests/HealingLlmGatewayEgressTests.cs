@@ -1,5 +1,6 @@
 using System.Text;
 using Evidgate.BuildingBlocks.Persistence.Audit;
+using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.Modules.Healing.Application;
 using Evidgate.Modules.Healing.Contracts;
@@ -195,12 +196,20 @@ public sealed class HealingLlmGatewayEgressTests
     {
         db.ScalarAsync<string?>(Arg.Any<string>(), Arg.Any<object?>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<string?>("2026-11-13"));
+        HealingLlmTestSeams.NoAlertClaimed(db);
         return new HealingLlmGateway(
             provider,
             new HealingLlmCallRecorder(db, scopes, new AuditTrail()),
+            new HealingOptInStore(db, scopes),
             new FixedAvailability(availability),
             new HealingLlmBudgetLedger(db, scopes),
+            new HealingLlmFakeCreditMeter(),
+            new AiSpendCap(db),
+            new AiTransferIntentStore(db, scopes),
             new HealingLlmTransactions((ITenantScopeFactory)scopes),
+            HealingLlmTestSeams.Admission(),
+            HealingLlmTestSeams.Catalog(),
+            Substitute.For<ITaskAlertSink>(),
             Options.Create(new HealingProviderOptions { Kind = HealingProviderKind.Mock, Provider = "mock" }),
             Options.Create(new HealingLlmOptions()),
             pipeline,
@@ -210,6 +219,7 @@ public sealed class HealingLlmGatewayEgressTests
     private static (ITenantDb Db, ITenantScopeAccessor Scopes) Database()
     {
         var db = Substitute.For<ITenantDb>();
+        db.StubActiveOptIn();
         var factory = Substitute.For<ITenantScopeFactory>();
         var tenant = Substitute.For<ITenantScope>();
         tenant.OrgId.Returns(Org);

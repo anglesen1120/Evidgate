@@ -120,10 +120,12 @@ for (const locale of LOCALES) {
                 ),
               }));
               expect.soft(layout.columns).toBe(5);
-              expect.soft(layout.controls).toHaveLength(5);
+              // Seven filters on five columns: the first row is full, source and owner wrap.
+              expect.soft(layout.controls).toHaveLength(7);
               expect(await page.evaluate(() => matchMedia('(pointer: fine)').matches)).toBe(true);
               for (const dimension of ['width', 'height', 'top'] as const) {
-                const values = layout.controls.map((control) => control[dimension]);
+                const row = dimension === 'top' ? layout.controls.slice(0, 5) : layout.controls;
+                const values = row.map((control) => control[dimension]);
                 expect
                   .soft(Math.max(...values) - Math.min(...values), dimension)
                   .toBeLessThanOrEqual(1);

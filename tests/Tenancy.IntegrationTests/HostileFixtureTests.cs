@@ -302,7 +302,8 @@ public sealed class HostileFixtureTests(GeneratedHostileFixtures generated) : IC
             MaxBytes: HostileFixtureCorpus.KindCapBytes,
             MediaTypes: [declaredMediaType],
             CaptureEnabled: true,
-            DefaultSensitivity: null);
+            DefaultSensitivity: null,
+            RunId: Guid.CreateVersion7());
 
         var scopes = Substitute.For<ITenantScopeFactory>();
         scopes

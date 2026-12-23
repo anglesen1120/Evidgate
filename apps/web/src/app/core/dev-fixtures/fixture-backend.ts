@@ -76,6 +76,7 @@ import { findMyPermissionsFixture } from './fixture-my-permissions';
 import { findSettingsRetentionWriteFixture } from './fixture-settings-permissions';
 import { findCatalogOwnerPermissionsFixture } from './fixture-catalog-owner-permissions';
 import { findHealingPermissionsFixture } from './fixture-healing-permissions';
+import { findLoginProvidersFixture } from './fixture-login-providers';
 import { FixtureToggles } from './fixture-toggles';
 import { findUsageSummaryFixture } from './fixture-usage-summary';
 import { dashboardFixture } from './fixture-dashboard';
@@ -87,12 +88,16 @@ import { AuthoringTreeFixtureScenario } from './fixture-authoring-tree';
 import { AuthoringCasesFixtureScenario } from './fixture-authoring-cases';
 import { AuthoringItemsFixtureScenario } from './fixture-authoring-items';
 import { AiSettingsFixtureScenario, aiSettingsPermissions } from './fixture-ai-settings';
+import { RoleProfileFixtureScenario, roleProfilePermissions } from './fixture-role-profile';
 import {
   AuthoringEditorFixtureScenario,
   authoringEditorPermissions,
 } from './fixture-authoring-editor';
 import { RequirementsFixtureScenario } from './fixture-requirements';
 import { RequirementCoverageFixtureScenario } from './fixture-requirement-coverage';
+import { ReportsFixtureScenario } from './fixture-reports';
+import { TrackerFixtureScenario } from './fixture-tracker';
+import { ReportSharesFixtureScenario } from './fixture-report-shares';
 
 import {
   FIXTURE_CORPUS_HINT,
@@ -135,11 +140,17 @@ export class FixtureHttpBackend implements HttpBackend {
   private readonly authoringCases = new AuthoringCasesFixtureScenario();
   private readonly authoringItems = new AuthoringItemsFixtureScenario();
   private readonly aiSettings = new AiSettingsFixtureScenario();
+  private readonly roleProfiles = new RoleProfileFixtureScenario();
   private readonly authoringPending = new AuthoringPendingFixtureScenario();
   private readonly authoringEditor = new AuthoringEditorFixtureScenario();
   private readonly requirements = new RequirementsFixtureScenario();
   private readonly requirementCoverage = new RequirementCoverageFixtureScenario((project, id) =>
     this.requirements.head(project, id),
+  );
+  private readonly reports = new ReportsFixtureScenario();
+  private readonly tracker = new TrackerFixtureScenario();
+  private readonly reportShares = new ReportSharesFixtureScenario((project, report) =>
+    this.reports.detail(project, report),
   );
   private readonly cursorPaging = new CursorPagingFixtureScenario();
 
@@ -178,7 +189,14 @@ export class FixtureHttpBackend implements HttpBackend {
       return this.authoringCases.entry(request, this.toggles.variantFor('listManualCases'));
     }
     if (/^\/projects\/[^/]+\/authoring\/checklist-items$/.test(path)) {
-      return this.authoringItems.entry(request, this.toggles.variantFor('listChecklistItems'));
+      const variant = this.toggles.variantFor('listChecklistItems');
+      // The scenario models ok, empty, error and the query checks; any other variant a review
+      // names is served from the corpus when one exists.
+      const catalog =
+        variant === 'ok' || variant === 'empty' || variant === 'error'
+          ? undefined
+          : findFixtureEntry('listChecklistItems', variant);
+      return catalog ?? this.authoringItems.entry(request, variant);
     }
     return undefined;
   }
@@ -225,6 +243,10 @@ export class FixtureHttpBackend implements HttpBackend {
       this.toggles.variantFor(operation),
     );
     if (settings !== undefined) return settings;
+    const roleProfile = this.roleProfiles.entry(request, relativePath, (operation) =>
+      this.toggles.variantFor(operation),
+    );
+    if (roleProfile !== undefined) return roleProfile;
     const editor = this.authoringEditor.entry(request, relativePath, (operation) =>
       this.toggles.variantFor(operation),
     );
@@ -237,6 +259,18 @@ export class FixtureHttpBackend implements HttpBackend {
       this.toggles.variantFor(operation),
     );
     if (requirementLinks !== undefined) return requirementLinks;
+    const report = this.reports.entry(request, relativePath, (operation) =>
+      this.toggles.variantFor(operation),
+    );
+    if (report !== undefined) return report;
+    const tracker = this.tracker.entry(request, relativePath, (operation) =>
+      this.toggles.variantFor(operation),
+    );
+    if (tracker !== undefined) return tracker;
+    const share = this.reportShares.entry(request, relativePath, (operation) =>
+      this.toggles.variantFor(operation),
+    );
+    if (share !== undefined) return share;
     const cancellation = this.runCancellation.entry(
       request,
       relativePath,
@@ -274,6 +308,9 @@ export class FixtureHttpBackend implements HttpBackend {
         this.healingSwitches,
       );
       if (supplement !== undefined || variant === 'ok') return supplement;
+    }
+    if (request.method === 'GET' && relativePath === '/auth/providers') {
+      return findLoginProvidersFixture(this.toggles.variantFor('listLoginProviders'));
     }
     // Keep computed UI specimens outside the corpus registry, whose rows mirror on-disk examples.
     if (request.method === 'GET' && /^\/orgs\/[^/]+\/usage\/summary$/.test(relativePath)) {
@@ -323,6 +360,7 @@ export class FixtureHttpBackend implements HttpBackend {
     return (
       dashboardFixture('GET', '/permissions', () => variant) ??
       aiSettingsPermissions(variant) ??
+      roleProfilePermissions(variant) ??
       authoringEditorPermissions(variant) ??
       findSettingsRetentionWriteFixture(variant) ??
       findCatalogOwnerPermissionsFixture(variant) ??
@@ -380,7 +418,12 @@ export class FixtureHttpBackend implements HttpBackend {
   ): Observable<HttpEvent<unknown>> {
     const contentType = headers.get('Content-Type') ?? JSON_CONTENT_TYPE;
     const event = (): Observable<HttpEvent<unknown>> => {
-      const wire = wireBody(body, request.responseType, contentType);
+      const wire = wireBody(
+        body,
+        request.responseType,
+        contentType,
+        headers.get('Content-Disposition'),
+      );
       const statusText = STATUS_TEXT[status] ?? '';
       if (status >= 400) {
         const failure = new HttpErrorResponse({

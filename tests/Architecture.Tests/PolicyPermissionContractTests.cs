@@ -58,6 +58,8 @@ public sealed class PolicyPermissionContractTests
         ("Authoring", "getRequirementCoverage", "GetRequirementCoverageQueryHandler", "authoring:read"),
         ("Authoring", "createRequirementLink", "LinkRequirementCommandHandler", "authoring:write"),
         ("Authoring", "deleteRequirementLink", "UnlinkRequirementCommandHandler", "authoring:write"),
+        ("Authoring", "relinkRequirementLink", "RelinkRequirementCommandHandler", "authoring:write"),
+        ("Authoring", "dismissRequirementLink", "DismissRequirementCommandHandler", "authoring:write"),
         ("Authoring", "createTestReport", "CreateTestReportCommandHandler", "authoring:write"),
         ("Authoring", "listTestReports", "ListTestReportsQueryHandler", "authoring:read"),
         ("Authoring", "getTestReport", "GetTestReportQueryHandler", "authoring:read"),

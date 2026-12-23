@@ -82,11 +82,12 @@ export function pendingStoreHarness() {
   const discard = vi.fn<AuthoringPendingDataService['discard']>();
   const queue = vi.fn<AuthoringPendingDataService['queue']>();
   const checklistItems = vi.fn<AuthoringPendingDataService['checklistItems']>();
+  const itemCases = vi.fn<AuthoringPendingDataService['itemCases']>();
   const writable = signal(true);
 
   beforeEach(() => {
     writable.set(true);
-    for (const mock of [listPending, selection, apply, discard, queue, checklistItems])
+    for (const mock of [listPending, selection, apply, discard, queue, checklistItems, itemCases])
       mock.mockReset();
     listPending.mockResolvedValue({ items: [change(COMMENT_ID, 'comment')], next_cursor: null });
     selection.mockResolvedValue({
@@ -100,7 +101,7 @@ export function pendingStoreHarness() {
         PendingChangesStore,
         {
           provide: AuthoringPendingDataService,
-          useValue: { listPending, selection, apply, discard, queue, checklistItems },
+          useValue: { listPending, selection, apply, discard, queue, checklistItems, itemCases },
         },
         {
           provide: SessionStore,
@@ -131,6 +132,7 @@ export function pendingStoreHarness() {
     discard,
     queue,
     checklistItems,
+    itemCases,
     writable,
     settle,
     store,

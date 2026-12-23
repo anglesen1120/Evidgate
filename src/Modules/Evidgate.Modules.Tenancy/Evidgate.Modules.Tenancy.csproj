@@ -28,6 +28,7 @@
          through .Contracts only). -->
     <ProjectReference Include="..\Evidgate.Modules.Identity.Contracts\Evidgate.Modules.Identity.Contracts.csproj" />
     <ProjectReference Include="..\..\BuildingBlocks\SharedKernel\Evidgate.BuildingBlocks.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\BuildingBlocks\Contracts.Validation\Evidgate.BuildingBlocks.Contracts.Validation.csproj" />
     <!-- 02.1.1-T2: the tenant scope, ITenantDb (Dapper read path) and the EF context factory. -->
     <ProjectReference Include="..\..\BuildingBlocks\Persistence\Evidgate.BuildingBlocks.Persistence.csproj" />
     <!-- 02.1.1-T2: the request principal (project scope guard, AC4) and the request tenant

@@ -360,6 +360,56 @@ public sealed class ReportDocumentMapperTests
             .First(section => section["id"]!.GetValue<string>() == id)["data"]!
             .AsObject();
 
+    [Fact]
+    public void Map_OpenBugsMember_RendersTheTableAfterTheStaleRequirements()
+    {
+        var document = ReportRenderFixtures.Document("en");
+        var cases = document.Sections.Single(section => section.Id == ReportSectionIds.TestCases);
+        cases.Blocks.OfType<ReportHeading>().Select(heading => heading.Text).ShouldNotContain("Open bugs");
+
+        var payload = JsonNode.Parse(ReportRenderFixtures.Payload("en").GetRawText())!;
+        var data = payload["sections"]!.AsArray().Single(section => section!["id"]!.GetValue<string>() == ReportSectionIds.TestCases)!["data"]!;
+        data["labels"]!["open_bugs"] = "Open bugs";
+        data["groups"]![0]!["cases"]![0]!["open_bugs"] = new JsonArray
+        {
+            new JsonObject { ["key"] = "ENG-2", ["title"] = "Crash", ["url"] = "https://linear.app/acme/issue/ENG-2" },
+            new JsonObject { ["key"] = "BUG-1", ["title"] = "BUG-1", ["url"] = null },
+        };
+        using var reconstructed = JsonDocument.Parse(payload.ToJsonString());
+
+        var mapped = ReportDocumentMapper.Map(reconstructed.RootElement.Clone());
+        var mappedCases = mapped.Sections.Single(section => section.Id == ReportSectionIds.TestCases);
+        var headingIndex = mappedCases.Blocks.ToList().FindIndex(block => block is ReportHeading heading && heading.Text == "Open bugs");
+        headingIndex.ShouldBeGreaterThanOrEqualTo(0);
+        var table = mappedCases.Blocks[headingIndex + 1].ShouldBeOfType<ReportTable>();
+        table.Columns.ShouldBe(["Reference", "Title", "URL"]);
+        table.Rows.Count.ShouldBe(2);
+        table.Rows[0].ShouldBe(["ENG-2", "Crash", "https://linear.app/acme/issue/ENG-2"]);
+        table.Rows[1].ShouldBe(["BUG-1", "BUG-1", ""]);
+    }
+
+    [Theory]
+    [InlineData("en", "Open bugs", "Reference", "Title", "URL")]
+    [InlineData("vi", "Lỗi đang mở", "Tham chiếu", "Tiêu đề", "Đường dẫn")]
+    public void Map_OpenBugsMember_LabelsFollowTheSnapshotLanguage(
+        string language, string heading, string reference, string title, string url)
+    {
+        var payload = JsonNode.Parse(ReportRenderFixtures.Payload(language).GetRawText())!;
+        var data = payload["sections"]!.AsArray().Single(section => section!["id"]!.GetValue<string>() == ReportSectionIds.TestCases)!["data"]!;
+        data["labels"]!["open_bugs"] = heading;
+        data["groups"]![0]!["cases"]![0]!["open_bugs"] = new JsonArray
+        {
+            new JsonObject { ["key"] = "ENG-2", ["title"] = "Crash", ["url"] = "https://linear.app/acme/issue/ENG-2" },
+        };
+        using var reconstructed = JsonDocument.Parse(payload.ToJsonString());
+
+        var mapped = ReportDocumentMapper.Map(reconstructed.RootElement.Clone());
+        var blocks = mapped.Sections.Single(section => section.Id == ReportSectionIds.TestCases).Blocks;
+        blocks.OfType<ReportHeading>().Select(block => block.Text).ShouldContain(heading);
+        blocks.OfType<ReportTable>().Single(table => table.Columns.Count == 3 && table.Columns[0] == reference)
+            .Columns.ShouldBe(new[] { reference, title, url });
+    }
+
     private static IEnumerable<string> AllText(ReportDocument document)
     {
         foreach (var section in document.Sections)

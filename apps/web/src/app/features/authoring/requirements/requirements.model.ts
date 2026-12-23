@@ -13,6 +13,7 @@ export const REQUIREMENTS_PAGE_SIZE = 20;
 export const REQUIREMENTS_PAGE_SIZES: readonly number[] = [20, 50, 100];
 export type RequirementKind = RequirementListItemDto['kind'];
 export type RequirementPanel = 'editor' | 'history' | 'links' | 'coverage';
+export type RequirementBrowseView = 'list' | 'tree';
 const REQUIREMENT_PANELS: readonly RequirementPanel[] = ['editor', 'history', 'links', 'coverage'];
 
 export function requirementPanel(value: string | null): RequirementPanel {

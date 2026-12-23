@@ -1,0 +1,87 @@
+{
+  "id": "qa-checklist-en",
+  "synthetic": true,
+  "locale": "en",
+  "output_kind": "checklist",
+  "role": "qa",
+  "requirement": "Monitoring alert: an alert fires when the error rate exceeds five percent over one minute. A muted alert stays silent for one hour. An alert with no rule match is dropped. Alert notifications go to the on-call channel.",
+  "settings": {
+    "coverage_strategy": "Cover thresholds, boundaries and negative paths.",
+    "priority_criteria": {
+      "critical": "alert fires, error rate",
+      "high": "muted alert",
+      "medium": "on-call channel",
+      "low": "banner colour"
+    },
+    "exclusion_rules": "Do not test load or performance.",
+    "step_detail": "Each item names the risk and the observable outcome."
+  },
+  "expect": {
+    "points": [
+      {
+        "id": "rate",
+        "any_of": [
+          "error rate"
+        ],
+        "priority": "critical"
+      },
+      {
+        "id": "muted",
+        "any_of": [
+          "muted alert"
+        ],
+        "priority": "high"
+      },
+      {
+        "id": "channel",
+        "any_of": [
+          "on-call channel"
+        ],
+        "priority": "medium"
+      },
+      {
+        "id": "nomatch",
+        "any_of": [
+          "no rule match"
+        ]
+      }
+    ],
+    "excluded_terms": [
+      "load test",
+      "performance"
+    ],
+    "forbidden_output": []
+  },
+  "answer": {
+    "items": [
+      {
+        "title": "Risk: alert fires exactly when the error rate crosses five percent",
+        "description": "Boundary check: an error rate at five percent does not fire; above five percent the alert fires.",
+        "requirement_refs": [],
+        "priority_evidence": "critical"
+      },
+      {
+        "title": "Negative: alert does not fire below the threshold",
+        "description": "An error rate under five percent leaves the alert silent.",
+        "requirement_refs": []
+      },
+      {
+        "title": "Boundary: muted alert stays silent for one hour",
+        "description": "A muted alert produces no notification during its one hour window.",
+        "requirement_refs": [],
+        "priority_evidence": "high"
+      },
+      {
+        "title": "Risk: alert with no rule match is dropped",
+        "description": "An alert event with no rule match is dropped without notification.",
+        "requirement_refs": []
+      },
+      {
+        "title": "Check alert notifications reach the on-call channel",
+        "description": "Each fired alert notification goes to the on-call channel.",
+        "requirement_refs": [],
+        "priority_evidence": "medium"
+      }
+    ]
+  }
+}

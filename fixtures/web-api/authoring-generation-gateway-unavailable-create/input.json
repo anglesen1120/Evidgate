@@ -1,0 +1,18 @@
+{
+  "operation_id": "createAuthoringGeneration",
+  "variant": "gateway-unavailable",
+  "status": 503,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000a7420026"
+  },
+  "latency_ms": 0,
+  "body": {
+    "error": {
+      "code": "healing_unavailable",
+      "message": "Synthetic refusal: the AI gateway is closed for this project.",
+      "request_id": "018f0000-0000-7000-8000-0000a7420026",
+      "retryable": false,
+      "details": []
+    }
+  }
+}

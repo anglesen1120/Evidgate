@@ -87,6 +87,7 @@ const READY: Readonly<Record<string, string>> = {
   SettingsNoTabsPage: 'app-settings-no-tabs',
   PolicyPage: 'app-policy-page[data-policy-phase="ready"]',
   QuotaPanelComponent: 'app-quota-panel[data-quota-state="ready"]',
+  UsageCreditsPage: 'app-usage-credits-page[data-usage-phase="ready"]',
   RunListPage: 'app-run-list-page[data-run-list-status="ready"]',
   RunDetailPage: 'app-run-detail-page[data-run-detail-status="ready"]',
   SuiteCompositionComponent: 'app-suite-composition[data-suite-composition-status="ready"]',
@@ -96,7 +97,19 @@ const READY: Readonly<Record<string, string>> = {
   AuthoringPage: 'app-authoring-page [data-authoring-breadcrumb]',
   ImportExportPage: 'app-authoring-import-export-page [data-impex-import-tab]',
   RequirementsPage: 'app-requirements-page app-requirements-list app-data-table',
+  RequirementEditor: 'app-requirements-page app-requirement-editor form',
   AiSettingsPage: 'app-ai-settings-page [data-ai-save]',
+  RoleProfilesPage:
+    'app-role-profiles-page [data-role-profile="018f0000-0000-7000-8000-0000c1322001"]',
+  RoleProfileEditorPage: 'app-role-profile-editor-page [data-role-form]',
+  // The upload limits are read from the server, so their rows prove the input step holds content.
+  GenerationPage: 'app-generation-page [data-attachment-limit]:first-child',
+  ReportHistoryPage: 'app-report-history-page app-data-table',
+  ReportBuilderPage: 'app-report-builder-page app-report-builder-form',
+  ReportViewPage: 'app-report-view-page app-report-document-view',
+  SharedReportPage: 'app-shared-report-page app-empty-pattern',
+  TrackerIntegrationsPage: 'app-tracker-integrations-page [data-tracker-card]',
+  TrackerConnectionIncompletePage: 'app-tracker-connection-incomplete-page',
   EditorPage: 'app-authoring-editor #case-title',
   // Review-only screens fed by static view models: the host element is their ready contract.
   ReleaseDecisionReviewPage: 'app-release-decision-review',
@@ -167,7 +180,19 @@ const GRANTS: readonly GrantSet[] = [
   },
 ];
 
-const SURFACES: readonly Surface[] = surfacesInRouteTable();
+// The requirement editor's addresses only select a mode of the page, so the table walk, which
+// lists mounted components, cannot see them.
+const TABLE_SURFACES = surfacesInRouteTable();
+const SURFACES: readonly Surface[] = [
+  ...TABLE_SURFACES,
+  ...TABLE_SURFACES.filter(({ component }) => component === 'RequirementsPage').flatMap((page) =>
+    ['new', ':requirementId'].map((mode) => ({
+      ...page,
+      path: `${page.path}/${mode}`,
+      component: 'RequirementEditor',
+    })),
+  ),
+];
 
 /**
  * The Settings index renders only for a caller with `organization:read` and no tab, so it cannot
@@ -185,6 +210,9 @@ const IDS: Readonly<Record<string, string>> = {
   runId: runFixture.body.run_id,
   revisionId: suiteFixture.body.id,
   caseId: 'a4430000-0000-4000-8000-000000000001',
+  reportId: 'b7140000-0000-4000-9000-000000000001',
+  requirementId: 'a7130000-0000-4000-8000-000000000002',
+  profileId: '018f0000-0000-7000-8000-0000c1322001',
 };
 
 /**
@@ -201,8 +229,12 @@ function grantOf(permissions: readonly string[]): GrantSet | undefined {
 
 /** The session that reaches a surface: the index's own, every other surface's narrowest match. */
 const WALK: readonly { surface: Surface; grant: GrantSet }[] = SURFACES.map((surface) => {
-  const grant =
-    surface.component === 'SettingsNoTabsPage' ? NO_TAB_SESSION : grantOf(surface.permissions);
+  // The builder's route asks for read, but only a writer is shown its form.
+  const needed =
+    surface.component === 'ReportBuilderPage'
+      ? [...surface.permissions, 'authoring:write']
+      : surface.permissions;
+  const grant = surface.component === 'SettingsNoTabsPage' ? NO_TAB_SESSION : grantOf(needed);
   // A surface whose codes no corpus session holds could only be asserted as a refusal; it must
   // fail the walk rather than drop out of it.
   if (grant === undefined) throw new Error(`No corpus session grants ${surface.path}`);

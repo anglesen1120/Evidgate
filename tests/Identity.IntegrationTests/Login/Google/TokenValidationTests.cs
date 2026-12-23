@@ -5,6 +5,8 @@ using System.Text;
 using System.Text.Json;
 using Evidgate.Modules.Identity.Login;
 using Evidgate.Modules.Identity.Login.Google;
+using Evidgate.Modules.Identity.Login.Oidc;
+using Evidgate.Modules.Identity.Login.Settings;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using Shouldly;
@@ -34,7 +36,7 @@ public sealed class TokenValidationTests
     {
         var harness = new GoogleValidatorHarness();
 
-        var result = await harness.Validator.ValidateAsync(harness.Tokens.Mint(), GoogleTestHarness.Nonce, TestContext.Current.CancellationToken);
+        var result = await harness.Validator.ValidateAsync(harness.Tokens.Mint(), GoogleTestHarness.Nonce, GoogleTestHarness.ClientId, TestContext.Current.CancellationToken);
 
         result.Failure.ShouldBeNull();
         var identity = result.Identity.ShouldNotBeNull();
@@ -52,7 +54,7 @@ public sealed class TokenValidationTests
         var harness = new GoogleValidatorHarness();
         var token = harness.Tokens.Mint((_, claims) => claims["email_verified"] = "true");
 
-        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, TestContext.Current.CancellationToken);
+        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, GoogleTestHarness.ClientId, TestContext.Current.CancellationToken);
 
         result.Identity.ShouldNotBeNull().EmailVerified.ShouldBeTrue();
     }
@@ -63,7 +65,7 @@ public sealed class TokenValidationTests
         var harness = new GoogleValidatorHarness();
         var token = harness.Tokens.Mint(signing => signing.Issuer = GoogleEndpoints.IssuerAlias);
 
-        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, TestContext.Current.CancellationToken);
+        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, GoogleTestHarness.ClientId, TestContext.Current.CancellationToken);
 
         result.Identity.ShouldNotBeNull().Provider.ShouldBe("google");
     }
@@ -77,7 +79,7 @@ public sealed class TokenValidationTests
         var token = harness.Tokens.Mint(signing =>
             signing.SigningCredentials = new SigningCredentials(new RsaSecurityKey(impostor.Key) { KeyId = impostor.KeyId }, SecurityAlgorithms.RsaSha256));
 
-        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, TestContext.Current.CancellationToken);
+        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, GoogleTestHarness.ClientId, TestContext.Current.CancellationToken);
 
         result.Identity.ShouldBeNull();
         result.Failure.ShouldBe(LoginFailure.TokenInvalid);
@@ -89,7 +91,7 @@ public sealed class TokenValidationTests
         var harness = new GoogleValidatorHarness();
         var token = harness.Tokens.Mint(signing => signing.Issuer = "https://issuer.evidgate.test");
 
-        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, TestContext.Current.CancellationToken);
+        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, GoogleTestHarness.ClientId, TestContext.Current.CancellationToken);
 
         result.Failure.ShouldBe(LoginFailure.TokenInvalid);
     }
@@ -100,7 +102,7 @@ public sealed class TokenValidationTests
         var harness = new GoogleValidatorHarness();
         var token = harness.Tokens.Mint(signing => signing.Audience = "another-client.apps.googleusercontent.com");
 
-        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, TestContext.Current.CancellationToken);
+        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, GoogleTestHarness.ClientId, TestContext.Current.CancellationToken);
 
         result.Failure.ShouldBe(LoginFailure.TokenInvalid);
     }
@@ -116,7 +118,7 @@ public sealed class TokenValidationTests
             claims["azp"] = GoogleTestHarness.ClientId;
         });
 
-        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, TestContext.Current.CancellationToken);
+        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, GoogleTestHarness.ClientId, TestContext.Current.CancellationToken);
 
         result.Identity.ShouldNotBeNull();
     }
@@ -131,7 +133,7 @@ public sealed class TokenValidationTests
             claims["aud"] = new[] { GoogleTestHarness.ClientId, "another-client.apps.googleusercontent.com" };
         });
 
-        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, TestContext.Current.CancellationToken);
+        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, GoogleTestHarness.ClientId, TestContext.Current.CancellationToken);
 
         result.Identity.ShouldBeNull();
         result.Failure.ShouldBe(LoginFailure.TokenInvalid);
@@ -143,7 +145,7 @@ public sealed class TokenValidationTests
         var harness = new GoogleValidatorHarness();
         var token = harness.Tokens.Mint(signing => signing.ExpiresOffset = TimeSpan.FromSeconds(-61));
 
-        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, TestContext.Current.CancellationToken);
+        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, GoogleTestHarness.ClientId, TestContext.Current.CancellationToken);
 
         result.Failure.ShouldBe(LoginFailure.TokenInvalid);
     }
@@ -154,7 +156,7 @@ public sealed class TokenValidationTests
         var harness = new GoogleValidatorHarness();
         var token = harness.Tokens.Mint(signing => signing.ExpiresOffset = TimeSpan.FromSeconds(-59));
 
-        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, TestContext.Current.CancellationToken);
+        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, GoogleTestHarness.ClientId, TestContext.Current.CancellationToken);
 
         result.Identity.ShouldNotBeNull();
     }
@@ -165,7 +167,7 @@ public sealed class TokenValidationTests
         var harness = new GoogleValidatorHarness();
         var token = harness.Tokens.Mint(signing => signing.NotBeforeOffset = TimeSpan.FromSeconds(59));
 
-        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, TestContext.Current.CancellationToken);
+        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, GoogleTestHarness.ClientId, TestContext.Current.CancellationToken);
 
         result.Identity.ShouldNotBeNull();
     }
@@ -176,7 +178,7 @@ public sealed class TokenValidationTests
         var harness = new GoogleValidatorHarness();
         var token = harness.Tokens.Mint(signing => signing.NotBeforeOffset = TimeSpan.FromSeconds(61));
 
-        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, TestContext.Current.CancellationToken);
+        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, GoogleTestHarness.ClientId, TestContext.Current.CancellationToken);
 
         result.Identity.ShouldBeNull();
         result.Failure.ShouldBe(LoginFailure.TokenInvalid);
@@ -188,7 +190,7 @@ public sealed class TokenValidationTests
         var harness = new GoogleValidatorHarness();
         var token = harness.Tokens.Mint((_, claims) => claims["nonce"] = "someone-elses-nonce");
 
-        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, TestContext.Current.CancellationToken);
+        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, GoogleTestHarness.ClientId, TestContext.Current.CancellationToken);
 
         result.Failure.ShouldBe(LoginFailure.TokenInvalid);
     }
@@ -199,7 +201,7 @@ public sealed class TokenValidationTests
         var harness = new GoogleValidatorHarness();
         var token = harness.Tokens.Mint((_, claims) => claims.Remove("nonce"));
 
-        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, TestContext.Current.CancellationToken);
+        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, GoogleTestHarness.ClientId, TestContext.Current.CancellationToken);
 
         result.Failure.ShouldBe(LoginFailure.TokenInvalid);
     }
@@ -210,7 +212,7 @@ public sealed class TokenValidationTests
         var harness = new GoogleValidatorHarness();
         var token = harness.Tokens.Mint((_, claims) => claims["email_verified"] = false);
 
-        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, TestContext.Current.CancellationToken);
+        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, GoogleTestHarness.ClientId, TestContext.Current.CancellationToken);
 
         result.Identity.ShouldBeNull();
         result.Failure.ShouldBe(LoginFailure.TokenInvalid);
@@ -222,7 +224,7 @@ public sealed class TokenValidationTests
         var harness = new GoogleValidatorHarness();
         var token = harness.Tokens.Mint((_, claims) => claims["email_verified"] = "false");
 
-        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, TestContext.Current.CancellationToken);
+        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, GoogleTestHarness.ClientId, TestContext.Current.CancellationToken);
 
         result.Identity.ShouldBeNull();
         result.Failure.ShouldBe(LoginFailure.TokenInvalid);
@@ -234,7 +236,7 @@ public sealed class TokenValidationTests
         var harness = new GoogleValidatorHarness();
         var token = harness.Tokens.Mint((_, claims) => claims.Remove("email_verified"));
 
-        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, TestContext.Current.CancellationToken);
+        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, GoogleTestHarness.ClientId, TestContext.Current.CancellationToken);
 
         result.Identity.ShouldBeNull();
         result.Failure.ShouldBe(LoginFailure.TokenInvalid);
@@ -246,7 +248,7 @@ public sealed class TokenValidationTests
         var harness = new GoogleValidatorHarness();
         var token = harness.Tokens.Mint((_, claims) => claims.Remove("email"));
 
-        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, TestContext.Current.CancellationToken);
+        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, GoogleTestHarness.ClientId, TestContext.Current.CancellationToken);
 
         result.Failure.ShouldBe(LoginFailure.TokenInvalid);
     }
@@ -257,7 +259,7 @@ public sealed class TokenValidationTests
         var harness = new GoogleValidatorHarness();
         var token = harness.Tokens.Mint((_, claims) => claims.Remove("sub"));
 
-        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, TestContext.Current.CancellationToken);
+        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, GoogleTestHarness.ClientId, TestContext.Current.CancellationToken);
 
         result.Failure.ShouldBe(LoginFailure.TokenInvalid);
     }
@@ -268,7 +270,7 @@ public sealed class TokenValidationTests
         var harness = new GoogleValidatorHarness();
         var token = harness.Tokens.Mint(signing => signing.Unsigned = true);
 
-        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, TestContext.Current.CancellationToken);
+        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, GoogleTestHarness.ClientId, TestContext.Current.CancellationToken);
 
         result.Identity.ShouldBeNull();
         result.Failure.ShouldBe(LoginFailure.TokenInvalid);
@@ -284,7 +286,7 @@ public sealed class TokenValidationTests
         var token = harness.Tokens.Mint(signing => signing.SigningCredentials =
             new SigningCredentials(new SymmetricSecurityKey(publicKeyBytes), SecurityAlgorithms.HmacSha256));
 
-        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, TestContext.Current.CancellationToken);
+        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, GoogleTestHarness.ClientId, TestContext.Current.CancellationToken);
 
         result.Identity.ShouldBeNull();
         result.Failure.ShouldBe(LoginFailure.TokenInvalid);
@@ -296,7 +298,7 @@ public sealed class TokenValidationTests
         var harness = new GoogleValidatorHarness();
         var token = harness.Tokens.Mint(signing => signing.OmitKeyId = true);
 
-        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, TestContext.Current.CancellationToken);
+        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, GoogleTestHarness.ClientId, TestContext.Current.CancellationToken);
 
         result.Failure.ShouldBe(LoginFailure.TokenInvalid);
         harness.Jwks.Lookups.ShouldBe(0, "a token without a kid never reaches the key set");
@@ -308,7 +310,7 @@ public sealed class TokenValidationTests
         var harness = new GoogleValidatorHarness();
         var token = harness.Tokens.Mint(signing => signing.KeyId = "unpublished-key");
 
-        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, TestContext.Current.CancellationToken);
+        var result = await harness.Validator.ValidateAsync(token, GoogleTestHarness.Nonce, GoogleTestHarness.ClientId, TestContext.Current.CancellationToken);
 
         result.Failure.ShouldBe(LoginFailure.TokenInvalid);
     }
@@ -319,7 +321,7 @@ public sealed class TokenValidationTests
         var harness = new GoogleValidatorHarness();
         harness.Jwks.Unavailable = true;
 
-        var result = await harness.Validator.ValidateAsync(harness.Tokens.Mint(), GoogleTestHarness.Nonce, TestContext.Current.CancellationToken);
+        var result = await harness.Validator.ValidateAsync(harness.Tokens.Mint(), GoogleTestHarness.Nonce, GoogleTestHarness.ClientId, TestContext.Current.CancellationToken);
 
         result.Failure.ShouldBe(LoginFailure.ProviderUnavailable);
     }
@@ -329,7 +331,7 @@ public sealed class TokenValidationTests
     {
         var harness = new GoogleValidatorHarness();
 
-        var result = await harness.Validator.ValidateAsync("not-a-token", GoogleTestHarness.Nonce, TestContext.Current.CancellationToken);
+        var result = await harness.Validator.ValidateAsync("not-a-token", GoogleTestHarness.Nonce, GoogleTestHarness.ClientId, TestContext.Current.CancellationToken);
 
         result.Failure.ShouldBe(LoginFailure.TokenInvalid);
     }
@@ -357,6 +359,9 @@ internal static class GoogleTestHarness
 {
     internal const string ClientId = "evidgate-test-client.apps.googleusercontent.com";
     internal const string ClientSecret = "test-client-secret-value";
+
+    /// <summary>The pair a route would hand the provider for this harness.</summary>
+    internal static LoginClient Client => new(ClientId, ClientSecret, SecretVersion: null);
     internal const string Nonce = "test-nonce-1";
     internal const string Subject = "109876543210987654321";
     internal const string Email = "user@evidgate.test";
@@ -378,6 +383,14 @@ internal static class GoogleTestHarness
             ClockSkewSeconds = clockSkewSeconds,
             MaxResponseBytes = maxResponseBytes,
         };
+
+    /// <summary>A deployment whose token endpoint was injected blank.</summary>
+    internal static GoogleLoginOptions OptionsWithoutTokenEndpoint() => new()
+    {
+        ClientId = ClientId,
+        ClientSecret = ClientSecret,
+        TokenEndpoint = string.Empty,
+    };
 }
 
 /// <summary>A runtime RSA keypair with the <c>kid</c> the JWKS publishes it under.</summary>
@@ -529,7 +542,7 @@ internal sealed class GoogleTestJwksProvider : IGoogleJwksProvider
 
     internal int Lookups { get; private set; }
 
-    public ValueTask<SecurityKey?> GetKeyAsync(string keyId, CancellationToken cancellationToken)
+    public ValueTask<OidcSigningKey?> GetKeyAsync(string keyId, CancellationToken cancellationToken)
     {
         Lookups++;
 
@@ -538,7 +551,7 @@ internal sealed class GoogleTestJwksProvider : IGoogleJwksProvider
             throw new HttpRequestException("the JWKS endpoint is down");
         }
 
-        return ValueTask.FromResult(Keys.TryGetValue(keyId, out var key) ? key : null);
+        return ValueTask.FromResult(Keys.TryGetValue(keyId, out var key) ? new OidcSigningKey(key, null) : null);
     }
 }
 

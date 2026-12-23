@@ -112,6 +112,9 @@ public sealed class IsolationProject
     /// <summary>The first quarantine entry (<c>{q}</c>), created by the org's <c>test_maintainer</c>; <see cref="QuarantineIds"/>[0].</summary>
     public Guid QuarantineEntryId => QuarantineIds[0];
 
+    /// <summary>The project's pending imported identities (<c>{m}</c> of <c>/v1/case-import-mappings/{m}</c>).</summary>
+    public required IReadOnlyList<Guid> CaseImportIds { get; init; }
+
     /// <summary>
     /// The project's feature-tree nodes (<c>{n}</c> of <c>/v1/projects/{p}/authoring/nodes/{n}</c>), root first:
     /// a <c>module</c> root, a <c>feature</c> child and a <c>category</c> grandchild — the ladder of 13.1.1 AC1,
@@ -181,6 +184,15 @@ public sealed class IsolationProject
     public required Guid AuthoringIntakeId { get; init; }
 
     /// <summary>
+    /// The project's requirement-input artifact, inserted by the owner connection with no run — <c>{a}</c> of
+    /// <c>…/authoring/inputs/{a}</c> and of <c>…/authoring/inputs/{a}/complete</c>.
+    /// </summary>
+    public required Guid AuthoringInputArtifactId { get; init; }
+
+    /// <summary>The project's queued generation, inserted by the owner connection — <c>{g}</c> of the generation detail, cancel and accept routes.</summary>
+    public required Guid AuthoringGenerationId { get; init; }
+
+    /// <summary>
     /// The project's drafts (<c>{d}</c> of <c>/v1/drafts/{d}</c>), in seeding order: at least two, so the project
     /// list pages at limit 1 (03.6.1), and the object routes name a real row instead of a random id alone.
     /// </summary>
@@ -191,6 +203,15 @@ public sealed class IsolationProject
 
     /// <summary>The job key that published <see cref="ReportId"/> (<c>{j}</c> of <c>…/authoring/reports/jobs/{j}</c>).</summary>
     public required Guid ReportJobId { get; init; }
+
+    /// <summary>A live share link of <see cref="ReportId"/> (<c>{s}</c> of <c>…/shares/{s}</c>).</summary>
+    public required Guid ReportShareId { get; init; }
+
+    /// <summary>A second link of the same report, revoked by the caller's own positive control.</summary>
+    public required Guid ReportDisposableShareId { get; init; }
+
+    /// <summary>The project's custom role profile (<c>{id}</c> of <c>…/role-profiles/{id}</c>), inserted by the owner connection.</summary>
+    public required Guid RoleProfileId { get; init; }
 
     /// <summary>
     /// A soft-deleted leaf <c>sub_category</c> node under <see cref="AuthoringChildNodeId"/> — the tombstone route 6
@@ -536,6 +557,7 @@ public sealed class IsolationWorld
             }
 
             await SeedSecurityEventsAsync(org, projects[0]).ConfigureAwait(false);
+            await SeedHealingOptInsAsync(org, admin.UserId).ConfigureAwait(false);
             var supportGrants = await SeedSupportGrantsAsync(org).ConfigureAwait(false);
 
             return new IsolationOrg
@@ -558,8 +580,8 @@ public sealed class IsolationWorld
         /// operator's and is not mapped in this host, so no route of this world can file one and only the owner seam
         /// can. Three rows, and three distinct operator accounts, so the approve and revoke probes never touch one row —
         /// the suite's world is shared by every test in the collection, and a mutated grant would change what a later
-        /// test reads. The operator accounts are real <c>public."user"</c> rows because the table's FK requires them;
-        /// they hold no membership, which is what an operator account is.
+        /// test reads. The operator accounts are <c>public.platform_operator</c> rows (0158's FK), with no tenant
+        /// membership, which is what an operator account is.
         /// </summary>
         /// <param name="org">The tenant the grants open.</param>
         private async Task<IReadOnlyList<Guid>> SeedSupportGrantsAsync(Guid org)
@@ -579,7 +601,8 @@ public sealed class IsolationWorld
 
                 await using var insert = new NpgsqlCommand(
                     """
-                    insert into public."user" (id, email) values (@operator, @email);
+                    insert into public.platform_operator (id, issuer, subject)
+                    values (@operator, 'https://accounts.google.com', @operator::text);
                     insert into public.support_grant
                         (id, org_id, operator_user_id, scopes, project_ids, reason, expires_at, created_at)
                     values
@@ -589,7 +612,6 @@ public sealed class IsolationWorld
                     connection);
 
                 insert.Parameters.AddWithValue("operator", operatorUser);
-                insert.Parameters.AddWithValue("email", $"operator-{operatorUser:N}@example.test");
                 insert.Parameters.AddWithValue("id", grant);
                 insert.Parameters.AddWithValue("org_id", org);
                 insert.Parameters.AddWithValue("reason", reason);
@@ -602,6 +624,37 @@ public sealed class IsolationWorld
             }
 
             return grants;
+        }
+
+        /// <summary>Two pending AI opt-in requests, so the list walk at <c>limit=1</c> has a cursor to carry across orgs.</summary>
+        private async Task SeedHealingOptInsAsync(Guid org, Guid requestedBy)
+        {
+            await using var connection = await OpenOwnerAsync().ConfigureAwait(false);
+            await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+
+            await using (var scope = new NpgsqlCommand("select set_config('evidgate.org_id', @org, true)", connection, transaction))
+            {
+                scope.Parameters.AddWithValue("org", org.ToString("D", CultureInfo.InvariantCulture));
+                await scope.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            foreach (var provider in new[] { "isolation-probe-one", "isolation-probe-two" })
+            {
+                await using var insert = new NpgsqlCommand(
+                    """
+                    insert into public.healing_optin (id, org_id, provider, scope, requested_by, requested_expires_at)
+                    values (@id, @org_id, @provider, '{"all": true}'::jsonb, @requested_by, now() + interval '30 days')
+                    """,
+                    connection,
+                    transaction);
+                insert.Parameters.AddWithValue("id", Guid.CreateVersion7());
+                insert.Parameters.AddWithValue("org_id", org);
+                insert.Parameters.AddWithValue("provider", provider);
+                insert.Parameters.AddWithValue("requested_by", requestedBy);
+                await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -1010,6 +1063,16 @@ public sealed class IsolationWorld
                 new { kind = "text", feature_node_id = authoringFeature, text = "isolation requirement text" },
                 HttpStatusCode.Created).ConfigureAwait(false)).GetProperty("intake_id").GetGuid();
 
+            // One run-less requirement-input artifact per project, inserted by the owner connection: the input
+            // read's and complete's isolation probes name a real row of the victim tenant, and the ready state lets
+            // the caller's own complete answer the stored outcome without object storage.
+            var authoringInputArtifact = await SeedInputArtifactAsync(org, project, admin.UserId).ConfigureAwait(false);
+
+            // One queued generation per project, inserted by the owner connection: the generation detail, cancel and
+            // accept probes name a real row of the victim tenant, and the list walk pages it.
+            var authoringGeneration = await GenerationReadSeed.SeedAsync(ownerConnectionString, org, project, authoringIntake, cancellationToken)
+                .ConfigureAwait(false);
+
             // Two drafts per project through the create route (03.6.1), so the project list pages at limit 1 and the
             // un-nested object routes name a real row of the victim tenant rather than a random id alone.
             var drafts = new List<Guid>();
@@ -1041,7 +1104,9 @@ public sealed class IsolationWorld
                 drafts.Add(draft.GetProperty("id").GetGuid());
             }
 
-            var (reportId, reportJobId) = await ReportReadSeed.SeedAsync(ownerConnectionString, org, project, authoringRequirement, cancellationToken)
+            var (reportId, reportJobId, reportShareId, reportDisposableShareId) = await ReportReadSeed.SeedAsync(ownerConnectionString, org, project, authoringRequirement, cancellationToken)
+                .ConfigureAwait(false);
+            var roleProfileId = await RoleProfileReadSeed.SeedAsync(ownerConnectionString, org, project, admin.MembershipId, cancellationToken)
                 .ConfigureAwait(false);
 
             return new IsolationProject
@@ -1068,6 +1133,7 @@ public sealed class IsolationWorld
                 ManifestId = manifest,
                 ReleaseId = release,
                 RunIds = runs,
+                CaseImportIds = await CaseImportReadSeed.SeedAsync(ownerConnectionString, org, project, cancellationToken).ConfigureAwait(false),
                 IncidentIds = await IncidentReadSeed.SeedAsync(ownerConnectionString, org, project, runs[1], cancellationToken).ConfigureAwait(false),
                 WaiverIds = waivers,
                 QuarantineIds = quarantines,
@@ -1085,9 +1151,14 @@ public sealed class IsolationWorld
                 AuthoringVersionId = authoringVersion,
                 AuthoringChangeId = authoringChange,
                 AuthoringIntakeId = authoringIntake,
+                AuthoringInputArtifactId = authoringInputArtifact,
+                AuthoringGenerationId = authoringGeneration,
                 DraftIds = drafts,
                 ReportId = reportId,
                 ReportJobId = reportJobId,
+                ReportShareId = reportShareId,
+                ReportDisposableShareId = reportDisposableShareId,
+                RoleProfileId = roleProfileId,
                 AuthoringDeletedNodeId = authoringRestorableNode,
                 AuthoringDeletedNodeVersion = authoringRestorableNodeVersion,
                 AuthoringDeletedItemId = authoringRestorableItem,
@@ -1439,6 +1510,33 @@ public sealed class IsolationWorld
             var connection = new NpgsqlConnection(ownerConnectionString);
             await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
             return connection;
+        }
+
+        /// <summary>
+        /// One requirement-input artifact with no run, the acknowledged upload's stored outcome: <c>ready</c> with a
+        /// clean scan. The owner credential is the org admin's member credential, so the upload's owner is the caller
+        /// the isolation probes use as the positive control.
+        /// </summary>
+        private async Task<Guid> SeedInputArtifactAsync(Guid org, Guid project, Guid ownerUserId)
+        {
+            var id = Guid.CreateVersion7();
+            await using var connection = await OpenOwnerAsync().ConfigureAwait(false);
+            const string sql = """
+                insert into public.artifact
+                    (id, org_id, project_id, kind, object_key, media_type, checksum, sensitivity,
+                     scan_state, state, bytes, owner_credential_id, file_name)
+                values (@id, @org, @project, 'requirement_document',
+                    'org/' || @org::text || '/project/' || @project::text || '/input/' || @id::text,
+                    'application/pdf', 'sha256:' || repeat('d', 64), 'sensitive',
+                    'clean', 'ready', 512, 'user:' || @owner::text, 'isolation requirement.pdf')
+                """;
+            await using var command = new NpgsqlCommand(sql, connection);
+            command.Parameters.AddWithValue("id", id);
+            command.Parameters.AddWithValue("org", org);
+            command.Parameters.AddWithValue("project", project);
+            command.Parameters.AddWithValue("owner", ownerUserId);
+            await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            return id;
         }
     }
 }

@@ -116,6 +116,15 @@ entries:
     labels: [outcome]
     source: src/Modules/Evidgate.Modules.Authoring/Application/Changes/ApplyAuthoringChangesCommand.cs
 
+  - id: role_text_refused
+    instrument: role_text_refused_total
+    meter: evidgate
+    kind: counter
+    unit: '{refusal}'
+    description: Role profile text fields refused during create or save, by the closed field vocabulary (name, description, style_instructions, reason) and the closed refusal reason (too_long, invalid_text, secret_value_detected). Never the submitted text, a profile name or an id.
+    labels: [field, reason]
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.RoleProfiles.cs
+
   - id: artifact_failure_rate
     instrument: evidgate_artifact_failure_total
     meter: evidgate
@@ -408,3 +417,137 @@ entries:
     description: Incidents the worker created from a frozen evidence revision, counted once per new incident after its transaction commits. A repeat of the same revision creates nothing and counts nothing.
     labels: []
     source: src/BuildingBlocks/Observability/EvidgateTelemetry.Incident.cs
+
+  - id: retention_objects_deleted_total
+    instrument: evidgate_retention_objects_deleted_total
+    meter: evidgate
+    kind: counter
+    unit: '{artifact}'
+    description: Artifacts whose object is verified gone and whose row moved to deleted, counted after that transaction commits.
+    labels: []
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.Retention.cs
+
+  - id: retention_failures_total
+    instrument: evidgate_retention_failures_total
+    meter: evidgate
+    kind: counter
+    unit: '{failure}'
+    description: Storage steps a retention or sweep pass left for a later pass, by step (delete; canary means a tenant's sweep changed nothing because the store did not show its newest evidence).
+    labels: [step]
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.Retention.cs
+
+  - id: sweep_orphans_repaired_total
+    instrument: evidgate_sweep_orphans_repaired_total
+    meter: evidgate
+    kind: counter
+    unit: '{repair}'
+    description: Inconsistencies the orphan sweeper repaired, by kind (orphan_object, object_missing, upload_expired). A dry run repairs nothing and counts nothing.
+    labels: [kind]
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.Retention.cs
+
+  - id: retention_pending_delete_backlog
+    instrument: evidgate_retention_pending_delete_backlog
+    meter: evidgate
+    kind: histogram
+    unit: '{artifact}'
+    description: Rows one tenant's retention run left in pending_delete, measured when the run ends or fails. A dry run records nothing.
+    labels: []
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.Retention.cs
+
+  - id: sweep_orphans_open
+    instrument: evidgate_sweep_orphans_open
+    meter: evidgate
+    kind: histogram
+    unit: '{object}'
+    description: Orphan objects one sweep found and could not remove. A dry run records nothing.
+    labels: []
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.Retention.cs
+
+  - id: storage_bytes_stored
+    instrument: evidgate_storage_bytes_stored
+    meter: evidgate
+    kind: histogram
+    unit: By
+    description: Bytes one project held at the end of one closed UTC day, recorded once per stored day by the daily roll-up.
+    labels: []
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.Storage.cs
+
+  - id: storage_objects
+    instrument: evidgate_storage_objects
+    meter: evidgate
+    kind: histogram
+    unit: '{artifact}'
+    description: Artifacts one project held at the end of one closed UTC day, recorded once per stored day by the daily roll-up.
+    labels: []
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.Storage.cs
+
+  - id: storage_rollup_failures_total
+    instrument: evidgate_storage_rollup_failures_total
+    meter: evidgate
+    kind: counter
+    unit: '{failure}'
+    description: Project storage roll-ups that failed. The queue retries them and a later run fills the missed day.
+    labels: []
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.Storage.cs
+
+  - id: storage_egress_bytes
+    description: Bytes downloaded from the object store per project and day.
+    unavailable: >-
+      Downloads go straight to the store through presigned URLs and nothing reads the store's access
+      logs, so no component sees the bytes. storage_usage_daily.egress_bytes is null with reason
+      unavailable, and no usage-ledger row is written for egress.
+
+  - id: gate_metric_snapshot_written_total
+    instrument: gate_metric_snapshot_written_total
+    meter: evidgate
+    kind: counter
+    unit: '{snapshot}'
+    description: Gate metric snapshot rows written or failed by the daily job, by closed gate, metric and state vocabularies; never a tenant, project, case or person identifier.
+    labels: [gate, metric, state]
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.GateMetrics.cs
+
+  - id: gate_metric_read_total
+    instrument: gate_metric_read_total
+    meter: evidgate
+    kind: counter
+    unit: '{read}'
+    description: Operator reads of gate metric snapshots, by closed gate vocabulary (g1, g2, g3 or all for an unfiltered page); never a tenant, project, case or person identifier.
+    labels: [gate]
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.GateMetrics.cs
+
+  - id: platform_setting_operations_total
+    instrument: platform_setting_operations_total
+    meter: evidgate
+    kind: counter
+    unit: '{operation}'
+    description: Platform setting publishes, applies and refreshes, by closed operation (publish, apply, refresh) and outcome (ok, stale, refused, failed); never a group value, secret or identifier.
+    labels: [operation, outcome]
+    source: src/BuildingBlocks/Persistence/PlatformSettings/PlatformSettingsMetrics.cs
+
+  - id: platform_setting_apply_lag_seconds
+    instrument: platform_setting_apply_lag_seconds
+    meter: evidgate
+    kind: histogram
+    unit: s
+    description: Time from a setting revision's commit to a process applying it.
+    labels: []
+    source: src/BuildingBlocks/Persistence/PlatformSettings/PlatformSettingsMetrics.cs
+
+  # --- request budgets at the API edge ------------------------------------------------------
+  - id: ingress_rejected_total
+    instrument: evidgate_ingress_rejected_total
+    meter: evidgate
+    kind: counter
+    unit: '{request}'
+    description: Requests an in-process request budget turned away, by budget (org_read, org_presign, caller_presign, anonymous, auth_failure) and status (429, or 503 when the limiter itself failed); never an address, organization or caller.
+    labels: [kind, code]
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.Ingress.cs
+
+  - id: ingress_limit_keys
+    instrument: evidgate_ingress_limit_keys
+    meter: evidgate
+    kind: observable_gauge
+    unit: '{partition}'
+    description: Partitions the in-process request limiter holds in this process (organizations, callers and hashed address buckets).
+    labels: []
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.Ingress.cs

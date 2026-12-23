@@ -2129,6 +2129,16 @@ The S599 recount (base 240 / 240.0 at `41edd414`, through #1206) adds 05.2.2-T3 
 
 (archive: S372 item 3) The S369 recount adds 04.1.2-T2 (G2, S, #736), 06.1.3-T1 (G2, S, #729), 09.3.1-T6 (G2, M, #568, #642, #703, #715) and 10.3.1-T3 (G1, M, #732) for 240 / 240.0. 10.3.1-T2 (#722), 10.3.2-T1 (#465, #713) and 11.2.1-T2 (#726) are not credited: their plan Done-whens record an open part (see §1 Resume). The per-phase and per-area splits below add the four tasks to the S317 tables (G1 +1 / +1.0, G2 +3 / +2.0; areas 04, 06, 09, 10 +1 each). (archive: S372 item 4) Parents credited by the S299 recount:
 
+## Carried rows closed by S716 (moved verbatim from docs/status-carried.md)
+
+| Item | Detail | Receiver |
+|---|---|---|
+| AI credit balance guard and concurrency test (S702 F2) | No DB-level guard that `ai_credit_account` balance equals the fold of its entries (the app role holds column UPDATE; only the writer keeps them equal), and no same-key concurrency test of `AiCreditWriter`. | receiver: 08.5.5-T2 |
+| `ai_credit` in price-card, quota and rollup (S702 F5) | `ai_credit` is a legal metric in the usage price, quota and rollup checks but nothing refuses it there, so a price card or quota row could attach mixed semantics to it. | receiver: 08.5.5-T2 |
+| AI credit invalid ProjectId and ledger period guard (S702) | An invalid ProjectId on a call-less entry throws ArgumentException from the usage ledger (a 500, not a refusal); there is no real ledger period-guard test (`LedgerNoOpenPeriodException`); the `ai:` billing-key prefix must not collide with the T2 `ai_tokens` keys; comments in `UsageMetricAvailability.cs`, `UsagePriceCardRules.cs` and `UsagePriceViolation.cs` still say seven metrics. | receiver: 08.5.5-T2 |
+|Private key check after an assignment is incomplete (S712)|Some malformed key blocks that follow an assignment on one line are still not masked or blocked by evg-redact-v2; wave head 499d4b278 passes them too. Status: must be closed before the caller below merges. Receiver: the first change that gives HealingLlmGateway a production caller.|owner|
+|Typed input after a key with no END line (S712)|A key block with no END line can leave a typed input value that follows it unmasked (from review by reading; present on 499d4b278). Status: must be closed before the caller below merges. Receiver: the first change that gives HealingLlmGateway a production caller.|owner|
+
 ## Moved from STATUS.md section 1 by S715 recount (2026-12-22)
 
 D-LEAN-RECORDS: the section 1 "Resume here" text below was stale (develop `2aa4f110`, S655 and S698 count notes, UI wave notes) and moved verbatim, in file order, when the S715 recount rewrote it.
@@ -2154,3 +2164,182 @@ D-LEAN-RECORDS: the section 1 "Resume here" text below was stale (develop `2aa4f
 - Pilot-0 (SOLO-PATH §2): criteria a-d met live in #392 (run A PASS gate 0, run B FAIL gate 1); (e) sign-in is met by #395 (Development-only `POST /v1/dev/session`, merge `5a4e7b81`), the shell blocker 09.1.1-T4.2 shipped in #399 (`f0b2b47a`, `X-Evidgate-Org` on tenant-scoped calls), and the web runs list with run A PASS and run B FAIL was exercised by headless Chromium against `deploy.sh --local` (row 'Merge debt (#405)' in `docs/status-archive.md`; a local run, not the deployed review host); the review deployment is delivered by #401 (`a488a865`) and #403 (`755fdd71`, dev sign-in form in the review web build).
 - Next step: §5 and §6. The §5 dependency-ready headline counts (91 / 102.5 d, stricter 47 / 51.0 d) were last recomputed on `787f592` and are NOT recomputed in S189 (recorded gap); §6 non-graph blockers stay in `docs/status-carried.md`.
 - STATUS split (S126, 2026-10-28; merged #264, a9159257): §3-§4 delivered waves moved verbatim to `docs/status-archive.md` together with the closed §6 rows; the live §6 table is `docs/status-carried.md` (add new carried rows there, at the end).
+|Report sharing screens (S717)|13.10.3-T6 landed without sharing: no share-link management and no public read-only report page, because the share API does not exist yet. The `manual_run` and `release` scopes are not offered. T6 stays partial (rest of T6.3, and T6.4).|receiver: 13.10.3-T5|
+|Report screen focus and error placement (S717)|Delta review P3, not fixed: (a) if Refresh on the report history itself answers 403, the focused button is removed and focus falls to the page body; (b) if the scope is switched while a create is pending, the `unknown_selection` message shows under the scope on screen, not the submitted one (no wrong data is sent).|receiver: 13.10.3-T5 (next change to these screens)|
+
+## Carried rows closed by S718 (moved verbatim from docs/status-carried.md)
+
+The `Wave gate S715` row below was closed by #1519 and is moved here on the coordinator's word.
+
+| Item | Blocker | Owner |
+|---|---|---|
+| Healing provider interface is public (S367) | `IHealingLlmProvider` is a public contract and `HealingModule` registers the chosen adapter as a plain DI service, so a future consumer could resolve it and call the provider without the gateway's switch and budget guards (security review F3, Low); no architecture test forbids it | receiver: 08.5.1-T1.4 or the first second consumer of the provider: make the adapter internal behind the gateway, or add an architecture test that only the gateway resolves it |
+| Provider approval + cross-border evidence (08.5.3-T3) | Moved whole out of 08.5.3-T1 by COORDINATOR-DECISION 704, not met there: the `cross_border_transfer_evidence` table and `AssertProviderApproved` (T1.3 and T1.4 Done-when parts) need `healing_optin`, which the T3 task builds. T1 ships only the pipeline, residual scan, `blocked_leak`, `healing_redaction_report` and `healing_llm_call.redaction_report_hash` (0136). | 08.5.3-T3 |
+|AI credit call has no opt-in gate (S716)|The gateway reserves credit and calls the provider without checking the tenant opt-in (08.5.5 AC3). Must close before the first production caller of `HealingLlmGateway`. Receiver: 08.5.3-T3.|owner|
+| Wave gate S715 still owes evidence for wave/2026-11-27a | One full gate with smoke on the frozen head (the lanes ran no full gate; CI is off); LAN and dotnet stages the web-only lanes skipped (#1484, #1486 LAN vitest); the full fixtures shell suite on the head (#1506); a clean full vitest run (load-timeout specs in #1432, #1441, #1445, #1448, #1452, #1505); image smoke on the 10.0.16 runtime images (#1503); Isolation `RoleAndPrivilege_Hardening` green (#1430); the onboarding Playwright specs (#1463); Contract and Isolation whole plus the mutants on the #1509 head. Detail: the archived rows `Merge debt (#NNNN)`. | receiver: owner + coordinator, wave gate S715 |
+
+## Carried rows closed by S719 (moved verbatim from docs/status-carried.md)
+
+| Item | Detail | Receiver |
+|---|---|---|
+|Tracker consent sweep (S707)|tracker_oauth_state rows that expire or are spent are never deleted; the per-user open-consent cap counts only unspent unexpired rows, so growth is bounded per user but not removed. Recorded in migrations/README.md under the 0139 notes.|13.10.4-T4|
+|Tracker import deadline-flush test (S712)|No test fails if a link-flush unit starts after the run deadline although the waiting children fit a cursor (`TrackerImportService.cs`, P2); a backlog too large for a cursor is flushed past the deadline by design. The code is correct by reading.|13.10.4-T4|
+|Tracker import Retry-After doc comment (S712)|The doc comment of `TrackerImportHttp.RetryAfter` says "clamped to 1..60 s"; there is no upper clamp, the run deadline bounds the wait. Fix it with the deadline-flush test.|13.10.4-T4|
+|Tracker import per-page resource re-read (S712)|The Jira site list and Linear team list are read again on every page: extra provider calls, throttling is honoured (P2).|13.10.4-T4|
+|Tracker import audit lacks changed ids (S712)|The `tracker.import.page` audit row has provider, resource and counts but not the changed requirement ids. A changed body is still a version with author and time; a title, key or parent change appends no version, so only the count records it (P2).|13.10.4-T4|
+|Tracker import progress lost on a late 412 (S712)|A non-retryable 412 after committed pages drops the run's counts; written pages stay and a re-import is idempotent (P3).|13.10.4-T4|
+
+## Carried rows closed by S723 (moved verbatim from docs/status-carried.md)
+
+| Item | Detail | Receiver |
+|---|---|---|
+|Requirement links: relink, dismiss and stale review (S706)|T3 delivered create and unlink of version-pinned links and coverage with a stale count; relink naming old pin and new head, dismissal with reason, and review audit are not built. The coverage 'latest manual result' column stays absent (explicit unavailable field) until 13.10.2.|13.10.1-T7 and 13.10.2|
+|Requirements workspace: layout gaps from the design pass|History stays stacked records at 1440; no "Browse requirements" disclosure at 1024/768; the "Actions" header wraps; conflict actions take two rows; the parent chooser trips axe scrollable-region-focusable. Found in S713 (#1506, merged 5a64842741c8595c41221367d226d6713d4ba89d).|receiver: 13.10.1-T7|
+|Requirements workspace: duplicate state block in tree and list|On list error, empty, forbidden or not-found, the tree and the list both render the same state block; a retryable error therefore shows two Retry buttons. Found in S713 (#1506, merged 5a64842741c8595c41221367d226d6713d4ba89d).|receiver: 13.10.1-T7|
+|Requirements editor: save confirmation can be off-screen|"Saved as version N" is announced but can render above the viewport after Save at the bottom of a long form. Found in S713 (#1506, merged 5a64842741c8595c41221367d226d6713d4ba89d).|receiver: 13.10.1-T7|
+|Requirements list differs from its design|No parent or stable-id column, no list/tree switch, a blank external reference instead of "Not set", and the no-permission state is inline instead of the shared forbidden pattern. Found in S713 (#1506, merged 5a64842741c8595c41221367d226d6713d4ba89d).|receiver: 13.10.1-T7|
+|Requirement link review resets on requirement switch|After a 412 on Add link, opening another requirement and returning drops the required review; the editor shows the new head, so the pin is not silent. Found in S713 (#1506, merged 5a64842741c8595c41221367d226d6713d4ba89d).|receiver: 13.10.1-T7|
+|Requirements workspace: known limits|Tree and filters cover the loaded window only; the CSP route walk skips requirements/new and requirements/:requirementId; the read-only editor leaves Cancel enabled; import success may be read twice by a screen reader (inference). Found in S713 (#1506, merged 5a64842741c8595c41221367d226d6713d4ba89d).|receiver: 13.10.1-T7|
+|Requirements workspace: five states have no fixture|0 of 12 variants in the state matrix, one row each: editor retention cap, tree load-more error, history empty, history stale refresh (no fixture variant); permission lost while the form is open (a session cannot change mid-run). Found in S713 (#1506, merged 5a64842741c8595c41221367d226d6713d4ba89d).|receiver: 13.10.1-T7|
+
+## Carried rows closed by S725 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+|AI credit reaper scan grows with history (S716)|`evidgate.stale_ai_credit_reserves` walks reserve entries oldest first and skips settled ones, so each fire reads the whole history. Not measured; bound it before real volume. Receiver: 08.5.5-T3.|owner|
+|AI credit reaper scan grows with history (S716)|`evidgate.stale_ai_credit_reserves` walks reserve entries oldest first and skips settled ones, so each fire reads the whole history. Not measured; bound it before real volume. Receiver: 08.5.5-T3.|owner|
+|Transfer evidence lost if settlement fails after a send (S718)|`healing_llm_call` and `cross_border_transfer_evidence` are written by the settlement transaction, after the provider got the payload. If that transaction fails or the process dies, data left with no call or evidence row, only a log line at most. Needs a durable pre-send record. Must close before the first real provider call. Receiver: 08.5.5-T3.|owner|
+|Outbound context control open parts (11.4.1-T3, S718)|Landed: per-tenant opt-in, allow list (the configured host), evidence per send. Open: the source redaction contract 11.3.1-T5 is not built, so T3.2 (AC5) covers server redaction only; T3.3 private-range and DNS rules for the provider endpoint are not applied (AC6). The task stays partial. Receivers: 11.3.1-T5; 08.5.5-T3 for the endpoint rule, before the first real call.|owner|
+
+## Carried rows closed by S726 (moved verbatim from docs/status-carried.md)
+
+| Item | Detail | Receiver |
+|---|---|---|
+|Tracker sync removal marker and a stored ORDER BY (S719)|A stored Jira query with its own `ORDER BY` on a changing field may move an issue behind the page cursor, so a complete scan marks a live item removed (not verified against Jira). The next complete scan clears the mark; nothing is deleted. Fix: force a stable order for scans that mark, or do not mark them.|13.10.4-T8|
+|Tracker sync finish retry test (S719)|No test covers a finish that succeeds on a later attempt: `ContendedFinish_...` holds the lock through all attempts, so it also passes with a single attempt. Add one that releases the lock before the last attempt and checks the stored reason, one audit row and no extra provider call.|13.10.4-T6|
+|Tracker sync finish retry test (S719)|No test covers a finish that succeeds on a later attempt: `ContendedFinish_...` holds the lock through all attempts, so it also passes with a single attempt. Add one that releases the lock before the last attempt and checks the stored reason, one audit row and no extra provider call.|13.10.4-T8|
+|Tracker consent exchange reset answers a 500 (S722)|`TrackerProviderClient.ExchangeAsync` catches `HttpRequestException` and cancellation but not the `IOException` a body read can raise (`RefreshAsync` does). A provider reset mid-body after the consent is spent gives the browser a 500 on the callback URL instead of the `consent=failed` redirect (P3, code reading only).|13.10.4-T8|
+|Tracker Sync now notice and poll pace after a lost answer (S722)|`tracker-sync.store.ts`: a run that finished within 5 s before a refused "Sync now" still counts as that request, so the "Could not start sync" notice is cleared (P2); require `last_finished_at` to differ from the value held at send and keep the first attempt while the key is reused. The follow-up read does not reset `io.startedAt`, so it can poll every 10 s instead of 2 s (P3). A later failed read without Retry-After can end a running wait (P3).|13.10.4-T8|
+
+## Carried rows closed by S727 (moved verbatim from docs/status-carried.md)
+
+The batch-positions row closes because a split reads its new-item positions under the sibling-group lock of the node.
+
+| Item | Blocker | Owner |
+|---|---|---|
+| 13.1.2 batch positions stay unlocked by design (13.1.1-T2 review, hand-over (b); OI-13-129) | The batch `AppendAsync` path resolves sibling positions without the group lock and degrades to a retryable `503` when it loses the race with a create, a move-in or a reorder; 13.1.2-T2.2 re-checks its new-item positions under the shipped lock | receiver: 13.1.2-T2.2; hand-over Notes: `plans/features/13-product-phases/13.1.2-batched-review.md:547` |
+| Authoring change merge/split apply | Apply refuses merge and split with 422 `payload_invalid` and the row stays `pending`; their execution is task 13.1.2-T2 | receiver: 13.1.2-T2 |
+| Version reason transport on manual case save and restore (S443, #917) | The manual case editor (13.4.1-T3.1) and timeline (13.4.1-T5.2) show the version-reason control as unavailable with an explanation: contract `updateManualCase` (PATCH) and `restoreAuthoringVersion` (POST, no body) carry no `reason`, so save and restore send none (pinned in editor specs). Acceptance items "version reason" and "restore with confirmation + reason" are therefore not met. Fix: add an optional `reason` to both operations in `contracts/openapi.yaml`, store it on the version row, regenerate the SDK, then enable the control in `features/authoring/editor`. | receiver: 13.1.1/13.1.2 owner (backend reason on PATCH and restore), then 13.4.1-T3.1 follow-up |
+| Pending changes: merge and split apply blocked in the UI (S445, #921) | `contracts/openapi.yaml:7493-7508` describes `applyAuthoringChanges` for delete/merge/split (non-empty guard, lineage rows), but the S445 page blocks Apply for any selection holding a merge or split (`pending-changes.copy.ts:168-178` selectionBlockedReason, reason copy 'structural apply not available'), because the queue side of merge/split (13.1.2-T2) was not confirmed landed. Fix = lift the block, add apply specs and an e2e with lineage in the receipt. | receiver: authoring web lane (13.4.1) |
+| Pending changes: batch reason is not persisted (S445, #921) | The review panel offers a local batch reason draft, but `applyAuthoringChanges` accepts only `change_ids` (no reason member), so it is never sent and the UI says so. To record it the contract needs a reason member on the apply request and the version rows; then the page can send it and the receipt can show it. | receiver: contract owner (plan 13.4.1 + 00 §15) |
+| Authoring version restore takes no reason: AC10 of 13.4.1 needs a contract change (S604) | `POST /authoring/versions/{v}/restore` (`contracts/openapi.yaml:8366-8420`) has no requestBody, so the disabled "Restore reason" input in `timeline.component.html:311-321` cannot be enabled. A later contract + src lane, after S597, must add the field before the web part (13.4.1-T5.2). | contract + src lane after S597, then web |
+
+## Carried rows closed by S728 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+| Role-prompt memo check (13.2.2-T1, S95) | `RolePromptResearchReviewTests.MemoAndLicenceLedgerComplete` (13.2.2-T1.1/T1.2 Done-when) is not implemented: no existing check stage in `scripts/verify.sh` validates a `docs/research/` memo and a new stage needs `scripts/check-ci-parity.sh` and CI changes outside this docs-only task; the memo was checked by a doc reviewer re-opening sources plus a repo-wide verbatim-phrase grep | receiver: 13.2.2-T2.1 (`RolePromptLibraryTests.ProvenanceAndChecklistComplete` may cover memo-id traceability); recorded in the 13.2.2 plan Notes refinement 9 (merged #199); LOC-4 (MIT plus attribution clause, `[INFERENCE]` copy = y) receiver: 13.2.2-T2.2, plan Notes refinement 10 |
+| 13.2.2-T1 credit withdrawn (S655) | The Done-when test `RolePromptResearchReviewTests.MemoAndLicenceLedgerComplete` (plan 13.2.2:302, :325) does not exist anywhere in tests/, scripts/ or apps/; the strict method reading (owner-delegated decision) lists 13.2.2-T1 as a partial parent with no credit. See also the row 'Role-prompt memo check (13.2.2-T1, S95)' | receiver: 13.2.2-T2.1 or a docs-check lane builds the test, then the next recount re-credits 13.2.2-T1 (M, G1, 1.0 d) |
+|Role profile secret check passes some paste shapes (S721)|The word-by-word rule stores a credential glued to markdown bold or a link, wrapped in curly quotes, after `key:` or `VAR=` before a URL, or a short `Basic` value after `Authorization:`. A stored version cannot be edited away. AI intake shares the rule. Trim more edges, test after the first `=`, `:` or `(`, find `://` anywhere. Must close before a profile reaches a provider.|13.2.2-T5|
+|Role profile secret check refuses some QA prose (S721)|A word of 16 or more characters after `basic` or `bearer` ("Include basic positive/negative cases"), and long slash or hyphen words holding a digit or a commit SHA, get 422 `secret_value_detected`. A seed with such text would make clone answer 500. Require a credential-like word; seed texts must pass before install.|13.2.2-T2|
+|Dismiss reason shares the prose secret rule's limits (S723)|The reason check is `SecretShape.ProseLooksSecret` plus an edge-trimmed second reading: a token glued to a label (`label:token`) passes, and `basic. Internationalisation` is refused.|13.2.2-T5 (same shared rule)|
+|AI settings prose secret check judges whole fields (S721)|`AiSettingsDocument` and `AiSettingsValidation` still apply the whole-value secret rule to prose, so a credential inside a sentence is stored. Move them to the word-by-word rule role profiles and intake use.|13.2.2-T5|
+|Role prompt catalogue and use record have no writer (13.2.2-T3, S721)|`role_prompt_template` ships empty, so seed listing and cloning work only against test seeds (AC4 open). `role_profile_use` has no app INSERT grant, no AI gateway foreign key and no run-retention trigger (AC21 proved for owner sweeps only). With the first seed, `RespawnCheckpoint` must keep the catalogue.|13.2.2-T2; 13.2.2-T5|
+|Save, restore and apply reasons share the prose secret rule's limits (13.4.1-T5, S727)|`AuthoringReasonText` is `SecretShape.ProseLooksSecret` plus an edge-trimmed second reading, so a token glued to a label (`token:ghp_…`) is stored on a version row, which cannot be edited away. Same shared rule as the role-profile and dismiss-reason rows.|13.2.2-T5 (same shared rule)|
+| Intake seekable allocation-order test (S700) | `DocumentTextExtractor.ReadBounded` has no test that sees allocation order: a mutant that allocates and reads a seekable stream before the cap check stays green because the refusal (`archive_limit_exceeded`) is the same. Add a seekable stream whose `Length` is above the cap and whose `Read` throws; the mutant must turn red. | receiver: 13.3.1-T2 |
+| Intake extraction memory: PdfPig flate bomb unproven, document buffered twice (13.3.1-T1, #1465) | No test feeds a FlateDecode stream that inflates far past the caps, so it is unproven that PdfPig stops before allocating (`AuthoringExtractionSafetyTests` has only the zip-ratio bomb, :82-87). `DocumentTextExtractor.ReadBounded` copies the whole document into a byte[] (:138) and the DOCX reader holds the parts again (about 197 MiB worst case); extraction runs in-process. | receiver: 13.3.1-T2 |
+| Intake caps: no test for a status read with invalid stored caps or for host start refusal (13.3.1-T1, #1465) | `GetIntakeQuery.EtaClassAsync` returns "long" when the stored caps do not deserialize or are invalid (:88-91); no test asserts it. `IntakeCapsOptionsValidator` is only unit-tested (`AuthoringIntakeUnitTests.cs:21`); no test resolves the options through the host to prove that an out-of-range section stops start-up. | receiver: 13.3.1-T2 |
+| Intake hygiene: wrong lock comment in 0133, concurrency limit 64 written twice, unchecked ETA product (13.3.1-T1, #1465) | (1) `migrations/0133_authoring_intake.sql:13-14` and `migrations/README.md` say the kind checks validate under SHARE UPDATE EXCLUSIVE; the drop and add NOT VALID in the same transaction hold ACCESS EXCLUSIVE to commit. (2) The ceiling 64 is written in `IntakeCapsResolver.cs:96` and `IntakeExtractionStore.cs:147`. (3) `GetIntakeQuery.cs:93-94` multiplies without checked arithmetic and overflows for a stored timeout under about 2 microseconds. | receiver: 13.3.1-T2 |
+|Checklist generation bills an invalid answer; AC19 says refund (13.3.1-T2, S724)|`HealingLlmGateway.Credit.cs` consumes the measured cost when the status is `llm_schema_violation`, so two invalid answers charge the tenant. AC19 is unchanged and open; a test pins one settlement and no open reservation. Must close before generation is reachable.|13.3.1-T2.5|
+|Checklist generation can lose a paid call's id and cost (13.3.1-T2, S724)|A gateway throw after send (retry attempt fails) leaves the row `failed` with cost 0 and no call id; so does a run found stale after 10 minutes. Have the gateway surface both, or reconcile from `healing_llm_call` and the credit ledger. The `ai_run_id` key is org-scoped only.|13.3.1-T2.5|
+|Checklist run does not recheck the target node kind at claim (13.3.1-T2, S724)|The start refuses a node that cannot hold items; a later kind change is refused only by the draft writer, after the paid call (claim reads the title only). Recheck the kind at claim.|13.3.1-T2.5|
+
+## Carried rows closed by S730 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+| Rejected or lost-race `complete` can leave a promoted final object (06.1.2-T2, from S34) | The verifier copies `pending/` to the final key before the writer commits; a post-copy size/checksum rejection, a lost race answered 409, or a failed commit leaves the final object without a `ready` row (and no `artifact_staging_delete` row on a rejection, so the staging object ages out under the 24 h lifecycle). The retry path is T86's idempotent copy; the sweep is 06.4.3. The writer's project-status re-guard takes no row lock, so a `deleted` flip committed between its read and its commit still gets through (plan 06.1.2 §10 T2 Notes, item 10) | receiver: queue row F39; recorded owner: 06.4.3; hand-over Notes: `plans/features/06-evidence-artifacts/06.1.2-presigned-upload-and-completion.md:153` |
+
+## Moved from `docs/status-carried.md` by S732 (13.4.1-T7.2)
+
+| Item | Detail | Receiver |
+|---|---|---|
+| Shell quota badge ignores product phase (S439, #908) | Found by the S439 design review (pre-existing): shell.component.html:165 and quota-badge.component.ts create and load the resource-quota badge without the phase predicate, so a G1 user with usage:read and a quota warning sees a G2 resource warning linking to Settings quota-retention; authoring-nav-phase.md:131 and authoring-usage-credits.md:54 require it hidden at G1. Fix: apply isPhaseActive before instantiating the badge, plus a spec; receiver 13.4.1-T7.2 or 09.7.1-T5. | web foundation |
+
+## Moved from `docs/status-carried.md` by S735 (02.8.1-T1.2b, T2)
+
+| Item | Detail | Receiver |
+|---|---|---|
+| No API route files a support grant yet (S521, T1.2b) | 02.8.1-T1.2a shipped approve, revoke and the tenant list; nothing can create a requested grant through the API: the request route, `MyGrants`, the 72 h `422 grant_window_too_long` mapping and the approval notification through the outbox are open (AC1 of 02.8.1 stays open by design). `PrincipalKind.Operator` is still only built in tests, so no operator can reach the new list or any request route. Staff sign-in exists since 13.12.1-T2, but its gate admits the session route only. | receiver: 02.8.1-T1.2b, after operator authorization (02.8.1-T2); order set by the coordinator |
+
+## Moved from `docs/status-carried.md` by S736 (06.4.5-T1)
+
+| Item | Detail | Receiver |
+|---|---|---|
+|Sweeper canary and retention store check limits (S730)|A tenant whose 5 newest or 5 oldest ready objects are all missing, or with more than 100 missing rows in one task, is reported (`retention_failures{step=canary}`) and nothing is rejected. Retention has no canary: a wrong but existing bucket could mark due rows `deleted`, leaving their objects to a later orphan sweep of the right bucket.|receiver: 06.4.5|
+|Sweeper can skip work or one audit record in edge cases (S730)|A page cut by the time budget still moves the cursor past it, and one page's ready-row range is capped at 2000 rows: the rest waits for a later cycle. A worker killed between an orphan delete and its audit write (batches of 100), or a `HEAD` that fails right after that delete, leaves the deletion without a record.|receiver: 06.4.5|
+|Retention deletion does not fail when the store only refuses deletes (S730)|A store that answers `HEAD` but refuses every `DELETE` leaves rows `pending_delete`, with warnings and `retention_failures{step=delete}`, and the task ends as done. The due read also scans every ready row of the tenant once per batch.|receiver: 06.4.5|
+
+## Moved from `docs/status-carried.md` by S737 (13.3.1-T3)
+
+| Item | Detail | Receiver |
+|---|---|---|
+| Checklist generation charges an answer the run then refuses (13.3.1-T2.5, S729) | The gateway settles once its own schema check passes; a later refusal in the run (node deleted or changed during the call, draft writer refusal) fails the generation with that cost kept, and no story code can refund it (AC19 asks a refund for a discarded result). | receiver: 13.3.1-T3.4 |
+| Lone surrogate in model output may throw in the gateway check (13.3.1, S733) | [INFERENCE, not run] `HealingLlmGateway` checks model content without `UnstorableJsonText.HasUnstorableText`, so an escaped lone surrogate would throw before the attempt settles: the run would end `llm_call_failed`, not `llm_schema_violation`, with the ledger call pending. The authoring parsers also validate outside their `try`. | receiver: 13.3.1-T3.4 |
+
+## Moved from `docs/status-carried.md` by S742 (13.4.1-T4)
+
+The generation screen shows a vi and en sentence for each listed code.
+
+| Item | Detail | Receiver |
+|---|---|---|
+| Generation reason codes have no vi/en strings (13.3.1, S733) | The reasons the generation routes and runs return (for example `too_many_items`, `checklist_item_retired`, `input_unavailable`) have no catalogue entry because no screen renders them yet. The screen that shows them adds both languages. Rebuild and translate (S737) add `not_a_draft`, `draft_edited`, `item_has_cases`, `mixed_kinds`, `language_not_enabled`, `manual_case_not_found`, `masked_value` and `stale_target`. | receiver: 13.4.1 |
+
+## Moved from `docs/status-carried.md` by S740 (13.2.1-T2, 13.2.2-T4, 13.2.2-T5)
+
+| Item | Detail | Receiver |
+|---|---|---|
+|Checklist run pins live on the generation row only (13.3.1-T2, S724)|AC20: the run writes no `role_profile_use` (no app INSERT grant) or `ai_settings_use` row, so use records and their retention sweep do not see generation runs.|13.2.2-T5|
+|Prose secret rule accepts some shapes (S728)|URL path segments and dotted words are judged for prefixes, JWTs and markers only (`xong.<32 hex>`, `artifacts/<hex>/x`); colon and spaced forms (`password:hunter2`, `Mật khẩu: Hunter2!2024`), dotted vendor tokens and a word-shaped value after a mid-sentence `Bearer` pass. A stored profile version cannot be edited away. Must close before a profile reaches a provider.|13.2.2-T5|
+|Role prompt use record has no writer (S728)|`role_profile_use` has no app INSERT grant, no AI gateway foreign key and no run-retention trigger, so AC21 is proved for owner sweeps only.|13.2.2-T5|
+| Platform secret settings have no production consumer (13.12.1-T3, S739) | The versioned secret store, rotation across two hosts and the consumer read are proven only with a secret group registered from the test projects. No product feature reads a platform secret yet, and no environment secret moved. | receiver: 13.12.2-T1 |
+| Threat model does not name platform secrets (13.12.1-T3, S739) | TH-database-9 lists tenant secrets only. Platform secret ciphertext sits under the same key ring, and `evidgate_app` can read both the ciphertext and the keys, so a compromised app role or database dump can decrypt it (follows O3). | receiver: 13.12.2-T1 |
+
+## Moved from `docs/status-carried.md` by S748 (13.3.1-T1.5, 13.4.1-T4)
+
+| Item | Detail | Receiver |
+|---|---|---|
+| Generation screen has no attachment input (S742) | The web cannot upload a requirement file: the upload URL needs a run, producer and execution key, and `artifact.run_id` is NOT NULL. Design states oversized, unsupported, scanning, rejected attachment and extraction failure, and image references, are not built; empty input is. | receiver: a server lane for run-less upload under `authoring:generate`, then 13.4.1-T6 for the control |
+
+## Carried rows closed by S741 (10.11.1-T1/T2)
+
+Moved verbatim from `docs/status-carried.md`. Body limits are declared per route (`IngressEndpointTableTests`, `IngressTransportTests`), forwarded headers come only from listed proxies (`IngressAddressBudgetTests`), and refused session cookies spend an address budget (`IngressCookieGuessingTests`).
+
+| Item | Blocker | Owner |
+|---|---|---|
+| Kestrel drains an unread request body before the upload-url limit applies (06.1.2-T3 perf N2 / security N1, S46) | The 8 KiB cap on `POST /v1/artifacts/upload-url` runs inside the endpoint after authentication, so for an unauthenticated caller (and for any route without its own cap) Kestrel still reads up to its default `MaxRequestBodySize` of 30 MB before the request is refused; this is the same for every route and no regression of #100. A global `MaxRequestBodySize` plus per-route limits and the oversized/slow-body tests are 10.11.1-T1.2 (`plans/features/10-operations/10.11.1-ingress-and-abuse-limits.md:109`) and 10.11.1-T2.1 (`:121`); the hand-over Notes line is at `:113`, the background at `:62` | receiver: 10.11.1-T1.2, 10.11.1-T2.1; hand-over Notes: `plans/features/10-operations/10.11.1-ingress-and-abuse-limits.md:109` |
+| The login, invite and link limiters share one per-`RemoteIpAddress` pool, so clients behind one proxy share a budget (02.3.1-T2 security review SEC7, S81, accepted) | The invite, link and callback limiter prefixes added by S81 sit in the same pool as the login throttle; behind a load balancer every client shares the proxy address until `ForwardedHeaders` with a known-proxy list is configured. It extends the single-node row (02.3.1-T1.1 hand-over, S70) with the three new prefixes and adds no new mechanism. The AUTHENTICATED cookie path has no per-IP limiter at all: its only cheap refusal is the SEC-3 shape check before any HMAC or statement (`SessionAuthenticationStore.LooksMinted`, 02.3.2-T1 delivery S85), so a caller that guesses the exact minted shape still buys one index probe per request — an abuse-limit decision for this row, not a 02.3.2 gap | receiver: 10.1.1-T3; hand-over Notes: `plans/features/02-identity-tenancy/02.3.1-federated-login.md:200` |
+| Closed by S362 (#740, a94d4a75): the Api now trusts forwarded headers only from listed proxies and `ClientIp` keys every limiter; No forwarded-headers handling: limiter keys use the socket address, so an edge or reverse proxy makes every client share one key (10.11.1-T3, S132) | Extends the row "The login, invite and link limiters share one per-`RemoteIpAddress` pool" (S81): no `UseForwardedHeaders` under `src/` on `535fe560`, `ExchangeRateLimiter.ClientKey` keys on `RemoteIpAddress` (null maps to one key `none`), so behind a proxy or edge one client can lock all clients out of sign-in and CI exchange. T1.2 must trust forwarded headers only from configured proxies/networks, never `ASPNETCORE_FORWARDEDHEADERS_ENABLED`; T2.1 must test an untrusted header. Record §3.1, E1. [OPEN] | receiver: 10.11.1-T1 (T1.2, T1.3); recorded in the 10.11.1 plan Notes |
+
+## Carried rows closed by S743 (moved verbatim from docs/status-carried.md)
+
+| Item | Detail | Receiver |
+|---|---|---|
+|Role text refusals have no vi/en strings (13.2.2-T4, S740)|`role_profile_required` and `redaction_blocked` have no catalogue entry. The generation screen sends a seed profile and no run note, so it cannot reach them; the screen that adds the note or profile choice adds both languages.|13.2.2-T6|
+
+Replaced by S743 (the run note and profile source parts are fixed; the edited row stays in docs/status-carried.md):
+
+| Item | Detail | Receiver |
+|---|---|---|
+| Generation screen differs from the reference page (S742) | No `G1` phase badge; draft test cases are cards, not the preview table; the meta line omits the period; the shared "Show full" button is 32px below 768px; at 390 two banners push the stage down; priority label and read-only requirement box styling; raw `default`/`seed` source values in the run record; no project key, no sparkle icon on Analyse, a heavy heading on the empty estimate tab; no run note field (the server refuses `run_note`); one "Queue changes" button instead of separate Comment, Merge, Split and Delete buttons; the attachment sits inside the requirement card and the scanning/sensitivity note is missing. | receiver: 13.4.1-T6; owner review of the badge and the card layout |
+
+## Moved from `docs/status-carried.md` by S750 (13.3.1-T5, 13.2.2-T7)
+
+| Item | Detail | Receiver |
+|---|---|---|
+| Checklist generation output is capped at 1024 tokens by default (13.3.1-T2.5, S729) | `HttpHealingLlmProvider` sends `ReservedOutputTokens` (default 1024) as `max_tokens`; a long checklist is cut off, ends `llm_schema_violation` after two paid attempts the platform bears. Size it before a real provider is enabled. | receiver: 13.3.1-T5.1 |
+| DOCX extraction holds the inflated parts beside the document (13.3.1-T2.5, S729) | The document itself is no longer copied, but `DocxTextReader` keeps each inflated part in memory (up to the archive caps, about 197 MiB worst case per extraction, times the extraction concurrency); extraction runs in-process. | receiver: 13.3.1-T5.2 |
+| Test case generation shares the 1024-token output default (13.3.1-T3.1, S733) | Rebuild and translate (S737) share it, and a translation grows with its source. Ten requested items with cases and steps need more than the `ReservedOutputTokens` default; the answer is cut off and ends `llm_schema_violation` after two paid attempts the platform bears. Size it per action before a real provider is enabled. | receiver: 13.3.1-T5.1 |
+| Translation check drops fewer invisible characters than the prompt does (13.3.1-T3, S737) | The structure check ignores only format characters (`\p{Cf}`); the prompt also drops variation selectors and control characters, so a stored URL or quoted identifier that holds one is refused after both attempts and the platform pays. | receiver: 13.3.1-T5.1 |
+|Base prompts do not explain the role and note blocks (13.2.2-T4, S740)|Role profile text and the run note reach the model as delimited data segments; the platform prompts do not say how to use them, so their effect on the output is unmeasured. Change the prompts only with an evaluation run.|13.3.1-T5|
+| Phone redaction can mask part of a record id in a generation prompt (13.3.1-T3, S737) | [INFERENCE, not run] The egress phone rule matches some UUIDs, including the source-id header of a case record, so a test-case answer cannot echo that `checklist_item_id`; the answer is refused and the platform pays both attempts. The S737 pre-call probe skips ids on purpose. | receiver: 06.2.2-T1 |

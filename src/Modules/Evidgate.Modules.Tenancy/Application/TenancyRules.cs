@@ -23,6 +23,12 @@ internal static class TenancyRules
     /// <summary><c>organization_email_domains_check</c> (0004): at most 64 entries.</summary>
     internal const int MaxEmailDomains = 64;
 
+    /// <summary><c>organization_entra_tenants_count_check</c> (0161): at most 16 entries.</summary>
+    internal const int MaxEntraTenants = 16;
+
+    /// <summary>Microsoft's personal-accounts (consumers) tenant: never a customer tenant.</summary>
+    private static readonly Guid PersonalAccountsTenant = Guid.Parse("9188040d-6c67-4c5b-b112-36a304b66dad");
+
     /// <summary>A DNS name is at most 253 characters (RFC 1035 §2.3.4).</summary>
     internal const int MaxDomainLength = 253;
 
@@ -48,6 +54,17 @@ internal static class TenancyRules
         && name.Trim().Length is > 0 and <= MaxNameLength
         && !name.Any(character => char.IsControl(character)
             || char.GetUnicodeCategory(character) == System.Globalization.UnicodeCategory.Format);
+
+    /// <summary>
+    /// True when <paramref name="value"/> is a D-format GUID that the column's checks admit: the hyphenated
+    /// 8-4-4-4-12 form, neither the all-zero id nor Microsoft's personal-accounts tenant.
+    /// </summary>
+    internal static bool IsEntraTenantId(string? value) =>
+        // The length check is needed: Guid parsing trims surrounding whitespace.
+        value is { Length: 36 }
+        && Guid.TryParseExact(value, "D", out var id)
+        && id != Guid.Empty
+        && id != PersonalAccountsTenant;
 
     /// <summary>A lowercase DNS name with at least one dot (an allowlist entry, FR-02-3).</summary>
     internal static bool IsDomain(string? domain) =>

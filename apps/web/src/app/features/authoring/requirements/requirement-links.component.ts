@@ -15,6 +15,7 @@ import { HlmButton } from '@evidgate/ui/button';
 import { HlmCheckbox } from '@evidgate/ui/checkbox';
 import { HlmDialogImports } from '@evidgate/ui/dialog';
 import { HlmIcon } from '@evidgate/ui/icon';
+import { AbsoluteTimeComponent } from '../../../shared/time/absolute-time.component';
 import { CopyableIdentifierComponent } from '../../../shared/ui/values/copyable-identifier.component';
 import { DataTableComponent } from '../../../shared/ui/data-table/data-table.component';
 import type {
@@ -31,6 +32,11 @@ import { REQUIREMENT_LINKS_COPY } from './requirement-links.copy';
 import { RequirementCoverageStore } from './requirement-coverage.store';
 import { RequirementEditorStore } from './requirement-editor.store';
 import { RequirementLinkDialogComponent } from './requirement-link-dialog.component';
+import {
+  RequirementLinkReviewDialogComponent,
+  type LinkReviewMode,
+} from './requirement-link-review-dialog.component';
+import { linkState } from './requirement-link-state';
 import { RequirementTargetDialogComponent } from './requirement-target-dialog.component';
 
 type TargetCell = TemplateRef<DataTableCellContext<RequirementCoverageTargetDto>>;
@@ -41,6 +47,7 @@ const COPY = REQUIREMENT_LINKS_COPY;
 @Component({
   selector: 'app-requirement-links',
   imports: [
+    AbsoluteTimeComponent,
     CopyableIdentifierComponent,
     DataTableComponent,
     HlmButton,
@@ -51,6 +58,7 @@ const COPY = REQUIREMENT_LINKS_COPY;
     RowActionComponent,
     StatusPillComponent,
     RequirementLinkDialogComponent,
+    RequirementLinkReviewDialogComponent,
     RequirementTargetDialogComponent,
   ],
   templateUrl: './requirement-links.component.html',
@@ -61,6 +69,7 @@ const COPY = REQUIREMENT_LINKS_COPY;
 export class RequirementLinksComponent {
   protected readonly store = inject(RequirementCoverageStore);
   protected readonly editor = inject(RequirementEditorStore);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly requirementId = input<string | null>(null);
 
   protected readonly copy = COPY;
@@ -70,13 +79,30 @@ export class RequirementLinksComponent {
   protected readonly unlinkTarget = signal<RequirementCoverageTargetDto | null>(null);
   protected readonly viewCase = signal<RequirementCoverageCaseDto | null>(null);
   // Announced until another requirement opens; a late success for a previous one is ignored.
-  protected readonly linkStatus = linkedSignal<string | null, 'added' | 'removed' | null>({
+  protected readonly linkStatus = linkedSignal<
+    string | null,
+    'added' | 'removed' | 'relinked' | 'dismissed' | null
+  >({
+    source: this.requirementId,
+    computation: () => null,
+  });
+  /** The stale link open in the review dialog. */
+  protected readonly reviewing = linkedSignal<
+    string | null,
+    { readonly linkId: string; readonly mode: LinkReviewMode } | null
+  >({
     source: this.requirementId,
     computation: () => null,
   });
   private confirmedUnlink = false;
   private linkingFor: string | null = null;
   private confirmedLink = false;
+  private reviewedLink: {
+    readonly linkId: string;
+    readonly mode: LinkReviewMode;
+    readonly requirementId: string | null;
+    saved: boolean;
+  } | null = null;
 
   protected readonly canUnlink = computed(
     () => this.store.route.canWrite() && this.store.viewport.canMutate() && !this.editor.removed(),
@@ -89,6 +115,7 @@ export class RequirementLinksComponent {
   });
 
   private readonly heading = viewChild<ElementRef<HTMLElement>>('linksHeading');
+  private readonly targetTypeCell = viewChild.required<TargetCell>('targetTypeCell');
   private readonly targetIdCell = viewChild.required<TargetCell>('targetIdCell');
   private readonly targetStatusCell = viewChild.required<TargetCell>('targetStatusCell');
   private readonly targetActionsCell = viewChild.required<TargetCell>('targetActionsCell');
@@ -104,7 +131,8 @@ export class RequirementLinksComponent {
         id: 'type',
         header: COPY.colType,
         role: 'text',
-        cell: (t) => (t.checklist_item_id ? COPY.typeChecklistItem : COPY.typeManualCase),
+        cell: (t) => this.typeText(t),
+        cellTemplate: this.targetTypeCell(),
       },
       {
         id: 'id',
@@ -119,7 +147,7 @@ export class RequirementLinksComponent {
         id: 'status',
         header: COPY.colStatus,
         role: 'status',
-        cell: (t) => (t.stale ? this.staleText(t) : COPY.current),
+        cell: (t) => this.statusText(t),
         cellTemplate: this.targetStatusCell(),
         overflow: 'wrap',
       },
@@ -186,9 +214,13 @@ export class RequirementLinksComponent {
     return c.state === 'retired' ? 'neutral' : 'info';
   }
 
+  protected typeText(t: RequirementCoverageTargetDto): string {
+    return t.checklist_item_id ? COPY.typeChecklistItem : COPY.typeManualCase;
+  }
+
   protected targetName(t: RequirementCoverageTargetDto): string {
     return COPY.targetName(
-      t.checklist_item_id ? COPY.typeChecklistItem : COPY.typeManualCase,
+      this.typeText(t),
       t.checklist_item_id ?? t.manual_test_case_id ?? '',
       t.version_no,
     );
@@ -198,6 +230,58 @@ export class RequirementLinksComponent {
     const pinned = COPY.pinnedVersion.replace('{{version}}', String(t.version_no));
     const current = COPY.currentVersion.replace('{{version}}', String(this.headNo() ?? ''));
     return `${pinned} · ${current} · ${COPY.requirementChanged}`;
+  }
+
+  protected readonly linkState = linkState;
+
+  protected statusText(t: RequirementCoverageTargetDto): string {
+    const state = linkState(t);
+    if (state === 'current') return COPY.current;
+    return state === 'changed' ? this.staleText(t) : COPY.needsReview;
+  }
+
+  protected openReview(t: RequirementCoverageTargetDto, mode: LinkReviewMode): void {
+    this.reviewedLink = {
+      linkId: t.link_id,
+      mode,
+      requirementId: this.requirementId(),
+      saved: false,
+    };
+    this.linkStatus.set(null);
+    this.reviewing.set({ linkId: t.link_id, mode });
+  }
+
+  protected onReviewed(): void {
+    if (this.reviewedLink) this.reviewedLink.saved = true;
+    this.reviewing.set(null);
+  }
+
+  /** A save in flight keeps its dialog; only the save itself, or leaving the requirement, closes it. */
+  protected readonly allowReviewClose = (): boolean =>
+    this.reviewing() === null || !this.store.linkBusy();
+
+  protected onReviewState(state: string): void {
+    if (state === 'closed') this.reviewing.set(null);
+  }
+
+  /** Runs after the dialog returned focus to the row button, which a save or re-read can remove. */
+  protected onReviewClosed(): void {
+    const reviewed = this.reviewedLink;
+    this.reviewedLink = null;
+    if (!reviewed || reviewed.requirementId !== this.requirementId()) return;
+    if (reviewed.saved) {
+      this.linkStatus.set(reviewed.mode === 'relink' ? 'relinked' : 'dismissed');
+    } else if (document.activeElement && document.activeElement !== document.body) {
+      return;
+    }
+    // A relinked row leaves the stale-only list; otherwise the row's view action stays.
+    const gone = reviewed.saved && reviewed.mode === 'relink' && this.store.staleOnly();
+    const row = gone
+      ? null
+      : this.host.nativeElement.querySelector<HTMLElement>(
+          `[data-target-view][data-link="${reviewed.linkId}"]`,
+        );
+    (row ?? this.heading()?.nativeElement)?.focus();
   }
 
   protected openLink(): void {

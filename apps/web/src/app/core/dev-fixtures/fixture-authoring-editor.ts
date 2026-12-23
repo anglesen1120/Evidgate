@@ -25,7 +25,7 @@ import type {
 } from '@evidgate/sdk';
 import { newUuid } from '../http/random-id';
 import type { FixtureEntry } from './fixture-catalog-entries';
-import { findFixtureEntry } from './fixture-catalog';
+import { findFixtureEntry, findFixtureEntryById } from './fixture-catalog';
 import { queryParameter } from './fixture-routes';
 import permissions from '../../../../../../contracts/permissions.json';
 import caseDocument from '../../../../../../fixtures/web-api/authoring-editor-case/input.json';
@@ -33,6 +33,13 @@ import currentDocument from '../../../../../../fixtures/web-api/authoring-editor
 import validationTargetDocument from '../../../../../../fixtures/web-api/authoring-editor-case-validation-target/input.json';
 import versionsDocument from '../../../../../../fixtures/web-api/authoring-editor-versions/input.json';
 import versionDocument from '../../../../../../fixtures/web-api/authoring-editor-version/input.json';
+
+/** The generation review scenarios whose manual case reads answer by the case id. */
+const GENERATION_CASE_VARIANTS: Readonly<Record<string, true>> = {
+  'cases-ready': true,
+  'cases-ready-2': true,
+  'hostile-text': true,
+};
 
 /** The case whose saves succeed and whose timeline the tab renders. */
 export const EDITOR_SAVED_CASE = 'a4430000-0000-4000-8000-000000000001';
@@ -215,7 +222,15 @@ export class AuthoringEditorFixtureScenario {
     variantFor: (operation: string) => string,
   ): FixtureEntry | undefined {
     const variant = variantFor('getManualCase');
-    if (variant !== 'ok') return findFixtureEntry('getManualCase', variant);
+    if (variant !== 'ok') {
+      // The generation review scenarios carry one case per id; other variants keep answering by
+      // variant alone so the editor's own corpus rows are never shadowed.
+      const keyed =
+        GENERATION_CASE_VARIANTS[variant] === true
+          ? findFixtureEntryById('getManualCase', caseId, 'case_id')
+          : undefined;
+      return keyed ?? findFixtureEntry('getManualCase', variant);
+    }
     const state = this.state(project, caseId);
     return state
       ? this.answer('getManualCase', state.head, 200, '"' + state.head.version + '"')
@@ -249,7 +264,7 @@ export class AuthoringEditorFixtureScenario {
       updated_at: this.instant(),
     };
     state.head = committed;
-    state.versions.unshift(this.versionRow(committed, 'update'));
+    state.versions.unshift(this.versionRow(committed, 'update', this.reasonOf(request)));
     return this.answer(
       'updateManualCase',
       { version: committed.version, changed: true },
@@ -318,7 +333,9 @@ export class AuthoringEditorFixtureScenario {
         updated_at: this.instant(),
       };
       state.head = restoredHead;
-      state.versions.unshift(this.versionRow(restoredHead, 'restore', version.content));
+      state.versions.unshift(
+        this.versionRow(restoredHead, 'restore', this.reasonOf(request), version.content),
+      );
       return this.answer('restoreAuthoringVersion', { version: restoredHead.version }, 200);
     }
     return findFixtureEntry('restoreAuthoringVersion', 'not-found');
@@ -328,6 +345,7 @@ export class AuthoringEditorFixtureScenario {
   private versionRow(
     view: ManualCaseDetailDto,
     changeKind: 'update' | 'restore',
+    reason: string | null,
     content = snapshot(view),
   ): AuthoringVersionDetailDto {
     this.appended += 1;
@@ -341,7 +359,7 @@ export class AuthoringEditorFixtureScenario {
       source: 'manual',
       content_hash: digest(view.version),
       author: null,
-      reason: null,
+      reason,
       ai_run_id: null,
       created_at: this.instant(),
       content,
@@ -391,6 +409,11 @@ export class AuthoringEditorFixtureScenario {
     stored: AuthoringVersionDetailDto,
   ): AuthoringVersionDetailDto {
     return { ...item, content: stored.content };
+  }
+
+  private reasonOf(request: HttpRequest<unknown>): string | null {
+    const body = this.bodyOf(request) as { reason?: string } | null;
+    return body?.reason ?? null;
   }
 
   private bodyOf(request: HttpRequest<unknown>): unknown {

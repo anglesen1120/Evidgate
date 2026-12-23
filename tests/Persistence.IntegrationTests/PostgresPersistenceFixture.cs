@@ -26,6 +26,8 @@ public sealed class PostgresPersistenceFixture : IAsyncLifetime
     private readonly string _ownerPassword = "owner-" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture);
     private readonly string _appPassword = "app-" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture);
     private readonly string _taskWorkerPassword = "task-worker-" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture);
+    private readonly string _operatorAuthPassword = "operator-auth-" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture);
+    private readonly string _workerSchedPassword = "worker-sched-" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture);
 
     private TemplateDatabase? _template;
 
@@ -63,7 +65,9 @@ public sealed class PostgresPersistenceFixture : IAsyncLifetime
             OwnerConnectionString,
             RepoMigrationsPath,
             [$"alter role evidgate_app login password '{_appPassword}'",
-                $"alter role evidgate_worker login password '{_taskWorkerPassword}'"]);
+                $"alter role evidgate_worker login password '{_taskWorkerPassword}'",
+                $"alter role evidgate_operator_auth login password '{_operatorAuthPassword}'",
+                $"alter role evidgate_worker_sched login password '{_workerSchedPassword}'"]);
     }
 
     public ValueTask DisposeAsync()
@@ -98,6 +102,14 @@ public sealed class PostgresPersistenceFixture : IAsyncLifetime
     public string AppConnectionString(string database) => Build("evidgate_app", _appPassword, database);
 
     public string WorkerConnectionString(string database) => Build("evidgate_worker", _taskWorkerPassword, database);
+
+    /// <summary>The staff-session credential: EXECUTE on the platform-settings staff definers, no table privilege.</summary>
+    public string OperatorAuthConnectionString(string database) =>
+        Build("evidgate_operator_auth", _operatorAuthPassword, database, pooling: false);
+
+    /// <summary>The scheduled-worker credential: EXECUTE on the retire sweep, no table privilege.</summary>
+    public string WorkerSchedConnectionString(string database) =>
+        Build("evidgate_worker_sched", _workerSchedPassword, database, pooling: false);
 
     /// <summary>
     /// Opens an app-role data source for one test. <paramref name="maximumPoolSize"/>

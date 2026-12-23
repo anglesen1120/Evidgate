@@ -47,6 +47,17 @@ export const AUTHORING_CASES: readonly ManualCaseListItemDto[] = [
   },
 ];
 
+const SOURCES = ['manual', 'ai', 'import'];
+
+/**
+ * The list rows carry neither origin nor creator, so the corpus assigns them by position: sources
+ * rotate, the reader created the even rows and every other member the odd ones.
+ */
+function matchesOrigin(index: number, source: string | null, owner: string | null): boolean {
+  if (source && SOURCES[index % SOURCES.length] !== source) return false;
+  return !owner || (index % 2 === 0) === (owner === 'me');
+}
+
 export class AuthoringCasesFixtureScenario {
   private read = false;
 
@@ -71,7 +82,8 @@ export class AuthoringCasesFixtureScenario {
       variant === 'empty'
         ? []
         : all.filter(
-            (row) =>
+            (row, index) =>
+              matchesOrigin(index, query('source'), query('owner')) &&
               (!query('node_id') || row.node_id === query('node_id')) &&
               (!query('item_id') || row.checklist_item_id === query('item_id')) &&
               (!query('state') || row.state === query('state')) &&

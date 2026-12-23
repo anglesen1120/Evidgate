@@ -35,6 +35,7 @@ import type { Route, Routes } from '@angular/router';
 
 import { devRoutes } from './core/dev-routes/dev-routes';
 import { AUTH_ROUTES } from './features/auth/auth.routes';
+import { TRACKER_PUBLIC_ROUTES } from './features/integrations/tracker-public.routes';
 import {
   authGuard,
   landingRedirectGuard,
@@ -59,6 +60,7 @@ const AREA_ROUTES: Readonly<Record<string, () => Promise<Routes>>> = {
   catalog: () => import('./features/catalog/catalog.routes').then((m) => m.routes),
   deploy: () => import('./features/deploy/deploy.routes').then((m) => m.routes),
   failures: () => import('./features/failures/failures.routes').then((m) => m.routes),
+  integrations: () => import('./features/integrations/integrations.routes').then((m) => m.routes),
   knowledge: () => import('./features/knowledge/knowledge.routes').then((m) => m.routes),
   mapping: () => import('./features/mapping/mapping.routes').then((m) => m.routes),
   onboarding: () => import('./features/onboarding/onboarding.routes').then((m) => m.routes),
@@ -83,10 +85,7 @@ const ENTRY_PAGES: Readonly<Record<string, () => Promise<Type<unknown>>>> = {
   'org-overview': () =>
     import('./features/org-overview/org-overview.page').then((m) => m.OrgOverviewPage),
   overview: () => import('./features/project/overview.page').then((m) => m.ProjectOverviewPage),
-  quota: () =>
-    import('./features/settings/quota-retention/quota-panel.component').then(
-      (m) => m.QuotaPanelComponent,
-    ),
+  quota: () => import('./features/usage/usage-credits.page').then((m) => m.UsageCreditsPage),
 };
 
 /** Entry-specific tables let the Settings shell and other delivered flows mount their own children. */
@@ -115,12 +114,14 @@ function areaRoutesOf(entry: NavEntry): () => Promise<Routes> {
 
 /**
  * Settings holds tabs with their own grants, so a caller with one tab (and no `organization:read`)
- * still opens it; the tab guards decide what renders inside.
+ * still opens it; the tab guards decide what renders inside. A reader follows a generation URL
+ * too: the screen shows the run without any action.
  */
 function entryAlternative(
   entry: NavEntry,
 ): ((has: (code: string) => boolean) => boolean) | undefined {
-  return entry.id === 'settings' ? (has) => availableSettingsTabs(has).length > 0 : undefined;
+  if (entry.id === 'settings') return (has) => availableSettingsTabs(has).length > 0;
+  return entry.id === 'generation' ? (has) => has('authoring:read') : undefined;
 }
 
 /**
@@ -166,6 +167,15 @@ export const routes: Routes = [
   // 09.1.1-T5.1 replaced the T4 placeholder with the real flow: `/login` (provider buttons, the
   // validated `returnUrl`, the reason notice) and `/auth/callback` (the post-login landing).
   ...AUTH_ROUTES,
+  ...TRACKER_PUBLIC_ROUTES,
+
+  // The reader of a share link has no account, so it sits outside the shell and its guards.
+  {
+    path: 'shared/report',
+    title: $localize`:@@authoring.reports.public.page-title:Shared test report · Evidgate`,
+    loadComponent: () =>
+      import('./features/shared-report/shared-report.page').then((m) => m.SharedReportPage),
+  },
 
   {
     path: '',

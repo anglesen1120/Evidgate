@@ -1,4 +1,5 @@
 using Evidgate.BuildingBlocks.Persistence.Audit;
+using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.Modules.Healing.Application;
 using Evidgate.Modules.Healing.Contracts;
@@ -67,8 +68,9 @@ public sealed class HealingLlmGatewayAvailabilityTests
 
         result.IsSuccess.ShouldBeTrue(result.Error?.Message);
         provider.Calls.ShouldBe(1);
-        // The attempt row and the settlement of the hold.
-        await db.Received(2).ExecuteAsync(
+        // The transfer intent before the send, the budget settlement, the attempt row, the transfer evidence and the
+        // intent resolved by that row.
+        await db.Received(5).ExecuteAsync(
             Arg.Any<string>(),
             Arg.Any<object?>(),
             Arg.Any<CancellationToken>());
@@ -84,9 +86,16 @@ public sealed class HealingLlmGatewayAvailabilityTests
         new(
             provider,
             new HealingLlmCallRecorder(db, scopes, new AuditTrail()),
+            new HealingOptInStore(db, scopes),
             new FixedAvailability(availability),
             new HealingLlmBudgetLedger(db, scopes),
+            new HealingLlmFakeCreditMeter(),
+            new AiSpendCap(db),
+            new AiTransferIntentStore(db, scopes),
             new HealingLlmTransactions((ITenantScopeFactory)scopes),
+            HealingLlmTestSeams.Admission(),
+            HealingLlmTestSeams.Catalog(),
+            Substitute.For<ITaskAlertSink>(),
             Options.Create(new HealingProviderOptions { Kind = HealingProviderKind.Mock, Provider = "mock" }),
             Options.Create(new HealingLlmOptions()),
             new RedactionPipeline(),
@@ -95,6 +104,7 @@ public sealed class HealingLlmGatewayAvailabilityTests
     private static (ITenantDb Db, ITenantScopeAccessor Scopes) Database()
     {
         var db = Substitute.For<ITenantDb>();
+        db.StubActiveOptIn();
         var factory = Substitute.For<ITenantScopeFactory>();
         var tenant = Substitute.For<ITenantScope>();
         tenant.OrgId.Returns(Org);
@@ -106,9 +116,12 @@ public sealed class HealingLlmGatewayAvailabilityTests
     }
 
     /// <summary>A budget row with room under both caps, so only availability can refuse.</summary>
-    private static void StubBudgetRow(ITenantDb db) =>
+    private static void StubBudgetRow(ITenantDb db)
+    {
         db.ScalarAsync<string?>(Arg.Any<string>(), Arg.Any<object?>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<string?>("2026-11-13"));
+        HealingLlmTestSeams.NoAlertClaimed(db);
+    }
 
     private static HealingLlmRequest Request() =>
         new(Project, HealingLlmPurposes.AuthoringGeneration, null, null, "healing-test-model", "v1", "payload", null);

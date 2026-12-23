@@ -26,12 +26,17 @@ internal static class RequirementCoverageSql
         ),
         links as (
           select l.id, l.requirement_version_id, l.checklist_item_id, l.manual_test_case_id, v.version_no,
-                 v.version_no <> req.head_version_no as stale
+                 v.version_no <> req.head_version_no as stale,
+                 rv.reason as review_reason, rv.reviewed_by_membership_id as review_member, rv.reviewed_at as review_at
             from req
             join public.requirement_link l
               on l.org_id = @org_id and l.project_id = @project_id and l.requirement_id = req.id
             join public.requirement_version v
               on v.org_id = l.org_id and v.requirement_id = l.requirement_id and v.id = l.requirement_version_id
+            left join public.requirement_link_review rv
+              on rv.org_id = @org_id and rv.project_id = @project_id and rv.requirement_id = req.id
+             and rv.link_id = l.id and rv.pinned_version_id = l.requirement_version_id
+             and rv.reviewed_version_id = req.head_version_id
         ),
         reached as (
           select l.manual_test_case_id as case_id, true as direct, false as via_item
@@ -60,11 +65,16 @@ internal static class RequirementCoverageSql
                (select count(*)::integer from live where state = 'approved') as approved_case_count,
                (select count(*)::integer from links) as link_count,
                (select count(*)::integer from links where stale) as stale_link_count,
+               (select count(*)::integer from links where stale and review_reason is not null) as reviewed_stale_link_count,
                coalesce((
                  select jsonb_agg(jsonb_build_object(
                           'link_id', t.id, 'version_id', t.requirement_version_id, 'version_no', t.version_no,
                           'checklist_item_id', t.checklist_item_id, 'manual_test_case_id', t.manual_test_case_id,
-                          'stale', t.stale) order by t.id)
+                          'stale', t.stale,
+                          'review', case when t.review_reason is null then null else jsonb_build_object(
+                                      'reason', t.review_reason,
+                                      'reviewed_by_membership_id', t.review_member,
+                                      'reviewed_at', t.review_at) end) order by t.id)
                    from (select * from links order by id limit @take_targets) t), '[]'::jsonb)::text as targets,
                coalesce((
                  select jsonb_agg(jsonb_build_object(

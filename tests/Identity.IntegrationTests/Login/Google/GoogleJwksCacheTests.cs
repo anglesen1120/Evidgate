@@ -3,6 +3,7 @@ using System.Diagnostics.Metrics;
 using System.Net;
 using System.Text;
 using Evidgate.Modules.Identity.Login.Google;
+using Evidgate.Modules.Identity.Login.Oidc;
 using Microsoft.Extensions.Logging.Abstractions;
 using Shouldly;
 using Xunit;
@@ -32,7 +33,7 @@ public sealed class GoogleJwksCacheTests
 
         var key = await harness.Cache.GetKeyAsync(keys.KeyId, TestContext.Current.CancellationToken);
 
-        key.ShouldNotBeNull().KeyId.ShouldBe(keys.KeyId);
+        key.ShouldNotBeNull().Key.KeyId.ShouldBe(keys.KeyId);
         harness.Handler.Calls.ShouldBe(1);
     }
 
@@ -194,8 +195,8 @@ public sealed class GoogleJwksCacheTests
         {
             InstrumentPublished = (instrument, publisher) =>
             {
-                if (instrument.Meter.Name == GoogleLoginMetrics.MeterName
-                    && instrument.Name == GoogleLoginMetrics.JwksRefreshCounterName)
+                if (instrument.Meter.Name == OidcLoginMetrics.MeterName
+                    && instrument.Name == OidcLoginMetrics.JwksRefreshCounterName)
                 {
                     publisher.EnableMeasurementEvents(instrument);
                 }
@@ -203,7 +204,7 @@ public sealed class GoogleJwksCacheTests
         };
         listener.SetMeasurementEventCallback<long>((instrument, measurement, tags, state) =>
         {
-            if (instrument.Name != GoogleLoginMetrics.JwksRefreshCounterName)
+            if (instrument.Name != OidcLoginMetrics.JwksRefreshCounterName)
             {
                 return;
             }
@@ -212,8 +213,8 @@ public sealed class GoogleJwksCacheTests
             measurements.Enqueue((
                 measurement,
                 pairs.Select(pair => pair.Key).OrderBy(key => key, StringComparer.Ordinal).ToArray(),
-                pairs.FirstOrDefault(pair => pair.Key == GoogleLoginMetrics.ProviderTag).Value as string,
-                pairs.FirstOrDefault(pair => pair.Key == GoogleLoginMetrics.OutcomeTag).Value as string));
+                pairs.FirstOrDefault(pair => pair.Key == OidcLoginMetrics.ProviderTag).Value as string,
+                pairs.FirstOrDefault(pair => pair.Key == OidcLoginMetrics.OutcomeTag).Value as string));
         });
         listener.Start();
 
@@ -224,16 +225,16 @@ public sealed class GoogleJwksCacheTests
         foreach (var measurement in measurements)
         {
             measurement.Value.ShouldBe(1);
-            measurement.Keys.ShouldBe(new[] { GoogleLoginMetrics.OutcomeTag, GoogleLoginMetrics.ProviderTag }, ignoreOrder: true);
-            measurement.Provider.ShouldBe(GoogleLoginMetrics.Google);
+            measurement.Keys.ShouldBe(new[] { OidcLoginMetrics.OutcomeTag, OidcLoginMetrics.ProviderTag }, ignoreOrder: true);
         }
 
-        measurements.Any(measurement => measurement.Outcome == GoogleLoginMetrics.Succeeded)
+        // The counter is process-wide, so Entra tests running beside this one land here too.
+        measurements.Any(measurement => measurement.Provider == OidcLoginMetrics.Google && measurement.Outcome == OidcLoginMetrics.Succeeded)
             .ShouldBeTrue("the fetch succeeded");
 
         // No kid, key material, token or subject can be in a tag: the tag set is two fixed names.
         measurements.SelectMany(measurement => measurement.Keys)
-            .ShouldAllBe(key => key == GoogleLoginMetrics.ProviderTag || key == GoogleLoginMetrics.OutcomeTag);
+            .ShouldAllBe(key => key == OidcLoginMetrics.ProviderTag || key == OidcLoginMetrics.OutcomeTag);
     }
 
     /// <summary>The cache under test, its endpoint stand-in and the clock it reads.</summary>

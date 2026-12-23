@@ -7,10 +7,10 @@ namespace Evidgate.Modules.Authoring.Application.Intake;
 
 /// <summary>
 /// Reads the text of a DOCX package, only through the parser profile: the zip walk (entry, expansion, ratio and
-/// nesting caps) is <see cref="IParsing.ReadArchiveEntries"/> and every XML part is parsed by
+/// nesting caps) is <see cref="IParsing.VisitArchiveEntries"/> and every XML part is parsed by
 /// <see cref="IParsing.ParseXmlReport"/>, so a DTD or entity in any part refuses the file and no second
-/// hardening copy exists here. Only metadata and XML parts are ever kept; media and binary parts are counted
-/// by the walk and dropped.
+/// hardening copy exists here. One inflated part is held at a time beside the parsed text parts, so the other
+/// parts of a package cost no memory once they passed.
 /// </summary>
 internal static class DocxTextReader
 {
@@ -30,32 +30,31 @@ internal static class DocxTextReader
     /// <param name="deadline">The wall-clock budget.</param>
     /// <returns>The raw text; the caller normalises it.</returns>
     /// <exception cref="ExtractionRefusedException">The package breaks a cap or a safety rule.</exception>
-    public static string Read(IParsing parsing, byte[] document, IntakeCaps caps, ExtractionDeadline deadline)
+    public static string Read(IParsing parsing, ReadOnlyMemory<byte> document, IntakeCaps caps, ExtractionDeadline deadline)
     {
         deadline.ThrowIfExpired();
 
-        using var stream = new MemoryStream(document, writable: false);
-        var archive = parsing.ReadArchiveEntries(
+        using var stream = OpenDocument(document);
+        var parts = new TextParts(parsing, deadline);
+        var walked = parsing.VisitArchiveEntries(
             stream,
-            document.LongLength,
+            document.Length,
             new ArchiveCaps(caps.MaxZipEntries, MaxExpandedBytes, caps.MaxCompressionRatio) { RejectNestedArchives = true },
             IsXmlPart,
             MaxPartBytes,
+            RefuseMacroOrEmbeddedPackage,
+            parts.Check,
             deadline.Token);
 
-        if (!archive.IsSuccess)
+        if (!walked.IsSuccess)
         {
-            throw new ExtractionRefusedException(MapFailure(archive.Error!));
+            throw new ExtractionRefusedException(MapFailure(walked.Error!));
         }
 
-        var contents = archive.Value;
-        RefuseMacroOrEmbeddedPackage(contents);
+        RefuseMacroContentType(
+            parts.ContentTypes ?? throw new ExtractionRefusedException(IntakeFailureCode.ExtractionFailed));
 
-        var parts = ParseXmlParts(parsing, contents, deadline, out var contentTypes);
-
-        RefuseMacroContentType(contentTypes);
-
-        if (!parts.TryGetValue(DocumentPart, out var body))
+        if (parts.Body is not { } body)
         {
             throw new ExtractionRefusedException(IntakeFailureCode.ExtractionFailed);
         }
@@ -63,7 +62,7 @@ internal static class DocxTextReader
         var text = new TextAccumulator(caps.MaxExtractedChars);
         ReadText(body, text, deadline);
 
-        if (parts.TryGetValue(FootnotesPart, out var footnotes))
+        if (parts.Footnotes is { } footnotes)
         {
             text.BreakLine();
             ReadText(footnotes, text, deadline);
@@ -72,16 +71,26 @@ internal static class DocxTextReader
         return text.ToString();
     }
 
+    private static MemoryStream OpenDocument(ReadOnlyMemory<byte> document)
+    {
+        if (MemoryMarshal.TryGetArray(document, out var segment) && segment.Array is not null)
+        {
+            return new MemoryStream(segment.Array, segment.Offset, segment.Count, writable: false, publiclyVisible: false);
+        }
+
+        return new MemoryStream(document.ToArray(), writable: false);
+    }
+
     private static bool IsXmlPart(string name) =>
         name.EndsWith(".xml", StringComparison.OrdinalIgnoreCase)
         || name.EndsWith(".rels", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>A VBA project in any directory, or any embedded object package, is refused from the entry names alone.</summary>
-    private static void RefuseMacroOrEmbeddedPackage(ArchiveContents contents)
+    private static void RefuseMacroOrEmbeddedPackage(IReadOnlyList<ArchiveEntry> entries)
     {
         var embedded = false;
 
-        foreach (var entry in contents.Entries)
+        foreach (var entry in entries)
         {
             if (entry.IsDirectory)
             {
@@ -105,23 +114,20 @@ internal static class DocxTextReader
         }
     }
 
-    /// <summary>Parses every XML part through the profile, so a DTD anywhere refuses the file, and checks each relationships part.</summary>
-    private static Dictionary<string, ParsedXmlReport> ParseXmlParts(
-        IParsing parsing,
-        ArchiveContents contents,
-        ExtractionDeadline deadline,
-        out ParsedXmlReport contentTypes)
+    /// <summary>
+    /// Parses every XML part through the profile, so a DTD anywhere refuses the file, and checks each relationships
+    /// part. Only the parts the text comes from are kept; every other one is dropped once it has passed.
+    /// </summary>
+    private sealed class TextParts(IParsing parsing, ExtractionDeadline deadline)
     {
-        var parts = new Dictionary<string, ParsedXmlReport>(StringComparer.OrdinalIgnoreCase);
-        ParsedXmlReport? declared = null;
+        internal ParsedXmlReport? Body { get; private set; }
 
-        foreach (var entry in contents.Entries)
+        internal ParsedXmlReport? Footnotes { get; private set; }
+
+        internal ParsedXmlReport? ContentTypes { get; private set; }
+
+        internal void Check(string name, ReadOnlyMemory<byte> bytes)
         {
-            if (entry.IsDirectory || !IsXmlPart(entry.Name) || !contents.TryGetEntry(entry.Name, out var bytes))
-            {
-                continue;
-            }
-
             deadline.ThrowIfExpired();
 
             using var stream = StreamOver(bytes);
@@ -132,21 +138,23 @@ internal static class DocxTextReader
                 throw new ExtractionRefusedException(MapFailure(parsed.Error!));
             }
 
-            if (entry.Name.EndsWith(".rels", StringComparison.OrdinalIgnoreCase))
+            if (name.EndsWith(".rels", StringComparison.OrdinalIgnoreCase))
             {
                 RefuseExternalRelationship(parsed.Value);
             }
-            else if (string.Equals(entry.Name, ContentTypesPart, StringComparison.OrdinalIgnoreCase))
+            else if (string.Equals(name, ContentTypesPart, StringComparison.OrdinalIgnoreCase))
             {
-                declared = parsed.Value;
+                ContentTypes = parsed.Value;
             }
-
-            parts[entry.Name] = parsed.Value;
+            else if (string.Equals(name, DocumentPart, StringComparison.OrdinalIgnoreCase))
+            {
+                Body = parsed.Value;
+            }
+            else if (string.Equals(name, FootnotesPart, StringComparison.OrdinalIgnoreCase))
+            {
+                Footnotes = parsed.Value;
+            }
         }
-
-        contentTypes = declared ?? throw new ExtractionRefusedException(IntakeFailureCode.ExtractionFailed);
-
-        return parts;
     }
 
     /// <summary>

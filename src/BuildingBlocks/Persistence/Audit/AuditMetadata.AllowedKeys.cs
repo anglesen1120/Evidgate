@@ -19,6 +19,8 @@ public static partial class AuditMetadata
         "reason",
         "outcome",
         "run_id",
+        // Written by the operator definers: which tenant-approved grant admitted the act.
+        "support_grant_id",
         // 07.1.1-T4.1: the activation records which revision it moved the pointer from and the mode it stored.
         "previous_id",
         "mode",
@@ -63,5 +65,21 @@ public static partial class AuditMetadata
         "issues",
         "requirements_created",
         "requirements_updated",
+        // A role profile save records the seed it was cloned from, when it has one: the reviewed seed code and
+        // version number, never the profile text or a name.
+        "seed_code",
+        "seed_version",
+        // A generation run records what it produced and under which pins: ids, tier, state, outcome, cost, count
+        // and content digests only, never requirement text, profile text, prompt or model output.
+        "action",
+        "state",
+        "model_tier",
+        "cost_micro",
+        "input_hash",
+        "ai_settings_hash",
+        "role_profile_hash",
+        // An accept of generated drafts records how many links it wrote per kind; counts, never titles.
+        "requirement_link_count",
+        "bug_link_count",
     };
 }

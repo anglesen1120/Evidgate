@@ -1,0 +1,170 @@
+@if (bugs().canRead() && bugs().target()) {
+  <section
+    class="flex min-w-0 flex-col gap-(--eg-space-3) border-t border-border pt-(--eg-space-3)"
+    data-open-bugs
+    [attr.aria-labelledby]="headingId"
+  >
+    <header class="flex min-w-0 flex-wrap items-start justify-between gap-(--eg-space-3)">
+      <div class="min-w-0">
+        <h3
+          #heading
+          tabindex="-1"
+          class="m-0 text-base font-semibold focus-visible:outline-solid focus-visible:outline-(length:--eg-focus-width) focus-visible:outline-ring focus-visible:outline-offset-(--eg-focus-offset)"
+          [id]="headingId"
+          [attr.aria-level]="headingLevel()"
+        >
+          {{ copy.heading }}
+        </h3>
+        <p class="m-0 text-sm text-muted-foreground">{{ copy.intro }}</p>
+      </div>
+      @if (bugs().canChange() && !ui().picker.open) {
+        <button
+          hlmBtn
+          type="button"
+          data-open-bugs-link
+          class="pointer-coarse:min-h-(--eg-control-touch)"
+          [variant]="'outline'"
+          [size]="'sm'"
+          (click)="openPicker()"
+        >
+          {{ copy.linkBug }}
+        </button>
+      }
+    </header>
+    @if (bugs().narrowBlocked()) {
+      <p class="m-0 text-sm text-muted-foreground" data-bug-narrow>{{ copy.narrow }}</p>
+    }
+    <p role="status" class="m-0 text-sm empty:sr-only" data-bug-notice>{{ notice() }}</p>
+    @if (!ui().picker.open && !ui().confirming && refusal(); as message) {
+      <app-inline-feedback
+        data-bug-refusal
+        [tone]="'destructive'"
+        [title]="copy.failed"
+        [description]="message"
+      />
+    }
+
+    <app-request-state
+      [status]="bugs().status()"
+      [error]="loadFailure()"
+      [loadingLabel]="copy.loading"
+      [retryEligible]="true"
+      (retry)="bugs().retry()"
+    >
+      @if (rows().length === 0) {
+        <p class="m-0 text-sm text-muted-foreground" data-bugs-empty>{{ copy.emptyDescription }}</p>
+      } @else {
+        <ul class="m-0 list-none divide-y divide-border p-0">
+          @for (row of rows(); track row.link.link_id) {
+            <li
+              class="flex min-w-0 flex-wrap items-center justify-between gap-(--eg-space-2) py-(--eg-space-2)"
+              [attr.data-bug]="row.link.bug.key"
+            >
+              <div
+                class="flex min-w-0 flex-1 flex-wrap items-center gap-(--eg-space-2) wrap-anywhere"
+              >
+                <span class="font-mono text-sm">{{ row.key }}</span>
+                @if (row.title !== null) {
+                  <bdi class="min-w-0">{{ row.title }}</bdi>
+                }
+                <app-status-pill [tone]="row.state.tone" [label]="row.state.label" />
+                @if (row.link.bug.url; as url) {
+                  <a
+                    hlmBtn
+                    target="_blank"
+                    [attr.rel]="'noopener noreferrer'"
+                    class="h-auto px-0 pointer-coarse:min-h-(--eg-control-touch)"
+                    [variant]="'link'"
+                    [href]="url"
+                    [attr.aria-label]="row.openName"
+                  >
+                    {{ copy.openInTracker }}
+                  </a>
+                }
+              </div>
+              @if (bugs().canChange()) {
+                <button
+                  hlmBtn
+                  type="button"
+                  class="shrink-0 pointer-coarse:min-h-(--eg-control-touch)"
+                  [variant]="'ghost'"
+                  [size]="'sm'"
+                  [attr.data-unlink]="row.link.link_id"
+                  [attr.aria-label]="row.unlinkName"
+                  (click)="ask(row.link)"
+                >
+                  {{ copy.unlink }}
+                </button>
+              }
+            </li>
+          }
+        </ul>
+        @if (bugs().hasMore()) {
+          <p class="m-0 text-sm text-muted-foreground" data-bugs-more>{{ more() }}</p>
+        }
+      }
+    </app-request-state>
+
+    @if (ui().picker.open) {
+      <app-open-bugs-picker
+        [bugs]="bugs()"
+        [headingLevel]="headingLevel() === 2 ? 3 : 4"
+        (choose)="link($event)"
+        (closed)="closePicker()"
+      />
+    }
+  </section>
+
+  <hlm-dialog
+    [state]="ui().confirming ? 'open' : 'closed'"
+    [role]="'alertdialog'"
+    [closeOnOutsidePointerEvents]="false"
+    [disableClose]="true"
+    [restoreFocus]="false"
+    [autoFocus]="'[data-bug-keep]'"
+    [aria-label]="copy.confirmTitle"
+    (closed)="restoreFocus()"
+  >
+    <hlm-dialog-content
+      *hlmDialogPortal
+      [showCloseButton]="false"
+      class="wrap-anywhere"
+      data-bug-unlink-dialog
+      (keydown.escape)="escape($event)"
+    >
+      <header hlmDialogHeader>
+        <h2 hlmDialogTitle>{{ copy.confirmTitle }}</h2>
+      </header>
+      <p class="m-0 font-mono text-sm">{{ confirmingKey() }}</p>
+      <p hlmDialogDescription>{{ copy.confirmBody }}</p>
+      @if (refusal(); as message) {
+        <app-inline-feedback [tone]="'destructive'" [title]="copy.failed" [description]="message" />
+      }
+      <footer hlmDialogFooter class="mt-(--eg-space-3)">
+        <button
+          hlmBtn
+          type="button"
+          data-bug-keep
+          class="min-h-(--eg-control-touch)"
+          [variant]="'outline'"
+          [disabled]="ui().unlinking"
+          (click)="bugs().cancelUnlink()"
+        >
+          {{ copy.cancel }}
+        </button>
+        <button
+          hlmBtn
+          type="button"
+          data-bug-confirm
+          class="min-h-(--eg-control-touch)"
+          [variant]="'destructive'"
+          [attr.aria-busy]="ui().unlinking"
+          [attr.aria-disabled]="ui().unlinking"
+          (click)="confirmUnlink()"
+        >
+          {{ ui().unlinking ? copy.confirming : copy.confirm }}
+        </button>
+      </footer>
+    </hlm-dialog-content>
+  </hlm-dialog>
+}

@@ -8,6 +8,7 @@
 @source '../app/features/org-overview';
 @source '../app/features/onboarding';
 @source '../app/features/settings';
+@source '../app/features/shared-report';
 @source '../app/features/suites';
 @source '../app/features/project';
 @source '../app/features/runs';
@@ -23,6 +24,8 @@
 @source '../app/features/studio';
 @source '../app/features/releases';
 @source '../app/features/quality';
+@source '../app/features/integrations';
+@source '../app/features/usage';
 @source not '../app/**/*.spec.ts';
 @source not '../app/**/*.fixture.ts';
 @source not '../app/**/*.testing.ts';

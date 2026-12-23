@@ -1,3 +1,4 @@
+using Evidgate.BuildingBlocks.Pipeline.Endpoints;
 using Evidgate.BuildingBlocks.Contracts.Validation;
 using System.Globalization;
 using System.Text.Json;
@@ -43,6 +44,7 @@ public static class CatalogEndpoints
             .WithSummary("Cursor page of a project's test cases (03)");
 
         group.MapPatch("/projects/{p}/cases/{c}", SetCaseRequirementRefAsync)
+            .WithJsonBodyLimit()
             .Accepts<SetCaseRequirementRequest>("application/json")
             .Produces<CaseDto>(StatusCodes.Status200OK)
             .WithSummary("Set or clear a case's external requirement reference (03)");
@@ -53,6 +55,7 @@ public static class CatalogEndpoints
 
         // The delegate reads the raw JSON so identity members can be named in a precise 422; the documented body is the DTO.
         group.MapPatch("/cases/{c}", UpdateCaseAsync)
+            .WithJsonBodyLimit()
             .Accepts<UpdateCaseRequest>("application/json")
             .Produces<CaseDto>(StatusCodes.Status200OK)
             .WithSummary("Change a case's name, owner, status or labels under If-Match (03)");
@@ -61,7 +64,8 @@ public static class CatalogEndpoints
             .Produces<CaseRevisionListResponse>(StatusCodes.Status200OK)
             .WithSummary("Stored versions of a case, newest first (03)");
 
-        group.MapPost("/projects/{p}/suites", CreateSuiteAsync)
+        group.MapPostRuntimeBound("/projects/{p}/suites", CreateSuiteAsync)
+            .WithJsonBodyLimit()
             .Accepts<CreateSuiteRequest>("application/json")
             .Produces<SuiteDto>(StatusCodes.Status201Created)
             .Produces(StatusCodes.Status200OK)
@@ -95,6 +99,7 @@ public static class CatalogEndpoints
         group.MapExecutionPlanEndpoints();
 
         group.MapFixtureEndpoints();
+        group.MapCaseImportEndpoints();
 
         group.MapDraftEndpoints();
 

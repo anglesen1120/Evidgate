@@ -95,8 +95,8 @@ describe('NAV_GROUPS (09.1.1-T4.1)', () => {
 
 describe('NAV_ENTRIES (09.1.1-T4.1)', () => {
   it('retains every mounted registry entry once', () => {
-    expect(NAV_ENTRIES).toHaveLength(31);
-    expect(new Set(NAV_ENTRIES.map((entry) => entry.id)).size).toBe(31);
+    expect(NAV_ENTRIES).toHaveLength(32);
+    expect(new Set(NAV_ENTRIES.map((entry) => entry.id)).size).toBe(32);
   });
 
   it('Shell_SidebarOrder_FromManifest', () => {
@@ -109,7 +109,7 @@ describe('NAV_ENTRIES (09.1.1-T4.1)', () => {
       ['org-overview', '01', '23', '25', '26'],
       ['03', '08', '21', '22'],
       ['12', '15', '16'],
-      ['40', '42', '46', '43', '17', '20'],
+      ['40', '42', '46', '43', '17', '20', '45'],
       ['28', '27', '29', '30', '31', '32', '33', '34', '35', '36', '37', '38', '44'],
     ]);
     for (const entry of NAV_ENTRIES) {
@@ -194,11 +194,11 @@ describe('NAV_ENTRIES (09.1.1-T4.1)', () => {
     }
   });
 
-  it('shows eleven entries in the G1 build and starts no later-phase group', () => {
+  it('shows twelve entries in the G1 build and starts no later-phase group', () => {
     const visible = NAV_ENTRIES.filter((entry) => isPhaseActive(entry.phase));
 
     expect(ACTIVE_PHASE).toBe('G1');
-    expect(visible).toHaveLength(11);
+    expect(visible).toHaveLength(12);
     expect([...new Set(visible.map((entry) => entry.group))]).toEqual([
       'workspace',
       'authoring',
@@ -211,6 +211,7 @@ describe('NAV_ENTRIES (09.1.1-T4.1)', () => {
       'authoring',
       'pending-changes',
       'generation',
+      'trackers',
       'members',
       'settings',
       'quota',
@@ -230,7 +231,7 @@ describe('settings strip sections (09.1.1-T4.1)', () => {
         link: [tab.segment],
       })),
       ...NAV_ENTRIES.flatMap((entry) =>
-        entry.settingsGroup && entry.settingsTabId === undefined
+        entry.settingsGroup && (entry.settingsTabId === undefined || entry.listsOwnPage)
           ? [
               {
                 id: entry.id,
@@ -245,8 +246,11 @@ describe('settings strip sections (09.1.1-T4.1)', () => {
     const actual = groupSettingsStrip(strip).flatMap(({ id, items }) =>
       items.map((item) => `${id}/${item.id}`),
     );
-    const expected = NAV_ENTRIES.filter((entry) => entry.settingsGroup !== undefined).map(
-      (entry) => `${entry.settingsGroup}/${entry.settingsTabId ?? entry.id}`,
+    const expected = NAV_ENTRIES.filter((entry) => entry.settingsGroup !== undefined).flatMap(
+      (entry) => [
+        `${entry.settingsGroup}/${entry.settingsTabId ?? entry.id}`,
+        ...(entry.listsOwnPage ? [`${entry.settingsGroup}/${entry.id}`] : []),
+      ],
     );
     expect(new Set(actual).size).toBe(actual.length);
     expect(actual.sort()).toEqual(expected.sort());

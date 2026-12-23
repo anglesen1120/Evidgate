@@ -23,6 +23,8 @@ public sealed class WebhookEndpointTests : IAsyncLifetime
 {
     private const string GoodUrl = "https://hooks.example.com/evidgate";
 
+    private const string OperatorOrigin = "https://operator.evidgate.test";
+
     private readonly PostgresTenancyFixture _fixture;
     private DedicatedDatabase? _dedicated;
 
@@ -393,6 +395,10 @@ public sealed class WebhookEndpointTests : IAsyncLifetime
     {
         var api = TenancyApiFactory.RealResolver(
             _fixture.AppConnectionString(_dedicated!.Name),
+            configuration: new Dictionary<string, string?>(StringComparer.Ordinal)
+            {
+                ["EVIDGATE:Operator:Origin"] = OperatorOrigin,
+            },
             services: services =>
             {
                 services.AddSingleton<IWebhookHostResolver>(new StaticResolver());
@@ -411,6 +417,7 @@ public sealed class WebhookEndpointTests : IAsyncLifetime
                 }
             });
         var client = api.CreateClient();
+        client.BaseAddress = new Uri(OperatorOrigin);
         var user = Guid.CreateVersion7();
         var org = await CreateOrgAsync(client, user, Unique.Slug("acme"));
         var project = await CreateProjectAsync(client, user, org, Unique.Slug("checkout"));

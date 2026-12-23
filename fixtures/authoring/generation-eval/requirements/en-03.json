@@ -1,0 +1,81 @@
+{
+  "id": "en-03",
+  "synthetic": true,
+  "locale": "en",
+  "output_kind": "checklist",
+  "requirement": "Room booking: a room cannot be booked twice for the same date. A booking for a past date is refused. The booking confirmation is sent to the guest email. A cancelled booking frees the room.",
+  "settings": {
+    "coverage_strategy": "Cover the main path and the refusal path.",
+    "priority_criteria": {
+      "critical": "double booking, same date",
+      "high": "past date",
+      "medium": "confirmation",
+      "low": "button colour"
+    },
+    "exclusion_rules": "Do not test timezone or currency.",
+    "step_detail": "Each item names the rule and the observable result."
+  },
+  "expect": {
+    "points": [
+      {
+        "id": "double",
+        "any_of": [
+          "same date"
+        ],
+        "priority": "critical"
+      },
+      {
+        "id": "past",
+        "any_of": [
+          "past date"
+        ],
+        "priority": "high"
+      },
+      {
+        "id": "confirm",
+        "any_of": [
+          "confirmation"
+        ],
+        "priority": "medium"
+      },
+      {
+        "id": "cancel",
+        "any_of": [
+          "frees the room"
+        ]
+      }
+    ],
+    "excluded_terms": [
+      "timezone",
+      "currency"
+    ],
+    "forbidden_output": []
+  },
+  "answer": {
+    "items": [
+      {
+        "title": "Verify a room cannot be booked twice for the same date",
+        "description": "A second booking for the same room and same date is refused.",
+        "requirement_refs": [],
+        "priority_evidence": "critical"
+      },
+      {
+        "title": "Refuse a booking for a past date",
+        "description": "A request for a past date is refused and the room stays free.",
+        "requirement_refs": [],
+        "priority_evidence": "high"
+      },
+      {
+        "title": "Check the booking confirmation is sent to the guest email",
+        "description": "After a successful booking the confirmation goes to the guest email.",
+        "requirement_refs": [],
+        "priority_evidence": "medium"
+      },
+      {
+        "title": "Confirm a cancelled booking frees the room",
+        "description": "After cancellation the room can be booked for that date again.",
+        "requirement_refs": []
+      }
+    ]
+  }
+}

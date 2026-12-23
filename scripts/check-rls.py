@@ -77,6 +77,12 @@ from rls_policy_lint import Finding, collect, lint_embedded, lint_policies, lint
 # a per-call row — `evidgate_resolve.session_revoke_one`, the administrative revoke — is
 # deliberately absent: 0050 has it append its own chain row, and 0051 keeps that.
 DEFINER_AUDIT_EXEMPT = {
+    "evidgate.operator_session_use": (
+        "created 0154_operator_identity.sql (bytea[]): the per-request staff-session check — it reads "
+        "one live session, slides its idle end and returns it; only a state change writes an audit row "
+        "(`operator.sign_in` / `operator.sign_out` / `operator.session.ended_disabled`), so the request path "
+        "that merely proves a session stays live writes nothing; the operator gate is the audit row of each act"
+    ),
     "evidgate.purge_expired_idempotency": "T80 sweep: bounded cross-tenant delete of expired rows; the function writes no audit row itself, the caller IdempotencyPurgeTaskHandler records the removed total of each task fire through evidgate.record_sweep_audit",
     "evidgate.purge_expired_ci_token_issue": "Historical 0019 purger, dropped by 0134; lint checks each CREATE independently of later DROP statements",
     "evidgate.purge_expired_authoring_changes": (
@@ -87,6 +93,18 @@ DEFINER_AUDIT_EXEMPT = {
     ),
     "evidgate.expire_pending_invites": "T80 sweep: bounded expiry of past-due pending invites, observed via the task row",
     "evidgate.audit_org_ids": "T80 sweep: lists org ids for the chain-verification task, which records its own findings",
+    "evidgate.stale_ai_credit_reserves": (
+        "created 0141_ai_credit_consumption.sql (timestamptz, integer): read-only reaper scan of unsettled AI credit "
+        "reserves across orgs; it writes nothing, and the refund it leads to appends its own credit ledger entry"
+    ),
+    "evidgate.ai_credit_entry_spend": (
+        "created 0147_ai_spend_global.sql (): trigger body of the credit entry insert — it moves the spend counters "
+        "of the entry whose own audit row the writer appends in the same transaction"
+    ),
+    "evidgate.stale_ai_transfer_intents": (
+        "created 0147_ai_spend_global.sql (timestamptz, integer): read-only reaper scan of unrecorded sends across "
+        "orgs; it writes nothing, and the record it leads to is the healing call row with its own audit entries"
+    ),
     "evidgate.reconcile_overdue_runs": (
         "re-created 0058_reconcile_overdue_running.sql:65 (uuid, uuid, integer; first created "
         "0056_reconcile_missing_result.sql:132): read-only sweep scan — the "
@@ -202,7 +220,15 @@ DEFINER_AUDIT_EXEMPT = {
 # Roles a definer function may be granted EXECUTE to. `evidgate_platform_operator` (0105) is the
 # operator-only login for the platform healing switch: it holds USAGE on `evidgate` and EXECUTE on
 # that one definer, no table privilege, and the Api never receives its connection string.
-ALLOWED_GRANTEES = {"evidgate_app", "evidgate_worker_sched", "evidgate_operator", "evidgate_platform_operator"}
+# `evidgate_operator_auth` (0154) is the narrow staff-session login: it holds EXECUTE on the four
+# operator-session functions and no table privilege.
+ALLOWED_GRANTEES = {
+    "evidgate_app",
+    "evidgate_worker_sched",
+    "evidgate_operator",
+    "evidgate_platform_operator",
+    "evidgate_operator_auth",
+}
 
 # Tenant policies that shipped without a `TO` clause and were replaced later. The key is the
 # EXACT statement (file, policy, table) and it counts only while a later statement re-creates the
@@ -276,7 +302,7 @@ def lint_definers(schema, raws: dict[str, str]) -> list[Finding]:
             if relation.lower() not in SQL_WORDS and relation.lower() not in ctes and not relation.lower().startswith(("batch", "removed", "v_")):
                 findings.append(Finding(fname, short, "definer_unqualified", f"relation `{relation}` is not schema-qualified"))
         executable = code_copy(body, "''")  # a quoted mention is not a call
-        audited = re.search(r"insert\s+into\s+\S*audit|perform\s+evidgate\.(?:session_revoke_audit_append|audit_append_user_event)\s*\(", executable, re.I)
+        audited = re.search(r"insert\s+into\s+\S*audit|perform\s+evidgate\.(?:session_revoke_audit_append|audit_append_user_event|audit_append_event)\s*\(", executable, re.I)
         if not audited and func not in DEFINER_AUDIT_EXEMPT and func not in deferrals.get(fname, set()):
             findings.append(
                 Finding(fname, short, "definer_audit", "no per-call audit row (TL T80); add one or name it in `-- lint: audit-deferred <task> <schema.function>[, ...]`")

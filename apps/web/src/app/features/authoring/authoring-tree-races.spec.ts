@@ -7,6 +7,7 @@ import type { AuthoringTreeResponse, NodeDto } from '@evidgate/sdk';
 import { BehaviorSubject } from 'rxjs';
 import { ApiRequestError } from '../../core/http/api-error';
 import { provideLayoutTestStubs } from '../../shared/testing/layout.testing';
+import { SessionStore } from '../../core/session/session.store';
 import { AuthoringDataService } from './authoring-data.service';
 import { AuthoringPage } from './authoring.page';
 import { AuthoringStore } from './authoring.store';
@@ -75,6 +76,7 @@ describe('authoring tree interrupted reads', () => {
       providers: [
         provideZonelessChangeDetection(),
         AuthoringStore,
+        { provide: SessionStore, useValue: { has: () => false } },
         {
           provide: AuthoringDataService,
           useValue: {

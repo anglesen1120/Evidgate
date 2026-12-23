@@ -19,7 +19,7 @@ namespace Architecture.Tests;
 /// delegate is not seen (only its delegate-call count is pinned, at least one, so no stale entry);
 /// (3) a call is told apart by argument count (5 = delegate overload, 7 = limiter overload) and any other count is
 /// red, so a new overload is a conscious test edit; a 7-argument call must pass a plain identifier or member access as
-/// the limiter, and its file must be on the caller list, so a fifth caller is a deliberate edit;
+/// the limiter, and its file must be on the caller list, so a new caller is a deliberate edit;
 /// (4) test assemblies are out of the scan by path (only <c>src/</c> is read) because the fault tests legitimately
 /// call the delegate overload;
 /// (5) reflection that builds the type or method name from pieces, <c>dynamic</c> and source that is not a <c>.cs</c>
@@ -40,13 +40,15 @@ public sealed class RateLimitGateSeamBoundaryTests
 
     private static readonly string[] Allowed = [AllowedFile];
 
-    /// <summary>The four routes that spend a budget; a fifth caller is a deliberate edit of this list.</summary>
+    /// <summary>The callers that spend a budget; a new one is a deliberate edit of this list.</summary>
     private static readonly string[] LimiterCallers =
     [
+        "src/Evidgate.Api/Endpoints/ReportShareEndpointFilter.cs",
         "src/Modules/Evidgate.Modules.Identity/Endpoints/CiTokenEndpoints.cs",
         "src/Modules/Evidgate.Modules.Identity/Endpoints/InviteTokenEndpoints.cs",
         "src/Modules/Evidgate.Modules.Identity/Endpoints/LinkEndpoints.cs",
         "src/Modules/Evidgate.Modules.Identity/Endpoints/LoginEndpoints.cs",
+        "src/Modules/Evidgate.Modules.Identity/Operators/OperatorSignIn.cs",
     ];
 
     private readonly ITestOutputHelper output;
@@ -63,7 +65,7 @@ public sealed class RateLimitGateSeamBoundaryTests
         report.Mentions.ShouldBeGreaterThan(0, "the scan must find the type it pins");
         report.Violations.ShouldBeEmpty("the delegate overload may only be called from the limiter overload in ExchangeRateLimiter.cs");
         report.DelegateCalls.ShouldBe([$"{AllowedFile}"]);
-        report.LimiterCalls.Distinct().Order(StringComparer.Ordinal).ToArray().ShouldBe(LimiterCallers, "the four routes call the limiter overload");
+        report.LimiterCalls.Distinct().Order(StringComparer.Ordinal).ToArray().ShouldBe(LimiterCallers, "only the listed callers use the limiter overload");
 
         output.WriteLine($"scanned {files.Length} files; delegate-overload call sites: {report.DelegateCalls.Length}");
         foreach (var path in report.DelegateCalls)

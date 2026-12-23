@@ -2,7 +2,7 @@
 import { expect, type Page } from '@playwright/test';
 
 import type {} from '../../src/app/core/dev-fixtures/fixture-request-log';
-import { backButton, expectCurrentStep } from './onboarding-support';
+import { backButton, expectCurrentStep, openCiSection } from './onboarding-support';
 
 /** `fixtures/web-api/ingest-token-create/input.json` → `body.secret`. */
 export const FIXTURE_TOKEN_SECRET = 'egt_FIXTURE_ONLY_not_a_real_token';
@@ -23,7 +23,7 @@ export const TOKEN_USED_LAST_USED_AT = '2026-10-24T09:12:34Z';
 /** The project slug of `project-detail-onboarding-project`: the quickstart's `EVIDGATE_PROJECT`. */
 export const ONBOARDING_PROJECT_SLUG = 'storefront-web';
 
-/** The optional credential page (`app-onboarding-connect-ci`), reached from first-run step 3. */
+/** The optional credential page (`app-onboarding-connect-ci`), in step 2's collapsed CI section. */
 export function connectCiPage(page: Page) {
   return page.locator('[data-testid="connect-ci-page"]');
 }
@@ -33,6 +33,7 @@ export async function openConnectStep(page: Page): Promise<void> {
   await expectCurrentStep(page, 3);
   await backButton(page).click();
   await expectCurrentStep(page, 2);
+  await openCiSection(page);
   await expect(connectCiPage(page)).toBeVisible();
 }
 

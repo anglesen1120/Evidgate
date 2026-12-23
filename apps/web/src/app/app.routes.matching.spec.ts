@@ -7,7 +7,7 @@
 // *components* whose own specs cover their templates — the shell host and the four pattern pages,
 // which the table loads through `loadComponent`, and the Settings shell's three pages — with
 // marker components. Every route, guard, `data.entryId` and lazy boundary in the table under test
-// is the production one; `RouteStubPage` and `ProjectOverviewPage` are rendered for real, and the
+// is the production one; `GenerationPage` and `ProjectOverviewPage` are rendered for real, and the
 // Settings shell table is reached through its real `ENTRY_ROUTES` override.
 //
 // The five behaviours these cases cover:
@@ -16,12 +16,17 @@
 //   - a later-phase entry does not match in the G1 build → not found;
 //   - an anonymous session is sent to `/login` with the original URL;
 //   - an empty permission set sends every active entry to `/forbidden`;
-// plus the two landing rules (first org/project, and the deep link a stub renders).
+// plus the two landing rules (first org/project, and a reader's deep link to the generation screen).
 
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 
+import { AiSettingsDataService } from './core/data/ai-settings-data.service';
+import { AuthoringAttachmentDataService } from './core/data/authoring-attachment-data.service';
+import { AuthoringGenerationDataService } from './core/data/authoring-generation-data.service';
 import { SessionStore } from './core/session/session.store';
+import { AuthoringDataService } from './features/authoring/authoring-data.service';
+import { provideLayoutTestStubs } from './shared/testing/layout.testing';
 import { ACTIVE_PHASE } from './shell/nav/product-phase';
 import { NAV_ENTRIES } from './shell/nav/nav-registry';
 import {
@@ -41,6 +46,8 @@ import {
 } from './app.routes.test-support';
 
 describe('App routes (09.1.1-T4.1)', () => {
+  provideLayoutTestStubs();
+
   it('does not match a route whose permission the server-declared set lacks (AC4)', async () => {
     const authoring = entryWithPermission('authoring:read');
     const { harness } = await setUp();
@@ -110,37 +117,27 @@ describe('App routes (09.1.1-T4.1)', () => {
     expect(renderedMarker()).toBe('login-stub');
   });
 
-  it('renders the entry stub for a deep link to an allowed entry', async () => {
-    // The grants add the authoring permissions the placeholder entries of the authoring group need
-    // on top of the base grants: `generation` still mounts the shell stub.
-    const allowed = new Set([...BASE_PERMISSIONS, 'authoring:read', 'authoring:generate']);
-    const entry = NAV_ENTRIES.find(
-      (candidate) =>
-        candidate.phase === ACTIVE_PHASE &&
-        candidate.id !== 'overview' &&
-        // `settings` owns a route table of its own (`ENTRY_ROUTES`), covered by the cases below.
-        candidate.id !== 'settings' &&
-        allowed.has(candidate.permission) &&
-        // Entries that own a real screen or table are asserted by their own specs.
-        ![
-          'org-overview',
-          'members',
-          'audit',
-          'authoring',
-          'ai-settings',
-          'pending-changes',
-        ].includes(candidate.id),
+  it('opens the generation screen for a reader who cannot generate', async () => {
+    TestBed.overrideProvider(AuthoringGenerationDataService, { useValue: {} });
+    TestBed.overrideProvider(AuthoringAttachmentDataService, { useValue: {} });
+    TestBed.overrideProvider(AuthoringDataService, {
+      useValue: { listTree: () => Promise.resolve({ items: [], next_cursor: null }) },
+    });
+    TestBed.overrideProvider(AiSettingsDataService, {
+      useValue: { read: () => Promise.resolve({ view: { version_no: 1 }, etag: '"1"' }) },
+    });
+    const entry = NAV_ENTRIES.find((candidate) => candidate.id === 'generation')!;
+    const { harness } = await setUp(
+      new FakeIdentityData(),
+      new Set([...BASE_PERMISSIONS, 'authoring:read']),
     );
-    if (entry === undefined) {
-      throw new Error('NAV_ENTRIES has no allowed, active-phase entry without a real screen');
-    }
-    const { harness } = await setUp(new FakeIdentityData(), allowed);
 
     await harness.navigateByUrl(urlOf(entry));
 
     // The harness's own outlet renders the shell host stub, so `navigateByUrl`'s expected-component
     // form can only be used for a route mounted outside the shell (the `/login` cases above): the
     // page under the shell is asserted on what it rendered.
+    expect(TestBed.inject(Router).url).toBe(urlOf(entry));
     expect(document.querySelector('h1')?.textContent?.trim()).toBe(entry.label);
   });
 

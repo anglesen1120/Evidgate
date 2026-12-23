@@ -31,13 +31,19 @@ public static class HealingLlmStatuses
     public const string BlockedLeak = "blocked_leak";
 
     /// <summary>
+    /// The tenant has no active consent for this destination that covers the project, so nothing was sent. Written by
+    /// the gateway only: a provider that reports it is recorded as <see cref="Error"/>.
+    /// </summary>
+    public const string BlockedNoOptin = "blocked_no_optin";
+
+    /// <summary>
     /// Whether <paramref name="status"/> is one of this closed vocabulary — the only values the DDL accepts. The verdict
     /// lives next to the constants so a new status cannot be storable in SQL and rejected here, or the reverse.
     /// </summary>
     /// <param name="status">A status, as a provider or the gateway reported it.</param>
     /// <returns><see langword="true"/> when the value may be written to <c>healing_llm_call.status</c>.</returns>
     public static bool IsKnown(string? status) =>
-        status is Ok or Timeout or SchemaViolation or BudgetExceeded or Error or BlockedLeak;
+        status is Ok or Timeout or SchemaViolation or BudgetExceeded or Error or BlockedLeak or BlockedNoOptin;
 }
 
 /// <summary>
@@ -136,7 +142,8 @@ public sealed record HealingLlmResult(string Status, string? Content, int Tokens
 /// Redaction seam: the gateway masks <see cref="HealingLlmRequest.Payload"/> (raw prompt text from the caller) once per
 /// call, after the budget hold and before the send, and hands the adapter a request carrying the masked text; a payload
 /// that still holds a secret-shaped value is not sent at all. No adapter ever sees the raw prompt, so none needs to
-/// redact. Opt-in approval is not decided here.
+/// redact. The gateway also checks the tenant's active consent for the destination before the reserve and again right
+/// before each send, so an adapter is never reached without one and needs no check of its own.
 /// </remarks>
 public interface IHealingLlmProvider
 {
@@ -148,4 +155,20 @@ public interface IHealingLlmProvider
     /// status into <see cref="HealingLlmStatuses"/> instead of throwing them, so every attempt can be recorded.
     /// </returns>
     Task<HealingLlmResult> InvokeAsync(HealingLlmRequest request, CancellationToken cancellationToken);
+}
+
+/// <summary>What one admitted send carries beside the request; no caller of the gateway chooses any of it.</summary>
+/// <param name="Credential">The key the call was admitted with; null to use the deployment's configured secret.</param>
+/// <param name="MaxOutputTokens">The output ceiling of this send in place of the adapter's own; null keeps it.</param>
+public sealed record HealingProviderCall(HealingProviderCredential? Credential, int? MaxOutputTokens);
+
+/// <summary>An adapter that can present the admitted key to the provider.</summary>
+public interface IHealingAdmittedProvider : IHealingLlmProvider
+{
+    /// <summary>Invokes the provider once with what <paramref name="admitted"/> carries.</summary>
+    /// <param name="request">The call, with a payload the gateway has already masked.</param>
+    /// <param name="admitted">The admitted key and output ceiling.</param>
+    /// <param name="cancellationToken">Cancellation of the call.</param>
+    Task<HealingLlmResult> InvokeAsync(
+        HealingLlmRequest request, HealingProviderCall admitted, CancellationToken cancellationToken);
 }

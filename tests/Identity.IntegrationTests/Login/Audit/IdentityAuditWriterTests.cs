@@ -99,7 +99,7 @@ public sealed class IdentityAuditWriterTests : TenantTest
             new IdentityAuditEvent(
                 IdentityAuditActions.LinkMove,
                 userId,
-                "github",
+                "google",
                 new Dictionary<string, string> { ["previous_id"] = movedFrom.ToString("D") }),
             [orgA],
             Token);
@@ -143,7 +143,7 @@ public sealed class IdentityAuditWriterTests : TenantTest
         var userId = Guid.CreateVersion7();
 
         await CreateWriter().WriteAsync(
-            new IdentityAuditEvent(IdentityAuditActions.Link, userId, "github"),
+            new IdentityAuditEvent(IdentityAuditActions.Link, userId, "google"),
             [orgId, orgId, orgId],
             Token);
 
@@ -193,7 +193,7 @@ public sealed class IdentityAuditWriterTests : TenantTest
         var userId = Guid.CreateVersion7();
 
         await CreateWriter().WriteAsync(
-            new IdentityAuditEvent(IdentityAuditActions.Link, userId, "github"),
+            new IdentityAuditEvent(IdentityAuditActions.Link, userId, "google"),
             [orgId],
             Token);
 
@@ -203,7 +203,7 @@ public sealed class IdentityAuditWriterTests : TenantTest
 
         // Only the allowlisted keys the writer is meant to add: no address, no subject, no token.
         metadata.EnumerateObject().Select(property => property.Name).ShouldBe(["provider"]);
-        metadata.GetProperty("provider").GetString().ShouldBe("github");
+        metadata.GetProperty("provider").GetString().ShouldBe("google");
 
         foreach (var property in metadata.EnumerateObject())
         {

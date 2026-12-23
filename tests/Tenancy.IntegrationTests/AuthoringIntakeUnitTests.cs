@@ -24,6 +24,20 @@ public sealed class AuthoringIntakeCapsValidatorTests
     public void Validate_DefaultSection_Passes() =>
         Validator.Validate(null, new IntakeCapsOptions()).Succeeded.ShouldBeTrue();
 
+    [Fact]
+    public void ConcurrencyCeiling_IsTheOneSharedConstant()
+    {
+        IntakeCapsRules.MaxConcurrentExtractionsCeiling.ShouldBe(64);
+        IntakeCapsRules.IsValid(IntakeCaps.Default with
+        {
+            MaxConcurrentExtractionsPerTenant = IntakeCapsRules.MaxConcurrentExtractionsCeiling,
+        }).ShouldBeTrue();
+        IntakeCapsRules.IsValid(IntakeCaps.Default with
+        {
+            MaxConcurrentExtractionsPerTenant = IntakeCapsRules.MaxConcurrentExtractionsCeiling + 1,
+        }).ShouldBeFalse();
+    }
+
     [Theory]
     [InlineData(2_000_000, true)]
     [InlineData(2_000_001, false)]

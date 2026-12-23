@@ -49,7 +49,26 @@ internal sealed class HealingProviderOptionsValidator(IHostEnvironment environme
             ValidateHttp(options, development, problems);
         }
 
+        ValidateDailyCap(options, kind, problems);
+
         return problems.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(problems);
+    }
+
+    /// <summary>A real provider needs a ceiling, and a stated one must be readable whatever the provider.</summary>
+    private static void ValidateDailyCap(HealingProviderOptions options, HealingProviderKind kind, List<string> problems)
+    {
+        if (string.IsNullOrWhiteSpace(options.GlobalDailyCapMicro))
+        {
+            if (kind == HealingProviderKind.Http)
+            {
+                problems.Add(
+                    $"{HealingProviderKeys.GlobalDailyCapMicro}: is required when the provider is '{HealingProviderSelection.Http}'");
+            }
+        }
+        else if (options.GlobalDailyCap is null)
+        {
+            problems.Add($"{HealingProviderKeys.GlobalDailyCapMicro}: must be a positive whole number of micro-credit");
+        }
     }
 
     /// <summary>Checks the two settings the HTTP adapter cannot run without, and the shape of each.</summary>

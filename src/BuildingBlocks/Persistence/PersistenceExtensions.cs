@@ -1,5 +1,6 @@
 using Evidgate.BuildingBlocks.Persistence.Isolation;
 using Evidgate.BuildingBlocks.Persistence.Options;
+using Evidgate.BuildingBlocks.Persistence.PlatformSettings;
 using Evidgate.BuildingBlocks.Persistence.Readiness;
 using Evidgate.BuildingBlocks.Persistence.Secrets;
 using Microsoft.Extensions.Configuration;
@@ -90,6 +91,7 @@ public static class PersistenceExtensions
 
         services.AddSingleton<Resolve.IMemberOrgResolver, Resolve.NpgsqlMemberOrgResolver>();
         services.AddSingleton<ReadinessProbe>();
+        services.AddPlatformSettings();
 
         // 02.6.1-T1.4 (AC5): the boot-time isolation self-check. The exception list
         // is the one embedded at build time from contracts/rls-exceptions.txt, so

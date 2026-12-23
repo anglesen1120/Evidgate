@@ -20,8 +20,8 @@ internal sealed class TrackerConnectionRow
     public DateTimeOffset CreatedAt { get; set; }
 }
 
-/// <summary>The credential columns of one connection as <see cref="TrackerConnectionSql.ReadAccess"/> returns them; the cipher is still ciphertext.</summary>
-internal sealed class TrackerAccessRow
+/// <summary>The refresh path's row as <see cref="TrackerConnectionSql.LockForRefresh"/> returns it; both credentials are still ciphertext.</summary>
+internal sealed class TrackerTokenRowDto
 {
     public string Provider { get; set; } = string.Empty;
 
@@ -29,7 +29,13 @@ internal sealed class TrackerAccessRow
 
     public string? AccessTokenCipher { get; set; }
 
+    public string? RefreshTokenCipher { get; set; }
+
     public DateTimeOffset? TokenExpiresAt { get; set; }
+
+    public Guid? RefreshClaimId { get; set; }
+
+    public DateTimeOffset? RefreshClaimUntil { get; set; }
 }
 
 /// <summary>The consent a take returned; the verifier is still ciphertext.</summary>

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
 using Evidgate.Api.OperatorIngress;
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Evidence.Endpoints;
@@ -47,24 +48,25 @@ internal static class UsageOperatorEndpoints
         // may read, then the envelope filter renders whatever the handler answered.
         var usage = app.MapGroup("/internal/operator/orgs/{orgId:guid}")
             .ExcludeFromDescription()
-            .AddEndpointFilter<RequireOperatorFilter>()
             .AddEndpointFilter<ResultEndpointFilter>();
 
-        usage.MapGet("/usage-ledger", ListUsageLedgerAsync);
-        usage.MapGet("/usage-reconciliation", GetPeriodReconciliationAsync);
-        usage.MapGet("/invoice-worksheet", GetInvoiceWorksheetAsync);
-        usage.MapGet("/cost", GetCostPerTenantAsync);
+        usage.MapGet("/usage-ledger", ListUsageLedgerAsync).RequireOperatorAccess(OperatorAccess.TenantScoped);
+        usage.MapGet("/usage-reconciliation", GetPeriodReconciliationAsync).RequireOperatorAccess(OperatorAccess.TenantScoped);
+        usage.MapGet("/invoice-worksheet", GetInvoiceWorksheetAsync).RequireOperatorAccess(OperatorAccess.Billing);
+        usage.MapGet("/cost", GetCostPerTenantAsync).RequireOperatorAccess(OperatorAccess.TenantScoped);
 
         // The write side of the billing operator's surface: one scope's limit, with a reason the audit row
         // keeps and the response of the counter it left behind; and the statement that freezes a closed
         // period's worksheet as the invoice the org is billed on.
         var billing = app.MapGroup("/internal/operator/billing/orgs/{orgId:guid}")
             .ExcludeFromDescription()
-            .AddEndpointFilter<RequireOperatorFilter>()
+            .RequireOperatorAccess(OperatorAccess.Billing)
             .AddEndpointFilter<ResultEndpointFilter>();
 
-        billing.MapPost("/quota-raise", RaiseQuotaAsync);
-        billing.MapPost("/statements", IssueStatementAsync);
+        billing.MapPost("/quota-raise", RaiseQuotaAsync)
+            .WithJsonBodyLimit();
+        billing.MapPost("/statements", IssueStatementAsync)
+            .WithJsonBodyLimit();
     }
 
     /// <summary>

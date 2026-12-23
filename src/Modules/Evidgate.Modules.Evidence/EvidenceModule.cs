@@ -9,6 +9,7 @@ using Evidgate.Modules.Evidence.Infrastructure.Parsing;
 using Evidgate.Modules.Evidence.Infrastructure.Parsing.Junit;
 using Evidgate.Modules.Evidence.Infrastructure.Persistence;
 using Evidgate.Modules.Evidence.Application;
+using Evidgate.Modules.Evidence.Application.Inputs;
 using Evidgate.Modules.Evidence.Application.Intake;
 using Evidgate.Modules.Evidence.Infrastructure.Parsing.Runner;
 using Evidgate.Modules.Ingestion.Contracts;
@@ -72,6 +73,13 @@ internal static class EvidenceModule
 
         // Validator of the completion command.
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidator<CompleteArtifactUpload>, CompleteArtifactUploadValidator>());
+
+        // The shared completion writer the producer and the authoring input completion handlers both call.
+        services.TryAddScoped<ArtifactCompletionWriter>();
+
+        // Validators of the authoring requirement-input commands.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidator<RequestAuthoringInputUploadUrl>, RequestAuthoringInputUploadUrlValidator>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidator<CompleteAuthoringInput>, CompleteAuthoringInputValidator>());
 
         // The endpoint-side verification: one row read in a read-only scope, then the
         // HEAD/copy with no transaction open, so the writer command's transaction only ever wraps the commit.

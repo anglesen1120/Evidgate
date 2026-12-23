@@ -64,6 +64,8 @@ public sealed class DatabaseFixture : IAsyncLifetime
     private readonly string _ownerPassword = "owner-" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture);
     private readonly string _appPassword = "app-" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture);
     private readonly string _workerPassword = "worker-" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture);
+    private readonly string _operatorPassword = "operator-" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture);
+    private readonly string _operatorAuthPassword = "operator-auth-" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture);
     private readonly Stopwatch _suiteClock = new();
 
     private NpgsqlDataSource? _appDataSource;
@@ -111,6 +113,8 @@ public sealed class DatabaseFixture : IAsyncLifetime
             _ownerPassword = parent._ownerPassword;
             _appPassword = parent._appPassword;
             _workerPassword = parent._workerPassword;
+            _operatorPassword = parent._operatorPassword;
+            _operatorAuthPassword = parent._operatorAuthPassword;
 
             // The copy exists: there is nothing left to start.
             _start = Task.CompletedTask;
@@ -162,6 +166,26 @@ public sealed class DatabaseFixture : IAsyncLifetime
         {
             EnsureStarted();
             return Build("evidgate_worker", _workerPassword, _database);
+        }
+    }
+
+    /// <summary>The data-role connection string a support read runs on (evidgate_operator).</summary>
+    public string OperatorConnectionString
+    {
+        get
+        {
+            EnsureStarted();
+            return Build("evidgate_operator", _operatorPassword, _database);
+        }
+    }
+
+    /// <summary>The credential behind staff sign-in and staff sessions.</summary>
+    public string OperatorAuthConnectionString
+    {
+        get
+        {
+            EnsureStarted();
+            return Build("evidgate_operator_auth", _operatorAuthPassword, _database);
         }
     }
 
@@ -302,7 +326,9 @@ public sealed class DatabaseFixture : IAsyncLifetime
             await ExecuteAsync(
                 connection,
                 $"alter role {ApplicationRole} login password '{_appPassword}'; "
-                + $"alter role evidgate_worker login password '{_workerPassword}'",
+                + $"alter role evidgate_worker login password '{_workerPassword}'; "
+                + $"alter role evidgate_operator login password '{_operatorPassword}'; "
+                + $"alter role evidgate_operator_auth login password '{_operatorAuthPassword}'",
                 cancellationToken);
         }
 
@@ -499,7 +525,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
     /// <summary>
     /// The truncate plan of this database. The shared fixture builds it during the lazy
     /// start; a dedicated copy builds its own on the first reset, because most copies
-    /// never reset at all.
+    /// never reset at all. Platform catalogue rows added before that first reset are kept.
     /// </summary>
     private Task<RespawnCheckpoint> CheckpointAsync()
     {
@@ -667,7 +693,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
             .ConfigureAwait(false);
 
     /// <summary>
-    /// The row count and a digest of the content of every migration-seeded reference table (<see cref="RespawnCheckpoint.SeedOnlyTables"/> whole,
+    /// The row count and a digest of the content of every migration-seeded reference table (<see cref="RespawnCheckpoint.SeedOnlyTables"/> and <see cref="RespawnCheckpoint.PlatformSeedTables"/> whole,
     /// <see cref="RespawnCheckpoint.SeedAndTenantTables"/> only their built-in rows), read through the superuser
     /// connection. The names are the checkpoint's constants, never caller input.
     /// </summary>
@@ -677,7 +703,9 @@ public sealed class DatabaseFixture : IAsyncLifetime
         await using var connection = await OpenSuperuserAsync(_database, cancellationToken);
         var counts = new Dictionary<string, string>(StringComparer.Ordinal);
 
-        foreach (var table in RespawnCheckpoint.SeedOnlyTables.Concat(RespawnCheckpoint.SeedAndTenantTables))
+        foreach (var table in RespawnCheckpoint.SeedOnlyTables
+            .Concat(RespawnCheckpoint.PlatformSeedTables)
+            .Concat(RespawnCheckpoint.SeedAndTenantTables))
         {
             var builtIn = RespawnCheckpoint.SeedAndTenantTables.Contains(table, StringComparer.Ordinal)
                 ? " where org_id is null"
@@ -737,7 +765,8 @@ public sealed class DatabaseFixture : IAsyncLifetime
 
         foreach (var table in tables)
         {
-            if (RespawnCheckpoint.SeedOnlyTables.Contains(table, StringComparer.Ordinal))
+            if (RespawnCheckpoint.SeedOnlyTables.Contains(table, StringComparer.Ordinal)
+                || RespawnCheckpoint.PlatformSeedTables.Contains(table, StringComparer.Ordinal))
             {
                 continue;
             }

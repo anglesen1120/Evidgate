@@ -85,15 +85,6 @@ internal sealed partial class LoginCompletionTestHost : WebApplicationFactory<Pr
     /// <summary>The provider-verified subject the Google cases use.</summary>
     internal const string GoogleSubject = "google-subject-1";
 
-    /// <summary>The provider name the GitHub cases sign in under (<c>GitHubLoginProvider.ProviderName</c>).</summary>
-    internal const string GitHub = "github";
-
-    /// <summary>The provider-verified subject the GitHub cases use (GitHub's numeric account id).</summary>
-    internal const string GitHubSubject = "149272102";
-
-    /// <summary>The address the GitHub cases' account is created with.</summary>
-    internal const string GitHubEmail = "github-member@example.test";
-
     /// <summary>A user agent the session row carries, so the case can prove it was stored.</summary>
     internal const string UserAgent = "evidgate-login-completion-tests/1.0";
 
@@ -223,11 +214,11 @@ internal sealed partial class LoginCompletionTestHost : WebApplicationFactory<Pr
     /// it calls that address verified and the Workspace <c>hd</c> claim — the three inputs the email-verified
     /// rule and the domain allowlist of AC4/AC5 read (02.3.1-T2.1).
     /// </summary>
-    /// <param name="provider">The provider name (<see cref="Google"/>, <see cref="GitHub"/>).</param>
+    /// <param name="provider">The provider name (<see cref="Google"/>).</param>
     /// <param name="subject">The provider-verified subject.</param>
     /// <param name="email">The address the provider reports.</param>
     /// <param name="emailVerified">The provider's verdict on that address.</param>
-    /// <param name="hostedDomain">The <c>hd</c> claim, or null (GitHub never asserts one).</param>
+    /// <param name="hostedDomain">The <c>hd</c> claim, or null.</param>
     internal static FakeLoginProvider IdentityProvider(
         string provider,
         string subject,
@@ -407,8 +398,14 @@ internal sealed partial class LoginCompletionTestHost : WebApplicationFactory<Pr
     }
 
     /// <summary>Unprotects the pending-login cookie with this host's own protector and serializer.</summary>
-    internal (LoginStatePayload Payload, string CookieValue) PendingLogin(HttpResponseMessage start)
+    internal (LoginStatePayload Payload, string CookieValue) PendingLogin(HttpResponseMessage start) =>
+        PendingLogin(Services, start);
+
+    /// <summary>Unprotects the pending-login cookie with the protector and serializer of <paramref name="services"/>.</summary>
+    internal static (LoginStatePayload Payload, string CookieValue) PendingLogin(
+        IServiceProvider services, HttpResponseMessage start)
     {
+        ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(start);
 
         var cookies = StateCookies(start);
@@ -419,7 +416,7 @@ internal sealed partial class LoginCompletionTestHost : WebApplicationFactory<Pr
 
         var cookieValue = cookies[0].Split(';', 2)[0][(LoginStateCookie.Name.Length + 1)..];
 
-        var protector = Services.GetRequiredService<IDataProtectionProvider>()
+        var protector = services.GetRequiredService<IDataProtectionProvider>()
             .CreateProtector(LoginStateCookie.ProtectorPurpose);
 
         var payload = JsonSerializer.Deserialize(

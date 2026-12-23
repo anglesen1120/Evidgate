@@ -1,0 +1,23 @@
+{
+  "operation_id": "createProjectRoleProfile",
+  "variant": "quota",
+  "status": 422,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-00000000b441"
+  },
+  "latency_ms": 0,
+  "body": {
+    "error": {
+      "code": "validation_failed",
+      "message": "The request was refused.",
+      "request_id": "018f0000-0000-7000-8000-00000000b441",
+      "retryable": false,
+      "details": [
+        {
+          "path": "/content",
+          "reason": "profile_quota_exceeded"
+        }
+      ]
+    }
+  }
+}

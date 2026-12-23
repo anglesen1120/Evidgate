@@ -1,10 +1,10 @@
+using Evidgate.BuildingBlocks.Contracts.Validation;
+using Evidgate.BuildingBlocks.Pipeline.Endpoints;
 using System.Security.Claims;
-using System.Text.Json;
 using Evidgate.Api.OperatorIngress;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
-using Evidgate.Modules.Healing.Application;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Evidgate.Api.Endpoints;
@@ -34,46 +34,49 @@ public static class OperatorEndpoints
     {
         ArgumentNullException.ThrowIfNull(app);
 
-        // Group-level: RequireOperatorFilter runs first, then ResultEndpointFilter
+        // Group-level: the ingress middleware admits the caller, then ResultEndpointFilter
         // renders the outcome. ExcludeFromDescription on the group (mirroring the
         // InternalEndpoints posture) keeps every route off the served document.
         var group = app.MapGroup("/internal/operator/tasks")
             .ExcludeFromDescription()
-            .AddEndpointFilter<RequireOperatorFilter>()
+            .RequireOperatorAccess(OperatorAccess.TenantScoped)
             .AddEndpointFilter<ResultEndpointFilter>();
 
-        group.MapGet("/dead-letter", ListDeadLetterAsync);
-        group.MapPost("/dead-letter/{id:guid}/replay", ReplayDeadLetterAsync);
+        group.MapGetRuntimeBound("/dead-letter", ListDeadLetterAsync);
+        group.MapPostRuntimeBound("/dead-letter/{id:guid}/replay", ReplayDeadLetterAsync)
+            .WithoutRequestBody();
 
-        // The platform-wide healing switch. The same gate and envelope filters as the task
-        // routes, and the same ExcludeFromDescription posture: the operator surface is never in the served document.
-        var healing = app.MapGroup("/internal/operator/healing")
-            .ExcludeFromDescription()
-            .AddEndpointFilter<RequireOperatorFilter>()
-            .AddEndpointFilter<ResultEndpointFilter>();
-
-        healing.MapPost("/switch", SetHealingSwitchSystemAsync);
+        // The AI settings view, its daily ceiling and the platform-wide healing switch.
+        app.MapAiSettingsOperatorEndpoints();
 
         // The billing operator's audited reads (the invoice statement and its reconciliation). Same gate and
         // envelope, same exclusion from the served document; the routes own the org segment because an operator read
         // is not scoped to one tenant by the request pipeline.
         app.MapUsageOperatorEndpoints();
+        app.MapGateMetricOperatorEndpoints();
 
         // The dead-letter replay of outbound webhook deliveries, same gate and envelope.
         app.MapWebhookOperatorEndpoints();
+
+        app.MapOperatorSessionEndpoints();
+
+        // Live platform settings: reads for any signed-in operator, publish for registered groups only.
+        app.MapPlatformSettingsOperatorEndpoints();
+
+        // Grant requests, and the tenant reads a tenant-approved grant opens.
+        app.MapSupportOperatorEndpoints();
     }
 
     /// <summary>
     /// Registers the operator surface: the two task services plus the
-    /// fail-closed <see cref="IOperatorGate"/> default a real host composition
-    /// must replace (the gate that actually checks the platform-operator
-    /// credential lands with the 02.x authentication story).
+    /// real staff-session <see cref="IOperatorGate"/>; tests substitute a
+    /// permitting double through the same seam.
     /// </summary>
     public static IServiceCollection AddOperatorEndpoints(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        services.TryAddSingleton<IOperatorGate, DenyAllOperatorGate>();
+        services.TryAddSingleton<IOperatorGate, StaffSessionOperatorGate>();
         services.AddSingleton<ListDeadLetterTasksQuery>();
         services.AddSingleton<ReplayDeadLetterTask>();
 
@@ -184,67 +187,6 @@ public static class OperatorEndpoints
                 "the task is not dead-lettered")),
         };
     }
-
-    /// <summary>
-    /// <c>POST /internal/operator/healing/switch</c> → <see cref="HealingSystemSwitchWriter"/>: the
-    /// platform-wide row, set through migration 0052's definer on a non-tenant connection. The
-    /// principal's user id is the row's <c>set_by</c>; an unauthenticated caller is 401 and an authenticated one
-    /// without a subject 403, so a system write can never be attributed to nobody. 422
-    /// <c>invalid_switch_mode</c> / <c>mode_not_available</c> come from the same gate the tenant route uses.
-    /// <para>
-    /// The body is read <em>inside</em> the handler, after those two checks, instead of being bound as a parameter:
-    /// a bound parameter is materialised by the framework before this method runs, so an anonymous caller could
-    /// learn from a 400 that its body was malformed — and a body is untrusted input the gate has not yet admitted.
-    /// An unreadable or absent body is 400 <c>request_invalid</c> here, once the caller is authenticated and
-    /// attributable.
-    /// </para>
-    /// <para>
-    /// There is deliberately no <c>Idempotency-Key</c> on this route (D-S124-Q4): <c>set</c> is naturally idempotent
-    /// on the mode — a retry writes the same value and only bumps <c>version</c> — and the operator surface has a
-    /// single trusted caller, not a client fleet retrying on timeouts.
-    /// </para>
-    /// </summary>
-    private static async Task<Result<HealingSwitchView>> SetHealingSwitchSystemAsync(
-        HttpContext context,
-        HealingSystemSwitchWriter writer)
-    {
-        if (context.User?.Identity?.IsAuthenticated != true)
-        {
-            return Result.Failure<HealingSwitchView>(new Error(
-                ApiErrorCode.Unauthenticated,
-                "the operator principal is not authenticated",
-                StatusCodes.Status401Unauthorized));
-        }
-
-        var subject = context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? context.User.FindFirstValue("sub");
-        if (!Guid.TryParse(subject, out var setBy))
-        {
-            return Result.Failure<HealingSwitchView>(Error.Forbidden(
-                "the operator principal carries no user id, so the switch change cannot be attributed"));
-        }
-
-        HealingSystemSwitchRequest? request;
-        try
-        {
-            request = await context.Request.ReadFromJsonAsync<HealingSystemSwitchRequest>(context.RequestAborted)
-                .ConfigureAwait(false);
-        }
-        catch (JsonException)
-        {
-            return Result.Failure<HealingSwitchView>(Error.BadRequest(
-                "the switch request body is not valid JSON",
-                [new ErrorDetail("body", "invalid_json")]));
-        }
-
-        if (request is null)
-        {
-            return Result.Failure<HealingSwitchView>(Error.BadRequest(
-                "the switch request body is required",
-                [new ErrorDetail("body", "required")]));
-        }
-
-        return await writer.SetAsync(request.Mode, request.Reason, setBy, context.RequestAborted).ConfigureAwait(false);
-    }
 }
 
 /// <summary>
@@ -253,11 +195,3 @@ public static class OperatorEndpoints
 /// <c>available_at</c> the guarded update set.
 /// </summary>
 public sealed record ReplayDeadLetterTaskResponse(Guid Id, string State, int Attempts, DateTime AvailableAt);
-
-/// <summary>
-/// The body of <c>POST /internal/operator/healing/switch</c>: the platform-wide mode and its reason.
-/// <c>set_by</c> is never in the body — it is the authenticated operator's own id.
-/// </summary>
-/// <param name="Mode">One of <c>enabled</c>, <c>shadow</c>, <c>disabled</c>.</param>
-/// <param name="Reason">Why the switch was set, 1–2000 characters when present.</param>
-public sealed record HealingSystemSwitchRequest(string? Mode, string? Reason);

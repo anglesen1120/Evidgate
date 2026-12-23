@@ -7,6 +7,7 @@ import type { RunPage } from '@evidgate/sdk';
 
 import { newUuid } from '../http/random-id';
 import { AUTHORING_XLSX_MEDIA_TYPE } from '../data/authoring-import-export-gateway';
+import { REPORT_MEDIA_TYPES } from '../data/reports-data.service';
 import { AUTHORING_XLSX_BASE64 } from './fixture-catalog-authoring-impex-rows';
 import type { FixtureEntry } from './fixture-catalog';
 import { FIXTURE_REQUEST_LOG, type FixtureCallRecord } from './fixture-request-log';
@@ -35,6 +36,7 @@ export const STATUS_TEXT: Readonly<Record<number, string>> = {
   404: 'Not Found',
   409: 'Conflict',
   412: 'Precondition Failed',
+  413: 'Payload Too Large',
   422: 'Unprocessable Content',
   429: 'Too Many Requests',
   500: 'Internal Server Error',
@@ -52,9 +54,24 @@ export const STATUS_TEXT: Readonly<Record<number, string>> = {
  * The serializing branches already produce fresh values, and `json` clones (the body is plain
  * `input.json` data, so `structuredClone` is enough).
  */
-export function wireBody(body: unknown, responseType: string, contentType: string): unknown {
+export function wireBody(
+  body: unknown,
+  responseType: string,
+  contentType: string,
+  disposition: string | null = null,
+): unknown {
   if (body === null || body === undefined) {
     return null;
+  }
+  const reportMedia =
+    Object.values(REPORT_MEDIA_TYPES).includes(contentType) &&
+    (contentType !== AUTHORING_XLSX_MEDIA_TYPE || (disposition ?? '').includes('test-report-'));
+  if (reportMedia) {
+    if (typeof body !== 'string') throw new Error('Report fixture body must be base64 text');
+    const bytes = Uint8Array.from(atob(body), (value) => value.charCodeAt(0));
+    if (responseType === 'blob') return new Blob([bytes], { type: contentType });
+    if (responseType === 'arraybuffer') return bytes.buffer;
+    throw new Error('Report fixture requires a binary response type');
   }
   if (contentType === AUTHORING_XLSX_MEDIA_TYPE) {
     const bytes = Uint8Array.from(atob(AUTHORING_XLSX_BASE64), (value) => value.charCodeAt(0));
@@ -130,6 +147,10 @@ export function fixtureHeaders(entry: FixtureEntry): HttpHeaders {
   return headers.set(FIXTURE_RESPONSE_HEADER, entry.name);
 }
 
+/** The writes whose JSON a spec compares with the screen; their fixtures hold synthetic text. */
+const RETAINED_BODY =
+  /^\/projects\/[^/]+\/(authoring\/changes|authoring\/generations(\/estimate)?|role-profiles(\/[^/]+)?)$/;
+
 /**
  * Appends the request the backend is about to answer to the page-global log. A spec runs in Node
  * (`window` absent), and the log is a review seam, never app state, so a missing window is a no-op.
@@ -143,9 +164,9 @@ export function recordRequest(request: HttpRequest<unknown>, path: string | null
     headers[name.toLowerCase()] = request.headers.getAll(name) ?? [];
   }
   const captureBody =
-    request.method === 'POST' &&
+    (request.method === 'POST' || request.method === 'PUT') &&
     path !== null &&
-    /^\/projects\/[^/]+\/authoring\/changes$/.test(path);
+    RETAINED_BODY.test(path);
   const recorded: FixtureCallRecord = {
     method: request.method,
     url: request.url,

@@ -85,7 +85,7 @@ image's own convention), which is the path `db-init.sh` uses as superuser.
 | `Evidgate.Api` | `http://127.0.0.1:8080` | readiness: `/internal/health/ready`, liveness: `/internal/health/live` (the readiness body here is status-only) |
 | `Evidgate.Api` management | `http://127.0.0.1:8082` (`EVIDGATE__API__MANAGEMENTPORT` in `.env.dev`) | metrics: `/metrics`, detailed readiness: `/internal/health/ready`; nothing else is served on it |
 | `Evidgate.Worker` | readiness `http://127.0.0.1:8081/internal/health/ready` | the worker serves only the probe listener; its work happens in the database-backed queue |
-| PostgreSQL 18 | `127.0.0.1:5432`, database `evidgate` | roles `evidgate_owner` (migrations), `evidgate_app` (Api/Worker, INSERT-only on the queue tables), `evidgate_operator`, `evidgate_worker` (the queue's claim/ack/dispatch/prune), `evidgate_worker_sched` (owner definer sweeps) |
+| PostgreSQL 18 | `127.0.0.1:5432`, database `evidgate` | roles `evidgate_owner` (migrations), `evidgate_app` (Api/Worker, INSERT-only on the queue tables), `evidgate_operator`, `evidgate_worker` (the queue's claim/ack/dispatch/prune), `evidgate_worker_sched` (owner definer sweeps), `evidgate_platform_operator` (psql only, the system healing switch), `evidgate_operator_auth` (the Api's staff-session functions, nothing else) |
 | SeaweedFS S3 | `http://127.0.0.1:8333`, bucket `evidgate-dev` | static local-only identity, same one the 01.8.1-T1 parity suite uses |
 | web (`ng serve`) | `http://127.0.0.1:4200` | the Angular 22 app from `apps/web`; the `development` configuration localizes to `vi` only and the dev server serves that single locale flat, so the app answers on `/` (no `/vi/` prefix). It imports `@evidgate/sdk` from `packages/sdk/dist` |
 
@@ -114,7 +114,9 @@ and the Migrator. The Api inherits every value except the worker credential:
 `EVIDGATE_WORKER_PASSWORD` from its environment, so the Api process never holds
 them. Both hosts are also started without `EVIDGATE_PLATFORM_OPERATOR_PASSWORD`:
 that role is the only one allowed to execute the system healing-switch definer,
-so only your own `psql` may hold it.
+so only your own `psql` may hold it. The staff-session role is narrower still:
+`up.sh` drops `EVIDGATE_OPERATOR_AUTH_PASSWORD` from both hosts, and the Worker
+is started without `EVIDGATE__OPERATOR__CONNECTIONSTRING`, which only the Api uses.
 
 | Setting | Used by | Meaning |
 | --- | --- | --- |
@@ -122,6 +124,8 @@ so only your own `psql` may hold it.
 | `EVIDGATE_WEB_PORT` | `up.sh` (`ng serve`) | port of the Angular dev server on `127.0.0.1`; not in `.env.dev.template`, `up.sh` defaults it to `4200` |
 | `EVIDGATE_DB_SUPERUSER_PASSWORD` | compose, `db-init.sh` | bootstrap-only superuser password |
 | `EVIDGATE_OWNER_PASSWORD`, `EVIDGATE_APP_PASSWORD`, `EVIDGATE_OPERATOR_PASSWORD`, `EVIDGATE_WORKER_PASSWORD`, `EVIDGATE_WORKER_SCHED_PASSWORD` | `db-init.sh` | the five host role passwords |
+| `EVIDGATE_OPERATOR_AUTH_PASSWORD` | `db-init.sh`; the Api reads it only through `EVIDGATE__OPERATOR__CONNECTIONSTRING`, no host reads the password itself | the seventh role password: `evidgate_operator_auth` executes the four platform-staff session functions and has no table privilege; sign-in stays off in dev until the rest of `EVIDGATE__OPERATOR__*` is set ([`runbooks/operator-sign-in.md`](runbooks/operator-sign-in.md)) |
+| `EVIDGATE__OPERATOR__CONNECTIONSTRING` | Api only | `evidgate_operator_auth` — the platform-staff session functions; `up.sh` starts the Worker without it, and staff sign-in is off until origin, client, domain and attestation are set ([`runbooks/operator-sign-in.md`](runbooks/operator-sign-in.md)) |
 | `EVIDGATE_PLATFORM_OPERATOR_PASSWORD` | `db-init.sh`, then you in `psql` (no host reads it) | the sixth role password: `evidgate_platform_operator` is the sole grantee of `evidgate.healing_switch_set_system`, `up.sh` starts the Api and Worker without it, and the system flip procedure is [`runbooks/kill-switch.md`](runbooks/kill-switch.md) §5.2 |
 | `EVIDGATE__DATABASE__CONNECTIONSTRING` | Api, Worker; `db-init.sh --with-token` builds the same value from the role password and port for the seed | `evidgate_app` — subject to RLS; INSERT only on `public.task` and `public.outbox` |
 | `EVIDGATE__TASKS__WORKERCONNECTIONSTRING` | Worker | `evidgate_worker` — the queue's service role: it claims, acknowledges, dispatches and prunes `public.task` and `public.outbox`. The Api never holds it: the dead-letter list and replay go through owner `SECURITY DEFINER` functions on the app role, scoped to `evidgate.current_org_id()` |

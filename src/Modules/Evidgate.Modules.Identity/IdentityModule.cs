@@ -1,7 +1,9 @@
+using Evidgate.BuildingBlocks.Persistence.PlatformSettings;
 using Evidgate.BuildingBlocks.Persistence.Secrets;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
+using Evidgate.BuildingBlocks.SharedKernel.Security;
 using Evidgate.Modules.Identity.Application;
 using Evidgate.Modules.Identity.Application.Commands;
 using Evidgate.Modules.Identity.Authorization;
@@ -11,11 +13,14 @@ using Evidgate.Modules.Identity.DevLogin;
 using Evidgate.Modules.Identity.Infrastructure.Persistence;
 using Evidgate.Modules.Identity.Invites;
 using Evidgate.Modules.Identity.Login;
-using Evidgate.Modules.Identity.Login.GitHub;
+using Evidgate.Modules.Identity.Login.Entra;
 using Evidgate.Modules.Identity.Login.Google;
+using Evidgate.Modules.Identity.Login.Settings;
+using Evidgate.Modules.Identity.Operators;
 using Evidgate.Modules.Identity.Options;
 using Evidgate.Modules.Identity.Sessions;
 using Evidgate.Modules.Identity.Sessions.Http;
+using Evidgate.Modules.Identity.Tokens;
 using FluentValidation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -138,7 +143,12 @@ internal static class IdentityModule
         // not_found for a value none is registered under.
         services.AddFederatedLogin(configuration);
         services.AddGoogleLogin(configuration);
-        services.AddGitHubLogin(configuration);
+        services.AddEntraLogin(configuration);
+
+        // Staff can publish each provider's client; the deployment's own values apply until a secret is published.
+        services.AddPlatformSettingsGroup(SignInSettings.Google);
+        services.AddPlatformSettingsGroup(SignInSettings.Entra);
+        services.TryAddSingleton<SignInSettingsCheck>();
 
         // 02.3.2-T1 (D2/D6): the request-path session layer. The antiforgery pair and its session binding, the
         // authenticator that reads the `__Host-evidgate_session` cookie (one statement per request, memoized in
@@ -152,6 +162,10 @@ internal static class IdentityModule
         services.AddHttpContextAccessor();
         services.TryAddSingleton<ISessionRequestAuthenticator, SessionRequestAuthenticator>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ICallerAuthenticator, SessionCallerAuthenticator>());
+
+        // Platform staff sign-in: its own client, cookie, session rows and database role. Not an
+        // ICallerAuthenticator, so a staff session never answers for a tenant route.
+        services.AddOperatorSignIn(configuration);
 
         // 02.3.2-T2.1 (§7): the daily session sweeper — the `expired_at` stamp for reporting and the 30-day hard
         // delete of rows past their last deadline, both inside the owner-owned definers of 0048 that the store
@@ -213,6 +227,7 @@ internal static class IdentityModule
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
+        services.AddPlatformSettingsGroup(ApiTokenSettings.Declare);
         services.TryAddEnumerable(
             ServiceDescriptor.Singleton<IValidator<CreateApiTokenCommand>, CreateApiTokenCommandValidator>());
 
@@ -244,6 +259,7 @@ internal static class IdentityModule
 
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<CiSecrets>();
+        services.TryAddSingleton<IShareTokens, ShareTokens>();
         services.TryAddSingleton<CiProducerTokens>();
         services.TryAddSingleton<ExchangeRateLimiter>();
         services.TryAddSingleton<ICiResolver, NpgsqlCiResolver>();

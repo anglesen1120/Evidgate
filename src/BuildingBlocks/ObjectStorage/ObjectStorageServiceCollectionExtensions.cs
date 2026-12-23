@@ -30,7 +30,9 @@ public static class ObjectStorageServiceCollectionExtensions
         // binder (which skips the internal setters) and before validation runs.
         services.TryAddEnumerable(
             ServiceDescriptor.Singleton<IPostConfigureOptions<ObjectStorageOptions>, ObjectStorageOptionsSecretPostConfigure>());
-        services.TryAddSingleton<IObjectStorage, S3ObjectStorage>();
+        services.TryAddSingleton<S3ObjectStorage>();
+        services.TryAddSingleton<IObjectStorage>(provider => provider.GetRequiredService<S3ObjectStorage>());
+        services.TryAddSingleton<IObjectStorageListing>(provider => provider.GetRequiredService<S3ObjectStorage>());
 
         return services;
     }

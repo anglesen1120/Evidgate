@@ -195,4 +195,40 @@ describe('AuthoringPendingFixtureScenario', () => {
       before,
     );
   });
+  it('queues a split and applies it with a merge, answering the lineage of both', () => {
+    const scenario = new AuthoringPendingFixtureScenario();
+    const split = scenario.entry(
+      new HttpRequest('POST', path, {
+        target_kind: 'checklist_item',
+        target_id: '018f0000-0000-7000-8000-00000000ab05',
+        change_type: 'split',
+        payload: { new_items: [{ title: 'One' }, { title: 'Two' }] },
+      }),
+      path,
+      variant,
+    );
+    const queued = split?.document.body as { change_id: string };
+    expect(
+      VALIDATOR.validateResponse('queueAuthoringChange', 201, split?.document.body).errors,
+    ).toEqual([]);
+    const applied = scenario.entry(
+      new HttpRequest(
+        'POST',
+        path + ':apply',
+        { change_ids: ['018f0000-0000-7000-8000-00000000cd03', queued.change_id] },
+        { headers: new HttpHeaders({ 'If-Match': '"batch-7"', 'Idempotency-Key': 'lineage' }) },
+      ),
+      path + ':apply',
+      variant,
+    );
+    expect(
+      VALIDATOR.validateResponse('applyAuthoringChanges', 200, applied?.document.body).errors,
+    ).toEqual([]);
+    const receipt = applied?.document.body as { lineage: readonly { relation: string }[] };
+    expect(receipt.lineage.map((entry) => entry.relation)).toEqual([
+      'merged_into',
+      'split_from',
+      'split_from',
+    ]);
+  });
 });

@@ -24,6 +24,7 @@ import type {
   DataTableCellContext,
 } from '../../../shared/ui/data-table/data-table-column';
 import { RowActionComponent } from '../../../shared/ui/data-table/row-action.component';
+import { CopyableIdentifierComponent } from '../../../shared/ui/values/copyable-identifier.component';
 import { InlineFeedbackComponent } from '../../../shared/ui/states/inline-feedback.component';
 import { RequestStateComponent } from '../../../shared/ui/states/request-state.component';
 import { AbsoluteTimeComponent } from '../../../shared/time/absolute-time.component';
@@ -51,6 +52,7 @@ type KindFilter = 'all' | RequirementKind;
     DataTableComponent,
     DataTablePagerComponent,
     RowActionComponent,
+    CopyableIdentifierComponent,
     InlineFeedbackComponent,
     RequestStateComponent,
     AbsoluteTimeComponent,
@@ -81,6 +83,14 @@ export class RequirementsListComponent {
     viewChild.required<TemplateRef<DataTableCellContext<RequirementListItemDto>>>('titleCell');
   private readonly updatedCell =
     viewChild.required<TemplateRef<DataTableCellContext<RequirementListItemDto>>>('updatedCell');
+  private readonly idCell =
+    viewChild.required<TemplateRef<DataTableCellContext<RequirementListItemDto>>>('idCell');
+  private readonly parentCell =
+    viewChild.required<TemplateRef<DataTableCellContext<RequirementListItemDto>>>('parentCell');
+  /** Titles of the loaded rows; a parent outside them is shown by its id. */
+  private readonly titles = computed(
+    () => new Map(this.store.rows().map((row) => [row.requirement_id, row.title])),
+  );
 
   protected readonly fetching = computed(() => this.store.status() === 'loading');
   protected readonly stateStatus = computed<'loading' | 'ready' | 'error'>(() => {
@@ -110,6 +120,14 @@ export class RequirementsListComponent {
       cellTemplate: this.titleCell(),
     },
     {
+      id: 'requirementId',
+      header: this.copy.dialog.id,
+      role: 'text',
+      priority: 'secondary',
+      cell: (row) => row.requirement_id,
+      cellTemplate: this.idCell(),
+    },
+    {
       id: 'kind',
       header: this.copy.columns.kind,
       role: 'text',
@@ -129,7 +147,15 @@ export class RequirementsListComponent {
       header: this.copy.columns.externalRef,
       role: 'text',
       priority: 'secondary',
-      cell: (row) => row.external_ref ?? '',
+      cell: (row) => row.external_ref ?? this.copy.notSet,
+    },
+    {
+      id: 'parent',
+      header: this.copy.columns.parent,
+      role: 'text',
+      priority: 'secondary',
+      cell: (row) => this.parentTitle(row) ?? row.parent_requirement_id ?? this.copy.notSet,
+      cellTemplate: this.parentCell(),
     },
     {
       id: 'updated',
@@ -148,6 +174,13 @@ export class RequirementsListComponent {
       cellTemplate: this.viewCell(),
     },
   ]);
+
+  protected parentTitle(row: RequirementListItemDto): string | undefined {
+    const parent = row.parent_requirement_id;
+    if (parent === null) return undefined;
+    const title = this.titles().get(parent);
+    return title === undefined ? undefined : title || this.sharedCopy.untitled;
+  }
 
   protected viewName(row: RequirementListItemDto): string {
     return this.copy.viewNamed(row.title);

@@ -1,3 +1,4 @@
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Authoring.Application.Intake;
@@ -27,6 +28,7 @@ internal static class AuthoringIntakeEndpoints
 
         // The bodiless 200 replaces the response ASP.NET would infer from the Result wrapper (see the node routes).
         authoring.MapPost("/intakes", CreateAsync)
+            .WithJsonBodyLimit()
             .Accepts<CreateIntakeRequest>("application/json")
             .Produces<CreateIntakeResponse>(StatusCodes.Status201Created)
             .Produces(StatusCodes.Status200OK)
@@ -37,6 +39,7 @@ internal static class AuthoringIntakeEndpoints
             .WithSummary("Read the state of one requirement intake");
 
         authoring.MapPost("/intakes/{i}/spec-section", SaveSpecSectionAsync)
+            .WithJsonBodyLimit()
             .Accepts<SaveSpecSectionRequest>("application/json")
             .Produces<RequirementWriteResponse>(StatusCodes.Status201Created)
             .Produces(StatusCodes.Status200OK)

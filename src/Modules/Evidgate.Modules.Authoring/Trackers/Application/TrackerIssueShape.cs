@@ -4,6 +4,8 @@ using Evidgate.BuildingBlocks.Canonicalization;
 using Evidgate.Modules.Authoring.Domain;
 using Evidgate.Modules.Authoring.Trackers.Infrastructure;
 
+using Evidgate.BuildingBlocks.SharedKernel.Security;
+
 namespace Evidgate.Modules.Authoring.Trackers.Application;
 
 /// <summary>
@@ -55,6 +57,11 @@ internal static class TrackerIssueShape
             AcceptanceCriteria = criteria,
         };
     }
+
+    /// <summary>The title as stored on the tracker item cache, or null when it looks like a secret.</summary>
+    /// <param name="title">The cleaned issue title.</param>
+    internal static string? StoredTitle(string title) =>
+        SecretShape.ProseLooksSecret(title) ? null : title;
 
     /// <summary>The <c>sha256:</c> hash of everything an import writes about the issue, so equal hashes mean nothing to rewrite.</summary>
     /// <param name="issue">A cleaned issue.</param>

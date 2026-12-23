@@ -16,6 +16,7 @@ import { RETAINED_ROWS_CAP, retainKeysetRows } from '../../shared/keyset-retenti
 import { takeKeysetPage } from '../../shared/keyset-walk';
 import { AuthoringDataService } from './authoring-data.service';
 import {
+  isCaseOwner,
   isCaseUuid,
   manualCaseQuery,
   queryTooLong,
@@ -40,7 +41,7 @@ interface CaseTableState {
   /** True when the route names a checklist or category id that cannot be a UUID: no read was made. */
   invalidLink: boolean;
   /** Which route value was refused, so the notice can name the filter the recovery clears. */
-  invalidLinkField: 'item' | 'node' | null;
+  invalidLinkField: 'item' | 'node' | 'owner' | null;
   /** The read that failed, so Retry replays it instead of restarting the walk. */
   failedRead: {
     readonly cursor: string | null;
@@ -95,6 +96,13 @@ const INVALID_NODE = refusedLink(
   $localize`:@@authoring.case-table.invalid-node-link:This link's category ID is not a UUID, so no case list was requested. Clear the category filter or choose a category in the feature tree.`,
 );
 
+/** Dropping a bad creator value would list everyone's cases, so it is refused like a bad id. */
+const INVALID_OWNER = refusedLink(
+  'invalid_owner',
+  $localize`:@@authoring.case-table.invalid-owner-link:This link's creator filter is not a member ID, so no case list was requested. Clear the filter to browse this scope.`,
+);
+const LINK_REFUSALS = { item: INVALID_ITEM, node: INVALID_NODE, owner: INVALID_OWNER };
+
 /** The server rejects an oversized search: refused like a link, with no failed read to replay. */
 const QUERY_TOO_LONG = refusedLink(
   'query_too_long',
@@ -129,7 +137,13 @@ export const AuthoringCaseTableStore = signalStore(
     filtered: computed(() => {
       const query = store.query();
       return Boolean(
-        query.item_id || query.state || query.priority || query.covered !== undefined || query.q,
+        query.item_id ||
+        query.state ||
+        query.priority ||
+        query.covered !== undefined ||
+        query.source ||
+        query.owner ||
+        query.q,
       );
     }),
   })),
@@ -258,6 +272,7 @@ export const AuthoringCaseTableStore = signalStore(
         const { cursor, ...scope } = query;
         const namedItem = raw['item_id'] ?? '';
         const namedNode = raw['node_id'] ?? '';
+        const namedOwner = raw['owner'] ?? '';
         // A malformed value would be dropped from the request and widen it to the whole scope,
         // which is the opposite of what the link asked for: refuse it as its own scope instead.
         const invalidLinkField =
@@ -265,13 +280,14 @@ export const AuthoringCaseTableStore = signalStore(
             ? 'item'
             : namedNode !== '' && !isCaseUuid(namedNode)
               ? 'node'
-              : null;
+              : namedOwner !== '' && !isCaseOwner(namedOwner)
+                ? 'owner'
+                : null;
         const invalidLink = invalidLinkField !== null;
-        const refused = invalidLinkField === 'item' ? INVALID_ITEM : INVALID_NODE;
         const scopeKey = JSON.stringify([
           projectId,
           scope,
-          invalidLink ? [namedItem, namedNode] : null,
+          invalidLink ? [namedItem, namedNode, namedOwner] : null,
         ]);
         if (scopeKey === store.scopeKey() && (cursor ?? null) === store.routeCursor()) return;
         const keepRows =
@@ -295,7 +311,7 @@ export const AuthoringCaseTableStore = signalStore(
           browseCapped: false,
           invalidLink,
           invalidLinkField,
-          error: invalidLink ? refused : null,
+          error: invalidLinkField ? LINK_REFUSALS[invalidLinkField] : null,
           status: invalidLink ? 'error' : 'loading',
           failedRead: null,
         });

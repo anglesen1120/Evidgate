@@ -47,8 +47,10 @@ public sealed class ReadSqlMaterializationTests
         {
             await seeding.ExecuteAsync(
                 "insert into public.organization "
-                + "(id, name, slug, status, retention_default_days, allowed_email_domains, created_at, updated_at, version) "
-                + "values (@id, 'Acme', @slug, 'suspended', 30, array['acme.example'], @created_at, @updated_at, 7)",
+                + "(id, name, slug, status, retention_default_days, allowed_email_domains, allowed_entra_tenant_ids, "
+                + "created_at, updated_at, version) "
+                + "values (@id, 'Acme', @slug, 'suspended', 30, array['acme.example'], "
+                + "array['11111111-1111-4111-8111-111111111111']::uuid[], @created_at, @updated_at, 7)",
                 ("id", orgId),
                 ("slug", orgSlug),
                 ("created_at", CreatedAt.UtcDateTime),
@@ -72,6 +74,7 @@ public sealed class ReadSqlMaterializationTests
             materialized => materialized.Status.ShouldBe("suspended"),
             materialized => materialized.RetentionDefaultDays.ShouldBe(30),
             materialized => materialized.AllowedEmailDomains.ShouldBe(["acme.example"]),
+            materialized => materialized.AllowedEntraTenantIds.ShouldBe([Guid.Parse("11111111-1111-4111-8111-111111111111")]),
             materialized => materialized.CreatedAt.ShouldBe(CreatedAt),
             materialized => materialized.CreatedAt.Offset.ShouldBe(TimeSpan.Zero),
             materialized => materialized.UpdatedAt.ShouldBe(UpdatedAt),

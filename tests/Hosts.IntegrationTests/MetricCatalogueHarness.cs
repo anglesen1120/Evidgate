@@ -5,6 +5,7 @@ using System.Runtime.CompilerServices;
 using Dapper;
 using Evidgate.BuildingBlocks.Observability;
 using Evidgate.BuildingBlocks.Persistence.Outbox;
+using Evidgate.BuildingBlocks.Persistence.PlatformSettings;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.SharedKernel.Security;
 using Microsoft.AspNetCore.Builder;
@@ -204,12 +205,25 @@ internal sealed class MetricCatalogueHarness : IAsyncDisposable
             EvidgateTelemetry.RecordRunIncomplete();
             EvidgateTelemetry.RecordRunCreated("push", isFork: false, unverifiedRef: false);
             EvidgateTelemetry.RecordAuthoringApply("applied");
+            EvidgateTelemetry.RecordRoleTextRefused("name", "too_long");
             EvidgateTelemetry.RecordArtifactFailure("upload", "checksum_mismatch");
             EvidgateTelemetry.RecordUsageUnits("results", 1);
             EvidgateTelemetry.RecordUsageBillingKeyConflict();
             EvidgateTelemetry.RecordEvaluationDecisionLatency(TimeSpan.FromMilliseconds(1));
             EvidgateTelemetry.RecordHealingLlmRefused("provider_disabled");
             EvidgateTelemetry.RecordIncidentCreated(1);
+            EvidgateTelemetry.RecordRetentionDeleted(1);
+            EvidgateTelemetry.RecordRetentionFailure("delete");
+            EvidgateTelemetry.RecordSweepRepair("orphan_object", 1);
+            EvidgateTelemetry.RecordRetentionBacklog(1);
+            EvidgateTelemetry.RecordSweepOpenOrphans(1);
+            EvidgateTelemetry.RecordStorageUsage(1, 1);
+            EvidgateTelemetry.RecordStorageRollupFailure();
+            EvidgateTelemetry.RecordGateMetricSnapshotWritten("g1", "g1_exports", "written");
+            EvidgateTelemetry.RecordGateMetricRead("g1");
+            EvidgateTelemetry.RecordIngressRejected("org_read", 429);
+            PlatformSettingsMetrics.RecordPublished();
+            PlatformSettingsMetrics.RecordApplied(TimeSpan.FromMilliseconds(1));
             SecretShapeMetrics.RecordTimeout(SecretPattern.Jwt);
 
             // The classes that own the remaining instruments create them in a static constructor.

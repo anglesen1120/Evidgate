@@ -125,12 +125,17 @@ internal static partial class UsagePriceCardRules
 
     /// <summary>Maps a wire metric name to its member, using the one list of names the ledger stores.</summary>
     /// <param name="value">The candidate wire name.</param>
-    /// <param name="metric">The member when the name is one of the seven.</param>
+    /// <param name="metric">The member when the name is one of the seven priced, quota-bound metrics.</param>
+    /// <remarks>
+    /// <c>ai_credit</c> is a ledger metric but not one of them: credit is measured in its own entries and balance, so a
+    /// price row or a quota limit naming it is refused like any unknown name.
+    /// </remarks>
     internal static bool TryParseMetric(string value, out UsageMetric metric)
     {
         for (var index = 0; index < UsageLedgerMetricNames.All.Count; index++)
         {
-            if (string.Equals(UsageLedgerMetricNames.All[index], value, StringComparison.Ordinal))
+            if (string.Equals(UsageLedgerMetricNames.All[index], value, StringComparison.Ordinal)
+                && !string.Equals(value, UsageLedgerMetricNames.AiCredit, StringComparison.Ordinal))
             {
                 metric = (UsageMetric)index;
                 return true;

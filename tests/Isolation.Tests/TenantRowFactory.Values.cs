@@ -57,7 +57,6 @@ internal sealed partial class TenantRowFactory
             // role.kind is closed to member|service|staff, and membership_role (0097) only accepts a member role.
             ("public.role", "kind") => "member",
             ("public.artifact", "kind") => "trace",
-            ("public.artifact", "execution_key") => new string('a', 64),
             ("public.artifact", "checksum") => "sha256:" + new string('b', 64),
             ("public.artifact", "sensitivity") => "normal",
             ("public.artifact", "scan_state") => "pending",
@@ -92,10 +91,13 @@ internal sealed partial class TenantRowFactory
             ("public.requirement", "kind") => "epic",
             ("public.requirement_version", "source") => "manual",
             ("public.requirement_version", "content_hash") => "sha256:" + new string('e', 64),
+            // An account is born empty (0141 guard): credit reaches it only through an entry.
+            ("public.ai_credit_account", "balance_micro") => 0L,
             // ai_credit_entry (0135) closes kind to six tokens and payload_hash to the content address; a grant
             // is the one kind that needs no call, so the nullable call_id stays unset.
             ("public.ai_credit_entry", "kind") => "grant",
             ("public.ai_credit_entry", "payload_hash") => "sha256:" + new string('f', 64),
+            ("public.ai_transfer_intent", "request_hash") => "sha256:" + new string('b', 64),
             // authoring_change (0067) closes change_type to four tokens and wants a non-empty
             // affected_versions object, so the generic text and '{}' candidates are both rejected before
             // a composite FK under test is reached. A comment payload needs its body and no other member,
@@ -104,11 +106,31 @@ internal sealed partial class TenantRowFactory
             ("public.authoring_change", "payload") => "{\"body\":\"probe\"}",
             ("public.authoring_change", "affected_versions") =>
                 "{\"" + Guid.CreateVersion7().ToString("D", CultureInfo.InvariantCulture) + "\":1}",
+            // checklist_item_lineage (0150) closes relation to merged_into or split_from, so the generic text candidate
+            // is rejected before any composite foreign key under test is reached.
+            ("public.checklist_item_lineage", "relation") => "merged_into",
             // authoring_intake (0133) ties kind to media type and to inline text or an artifact; the text shape is
             // the default and the resolver switches to the artifact shape when the artifact key is under test.
             ("public.authoring_intake", "kind") => "text",
             ("public.authoring_intake", "media_type") => "text/plain",
             ("public.authoring_intake_slot", "slot") => Interlocked.Increment(ref _intakeSlot) % 64,
+            // authoring_generation (0148) closes action, output_kind and model_tier to token lists, holds the
+            // intake ids as a JSON array and the content addresses in the sha256 grammar; the rest are generic
+            // or defaulted, and the nullable AI run and accept columns stay unset.
+            ("public.authoring_generation", "action") => "checklist",
+            ("public.authoring_generation", "output_kind") => "checklist",
+            ("public.authoring_generation", "model_tier") => "small",
+            ("public.authoring_generation", "intake_ids") => "[]",
+            ("public.authoring_generation", "input_hash" or "cache_key" or "request_hash") =>
+                "sha256:" + new string('a', 64),
+            // authoring_generation_cache (0156) closes action, holds content addresses in the sha256 grammar and keeps
+            // one answer per project and key, so the key is fresh for each row.
+            ("public.authoring_generation_cache", "action") => "checklist",
+            ("public.authoring_generation_cache", "cache_key") =>
+                "sha256:" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture)
+                    + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture),
+            ("public.authoring_generation_cache", "input_hash" or "output_hash" or "ai_settings_content_hash"
+                or "role_profile_content_hash" or "run_note_hash") => "sha256:" + new string('a', 64),
             // test_report closes scope_kind, language and the content address in CHECKs, and wants non-empty
             // selected_ids and sections arrays, so the generic text and '{}' candidates are rejected first.
             ("public.test_report", "scope_kind") => "requirements",
@@ -117,6 +139,10 @@ internal sealed partial class TenantRowFactory
                 "[\"" + Guid.CreateVersion7().ToString("D", CultureInfo.InvariantCulture) + "\"]",
             ("public.test_report", "sections") => "[\"test_plan\"]",
             ("public.test_report", "content_hash") => "sha256:" + new string('d', 64),
+            // test_report_share's prefix is a closed 12-character platform-wide key, and its expiry must fall
+            // within 90 days of creation, which the generic 400-day timestamp does not.
+            ("public.test_report_share", "prefix") => Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture)[..12],
+            ("public.test_report_share", "expires_at") => DateTimeOffset.UtcNow.AddDays(1),
             ("public.project", "case_prefix") =>
                 "P" + Interlocked.Increment(ref _casePrefix).ToString("D4", CultureInfo.InvariantCulture),
             ("public.producer_slot", "producer_id") => "shard-1",
@@ -176,8 +202,17 @@ internal sealed partial class TenantRowFactory
             // purposes) together with the authoring CHECK that wants both attribution columns null.
             ("public.healing_llm_call", "purpose") => "authoring_generation",
             ("public.healing_llm_call", "status") => "ok",
+            // healing_optin's live key is (org_id, provider) while state is requested/active, so a fresh lowercase
+            // provider per generated row keeps generated siblings from colliding on that key first.
+            ("public.healing_optin", "provider") =>
+                "mock" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture)[..8],
+            ("public.healing_optin", "scope") => "{\"all\": true}",
+            // evidence's redaction_report_hash is the content-address grammar; provider and categories are generic.
+            ("public.cross_border_transfer_evidence", "redaction_report_hash") => "sha256:" + new string('a', 64),
             // healing_redaction_report (0136) closes `purpose` like the call ledger and wants a sha256 content address.
             ("public.healing_redaction_report", "purpose") => "authoring_generation",
+            // ai_transfer_intent (0147) closes `purpose` the same way.
+            ("public.ai_transfer_intent", "purpose") => "authoring_generation",
             ("public.healing_redaction_report", "report_hash") => "sha256:" + new string('a', 64),
             ("public.healing_llm_budget", "period") => "daily",
             // planned_execution's execution_key is the 00 §7 sha256 hex and its unique key is
@@ -227,6 +262,19 @@ internal sealed partial class TenantRowFactory
             // differs from the valid one in its org and parent, never only in the version.
             ("public.project_ai_settings", "content_hash") => "sha256:" + new string('d', 64),
             ("public.project_ai_settings", "languages") => new[] { "en" },
+            // Role profiles (0145): the version's content is a JSON object (the generic '{}' satisfies the
+            // type and size CHECK) and its hash is the content address; `role_profile_use` closes `source`
+            // to the two backing tokens and its exclusive CHECK binds the visible profile id to the version
+            // key the resolver fills in. The catalogue's closed tokens matter only if a row is ever generated.
+            ("public.role_prompt_template", "output_kind") => "checklist",
+            ("public.role_prompt_template", "locale") => "en",
+            ("public.role_prompt_template", "content_hash") => "sha256:" + new string('a', 64),
+            ("public.role_profile_version", "content_hash") => "sha256:" + new string('e', 64),
+            ("public.role_profile_use", "source") => "custom",
+            ("public.role_profile_use", "run_note_hash") => "sha256:" + new string('f', 64),
+            // ai_settings_use (0163) closes source to the two backing tokens and its exclusive CHECK binds the
+            // saved shape to a real settings version, which the resolver fills from the parent pin row.
+            ("public.ai_settings_use", "source") => "saved",
             // masking_event (0066) closes `pattern_class` to the scanner's three classes and `action` to the scan's
             // two decisions, so the generic text candidate satisfies neither CHECK; `hit_count`'s generic 1 already
             // satisfies `hit_count > 0`. The composite FK fills `artifact_id` from the parent's tenant.
@@ -256,6 +304,9 @@ internal sealed partial class TenantRowFactory
             ("public.webhook_outbound_delivery", "event_type") => "evaluation.created",
             // support_grant.scopes has a shape CHECK and expires_at must fall within 72 hours of creation, so
             // the generic "probe" and the 400-day timestamp are both refused.
+            // platform_operator.issuer must be https; the grant's separation guard only accepts Google's.
+            ("public.platform_operator", "issuer") => "https://accounts.google.com",
+            ("public.platform_operator", "subject") => Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture),
             ("public.support_grant", "scopes") => new[] { "case:read" },
             ("public.support_grant", "expires_at") => DateTimeOffset.UtcNow.AddHours(1),
             ("public.tracker_oauth_state", "state_hash") =>
@@ -263,8 +314,16 @@ internal sealed partial class TenantRowFactory
             // The tracker tables (0139) close provider, kind and the item digest in CHECKs the generic text candidate
             // cannot satisfy; every other constrained member is generic (13 characters sit inside its length bounds).
             ("public.tracker_connection" or "public.tracker_oauth_state", "provider") => "jira_cloud",
-            ("public.tracker_item", "kind") => "story",
+            // A bug, because only a bug item may be linked (0149).
+            ("public.tracker_item", "kind") => "bug",
             ("public.tracker_item", "content_hash") => "sha256:" + new string('a', 64),
+            // tracker_sync (0143) closes the selection address in a CHECK the generic text candidate cannot satisfy;
+            // its selection jsonb keeps the generic '{}' object and next_sync_at stays in the future.
+            ("public.tracker_sync", "selection_hash") => "sha256:" + new string('a', 64),
+            // imported test identities (0157): name_hash is the content address and state is closed; a fresh
+            // insert is unmapped with every decision column null, which satisfies the decision CHECK.
+            ("public.case_import_identity", "name_hash") => "sha256:" + new string('a', 64),
+            ("public.case_import_identity", "state") => "unmapped",
             _ => (object?)null,
         };
 
@@ -311,5 +370,52 @@ internal sealed partial class TenantRowFactory
         return close < 0
             ? storeType
             : (storeType[..open] + storeType[(close + 1)..]).Trim();
+    }
+
+    /// <summary>
+    /// A corrupt row of the composite-FK suite fills <c>call_id</c>; the column that travels with it is set here, or a
+    /// CHECK (23514) would answer before the foreign key (23503) under test.
+    /// </summary>
+    private static void ApplyAiCreditRules(string table, Dictionary<string, object> values)
+    {
+        if (!values.ContainsKey("call_id"))
+        {
+            return;
+        }
+
+        // A credit entry that names a call must be a call-bound kind (0135).
+        if (string.Equals(table, "public.ai_credit_entry", StringComparison.Ordinal))
+        {
+            values["kind"] = "reserve";
+        }
+
+        // A transfer record is resolved with its call or not at all.
+        if (string.Equals(table, "public.ai_transfer_intent", StringComparison.Ordinal))
+        {
+            values["resolved_at"] = DateTimeOffset.UtcNow;
+        }
+    }
+
+    /// <summary>The parent row for <paramref name="org"/>: the generated one, or (when allowed) a freshly created and inserted one.</summary>
+    private async Task<GeneratedRow> ResolveParentAsync(
+        string table,
+        Guid org,
+        Guid? forcedId,
+        bool createMissingParents,
+        CancellationToken cancellationToken)
+    {
+        if (_created.TryGetValue((table, org), out var existing))
+        {
+            return existing;
+        }
+
+        if (!createMissingParents)
+        {
+            throw new InvalidOperationException(
+                $"no {table} row was generated for org {org}: the corrupt row's parents must already exist "
+                + "(create the valid row for both orgs before asking for the corruption)");
+        }
+
+        return await CreateAsync(table, org, forcedId, cancellationToken);
     }
 }

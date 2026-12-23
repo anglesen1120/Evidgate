@@ -217,7 +217,7 @@ public sealed partial class TenantGucTests
         // One credit account and the grant entry that built its balance (migration 0135), owner-written like the rows above.
         var creditAccountId = Guid.CreateVersion7();
         await scope.ExecuteAsync(
-            "insert into public.ai_credit_account (id, org_id, balance_micro) values (@id, @org_id, 1000)",
+            "insert into public.ai_credit_account (id, org_id, balance_micro) values (@id, @org_id, 0)",
             ("id", creditAccountId),
             ("org_id", orgId));
         await scope.ExecuteAsync(
@@ -229,14 +229,29 @@ public sealed partial class TenantGucTests
             ("org_id", orgId),
             ("account_id", creditAccountId),
             ("payload_hash", "sha256:" + new string('b', 64)));
+        // The open reserve of one hold (migration 0147): the reserve entry's trigger writes the
+        // ai_credit_open_reserve row, owner-seeded like the others so the fail-closed-zero read hides one.
+        await scope.ExecuteAsync(
+            """
+            insert into public.ai_credit_entry
+                (id, org_id, account_id, project_id, kind, amount_micro, call_id, billing_key, payload_hash, actor)
+            values (@id, @org_id, @account_id, @project_id, 'reserve', 500, @call_id, 'ai:reserve:probe',
+                    @payload_hash, 'system')
+            """,
+            ("id", Guid.CreateVersion7()),
+            ("org_id", orgId),
+            ("account_id", creditAccountId),
+            ("project_id", projectId),
+            ("call_id", Guid.CreateVersion7()),
+            ("payload_hash", "sha256:" + new string('c', 64)));
         // A platform identity parent for the tracker consent below.
         var installer = Guid.CreateVersion7();
         await scope.ExecuteAsync(
             "insert into public.\"user\" (id, email) values (@id, 'installer@example.test')",
             ("id", installer));
-        // The tracker tables (migration 0139): one live connection, one cached item and one pending consent, written by
-        // the owner so the fail-closed-zero assertions below have a row of each to hide. The consent names the account
-        // above because its FK requires one.
+        // The tracker tables (migrations 0139 and 0143): one live connection, its sync row, one cached item and one
+        // pending consent, written by the owner so the fail-closed-zero assertions below have a row of each to hide.
+        // The consent names the account above because its FK requires one.
         var trackerConnectionId = Guid.CreateVersion7();
         await scope.ExecuteAsync(
             """
@@ -248,10 +263,20 @@ public sealed partial class TenantGucTests
             ("project_id", projectId));
         await scope.ExecuteAsync(
             """
-            insert into public.tracker_item (id, org_id, project_id, connection_id, provider_id, provider_key, kind, content_hash)
-            values (@id, @org_id, @project_id, @connection_id, '10001', 'PROBE-1', 'story', @content_hash)
+            insert into public.tracker_sync (org_id, project_id, connection_id, selection, selection_hash, next_sync_at)
+            values (@org_id, @project_id, @connection_id, '{"resource":"probe"}'::jsonb, @selection_hash, now() + interval '1 day')
             """,
-            ("id", Guid.CreateVersion7()),
+            ("org_id", orgId),
+            ("project_id", projectId),
+            ("connection_id", trackerConnectionId),
+            ("selection_hash", "sha256:" + new string('c', 64)));
+        var trackerBugId = Guid.CreateVersion7();
+        await scope.ExecuteAsync(
+            """
+            insert into public.tracker_item (id, org_id, project_id, connection_id, provider_id, provider_key, kind, content_hash)
+            values (@id, @org_id, @project_id, @connection_id, '10001', 'PROBE-1', 'bug', @content_hash)
+            """,
+            ("id", trackerBugId),
             ("org_id", orgId),
             ("project_id", projectId),
             ("connection_id", trackerConnectionId),
@@ -283,7 +308,7 @@ public sealed partial class TenantGucTests
             values ('{aiMembership}', '{orgId}', '{aiAuthor}', 'author-{aiAuthor:N}@example.test', 'active')
             """);
         await SeedDraftAsync(scope, orgId, projectId, aiMembership);
-        await SeedSupportGrantAsync(scope, orgId, projectId, aiAuthor);
+        await SeedSupportGrantAsync(database, scope, orgId, projectId, aiAuthor);
         await scope.ExecuteAsync(
             """
             insert into public.project_ai_settings
@@ -337,6 +362,13 @@ public sealed partial class TenantGucTests
             ("id", Guid.CreateVersion7()),
             ("org_id", orgId),
             ("case_id", caseId));
+        await scope.ExecuteAsync(
+            "insert into public.case_import_identity (id, org_id, project_id, producer_id, suite_key, name_hash, display_name) "
+            + "values (@id, @org_id, @project_id, 'jest-json', 'probe', @hash, 'probe identity')",
+            ("id", Guid.CreateVersion7()),
+            ("org_id", orgId),
+            ("project_id", projectId),
+            ("hash", "sha256:" + new string('b', 64)));
         var testRevisionId = Guid.CreateVersion7();
         await scope.ExecuteAsync(
             """
@@ -795,6 +827,7 @@ public sealed partial class TenantGucTests
         // The 13.1.2 authoring queue (migration 0067): a pending comment on the item above, authored by
         // the same membership the AI-settings row names. `affected_versions` is the target's version map
         // the apply locks, so it names the item and nothing else.
+        var authoringChangeId = Guid.CreateVersion7();
         await scope.ExecuteAsync(
             """
             insert into public.authoring_change
@@ -802,11 +835,35 @@ public sealed partial class TenantGucTests
             values (@id, @org_id, @project_id, @target_id, 'comment', '{"body":"probe"}'::jsonb, 1,
                     jsonb_build_object(@target_id::text, 1), @author_membership_id)
             """,
-            ("id", Guid.CreateVersion7()),
+            ("id", authoringChangeId),
             ("org_id", orgId),
             ("project_id", projectId),
             ("target_id", checklistItemId),
             ("author_membership_id", aiMembership));
+        var lineageSourceId = Guid.CreateVersion7();
+        await scope.ExecuteAsync(
+            """
+            insert into public.checklist_item
+                (id, org_id, project_id, feature_node_id, title, priority, state, source, position)
+            values (@id, @org_id, @project_id, @feature_node_id, 'Split sibling', 'medium', 'active', 'manual', 1)
+            """,
+            ("id", lineageSourceId),
+            ("org_id", orgId),
+            ("project_id", projectId),
+            ("feature_node_id", featureNodeId));
+        await scope.ExecuteAsync(
+            """
+            insert into public.checklist_item_lineage
+                (id, org_id, project_id, from_item_id, to_item_id, relation, change_id, batch_id)
+            values (@id, @org_id, @project_id, @from_item_id, @to_item_id, 'merged_into', @change_id, @batch_id)
+            """,
+            ("id", Guid.CreateVersion7()),
+            ("org_id", orgId),
+            ("project_id", projectId),
+            ("from_item_id", lineageSourceId),
+            ("to_item_id", checklistItemId),
+            ("change_id", authoringChangeId),
+            ("batch_id", Guid.CreateVersion7()));
         await scope.ExecuteAsync(
             """
             insert into public.authoring_version
@@ -855,6 +912,43 @@ public sealed partial class TenantGucTests
             ("requirement_id", requirementId),
             ("requirement_version_id", requirementVersionId),
             ("checklist_item_id", checklistItemId));
+        // A review (migration 0146) reads a second version against the pinned one; link_id carries no foreign key.
+        var reviewedVersionId = Guid.CreateVersion7();
+        await scope.ExecuteAsync(
+            """
+            insert into public.requirement_version
+                (id, org_id, project_id, requirement_id, version_no, body, content_hash, source)
+            values (@id, @org_id, @project_id, @requirement_id, 2, 'probe v2', @hash, 'manual')
+            """,
+            ("id", reviewedVersionId),
+            ("org_id", orgId),
+            ("project_id", projectId),
+            ("requirement_id", requirementId),
+            ("hash", "sha256:" + new string('d', 64)));
+        await scope.ExecuteAsync(
+            """
+            insert into public.requirement_link_review
+                (id, org_id, project_id, requirement_id, link_id, pinned_version_id, reviewed_version_id, reason)
+            values (@id, @org_id, @project_id, @requirement_id, @link_id, @pinned, @reviewed, 'probe')
+            """,
+            ("id", Guid.CreateVersion7()),
+            ("org_id", orgId),
+            ("project_id", projectId),
+            ("requirement_id", requirementId),
+            ("link_id", Guid.CreateVersion7()),
+            ("pinned", requirementVersionId),
+            ("reviewed", reviewedVersionId));
+        await scope.ExecuteAsync(
+            """
+            insert into public.tracker_item_link (id, org_id, project_id, tracker_item_id, manual_test_case_id)
+            values (@id, @org_id, @project_id, @tracker_item_id, @manual_test_case_id)
+            """,
+            ("id", Guid.CreateVersion7()),
+            ("org_id", orgId),
+            ("project_id", projectId),
+            ("tracker_item_id", trackerBugId),
+            ("manual_test_case_id", manualTestCaseId));
+        var reportId = Guid.CreateVersion7();
         await scope.ExecuteAsync(
             """
             insert into public.test_report
@@ -864,12 +958,24 @@ public sealed partial class TenantGucTests
                 jsonb_build_array(@requirement_id::text), '["test_plan"]'::jsonb, 'en',
                 1, '{}'::jsonb, '{}'::jsonb, @content_hash)
             """,
-            ("id", Guid.CreateVersion7()),
+            ("id", reportId),
             ("org_id", orgId),
             ("project_id", projectId),
             ("job_id", Guid.CreateVersion7()),
             ("requirement_id", requirementId),
             ("content_hash", "sha256:" + new string('a', 64)));
+        await scope.ExecuteAsync(
+            """
+            insert into public.test_report_share
+                (id, org_id, project_id, report_id, prefix, token_hmac, pepper_version, expires_at)
+            values (@id, @org_id, @project_id, @report_id, @prefix, decode(repeat('00', 32), 'hex'), 1,
+                now() + interval '1 day')
+            """,
+            ("id", Guid.CreateVersion7()),
+            ("org_id", orgId),
+            ("project_id", projectId),
+            ("report_id", reportId),
+            ("prefix", Guid.NewGuid().ToString("N")[..12]));
         await scope.ExecuteAsync(
             """
             insert into public.usage_ledger_entry (id, org_id, project_id, metric, quantity, unit, period, billing_key, occurred_at)
@@ -951,15 +1057,54 @@ public sealed partial class TenantGucTests
         // row — the app role's INSERT grant omits both NOT NULL caps — which is why this seed runs on the
         // owner connection this method opened. One call attempt and one budget counter for the org, so
         // the fail-closed-zero assertions below have a row to hide.
+        var callId = Guid.CreateVersion7();
         await scope.ExecuteAsync(
             """
             insert into public.healing_llm_call
                 (id, org_id, project_id, purpose, model, prompt_version, status)
             values (@id, @org_id, @project_id, 'authoring_generation', 'probe-model', 'v1', 'ok')
             """,
-            ("id", Guid.CreateVersion7()),
+            ("id", callId),
             ("org_id", orgId),
             ("project_id", projectId));
+        // The AI consent and its evidence row (migration 0142), owner-seeded so both tenant tables have
+        // a row the fail-closed-zero read must hide.
+        var optinId = Guid.CreateVersion7();
+        await scope.ExecuteAsync(
+            """
+            insert into public.healing_optin
+                (id, org_id, provider, scope, requested_by, requested_expires_at)
+            values (@id, @org_id, 'mock', '{"all": true}'::jsonb, @requested_by, now() + interval '1 hour')
+            """,
+            ("id", optinId),
+            ("org_id", orgId),
+            ("requested_by", Guid.CreateVersion7()));
+        // The transfer intent of one unsent attempt (migration 0147), naming the consent above and the project.
+        await scope.ExecuteAsync(
+            """
+            insert into public.ai_transfer_intent
+                (id, org_id, project_id, purpose, model, prompt_version, attempt, provider, optin_id,
+                 request_hash, redaction_report, tokens, cost)
+            values (@id, @org_id, @project_id, 'authoring_generation', 'probe-model', 'v1', 1, 'mock', @optin_id,
+                    @hash, '{}'::jsonb, 0, 0)
+            """,
+            ("id", Guid.CreateVersion7()),
+            ("org_id", orgId),
+            ("project_id", projectId),
+            ("optin_id", optinId),
+            ("hash", "sha256:" + new string('d', 64)));
+        await scope.ExecuteAsync(
+            """
+            insert into public.cross_border_transfer_evidence
+                (id, org_id, project_id, provider, optin_id, call_id, redaction_report_hash, data_categories)
+            values (@id, @org_id, @project_id, 'mock', @optin_id, @call_id, @hash, array['prompt'])
+            """,
+            ("id", Guid.CreateVersion7()),
+            ("org_id", orgId),
+            ("project_id", projectId),
+            ("optin_id", optinId),
+            ("call_id", callId),
+            ("hash", "sha256:" + new string('a', 64)));
         await scope.ExecuteAsync(
             """
             insert into public.healing_llm_budget
@@ -1037,6 +1182,10 @@ public sealed partial class TenantGucTests
             "update public.run set state = 'running' where org_id = @org_id and id = @run_id",
             ("org_id", orgId),
             ("run_id", runId));
+
+        var generationId = await SeedGenerationAsync(scope, orgId, projectId);
+        await SeedRoleProfilesAsync(scope, orgId, projectId, aiMembership, generationId);
+        await SeedStorageUsageAsync(scope, orgId, projectId);
 
         await scope.CommitAsync();
     }

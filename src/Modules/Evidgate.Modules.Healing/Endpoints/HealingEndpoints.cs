@@ -1,3 +1,4 @@
+using Evidgate.BuildingBlocks.Pipeline.Endpoints;
 using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
@@ -29,8 +30,10 @@ public static class HealingEndpoints
 
         var group = routes.MapGroup("/v1").WithTags("healing");
         group.MapIncidentEndpoints();
+        group.MapHealingOptInEndpoints();
+        group.MapAiCreditEndpoints();
 
-        group.MapGet("/healing/switch", GetHealingSwitchAsync)
+        group.MapGetRuntimeBound("/healing/switch", GetHealingSwitchAsync)
             .Produces<HealingSwitchResolutionView>(StatusCodes.Status200OK)
             .WithSummary("Resolved healing availability per scope (most restrictive wins; 08.6.3)");
 
@@ -82,7 +85,7 @@ public static class HealingEndpoints
     /// Reads the body under <paramref name="limit"/> bytes (413 rather than buffering a hostile body), the shape the
     /// policy routes use.
     /// </summary>
-    private static async Task<(ReadOnlyMemory<byte> Bytes, Error? TooLarge)> ReadBodyAsync(
+    internal static async Task<(ReadOnlyMemory<byte> Bytes, Error? TooLarge)> ReadBodyAsync(
         HttpContext context,
         int limit,
         CancellationToken cancellationToken)

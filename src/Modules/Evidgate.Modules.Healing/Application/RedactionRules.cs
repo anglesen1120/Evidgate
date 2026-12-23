@@ -1,20 +1,21 @@
 using System.Text.RegularExpressions;
 using Evidgate.BuildingBlocks.Observability.Redaction;
+using Evidgate.BuildingBlocks.SharedKernel.Security;
 
 namespace Evidgate.Modules.Healing.Application;
 
 /// <summary>
 /// The versioned rule catalogue of the egress redaction pipeline. Credentials, cookies, bearer headers and token shapes
 /// come from <see cref="SecretRedactor"/> (the one list of secret-shaped text the log path already uses); the classes a
-/// log never needed — personal data and typed input — are added here. Masking is a fixed marker per rule, so the same
-/// text always masks to the same bytes.
+/// log never needed — personal data, typed input and Vietnamese credential labels — are added here. Masking is a fixed
+/// marker per rule, so the same text always masks to the same bytes.
 /// </summary>
 internal static class RedactionRules
 {
     /// <summary>
     /// Changes whenever a rule is added, removed or changed, so a stored report says which catalogue produced it.
     /// </summary>
-    internal const string Version = "evg-redact-v2";
+    internal const string Version = "evg-redact-v4";
 
     private static readonly TimeSpan MatchTimeout = TimeSpan.FromMilliseconds(250);
 
@@ -74,13 +75,17 @@ internal static class RedactionRules
     // the one-argument form so the selector of fill('#sel', 'x') is never taken for the value.
     // A private key is masked up to its END line; with none, up to the closing quote of the string it sits in, or the
     // end of the window. Text after a closing quote is out of reach, so a surviving END line is refused by pass two.
+    // The key runs first; it would take the names the assignment pass finds values by. A key with no END line can
+    // take the call or attribute name an input value is found by (fill(, value=) too, so a header beside any typed
+    // input masks the whole window.
     private static readonly Rule[] Catalogue =
     [
         new("private_key", @"-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----(?:[^""'`]*?-----END [A-Z ]*PRIVATE KEY(?: BLOCK)?-----|[^""'`]*)", Prefilter: "PRIVATE KEY"),
         new("api_key_shape", @"\b(?:(?:AKIA|ASIA)[0-9A-Z]{16}|sk-[A-Za-z0-9_\-]{20,}|xox[baprs]-[A-Za-z0-9\-]{10,}|AIza[0-9A-Za-z_\-]{35})"),
         new("bearer_token", @"\bbearer\s+[A-Za-z0-9._~+/=\-]{8,}", Replacement: "Bearer [redacted:bearer_token]", Prefilter: "earer"),
         new("email", @"[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)+", Prefilter: "@"),
-        new("phone", @"(?<!\d)(?:\+84|0)[\s.\-]?[2-9](?:[\s.\-]?\d){8,9}(?!\d)"),
+        new("labelled_credential", SecretShape.VietnameseLabelledCredentialPattern, ChosenValuesOnly: true),
+        new("phone", @"(?<!\d)(?:\+84|0)[\s.\-]?[2-9](?:[\s.\-]?\d){8,9}(?!\d)", KeepsRecordIds: true),
         new("phone", @"(?<![\w+])\+\d[\d\s.\-()]{8,16}\d"),
         new("input_value", @"(\bvalue\s*=\s*)""(?!\[redacted:input_value\]"")[^""]*""", Replacement: "$1\"[redacted:input_value]\"", Prefilter: "value"),
         new("input_value", @"(\bvalue\s*=\s*)'(?!\[redacted:input_value\]')[^']*'", Replacement: "$1'[redacted:input_value]'", Prefilter: "value"),
@@ -92,16 +97,22 @@ internal static class RedactionRules
         new("input_value", "(" + KeysCall + @"(?>\s*))(?:" + ValueLiteral + ")" + ArgumentTail, Replacement: "$1\"[redacted:input_value]\"", Prefilter: "("),
     ];
 
-    // A BEGIN line as the assignment pass can take it, with room for the separators a disguised one puts between its
-    // words.
-    private static readonly Regex KeyHeader = new(
-        @"-----BEGIN[^\r\n]{0,40}?PRIVATE[^\r\n]{0,8}?KEY",
-        RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase,
-        MatchTimeout);
+    private const string BeginMark = "-----BEGIN";
+
+    // The letters of a header's two words, read with every other character skipped, so no separator, invisible
+    // character or line break between the words hides one.
+    private const string HeaderWords = "PRIVATEKEY";
 
     // A BEGIN line is masked above; an END line or a PGP block label that survives means a key was cut from its start.
     private static readonly Regex ResidualPrivateKey = new(
         @"-----END [A-Z ]*PRIVATE KEY|PRIVATE KEY BLOCK",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase,
+        MatchTimeout);
+
+    // A BEGIN line as the assignment pass can take it, with room for a key kind or label that CountHeaders does not
+    // read (digits, underscores, a name and its separator). The key rule's own marker is not a header.
+    private static readonly Regex KeyHeader = new(
+        @"-----BEGIN[^\r\n]{0,40}?PRIVATE(?!_key\])[^\r\n]{0,8}?KEY",
         RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase,
         MatchTimeout);
 
@@ -112,6 +123,7 @@ internal static class RedactionRules
         + "value=\"a\" value='a' value=a {\"value\":\"a\"} {value:'a'}\n"
         + "x.fill('a', 'b') x.fill('b') x.sendKeys('b')\n"
         + "a@b.cd Bearer abcdefgh AKIA" + "0000000000000000\n"
+        + "mật khẩu: abc123\n"
         + "-----BEGIN PRIVATE " + "KEY-----a-----END PRIVATE " + "KEY-----";
 
     // A compiled matcher is JIT-compiled by its first match, and that time counts against the match timeout: on a
@@ -121,60 +133,262 @@ internal static class RedactionRules
     {
         var discarded = new Dictionary<string, int>();
         _ = Apply(WarmUpText, discarded);
+
+        // The text above can end Apply before the rule loop, so every rule is matched on its own as well.
+        foreach (var rule in Catalogue)
+        {
+            _ = rule.Apply(WarmUpText, discarded);
+        }
+
         _ = HasResidualPrivateKey(WarmUpText);
     }
 
-    /// <summary>True when <paramref name="text"/> still holds the END line or label of a private key block, or the check timed out.</summary>
+    /// <summary>
+    /// True when <paramref name="text"/> still holds the header, END line or label of a private key block, or the check
+    /// timed out. Pass one masks every header it can, so one left standing heads a key it could not mask.
+    /// </summary>
     internal static bool HasResidualPrivateKey(string text)
     {
         try
         {
-            return text.Contains("PRIVATE KEY", StringComparison.OrdinalIgnoreCase) && ResidualPrivateKey.IsMatch(text);
+            return (text.Contains("PRIVATE KEY", StringComparison.OrdinalIgnoreCase) && ResidualPrivateKey.IsMatch(text))
+                || CountHeaders(text) > 0
+                || CountKeyHeaders(text) > 0;
         }
         catch (RegexMatchTimeoutException)
         {
             return true;
         }
     }
+
+    /// <summary>True when a key header shows in <paramref name="joined"/> that neither part shows, so the cut between them parts it.</summary>
+    internal static bool PartsKeyHeader(string joined, string left, string right) =>
+        CountHeaders(joined) > CountHeaders(left) + CountHeaders(right)
+        || KeyHeadersParted(CountKeyHeaders(joined), CountKeyHeaders(left), CountKeyHeaders(right));
+
+    // A part whose count timed out is unknown, not large: comparing sums would read it as holding every header.
+    internal static bool KeyHeadersParted(int joined, int left, int right) =>
+        left == TimedOutCount || right == TimedOutCount || joined > (long)left + right;
 
     /// <summary>Masks <paramref name="text"/> with every rule and counts the replacements per rule id.</summary>
     /// <param name="text">One window of the payload.</param>
     /// <param name="counts">Receives the replacements per rule id.</param>
     internal static string Apply(string text, Dictionary<string, int> counts)
     {
+        var marks = CountMarks(text);
+        var headers = CountHeaders(text);
+        var keyHeaders = CountKeyHeaders(text);
         var masked = Secrets.RedactTextCounted(text, counts, int.MaxValue);
 
-        // An assignment is masked to the end of its line. Where that takes a BEGIN line, a key with no END line can no
-        // longer be found, so nothing of the text is let through. Running private_key first is no answer: it would
+        // An assignment is masked to the end of its line. Where any pass takes a key header, a key with no END line can
+        // no longer be found, so nothing of the text is let through. Running private_key first is no answer: it would
         // take the names the assignment pass finds values by.
-        if (LosesKeyHeader(text, masked))
+        if (LosesKeyHeader() || ((marks > 0 || headers > 0) && InputValueWouldChange(text)))
         {
-            counts["private_key"] = counts.GetValueOrDefault("private_key") + 1;
-            return "[redacted:private_key]";
+            return MaskAll(counts);
         }
 
         foreach (var rule in Catalogue)
         {
+            var previous = masked;
             masked = rule.Apply(masked, counts);
+            if (rule.Id == "private_key")
+            {
+                // The blocks it masked are accounted for, so later rules are judged against what is left.
+                marks = CountMarks(masked);
+                headers = CountHeaders(masked);
+                keyHeaders = CountKeyHeaders(masked);
+            }
+            else if (!string.Equals(previous, masked, StringComparison.Ordinal) && LosesKeyHeader())
+            {
+                return MaskAll(counts);
+            }
         }
 
         return masked;
+
+        bool LosesKeyHeader() =>
+            CountMarks(masked) < marks || CountHeaders(masked) < headers || CountKeyHeaders(masked) < keyHeaders;
     }
 
-    private static bool LosesKeyHeader(string before, string after)
+    // A count that times out reads as more headers than any result can account for.
+    private const int TimedOutCount = int.MaxValue;
+
+    private static int CountKeyHeaders(string text)
     {
+        if (!text.Contains("PRIVATE", StringComparison.OrdinalIgnoreCase))
+        {
+            return 0;
+        }
+
         try
         {
-            return before.Contains("PRIVATE", StringComparison.OrdinalIgnoreCase) && KeyHeader.Count(after) < KeyHeader.Count(before);
+            return KeyHeader.Count(text);
         }
         catch (RegexMatchTimeoutException)
         {
-            return true;
+            return TimedOutCount;
         }
     }
 
-    private sealed record Rule(string Id, string Pattern, string? Replacement = null, string? Prefilter = null)
+    private static bool InputValueWouldChange(string text)
     {
+        var discard = new Dictionary<string, int>();
+        foreach (var rule in Catalogue)
+        {
+            if (rule.Id == "input_value" && !string.Equals(rule.Apply(text, discard), text, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static string MaskAll(Dictionary<string, int> counts)
+    {
+        counts["private_key"] = counts.GetValueOrDefault("private_key") + 1;
+        return "[redacted:private_key]";
+    }
+
+    // A literal BEGIN mark counts as a header whatever follows it (a certificate or public key under an assignment is
+    // over-masked, which is safe); CountHeaders finds a PRIVATE KEY whose BEGIN mark is disguised.
+    private static int CountMarks(string text)
+    {
+        var count = 0;
+        var rest = text.AsSpan();
+        int at;
+        while ((at = rest.IndexOf(BeginMark, StringComparison.OrdinalIgnoreCase)) >= 0)
+        {
+            count++;
+            rest = rest[(at + BeginMark.Length)..];
+        }
+
+        return count;
+    }
+
+    // A dashed run of at least five, BEGIN, up to twelve letters of key kind, then PRIVATE KEY, read over ASCII letters
+    // and dashes only so filler or invisible characters between the parts do not hide a header.
+    private static int CountHeaders(string text)
+    {
+        var scan = new HeaderScan();
+        var count = 0;
+        foreach (var c in text)
+        {
+            count += scan.Feed(c);
+        }
+
+        return count;
+    }
+
+    private static int MatchLetter(char upper, int matched, string word) =>
+        upper == word[matched] ? matched + 1 : upper == word[0] ? 1 : 0;
+
+    private struct HeaderScan
+    {
+        private int _dashes;
+        private int _begin;
+        private int _letters;
+        private int _priv;
+        private bool _kind;
+
+        public int Feed(char c)
+        {
+            if (c == '-')
+            {
+                if (_kind)
+                {
+                    _kind = false;
+                    _priv = 0;
+                }
+
+                _begin = 0;
+                _dashes++;
+                return 0;
+            }
+
+            if (!char.IsAsciiLetter(c))
+            {
+                if (c == '_' || char.IsAsciiDigit(c))
+                {
+                    Reset();
+                }
+
+                return 0;
+            }
+
+            var upper = char.ToUpperInvariant(c);
+            if (_kind)
+            {
+                return FeedKind(upper);
+            }
+
+            if (_dashes >= 5 || _begin > 0)
+            {
+                _begin = MatchLetter(upper, _begin, "BEGIN");
+                if (_begin == "BEGIN".Length)
+                {
+                    _kind = true;
+                    _begin = 0;
+                    _letters = 0;
+                    _priv = 0;
+                }
+            }
+            else
+            {
+                _begin = 0;
+            }
+
+            _dashes = 0;
+            return 0;
+        }
+
+        private int FeedKind(char upper)
+        {
+            _dashes = 0;
+            if (++_letters > 22)
+            {
+                Reset();
+                return 0;
+            }
+
+            _priv = MatchLetter(upper, _priv, HeaderWords);
+            if (_priv != HeaderWords.Length)
+            {
+                return 0;
+            }
+
+            Reset();
+            return 1;
+        }
+
+        private void Reset()
+        {
+            _kind = false;
+            _begin = 0;
+            _dashes = 0;
+            _letters = 0;
+            _priv = 0;
+        }
+    }
+
+    // ChosenValuesOnly: group 1 is masked only when it reads as a chosen value, so policy prose stays readable.
+    // KeepsRecordIds: a match wholly inside a canonical UUID is digits of a record id the answer has to echo.
+    private sealed record Rule(
+        string Id,
+        string Pattern,
+        string? Replacement = null,
+        string? Prefilter = null,
+        bool ChosenValuesOnly = false,
+        bool KeepsRecordIds = false)
+    {
+        private const int UuidLength = 36;
+
+        private static readonly Regex Uuid = new(
+            @"\G\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b",
+            RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase,
+            MatchTimeout);
+
         private readonly Regex _regex = new(
             Pattern,
             RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase,
@@ -194,6 +408,26 @@ internal static class RedactionRules
                 var matches = 0;
                 var result = _regex.Replace(text, match =>
                 {
+                    if (ChosenValuesOnly)
+                    {
+                        var value = match.Groups[1];
+                        var length = SecretShape.ChosenValueLength(value.ValueSpan);
+                        if (length == 0)
+                        {
+                            return match.Value;
+                        }
+
+                        matches++;
+                        var start = value.Index - match.Index;
+                        return string.Concat(
+                            match.Value.AsSpan(0, start), _marker, match.Value.AsSpan(start + length));
+                    }
+
+                    if (KeepsRecordIds && IsInsideUuid(text, match))
+                    {
+                        return match.Value;
+                    }
+
                     matches++;
                     return match.Result(_marker);
                 });
@@ -209,6 +443,20 @@ internal static class RedactionRules
                 counts["regex_timeout"] = counts.GetValueOrDefault("regex_timeout") + 1;
                 return "[redacted:regex_timeout]";
             }
+        }
+
+        private static bool IsInsideUuid(string text, Match match)
+        {
+            // Only a UUID starting this far back at most can hold the whole match; \G keeps each try in place.
+            for (var start = Math.Max(0, match.Index + match.Length - UuidLength); start <= match.Index; start++)
+            {
+                if (Uuid.IsMatch(text, start))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 }

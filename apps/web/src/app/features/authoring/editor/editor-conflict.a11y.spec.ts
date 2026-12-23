@@ -13,6 +13,7 @@ import { provideLayoutTestStubs } from '../../../shared/testing/layout.testing';
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow';
 import { EditorPage } from './editor.page';
 import { EDITOR_WRITE } from './editor.model';
+import { provideNoLinkedBugs } from '../../../shared/testing/tracker-bugs.testing';
 
 const HOSTILE = '<img src=x onerror="globalThis.pwned=1"> <script>globalThis.pwned=1</script>';
 
@@ -112,6 +113,7 @@ describe('EditorPage conflict dialog accessibility', () => {
       providers: [
         provideZonelessChangeDetection(),
         { provide: AuthoringEditorDataService, useValue: data },
+        provideNoLinkedBugs(),
         {
           provide: ActivatedRoute,
           useValue: {

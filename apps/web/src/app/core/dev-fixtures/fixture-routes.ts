@@ -73,6 +73,9 @@
 // `fixture-contract-keys.spec.ts`.
 
 import { API_BASE_PATH } from '../http/api-origin';
+import { GENERATION_ROUTES } from './fixture-generation-routes';
+import { ROLE_PROFILE_ROUTES } from './fixture-role-profile-routes';
+import { TRACKER_ROUTES } from './fixture-tracker-routes';
 
 /** The HTTP methods an operation of `contracts/openapi.yaml` is served with here. */
 export type FixtureHttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -168,6 +171,37 @@ export const FIXTURE_ROUTES: readonly FixtureRoute[] = [
     method: 'POST',
     path: '/projects/{p}/authoring/versions/{v}/restore',
   },
+  // The test-report workspace. The scenario holds jobs, published snapshots and downloads;
+  // the corpus carries a representative success row per operation.
+  { operationId: 'listTestReports', method: 'GET', path: '/projects/{p}/authoring/reports' },
+  { operationId: 'createTestReport', method: 'POST', path: '/projects/{p}/authoring/reports' },
+  { operationId: 'getTestReport', method: 'GET', path: '/projects/{p}/authoring/reports/{r}' },
+  {
+    operationId: 'getTestReportJob',
+    method: 'GET',
+    path: '/projects/{p}/authoring/reports/jobs/{j}',
+  },
+  {
+    operationId: 'downloadTestReport',
+    method: 'GET',
+    path: '/projects/{p}/authoring/reports/{r}/download',
+  },
+  {
+    operationId: 'createTestReportShare',
+    method: 'POST',
+    path: '/projects/{p}/authoring/reports/{r}/shares',
+  },
+  {
+    operationId: 'listTestReportShares',
+    method: 'GET',
+    path: '/projects/{p}/authoring/reports/{r}/shares',
+  },
+  {
+    operationId: 'revokeTestReportShare',
+    method: 'DELETE',
+    path: '/projects/{p}/authoring/reports/{r}/shares/{s}',
+  },
+  { operationId: 'getSharedTestReport', method: 'GET', path: '/shared-report' },
   // The requirement workspace. One path serves read, edit and remove (method separates them);
   // the requirement scenarios answer the stateful reads, the corpus holds every refusal.
   { operationId: 'listRequirements', method: 'GET', path: '/projects/{p}/authoring/requirements' },
@@ -335,6 +369,12 @@ export const FIXTURE_ROUTES: readonly FixtureRoute[] = [
   // The incident reads; both answer by variant, so the id in the path never picks the document.
   { operationId: 'listIncidents', method: 'GET', path: '/projects/{p}/incidents' },
   { operationId: 'getIncident', method: 'GET', path: '/incidents/{i}' },
+  { operationId: 'getAiCredit', method: 'GET', path: '/orgs/{o}/ai-credit' },
+  // The authoring generation flow; rows live in their own module.
+  ...GENERATION_ROUTES,
+  ...ROLE_PROFILE_ROUTES,
+  // The tracker-connection scenario (Jira Cloud / Linear); rows live in their own module.
+  ...TRACKER_ROUTES,
 ];
 
 const API_PREFIX = `${API_BASE_PATH}/`;

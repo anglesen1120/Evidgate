@@ -83,6 +83,32 @@ internal sealed class HealingLlmBudgetLedger(ITenantDb db, ITenantScopeAccessor 
     }
 
     /// <summary>
+    /// <see cref="ReserveAsync"/> inside a transaction that still has work to commit: a failed statement is rolled back
+    /// to a savepoint, so an unreadable budget refuses this hold without aborting what came before it.
+    /// </summary>
+    /// <param name="projectId">The project the call is costed against.</param>
+    /// <param name="tokens">The estimated tokens of the call.</param>
+    /// <param name="cost">The estimated cost of the call.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <returns>The verdict, and the reservation when it is <see cref="HealingLlmBudgetVerdict.Reserved"/>.</returns>
+    internal async Task<(HealingLlmBudgetVerdict Verdict, HealingLlmReservation? Reservation)> ReserveInSavepointAsync(
+        Guid projectId,
+        int tokens,
+        decimal cost,
+        CancellationToken cancellationToken)
+    {
+        _ = await db.ExecuteAsync(HealingLlmBudgetSql.Savepoint, null, cancellationToken).ConfigureAwait(false);
+        var outcome = await ReserveAsync(projectId, tokens, cost, cancellationToken).ConfigureAwait(false);
+        if (outcome.Verdict == HealingLlmBudgetVerdict.Unreadable)
+        {
+            _ = await db.ExecuteAsync(HealingLlmBudgetSql.RollbackToSavepoint, null, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        return outcome;
+    }
+
+    /// <summary>
     /// Replaces <paramref name="reservation"/> with what the call really spent. A release is a settlement of zero, and a
     /// spend above the estimate is recorded in full: the provider was already paid, so the counter must say so.
     /// </summary>
@@ -118,6 +144,12 @@ internal sealed class HealingLlmBudgetLedger(ITenantDb db, ITenantScopeAccessor 
 /// <summary>The statements of <see cref="HealingLlmBudgetLedger"/>.</summary>
 internal static class HealingLlmBudgetSql
 {
+    /// <summary>Marks the point an in-transaction hold can be undone to.</summary>
+    internal const string Savepoint = "savepoint healing_budget_hold";
+
+    /// <summary>Undoes a failed hold and leaves the transaction usable.</summary>
+    internal const string RollbackToSavepoint = "rollback to savepoint healing_budget_hold";
+
     /// <summary>
     /// The atomic hold. A cap already spent admits nothing (a cap of zero too), and an estimate that does not fit the
     /// remainder is refused as a whole. The period start is the database's own UTC date, so two hosts cannot disagree

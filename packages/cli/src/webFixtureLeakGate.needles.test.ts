@@ -182,6 +182,30 @@ describe('no-fixture-code gate', () => {
     },
   );
 
+  it('exempts_the_report_scope_kinds_only_as_a_value_of_scope_kind', async () => {
+    const ws = await workspace();
+    const document = (body: Record<string, string>) => ({
+      operation_id: 'getTestReport',
+      variant: 'ok',
+      status: 200,
+      body,
+    });
+    await ws.fixture('report-detail', document({ scope_kind: 'feature_nodes' }));
+    await ws.output('main-ABC123.js', 'const scope="feature_nodes";');
+    const clean = ws.run();
+    expect(clean.status).toBe(0);
+    expect(clean.stdout).toContain('0 fixture string(s)');
+
+    for (const body of [{ scope_kind: 'fixture_only_scope' }, { name: 'feature_nodes' }]) {
+      const value = Object.values(body).join();
+      await ws.fixture('report-detail', document(body));
+      await ws.output('main-ABC123.js', `const scope=${JSON.stringify(value)};`);
+      const leaked = ws.run();
+      expect(leaked.status).toBe(1);
+      expect(leaked.stderr).toContain(value);
+    }
+  });
+
   it('still_scans_pull_request_outside_its_contract_enum_members', async () => {
     const ws = await workspace();
     await ws.fixture('run-detail', { body: { name: 'pull_request' } });

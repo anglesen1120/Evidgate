@@ -83,6 +83,8 @@ export interface NavEntry {
   readonly shortLabel?: string;
   /** Settings section that lists this destination; omitted for the Settings index itself. */
   readonly settingsGroup?: SettingsGroupId;
+  /** The entry's own URL is a page apart from its Settings tab, so the strip lists both. */
+  readonly listsOwnPage?: true;
 }
 
 /** A group header with its localised label (`@@shell.nav.group.<id>`). */

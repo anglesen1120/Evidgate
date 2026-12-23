@@ -1,4 +1,3 @@
-import { ComponentHarness } from '@angular/cdk/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -14,58 +13,15 @@ import { NarrowMutationPolicy } from '../../../shared/ui/narrow';
 import { EditorPage } from './editor.page';
 import { EDITOR_WRITE } from './editor.model';
 import { EditorStore } from './editor.store';
+import { provideNoLinkedBugs } from '../../../shared/testing/tracker-bugs.testing';
+import {
+  ConflictHarness,
+  EditorHarness,
+  LeaveHarness,
+  RestorePageHarness,
+} from './editor.page.testing';
 
 provideLayoutTestStubs();
-
-class EditorHarness extends ComponentHarness {
-  static hostSelector = 'app-authoring-editor';
-  async fill(id: string, value: string) {
-    const field = await this.locatorFor('#' + id)();
-    await field.setInputValue(value);
-    await field.dispatchEvent('input');
-    await field.dispatchEvent('blur');
-  }
-  async value(id: string) {
-    return (await this.locatorFor('#' + id)()).getProperty<string>('value');
-  }
-  async click(selector: string) {
-    await (await this.locatorFor(selector)()).click();
-  }
-  async disabled(selector: string) {
-    return (await this.locatorFor(selector)()).getProperty<boolean>('disabled');
-  }
-  async text() {
-    return (await this.host()).text();
-  }
-  async record() {
-    return (await this.locatorFor('app-editor-record-summary')()).text();
-  }
-  async priority(label: string) {
-    await this.click('#case-priority');
-    for (const option of await this.documentRootLocatorFactory().locatorForAll(
-      '[role="option"]',
-    )()) {
-      if ((await option.text()).trim() === label) {
-        await option.click();
-        return;
-      }
-    }
-    throw new Error('Priority option not found: ' + label);
-  }
-  async stepValues() {
-    const fields = await this.locatorForAll('[data-step-field]')();
-    return Promise.all(fields.map((field) => field.getProperty<string>('value')));
-  }
-  async tab(label: string) {
-    for (const button of await this.locatorForAll('[hlmTabsList] button')()) {
-      if ((await button.text()).trim() === label) {
-        await button.click();
-        return;
-      }
-    }
-    throw new Error('Tab not found: ' + label);
-  }
-}
 
 const CASE: ManualCaseDetailDto = {
   case_id: 'a4430000-0000-4000-8000-000000000001',
@@ -130,6 +86,7 @@ describe('EditorPage', () => {
       providers: [
         provideZonelessChangeDetection(),
         { provide: AuthoringEditorDataService, useValue: data },
+        provideNoLinkedBugs(),
         {
           provide: ActivatedRoute,
           useValue: {
@@ -246,9 +203,10 @@ describe('EditorPage', () => {
     expect(await harness.text()).toContain('authoring:write');
     expect(data.updateCase).not.toHaveBeenCalled();
   });
-  it('sends the read ETag and no unsupported reason field', async () => {
+  it('sends the read ETag and leaves an empty reason out of the save', async () => {
     const { harness } = await mount();
     await harness.fill('case-title', 'Changed title');
+    await harness.fill('case-reason', '   ');
     await harness.click('[data-editor-save]');
     expect(data.updateCase).toHaveBeenCalledWith(
       'p1',
@@ -258,8 +216,26 @@ describe('EditorPage', () => {
       expect.any(String),
     );
     expect(data.updateCase.mock.calls[0]?.[2]).not.toHaveProperty('reason');
-    expect(await harness.disabled('#case-reason')).toBe(true);
-    expect(await harness.text()).toContain('cannot record');
+  });
+  it('sends the typed reason and refuses one past 500 characters', async () => {
+    const { harness } = await mount();
+    await harness.fill('case-title', 'Changed title');
+    await harness.fill('case-reason', 'a'.repeat(501));
+    await harness.click('[data-editor-save]');
+    expect(data.updateCase).not.toHaveBeenCalled();
+    await harness.fill('case-reason', 'Wording agreed');
+    await harness.click('[data-editor-save]');
+    expect(data.updateCase.mock.calls[0]?.[2]).toMatchObject({ reason: 'Wording agreed' });
+  });
+  it('keeps the draft and reason when the server refuses the reason', async () => {
+    data.updateCase.mockRejectedValue(refused('validation', 422, '/reason'));
+    const { harness } = await mount();
+    await harness.fill('case-title', 'Changed title');
+    await harness.fill('case-reason', 'token abc');
+    await harness.click('[data-editor-save]');
+    expect(await harness.value('case-reason')).toBe('token abc');
+    expect(await harness.value('case-title')).toBe('Changed title');
+    expect(await harness.invalid('case-reason')).toBe(true);
   });
   it('adds, moves and removes paired steps without losing their values', async () => {
     const { harness } = await mount();
@@ -457,31 +433,3 @@ describe('EditorPage', () => {
     expect(text).not.toContain('Unsaved desktop edits are retained');
   });
 });
-class LeaveHarness extends ComponentHarness {
-  static hostSelector = '[role="dialog"], [role="alertdialog"]';
-  async cancel() {
-    await (await this.locatorFor('[data-leave-cancel]')()).click();
-  }
-}
-class ConflictHarness extends ComponentHarness {
-  static hostSelector = '[role="dialog"]';
-  async keepEditing() {
-    await (await this.locatorFor('button[hlmDialogClose]:not(.close)')()).click();
-  }
-  async fieldWith(value: string) {
-    for (const section of await this.locatorForAll('.field')()) {
-      const text = await section.text();
-      if (text.includes(value)) return text;
-    }
-    throw new Error('Conflict field not found for: ' + value);
-  }
-}
-class RestorePageHarness extends ComponentHarness {
-  static hostSelector = '[role="dialog"]';
-  async confirm() {
-    await (await this.locatorFor('[data-restore-confirm]')()).click();
-  }
-  async cancel() {
-    await (await this.locatorFor('[data-restore-cancel]')()).click();
-  }
-}

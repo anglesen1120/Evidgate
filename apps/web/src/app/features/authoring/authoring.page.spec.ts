@@ -7,6 +7,7 @@ import type { AuthoringNodePathEntry, NodeDto } from '@evidgate/sdk';
 import { BehaviorSubject } from 'rxjs';
 import type { ApiError } from '../../core/http/api-error';
 import { provideLayoutTestStubs } from '../../shared/testing/layout.testing';
+import { SessionStore } from '../../core/session/session.store';
 import { AuthoringDataService } from './authoring-data.service';
 import { AuthoringPage } from './authoring.page';
 import { AuthoringStore, type AuthoringNodePage } from './authoring.store';
@@ -102,6 +103,7 @@ describe('AuthoringPage', () => {
       providers: [
         provideZonelessChangeDetection(),
         provideRouter([]),
+        { provide: SessionStore, useValue: { has: () => false } },
         {
           provide: AuthoringDataService,
           useValue: { listManualCases },
@@ -144,7 +146,10 @@ describe('AuthoringPage', () => {
     );
     expect(
       Array.from(header?.querySelectorAll('a') ?? [], (link) => link.getAttribute('href')),
-    ).toEqual(['/orgs/org/projects/project/authoring/import-export']);
+    ).toEqual([
+      '/orgs/org/projects/project/authoring/reports',
+      '/orgs/org/projects/project/authoring/import-export',
+    ]);
     expect(await (await harness.heading()).text()).toBe('Feature tree');
     expect(await (await harness.table()).text()).toContain('Manual cases');
     expect(await (await harness.table()).getAttribute('aria-busy')).not.toBe('true');

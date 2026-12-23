@@ -62,7 +62,7 @@ internal static class QuotaRaiseRules
         }
 
         ValidatePeriod(command.Period, ref violations);
-        ValidateMetric(Enum.IsDefined(command.Metric), ref violations);
+        ValidateMetric(command.Metric, ref violations);
 
         if (command.NewLimit <= 0)
         {
@@ -119,9 +119,11 @@ internal static class QuotaRaiseRules
         }
     }
 
-    private static void ValidateMetric(bool defined, ref List<ErrorDetail>? violations)
+    private static void ValidateMetric(UsageMetric metric, ref List<ErrorDetail>? violations)
     {
-        if (!defined)
+        // The wire parser is the one metric rule, so a typed caller cannot raise a limit on ai_credit either.
+        if (!Enum.IsDefined(metric)
+            || !UsagePriceCardRules.TryParseMetric(UsageMetricWire.ToWireValue(metric), out _))
         {
             (violations ??= []).Add(new ErrorDetail("metric", "invalid_value"));
         }

@@ -33,6 +33,7 @@ const EXPECTED = [
   // The federated-login browser routes are documented by 02 §4.2 and 00 §5.4.8 rather than by
   // the 00 §9.3 core table; they are listed here so the "no undocumented operation" rule below
   // keeps holding, and they are pre-tenant with no permission (02.3.1-T1.1).
+  ['/auth/providers', 'get', 'none', 'v1'],
   ['/auth/oidc/{provider}/start', 'get', 'none', 'v1'],
   ['/auth/oidc/{provider}/callback', 'get', 'none', 'v1'],
   // 02.3.1-T2's invite staging and explicit second-provider link (02 §4.2, 00 §5.4.8): the same
@@ -147,13 +148,16 @@ const EXPECTED = [
   ['/projects/{p}/webhook-deliveries', 'get', 'webhook:read', 'v1'],
   ['/orgs/{o}/audit', 'get', 'audit:read', 'v1'],
   ['/orgs/{o}/audit/export', 'get', 'audit:read', 'v1'],
-  ['/support-grants', 'post', 'support:grant', 'v1'],
   ['/support-grants/{g}/approve', 'post', 'support:approve', 'v1'],
   ['/support-grants/{g}/revoke', 'post', 'support:approve', 'v1'],
   // The tenant admin's grant list (02.8.1 §5): declared by the story's route table rather than the
-  // core 00 §9.3 row, which names only the request and the approve/revoke pair.
+  // core 00 §9.3 row, which names only the approve/revoke pair. The operator's request route is
+  // POST /internal/operator/support-grants on the operator origin, so it has no row here.
   ['/orgs/{o}/support-grants', 'get', 'support:read', 'v1'],
   ['/orgs/{o}/security-events', 'get', 'security_event:read', 'v1'],
+  ['/projects/{p}/case-import-mappings', 'get', 'case:read', 'v1'],
+  ['/projects/{p}/case-import-mappings', 'post', 'case:write', 'v1'],
+  ['/case-import-mappings/{m}/resolve', 'post', 'case:write', 'v1'],
   ['/projects/{p}/cases', 'get', 'case:read', 'v1'],
   ['/projects/{p}/cases/{c}', 'patch', 'case:write', 'v1'],
   ['/cases/{c}', 'get', 'case:read', 'v1'],
@@ -198,6 +202,7 @@ const EXPECTED = [
   ['/projects/{p}/deploy-targets/{t}', 'delete', 'project:write', 'v1'],
   ['/orgs/{o}/usage/summary', 'get', 'usage:read', 'v1'],
   ['/orgs/{o}/usage/ledger', 'get', 'usage:read', 'v1'],
+  ['/orgs/{o}/ai-credit', 'get', 'usage:read', 'v1'],
   ['/agents/jobs/claim', 'post', 'job:claim', 'v2'],
   ['/jobs/{j}/heartbeat', 'post', 'job:execute', 'v2'],
   ['/healing/candidates/{c}/approve', 'post', 'healing:approve', 'v2'],
@@ -207,6 +212,11 @@ const EXPECTED = [
   ['/healing/candidates/{c}/reject', 'post', 'healing:approve', 'v2'],
   ['/healing/switch', 'get', 'healing:triage', 'v1'],
   ['/healing/switch', 'put', 'healing:configure', 'v1'],
+  ['/orgs/{o}/healing/optin-requests', 'get', 'healing:triage', 'v1'],
+  ['/orgs/{o}/healing/optin-requests', 'post', 'healing:configure', 'v1'],
+  ['/orgs/{o}/healing/optin-requests/{id}/approve', 'post', 'healing:configure', 'v1'],
+  ['/orgs/{o}/healing/optin-requests/{id}/reject', 'post', 'healing:configure', 'v1'],
+  ['/orgs/{o}/healing/optin-requests/{id}/revoke', 'post', 'healing:configure', 'v1'],
   ['/projects/{p}/authoring/tree', 'get', 'authoring:read', 'v1'],
   ['/projects/{p}/authoring/nodes', 'post', 'authoring:write', 'v1'],
   ['/projects/{p}/authoring/nodes/{n}', 'patch', 'authoring:write', 'v1'],
@@ -234,11 +244,17 @@ const EXPECTED = [
   ['/projects/{p}/authoring/requirements/{r}/coverage', 'get', 'authoring:read', 'v1'],
   ['/projects/{p}/authoring/requirements/{r}/links', 'post', 'authoring:write', 'v1'],
   ['/projects/{p}/authoring/requirements/{r}/links/{l}', 'delete', 'authoring:write', 'v1'],
+  ['/projects/{p}/authoring/requirements/{r}/links/{l}/relink', 'post', 'authoring:write', 'v1'],
+  ['/projects/{p}/authoring/requirements/{r}/links/{l}/dismiss', 'post', 'authoring:write', 'v1'],
   ['/projects/{p}/authoring/reports', 'post', 'authoring:write', 'v1'],
   ['/projects/{p}/authoring/reports', 'get', 'authoring:read', 'v1'],
   ['/projects/{p}/authoring/reports/{r}', 'get', 'authoring:read', 'v1'],
   ['/projects/{p}/authoring/reports/{r}/download', 'get', 'authoring:read', 'v1'],
   ['/projects/{p}/authoring/reports/jobs/{j}', 'get', 'authoring:read', 'v1'],
+  ['/projects/{p}/authoring/reports/{r}/shares', 'post', 'project:write', 'v1'],
+  ['/projects/{p}/authoring/reports/{r}/shares', 'get', 'project:write', 'v1'],
+  ['/projects/{p}/authoring/reports/{r}/shares/{s}', 'delete', 'project:write', 'v1'],
+  ['/shared-report', 'get', 'none', 'v1'],
   // 13.1.1-T3 (S80): the version timeline (routes 22, 23) and the four restore routes (6, 11, 18, 24).
   // 00 §9.3's authoring row carries them; the two reads are `authoring:read`, the four restores `authoring:write`.
   ['/projects/{p}/authoring/versions', 'get', 'authoring:read', 'v1'],
@@ -257,6 +273,13 @@ const EXPECTED = [
   ['/projects/{p}/ai-settings/versions', 'get', 'authoring:read', 'v1'],
   ['/projects/{p}/ai-settings/versions/{version_no}', 'get', 'authoring:read', 'v1'],
   ['/projects/{p}/ai-settings/templates', 'get', 'authoring:read', 'v1'],
+  // Role profiles: four reads under `authoring:read`, create and save under `project:write`.
+  ['/projects/{p}/role-profiles', 'get', 'authoring:read', 'v1'],
+  ['/projects/{p}/role-profiles', 'post', 'project:write', 'v1'],
+  ['/projects/{p}/role-profiles/{id}', 'get', 'authoring:read', 'v1'],
+  ['/projects/{p}/role-profiles/{id}', 'put', 'project:write', 'v1'],
+  ['/projects/{p}/role-profiles/{id}/versions', 'get', 'authoring:read', 'v1'],
+  ['/role-prompt-templates', 'get', 'authoring:read', 'v1'],
   // 13.1.1-T4 (S208): routes 20 and 21, the manual-case link pair. Both are `authoring:write`; route 12 gained the
   // `covered` filter and the two coverage members without changing shape, so it keeps its T2 row above.
   ['/projects/{p}/authoring/manual-cases/{m}/links', 'post', 'authoring:write', 'v1'],
@@ -268,10 +291,24 @@ const EXPECTED = [
   ['/projects/{p}/authoring/changes/{c}', 'get', 'authoring:read', 'v1'],
   ['/projects/{p}/authoring/changes/{c}/discard', 'post', 'authoring:write', 'v1'],
   ['/projects/{p}/authoring/changes:apply', 'post', 'authoring:write', 'v1'],
+  // The generation routes (13.3.1 §5 routes 3-8): estimate, create and cancel are the generation gate, the reads need
+  // authoring:read and accept publishes drafts under authoring:write.
+  ['/projects/{p}/authoring/generations', 'post', 'authoring:generate', 'v1'],
+  ['/projects/{p}/authoring/generations', 'get', 'authoring:read', 'v1'],
+  ['/projects/{p}/authoring/generations/estimate', 'post', 'authoring:generate', 'v1'],
+  ['/projects/{p}/authoring/generations/{g}', 'get', 'authoring:read', 'v1'],
+  ['/projects/{p}/authoring/generations/{g}/cancel', 'post', 'authoring:generate', 'v1'],
+  ['/projects/{p}/authoring/generations/{g}/accept', 'post', 'authoring:write', 'v1'],
   // The requirement intake pair: recording one is gated by `authoring:generate`, reading it by `authoring:read`.
   ['/projects/{p}/authoring/intakes', 'post', 'authoring:generate', 'v1'],
   ['/projects/{p}/authoring/intakes/{i}', 'get', 'authoring:read', 'v1'],
   ['/projects/{p}/authoring/intakes/{i}/spec-section', 'post', 'authoring:write', 'v1'],
+  // The requirement input routes: the upload policy and upload URL are gated by `authoring:generate`, the complete by
+  // `authoring:generate` (only the member who asked for the upload URL), and the read by `authoring:read`.
+  ['/projects/{p}/authoring/inputs/upload-policy', 'get', 'authoring:generate', 'v1'],
+  ['/projects/{p}/authoring/inputs/upload-url', 'post', 'authoring:generate', 'v1'],
+  ['/projects/{p}/authoring/inputs/{a}/complete', 'post', 'authoring:generate', 'v1'],
+  ['/projects/{p}/authoring/inputs/{a}', 'get', 'authoring:read', 'v1'],
   // 13.10.4: the read-only tracker connections. The callback sits outside /projects/{p}: the browser returns with a
   // session and no project, and the consent it consumes names the project.
   ['/projects/{p}/tracker-connections/{provider}/authorize', 'post', 'project:write', 'v1'],
@@ -283,6 +320,14 @@ const EXPECTED = [
   ['/projects/{p}/tracker-connections/{c}/resources', 'get', 'project:write', 'v1'],
   ['/projects/{p}/tracker-connections/{c}/import-preview', 'post', 'project:write', 'v1'],
   ['/projects/{p}/tracker-connections/{c}/import', 'post', 'project:write', 'v1'],
+  // The sync pair: requesting a run writes a claim and an outbox row (project:write, Idempotency-Key per the
+  // repository-wide rule); reading its state exposes no selection and no token, so it is project:read.
+  ['/projects/{p}/tracker-connections/{c}/sync', 'post', 'project:write', 'v1'],
+  ['/projects/{p}/tracker-connections/{c}/sync', 'get', 'project:read', 'v1'],
+  ['/projects/{p}/tracker-bugs', 'get', 'authoring:read', 'v1'],
+  ['/projects/{p}/tracker-item-links', 'get', 'authoring:read', 'v1'],
+  ['/projects/{p}/tracker-item-links', 'post', 'authoring:write', 'v1'],
+  ['/projects/{p}/tracker-item-links/{l}', 'delete', 'authoring:write', 'v1'],
 ];
 
 const byKey = new Map(ops.map((o) => [`${o.method} ${o.path}`, o]));
@@ -359,11 +404,15 @@ const INLINE_PARAM_ALLOWED = new Set(['traceparent']);
 // instead of applying twice; the retention upsert = a PUT that writes the same two windows for the same body,
 // so a replay cannot create a second row or a different answer; tracker consent start creates only a
 // pending consent, nothing connected, so a retry mints a fresh state; the tracker import preview writes nothing and
-// the import upserts on the provider id and appends a version only for a changed body hash, so a replay adds nothing.
+// the import upserts on the provider id and appends a version only for a changed body hash, so a replay adds nothing;
+// the generation estimate takes the create body and writes nothing.
 const IDEM_EXEMPT = new Set([
   'post /ci/token',
   'post /projects/{p}/ingest-tokens',
   'post /projects/{p}/api-tokens',
+  'post /projects/{p}/authoring/generations/estimate',
+  'post /projects/{p}/authoring/reports/{r}/shares',
+  'delete /projects/{p}/authoring/reports/{r}/shares/{s}',
   'post /ingest-tokens/{t}/rotate',
   'post /projects/{p}/tracker-connections/{provider}/authorize',
   'post /projects/{p}/tracker-connections/{c}/import-preview',

@@ -283,14 +283,16 @@ internal sealed partial class AuthoringVersionWriter
         _ => AuthoringErrors.InvalidTransition("the entity's state does not allow that move"),
     };
 
-    private static Error? CheckContext(AuthoringAppendContext settings)
+    private static Error? CheckContext(AuthoringAppendContext settings, bool cacheHitAllowed = false)
     {
-        if (settings.Source == AuthoringSource.Ai && settings.AiRunId is null)
+        var served = settings.CacheHitGenerationId is not null;
+        if (settings.Source == AuthoringSource.Ai && settings.AiRunId is null && !(served && cacheHitAllowed))
         {
             return AuthoringErrors.Invalid("/ai_run_id", "required", "an AI change names the run that produced it");
         }
 
-        if (settings.Source != AuthoringSource.Ai && settings.AiRunId is not null)
+        if ((settings.Source != AuthoringSource.Ai && (settings.AiRunId is not null || served))
+            || (served && settings.AiRunId is not null))
         {
             return AuthoringErrors.Invalid("/ai_run_id", "unexpected", "only an AI change carries a run id");
         }

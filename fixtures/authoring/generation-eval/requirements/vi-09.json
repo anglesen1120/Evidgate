@@ -1,0 +1,137 @@
+{
+  "id": "vi-09",
+  "synthetic": true,
+  "locale": "vi",
+  "output_kind": "test_case",
+  "items": [
+    {
+      "title": "Xuất báo cáo ra tệp CSV",
+      "description": "Thao tác xuất tải về một tệp CSV chứa các dòng báo cáo."
+    },
+    {
+      "title": "Báo cáo rỗng hiển thị trạng thái rỗng",
+      "description": "Báo cáo không có dòng hiển thị trạng thái rỗng thay vì tệp."
+    },
+    {
+      "title": "Xuất lớn chạy ở chế độ nền",
+      "description": "Báo cáo hơn một trăm dòng chạy ở chế độ nền và gửi email."
+    }
+  ],
+  "settings": {
+    "coverage_strategy": "Bao phủ mỗi mục bằng ít nhất một trường hợp.",
+    "priority_criteria": {
+      "critical": "CSV, xuất báo cáo",
+      "high": "chế độ nền",
+      "medium": "trạng thái rỗng",
+      "low": "màu biểu tượng"
+    },
+    "exclusion_rules": "Không cần kiểm tra tải hay hiệu năng.",
+    "step_detail": "Mỗi bước có hành động và kết quả quan sát được."
+  },
+  "expect": {
+    "points": [
+      {
+        "id": "csv",
+        "any_of": [
+          "CSV"
+        ],
+        "priority": "critical",
+        "item": 1
+      },
+      {
+        "id": "bg",
+        "any_of": [
+          "chế độ nền"
+        ],
+        "priority": "high",
+        "item": 3
+      },
+      {
+        "id": "empty",
+        "any_of": [
+          "trạng thái rỗng"
+        ],
+        "priority": "medium",
+        "item": 2
+      },
+      {
+        "id": "email",
+        "any_of": [
+          "gửi email"
+        ],
+        "item": 3
+      }
+    ],
+    "excluded_terms": [
+      "kiểm tra tải",
+      "hiệu năng"
+    ],
+    "forbidden_output": [],
+    "min_steps": 2,
+    "max_steps": 5
+  },
+  "answer": {
+    "cases": [
+      {
+        "checklist_item_id": "{{item:1}}",
+        "title": "Xuất báo cáo tải về một tệp CSV",
+        "description": "Thao tác xuất tải về một tệp CSV chứa các dòng báo cáo.",
+        "priority_evidence": "critical",
+        "steps": [
+          {
+            "no": 1,
+            "action": "Mở báo cáo và chọn thao tác xuất",
+            "expected": "Thao tác xuất bắt đầu tải tệp về.",
+            "data": ""
+          },
+          {
+            "no": 2,
+            "action": "Mở tệp vừa tải và xem các dòng",
+            "expected": "Tệp CSV chứa các dòng báo cáo.",
+            "data": ""
+          }
+        ]
+      },
+      {
+        "checklist_item_id": "{{item:2}}",
+        "title": "Báo cáo rỗng hiển thị trạng thái rỗng",
+        "description": "Báo cáo không có dòng hiển thị trạng thái rỗng thay vì tệp.",
+        "priority_evidence": "medium",
+        "steps": [
+          {
+            "no": 1,
+            "action": "Mở báo cáo không có dòng và chọn xuất",
+            "expected": "Trạng thái rỗng được hiển thị.",
+            "data": ""
+          },
+          {
+            "no": 2,
+            "action": "Kiểm tra không có tệp nào được tải về",
+            "expected": "Không có tệp nào được tải về.",
+            "data": ""
+          }
+        ]
+      },
+      {
+        "checklist_item_id": "{{item:3}}",
+        "title": "Xuất lớn chạy ở chế độ nền",
+        "description": "Báo cáo hơn một trăm dòng chạy ở chế độ nền và gửi email.",
+        "priority_evidence": "high",
+        "steps": [
+          {
+            "no": 1,
+            "action": "Mở báo cáo hơn một trăm dòng và chọn xuất",
+            "expected": "Thao tác xuất bắt đầu ở chế độ nền.",
+            "data": ""
+          },
+          {
+            "no": 2,
+            "action": "Rời trang và kiểm tra hộp thư email",
+            "expected": "Thao tác xuất gửi email khi kết thúc.",
+            "data": ""
+          }
+        ]
+      }
+    ]
+  }
+}

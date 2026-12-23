@@ -15,6 +15,8 @@ import { RequirementsListComponent } from './requirements-list.component';
 import { RequirementsPage } from './requirements.page';
 import { RequirementsRoute } from './requirements-route';
 import { RequirementsTreeComponent } from './requirements-tree.component';
+import type { RequirementBrowseView } from './requirements.model';
+import { RequirementsStore } from './requirements.store';
 import { fakeRoute, headOf } from './requirements.testing';
 
 class PageHarness extends ComponentHarness {
@@ -36,6 +38,8 @@ async function setup() {
   const desktop = signal(true);
   const base = signal<ReturnType<typeof headOf> | undefined>(headOf({ title: 'Checkout' }));
   const removed = signal(false);
+  const view = signal<RequirementBrowseView>('list');
+  const requirements = { view, setView: (next: RequirementBrowseView) => view.set(next) };
   TestBed.configureTestingModule({
     providers: [
       provideZonelessChangeDetection(),
@@ -63,6 +67,7 @@ async function setup() {
     set: {
       providers: [
         { provide: RequirementsRoute, useValue: route },
+        { provide: RequirementsStore, useValue: requirements },
         { provide: RequirementEditorStore, useValue: { base, removed } },
         { provide: RequirementHistoryStore, useValue: {} },
         { provide: RequirementCoverageStore, useValue: {} },
@@ -71,15 +76,27 @@ async function setup() {
   });
   const fixture = TestBed.createComponent(RequirementsPage);
   const page = await TestbedHarnessEnvironment.harnessForFixture(fixture, PageHarness);
-  return { route, desktop, base, removed, page };
+  await fixture.whenStable();
+  const host = fixture.nativeElement as HTMLElement;
+  const find = (selector: string) => host.querySelector<HTMLElement>(selector);
+  return { route, desktop, base, removed, page, fixture, find };
 }
 
 describe('RequirementsPage', () => {
-  it('colours both section links with the link token, not the browser default', async () => {
+  it('links the three authoring sections in the link token and marks Requirements current', async () => {
     const { page } = await setup();
     const links = await page.sectionLinks();
 
-    expect(links).toHaveLength(2);
+    expect(await Promise.all(links.map((link) => link.getAttribute('href')))).toEqual([
+      '/orgs/o1/projects/p1/authoring',
+      '/orgs/o1/projects/p1/authoring/requirements',
+      '/orgs/o1/projects/p1/authoring/reports',
+    ]);
+    expect(await Promise.all(links.map((link) => link.getAttribute('aria-current')))).toEqual([
+      null,
+      'page',
+      null,
+    ]);
     for (const link of links) expect(await link.hasClass('text-primary')).toBe(true);
   });
 
@@ -129,5 +146,65 @@ describe('RequirementsPage', () => {
     const titles = await page.titles();
     expect(titles).toHaveLength(1);
     expect(await titles[0]!.text()).toBe('Checkout');
+  });
+
+  it('browses one view at a time, so the list and the tree never both report a state', async () => {
+    const { route, fixture, find } = await setup();
+    route.mode.set('browse');
+    route.requirementId.set(null);
+    await fixture.whenStable();
+    expect(find('app-requirements-list')).not.toBeNull();
+    expect(find('app-requirements-tree')).toBeNull();
+    expect(find('[data-view="list"]')?.getAttribute('aria-pressed')).toBe('true');
+
+    find('[data-view="tree"]')?.click();
+    await fixture.whenStable();
+    expect(find('app-requirements-tree')).not.toBeNull();
+    expect(find('app-requirements-list')).toBeNull();
+    expect(find('[data-view="tree"]')?.getAttribute('aria-pressed')).toBe('true');
+    expect(find('[data-browse-toggle]')).toBeNull();
+  });
+
+  it('discloses the hierarchy of a selected requirement and closes it on Escape', async () => {
+    const { fixture, find } = await setup();
+    const toggle = find('[data-browse-toggle]');
+    const tree = find('#requirements-hierarchy');
+    expect(toggle?.textContent.trim()).toBe('Browse requirements');
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
+    expect(tree?.classList.contains('max-xl:hidden')).toBe(true);
+
+    toggle?.click();
+    await fixture.whenStable();
+    expect(toggle?.getAttribute('aria-expanded')).toBe('true');
+    expect(tree?.classList.contains('max-xl:hidden')).toBe(false);
+
+    tree?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await fixture.whenStable();
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(toggle);
+  });
+
+  it('closes the disclosure on a new selection and takes focus off the hidden tree', async () => {
+    const { route, fixture, find } = await setup();
+    find('[data-browse-toggle]')?.click();
+    await fixture.whenStable();
+    const row = find('app-requirements-tree');
+    row?.setAttribute('tabindex', '-1');
+    row?.focus();
+
+    route.requirementId.set('r2');
+    await fixture.whenStable();
+    const toggle = find('[data-browse-toggle]');
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(toggle);
+  });
+
+  it('shows the shared forbidden pattern and no requirement surface without read access', async () => {
+    const { route, fixture, find } = await setup();
+    route.canRead.set(false);
+    await fixture.whenStable();
+    expect(find('app-forbidden-pattern')).not.toBeNull();
+    expect(find('app-requirements-tree')).toBeNull();
+    expect(find('app-requirements-list')).toBeNull();
   });
 });

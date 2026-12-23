@@ -984,6 +984,8 @@
           "Evidgate.Modules.Authoring.Contracts": "[1.0.0, )",
           "Evidgate.Modules.Catalog.Contracts": "[1.0.0, )",
           "Evidgate.Modules.Evidence.Contracts": "[1.0.0, )",
+          "Evidgate.Modules.Healing.Contracts": "[1.0.0, )",
+          "Evidgate.Modules.Tenancy.Contracts": "[1.0.0, )",
           "FluentValidation": "[12.2.0, )",
           "Mediator.Abstractions": "[3.0.2, )",
           "Microsoft.EntityFrameworkCore": "[10.0.14, )",
@@ -1013,17 +1015,22 @@
         }
       },
       "evidgate.modules.catalog.contracts": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "Evidgate.BuildingBlocks.SharedKernel": "[1.0.0, )"
+        }
       },
       "evidgate.modules.evidence": {
         "type": "Project",
         "dependencies": {
           "Evidgate.BuildingBlocks.Canonicalization": "[1.0.0, )",
+          "Evidgate.BuildingBlocks.Contracts.Validation": "[1.0.0, )",
           "Evidgate.BuildingBlocks.ObjectStorage": "[1.0.0, )",
           "Evidgate.BuildingBlocks.Observability": "[1.0.0, )",
           "Evidgate.BuildingBlocks.Persistence": "[1.0.0, )",
           "Evidgate.BuildingBlocks.Pipeline": "[1.0.0, )",
           "Evidgate.BuildingBlocks.SharedKernel": "[1.0.0, )",
+          "Evidgate.Modules.Catalog.Contracts": "[1.0.0, )",
           "Evidgate.Modules.Evidence.Contracts": "[1.0.0, )",
           "Evidgate.Modules.Ingestion.Contracts": "[1.0.0, )",
           "Evidgate.Modules.Orchestrator.Contracts": "[1.0.0, )",
@@ -1062,6 +1069,7 @@
       "evidgate.modules.identity": {
         "type": "Project",
         "dependencies": {
+          "Evidgate.BuildingBlocks.Contracts.Validation": "[1.0.0, )",
           "Evidgate.BuildingBlocks.Observability": "[1.0.0, )",
           "Evidgate.BuildingBlocks.Persistence": "[1.0.0, )",
           "Evidgate.BuildingBlocks.Pipeline": "[1.0.0, )",
@@ -1161,6 +1169,7 @@
       "evidgate.modules.tenancy": {
         "type": "Project",
         "dependencies": {
+          "Evidgate.BuildingBlocks.Contracts.Validation": "[1.0.0, )",
           "Evidgate.BuildingBlocks.Observability": "[1.0.0, )",
           "Evidgate.BuildingBlocks.Persistence": "[1.0.0, )",
           "Evidgate.BuildingBlocks.Pipeline": "[1.0.0, )",
@@ -1184,6 +1193,7 @@
           "Evidgate.BuildingBlocks.Persistence": "[1.0.0, )",
           "Evidgate.BuildingBlocks.Pipeline": "[1.0.0, )",
           "Evidgate.BuildingBlocks.SharedKernel": "[1.0.0, )",
+          "Evidgate.Modules.Authoring.Contracts": "[1.0.0, )",
           "Evidgate.Modules.Healing.Contracts": "[1.0.0, )",
           "Evidgate.Modules.Tenancy.Contracts": "[1.0.0, )",
           "Evidgate.Modules.Usage.Contracts": "[1.0.0, )",

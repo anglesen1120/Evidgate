@@ -1,14 +1,9 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
-using Evidgate.Api.OperatorIngress;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
 using static Tenancy.IntegrationTests.RegistryApi;
@@ -30,7 +25,7 @@ namespace Tenancy.IntegrationTests;
 [Trait("Category", "Docker")]
 public sealed class HealingSwitchEndpointTests
 {
-    /// <summary>The platform operator a permitting gate stamps on the request (the 02.8.1 stand-in).</summary>
+    /// <summary>The <c>set_by</c> of a system row written out of band.</summary>
     private static readonly Guid OperatorId = Guid.CreateVersion7();
 
     private readonly PostgresTenancyFixture _fixture;
@@ -77,55 +72,29 @@ public sealed class HealingSwitchEndpointTests
         }
     }
 
-    /// <summary>A gate that permits and stamps an authenticated operator principal, like the dead-letter suite's.</summary>
-    private sealed class PermitGate(Guid operatorId) : IOperatorGate
-    {
-        public ValueTask<bool> IsOperatorAsync(HttpContext httpContext)
-        {
-            httpContext.User = new ClaimsPrincipal(new ClaimsIdentity(
-                [new Claim(ClaimTypes.NameIdentifier, operatorId.ToString("D"))],
-                authenticationType: "operator-test"));
-
-            return ValueTask.FromResult(true);
-        }
-    }
-
     /// <summary>
     /// One host over a fresh database with an org, a project, and an active <c>qa_engineer</c> member (the
     /// <c>healing:triage</c> holder) seeded with the role row. <paramref name="applyEnabled"/> turns the V1
-    /// clamp on through the deployment configuration (<c>EVIDGATE:Healing:Apply</c>), and
-    /// <paramref name="permittingOperator"/> replaces the fail-closed operator gate so the operator route's refusal —
-    /// the API role holds no EXECUTE on the definer — can be exercised — both are host-composition changes, never
-    /// product substitutions.
+    /// clamp on through the deployment configuration (<c>EVIDGATE:Healing:Apply</c>), a host-composition change, never
+    /// a product substitution.
     /// </summary>
-    private Task<World> StartAsync(bool applyEnabled = false, bool permittingOperator = false) =>
+    private Task<World> StartAsync(bool applyEnabled = false) =>
         _fixture.StartDedicatedAsync(async database =>
         {
-            var api = TenancyApiFactory.RealResolver(_fixture.AppConnectionString(database));
+            var api = TenancyApiFactory.RealResolver(_fixture.AppConnectionString(database), UsageReadsWorld.OperatorHost);
 
             WebApplicationFactory<Program> host = api;
-            if (applyEnabled || permittingOperator)
+            if (applyEnabled)
             {
-                host = api.WithWebHostBuilder(builder =>
-                {
-                    if (applyEnabled)
+                host = api.WithWebHostBuilder(builder => builder.ConfigureAppConfiguration((_, configuration) =>
+                    configuration.AddInMemoryCollection(new Dictionary<string, string?>(StringComparer.Ordinal)
                     {
-                        builder.ConfigureAppConfiguration((_, configuration) =>
-                            configuration.AddInMemoryCollection(new Dictionary<string, string?>(StringComparer.Ordinal)
-                            {
-                                ["EVIDGATE:Healing:Apply"] = "true",
-                            }));
-                    }
-
-                    if (permittingOperator)
-                    {
-                        builder.ConfigureTestServices(services =>
-                            services.AddSingleton<IOperatorGate>(new PermitGate(OperatorId)));
-                    }
-                });
+                        ["EVIDGATE:Healing:Apply"] = "true",
+                    })));
             }
 
             var client = host.CreateClient();
+            client.BaseAddress = new Uri(UsageReadsWorld.OperatorOrigin);
             var user = Guid.CreateVersion7();
             var org = await CreateOrgAsync(client, user, "acme");
             var project = await CreateProjectAsync(client, user, org, "checkout");
@@ -376,18 +345,17 @@ public sealed class HealingSwitchEndpointTests
     }
 
     /// <summary>
-    /// The API role holds no EXECUTE on the definer, so the operator route's valid system write is a 403-class
-    /// refusal that stores neither the system row nor a platform operator audit row.
+    /// The operator route takes a staff console session only: a caller without one stores neither the system row nor a
+    /// platform operator audit row.
     /// </summary>
     [Fact]
-    public async Task The_operator_route_refuses_the_system_write_and_stores_nothing()
+    public async Task The_operator_route_refuses_a_caller_without_a_staff_session_and_stores_nothing()
     {
-        await using var world = await StartAsync(permittingOperator: true);
+        await using var world = await StartAsync();
         var set = await SendAsync(
             world, HttpMethod.Post, "/internal/operator/healing/switch",
-            """{"mode":"disabled","reason":"platform incident"}""", caller: _ => { });
-        set.Status.ShouldBe(HttpStatusCode.Forbidden, set.ErrorMessage);
-        set.ErrorCode.ShouldBe("forbidden");
+            """{"mode":"disabled","reason":"platform incident","version":0}""", caller: _ => { });
+        set.Status.ShouldBe(HttpStatusCode.Unauthorized, set.ErrorMessage);
 
         var stored = await _fixture.ScalarAsync<string>(
             world.Database,

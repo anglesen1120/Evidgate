@@ -378,6 +378,7 @@ public sealed class HealingLlmGatewayGuardTests
             var services = new ServiceCollection();
             services.AddSingleton(dataSource);
             services.AddEvidgateTenancy();
+            services.AddHealingCreditSupport();
             services.AddHealingModule(
                 HealingLlmTestConfiguration.Build(provider, baseAddress, apiKeySecret, applyEnabled),
                 HealingLlmTestConfiguration.Host(environmentName));
@@ -385,14 +386,24 @@ public sealed class HealingLlmGatewayGuardTests
             // The only product substitution in this suite: the adapter, so a call that should not happen is counted
             // rather than answered.
             services.Replace(ServiceDescriptor.Singleton<IHealingLlmProvider>(spy));
+            services.Replace(ServiceDescriptor.Singleton(HealingLlmTestSeams.ReadableKey()));
 
+            var built = services.BuildServiceProvider();
+            var configured = built.GetRequiredService<IOptions<HealingProviderOptions>>().Value.ProviderName;
+            if (configured is not null)
+            {
+                await HealingLlmOptInTestSupport.SeedActiveOptInAsync(
+                    _fixture.OwnerConnectionString(database), org, configured);
+            }
+
+            await HealingLlmCreditTestSupport.GrantAsync(built, org, project);
             return new World(
                 org,
                 project,
                 database,
                 _fixture.OwnerConnectionString(database),
                 dataSource,
-                services.BuildServiceProvider());
+                built);
         });
 
     /// <summary>Invokes the gateway inside a tenant scope on the app role, as the caller does.</summary>

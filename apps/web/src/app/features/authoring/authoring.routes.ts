@@ -1,8 +1,16 @@
-// The `authoring` area's fallback: every entry of this area except `authoring` itself, which
-// owns a route table of its own in `authoring-tree.routes.ts`.
+// The `authoring` area's fallback table: the entries of this area without a table of their own.
+// `authoring` itself mounts from `authoring-tree.routes.ts`; `generation` is the only other one.
 
 import type { Routes } from '@angular/router';
 
-import { RouteStubPage } from '../../shell/stub/route-stub.page';
+import { generationUploadGuard } from './generation/generation-leave';
 
-export const routes: Routes = [{ path: '', pathMatch: 'full', component: RouteStubPage }];
+export const routes: Routes = [
+  {
+    path: '',
+    pathMatch: 'full',
+    canDeactivate: [generationUploadGuard],
+    loadComponent: () => import('./generation/generation.page').then((m) => m.GenerationPage),
+    data: { pageHeadingLevel: 1 },
+  },
+];

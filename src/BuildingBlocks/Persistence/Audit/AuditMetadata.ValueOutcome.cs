@@ -35,7 +35,8 @@ public static partial class AuditMetadata
     private static bool IsContentDigest(string key, string? value)
     {
         const string prefix = "sha256:";
-        if (key != "report_hash" || value is null || value.Length != prefix.Length + 64
+        if (key is not ("report_hash" or "input_hash" or "ai_settings_hash" or "role_profile_hash")
+            || value is null || value.Length != prefix.Length + 64
             || !value.StartsWith(prefix, StringComparison.Ordinal))
         {
             return false;

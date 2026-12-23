@@ -3,6 +3,7 @@ import type { ApplyAuthoringChangesResponse, AuthoringChangeListItem } from '@ev
 import type { AuthoringPendingDataService } from '../../../core/data/authoring-pending-data.service';
 import type { ApiError } from '../../../core/http/api-error';
 import type { PendingApplyReplay, PendingKeys, PendingRun } from './pending-changes.intent';
+import { NO_REFUSALS } from './pending-changes.refusals';
 
 export interface PendingConflict {
   readonly code: string;
@@ -37,6 +38,7 @@ export const pendingInitialState = {
   applyError: null as ApiError | null,
   applyRequest: null as PendingApplyReplay | null,
   conflict: null as PendingConflict | null,
+  applyRefused: NO_REFUSALS,
   receipt: null as ApplyAuthoringChangesResponse | null,
   discardingId: null as string | null,
   discardError: null as ApiError | null,

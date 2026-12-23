@@ -29,6 +29,7 @@ internal static class JUnitDeclaredObservedCheck
         JUnitDiscrepancies.UnmappedCase,
         JUnitDiscrepancies.DuplicateCase,
         JUnitDiscrepancies.StatusMismatch,
+        JUnitDiscrepancies.IdentityDropped,
     ];
 
     /// <summary>

@@ -1,0 +1,176 @@
+<app-form-error-summary [summaryId]="'report-builder-errors'" [feedback]="feedback" />
+<form class="grid min-w-0 gap-(--eg-space-5)" novalidate (submit)="send($event)">
+  <div
+    class="grid min-w-0 items-start gap-(--eg-space-5) lg:grid-cols-[minmax(0,1fr)_minmax(20rem,28rem)]"
+  >
+    <section hlmCard aria-labelledby="report-builder-scope-title">
+      <app-section-header
+        hlmCardHeader
+        class="border-b border-border"
+        [titleId]="'report-builder-scope-title'"
+        [title]="copy.scopeCard"
+        [size]="'subsection'"
+      />
+      <div hlmCardContent class="grid min-w-0 gap-(--eg-space-4)">
+        <div class="grid min-w-0 gap-(--eg-space-2)">
+          <label hlmLabel [for]="ids.scope_kind">{{ copy.scope }}</label>
+          <hlm-select
+            [value]="store.draft().scopeKind"
+            [itemToString]="scopeLabel"
+            (valueChange)="chooseScope($event)"
+          >
+            <hlm-select-trigger
+              class="min-h-(--eg-control-touch) w-full"
+              [buttonId]="ids.scope_kind"
+              [aria-describedby]="fields.scope_kind.describedBy()"
+              [aria-invalid]="fields.scope_kind.invalid()"
+            >
+              <hlm-select-value />
+            </hlm-select-trigger>
+            <hlm-select-content *hlmSelectPortal [aria-label]="copy.scope">
+              <hlm-select-item value="feature_nodes">{{ copy.featureNodes }}</hlm-select-item>
+              <hlm-select-item value="requirements">{{ copy.requirements }}</hlm-select-item>
+            </hlm-select-content>
+          </hlm-select>
+          <app-field-feedback [field]="fields.scope_kind" />
+        </div>
+        <app-report-picker
+          [scope]="store.draft().scopeKind"
+          [error]="fields.selected_ids.correction()"
+          (changed)="store.selectionChanged()"
+        />
+      </div>
+    </section>
+    <section hlmCard aria-labelledby="report-builder-contents-title">
+      <app-section-header
+        hlmCardHeader
+        class="border-b border-border"
+        [titleId]="'report-builder-contents-title'"
+        [title]="copy.contentsCard"
+        [size]="'subsection'"
+      />
+      <div hlmCardContent class="grid min-w-0 gap-(--eg-space-4)">
+        <fieldset
+          [id]="ids.sections"
+          tabindex="-1"
+          class="m-0 grid min-w-0 gap-(--eg-space-1) border-0 p-0"
+          [attr.aria-describedby]="fields.sections.describedBy()"
+        >
+          <legend class="p-0 text-sm font-medium">{{ copy.sections }}</legend>
+          @for (section of sections; track section) {
+            <label
+              class="flex min-h-(--eg-control-touch) min-w-0 items-center gap-(--eg-space-3)"
+              [for]="'report-section-' + section"
+            >
+              <hlm-checkbox
+                [inputId]="'report-section-' + section"
+                [checked]="store.draft().sections.includes(section)"
+                (checkedChange)="store.toggleSection(section, $event)"
+              />
+              <span class="min-w-0 wrap-anywhere">{{ sectionLabels[section] }}</span>
+            </label>
+          }
+          <app-field-feedback [field]="fields.sections" />
+        </fieldset>
+        <div class="grid min-w-0 gap-(--eg-space-2)">
+          <label hlmLabel [for]="ids.language">{{ copy.language }}</label>
+          <hlm-select
+            [value]="store.draft().language"
+            [itemToString]="languageLabel"
+            (valueChange)="chooseLanguage($event)"
+          >
+            <hlm-select-trigger
+              class="min-h-(--eg-control-touch) w-full"
+              [buttonId]="ids.language"
+              [aria-describedby]="fields.language.describedBy()"
+              [aria-invalid]="fields.language.invalid()"
+            >
+              <hlm-select-value />
+            </hlm-select-trigger>
+            <hlm-select-content *hlmSelectPortal [aria-label]="copy.language">
+              <hlm-select-item value="vi">{{ copy.vietnamese }}</hlm-select-item>
+              <hlm-select-item value="en">{{ copy.english }}</hlm-select-item>
+            </hlm-select-content>
+          </hlm-select>
+          <p class="m-0 text-sm text-muted-foreground" [id]="fields.language.hintId">
+            {{ copy.languageHint }}
+          </p>
+          <app-field-feedback [field]="fields.language" />
+        </div>
+        @for (text of texts; track text.field) {
+          <div class="grid min-w-0 gap-(--eg-space-2)">
+            <label hlmLabel [for]="ids[text.field]"
+              >{{ text.label }}
+              <span class="font-normal text-muted-foreground">{{ copy.optional }}</span></label
+            >
+            <textarea
+              hlmInput
+              rows="4"
+              class="h-auto w-full wrap-anywhere"
+              [id]="ids[text.field]"
+              [value]="store.draft()[text.field]"
+              [attr.aria-invalid]="fields[text.field].ariaInvalid()"
+              [forceInvalid]="fields[text.field].invalid()"
+              [aria-describedby]="fields[text.field].describedBy()"
+              (input)="typed(text.field, $event)"
+              (blur)="fields[text.field].blur()"
+            ></textarea>
+            <p
+              class="m-0 text-end text-xs text-muted-foreground"
+              [id]="ids[text.field] + '-count'"
+              [attr.data-count]="text.field"
+            >
+              {{ counts()[text.field] }}
+            </p>
+            <app-field-feedback [field]="fields[text.field]" />
+          </div>
+        }
+      </div>
+    </section>
+  </div>
+  @if (store.failure(); as failure) {
+    @if (retryPanel(); as wait) {
+      <app-retry-after
+        [kind]="wait.kind"
+        [retryAfterSeconds]="failure.retryAfterSeconds"
+        [retryEligible]="!store.waiting()"
+        [busy]="store.pending()"
+        [code]="failure.code"
+        [requestId]="failure.requestId"
+        (retry)="send()"
+      />
+    } @else {
+      <app-inline-feedback
+        data-submit-failure
+        [tone]="'destructive'"
+        [title]="copy.failureTitle"
+        [description]="message()"
+        [actionLabel]="action() ?? undefined"
+        [actionDisabled]="store.pending()"
+        (action)="send()"
+      />
+    }
+  }
+  <div class="flex min-w-0 flex-wrap items-center gap-(--eg-space-3)">
+    <button
+      hlmBtn
+      type="submit"
+      data-create
+      class="min-h-(--eg-control-touch)"
+      [attr.aria-busy]="store.pending()"
+      [attr.aria-disabled]="store.pending() || store.waiting()"
+    >
+      {{ store.pending() ? copy.creating : copy.create }}
+    </button>
+    @if (route.commands('reports'); as list) {
+      <a
+        hlmBtn
+        data-cancel
+        [variant]="'outline'"
+        [routerLink]="list"
+        class="min-h-(--eg-control-touch)"
+        >{{ copy.cancel }}</a
+      >
+    }
+  </div>
+</form>

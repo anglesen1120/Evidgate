@@ -22,6 +22,15 @@ internal sealed partial class HealingLlmGateway
         Message = "Healing LLM settlement outcome unknown; the reservation is kept counted until the period resets (project={ProjectId})")]
     private partial void LogSettlementUnknown(Exception exception, Guid projectId);
 
+    /// <summary>The structured record of a settlement the reaper or another path already superseded (project only).</summary>
+    /// <param name="projectId">The project whose credit reserve was already settled.</param>
+    /// <param name="callId">The call whose settlement was superseded.</param>
+    [LoggerMessage(
+        EventId = 8614,
+        Level = LogLevel.Warning,
+        Message = "Healing LLM AI credit reserve was already settled before this call; the recorded outcome stands (project={ProjectId}, call={CallId})")]
+    private partial void LogCreditAlreadySettled(Guid projectId, Guid callId);
+
     /// <summary>The structured record of a payload withheld because masking left a secret-shaped value (counts only, never values).</summary>
     /// <param name="projectId">The project whose call was not sent.</param>
     /// <param name="findings">How many rule findings the report holds.</param>

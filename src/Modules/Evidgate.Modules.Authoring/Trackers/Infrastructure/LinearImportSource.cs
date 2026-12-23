@@ -30,6 +30,9 @@ internal sealed class LinearImportSource(HttpClient http, TimeProvider clock) : 
     private const int MaxCursorLength = 2048;
     private static readonly Uri GraphQlUri = new("https://api.linear.app/graphql");
 
+    // The last (token, resource) pair this instance validated against the team list, so pages of one run read it once.
+    private ValidatedTeam? _validated;
+
     /// <inheritdoc />
     public TrackerProvider Provider => TrackerProvider.Linear;
 
@@ -61,16 +64,25 @@ internal sealed class LinearImportSource(HttpClient http, TimeProvider clock) : 
             return new ImportPageResult.Failed("invalid_cursor");
         }
 
-        // The team is checked against a fresh answer on every page, before any issue is requested.
-        var (teams, problem) = await ListTeamsAsync(accessToken, cancellationToken).ConfigureAwait(false);
-        if (teams is null)
+        // The team is checked against a fresh answer on the first page, and again for any new token or team.
+        var print = TrackerImportHttp.TokenFingerprint(accessToken);
+        if (_validated is not { } validated
+            || !string.Equals(validated.TokenPrint, print, StringComparison.Ordinal)
+            || !string.Equals(validated.ResourceId, filter.ResourceId, StringComparison.Ordinal))
         {
-            return problem ?? new ImportPageResult.Failed("unavailable");
-        }
+            _validated = null;
+            var (teams, problem) = await ListTeamsAsync(accessToken, cancellationToken).ConfigureAwait(false);
+            if (teams is null)
+            {
+                return problem ?? new ImportPageResult.Failed("unavailable");
+            }
 
-        if (!teams.Any(team => string.Equals(team.Id, filter.ResourceId, StringComparison.Ordinal)))
-        {
-            return new ImportPageResult.Failed("resource_not_offered");
+            if (!teams.Any(team => string.Equals(team.Id, filter.ResourceId, StringComparison.Ordinal)))
+            {
+                return new ImportPageResult.Failed("resource_not_offered");
+            }
+
+            _validated = new ValidatedTeam(print, filter.ResourceId);
         }
 
         var variables = new Dictionary<string, object?> { ["after"] = cursor, ["filter"] = LinearQueries.IssueFilter(filter) };
@@ -82,6 +94,8 @@ internal sealed class LinearImportSource(HttpClient http, TimeProvider clock) : 
                 : ReadPage(document.RootElement, filter.BugLabel, cursor);
         }
     }
+
+    private sealed record ValidatedTeam(string TokenPrint, string ResourceId);
 
     private async Task<(IReadOnlyList<TrackerResource>? Teams, ImportPageResult? Problem)> ListTeamsAsync(
         string accessToken,
@@ -273,7 +287,7 @@ internal sealed class LinearImportSource(HttpClient http, TimeProvider clock) : 
     {
         if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
         {
-            return (null, new ImportPageResult.Failed("unauthorized"));
+            return (null, new ImportPageResult.Failed(response.StatusCode == HttpStatusCode.Unauthorized ? "unauthorized" : "forbidden"));
         }
 
         if (response.StatusCode == HttpStatusCode.TooManyRequests)
@@ -313,6 +327,7 @@ internal sealed class LinearImportSource(HttpClient http, TimeProvider clock) : 
         }
 
         var unauthorized = false;
+        var forbidden = false;
         if (errors.ValueKind == JsonValueKind.Array)
         {
             foreach (var error in errors.EnumerateArray())
@@ -321,14 +336,17 @@ internal sealed class LinearImportSource(HttpClient http, TimeProvider clock) : 
                 {
                     case "RATELIMITED":
                         return Throttled(response);
-                    case "AUTHENTICATION_ERROR" or "FORBIDDEN":
+                    case "AUTHENTICATION_ERROR":
                         unauthorized = true;
+                        break;
+                    case "FORBIDDEN":
+                        forbidden = true;
                         break;
                 }
             }
         }
 
-        return new ImportPageResult.Failed(unauthorized ? "unauthorized" : "invalid_response");
+        return new ImportPageResult.Failed(unauthorized ? "unauthorized" : forbidden ? "forbidden" : "invalid_response");
     }
 
     private static string? ErrorCode(JsonElement error) =>

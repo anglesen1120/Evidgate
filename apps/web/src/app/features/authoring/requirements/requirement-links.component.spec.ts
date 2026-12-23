@@ -1,201 +1,26 @@
-import { ComponentHarness, type HarnessLoader } from '@angular/cdk/testing';
-import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
-import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import type { RequirementCoverageResponse } from '@evidgate/sdk';
-import { RequirementsDataService } from '../../../core/data/requirements-data.service';
-import { NarrowMutationPolicy } from '../../../shared/ui/narrow';
-import { AuthoringDataService } from '../authoring-data.service';
-import { RequirementCoverageStore } from './requirement-coverage.store';
-import { RequirementEditorStore } from './requirement-editor.store';
-import { RequirementLinksComponent } from './requirement-links.component';
 import { REQUIREMENT_LINKS_COPY as copy } from './requirement-links.copy';
-import { RequirementsRoute } from './requirements-route';
-import { fakeRoute, headOf, NARROW_ALLOWED, versionRow } from './requirements.testing';
+import {
+  AddLinkDialogHarness,
+  coverageStore,
+  data,
+  mount as mountPanel,
+  response,
+  TargetDialogHarness,
+  UnlinkDialogHarness,
+} from './requirement-link.testing';
+import { fakeRoute, headOf, versionRow } from './requirements.testing';
 import { provideLayoutTestStubs } from '../../../shared/testing/layout.testing';
+import type { HarnessLoader } from '@angular/cdk/testing';
 
 provideLayoutTestStubs();
 
-class LinksHarness extends ComponentHarness {
-  static hostSelector = 'app-requirement-links';
-  readonly buttons = this.locatorForAll('button');
-  readonly readOnlyNotice = this.locatorForOptional('[data-read-only]');
-  readonly addLink = this.locatorForOptional('[data-link-add]');
-  readonly staleView = this.locatorForOptional('[data-stale-view]');
-  readonly truncated = this.locatorForOptional('[data-targets-truncated]');
-  readonly noLinks = this.locatorForOptional('[data-no-links]');
-  readonly noCases = this.locatorForOptional('[data-no-cases]');
-  readonly noStaleLinks = this.locatorForOptional('[data-no-stale-links]');
-  readonly unknown = this.locatorForOptional('[data-links-unknown]');
-  readonly removedNotice = this.locatorForOptional('[data-removed]');
-  readonly staleRows = this.locatorForAll('[data-stale-row]');
-  readonly unlinkFailed = this.locatorForOptional('[data-unlink-failed]');
-  readonly linkStatus = this.locatorFor('[data-link-status]');
-  readonly viewActions = this.locatorForAll('[data-target-view]');
-  readonly unlinkActions = this.locatorForAll('[data-target-unlink]');
-  readonly caseActions = this.locatorForAll('[data-case-view]');
-
-  async text(): Promise<string> {
-    return (await this.host()).text();
-  }
-
-  async actionNames(): Promise<(string | null)[]> {
-    const actions = [
-      ...(await this.viewActions()),
-      ...(await this.unlinkActions()),
-      ...(await this.caseActions()),
-    ];
-    return Promise.all(actions.map((action) => action.getAttribute('aria-label')));
-  }
-
-  async openUnlink(index = 0): Promise<void> {
-    await (await this.unlinkActions())[index]!.click();
-  }
-}
-
-class UnlinkDialogHarness extends ComponentHarness {
-  static hostSelector = 'hlm-dialog-content';
-  readonly cancel = this.locatorFor('[data-unlink-cancel]');
-  readonly confirm = this.locatorFor('[data-unlink-confirm]');
-}
-
-class AddLinkDialogHarness extends ComponentHarness {
-  static hostSelector = 'app-requirement-link-dialog';
-  readonly candidate = this.locatorFor('[data-link-candidate]');
-  readonly confirm = this.locatorFor('[data-link-confirm]');
-}
-
-class TargetDialogHarness extends ComponentHarness {
-  static hostSelector = 'hlm-dialog-content';
-  readonly pinned = this.locatorFor('[data-pinned-body]');
-  readonly current = this.locatorFor('[data-current-body]');
-}
-
-const response: RequirementCoverageResponse = {
-  requirement_id: 'r1',
-  head_version_id: 'v2',
-  head_version_no: 2,
-  linked_case_count: 2,
-  approved_case_count: 1,
-  link_count: 2,
-  stale_link_count: 1,
-  result_source_available: false,
-  targets_truncated: false,
-  next_code: null,
-  targets: [
-    {
-      link_id: 'l1',
-      version_id: 'v1',
-      version_no: 1,
-      checklist_item_id: 'i1',
-      manual_test_case_id: null,
-      stale: true,
-    },
-    {
-      link_id: 'l2',
-      version_id: 'v2',
-      version_no: 2,
-      checklist_item_id: null,
-      manual_test_case_id: 'c2',
-      stale: false,
-    },
-  ],
-  cases: [
-    {
-      case_id: 'c1',
-      code: 'TC-1',
-      title: 'Sign in',
-      state: 'approved',
-      checklist_item_id: 'i1',
-      link_path: 'both',
-      automated_case_ids: ['auto-1'],
-      result_availability: 'unavailable',
-    },
-    {
-      case_id: 'c2',
-      code: 'TC-2',
-      title: 'Sign in',
-      state: 'draft',
-      checklist_item_id: 'i1',
-      link_path: 'via_item',
-      automated_case_ids: [],
-      result_availability: 'unavailable',
-    },
-  ],
-};
-
-function coverageStore(view: RequirementCoverageResponse | undefined, route = fakeRoute()) {
-  const current = signal(view);
-  const staleOnly = signal(false);
-  return {
-    route,
-    viewport: NARROW_ALLOWED,
-    view: current,
-    status: signal('ready'),
-    error: signal(null),
-    refused: signal(false),
-    unlinkFailure: signal<unknown>(null),
-    readStale: signal(false),
-    staleOnly,
-    setStaleOnly: (value: boolean) => staleOnly.set(value),
-    targets: () => (current()?.targets ?? []).filter((t) => !staleOnly() || t.stale),
-    cases: () => current()?.cases ?? [],
-    canLink: signal(true),
-    hasNextCases: () => false,
-    hasPreviousCases: () => false,
-    nextCases: () => undefined,
-    previousCases: () => undefined,
-    reload: () => undefined,
-    unlink: vi.fn().mockResolvedValue(true),
-    linkBusy: signal(false),
-    linkFailure: signal(null),
-    reviewRequired: signal(false),
-    refusedVersionNo: signal(null),
-    linkChanged: signal(true),
-    dismissLinkFailure: () => undefined,
-    markReviewed: () => undefined,
-    link: vi.fn().mockResolvedValue(true),
-  };
-}
-
 let rootLoader: HarnessLoader;
 
-const data = {
-  listRequirementVersions: vi.fn(),
-  getRequirement: vi.fn(),
-};
-
-async function mount(
-  store: ReturnType<typeof coverageStore>,
-  removed = false,
-): Promise<LinksHarness> {
-  TestBed.configureTestingModule({
-    imports: [RequirementLinksComponent],
-    providers: [
-      provideZonelessChangeDetection(),
-      { provide: RequirementsRoute, useValue: store.route },
-      { provide: RequirementCoverageStore, useValue: store },
-      {
-        provide: RequirementEditorStore,
-        useValue: { base: signal(headOf()), removed: signal(removed) },
-      },
-      { provide: RequirementsDataService, useValue: data },
-      {
-        provide: AuthoringDataService,
-        useValue: {
-          listChecklistItems: vi
-            .fn()
-            .mockResolvedValue({ items: [{ item_id: 'a', title: 'Item a' }], next_cursor: null }),
-        },
-      },
-      { provide: NarrowMutationPolicy, useValue: NARROW_ALLOWED },
-    ],
-  });
-  const fixture = TestBed.createComponent(RequirementLinksComponent);
-  fixture.detectChanges();
-  await fixture.whenStable();
-  rootLoader = TestbedHarnessEnvironment.documentRootLoader(fixture);
-  return TestbedHarnessEnvironment.harnessForFixture(fixture, LinksHarness);
+async function mount(store: ReturnType<typeof coverageStore>, removed = false) {
+  const mounted = await mountPanel(store, removed);
+  rootLoader = mounted.loader;
+  return mounted.harness;
 }
 
 describe('RequirementLinksComponent', () => {
@@ -266,7 +91,13 @@ describe('RequirementLinksComponent', () => {
         ...response,
         targets: [
           response.targets[0]!,
-          { ...response.targets[0]!, link_id: 'l3', version_no: 2, stale: false },
+          {
+            ...response.targets[0]!,
+            link_id: 'l3',
+            version_no: 2,
+            stale: false,
+            state: 'current',
+          },
         ],
       }),
     );
@@ -385,6 +216,76 @@ describe('RequirementLinksComponent', () => {
     expect(await harness.addLink()).toBeNull();
     expect(await harness.unlinkActions()).toHaveLength(0);
     expect(await harness.removedNotice()).not.toBeNull();
+  });
+
+  it('offers relink and dismiss on a stale row only to a writer', async () => {
+    const harness = await mount(coverageStore(response));
+    const [relink] = await harness.relinkActions();
+    expect(await relink!.getAttribute('aria-label')).toBe(
+      copy.relinkNamed('Checklist item i1, pinned v1'),
+    );
+    expect(await harness.dismissActions()).toHaveLength(1);
+    TestBed.resetTestingModule();
+
+    const readOnlyRoute = fakeRoute();
+    readOnlyRoute.canWrite.set(false);
+    const readOnly = await mount(coverageStore(response, readOnlyRoute));
+    expect(await readOnly.relinkActions()).toHaveLength(0);
+    expect(await readOnly.dismissActions()).toHaveLength(0);
+    TestBed.resetTestingModule();
+
+    const removed = await mount(coverageStore(response), true);
+    expect(await removed.relinkActions()).toHaveLength(0);
+    expect(await removed.dismissActions()).toHaveLength(0);
+  });
+
+  it('shows a dismissed row as reviewed for the current version, still relinkable', async () => {
+    const review = {
+      reason: 'Only the wording <b>changed</b>.',
+      reviewed_by_membership_id: null,
+      reviewed_at: '2026-11-02T09:00:00Z',
+    };
+    const harness = await mount(
+      coverageStore({
+        ...response,
+        reviewed_stale_link_count: 1,
+        targets: [{ ...response.targets[0]!, review }],
+      }),
+    );
+
+    const [reviewed] = await harness.reviewedRows();
+    expect(await reviewed!.text()).toContain(copy.reviewedFor(2));
+    expect(await reviewed!.text()).toContain('Only the wording <b>changed</b>.');
+    expect(await harness.relinkActions()).toHaveLength(1);
+    expect(await harness.dismissActions()).toHaveLength(0);
+    expect(await (await harness.staleCounts())!.text()).toBe(copy.staleCounts(1, 1));
+  });
+
+  it('does not call a row current when its state contradicts its stale flag', async () => {
+    const row = { ...response.targets[0]!, state: 'current' as const, stale: true };
+    const harness = await mount(coverageStore({ ...response, targets: [row], cases: [] }));
+
+    const pills = await Promise.all((await harness.statusPills()).map((pill) => pill.text()));
+    expect(pills).toEqual([copy.needsReview]);
+    expect(await harness.relinkActions()).toHaveLength(0);
+  });
+
+  it('asks for review of a state it does not know and never calls it current', async () => {
+    const unknown = { ...response.targets[0]!, state: 'superseded' } as unknown;
+    const store = coverageStore({
+      ...response,
+      targets: [unknown as (typeof response.targets)[number]],
+      cases: [],
+    });
+    store.setStaleOnly(true);
+    const harness = await mount(store);
+
+    const pills = await Promise.all((await harness.statusPills()).map((pill) => pill.text()));
+    expect(pills).toEqual([copy.needsReview]);
+    expect(await harness.staleRows()).toHaveLength(0);
+    expect(await harness.relinkActions()).toHaveLength(0);
+    expect(await harness.dismissActions()).toHaveLength(0);
+    expect(await harness.viewActions()).toHaveLength(1);
   });
 
   it('names both versions on a stale row and compares their text', async () => {

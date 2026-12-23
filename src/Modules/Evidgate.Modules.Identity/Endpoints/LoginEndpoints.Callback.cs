@@ -1,10 +1,9 @@
-using System.Security.Cryptography;
-using System.Text;
 using Evidgate.BuildingBlocks.Observability;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Identity.Ci;
 using Evidgate.Modules.Identity.Login;
+using Evidgate.Modules.Identity.Login.Settings;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -29,6 +28,7 @@ public static partial class LoginEndpoints
         HttpContext context,
         string provider,
         IEnumerable<ILoginProvider> providers,
+        LoginClients clients,
         LoginStateCookie cookie,
         InviteTokenCookie inviteCookie,
         ILoginReplayCache replay,
@@ -51,7 +51,7 @@ public static partial class LoginEndpoints
         // The staged invite token is a bearer secret (Q1), so it leaves the browser on the first
         // callback that sees it, whether that callback succeeds, is refused or never reads it.
         var presented = context.Request.Cookies[LoginStateCookie.Name];
-        LoginStateCookie.Delete(context);
+        cookie.Delete(context);
         var stagedInvite = context.Request.Cookies[InviteTokenCookie.Name];
         InviteTokenCookie.Delete(context);
 
@@ -63,7 +63,9 @@ public static partial class LoginEndpoints
         }
 
         var login = options.Value;
-        var selected = Find(providers, provider);
+        var (selected, current) = await LoginProviderCatalog
+            .FindAsync(providers, clients, provider, cancellationToken)
+            .ConfigureAwait(false);
         if (selected is null)
         {
             EvidgateTelemetry.RecordLoginAttempt(UnknownProviderTag, ApiErrorCode.NotFound);
@@ -76,6 +78,16 @@ public static partial class LoginEndpoints
             return refused;
         }
 
+        // The client the attempt started with, not the one in force now: a rotation in between does not strand it.
+        var pin = new LoginClientPin(input.Pending.ClientId!, input.Pending.SecretVersion);
+        if (await clients.OpenAsync(selected, pin, cancellationToken).ConfigureAwait(false) is not { } client)
+        {
+            // No client at all, or the one in force that will not open, is an outage; a retired one is a new start.
+            return current.Pin is null || current.Pin == pin
+                ? LoginErrors.Unavailable(context, selected.Name, login)
+                : LoginErrors.Invalid(selected.Name);
+        }
+
         // Recorded before the provider call: a replayed callback must be refused even if the first attempt
         // failed, and two concurrent replays (on any replica) must not both reach the provider. A store that
         // cannot answer is the completion's own 503, and the provider is never called on it.
@@ -85,7 +97,7 @@ public static partial class LoginEndpoints
             return replayRefusal;
         }
 
-        var verified = await VerifyAsync(context, selected, input, login, cancellationToken).ConfigureAwait(false);
+        var verified = await VerifyAsync(context, selected, client, input, login, cancellationToken).ConfigureAwait(false);
         if (verified.Refusal is not null)
         {
             return verified.Refusal;
@@ -132,8 +144,9 @@ public static partial class LoginEndpoints
     }
 
     /// <summary>
-    /// The pre-provider checks of a callback, in order: the pending login names this provider, the one-time
-    /// <c>state</c> matches, no provider <c>error</c>, a bounded <c>code</c>, and a configured provider. Returns the refusal, or null with <paramref name="input"/> set.
+    /// The pre-provider checks of a callback, in order: the pending login names this provider and its client, the
+    /// one-time <c>state</c> matches, no provider <c>error</c>, a bounded <c>code</c>, and a public base URL.
+    /// Returns the refusal, or null with <paramref name="input"/> set.
     /// </summary>
     private static Result? CheckPending(
         HttpContext context,
@@ -146,12 +159,12 @@ public static partial class LoginEndpoints
         input = default;
 
         var pending = cookie.Unprotect(presented);
-        if (pending is null || !string.Equals(pending.Provider, selected.Name, StringComparison.Ordinal))
+        if (pending is not { ClientId: not null } || !string.Equals(pending.Provider, selected.Name, StringComparison.Ordinal))
         {
             return LoginErrors.Invalid(selected.Name);
         }
 
-        if (!FixedTimeEquals(pending.State, context.Request.Query["state"].ToString()))
+        if (!LoginAttemptSecrets.FixedTimeEquals(pending.State, context.Request.Query["state"].ToString()))
         {
             return LoginErrors.Invalid(selected.Name);
         }
@@ -169,7 +182,7 @@ public static partial class LoginEndpoints
         }
 
         var callbackUri = login.CallbackUri(selected.Name);
-        if (!selected.IsConfigured || callbackUri is null)
+        if (callbackUri is null)
         {
             return LoginErrors.Unavailable(context, selected.Name, login);
         }
@@ -186,6 +199,7 @@ public static partial class LoginEndpoints
     private static async Task<(VerifiedIdentity? Identity, Result? Refusal)> VerifyAsync(
         HttpContext context,
         ILoginProvider selected,
+        LoginClient client,
         CallbackInput input,
         LoginOptions login,
         CancellationToken cancellationToken)
@@ -194,7 +208,9 @@ public static partial class LoginEndpoints
         try
         {
             verified = await selected
-                .CompleteAsync(new LoginCallbackRequest(input.Code, input.Pending.Verifier, input.Pending.Nonce, input.CallbackUri), cancellationToken)
+                .CompleteAsync(
+                    new LoginCallbackRequest(input.Code, input.Pending.Verifier, input.Pending.Nonce, input.CallbackUri, client),
+                    cancellationToken)
                 .ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
@@ -337,8 +353,4 @@ public static partial class LoginEndpoints
 
         return char.IsHighSurrogate(truncated[^1]) ? truncated[..^1] : truncated;
     }
-
-    /// <summary>Constant-time comparison of the stored and presented <c>state</c> (never a plain string equality).</summary>
-    private static bool FixedTimeEquals(string expected, string presented) =>
-        CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(expected), Encoding.UTF8.GetBytes(presented));
 }

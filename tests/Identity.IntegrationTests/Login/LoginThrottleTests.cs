@@ -1,6 +1,7 @@
 using System.Net;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.Modules.Identity.Login;
+using Evidgate.Modules.Identity.Login.Settings;
 using Evidgate.Modules.Identity.Options;
 using Evidgate.Testing;
 using Identity.IntegrationTests.Forwarding;
@@ -301,7 +302,7 @@ public sealed class LoginThrottleTests(DatabaseFixture fixture)
         public string Name => "fake";
 
         /// <inheritdoc />
-        public bool IsConfigured => true;
+        public LoginClient? DeploymentClient => new("fake-client", "fake-client-value", SecretVersion: null);
 
         /// <inheritdoc />
         public Uri BuildAuthorizationUrl(LoginAuthorizationRequest request) =>

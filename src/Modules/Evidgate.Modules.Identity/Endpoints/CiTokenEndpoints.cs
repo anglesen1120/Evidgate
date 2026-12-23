@@ -1,6 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
+using Evidgate.BuildingBlocks.Pipeline.Endpoints;
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
@@ -39,7 +41,8 @@ public static class CiTokenEndpoints
 
         var group = routes.MapGroup("/v1").WithTags("identity");
 
-        group.MapPost("/ci/token", ExchangeAsync)
+        group.MapPostRuntimeBound("/ci/token", ExchangeAsync)
+            .WithJsonBodyLimit()
             .Produces<CiTokenResponse>(StatusCodes.Status200OK)
             .WithSummary("Exchange a project ingest token for a ci_producer token");
 

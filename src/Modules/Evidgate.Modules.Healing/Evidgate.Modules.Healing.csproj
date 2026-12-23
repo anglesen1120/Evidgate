@@ -5,7 +5,7 @@
   <ItemGroup>
     <PackageReference Include="Mediator.Abstractions" />
     <!-- 08.5.1-T1: the provider adapter's bounded time budget and retry (Microsoft.Extensions.Http.Resilience), the same
-         composition the GitHub login client uses. Version pinned centrally in Directory.Packages.props. -->
+         composition the federated login clients use. Version pinned centrally in Directory.Packages.props. -->
     <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
   </ItemGroup>
   <!-- 08.6.3-T1: the healing kill-switch routes (00 §5.5 `Endpoints/`). -->
@@ -24,6 +24,13 @@
     <!-- 08.6.3-T1: the C2 pipeline seams (principal/tenant accessors) and the contract schema set. -->
     <ProjectReference Include="..\..\BuildingBlocks\Pipeline\Evidgate.BuildingBlocks.Pipeline.csproj" />
     <ProjectReference Include="..\..\BuildingBlocks\Contracts.Validation\Evidgate.BuildingBlocks.Contracts.Validation.csproj" />
+  </ItemGroup>
+  <!-- The response schemas the authoring seam declares to the gateway. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\..\contracts\schemas\authoring-generation-checklist.v1.json" LogicalName="Evidgate.Modules.Healing.contracts.schemas.authoring-generation-checklist.v1.json" />
+    <EmbeddedResource Include="..\..\..\contracts\schemas\authoring-generation-test-cases.v1.json" LogicalName="Evidgate.Modules.Healing.contracts.schemas.authoring-generation-test-cases.v1.json" />
+    <EmbeddedResource Include="..\..\..\contracts\schemas\authoring-generation-checklist-translation.v1.json" LogicalName="Evidgate.Modules.Healing.contracts.schemas.authoring-generation-checklist-translation.v1.json" />
+    <EmbeddedResource Include="..\..\..\contracts\schemas\authoring-generation-test-cases-translation.v1.json" LogicalName="Evidgate.Modules.Healing.contracts.schemas.authoring-generation-test-cases-translation.v1.json" />
   </ItemGroup>
   <!-- 01.1.2-T2.1: internal implementation, opened to the composition root and the tests. -->
   <ItemGroup>

@@ -61,6 +61,7 @@ const view: RequirementCoverageResponse = {
   approved_case_count: 1,
   link_count: 3,
   stale_link_count: 1,
+  reviewed_stale_link_count: 0,
   result_source_available: false,
   targets: [],
   targets_truncated: false,
@@ -110,7 +111,8 @@ describe('RequirementCoverageComponent', () => {
 
     expect(await harness.value(copy.linkedCases)).toBe('5');
     expect(await harness.value(copy.approvedCases)).toBe('1');
-    expect(await harness.labels()).toHaveLength(4);
+    expect(await harness.labels()).toHaveLength(5);
+    expect(await harness.value(copy.reviewedStaleLinks)).toBe('0');
     expect(await harness.value(copy.pinnedTargets)).toBe('3');
     expect(await harness.value(copy.staleLinks)).toBe('1');
   });

@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
 using System.Data.Common;
+using Evidgate.BuildingBlocks.SharedKernel.Secrets;
 using Evidgate.BuildingBlocks.Persistence.Audit;
+using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Healing.Application;
@@ -104,6 +106,7 @@ public sealed class HealingLlmGatewayRefusalTests
                 await cancel.CancelAsync();
                 return (string?)"2026-11-13";
             });
+        HealingLlmTestSeams.NoAlertClaimed(db);
         var provider = new SpyProvider();
         var gateway = Gateway(provider, db, scopes, HealingProviderKind.Http);
 
@@ -143,10 +146,23 @@ public sealed class HealingLlmGatewayRefusalTests
         new(
             provider,
             new HealingLlmCallRecorder(db, scopes, new AuditTrail()),
+            new HealingOptInStore(db, scopes),
             Availability(),
             new HealingLlmBudgetLedger(db, scopes),
+            new HealingLlmFakeCreditMeter(),
+            new AiSpendCap(db),
+            new AiTransferIntentStore(db, scopes),
             new HealingLlmTransactions((ITenantScopeFactory)scopes),
-            Options.Create(new HealingProviderOptions { Kind = kind, Provider = kind.ToString().ToLowerInvariant() }),
+            HealingLlmTestSeams.Admission(),
+            HealingLlmTestSeams.Catalog(),
+            Substitute.For<ITaskAlertSink>(),
+            Options.Create(new HealingProviderOptions
+            {
+                Kind = kind,
+                Provider = kind.ToString().ToLowerInvariant(),
+                BaseAddress = kind == HealingProviderKind.Http ? "https://llm.example.test/" : null,
+                ApiKeySecret = SecretNames.HealingLlmApiKey,
+            }),
             Options.Create(new HealingLlmOptions()),
             new RedactionPipeline(),
             NullLogger<HealingLlmGateway>.Instance);
@@ -154,6 +170,7 @@ public sealed class HealingLlmGatewayRefusalTests
     private static (ITenantDb Db, ITenantScopeAccessor Scopes) Database()
     {
         var db = Substitute.For<ITenantDb>();
+        db.StubActiveOptIn();
         var factory = Substitute.For<ITenantScopeFactory>();
         var tenant = Substitute.For<ITenantScope>();
         tenant.OrgId.Returns(Org);

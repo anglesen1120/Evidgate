@@ -30,7 +30,20 @@ const BUILTIN_ROLE_NAMES = new Set([
   'Billing operator',
 ]);
 
+// The two input media types the attachment control labels by name; the upload policy, the view and
+// the signed `Content-Type` header of the upload URL carry them.
+const INPUT_MEDIA_TYPES = new Set([
+  'application/pdf',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+]);
+
 export const ENUM_MEMBERS = new Map([
+  ['media_types', INPUT_MEDIA_TYPES],
+  ['media_type', INPUT_MEDIA_TYPES],
+  ['Content-Type', INPUT_MEDIA_TYPES],
+  // `failure_code` of an input upload or its extraction; the generation screen maps each to a
+  // sentence.
+  ['failure_code', new Set(['encryption_unsupported', 'secret_rejected'])],
   ['name', BUILTIN_ROLE_NAMES],
   // `contracts/schemas/authoring-import.v1.json` `properties.format.const`, the export document's
   // discriminator; production code carries it inside longer identifiers.
@@ -46,9 +59,25 @@ export const ENUM_MEMBERS = new Map([
     'status',
     new Set(['pending_verification', 'active', 'disabled', 'rotated', 'expired', 'revoked']),
   ],
+  // `unavailable_reason` enum of the AI credit answer; the usage page compares and renders it.
+  ['unavailable_reason', new Set(['no_ai_credit_account', 'unmetered_calls'])],
+  // The report builder sends and the history and view screens match the test report's
+  // `scope_kind`, so production code carries the values.
+  ['scope_kind', new Set(['feature_nodes', 'requirements'])],
   // The decision body's closed vocabularies: the run decision view names them (outcome labels and
   // the eight missing-evidence codes), so production code carries the same words.
   ['outcome', new Set(['all_passed', 'has_failures', 'no_results'])],
+  // `outcome_code` enum of the generation read (openapi.yaml); the generation screen maps each to a sentence.
+  [
+    'outcome_code',
+    new Set([
+      'blocked_kill_switch',
+      'blocked_leak',
+      'blocked_no_optin',
+      'budget_exceeded',
+      'llm_schema_violation',
+    ]),
+  ],
   ['missing', MISSING_CODES],
   // A pending-evidence reason is one of the same codes.
   ['reasons', MISSING_CODES],
@@ -57,7 +86,18 @@ export const ENUM_MEMBERS = new Map([
   // `kind` also names the authoring tree node kind: `enum: [module, feature, category,
   // sub_category]` of NodeDto (and its sibling node schemas) in contracts/openapi.yaml (~14031); the feature tree
   // page compares it, so production code carries `sub_category`.
-  ['kind', new Set(['branch', 'tag', 'pull_request', 'sub_category'])],
+  // `requirement_document`/`requirement_image` are the input kinds of the authoring upload routes.
+  [
+    'kind',
+    new Set([
+      'branch',
+      'tag',
+      'pull_request',
+      'sub_category',
+      'requirement_document',
+      'requirement_image',
+    ]),
+  ],
   ['trigger_event', new Set(['push', 'pull_request', 'schedule', 'manual', 'dispatch'])],
   // The security view renders the closed SecurityEventItem.type vocabulary, so these protocol
   // words occur in production too; an unlisted type remains fixture data.
@@ -89,4 +129,17 @@ export const ERROR_DETAIL_REASONS = new Set([
   'unknown_parent', // importAuthoring prose, ~8303
   'body_too_large', // exportAuthoring prose, ~8400
   'change_already_pending', // queueAuthoringChange prose, ~7357
+  // createAuthoringGeneration and intake prose; the generation screen maps each to a sentence.
+  'ai_credit_exhausted',
+  'checklist_item_retired',
+  'input_state_invalid',
+  'profile_retired',
+  'routing_unconfigured',
+  // Role profile reads and writes and the estimate that names a profile; both screens map each.
+  'output_kind_not_allowed',
+  'profile_not_found',
+  'profile_quota_exceeded',
+  'redaction_blocked',
+  'secret_value_detected',
+  'size_limit_exceeded',
 ]);

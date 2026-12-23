@@ -1,3 +1,4 @@
+using System.Globalization;
 using Evidgate.BuildingBlocks.SharedKernel.Secrets;
 using Microsoft.Extensions.Hosting;
 
@@ -51,10 +52,33 @@ internal sealed class HealingProviderOptions
     public string? ApiKey { get; internal set; }
 
     /// <summary>
+    /// The platform's AI spend ceiling per UTC day, in micro-credit; required for <c>http</c>. Bound as text so a
+    /// malformed value is refused by name instead of failing the binder.
+    /// </summary>
+    public string? GlobalDailyCapMicro { get; set; }
+
+    /// <summary>The ceiling as a positive number, or null when unset or malformed.</summary>
+    internal long? GlobalDailyCap =>
+        long.TryParse(GlobalDailyCapMicro?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var cap) && cap > 0
+            ? cap
+            : null;
+
+    /// <summary>
     /// The provider that actually runs, settled by the module's post-configuration from <see cref="Provider"/>. It is a
     /// field, not a bound property, so no deployment can state it and no configuration key exists for it.
     /// </summary>
     internal HealingProviderKind Kind;
+
+    /// <summary>
+    /// The destination a tenant consents to: <c>mock</c>, or the configured host of the HTTP provider, so pointing the
+    /// deployment at another host leaves every earlier consent behind. Null when no provider is configured.
+    /// </summary>
+    internal string? ProviderName => Kind switch
+    {
+        HealingProviderKind.Mock => HealingProviderSelection.Mock,
+        HealingProviderKind.Http => new Uri(BaseAddress!.Trim(), UriKind.Absolute).IdnHost.TrimEnd('.').ToLowerInvariant(),
+        _ => null,
+    };
 }
 
 /// <summary>The provider words a deployment may state, and the kind each one runs.</summary>
@@ -131,6 +155,9 @@ internal static class HealingProviderKeys
 
     /// <summary>The provider's base address.</summary>
     internal const string BaseAddress = "EVIDGATE__HEALING__LLM__BASEADDRESS";
+
+    /// <summary>The platform's daily AI spend ceiling.</summary>
+    internal const string GlobalDailyCapMicro = "EVIDGATE__HEALING__LLM__GLOBALDAILYCAPMICRO";
 
     /// <summary>The name of the secret holding the provider's key.</summary>
     internal const string ApiKeySecret = "EVIDGATE__HEALING__LLM__APIKEYSECRET";

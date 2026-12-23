@@ -762,7 +762,10 @@
         }
       },
       "evidgate.modules.catalog.contracts": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "Evidgate.BuildingBlocks.SharedKernel": "[1.0.0, )"
+        }
       },
       "evidgate.modules.evidence.contracts": {
         "type": "Project",
@@ -773,6 +776,7 @@
       "evidgate.modules.identity": {
         "type": "Project",
         "dependencies": {
+          "Evidgate.BuildingBlocks.Contracts.Validation": "[1.0.0, )",
           "Evidgate.BuildingBlocks.Observability": "[1.0.0, )",
           "Evidgate.BuildingBlocks.Persistence": "[1.0.0, )",
           "Evidgate.BuildingBlocks.Pipeline": "[1.0.0, )",

@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { HlmCardTitle } from '@evidgate/ui/card';
 import type { AuthoringVersionHead } from '../../../core/data/authoring-editor-data.service';
+import { VersionDiffRowsComponent } from '../version-diff-rows.component';
 
 @Component({
   selector: 'app-editor-version-diff',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [HlmCardTitle],
+  imports: [HlmCardTitle, VersionDiffRowsComponent],
   template: `
     <section
       class="grid min-w-0 gap-(--eg-space-4) border-t border-border pt-(--eg-space-5) @container/diff"
@@ -22,35 +23,7 @@ import type { AuthoringVersionHead } from '../../../core/data/authoring-editor-d
           >
             Version {{ before.view.version_no }} → version {{ after.view.version_no }}
           </p>
-          @for (row of rows(); track row.key) {
-            <section class="grid min-w-0 gap-(--eg-space-3)">
-              <h4 class="m-0 font-semibold wrap-anywhere">{{ row.key }}</h4>
-              <div class="grid min-w-0 gap-(--eg-space-4) @min-[34rem]/diff:grid-cols-2">
-                <div class="min-w-0 rounded-(--eg-radius-md) bg-muted p-(--eg-space-4)">
-                  <p class="m-0 mb-2 text-sm font-semibold" [class.text-destructive]="row.changed">
-                    @if (row.changed) {
-                      <span i18n="@@authoring.editor.diff-before">− Before</span>
-                    } @else {
-                      <span i18n="@@authoring.editor.diff-unchanged">Unchanged</span>
-                    }
-                  </p>
-                  <pre class="m-0 whitespace-pre-wrap text-sm wrap-anywhere">{{ row.before }}</pre>
-                </div>
-                <div class="min-w-0 rounded-(--eg-radius-md) bg-muted p-(--eg-space-4)">
-                  <p class="m-0 mb-2 text-sm font-semibold">
-                    @if (row.changed) {
-                      <span i18n="@@authoring.editor.diff-after">+ After</span>
-                    } @else {
-                      <span i18n="@@authoring.editor.diff-unchanged">Unchanged</span>
-                    }
-                  </p>
-                  <pre class="m-0 whitespace-pre-wrap text-sm wrap-anywhere">{{ row.after }}</pre>
-                </div>
-              </div>
-            </section>
-          } @empty {
-            <p i18n="@@authoring.editor.diff-empty">Both stored snapshots are empty.</p>
-          }
+          <app-version-diff-rows [rows]="rows()" />
         }
       }
     </section>
@@ -80,7 +53,7 @@ export class VersionDiffComponent {
       const right = Object.hasOwn(after.content, key)
         ? JSON.stringify(after.content[key], null, 2)
         : this.missing;
-      return { key, before: left, after: right, changed: left !== right };
+      return { key, label: key, before: left, after: right, changed: left !== right };
     });
   });
 }

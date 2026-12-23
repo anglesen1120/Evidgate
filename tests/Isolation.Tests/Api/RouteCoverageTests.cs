@@ -204,11 +204,17 @@ public sealed class RouteCoverageTests
         ("GET", "/v1/projects/{p}/authoring/requirements/{r}/coverage", "authoring:read"),
         ("POST", "/v1/projects/{p}/authoring/requirements/{r}/links", "authoring:write"),
         ("DELETE", "/v1/projects/{p}/authoring/requirements/{r}/links/{l}", "authoring:write"),
+        ("POST", "/v1/projects/{p}/authoring/requirements/{r}/links/{l}/relink", "authoring:write"),
+        ("POST", "/v1/projects/{p}/authoring/requirements/{r}/links/{l}/dismiss", "authoring:write"),
         ("POST", "/v1/projects/{p}/authoring/reports", "authoring:write"),
         ("GET", "/v1/projects/{p}/authoring/reports", "authoring:read"),
         ("GET", "/v1/projects/{p}/authoring/reports/{r}", "authoring:read"),
         ("GET", "/v1/projects/{p}/authoring/reports/{r}/download", "authoring:read"),
         ("GET", "/v1/projects/{p}/authoring/reports/jobs/{j}", "authoring:read"),
+        ("POST", "/v1/projects/{p}/authoring/reports/{r}/shares", "project:write"),
+        ("GET", "/v1/projects/{p}/authoring/reports/{r}/shares", "project:write"),
+        ("DELETE", "/v1/projects/{p}/authoring/reports/{r}/shares/{s}", "project:write"),
+        ("GET", "/v1/shared-report", "none"),
         // 13.1.1-T3: the version timeline (routes 22, 23) and the four restore routes (6, 11, 18, 24).
         ("GET", "/v1/projects/{p}/authoring/versions", "authoring:read"),
         ("GET", "/v1/projects/{p}/authoring/versions/{v}", "authoring:read"),
@@ -234,6 +240,19 @@ public sealed class RouteCoverageTests
         ("POST", "/v1/projects/{p}/authoring/intakes", "authoring:generate"),
         ("GET", "/v1/projects/{p}/authoring/intakes/{i}", "authoring:read"),
         ("POST", "/v1/projects/{p}/authoring/intakes/{i}/spec-section", "authoring:write"),
+        // The requirement-attachment routes: the policy, upload and complete routes are the generation gate (the
+        // policy read included), and the input read is the authoring read.
+        ("GET", "/v1/projects/{p}/authoring/inputs/upload-policy", "authoring:generate"),
+        ("POST", "/v1/projects/{p}/authoring/inputs/upload-url", "authoring:generate"),
+        ("POST", "/v1/projects/{p}/authoring/inputs/{a}/complete", "authoring:generate"),
+        ("GET", "/v1/projects/{p}/authoring/inputs/{a}", "authoring:read"),
+        // The generation routes: create and cancel are the generation gate, the reads the authoring read and accept
+        // publishes drafts under the authoring write.
+        ("POST", "/v1/projects/{p}/authoring/generations", "authoring:generate"),
+        ("GET", "/v1/projects/{p}/authoring/generations", "authoring:read"),
+        ("GET", "/v1/projects/{p}/authoring/generations/{g}", "authoring:read"),
+        ("POST", "/v1/projects/{p}/authoring/generations/{g}/cancel", "authoring:generate"),
+        ("POST", "/v1/projects/{p}/authoring/generations/{g}/accept", "authoring:write"),
     ];
 
     /// <summary>

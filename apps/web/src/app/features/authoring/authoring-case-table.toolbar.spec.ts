@@ -10,6 +10,7 @@ import { provideLayoutTestStubs } from '../../shared/testing/layout.testing';
 import { NarrowMutationPolicy } from '../../shared/ui/narrow/narrow-mutation-policy';
 import { AuthoringCaseTableComponent } from './authoring-case-table.component';
 import { AuthoringCaseTableStore } from './authoring-case-table.store';
+import { SessionStore } from '../../core/session/session.store';
 import { AuthoringDataService } from './authoring-data.service';
 
 class ToolbarHarness extends ComponentHarness {
@@ -64,6 +65,7 @@ describe('Case table toolbar', () => {
           provide: NarrowMutationPolicy,
           useValue: { canMutate: signal(true), narrow: signal(false), allowsMutation: () => true },
         },
+        { provide: SessionStore, useValue: { has: () => false } },
         {
           provide: AuthoringDataService,
           useValue: { listManualCases: list },

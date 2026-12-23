@@ -15,6 +15,7 @@ import type { NodeDto } from '@evidgate/sdk';
 import { HlmButton } from '@evidgate/ui/button';
 import { HlmCardImports } from '@evidgate/ui/card';
 import { combineLatest, distinctUntilChanged, map } from 'rxjs';
+import { SessionStore } from '../../core/session/session.store';
 import { RETAINED_ROWS_CAP } from '../../shared/keyset-retention';
 import { FieldHintComponent } from '../../shared/ui/forms/field-hint.component';
 import {
@@ -32,6 +33,7 @@ import { AuthoringTreePaneComponent } from './authoring-tree-pane.component';
 import { AuthoringCaseTableComponent } from './authoring-case-table.component';
 import { AUTHORING_TREE_COPY, treeBrowseCappedHelp } from './authoring-tree.copy';
 import { AuthoringStore } from './authoring.store';
+import { REPORT_HISTORY_COPY } from './reports/report-history.copy';
 
 @Component({
   selector: 'app-authoring-page',
@@ -63,6 +65,7 @@ export class AuthoringPage {
   protected readonly store = inject(AuthoringStore);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly session = inject(SessionStore);
   private readonly locale = inject(LOCALE_ID);
   private readonly cap = inject(RETAINED_ROWS_CAP);
 
@@ -70,6 +73,7 @@ export class AuthoringPage {
   protected readonly copy = {
     ...AUTHORING_TREE_COPY,
     browseCappedHelp: treeBrowseCappedHelp(this.cap, this.locale),
+    reports: REPORT_HISTORY_COPY.title,
   };
   private readonly scope = toSignal(
     combineLatest([
@@ -125,10 +129,24 @@ export class AuthoringPage {
       : path;
   });
   private readonly cases = viewChild(AuthoringCaseTableComponent);
-  protected readonly importRoute = computed(() => {
+  private readonly authoringBase = computed(() => {
     const scope = this.scope();
     return scope?.orgId && scope.projectId && !this.denied()
-      ? ['/orgs', scope.orgId, 'projects', scope.projectId, 'authoring', 'import-export']
+      ? ['/orgs', scope.orgId, 'projects', scope.projectId, 'authoring']
+      : null;
+  });
+  protected readonly importRoute = computed(() => {
+    const base = this.authoringBase();
+    return base && [...base, 'import-export'];
+  });
+  protected readonly reportsRoute = computed(() => {
+    const base = this.authoringBase();
+    return base && [...base, 'reports'];
+  });
+  protected readonly generationRoute = computed(() => {
+    const base = this.authoringBase();
+    return base && this.session.has('authoring:generate')
+      ? [...base.slice(0, -1), 'generation']
       : null;
   });
   protected readonly projectEmpty = computed(

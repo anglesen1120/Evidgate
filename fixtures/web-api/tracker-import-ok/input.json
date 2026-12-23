@@ -1,0 +1,21 @@
+{
+  "operation_id": "importTrackerIssues",
+  "variant": "ok",
+  "status": 200,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000000013a6"
+  },
+  "latency_ms": 0,
+  "body": {
+    "issues_read": 8,
+    "requirements_created": 5,
+    "requirements_updated": 0,
+    "issues_unchanged": 0,
+    "tracker_items": 3,
+    "skipped": 0,
+    "parents_unresolved": 0,
+    "partial": false,
+    "next_cursor": null,
+    "stop_reason": null
+  }
+}

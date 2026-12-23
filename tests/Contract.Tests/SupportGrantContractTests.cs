@@ -11,6 +11,7 @@ namespace Contract.Tests;
 public sealed class SupportGrantContractTests
 {
     private const string RequestPath = "/support-grants";
+    private const string RequestOperationId = "requestSupportGrant";
     private const string ApprovePath = "/support-grants/{g}/approve";
     private const string RevokePath = "/support-grants/{g}/revoke";
     private const string ListPath = "/orgs/{o}/support-grants";
@@ -23,11 +24,11 @@ public sealed class SupportGrantContractTests
     ];
 
     [Fact]
-    public void Spec_Declares_TheFourSupportOperations()
+    public void Spec_Declares_TheThreeTenantSupportOperations()
     {
         var spec = OpenApiSpec.Load();
 
-        spec.PathKeys.ShouldContain(RequestPath);
+        spec.PathKeys.ShouldNotContain(RequestPath);
         spec.PathKeys.ShouldContain(ApprovePath);
         spec.PathKeys.ShouldContain(RevokePath);
         spec.PathKeys.ShouldContain(ListPath);
@@ -75,18 +76,18 @@ public sealed class SupportGrantContractTests
     }
 
     /// <summary>
-    /// The operator's request operation is documented but not served by the tenant host in this change: the spec
-    /// keeps it, and no tenant route claims it (the served route table and the isolation suite pin that side).
+    /// The operator's request is served on the operator origin (<c>POST /internal/operator/support-grants</c>), which
+    /// the contract excludes, so no tenant path or operation id may claim it.
     /// </summary>
     [Fact]
-    public void Request_IsTheOperatorSideAndNotATenantDecision()
+    public void Request_IsNotATenantContractOperation()
     {
         var spec = OpenApiSpec.Load();
-        var operation = spec.Operation(RequestPath, "post");
 
-        operation["x-permission"]!.GetValue<string>().ShouldBe("support:grant");
-        operation["requestBody"].ShouldNotBeNull("the operator names scope, reason and expiry");
-        spec.ResponseKeys(RequestPath, "post").ShouldContain("201");
+        spec.PathKeys.ShouldNotContain(RequestPath);
+        spec.PathKeys.ShouldNotContain(RequestPath + "/mine");
+        spec.PathKeys.ShouldNotContain(path => path.StartsWith("/internal/", StringComparison.Ordinal));
+        Should.Throw<KeyNotFoundException>(() => spec.DocumentedText(RequestOperationId));
     }
 
     [Fact]

@@ -40,10 +40,11 @@ internal sealed class ArtifactConfiguration : IEntityTypeConfiguration<Artifact>
         builder.Property(row => row.Id).HasColumnName("id");
         builder.Property(row => row.OrgId).HasColumnName("org_id").IsRequired();
         builder.Property(row => row.ProjectId).HasColumnName("project_id").IsRequired();
-        builder.Property(row => row.RunId).HasColumnName("run_id").IsRequired();
-        builder.Property(row => row.ExecutionKey).HasColumnName("execution_key").IsRequired();
-        builder.Property(row => row.AttemptNo).HasColumnName("attempt_no").IsRequired();
+        builder.Property(row => row.RunId).HasColumnName("run_id");
+        builder.Property(row => row.ExecutionKey).HasColumnName("execution_key");
+        builder.Property(row => row.AttemptNo).HasColumnName("attempt_no");
         builder.Property(row => row.AttemptId).HasColumnName("attempt_id");
+        builder.Property(row => row.FileName).HasColumnName("file_name");
         builder.Property(row => row.Kind).HasColumnName("kind").IsRequired();
         builder.Property(row => row.ObjectKey).HasColumnName("object_key").IsRequired();
         builder.Property(row => row.MediaType).HasColumnName("media_type").IsRequired();
@@ -58,6 +59,8 @@ internal sealed class ArtifactConfiguration : IEntityTypeConfiguration<Artifact>
         builder.Property(row => row.Version).HasColumnName("version").HasDefaultValue(1).IsConcurrencyToken();
         builder.Property(row => row.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("now()");
         builder.Property(row => row.UpdatedAt).HasColumnName("updated_at").HasDefaultValueSql("now()");
+        // Written only by the orphan sweeper's SQL: when it first found a ready row's object missing.
+        builder.Property<DateTimeOffset?>("ObjectAbsentAt").HasColumnName("object_absent_at");
     }
 }
 

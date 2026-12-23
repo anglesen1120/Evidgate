@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import {
   afterNextRender,
   afterRenderEffect,
@@ -30,10 +31,13 @@ import { DataTableValueComponent } from '../../../shared/ui/data-table/data-tabl
 import { RowActionComponent } from '../../../shared/ui/data-table/row-action.component';
 import { DataTablePagerComponent } from '../../../shared/ui/data-table/data-table-pager.component';
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow';
-import { errorOf, REASON_UNAVAILABLE, WRITE_REASON } from './editor.model';
+import { createFormFeedback } from '../../../shared/forms/form-feedback';
+import { reasonProblem, reasonRefusal } from '../authoring-reason';
+import { errorOf, WRITE_REASON } from './editor.model';
 import { EditorStore } from './editor.store';
 import { TimelineStore } from './timeline.store';
 import { VersionDiffComponent } from './version-diff.component';
+import { VersionReasonFieldComponent } from './version-reason-field.component';
 
 @Component({
   selector: 'app-editor-timeline',
@@ -53,6 +57,7 @@ import { VersionDiffComponent } from './version-diff.component';
     RowActionComponent,
     DataTablePagerComponent,
     VersionDiffComponent,
+    VersionReasonFieldComponent,
   ],
   providers: [TimelineStore],
   templateUrl: './timeline.component.html',
@@ -64,6 +69,7 @@ export class TimelineComponent {
   protected readonly viewport = inject(NarrowMutationPolicy);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
+  private readonly document = inject(DOCUMENT);
   protected readonly filter = linkedSignal(() => {
     this.store.scope();
     return '';
@@ -79,7 +85,20 @@ export class TimelineComponent {
         : (previous?.value ?? null),
   });
   protected readonly errorOf = errorOf;
-  protected readonly reasonUnavailable = REASON_UNAVAILABLE;
+  // One per opening, so the next confirmation does not open already marked as refused.
+  protected readonly feedback = linkedSignal({
+    source: () => this.confirmation(),
+    computation: () =>
+      createFormFeedback([
+        {
+          id: 'case-restore-reason',
+          label: $localize`:@@authoring.editor.restore-reason:Restore reason`,
+          describedBy: 'case-restore-reason-count',
+          error: () =>
+            reasonProblem(this.store.reason(), true) ?? reasonRefusal(this.store.failure()),
+        },
+      ]),
+  });
   protected readonly writeReason = WRITE_REASON;
   protected readonly historyTitle = $localize`:@@authoring.editor.timeline-tab:Timeline`;
   protected readonly noMatch = $localize`:@@authoring.editor.history-page-no-match:No versions on this page match this filter`;
@@ -248,6 +267,7 @@ export class TimelineComponent {
     const version = this.store.versionDetail();
     if (!version || this.blocked() || !this.viewport.allowsMutation()) return;
     this.opener = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+    this.feedback().reset();
     this.confirmation.set(version.view.version_id);
   }
   hasOpenConfirmation(): boolean {
@@ -273,9 +293,18 @@ export class TimelineComponent {
       { injector: this.injector },
     );
   }
+  private focusReason(): void {
+    afterNextRender(() => this.document.getElementById('case-restore-reason')?.focus(), {
+      injector: this.injector,
+    });
+  }
   protected async restore(): Promise<void> {
     const id = this.confirmation();
     if (!id || this.blocked() || !this.viewport.allowsMutation()) return;
+    if (!this.feedback().submit()) {
+      this.focusReason();
+      return;
+    }
     const attempt = this.store.restore(id);
     this.holdFocusDuringRestore();
     if (await attempt) {
@@ -286,6 +315,6 @@ export class TimelineComponent {
         this.restoredJustNow = true;
         this.confirmation.set(null);
       }
-    }
+    } else if (reasonRefusal(this.store.failure())) this.focusReason();
   }
 }

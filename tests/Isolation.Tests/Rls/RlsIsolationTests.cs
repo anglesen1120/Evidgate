@@ -389,6 +389,12 @@ public sealed partial class RlsIsolationTests : HarnessTest
             }
 
             await owner.ExecuteAsync($"delete from {table} where id = any(@ids)", ("ids", rowIds));
+            // A transfer intent pins its project's consent row: remove it before the project, as the profile sweep does.
+            if (string.Equals(table, "public.ai_transfer_intent", StringComparison.Ordinal))
+            {
+                await owner.ExecuteAsync(
+                    "delete from public.healing_optin where org_id = any(@orgs)", ("orgs", orgIds));
+            }
             if (guarded)
             {
                 await owner.ExecuteAsync("alter table public.support_grant enable trigger support_grant_guard");

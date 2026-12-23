@@ -1,10 +1,12 @@
 using System.Diagnostics;
 using System.Text.Json;
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Persistence.Audit;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Identity.Ci;
 using Evidgate.Modules.Identity.Login;
+using Evidgate.Modules.Identity.Login.Settings;
 using Evidgate.Modules.Identity.Login.Linking;
 using Evidgate.Modules.Identity.Sessions;
 using Evidgate.Modules.Identity.Sessions.Http;
@@ -101,6 +103,7 @@ internal static class LinkEndpoints
         // would infer from the delegate's `Result` return type when the real success status is not 200 (the
         // 204 of the deletion), so the wrapper never reaches the served OpenAPI document.
         group.MapPost("/link/{provider}", StartAsync)
+            .WithJsonBodyLimit()
             .Produces<LinkStartResponse>(StatusCodes.Status200OK)
             .WithSummary("Start adding a second sign-in provider to the signed-in account (02.3.1-T2)");
 
@@ -109,11 +112,13 @@ internal static class LinkEndpoints
             .WithSummary("The second-provider link this session has staged and not confirmed yet (02.3.1-T2)");
 
         group.MapDelete("/link/pending", DeletePendingAsync)
+            .WithoutRequestBody()
             .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status200OK)
             .WithSummary("Discard the staged second-provider link of this session (02.3.1-T2)");
 
         group.MapPost("/link/confirm", ConfirmAsync)
+            .WithoutRequestBody()
             .Produces<LinkConfirmResponse>(StatusCodes.Status200OK)
             .WithSummary("Confirm the staged second-provider link and attach the identity to the signed-in account (02.3.1-T2)");
 
@@ -129,6 +134,7 @@ internal static class LinkEndpoints
         HttpContext context,
         string provider,
         IEnumerable<ILoginProvider> providers,
+        LoginClients clients,
         LoginStateCookie stateCookie,
         ISessionRequestAuthenticator authenticator,
         ExchangeRateLimiter limiter,
@@ -159,7 +165,9 @@ internal static class LinkEndpoints
             return Result.Failure(foreign);
         }
 
-        var selected = Find(providers, provider);
+        var (selected, client) = await LoginProviderCatalog
+            .FindAsync(providers, clients, provider, cancellationToken)
+            .ConfigureAwait(false);
         if (selected is null)
         {
             return Result.Failure(LoginErrors.UnknownProvider);
@@ -180,7 +188,8 @@ internal static class LinkEndpoints
         // The same helper the sign-in route uses, with the calling account as the link target: one place
         // builds the cookie, the PKCE challenge and the authorization URL, so the two cannot drift apart, and
         // the callback decides from the SIGNED state cookie which seam completes the attempt.
-        var began = LoginEndpoints.BeginAuthorization(context, selected, stateCookie, options, clock, returnUrl, resolved.Value);
+        var began = LoginEndpoints.BeginAuthorization(
+            context, selected, client, stateCookie, options, clock, returnUrl, resolved.Value);
         if (!began.IsSuccess)
         {
             return Result.Failure(began.Error!);
@@ -597,25 +606,6 @@ internal static class LinkEndpoints
             "too many provider-link attempts; retry later",
             cancellationToken);
 
-    /// <summary>The provider registered under exactly <paramref name="provider"/> (lower case, ordinal), or null.</summary>
-    private static ILoginProvider? Find(IEnumerable<ILoginProvider> providers, string? provider)
-    {
-        if (providers is null || string.IsNullOrEmpty(provider))
-        {
-            return null;
-        }
-
-        foreach (var candidate in providers)
-        {
-            if (string.Equals(candidate.Name, provider, StringComparison.Ordinal))
-            {
-                return candidate;
-            }
-        }
-
-        return null;
-    }
-
     private static Error TooLarge() => new(
         ApiErrorCode.PayloadTooLarge,
         "the request body is too large",
@@ -634,12 +624,12 @@ internal sealed record LinkStartResponse(string AuthorizationUrl);
 
 /// <summary>The answer of <c>GET /v1/auth/link/pending</c>: the caller's own staged identity.</summary>
 /// <param name="Provider">The provider the identity was verified by.</param>
-/// <param name="Email">The address that provider verified.</param>
+/// <param name="Email">The address that provider verified, or null when it verified none.</param>
 /// <param name="DisplayName">The provider's profile name, or null.</param>
 /// <param name="ExpiresAt">When the staged link stops being confirmable.</param>
 internal sealed record LinkPendingResponse(
     string Provider,
-    string Email,
+    string? Email,
     string? DisplayName,
     DateTimeOffset ExpiresAt);
 

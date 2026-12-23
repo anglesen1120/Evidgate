@@ -21,14 +21,22 @@ namespace Evidgate.Modules.Healing.Application;
 /// a call-bound entry, whose key is the call and the kind.
 /// </param>
 /// <param name="Reason">Optional reason, 1..500 characters.</param>
-/// <param name="ProjectId">The project a call-less entry is metered for, or null for the organization.</param>
+/// <param name="ProjectId">
+/// The project a reserve is held for (required), the project a call-less entry is metered for, or null for the organization.
+/// A consume or refund takes its project from the call's reserve.
+/// </param>
+/// <param name="PlatformMicro">
+/// What the provider may have charged for a consume or refund; null means the consumed amount. It is not part of the
+/// replay payload: it moves only the platform's counter.
+/// </param>
 internal sealed record CreditEntryRequest(
     CreditEntryKind Kind,
     long AmountMicro,
     Guid? CallId,
     string? IdempotencyKey,
     string? Reason,
-    Guid? ProjectId = null);
+    Guid? ProjectId = null,
+    long? PlatformMicro = null);
 
 /// <summary>What an append came to.</summary>
 /// <param name="EntryId">The entry that holds the write: the new one, or the earlier one a replay matched.</param>
@@ -41,7 +49,8 @@ internal sealed record CreditAppendOutcome(Guid EntryId, bool Replayed, long Ava
 /// The one code path that changes an AI credit balance (migration 0135). It never opens, commits or rolls back a
 /// transaction: the account lock, the usage ledger row, the entry and the audit row all run on the caller's tenant
 /// transaction, so a failure anywhere leaves none of them. Writers of one account serialize on its row lock, so the
-/// balance the math reads is the balance it writes and two calls cannot both spend the same credit.
+/// balance the math reads is the balance the entry trigger changes and two calls cannot both spend the same credit.
+/// The balance itself is never written here: the database folds every appended entry into the account row.
 /// </summary>
 internal sealed class AiCreditWriter(
     ITenantDb db,
@@ -62,6 +71,9 @@ internal sealed class AiCreditWriter(
 
     /// <summary>The refusal code of a billing key that already holds a different payload.</summary>
     internal const string KeyConflictCode = "ai_credit_key_conflict";
+
+    /// <summary>The refusal code of a settlement for a call whose reserve another settlement already released.</summary>
+    internal const string AlreadySettledCode = "ai_credit_already_settled";
 
     /// <summary>The ledger unit of an entry; the kind suffix keeps the seven kinds apart in one metric.</summary>
     internal static string LedgerUnit(CreditEntryKind kind) => "micro_credit_" + CreditMath.Wire(kind);
@@ -90,72 +102,109 @@ internal sealed class AiCreditWriter(
             return invalid;
         }
 
-        var projectId = request.ProjectId;
-        if (request.CallId is { } callId)
+        var settlement = await ResolveSettlementAsync(orgId, request, cancellationToken).ConfigureAwait(false);
+        if (settlement.Failure is { } failed)
         {
-            projectId = await db.ScalarAsync<Guid?>(AiCreditSql.CallProject, new { org_id = orgId, id = callId }, cancellationToken)
-                .ConfigureAwait(false);
-            if (projectId is null)
-            {
-                return Result.Failure<CreditAppendOutcome>(Error.NotFound("no healing call with that id is visible to this organization"));
-            }
+            return failed;
         }
 
-        if (request.Kind == CreditEntryKind.Grant)
-        {
-            await db.ExecuteAsync(AiCreditSql.EnsureAccount, new { id = Guid.CreateVersion7(), org_id = orgId }, cancellationToken)
-                .ConfigureAwait(false);
-        }
-
-        var account = await db.QuerySingleOrDefaultAsync<AccountRow>(AiCreditSql.LockAccount, new { org_id = orgId }, cancellationToken)
-            .ConfigureAwait(false);
-        if (account is null)
+        var account = await LockAccountAsync(orgId, cancellationToken).ConfigureAwait(false);
+        if (account is null && request.Kind != CreditEntryKind.Grant)
         {
             return Refuse(request.Kind);
         }
 
         var billingKey = BillingKey(request);
         var hash = PayloadHash(request);
-        var existing = await db.QuerySingleOrDefaultAsync<EntryRow>(
-            AiCreditSql.FindEntry,
-            new { org_id = orgId, billing_key = billingKey },
-            cancellationToken).ConfigureAwait(false);
+        var existing = await FindEntryAsync(orgId, billingKey, cancellationToken).ConfigureAwait(false);
         if (existing is not null)
         {
-            return string.Equals(existing.PayloadHash, hash, StringComparison.Ordinal)
-                ? Result.Success(new CreditAppendOutcome(existing.Id, true, account.BalanceMicro, account.ReservedMicro))
-                : KeyConflict();
+            return ReplayOrConflict(existing, hash, account);
         }
 
-        return await WriteAsync(orgId, request, account, billingKey, hash, projectId, cancellationToken).ConfigureAwait(false);
+        if (request.Kind is CreditEntryKind.Consume or CreditEntryKind.Refund
+            && await db.ScalarAsync<string>(
+                AiCreditSql.SettlementOfCall,
+                new { org_id = orgId, call_id = request.CallId },
+                cancellationToken).ConfigureAwait(false) is not null)
+        {
+            return Result.Failure<CreditAppendOutcome>(Error.Conflict(AlreadySettledCode, "that call's reserve is already settled"));
+        }
+
+        var balance = account is null
+            ? new CreditBalance(0, 0)
+            : new CreditBalance(account.BalanceMicro, account.ReservedMicro);
+        if (!CreditMath.TryApply(balance, request.Kind, request.AmountMicro, out _, settlement.ReleasedMicro))
+        {
+            return Refuse(request.Kind);
+        }
+
+        return await RecordAsync(orgId, request, settlement, account, billingKey, hash, cancellationToken).ConfigureAwait(false);
     }
 
-    private async ValueTask<Result<CreditAppendOutcome>> WriteAsync(
+    /// <summary>Resolves the reserve a consume/refund settles, or refuses a call this tenant cannot see.</summary>
+    private async Task<Settlement> ResolveSettlementAsync(Guid orgId, CreditEntryRequest request, CancellationToken ct)
+    {
+        var projectId = request.ProjectId;
+        long? releasedMicro = null;
+        if (request.Kind is CreditEntryKind.Consume or CreditEntryKind.Refund)
+        {
+            var reserve = await db.QuerySingleOrDefaultAsync<ReserveRow>(
+                AiCreditSql.ReserveEntry,
+                new { org_id = orgId, call_id = request.CallId },
+                ct).ConfigureAwait(false);
+            if (reserve is null)
+            {
+                return Settlement.Fail(Result.Failure<CreditAppendOutcome>(Error.NotFound(
+                    "no reserve with that call is visible to this organization")));
+            }
+
+            // A settlement releases the whole hold: a refund returns all of it, a consume spends at most all of it.
+            releasedMicro = reserve.AmountMicro;
+            projectId = reserve.ProjectId;
+            if (request.AmountMicro > releasedMicro
+                || (request.Kind == CreditEntryKind.Refund && request.AmountMicro != releasedMicro))
+            {
+                return Settlement.Fail(Refuse(request.Kind));
+            }
+        }
+
+        if (request.Kind == CreditEntryKind.Consume
+            && await db.ScalarAsync<Guid?>(AiCreditSql.CallExists, new { org_id = orgId, id = request.CallId }, ct).ConfigureAwait(false) is null)
+        {
+            return Settlement.Fail(Result.Failure<CreditAppendOutcome>(Error.NotFound(
+                "no healing call with that id is visible to this organization")));
+        }
+
+        return new Settlement(null, projectId, releasedMicro);
+    }
+
+    private async ValueTask<Result<CreditAppendOutcome>> RecordAsync(
         Guid orgId,
         CreditEntryRequest request,
-        AccountRow account,
+        Settlement settlement,
+        AccountRow? account,
         string billingKey,
         string hash,
-        Guid? projectId,
         CancellationToken cancellationToken)
     {
-        if (request.CallId is { } call && request.Kind is CreditEntryKind.Consume or CreditEntryKind.Refund
-            && !await FitsTheReserveAsync(orgId, call, request, cancellationToken).ConfigureAwait(false))
+        // The ledger row goes first: it throws when no period is open, refuses a project outside the tenant, and answers
+        // a conflict for a key that holds other work; either way nothing of the entry has been written yet.
+        UsageBatchResult recorded;
+        try
         {
-            return Refuse(request.Kind);
+            recorded = await ledger.RecordAsync(LedgerRequest(request, billingKey, settlement.ProjectId), cancellationToken).ConfigureAwait(false);
+        }
+        catch (ArgumentException error) when ((request.CallId is null || request.Kind == CreditEntryKind.Reserve)
+            && error.Message.Contains("project_id", StringComparison.Ordinal))
+        {
+            // A project outside the tenant is the caller's bad request, not a failed unit of work.
+            return Invalid("/project_id", "the project is not one visible to this organization");
         }
 
-        if (!CreditMath.TryApply(new CreditBalance(account.BalanceMicro, account.ReservedMicro), request.Kind, request.AmountMicro, out var next))
-        {
-            return Refuse(request.Kind);
-        }
-
-        // The ledger row goes first: it throws when no period is open and answers a conflict for a key that holds other
-        // work, and either way nothing of the entry has been written yet.
-        var recorded = await ledger.RecordAsync(LedgerRequest(request, billingKey, projectId), cancellationToken).ConfigureAwait(false);
         if (recorded.Conflicts.Count > 0)
         {
-            return KeyConflict();
+            return await ReplayRacedAsync(orgId, billingKey, hash, account, cancellationToken).ConfigureAwait(false);
         }
 
         if (recorded.Inserted.Count != 1)
@@ -163,12 +212,13 @@ internal sealed class AiCreditWriter(
             throw new InvalidOperationException("the usage ledger already holds this credit entry's billing key without a credit entry");
         }
 
+        account ??= await CreateAccountAsync(orgId, cancellationToken).ConfigureAwait(false);
         var actor = AuditActorResolver.From(principals.Current);
         var entryId = Guid.CreateVersion7();
-        await db.ExecuteAsync(
-            AiCreditSql.UpdateAccount,
-            new { org_id = orgId, id = account.Id, balance_micro = next.AvailableMicro, reserved_micro = next.ReservedMicro },
-            cancellationToken).ConfigureAwait(false);
+
+        // Audit first: the insert locks the platform's daily row, which every organization shares, so no wait for this
+        // organization's audit lock may follow it.
+        await AuditAsync(orgId, entryId, request.Kind, actor, cancellationToken).ConfigureAwait(false);
         await db.ExecuteAsync(
             AiCreditSql.InsertEntry,
             new
@@ -176,19 +226,80 @@ internal sealed class AiCreditWriter(
                 id = entryId,
                 org_id = orgId,
                 account_id = account.Id,
+                project_id = settlement.ProjectId,
                 kind = CreditMath.Wire(request.Kind),
                 amount_micro = request.AmountMicro,
+                released_micro = settlement.ReleasedMicro,
                 call_id = request.CallId,
                 billing_key = billingKey,
                 payload_hash = hash,
                 reason = request.Reason,
                 actor = $"{actor.Type}:{actor.Id}",
+                platform_micro = request.PlatformMicro,
             },
             cancellationToken).ConfigureAwait(false);
 
-        await AuditAsync(orgId, entryId, request.Kind, actor, cancellationToken).ConfigureAwait(false);
+        // The entry trigger folded the entry into the account; read the row this transaction already holds locked.
+        var after = await LockAccountAsync(orgId, cancellationToken).ConfigureAwait(false) ?? account;
+        return Result.Success(new CreditAppendOutcome(entryId, false, after.BalanceMicro, after.ReservedMicro));
+    }
 
-        return Result.Success(new CreditAppendOutcome(entryId, false, next.AvailableMicro, next.ReservedMicro));
+    private async ValueTask<Result<CreditAppendOutcome>> ReplayRacedAsync(
+        Guid orgId,
+        string billingKey,
+        string hash,
+        AccountRow? account,
+        CancellationToken cancellationToken)
+    {
+        // Another writer of the same key may have committed since the replay read above.
+        var raced = await FindEntryAsync(orgId, billingKey, cancellationToken).ConfigureAwait(false);
+        if (raced is null)
+        {
+            return KeyConflict();
+        }
+
+        var racedAccount = account ?? await LockAccountAsync(orgId, cancellationToken).ConfigureAwait(false);
+        return ReplayOrConflict(raced, hash, racedAccount);
+    }
+
+    private async ValueTask<AccountRow> CreateAccountAsync(Guid orgId, CancellationToken cancellationToken)
+    {
+        await db.ExecuteAsync(AiCreditSql.EnsureAccount, new { id = Guid.CreateVersion7(), org_id = orgId }, cancellationToken)
+            .ConfigureAwait(false);
+        return await LockAccountAsync(orgId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("the credit account is missing after its creation");
+    }
+
+    private Task<AccountRow?> LockAccountAsync(Guid orgId, CancellationToken cancellationToken) =>
+        db.QuerySingleOrDefaultAsync<AccountRow>(AiCreditSql.LockAccount, new { org_id = orgId }, cancellationToken);
+
+    private Task<EntryRow?> FindEntryAsync(Guid orgId, string billingKey, CancellationToken cancellationToken) =>
+        db.QuerySingleOrDefaultAsync<EntryRow>(
+            AiCreditSql.FindEntry,
+            new { org_id = orgId, billing_key = billingKey },
+            cancellationToken);
+
+    private static Result<CreditAppendOutcome> ReplayOrConflict(EntryRow existing, string hash, AccountRow? account)
+    {
+        if (!string.Equals(existing.PayloadHash, hash, StringComparison.Ordinal))
+        {
+            return KeyConflict();
+        }
+
+        if (account is null)
+        {
+            throw new InvalidOperationException("a stored credit entry exists without its account");
+        }
+
+        return Result.Success(new CreditAppendOutcome(existing.Id, true, account.BalanceMicro, account.ReservedMicro));
+    }
+
+    private sealed record Settlement(
+        Result<CreditAppendOutcome>? Failure,
+        Guid? ProjectId,
+        long? ReleasedMicro)
+    {
+        internal static Settlement Fail(Result<CreditAppendOutcome> failure) => new(failure, null, null);
     }
 
     /// <summary>
@@ -200,35 +311,9 @@ internal sealed class AiCreditWriter(
         kind = CreditMath.Wire(request.Kind),
         amount_micro = request.AmountMicro.ToString(CultureInfo.InvariantCulture),
         call_id = request.CallId,
-        project_id = request.CallId is null ? request.ProjectId : null,
+        project_id = request.CallId is null || request.Kind == CreditEntryKind.Reserve ? request.ProjectId : null,
         reason = request.Reason,
     }));
-
-    /// <summary>
-    /// A settlement may only draw on its own call's reserve: the account-wide reserved total is shared by every call, so
-    /// without this a retry of one call would consume another call's hold. Runs under the account lock.
-    /// </summary>
-    private async ValueTask<bool> FitsTheReserveAsync(Guid orgId, Guid callId, CreditEntryRequest request, CancellationToken cancellationToken)
-    {
-        var rows = await db.QueryAsync<CallEntryRow>(AiCreditSql.CallEntries, new { org_id = orgId, call_id = callId }, cancellationToken)
-            .ConfigureAwait(false);
-
-        decimal reserved = 0;
-        decimal settled = request.AmountMicro;
-        foreach (var row in rows)
-        {
-            if (row.Kind == CreditMath.Wire(CreditEntryKind.Reserve))
-            {
-                reserved += row.AmountMicro;
-            }
-            else
-            {
-                settled += row.AmountMicro;
-            }
-        }
-
-        return settled <= reserved;
-    }
 
     private static Result<CreditAppendOutcome>? Validate(CreditEntryRequest request)
     {
@@ -257,6 +342,11 @@ internal sealed class AiCreditWriter(
             && (!CreditMath.IsStorable(reason) || CreditMath.CodePointLength(reason) is 0 or > CreditMath.MaxReasonLength))
         {
             return Invalid("/reason", "the reason must be 1 to 500 storable characters");
+        }
+
+        if (request.Kind == CreditEntryKind.Reserve && (request.ProjectId is null || request.ProjectId == Guid.Empty))
+        {
+            return Invalid("/project_id", "a reserve names the project of its call");
         }
 
         return null;
@@ -327,9 +417,9 @@ internal sealed class AiCreditWriter(
         public long ReservedMicro { get; set; }
     }
 
-    private sealed class CallEntryRow
+    private sealed class ReserveRow
     {
-        public string Kind { get; set; } = string.Empty;
+        public Guid ProjectId { get; set; }
 
         public long AmountMicro { get; set; }
     }

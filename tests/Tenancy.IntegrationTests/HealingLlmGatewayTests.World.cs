@@ -7,6 +7,7 @@ using Evidgate.Modules.Healing.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using Npgsql;
 using Shouldly;
 using Xunit;
@@ -30,7 +31,9 @@ public sealed partial class HealingLlmGatewayTests
         }
     }
 
-    private async Task<World> StartAsync(Action<IServiceCollection>? configure = null)
+    private async Task<World> StartAsync(
+        Action<IServiceCollection>? configure = null,
+        long? creditMicro = HealingLlmCreditTestSupport.DefaultGrantMicro)
     {
         var database = await _fixture.SharedDatabaseAsync();
         var org = Guid.CreateVersion7();
@@ -58,6 +61,7 @@ public sealed partial class HealingLlmGatewayTests
         var services = new ServiceCollection();
         services.AddSingleton(dataSource);
         services.AddEvidgateTenancy();
+        services.AddHealingCreditSupport();
 
         // The module's own composition: the Development adapter, the gateway and the typed HTTP client with its pipeline.
         services.AddHealingModule(
@@ -66,7 +70,20 @@ public sealed partial class HealingLlmGatewayTests
 
         configure?.Invoke(services);
 
-        return new World(org, project, dataSource, services.BuildServiceProvider());
+        var provider = services.BuildServiceProvider();
+        var configured = provider.GetRequiredService<IOptions<HealingProviderOptions>>().Value.ProviderName;
+        if (configured is not null)
+        {
+            await HealingLlmOptInTestSupport.SeedActiveOptInAsync(
+                _fixture.OwnerConnectionString(database), org, configured);
+        }
+
+        if (creditMicro is { } amount)
+        {
+            await HealingLlmCreditTestSupport.GrantAsync(provider, org, project, amount);
+        }
+
+        return new World(org, project, dataSource, provider);
     }
 
     /// <summary>
@@ -82,7 +99,7 @@ public sealed partial class HealingLlmGatewayTests
             provider.GetRequiredService<HttpHealingLlmProvider>()));
 
         // The key handler resolves the configured secret per request; this world has no secret store, so one fixed value.
-        services.TryAddSingleton<ISecretProvider>(new FixedSecret());
+        services.Replace(ServiceDescriptor.Singleton(HealingLlmTestSeams.ReadableKey()));
         services.PostConfigure<HealingProviderOptions>(options =>
         {
             options.ApiKeySecret = SecretNames.HealingLlmApiKey;
@@ -226,11 +243,5 @@ public sealed partial class HealingLlmGatewayTests
 
             return Task.FromResult(respond(request));
         }
-    }
-
-    private sealed class FixedSecret : ISecretProvider
-    {
-        public ValueTask<string?> GetSecretAsync(string name, CancellationToken cancellationToken = default) =>
-            ValueTask.FromResult<string?>("test-key-not-a-secret");
     }
 }

@@ -12,14 +12,23 @@ internal static class ArtifactObjectKey
         "the artifact's stored object key is not the key its row mints, so the report was not read; an operator must look at this artifact";
 
     /// <summary>
-    /// True when the row's stored <c>object_key</c> is exactly the final key the row's own coordinates mint
-    /// (<see cref="ArtifactKeyMinter.Mint"/>). The 0028 shape CHECK enforces this in the database; this is the same
-    /// statement in code, so the read never names an object the row does not own.
+    /// True when the row's stored <c>object_key</c> is exactly the final key the row's own coordinates mint: the run
+    /// key of <see cref="ArtifactKeyMinter.Mint"/> for a run-bound row, the input key of
+    /// <see cref="ArtifactKeyMinter.Input"/> for a requirement-input row. The shape CHECK enforces this in the
+    /// database; this is the same statement in code, so the read never names an object the row does not own.
     /// </summary>
     /// <param name="artifact">The row about to be read.</param>
     /// <returns><see langword="true"/> when the key is the row's minted final key.</returns>
     public static bool IsMintedFor(Artifact artifact)
     {
+        if (artifact.RunId is null)
+        {
+            return string.Equals(
+                artifact.ObjectKey,
+                ArtifactKeyMinter.Input(artifact.OrgId, artifact.ProjectId, artifact.Id),
+                StringComparison.Ordinal);
+        }
+
         string minted;
 
         try
@@ -27,9 +36,9 @@ internal static class ArtifactObjectKey
             minted = ArtifactKeyMinter.Mint(
                 artifact.OrgId,
                 artifact.ProjectId,
-                artifact.RunId,
-                artifact.ExecutionKey,
-                artifact.AttemptNo,
+                artifact.RunId.Value,
+                artifact.ExecutionKey ?? string.Empty,
+                artifact.AttemptNo ?? 0,
                 artifact.Id);
         }
         catch (ArgumentException)

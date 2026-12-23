@@ -1,0 +1,19 @@
+{
+  "operation_id": "estimateAuthoringGeneration",
+  "variant": "opt-in-off",
+  "status": 200,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000a742000d"
+  },
+  "latency_ms": 0,
+  "body": {
+    "model_tier": "small",
+    "cache_hit": false,
+    "credit_cost_micro": 1200000,
+    "credits_available_micro": 1240000000,
+    "cap_blocked": false,
+    "opt_in": "off",
+    "output_kind": "checklist",
+    "output_schema_version": "checklist.v1"
+  }
+}

@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using Evidgate.Modules.Authoring.Application.Intake;
 using Shouldly;
 using Xunit;
 using static Tenancy.IntegrationTests.RegistryApi;
@@ -43,7 +44,19 @@ public sealed class AuthoringIntakeTests(PostgresTenancyFixture fixture)
         var refused = await world.PostAsync(new { kind = "text", feature_node_id = world.Node, text = "Bearer " + marker });
         refused.Status.ShouldBe(HttpStatusCode.UnprocessableEntity);
         refused.Body.GetRawText().ShouldNotContain(marker);
+        var token = "gh" + "p_" + "0123456789abcdefghijABCDEFGHIJ456789";
+        foreach (var shaped in new[] { $"see**{token}**now", $"key:{token}", "Mật khẩu: password" + "=hunter2" })
+        {
+            var wrapped = await world.PostAsync(new { kind = "text", feature_node_id = world.Node, text = shaped });
+            wrapped.Status.ShouldBe(HttpStatusCode.UnprocessableEntity, shaped);
+            wrapped.Body.GetRawText().ShouldContain("secret_value_detected");
+            wrapped.Body.GetRawText().ShouldNotContain(token);
+        }
+
         (await fixture.ScalarAsync<int>(world.Database, $"select count(*)::int from public.authoring_intake where org_id='{world.Org}'")).ShouldBe(1);
+
+        var guidance = await world.PostAsync(new { kind = "text", feature_node_id = world.Node, text = "Include basic positive/negative cases." });
+        guidance.Status.ShouldBe(HttpStatusCode.Created, guidance.ErrorMessage);
     }
 
     [Fact]
@@ -97,6 +110,59 @@ public sealed class AuthoringIntakeTests(PostgresTenancyFixture fixture)
         mismatch.ErrorCode.ShouldBe("project_scope_mismatch");
         var inScope = TenancyApiFactory.Caller(org: world.Org, user: world.User, project: world.Project);
         (await world.Client.SendAsync(HttpMethod.Get, detail, inScope)).Status.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task StatusRead_InvalidStoredCaps_ReportsLongEtaClass()
+    {
+        await using var world = await IntakeApiWorld.StartAsync(fixture);
+        var unreadable = "{}";
+        var outOfRange = IntakeCapsJson.Serialize(IntakeCaps.Default with { MaxConcurrentExtractionsPerTenant = 0 });
+
+        foreach (var caps in new[] { unreadable, outOfRange })
+        {
+            var id = await InsertReceivedTextIntakeAsync(world, caps);
+            var view = await world.Client.SendAsync(HttpMethod.Get, $"{world.Path}/{id}", world.As);
+
+            view.Status.ShouldBe(HttpStatusCode.OK);
+            view.Text("eta_class").ShouldBe("long");
+        }
+
+        var control = await InsertReceivedTextIntakeAsync(world, IntakeCapsJson.Serialize(IntakeCaps.Default));
+        var valid = await world.Client.SendAsync(HttpMethod.Get, $"{world.Path}/{control}", world.As);
+        valid.Status.ShouldBe(HttpStatusCode.OK);
+        valid.Text("eta_class").ShouldBe("short");
+    }
+
+    [Fact]
+    public async Task StatusRead_TinyTimeoutAtMaxConcurrency_DoesNotOverflowEtaProduct()
+    {
+        await using var world = await IntakeApiWorld.StartAsync(fixture);
+        var caps = IntakeCapsJson.Serialize(IntakeCaps.Default with
+        {
+            ExtractionTimeout = TimeSpan.FromTicks(1),
+            MaxConcurrentExtractionsPerTenant = IntakeCapsRules.MaxConcurrentExtractionsCeiling,
+        });
+        var id = await InsertReceivedTextIntakeAsync(world, caps);
+
+        var view = await world.Client.SendAsync(HttpMethod.Get, $"{world.Path}/{id}", world.As);
+
+        view.Status.ShouldBe(HttpStatusCode.OK);
+        view.Text("eta_class").ShouldBe("short", "the queue is empty and the bound is far above it");
+    }
+
+    private static async Task<Guid> InsertReceivedTextIntakeAsync(IntakeApiWorld world, string capsJson)
+    {
+        var id = Guid.CreateVersion7();
+
+        await world.Fixture.ExecuteAsync(
+            world.Database,
+            $"""
+            insert into public.authoring_intake (id, org_id, project_id, feature_node_id, kind, input_text, media_type, declared_bytes, caps)
+            values ('{id:D}', '{world.Org:D}', '{world.Project:D}', '{world.Node:D}', 'text', 'x', 'text/plain', 1, '{capsJson}'::jsonb);
+            """);
+
+        return id;
     }
 
     private static async Task RefusedTextAsync(IntakeApiWorld world, string text, string reason) =>

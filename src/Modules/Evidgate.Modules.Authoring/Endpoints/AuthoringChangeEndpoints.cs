@@ -66,6 +66,7 @@ internal static class AuthoringChangeEndpoints
             .WithSummary("One queued change, with the ETag an apply sends back");
 
         authoring.MapPost("/changes/{c}/discard", DiscardAsync)
+            .WithoutRequestBody()
             .Produces<DiscardedAuthoringChangeResponse>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status404NotFound)
@@ -74,6 +75,7 @@ internal static class AuthoringChangeEndpoints
             .WithSummary("Discard one pending change; the state is the precondition");
 
         authoring.MapPost("/changes:apply", ApplyAsync)
+            .WithJsonBodyLimit()
             .Produces<ApplyAuthoringChangesResponse>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status404NotFound)
@@ -230,6 +232,7 @@ internal static class AuthoringChangeEndpoints
             new ApplyAuthoringChangesCommand(
                 p,
                 changeIds ?? [],
+                body,
                 ifMatch,
                 AuthoringEndpointSupport.IdempotencyKey(context)),
             cancellationToken).ConfigureAwait(false);

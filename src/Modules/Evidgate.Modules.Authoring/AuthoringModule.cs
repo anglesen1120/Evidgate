@@ -2,15 +2,18 @@ using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.Modules.Authoring.Application;
 using Evidgate.Modules.Authoring.Application.Commands;
+using Evidgate.Modules.Authoring.Application.Generation;
 using Evidgate.Modules.Authoring.Application.Import;
 using Evidgate.Modules.Authoring.Application.Intake;
 using Evidgate.Modules.Authoring.Application.Reports;
 using Evidgate.Modules.Authoring.Application.Reports.Sections;
 using Evidgate.Modules.Authoring.Contracts;
 using Evidgate.Modules.Authoring.Domain;
+using Evidgate.Modules.Authoring.Infrastructure.Generation;
 using Evidgate.Modules.Authoring.Infrastructure.Persistence;
 using Evidgate.Modules.Authoring.Trackers.Infrastructure;
 using Evidgate.Modules.Evidence.Contracts;
+using Evidgate.Modules.Healing.Contracts;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -91,10 +94,28 @@ internal static class AuthoringModule
         services.AddReportSectionBuilders();
         services.TryAddScoped<TestReportSourceReader>();
         services.TryAddScoped<TestReportStore>();
+        services.TryAddScoped<TestReportShareStore>();
+        services.TryAddSingleton<ReportShareResolver>();
 
         // The read-only tracker connections (Jira Cloud, Linear): OAuth clients, the allowlisted provider HTTP client,
         // the callback and the store. An absent client leaves its provider unavailable rather than failing the host.
         services.AddTrackerConnections();
+        services.AddTrackerSyncRequests();
+
+        // Generation routing is bound to its single config key; a missing or half-set value fails closed in the resolver.
+        services.AddOptions<GenerationRoutingOptions>().BindConfiguration(GenerationRoutingOptions.SectionName);
+        services.TryAddSingleton<GenerationRouting>();
+        services.TryAddScoped<GenerationInputReader>();
+        services.TryAddScoped<GenerationUseRecorder>();
+        services.TryAddScoped<GenerationSourceReader>();
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddScoped<GenerationCache>();
+        services.TryAddScoped<GenerationPlanner>();
+
+        // The gate metrics' authoring reads and the AI credit's per-action usage: scoped reads over the callers' open
+        // tenant scope, answered on demand by the operator snapshot job and the credit read.
+        services.TryAddScoped<IAuthoringGateFactsReader, AuthoringGateFactsReader>();
+        services.TryAddScoped<IAiActionUsageReader, AiActionUsageReader>();
 
         return services;
     }

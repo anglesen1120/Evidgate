@@ -69,8 +69,13 @@ internal sealed partial class TenantRowFactory
             }
         }
 
+        var review = new ReviewVersions(table, corruptedForeignKey);
         foreach (var foreignKey in _schema.ForeignKeysOf(table))
         {
+            if (review.Defers(foreignKey.Name))
+            {
+                continue;
+            }
             // MATCH SIMPLE (the only match type in this schema): a composite key with a NULL member
             // is not enforced, so such a reference is left NULL unless it is the key under test.
             // Following it can also loop forever — a self-reference (feature_node.parent_id,
@@ -96,9 +101,18 @@ internal sealed partial class TenantRowFactory
             var requiredLinkItem = string.Equals(table, "public.requirement_link", StringComparison.Ordinal)
                 && string.Equals(foreignKey.Name, "requirement_link_item_fk", StringComparison.Ordinal)
                 && !string.Equals(corruptedForeignKey, "requirement_link_case_fk", StringComparison.Ordinal);
+            // A bug link names exactly one case the same way: the manual case unless the catalog key is under test.
+            var requiredBugLinkCase = string.Equals(table, "public.tracker_item_link", StringComparison.Ordinal)
+                && string.Equals(foreignKey.Name, "tracker_item_link_case_fk", StringComparison.Ordinal)
+                && !string.Equals(corruptedForeignKey, "tracker_item_link_catalog_fk", StringComparison.Ordinal);
+            // Only requirement inputs carry no run (0165 CHECK); the generated artifact is a run-bound kind.
+            var requiredArtifactRun = string.Equals(foreignKey.Name, "artifact_run_fk", StringComparison.Ordinal);
             if (!(corruptedForeignKey is not null && corrupted)
+                && !requiredArtifactRun
                 && !requiredIntakeNode
                 && !requiredLinkItem
+                && !requiredBugLinkCase
+                && !IsRequiredPinReference(table, foreignKey.Name)
                 && ownColumns.Length > 0
                 && ownColumns.Any(column => !_schema.ColumnsOf(table).Single(c => string.Equals(c.Name, column, StringComparison.Ordinal)).NotNull))
             {
@@ -138,6 +152,12 @@ internal sealed partial class TenantRowFactory
 
             var assigned = false;
             Assign(foreignKey, parent, parentOrg, onlyUnset: false, ref assigned);
+            review.Saw(foreignKey.Name, parent);
+        }
+
+        if (review is { SecondColumn: { } second, Parent: { } version })
+        {
+            values[second] = await SiblingVersionAsync(version);
         }
 
         if (corruption is { } deferred)
@@ -155,11 +175,29 @@ internal sealed partial class TenantRowFactory
                 // pinned version, which names the requirement too, is the one other key the move can break.
                 var keptProject = values.GetValueOrDefault("project_id");
                 Assign(deferred.Key, deferred.Parent, tenantParentOrg, onlyUnset: false, ref assigned);
-                if (string.Equals(deferred.Key.Name, "requirement_link_requirement_fk", StringComparison.Ordinal) && keptProject is not null)
+                if (deferred.Key.Name is "requirement_link_requirement_fk" or "requirement_link_review_requirement_fk" && keptProject is not null)
                 {
                     values["project_id"] = keptProject;
                 }
             }
+        }
+
+        await GivePinItsOwnRunAsync(table, org, corruptedForeignKey, values, cancellationToken);
+
+        // checklist_item_lineage's two item keys resolve to the org's one cached item and its not-self CHECK (0150)
+        // would refuse the row before any composite foreign key under test: the second key takes a sibling item.
+        if (string.Equals(table, "public.checklist_item_lineage", StringComparison.Ordinal))
+        {
+            await DistinguishLineageItemsAsync(org, values, cancellationToken);
+        }
+
+        // role_profile_use's exclusive CHECK binds the visible profile id to its backing key (0145), so the
+        // corrupted key keeps the binding and the refusal is the foreign key rather than the CHECK.
+        if (string.Equals(table, "public.role_profile_use", StringComparison.Ordinal)
+            && values.TryGetValue("custom_profile_id", out var customProfileId)
+            && customProfileId is not null)
+        {
+            values["profile_id"] = customProfileId;
         }
 
         // policy_activation's unique key is (org_id, project_id): one activation per project. A row that shares a
@@ -171,6 +209,13 @@ internal sealed partial class TenantRowFactory
         {
             var ownProject = await CreateAsync("public.project", org, forcedId: null, cancellationToken);
             values["project_id"] = ownProject.Values[TenantFkScan.TenantKeyColumn];
+        }
+
+        // Transfer evidence names its project twice (project and call keys), so no call can stay valid once the project
+        // is moved; a call id of its own keeps the corrupt row off unique (org_id, call_id).
+        if (string.Equals(corruptedForeignKey, "cross_border_transfer_evidence_project_fk", StringComparison.Ordinal))
+        {
+            values["call_id"] = Guid.CreateVersion7();
         }
 
         // quarantine_entry's partial unique index (org_id, project_id, case_id) WHERE state = 'active'
@@ -232,7 +277,7 @@ internal sealed partial class TenantRowFactory
 
         foreach (var column in _schema.ColumnsOf(table))
         {
-            if (values.ContainsKey(column.Name) || !column.NotNull || column.HasDefault)
+            if (values.ContainsKey(column.Name) || !column.NotNull || column.HasDefault || column.IsGenerated)
             {
                 continue;
             }
@@ -256,7 +301,16 @@ internal sealed partial class TenantRowFactory
 
         // A support grant's id has a database default, so it is not generated above, yet the suite addresses every
         // tenant row by its `id`.
-        if (string.Equals(table, "public.support_grant", StringComparison.Ordinal)
+        // The same holds for platform_operator, the parent support_grant.operator_user_id names.
+        if (table is "public.support_grant" or "public.platform_operator"
+            && !values.ContainsKey(TenantFkScan.TenantKeyColumn))
+        {
+            values[TenantFkScan.TenantKeyColumn] = forcedId ?? Guid.CreateVersion7();
+        }
+
+        // tracker_sync's id also has a database default, so the generator would omit it although the suite
+        // addresses every tenant row by its id.
+        if (string.Equals(table, "public.tracker_sync", StringComparison.Ordinal)
             && !values.ContainsKey(TenantFkScan.TenantKeyColumn))
         {
             values[TenantFkScan.TenantKeyColumn] = forcedId ?? Guid.CreateVersion7();
@@ -267,6 +321,9 @@ internal sealed partial class TenantRowFactory
         // per-column rule cannot produce it — derive it from the values just resolved.
         if (string.Equals(table, "public.artifact", StringComparison.Ordinal))
         {
+            // Nullable since 0165, required by the run-bound shape, so the NOT NULL rule no longer fills them.
+            values.TryAdd("execution_key", new string('a', 64));
+            values.TryAdd("attempt_no", 1);
             values["object_key"] = $"org/{values[TenantFkScan.TenantColumn]}/project/{values["project_id"]}"
                 + $"/run/{values["run_id"]}/attempt/{values["execution_key"]}/{values["attempt_no"]}"
                 + $"/{values[TenantFkScan.TenantKeyColumn]}";
@@ -282,14 +339,7 @@ internal sealed partial class TenantRowFactory
             values["reason"] = "generated adjustment";
         }
 
-        // A credit entry that names a call must be a call-bound kind (0135 CHECK); the corrupt row of the composite-FK
-        // suite fills call_id, so its kind travels with it or the CHECK (23514) would answer before the foreign key.
-        if (string.Equals(table, "public.ai_credit_entry", StringComparison.Ordinal)
-            && values.TryGetValue("call_id", out var creditCall)
-            && creditCall is not null)
-        {
-            values["kind"] = "reserve";
-        }
+        ApplyAiCreditRules(table, values);
 
         // A live connection holds an access token (0139 CHECK) and the column is nullable, so the generator, which fills
         // only NOT NULL members, leaves it for this rule.
@@ -446,27 +496,4 @@ internal sealed partial class TenantRowFactory
     /// <summary>True when <paramref name="foreignKey"/> alone owns at least one column of <paramref name="uniqueKey"/>.</summary>
     private static bool OwnsKeyColumn(ScannedForeignKey foreignKey, ScannedForeignKey[] enforced, ScannedUniqueKey uniqueKey) =>
         OwnedColumns(foreignKey, enforced).Any(column => uniqueKey.Columns.Contains(column));
-
-    /// <summary>The parent row for <paramref name="org"/>: the generated one, or (when allowed) a freshly created and inserted one.</summary>
-    private async Task<GeneratedRow> ResolveParentAsync(
-        string table,
-        Guid org,
-        Guid? forcedId,
-        bool createMissingParents,
-        CancellationToken cancellationToken)
-    {
-        if (_created.TryGetValue((table, org), out var existing))
-        {
-            return existing;
-        }
-
-        if (!createMissingParents)
-        {
-            throw new InvalidOperationException(
-                $"no {table} row was generated for org {org}: the corrupt row's parents must already exist "
-                + "(create the valid row for both orgs before asking for the corruption)");
-        }
-
-        return await CreateAsync(table, org, forcedId, cancellationToken);
-    }
 }

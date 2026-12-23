@@ -23,6 +23,40 @@ internal static partial class ArtifactKeyMinter
     [GeneratedRegex("\\A[0-9a-f]{64}\\z", RegexOptions.CultureInvariant)]
     private static partial Regex ExecutionKeyShape();
 
+    private const string Uuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+
+    /// <summary>
+    /// The three forms <see cref="Mint"/>, <see cref="StagingKey"/> and <see cref="Input"/> produce, ids in
+    /// lowercase <c>D</c>.
+    /// </summary>
+    [GeneratedRegex(
+        "\\A(?:pending/(?<org>" + Uuid + ")/(?<id>" + Uuid + ")"
+        + "|org/(?<org>" + Uuid + ")/project/" + Uuid + "/run/" + Uuid + "/attempt/[0-9a-f]{64}/[1-9][0-9]*/(?<id>" + Uuid + ")"
+        + "|org/(?<org>" + Uuid + ")/project/" + Uuid + "/input/(?<id>" + Uuid + "))\\z",
+        RegexOptions.CultureInvariant,
+        matchTimeoutMilliseconds: 250)]
+    private static partial Regex MintedKeyShape();
+
+    /// <summary>
+    /// The artifact id of a key this system mints for <paramref name="org"/>. False for any other shape and for a key
+    /// under another organization, so a listed object is never acted on for a tenant it does not belong to.
+    /// </summary>
+    /// <param name="key">A key as the store lists it.</param>
+    /// <param name="org">The organization in scope.</param>
+    /// <param name="artifactId">The artifact the key names.</param>
+    public static bool TryParse(string key, Guid org, out Guid artifactId)
+    {
+        artifactId = Guid.Empty;
+        var match = MintedKeyShape().Match(key);
+        if (!match.Success || Guid.ParseExact(match.Groups["org"].Value, "D") != org)
+        {
+            return false;
+        }
+
+        artifactId = Guid.ParseExact(match.Groups["id"].Value, "D");
+        return true;
+    }
+
     /// <summary>
     /// The final object key of one artifact (06.1.1 §2 AC2, §5). <paramref name="executionKey"/> must be 64 lowercase
     /// hex characters and <paramref name="attemptNo"/> at least 1; every id is rendered lowercase <c>D</c>.
@@ -55,6 +89,18 @@ internal static partial class ArtifactKeyMinter
             CultureInfo.InvariantCulture,
             $"org/{org:D}/project/{project:D}/run/{run:D}/attempt/{executionKey}/{attemptNo}/{artifactId:D}");
     }
+
+    /// <summary>
+    /// The final object key of a requirement-input artifact, which belongs to its project and to no run:
+    /// <c>org/&lt;org_id&gt;/project/&lt;project_id&gt;/input/&lt;artifact_id&gt;</c>, the input form the 0165
+    /// <c>artifact_object_key_shape_check</c> accepts. Every id is rendered lowercase <c>D</c>.
+    /// </summary>
+    /// <param name="org">The owning organization (<c>evidgate.org_id</c>).</param>
+    /// <param name="project">The project the artifact belongs to.</param>
+    /// <param name="artifactId">The artifact's own UUIDv7 id.</param>
+    /// <returns>The server-chosen object key.</returns>
+    public static string Input(Guid org, Guid project, Guid artifactId) =>
+        string.Create(CultureInfo.InvariantCulture, $"org/{org:D}/project/{project:D}/input/{artifactId:D}");
 
     /// <summary>
     /// The deterministic staging key of one artifact (06.1.2 §5): <c>pending/&lt;org_id&gt;/&lt;artifact_id&gt;</c>,

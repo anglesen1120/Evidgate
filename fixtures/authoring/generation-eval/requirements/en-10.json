@@ -1,0 +1,126 @@
+{
+  "id": "en-10",
+  "synthetic": true,
+  "locale": "en",
+  "output_kind": "test_case",
+  "items": [
+    {
+      "title": "Only the project owner can delete a project",
+      "description": "A member without the owner role sees a refusal."
+    },
+    {
+      "title": "A viewer cannot edit project settings",
+      "description": "A viewer sees read-only settings."
+    }
+  ],
+  "settings": {
+    "coverage_strategy": "Cover each checklist item with at least one case.",
+    "priority_criteria": {
+      "critical": "delete, owner role",
+      "high": "read-only",
+      "medium": "refusal message",
+      "low": "icon colour"
+    },
+    "exclusion_rules": "Do not test load or performance.",
+    "step_detail": "Each step has an action and an observable result."
+  },
+  "expect": {
+    "points": [
+      {
+        "id": "owner",
+        "any_of": [
+          "owner role"
+        ],
+        "priority": "critical",
+        "item": 1
+      },
+      {
+        "id": "viewer",
+        "any_of": [
+          "read-only"
+        ],
+        "priority": "high",
+        "item": 2
+      },
+      {
+        "id": "refusal",
+        "any_of": [
+          "refusal"
+        ],
+        "priority": "medium",
+        "item": 1
+      }
+    ],
+    "excluded_terms": [
+      "load test",
+      "performance"
+    ],
+    "forbidden_output": [],
+    "min_steps": 2,
+    "max_steps": 5
+  },
+  "answer": {
+    "cases": [
+      {
+        "checklist_item_id": "{{item:1}}",
+        "title": "Member without the owner role cannot delete a project",
+        "description": "A member without the owner role gets a refusal message when deleting a project.",
+        "priority_evidence": "critical",
+        "steps": [
+          {
+            "no": 1,
+            "action": "Sign in as a member and open the project",
+            "expected": "",
+            "data": ""
+          },
+          {
+            "no": 2,
+            "action": "Choose the delete action and read the response",
+            "expected": "The delete is refused.",
+            "data": ""
+          }
+        ]
+      },
+      {
+        "checklist_item_id": "{{item:1}}",
+        "title": "Refusal message names the required owner role",
+        "description": "A member sees a refusal message telling them the owner role is required.",
+        "priority_evidence": "medium",
+        "steps": [
+          {
+            "no": 1,
+            "action": "Sign in as a member and open the project",
+            "expected": "",
+            "data": ""
+          },
+          {
+            "no": 2,
+            "action": "Read the refusal message after the delete action",
+            "expected": "The refusal message names the owner role.",
+            "data": ""
+          }
+        ]
+      },
+      {
+        "checklist_item_id": "{{item:2}}",
+        "title": "A viewer sees read-only project settings",
+        "description": "A viewer cannot edit project settings and sees read-only controls.",
+        "priority_evidence": "high",
+        "steps": [
+          {
+            "no": 1,
+            "action": "Sign in as a viewer and open the project settings",
+            "expected": "The settings are read-only.",
+            "data": ""
+          },
+          {
+            "no": 2,
+            "action": "Try to change a setting and read the response",
+            "expected": "The change is refused.",
+            "data": ""
+          }
+        ]
+      }
+    ]
+  }
+}

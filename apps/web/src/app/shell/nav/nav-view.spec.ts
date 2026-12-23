@@ -147,6 +147,7 @@ describe('NavViewService (09.1.1-T4.1)', () => {
       'authoring',
       'pending-changes',
       'generation',
+      'trackers',
     ]);
     expect(idsOf(view.groups(), 'administration')).toEqual([
       'members',
@@ -160,6 +161,29 @@ describe('NavViewService (09.1.1-T4.1)', () => {
     expect(view.destinations().find((entry) => entry.id === 'audit')?.groupLabel).toBe(
       'Billing & Audit',
     );
+  });
+
+  it('lists the usage page in the strip beside its tab, only while usage:read admits it', async () => {
+    await authenticatedWithProject();
+    const billing = () =>
+      view
+        .settingsSections()
+        .find((section) => section.id === 'billing')
+        ?.items.map((item) => ({ id: item.id, link: item.link }));
+
+    expect(billing()).toEqual([
+      { id: 'quota-retention', link: ['/orgs', ORG.id, 'settings', 'quota-retention'] },
+      { id: 'audit', link: ['/orgs', ORG.id, 'settings', 'audit'] },
+      { id: 'quota', link: ['/orgs', ORG.id, 'usage'] },
+    ]);
+  });
+
+  it('leaves the usage page out of the strip without usage:read', async () => {
+    source.granted = new Set(['organization:read', 'audit:read']);
+    await authenticatedWithProject();
+
+    const ids = view.settingsSections().flatMap((section) => section.items.map((item) => item.id));
+    expect(ids).toEqual(['audit']);
   });
 
   it('falls back to standalone Members without the Settings index permission', async () => {
@@ -194,7 +218,7 @@ describe('NavViewService (09.1.1-T4.1)', () => {
     await authenticatedWithProject();
 
     expect(linkOf(view, 'pending-changes')).toBeUndefined();
-    expect(idsOf(view.groups(), 'authoring')).toEqual(['authoring', 'generation']);
+    expect(idsOf(view.groups(), 'authoring')).toEqual(['authoring', 'generation', 'trackers']);
   });
 
   it('drops a whole group when none of its entries survive', async () => {

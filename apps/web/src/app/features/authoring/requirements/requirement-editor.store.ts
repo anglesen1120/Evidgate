@@ -11,7 +11,7 @@ import {
 import { isApiRequestError, type ApiError } from '../../../core/http/api-error';
 import { createRetryAfterWait } from '../../../core/http/retry';
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow';
-import { KeyedIntent } from './requirements-intent';
+import { KeyedIntent } from '../../../core/http/keyed-intent';
 import {
   RequirementConflict,
   RequirementsDataService,

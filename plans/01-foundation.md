@@ -158,6 +158,7 @@ Schema `evidgate` also holds the NULL-safe helper functions the RLS policies rea
 | 01.2.1-T5 | Commit/PR conventions: Conventional Commits, PR template, CODEOWNERS draft | XS | V1 | G1 | — |
 | 01.2.1-T6 | Review-blocker diff gate: port the coordinator scan to `scripts/check-review-blockers.py`, wire stage `check-review-blockers` into `verify.sh` and CI, and add the U1 comment-id ratchet (owner decision 2026-10-30) | M | V1 | G1 | 01.2.1-T1 |
 | 01.2.1-T7 | Path-scoped gate tiers: a classifier reads the changed paths (committed range plus uncommitted work) and picks `docs`, `no-dotnet` or `full`; `verify.sh` prints the chosen tier and runs only that tier's stages; `EVIDGATE_GATE_SCOPE` can only widen the tier, CI forces `full`, and a `check-gate-scope` stage tests the classifier (owner decision 2026-10-30) | M | V1 | G1 | 01.2.1-T6 |
+| 01.2.1-T8 | Compile-time request delegates for the API routes (ASP.NET Core Request Delegate Generator, fallbacks are build errors), and the measured effect on the slow integration suites (coordinator-queued speed-up) | S | V1 | G1 | 01.2.1-T1 |
 
 ### Epic 01.3 Contract-first pipeline (M0-M1)
 
@@ -279,7 +280,7 @@ Units: person-days of one senior full-stack .NET + Angular developer (00 §6, CR
 | Epic | V1 | V2 | V3 | Total |
 |---|---|---|---|---|
 | 01.1 Stack compatibility and repository bootstrap | 7.0 | 0 | 0.25 | 7.25 |
-| 01.2 Quality gates | 5.0 | 0 | 0 | 5.0 |
+| 01.2 Quality gates | 5.5 | 0 | 0 | 5.5 |
 | 01.3 Contract-first pipeline | 9.5 | 0 | 0 | 9.5 |
 | 01.4 Database foundation and CQRS pipeline | 12.5 | 0 | 0 | 12.5 |
 | 01.5 Outbox and task queue | 7.0 | 0 | 0 | 7.0 |
@@ -288,9 +289,9 @@ Units: person-days of one senior full-stack .NET + Angular developer (00 §6, CR
 | 01.8 Local dev stack | 3.0 | 0 | 0 | 3.0 |
 | 01.9 ADRs and engineering docs | 2.0 | 0 | 0 | 2.0 |
 | 01.10 Dogfooding | 3.0 | 0.5 | 0 | 3.5 |
-| **Total** | **58.5** | **0.5** | **0.25** | **59.25** |
+| **Total** | **59.0** | **0.5** | **0.25** | **59.75** |
 
-→ with 20 % buffer **71.1** person-days
+→ with 20 % buffer **71.7** person-days
 
 ## 13. Contract change requests
 

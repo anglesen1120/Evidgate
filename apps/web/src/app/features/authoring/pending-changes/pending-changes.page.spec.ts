@@ -61,6 +61,7 @@ describe('PendingChangesPage', () => {
       discarded_at: '2026-11-19T00:00:00Z',
     });
     TestBed.configureTestingModule({
+      imports: [PendingChangesPage],
       providers: [
         provideRouter([]),
         {
@@ -232,7 +233,7 @@ describe('PendingChangesPage', () => {
   it.each([
     { kind: 'comment', stale: false, state: 'Queued' },
     { kind: 'comment', stale: true, state: 'Stale' },
-    { kind: 'merge', stale: false, state: 'Unavailable' },
+    { kind: 'merge', stale: false, state: 'Queued' },
   ] as const)(
     'shows $state on the inspected $kind without applying it',
     async ({ kind, stale, state }) => {
@@ -315,13 +316,43 @@ describe('PendingChangesPage', () => {
     await fixture.whenStable();
     expect(await ui.disabled('[data-pending-apply]')).toBe(false);
   });
-  it.each(['merge', 'split'] as const)('blocks %s apply with an explanation', async (kind) => {
-    listPending.mockResolvedValue({ items: [pendingRow(kind)], next_cursor: null });
-    const { ui } = await setup();
-    expect(await ui.disabled('[data-pending-apply]')).toBe(true);
-    expect(await ui.text()).toContain(PENDING_COPY.blockedStructural);
-    expect(apply).not.toHaveBeenCalled();
-  });
+  it.each(['merge', 'split'] as const)(
+    'consents to a %s as destructive and shows its lineage in the receipt',
+    async (kind) => {
+      listPending.mockResolvedValue({ items: [pendingRow(kind)], next_cursor: null });
+      selection.mockResolvedValue({ items: [pendingRow(kind)], batchEtag: '"batch"' });
+      apply.mockResolvedValue({
+        batch_id: CHANGE,
+        applied_change_ids: [CHANGE],
+        versions: [],
+        lineage: [
+          {
+            from_item_id: ITEM,
+            to_item_id: PROJECT,
+            relation: kind === 'merge' ? 'merged_into' : 'split_from',
+          },
+        ],
+        committed_at: '2026-11-19T00:00:00Z',
+      });
+      const { ui, root, fixture } = await setup();
+      await ui.click('[data-pending-apply]');
+      const consent = await root.getHarness(PendingConsentHarness);
+      expect(await consent.destructive()).toBe(true);
+      expect(await consent.text()).toContain(
+        kind === 'merge' ? PENDING_COPY.mergeConsequence : PENDING_COPY.splitConsequence,
+      );
+      await consent.confirm();
+      await fixture.whenStable();
+      await manualChangeDetection(async () => {
+        const receipt = await ui.textAt('[data-pending-receipt]');
+        expect(receipt).toContain(PENDING_COPY.receiptLineage);
+        expect(receipt).toContain(ITEM);
+        expect(receipt).toContain(
+          kind === 'merge' ? PENDING_COPY.mergeLabel : PENDING_COPY.splitLabel,
+        );
+      });
+    },
+  );
   it('removes mutations and consent on narrow resize but retains readable facts', async () => {
     const { ui, root, fixture } = await setup();
     await ui.click('[data-pending-apply]');

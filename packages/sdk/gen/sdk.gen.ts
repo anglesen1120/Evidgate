@@ -2,7 +2,7 @@
 
 import { client } from './client.gen.js';
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client/index.js';
-import type { ActivatePolicyRevisionData, ActivatePolicyRevisionErrors, ActivatePolicyRevisionResponses, ApplyAuthoringChangesData, ApplyAuthoringChangesErrors, ApplyAuthoringChangesResponses, ApproveHealingCandidateData, ApproveHealingCandidateErrors, ApproveHealingCandidateResponses, ApproveSupportGrantData, ApproveSupportGrantErrors, ApproveSupportGrantResponses, ApproveWaiverData, ApproveWaiverErrors, ApproveWaiverResponses, AuthorizeTrackerConnectionData, AuthorizeTrackerConnectionErrors, AuthorizeTrackerConnectionResponses, BindReleaseRunData, BindReleaseRunErrors, BindReleaseRunResponses, CancelMembershipInviteData, CancelMembershipInviteErrors, CancelMembershipInviteResponses, CancelRunData, CancelRunErrors, CancelRunResponses, ClaimJobData, ClaimJobErrors, ClaimJobResponses, CompleteArtifactData, CompleteArtifactErrors, CompleteArtifactResponses, CompleteFederatedLoginData, CompleteFederatedLoginErrors, CompleteTrackerConnectionData, CompleteTrackerConnectionErrors, CompleteTrackerConnectionResponses, ConfirmProviderLinkData, ConfirmProviderLinkErrors, ConfirmProviderLinkResponses, CreateApiTokenData, CreateApiTokenErrors, CreateApiTokenResponses, CreateArtifactUploadUrlData, CreateArtifactUploadUrlErrors, CreateArtifactUploadUrlResponses, CreateAuthoringIntakeData, CreateAuthoringIntakeErrors, CreateAuthoringIntakeResponses, CreateAuthoringNodeData, CreateAuthoringNodeErrors, CreateAuthoringNodeResponses, CreateChecklistItemData, CreateChecklistItemErrors, CreateChecklistItemResponses, CreateDeployTargetData, CreateDeployTargetErrors, CreateDeployTargetResponses, CreateDevSessionData, CreateDevSessionErrors, CreateDevSessionResponses, CreateDraftData, CreateDraftErrors, CreateDraftResponses, CreateEnvironmentRevisionData, CreateEnvironmentRevisionErrors, CreateEnvironmentRevisionResponses, CreateFixtureData, CreateFixtureErrors, CreateFixtureResponses, CreateFixtureRevisionData, CreateFixtureRevisionErrors, CreateFixtureRevisionResponses, CreateIngestTokenData, CreateIngestTokenErrors, CreateIngestTokenResponses, CreateManifestData, CreateManifestErrors, CreateManifestResponses, CreateManualCaseData, CreateManualCaseErrors, CreateManualCaseResponses, CreateMembershipData, CreateMembershipErrors, CreateMembershipResponses, CreateOrganizationData, CreateOrganizationErrors, CreateOrganizationResponses, CreatePolicyRevisionData, CreatePolicyRevisionErrors, CreatePolicyRevisionResponses, CreateProjectData, CreateProjectErrors, CreateProjectResponses, CreateQuarantineEntryData, CreateQuarantineEntryErrors, CreateQuarantineEntryResponses, CreateReleaseData, CreateReleaseErrors, CreateReleaseResponses, CreateRequirementData, CreateRequirementErrors, CreateRequirementLinkData, CreateRequirementLinkErrors, CreateRequirementLinkResponses, CreateRequirementResponses, CreateRoleData, CreateRoleErrors, CreateRoleResponses, CreateRunData, CreateRunErrors, CreateRunResponses, CreateSuiteData, CreateSuiteErrors, CreateSuiteResponses, CreateSuiteRevisionData, CreateSuiteRevisionErrors, CreateSuiteRevisionResponses, CreateTestReportData, CreateTestReportErrors, CreateTestReportResponses, CreateWaiverData, CreateWaiverErrors, CreateWaiverResponses, CreateWebhookEndpointData, CreateWebhookEndpointErrors, CreateWebhookEndpointResponses, DeleteAuthoringNodeData, DeleteAuthoringNodeErrors, DeleteAuthoringNodeResponses, DeleteChecklistItemData, DeleteChecklistItemErrors, DeleteChecklistItemResponses, DeleteManualCaseData, DeleteManualCaseErrors, DeleteManualCaseResponses, DeleteRequirementData, DeleteRequirementErrors, DeleteRequirementLinkData, DeleteRequirementLinkErrors, DeleteRequirementLinkResponses, DeleteRequirementResponses, DeleteWebhookEndpointData, DeleteWebhookEndpointErrors, DeleteWebhookEndpointResponses, DisableDeployTargetData, DisableDeployTargetErrors, DisableDeployTargetResponses, DiscardAuthoringChangeData, DiscardAuthoringChangeErrors, DiscardAuthoringChangeResponses, DiscardPendingProviderLinkData, DiscardPendingProviderLinkErrors, DiscardPendingProviderLinkResponses, DisconnectTrackerConnectionData, DisconnectTrackerConnectionErrors, DisconnectTrackerConnectionResponses, DownloadTestReportData, DownloadTestReportErrors, DownloadTestReportResponses, DryRunDraftData, DryRunDraftErrors, DryRunDraftResponses, ExchangeCiTokenData, ExchangeCiTokenErrors, ExchangeCiTokenResponses, ExportAuditData, ExportAuditErrors, ExportAuditResponses, ExportAuthoringData, ExportAuthoringErrors, ExportAuthoringResponses, FinalizeRunData, FinalizeRunErrors, FinalizeRunResponses, GetArtifactDownloadUrlData, GetArtifactDownloadUrlErrors, GetArtifactDownloadUrlResponses, GetArtifactMetadataData, GetArtifactMetadataErrors, GetArtifactMetadataResponses, GetAuthoringChangeData, GetAuthoringChangeErrors, GetAuthoringChangeResponses, GetAuthoringIntakeData, GetAuthoringIntakeErrors, GetAuthoringIntakeResponses, GetAuthoringVersionData, GetAuthoringVersionErrors, GetAuthoringVersionResponses, GetCaptureOptionsData, GetCaptureOptionsErrors, GetCaptureOptionsResponses, GetCaseData, GetCaseErrors, GetCaseResponses, GetDeployTargetData, GetDeployTargetErrors, GetDeployTargetResponses, GetDraftData, GetDraftErrors, GetDraftResponses, GetEnvironmentRevisionData, GetEnvironmentRevisionErrors, GetEnvironmentRevisionResponses, GetFixtureData, GetFixtureErrors, GetFixtureResponses, GetHealingCandidateData, GetHealingCandidateErrors, GetHealingCandidateResponses, GetHealingSwitchData, GetHealingSwitchErrors, GetHealingSwitchResponses, GetIncidentData, GetIncidentErrors, GetIncidentResponses, GetManualCaseData, GetManualCaseErrors, GetManualCaseResponses, GetMembershipData, GetMembershipErrors, GetMembershipResponses, GetMyPermissionsData, GetMyPermissionsErrors, GetMyPermissionsResponses, GetMyProfileData, GetMyProfileErrors, GetMyProfileResponses, GetOrganizationData, GetOrganizationErrors, GetOrganizationResponses, GetPendingProviderLinkData, GetPendingProviderLinkErrors, GetPendingProviderLinkResponses, GetPolicyActivationData, GetPolicyActivationErrors, GetPolicyActivationResponses, GetPolicyHeadData, GetPolicyHeadErrors, GetPolicyHeadResponses, GetPolicyRevisionData, GetPolicyRevisionErrors, GetPolicyRevisionResponses, GetProjectAiSettingsData, GetProjectAiSettingsErrors, GetProjectAiSettingsResponses, GetProjectAiSettingsVersionData, GetProjectAiSettingsVersionErrors, GetProjectAiSettingsVersionResponses, GetProjectData, GetProjectErrors, GetProjectResponses, GetReleaseData, GetReleaseDecisionData, GetReleaseDecisionErrors, GetReleaseDecisionResponses, GetReleaseErrors, GetReleaseResponses, GetReportComparisonData, GetReportComparisonErrors, GetReportComparisonResponses, GetRequirementCoverageData, GetRequirementCoverageErrors, GetRequirementCoverageResponses, GetRequirementData, GetRequirementErrors, GetRequirementResponses, GetRetentionPolicyData, GetRetentionPolicyErrors, GetRetentionPolicyResponses, GetRunData, GetRunDecisionCountsData, GetRunDecisionCountsErrors, GetRunDecisionCountsResponses, GetRunDecisionData, GetRunDecisionErrors, GetRunDecisionResponses, GetRunErrors, GetRunResponses, GetSuiteData, GetSuiteErrors, GetSuiteResponses, GetSuiteRevisionData, GetSuiteRevisionDiffData, GetSuiteRevisionDiffErrors, GetSuiteRevisionDiffResponses, GetSuiteRevisionErrors, GetSuiteRevisionExecutionPlanData, GetSuiteRevisionExecutionPlanErrors, GetSuiteRevisionExecutionPlanResponses, GetSuiteRevisionResponses, GetTemplateData, GetTemplateErrors, GetTemplateResponses, GetTestReportData, GetTestReportErrors, GetTestReportJobData, GetTestReportJobErrors, GetTestReportJobResponses, GetTestReportResponses, GetUsageLedgerData, GetUsageLedgerErrors, GetUsageLedgerResponses, GetUsageSummaryData, GetUsageSummaryErrors, GetUsageSummaryResponses, GetWebhookEndpointData, GetWebhookEndpointErrors, GetWebhookEndpointResponses, GrantMembershipRoleData, GrantMembershipRoleErrors, GrantMembershipRoleResponses, HeartbeatJobData, HeartbeatJobErrors, HeartbeatJobResponses, ImportAuthoringData, ImportAuthoringErrors, ImportAuthoringResponses, ImportTrackerIssuesData, ImportTrackerIssuesErrors, ImportTrackerIssuesResponses, LabelIncidentData, LabelIncidentErrors, LabelIncidentResponses, LinkManualCaseData, LinkManualCaseErrors, LinkManualCaseResponses, ListApiTokensData, ListApiTokensErrors, ListApiTokensResponses, ListAuditData, ListAuditErrors, ListAuditResponses, ListAuthoringChangesData, ListAuthoringChangesErrors, ListAuthoringChangesResponses, ListAuthoringTreeData, ListAuthoringTreeErrors, ListAuthoringTreeResponses, ListAuthoringVersionsData, ListAuthoringVersionsErrors, ListAuthoringVersionsResponses, ListCaseRevisionsData, ListCaseRevisionsErrors, ListCaseRevisionsResponses, ListCasesData, ListCasesErrors, ListCasesResponses, ListChecklistItemsData, ListChecklistItemsErrors, ListChecklistItemsResponses, ListDeployTargetsData, ListDeployTargetsErrors, ListDeployTargetsResponses, ListDraftsData, ListDraftsErrors, ListDraftsResponses, ListEvidenceRevisionsData, ListEvidenceRevisionsErrors, ListEvidenceRevisionsResponses, ListFixturesData, ListFixturesErrors, ListFixturesResponses, ListHealingCandidatesData, ListHealingCandidatesErrors, ListHealingCandidatesResponses, ListIncidentsData, ListIncidentsErrors, ListIncidentsResponses, ListIngestTokensData, ListIngestTokensErrors, ListIngestTokensResponses, ListManualCasesData, ListManualCasesErrors, ListManualCasesResponses, ListMembershipsData, ListMembershipsErrors, ListMembershipsResponses, ListMyOrganizationsData, ListMyOrganizationsErrors, ListMyOrganizationsResponses, ListPermissionsData, ListPermissionsErrors, ListPermissionsResponses, ListPolicyRevisionsData, ListPolicyRevisionsErrors, ListPolicyRevisionsResponses, ListProjectAiSettingsTemplatesData, ListProjectAiSettingsTemplatesErrors, ListProjectAiSettingsTemplatesResponses, ListProjectAiSettingsVersionsData, ListProjectAiSettingsVersionsErrors, ListProjectAiSettingsVersionsResponses, ListProjectsData, ListProjectsErrors, ListProjectsResponses, ListProjectWaiversData, ListProjectWaiversErrors, ListProjectWaiversResponses, ListQuarantineEntriesData, ListQuarantineEntriesErrors, ListQuarantineEntriesResponses, ListRequirementsData, ListRequirementsErrors, ListRequirementsResponses, ListRequirementVersionsData, ListRequirementVersionsErrors, ListRequirementVersionsResponses, ListRolesData, ListRolesErrors, ListRolesResponses, ListRunAttemptsData, ListRunAttemptsErrors, ListRunAttemptsResponses, ListRunsData, ListRunsErrors, ListRunsResponses, ListSecurityEventsData, ListSecurityEventsErrors, ListSecurityEventsResponses, ListSessionsData, ListSessionsErrors, ListSessionsResponses, ListSuitesData, ListSuitesErrors, ListSuitesResponses, ListSupportGrantsData, ListSupportGrantsErrors, ListSupportGrantsResponses, ListTemplatesData, ListTemplatesErrors, ListTemplatesResponses, ListTestReportsData, ListTestReportsErrors, ListTestReportsResponses, ListTrackerConnectionsData, ListTrackerConnectionsErrors, ListTrackerConnectionsResponses, ListTrackerImportResourcesData, ListTrackerImportResourcesErrors, ListTrackerImportResourcesResponses, ListWebhookDeliveriesData, ListWebhookDeliveriesErrors, ListWebhookDeliveriesResponses, ListWebhookEndpointsData, ListWebhookEndpointsErrors, ListWebhookEndpointsResponses, LogoutData, LogoutErrors, LogoutResponses, MoveManualCaseData, MoveManualCaseErrors, MoveManualCaseResponses, OpenDraftPullRequestData, OpenDraftPullRequestErrors, OpenDraftPullRequestResponses, PostRunEventsData, PostRunEventsErrors, PostRunEventsResponses, PreviewTrackerImportData, PreviewTrackerImportErrors, PreviewTrackerImportResponses, QueueAuthoringChangeData, QueueAuthoringChangeErrors, QueueAuthoringChangeResponses, RejectHealingCandidateData, RejectHealingCandidateErrors, RejectHealingCandidateResponses, RemoveMemberData, RemoveMemberErrors, RemoveMemberResponses, RemoveQuarantineEntryData, RemoveQuarantineEntryErrors, RemoveQuarantineEntryResponses, ReorderAuthoringNodesData, ReorderAuthoringNodesErrors, ReorderAuthoringNodesResponses, ReprocessRunData, ReprocessRunErrors, ReprocessRunResponses, RequestSupportGrantData, RequestSupportGrantErrors, RequestSupportGrantResponses, RerunRunData, RerunRunErrors, RerunRunResponses, ResendMembershipInviteData, ResendMembershipInviteErrors, ResendMembershipInviteResponses, RestoreAuthoringNodeData, RestoreAuthoringNodeErrors, RestoreAuthoringNodeResponses, RestoreAuthoringVersionData, RestoreAuthoringVersionErrors, RestoreAuthoringVersionResponses, RestoreChecklistItemData, RestoreChecklistItemErrors, RestoreChecklistItemResponses, RestoreManualCaseData, RestoreManualCaseErrors, RestoreManualCaseResponses, RestoreRequirementData, RestoreRequirementErrors, RestoreRequirementResponses, RevokeAllSessionsData, RevokeAllSessionsErrors, RevokeAllSessionsResponses, RevokeApiTokenData, RevokeApiTokenErrors, RevokeApiTokenResponses, RevokeHealingCandidateData, RevokeHealingCandidateErrors, RevokeHealingCandidateResponses, RevokeIngestTokenData, RevokeIngestTokenErrors, RevokeIngestTokenResponses, RevokeMembershipRoleData, RevokeMembershipRoleErrors, RevokeMembershipRoleResponses, RevokeSessionData, RevokeSessionErrors, RevokeSessionResponses, RevokeSupportGrantData, RevokeSupportGrantErrors, RevokeSupportGrantResponses, RevokeUserSessionsData, RevokeUserSessionsErrors, RevokeUserSessionsResponses, RevokeWaiverData, RevokeWaiverErrors, RevokeWaiverResponses, RotateIngestTokenData, RotateIngestTokenErrors, RotateIngestTokenResponses, SaveAuthoringIntakeSpecSectionData, SaveAuthoringIntakeSpecSectionErrors, SaveAuthoringIntakeSpecSectionResponses, SaveProjectAiSettingsData, SaveProjectAiSettingsErrors, SaveProjectAiSettingsResponses, SetArtifactKindPolicyOverrideData, SetArtifactKindPolicyOverrideErrors, SetArtifactKindPolicyOverrideResponses, SetCaseRequirementRefData, SetCaseRequirementRefErrors, SetCaseRequirementRefResponses, SetHealingSwitchData, SetHealingSwitchErrors, SetHealingSwitchResponses, SetManualCaseStateData, SetManualCaseStateErrors, SetManualCaseStateResponses, SetRetentionPolicyData, SetRetentionPolicyErrors, SetRetentionPolicyResponses, StageInviteTokenData, StageInviteTokenErrors, StageInviteTokenResponses, StartFederatedLoginData, StartFederatedLoginErrors, StartProviderLinkData, StartProviderLinkErrors, StartProviderLinkResponses, UnlinkManualCaseData, UnlinkManualCaseErrors, UnlinkManualCaseResponses, UpdateAuthoringNodeData, UpdateAuthoringNodeErrors, UpdateAuthoringNodeResponses, UpdateCaseData, UpdateCaseErrors, UpdateCaseResponses, UpdateChecklistItemData, UpdateChecklistItemErrors, UpdateChecklistItemResponses, UpdateDeployTargetData, UpdateDeployTargetErrors, UpdateDeployTargetResponses, UpdateDraftData, UpdateDraftErrors, UpdateDraftResponses, UpdateManualCaseData, UpdateManualCaseErrors, UpdateManualCaseResponses, UpdateMembershipData, UpdateMembershipErrors, UpdateMembershipResponses, UpdateMyProfileData, UpdateMyProfileErrors, UpdateMyProfileResponses, UpdateOrganizationData, UpdateOrganizationErrors, UpdateOrganizationResponses, UpdateProjectData, UpdateProjectErrors, UpdateProjectResponses, UpdateRequirementData, UpdateRequirementErrors, UpdateRequirementResponses, UpdateRoleData, UpdateRoleErrors, UpdateRoleResponses, UpdateWebhookEndpointData, UpdateWebhookEndpointErrors, UpdateWebhookEndpointResponses } from './types.gen.js';
+import type { AcceptAuthoringGenerationData, AcceptAuthoringGenerationErrors, AcceptAuthoringGenerationResponses, ActivatePolicyRevisionData, ActivatePolicyRevisionErrors, ActivatePolicyRevisionResponses, ApplyAuthoringChangesData, ApplyAuthoringChangesErrors, ApplyAuthoringChangesResponses, ApproveHealingCandidateData, ApproveHealingCandidateErrors, ApproveHealingCandidateResponses, ApproveHealingOptInData, ApproveHealingOptInErrors, ApproveHealingOptInResponses, ApproveSupportGrantData, ApproveSupportGrantErrors, ApproveSupportGrantResponses, ApproveWaiverData, ApproveWaiverErrors, ApproveWaiverResponses, AuthorizeTrackerConnectionData, AuthorizeTrackerConnectionErrors, AuthorizeTrackerConnectionResponses, BindReleaseRunData, BindReleaseRunErrors, BindReleaseRunResponses, CancelAuthoringGenerationData, CancelAuthoringGenerationErrors, CancelAuthoringGenerationResponses, CancelMembershipInviteData, CancelMembershipInviteErrors, CancelMembershipInviteResponses, CancelRunData, CancelRunErrors, CancelRunResponses, ClaimJobData, ClaimJobErrors, ClaimJobResponses, CompleteArtifactData, CompleteArtifactErrors, CompleteArtifactResponses, CompleteAuthoringInputData, CompleteAuthoringInputErrors, CompleteAuthoringInputResponses, CompleteFederatedLoginData, CompleteFederatedLoginErrors, CompleteTrackerConnectionData, CompleteTrackerConnectionErrors, CompleteTrackerConnectionResponses, ConfirmProviderLinkData, ConfirmProviderLinkErrors, ConfirmProviderLinkResponses, CreateApiTokenData, CreateApiTokenErrors, CreateApiTokenResponses, CreateArtifactUploadUrlData, CreateArtifactUploadUrlErrors, CreateArtifactUploadUrlResponses, CreateAuthoringGenerationData, CreateAuthoringGenerationErrors, CreateAuthoringGenerationResponses, CreateAuthoringInputUploadUrlData, CreateAuthoringInputUploadUrlErrors, CreateAuthoringInputUploadUrlResponses, CreateAuthoringIntakeData, CreateAuthoringIntakeErrors, CreateAuthoringIntakeResponses, CreateAuthoringNodeData, CreateAuthoringNodeErrors, CreateAuthoringNodeResponses, CreateCaseImportMappingData, CreateCaseImportMappingErrors, CreateCaseImportMappingResponses, CreateChecklistItemData, CreateChecklistItemErrors, CreateChecklistItemResponses, CreateDeployTargetData, CreateDeployTargetErrors, CreateDeployTargetResponses, CreateDevSessionData, CreateDevSessionErrors, CreateDevSessionResponses, CreateDraftData, CreateDraftErrors, CreateDraftResponses, CreateEnvironmentRevisionData, CreateEnvironmentRevisionErrors, CreateEnvironmentRevisionResponses, CreateFixtureData, CreateFixtureErrors, CreateFixtureResponses, CreateFixtureRevisionData, CreateFixtureRevisionErrors, CreateFixtureRevisionResponses, CreateIngestTokenData, CreateIngestTokenErrors, CreateIngestTokenResponses, CreateManifestData, CreateManifestErrors, CreateManifestResponses, CreateManualCaseData, CreateManualCaseErrors, CreateManualCaseResponses, CreateMembershipData, CreateMembershipErrors, CreateMembershipResponses, CreateOrganizationData, CreateOrganizationErrors, CreateOrganizationResponses, CreatePolicyRevisionData, CreatePolicyRevisionErrors, CreatePolicyRevisionResponses, CreateProjectData, CreateProjectErrors, CreateProjectResponses, CreateProjectRoleProfileData, CreateProjectRoleProfileErrors, CreateProjectRoleProfileResponses, CreateQuarantineEntryData, CreateQuarantineEntryErrors, CreateQuarantineEntryResponses, CreateReleaseData, CreateReleaseErrors, CreateReleaseResponses, CreateRequirementData, CreateRequirementErrors, CreateRequirementLinkData, CreateRequirementLinkErrors, CreateRequirementLinkResponses, CreateRequirementResponses, CreateRoleData, CreateRoleErrors, CreateRoleResponses, CreateRunData, CreateRunErrors, CreateRunResponses, CreateSuiteData, CreateSuiteErrors, CreateSuiteResponses, CreateSuiteRevisionData, CreateSuiteRevisionErrors, CreateSuiteRevisionResponses, CreateTestReportData, CreateTestReportErrors, CreateTestReportResponses, CreateTestReportShareData, CreateTestReportShareErrors, CreateTestReportShareResponses, CreateTrackerItemLinkData, CreateTrackerItemLinkErrors, CreateTrackerItemLinkResponses, CreateWaiverData, CreateWaiverErrors, CreateWaiverResponses, CreateWebhookEndpointData, CreateWebhookEndpointErrors, CreateWebhookEndpointResponses, DeleteAuthoringNodeData, DeleteAuthoringNodeErrors, DeleteAuthoringNodeResponses, DeleteChecklistItemData, DeleteChecklistItemErrors, DeleteChecklistItemResponses, DeleteManualCaseData, DeleteManualCaseErrors, DeleteManualCaseResponses, DeleteRequirementData, DeleteRequirementErrors, DeleteRequirementLinkData, DeleteRequirementLinkErrors, DeleteRequirementLinkResponses, DeleteRequirementResponses, DeleteTrackerItemLinkData, DeleteTrackerItemLinkErrors, DeleteTrackerItemLinkResponses, DeleteWebhookEndpointData, DeleteWebhookEndpointErrors, DeleteWebhookEndpointResponses, DisableDeployTargetData, DisableDeployTargetErrors, DisableDeployTargetResponses, DiscardAuthoringChangeData, DiscardAuthoringChangeErrors, DiscardAuthoringChangeResponses, DiscardPendingProviderLinkData, DiscardPendingProviderLinkErrors, DiscardPendingProviderLinkResponses, DisconnectTrackerConnectionData, DisconnectTrackerConnectionErrors, DisconnectTrackerConnectionResponses, DismissRequirementLinkData, DismissRequirementLinkErrors, DismissRequirementLinkResponses, DownloadTestReportData, DownloadTestReportErrors, DownloadTestReportResponses, DryRunDraftData, DryRunDraftErrors, DryRunDraftResponses, EstimateAuthoringGenerationData, EstimateAuthoringGenerationErrors, EstimateAuthoringGenerationResponses, ExchangeCiTokenData, ExchangeCiTokenErrors, ExchangeCiTokenResponses, ExportAuditData, ExportAuditErrors, ExportAuditResponses, ExportAuthoringData, ExportAuthoringErrors, ExportAuthoringResponses, FinalizeRunData, FinalizeRunErrors, FinalizeRunResponses, GetAiCreditData, GetAiCreditErrors, GetAiCreditResponses, GetArtifactDownloadUrlData, GetArtifactDownloadUrlErrors, GetArtifactDownloadUrlResponses, GetArtifactMetadataData, GetArtifactMetadataErrors, GetArtifactMetadataResponses, GetAuthoringChangeData, GetAuthoringChangeErrors, GetAuthoringChangeResponses, GetAuthoringGenerationData, GetAuthoringGenerationErrors, GetAuthoringGenerationResponses, GetAuthoringInputData, GetAuthoringInputErrors, GetAuthoringInputResponses, GetAuthoringInputUploadPolicyData, GetAuthoringInputUploadPolicyErrors, GetAuthoringInputUploadPolicyResponses, GetAuthoringIntakeData, GetAuthoringIntakeErrors, GetAuthoringIntakeResponses, GetAuthoringVersionData, GetAuthoringVersionErrors, GetAuthoringVersionResponses, GetCaptureOptionsData, GetCaptureOptionsErrors, GetCaptureOptionsResponses, GetCaseData, GetCaseErrors, GetCaseResponses, GetDeployTargetData, GetDeployTargetErrors, GetDeployTargetResponses, GetDraftData, GetDraftErrors, GetDraftResponses, GetEnvironmentRevisionData, GetEnvironmentRevisionErrors, GetEnvironmentRevisionResponses, GetFixtureData, GetFixtureErrors, GetFixtureResponses, GetHealingCandidateData, GetHealingCandidateErrors, GetHealingCandidateResponses, GetHealingSwitchData, GetHealingSwitchErrors, GetHealingSwitchResponses, GetIncidentData, GetIncidentErrors, GetIncidentResponses, GetManualCaseData, GetManualCaseErrors, GetManualCaseResponses, GetMembershipData, GetMembershipErrors, GetMembershipResponses, GetMyPermissionsData, GetMyPermissionsErrors, GetMyPermissionsResponses, GetMyProfileData, GetMyProfileErrors, GetMyProfileResponses, GetOrganizationData, GetOrganizationErrors, GetOrganizationResponses, GetPendingProviderLinkData, GetPendingProviderLinkErrors, GetPendingProviderLinkResponses, GetPolicyActivationData, GetPolicyActivationErrors, GetPolicyActivationResponses, GetPolicyHeadData, GetPolicyHeadErrors, GetPolicyHeadResponses, GetPolicyRevisionData, GetPolicyRevisionErrors, GetPolicyRevisionResponses, GetProjectAiSettingsData, GetProjectAiSettingsErrors, GetProjectAiSettingsResponses, GetProjectAiSettingsVersionData, GetProjectAiSettingsVersionErrors, GetProjectAiSettingsVersionResponses, GetProjectData, GetProjectErrors, GetProjectResponses, GetProjectRoleProfileData, GetProjectRoleProfileErrors, GetProjectRoleProfileResponses, GetReleaseData, GetReleaseDecisionData, GetReleaseDecisionErrors, GetReleaseDecisionResponses, GetReleaseErrors, GetReleaseResponses, GetReportComparisonData, GetReportComparisonErrors, GetReportComparisonResponses, GetRequirementCoverageData, GetRequirementCoverageErrors, GetRequirementCoverageResponses, GetRequirementData, GetRequirementErrors, GetRequirementResponses, GetRetentionPolicyData, GetRetentionPolicyErrors, GetRetentionPolicyResponses, GetRunData, GetRunDecisionCountsData, GetRunDecisionCountsErrors, GetRunDecisionCountsResponses, GetRunDecisionData, GetRunDecisionErrors, GetRunDecisionResponses, GetRunErrors, GetRunResponses, GetSharedTestReportData, GetSharedTestReportErrors, GetSharedTestReportResponses, GetSuiteData, GetSuiteErrors, GetSuiteResponses, GetSuiteRevisionData, GetSuiteRevisionDiffData, GetSuiteRevisionDiffErrors, GetSuiteRevisionDiffResponses, GetSuiteRevisionErrors, GetSuiteRevisionExecutionPlanData, GetSuiteRevisionExecutionPlanErrors, GetSuiteRevisionExecutionPlanResponses, GetSuiteRevisionResponses, GetTemplateData, GetTemplateErrors, GetTemplateResponses, GetTestReportData, GetTestReportErrors, GetTestReportJobData, GetTestReportJobErrors, GetTestReportJobResponses, GetTestReportResponses, GetTrackerSyncStatusData, GetTrackerSyncStatusErrors, GetTrackerSyncStatusResponses, GetUsageLedgerData, GetUsageLedgerErrors, GetUsageLedgerResponses, GetUsageSummaryData, GetUsageSummaryErrors, GetUsageSummaryResponses, GetWebhookEndpointData, GetWebhookEndpointErrors, GetWebhookEndpointResponses, GrantMembershipRoleData, GrantMembershipRoleErrors, GrantMembershipRoleResponses, HeartbeatJobData, HeartbeatJobErrors, HeartbeatJobResponses, ImportAuthoringData, ImportAuthoringErrors, ImportAuthoringResponses, ImportTrackerIssuesData, ImportTrackerIssuesErrors, ImportTrackerIssuesResponses, LabelIncidentData, LabelIncidentErrors, LabelIncidentResponses, LinkManualCaseData, LinkManualCaseErrors, LinkManualCaseResponses, ListApiTokensData, ListApiTokensErrors, ListApiTokensResponses, ListAuditData, ListAuditErrors, ListAuditResponses, ListAuthoringChangesData, ListAuthoringChangesErrors, ListAuthoringChangesResponses, ListAuthoringGenerationsData, ListAuthoringGenerationsErrors, ListAuthoringGenerationsResponses, ListAuthoringTreeData, ListAuthoringTreeErrors, ListAuthoringTreeResponses, ListAuthoringVersionsData, ListAuthoringVersionsErrors, ListAuthoringVersionsResponses, ListCaseImportMappingsData, ListCaseImportMappingsErrors, ListCaseImportMappingsResponses, ListCaseRevisionsData, ListCaseRevisionsErrors, ListCaseRevisionsResponses, ListCasesData, ListCasesErrors, ListCasesResponses, ListChecklistItemsData, ListChecklistItemsErrors, ListChecklistItemsResponses, ListDeployTargetsData, ListDeployTargetsErrors, ListDeployTargetsResponses, ListDraftsData, ListDraftsErrors, ListDraftsResponses, ListEvidenceRevisionsData, ListEvidenceRevisionsErrors, ListEvidenceRevisionsResponses, ListFixturesData, ListFixturesErrors, ListFixturesResponses, ListHealingCandidatesData, ListHealingCandidatesErrors, ListHealingCandidatesResponses, ListHealingOptInsData, ListHealingOptInsErrors, ListHealingOptInsResponses, ListIncidentsData, ListIncidentsErrors, ListIncidentsResponses, ListIngestTokensData, ListIngestTokensErrors, ListIngestTokensResponses, ListLoginProvidersData, ListLoginProvidersErrors, ListLoginProvidersResponses, ListManualCasesData, ListManualCasesErrors, ListManualCasesResponses, ListMembershipsData, ListMembershipsErrors, ListMembershipsResponses, ListMyOrganizationsData, ListMyOrganizationsErrors, ListMyOrganizationsResponses, ListPermissionsData, ListPermissionsErrors, ListPermissionsResponses, ListPolicyRevisionsData, ListPolicyRevisionsErrors, ListPolicyRevisionsResponses, ListProjectAiSettingsTemplatesData, ListProjectAiSettingsTemplatesErrors, ListProjectAiSettingsTemplatesResponses, ListProjectAiSettingsVersionsData, ListProjectAiSettingsVersionsErrors, ListProjectAiSettingsVersionsResponses, ListProjectRoleProfilesData, ListProjectRoleProfilesErrors, ListProjectRoleProfilesResponses, ListProjectRoleProfileVersionsData, ListProjectRoleProfileVersionsErrors, ListProjectRoleProfileVersionsResponses, ListProjectsData, ListProjectsErrors, ListProjectsResponses, ListProjectWaiversData, ListProjectWaiversErrors, ListProjectWaiversResponses, ListQuarantineEntriesData, ListQuarantineEntriesErrors, ListQuarantineEntriesResponses, ListRequirementsData, ListRequirementsErrors, ListRequirementsResponses, ListRequirementVersionsData, ListRequirementVersionsErrors, ListRequirementVersionsResponses, ListRolePromptTemplatesData, ListRolePromptTemplatesErrors, ListRolePromptTemplatesResponses, ListRolesData, ListRolesErrors, ListRolesResponses, ListRunAttemptsData, ListRunAttemptsErrors, ListRunAttemptsResponses, ListRunsData, ListRunsErrors, ListRunsResponses, ListSecurityEventsData, ListSecurityEventsErrors, ListSecurityEventsResponses, ListSessionsData, ListSessionsErrors, ListSessionsResponses, ListSuitesData, ListSuitesErrors, ListSuitesResponses, ListSupportGrantsData, ListSupportGrantsErrors, ListSupportGrantsResponses, ListTemplatesData, ListTemplatesErrors, ListTemplatesResponses, ListTestReportsData, ListTestReportsErrors, ListTestReportSharesData, ListTestReportSharesErrors, ListTestReportSharesResponses, ListTestReportsResponses, ListTrackerBugsData, ListTrackerBugsErrors, ListTrackerBugsResponses, ListTrackerConnectionsData, ListTrackerConnectionsErrors, ListTrackerConnectionsResponses, ListTrackerImportResourcesData, ListTrackerImportResourcesErrors, ListTrackerImportResourcesResponses, ListTrackerItemLinksData, ListTrackerItemLinksErrors, ListTrackerItemLinksResponses, ListWebhookDeliveriesData, ListWebhookDeliveriesErrors, ListWebhookDeliveriesResponses, ListWebhookEndpointsData, ListWebhookEndpointsErrors, ListWebhookEndpointsResponses, LogoutData, LogoutErrors, LogoutResponses, MoveManualCaseData, MoveManualCaseErrors, MoveManualCaseResponses, OpenDraftPullRequestData, OpenDraftPullRequestErrors, OpenDraftPullRequestResponses, PostRunEventsData, PostRunEventsErrors, PostRunEventsResponses, PreviewTrackerImportData, PreviewTrackerImportErrors, PreviewTrackerImportResponses, QueueAuthoringChangeData, QueueAuthoringChangeErrors, QueueAuthoringChangeResponses, RejectHealingCandidateData, RejectHealingCandidateErrors, RejectHealingCandidateResponses, RejectHealingOptInData, RejectHealingOptInErrors, RejectHealingOptInResponses, RelinkRequirementLinkData, RelinkRequirementLinkErrors, RelinkRequirementLinkResponses, RemoveMemberData, RemoveMemberErrors, RemoveMemberResponses, RemoveQuarantineEntryData, RemoveQuarantineEntryErrors, RemoveQuarantineEntryResponses, ReorderAuthoringNodesData, ReorderAuthoringNodesErrors, ReorderAuthoringNodesResponses, ReprocessRunData, ReprocessRunErrors, ReprocessRunResponses, RequestHealingOptInData, RequestHealingOptInErrors, RequestHealingOptInResponses, RequestTrackerSyncData, RequestTrackerSyncErrors, RequestTrackerSyncResponses, RerunRunData, RerunRunErrors, RerunRunResponses, ResendMembershipInviteData, ResendMembershipInviteErrors, ResendMembershipInviteResponses, ResolveCaseImportMappingData, ResolveCaseImportMappingErrors, ResolveCaseImportMappingResponses, RestoreAuthoringNodeData, RestoreAuthoringNodeErrors, RestoreAuthoringNodeResponses, RestoreAuthoringVersionData, RestoreAuthoringVersionErrors, RestoreAuthoringVersionResponses, RestoreChecklistItemData, RestoreChecklistItemErrors, RestoreChecklistItemResponses, RestoreManualCaseData, RestoreManualCaseErrors, RestoreManualCaseResponses, RestoreRequirementData, RestoreRequirementErrors, RestoreRequirementResponses, RevokeAllSessionsData, RevokeAllSessionsErrors, RevokeAllSessionsResponses, RevokeApiTokenData, RevokeApiTokenErrors, RevokeApiTokenResponses, RevokeHealingCandidateData, RevokeHealingCandidateErrors, RevokeHealingCandidateResponses, RevokeHealingOptInData, RevokeHealingOptInErrors, RevokeHealingOptInResponses, RevokeIngestTokenData, RevokeIngestTokenErrors, RevokeIngestTokenResponses, RevokeMembershipRoleData, RevokeMembershipRoleErrors, RevokeMembershipRoleResponses, RevokeSessionData, RevokeSessionErrors, RevokeSessionResponses, RevokeSupportGrantData, RevokeSupportGrantErrors, RevokeSupportGrantResponses, RevokeTestReportShareData, RevokeTestReportShareErrors, RevokeTestReportShareResponses, RevokeUserSessionsData, RevokeUserSessionsErrors, RevokeUserSessionsResponses, RevokeWaiverData, RevokeWaiverErrors, RevokeWaiverResponses, RotateIngestTokenData, RotateIngestTokenErrors, RotateIngestTokenResponses, SaveAuthoringIntakeSpecSectionData, SaveAuthoringIntakeSpecSectionErrors, SaveAuthoringIntakeSpecSectionResponses, SaveProjectAiSettingsData, SaveProjectAiSettingsErrors, SaveProjectAiSettingsResponses, SaveProjectRoleProfileData, SaveProjectRoleProfileErrors, SaveProjectRoleProfileResponses, SetArtifactKindPolicyOverrideData, SetArtifactKindPolicyOverrideErrors, SetArtifactKindPolicyOverrideResponses, SetCaseRequirementRefData, SetCaseRequirementRefErrors, SetCaseRequirementRefResponses, SetHealingSwitchData, SetHealingSwitchErrors, SetHealingSwitchResponses, SetManualCaseStateData, SetManualCaseStateErrors, SetManualCaseStateResponses, SetRetentionPolicyData, SetRetentionPolicyErrors, SetRetentionPolicyResponses, StageInviteTokenData, StageInviteTokenErrors, StageInviteTokenResponses, StartFederatedLoginData, StartFederatedLoginErrors, StartProviderLinkData, StartProviderLinkErrors, StartProviderLinkResponses, UnlinkManualCaseData, UnlinkManualCaseErrors, UnlinkManualCaseResponses, UpdateAuthoringNodeData, UpdateAuthoringNodeErrors, UpdateAuthoringNodeResponses, UpdateCaseData, UpdateCaseErrors, UpdateCaseResponses, UpdateChecklistItemData, UpdateChecklistItemErrors, UpdateChecklistItemResponses, UpdateDeployTargetData, UpdateDeployTargetErrors, UpdateDeployTargetResponses, UpdateDraftData, UpdateDraftErrors, UpdateDraftResponses, UpdateManualCaseData, UpdateManualCaseErrors, UpdateManualCaseResponses, UpdateMembershipData, UpdateMembershipErrors, UpdateMembershipResponses, UpdateMyProfileData, UpdateMyProfileErrors, UpdateMyProfileResponses, UpdateOrganizationData, UpdateOrganizationErrors, UpdateOrganizationResponses, UpdateProjectData, UpdateProjectErrors, UpdateProjectResponses, UpdateRequirementData, UpdateRequirementErrors, UpdateRequirementResponses, UpdateRoleData, UpdateRoleErrors, UpdateRoleResponses, UpdateWebhookEndpointData, UpdateWebhookEndpointErrors, UpdateWebhookEndpointResponses } from './types.gen.js';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -33,9 +33,16 @@ export const exchangeCiToken = <ThrowOnError extends boolean = false>(options: O
 });
 
 /**
+ * The sign-in providers this deployment offers (02.3.1)
+ *
+ * Pre-tenant browser route (00 §5.4.8, 02 §4.2) the sign-in page calls to decide which buttons to show: no session, no bearer token and no tenant, so `x-permission: none` / `x-auth: anonymous`. The body lists the providers the deployment has **configured**, in a fixed order, each one of the closed set `google`, `entra` — nothing else: no tenant id, client id, URL or reason, and no provider that is switched off (an Entra deployment without its client credential is simply not listed, and its routes answer 404 `not_found` as for an unknown provider). The list is computed from configuration alone: no database read and no outbound call. Every response carries `Cache-Control: no-store`, and the route spends the unauthenticated login budget of the per-client limiter under a prefix of its own (429 `rate_limited` with `Retry-After`; a rate-store outage fails closed with retryable 503 `unavailable`).
+ */
+export const listLoginProviders = <ThrowOnError extends boolean = false>(options?: Options<ListLoginProvidersData, ThrowOnError>): RequestResult<ListLoginProvidersResponses, ListLoginProvidersErrors, ThrowOnError> => (options?.client ?? client).get<ListLoginProvidersResponses, ListLoginProvidersErrors, ThrowOnError>({ url: '/auth/providers', ...options });
+
+/**
  * Start a federated login: write the pending-login cookie and redirect the browser to the provider (02.3.1)
  *
- * Pre-tenant browser route (00 §5.4.8, 02 §4.2): no session, no bearer token and no tenant, so `x-permission: none` / `x-auth: anonymous` and never `X-XSRF-TOKEN`. Generates a 256-bit `state`, a nonce and a PKCE S256 verifier, writes them integrity-protected (ASP.NET Core Data Protection under a fixed purpose) into the `__Host-evidgate_login` cookie — `Secure`, `Path=/`, no `Domain`, `HttpOnly`, `SameSite=Lax`, `Max-Age` = `EVIDGATE__LOGIN__STATELIFETIMESECONDS` (600 s default) — and answers 302 whose `Location` is the provider's authorization URL (`response_type=code`, `code_challenge_method=S256`, the nonce and the provider's scopes). `returnUrl` is the post-login destination and is allowlisted (see the parameter); a refused value lands on `/` and is not an error. Every response of this route carries `Cache-Control: no-store`. 404 `not_found` means no provider is registered under the route value at all (`google` registers in 02.3.1-T1.2, `github` in 02.3.1-T1.3). A registered provider whose client credential is missing is NOT a 404: it answers 503 `unavailable` with `Retry-After`, because registration is composition and the credential is runtime configuration. The same 503 covers a deployment with no `EVIDGATE__LOGIN__PUBLICBASEURL` — one answer for both causes, so the route is no oracle for the deployment's configuration (02.3.1 AC8); the credential keys are `EVIDGATE__OIDC__GOOGLE__CLIENTID` + `…CLIENTSECRET` and `EVIDGATE__OAUTH__GITHUB__CLIENTID` + `…CLIENTSECRET`. No password field exists anywhere in this flow (AC7): the only login credential the platform accepts is the provider's. A rate-store outage fails closed with retryable 503 `unavailable` and `Retry-After: 1`.
+ * Pre-tenant browser route (00 §5.4.8, 02 §4.2): no session, no bearer token and no tenant, so `x-permission: none` / `x-auth: anonymous` and never `X-XSRF-TOKEN`. Generates a 256-bit `state`, a nonce and a PKCE S256 verifier, writes them integrity-protected (ASP.NET Core Data Protection under a fixed purpose) into the `__Host-evidgate_login` cookie — `Secure`, `Path=/`, no `Domain`, `HttpOnly`, `SameSite=Lax`, `Max-Age` = `EVIDGATE__LOGIN__STATELIFETIMESECONDS` (600 s default) — and answers 302 whose `Location` is the provider's authorization URL (`response_type=code`, `code_challenge_method=S256`, the nonce and the provider's scopes). `returnUrl` is the post-login destination and is allowlisted (see the parameter); a refused value lands on `/` and is not an error. Every response of this route carries `Cache-Control: no-store`. 404 `not_found` means no provider is offered under the route value: an unknown value, and `entra` on a deployment that has not configured it (`EVIDGATE__OIDC__ENTRA__CLIENTID` + `…CLIENTSECRET`), which answers exactly like any other unknown value. A `google` deployment whose client credential is missing is NOT a 404: it answers 503 `unavailable` with `Retry-After`, because registration is composition and the credential is runtime configuration. The same 503 covers a deployment with no `EVIDGATE__LOGIN__PUBLICBASEURL` — one answer for both causes, so the route is no oracle for the deployment's configuration (02.3.1 AC8); the credential keys are `EVIDGATE__OIDC__GOOGLE__CLIENTID` + `…CLIENTSECRET`. No password field exists anywhere in this flow (AC7): the only login credential the platform accepts is the provider's. A rate-store outage fails closed with retryable 503 `unavailable` and `Retry-After: 1`.
  */
 export const startFederatedLogin = <ThrowOnError extends boolean = false>(options: Options<StartFederatedLoginData, ThrowOnError>): RequestResult<unknown, StartFederatedLoginErrors, ThrowOnError> => (options.client ?? client).get<unknown, StartFederatedLoginErrors, ThrowOnError>({ url: '/auth/oidc/{provider}/start', ...options });
 
@@ -439,7 +446,7 @@ export const finalizeRun = <ThrowOnError extends boolean = false>(options: Optio
 /**
  * Request a presigned upload URL for an artifact
  *
- * Scope run/attempt, media type, size, checksum → server-chosen key + presigned URL (00 §9.3, 06.1.2 §5). The run must be visible to the caller's project and the project must not be deleting (404 `not_found`, 409 `project_deleting`); `producer_id` must name a slot of that run, and the first accepted write binds the slot to the caller's token identity (403 `producer_slot_taken`, 422 `unknown_producer`; T9/T85); `execution_key` must be a planned execution of the run (422 `unknown_execution_key`; T10/T17); the kind policy must allow the kind, the media type and the declared size (422 `kind_disabled` / `media_type_not_allowed`, 413 `payload_too_large`). The request body is capped at 8 KiB and is refused with 413 `payload_too_large` before it is parsed. When the project has no policy row for the kind, the static per-kind defaults (`contracts/evidence/artifact-kind-defaults.v1.json`, 06.1.2-T3) apply for `trace`, `video`, `screenshot` and `raw_report`; the remaining four kinds stay 422 `kind_disabled`, and a project row can only lower the cap, never raise it. The returned `object_key` is the `pending/<org_id>/<artifact_id>` staging key, `required_headers` must be sent verbatim with the `PUT`, and the URL expires within 15 minutes. The `Idempotency-Key` is a header, never a body member (T92).
+ * Scope run/attempt, media type, size, checksum → server-chosen key + presigned URL (00 §9.3, 06.1.2 §5). The run must be visible to the caller's project and the project must not be deleting (404 `not_found`, 409 `project_deleting`); `producer_id` must name a slot of that run, and the first accepted write binds the slot to the caller's token identity (403 `producer_slot_taken`, 422 `unknown_producer`; T9/T85); `execution_key` must be a planned execution of the run (422 `unknown_execution_key`; T10/T17); the kind policy must allow the kind, the media type and the declared size (422 `kind_disabled` / `media_type_not_allowed`, 413 `payload_too_large`). The request body is capped at 8 KiB and is refused with 413 `payload_too_large` before it is parsed. When the project has no policy row for the kind, the static per-kind defaults (`contracts/evidence/artifact-kind-defaults.v1.json`, 06.1.2-T3) apply for `trace`, `video`, `screenshot` and `raw_report`; the remaining four kinds stay 422 `kind_disabled`, and a project row can only lower the cap, never raise it. The returned `object_key` is the `pending/<org_id>/<artifact_id>` staging key, `required_headers` must be sent verbatim with the `PUT`, and the URL expires within 15 minutes. The `Idempotency-Key` is a header, never a body member (T92). `requirement_document` and `requirement_image` are project inputs, not run evidence: this route refuses them with 422 `kind_unknown`; they are uploaded through `/projects/{p}/authoring/inputs/upload-url`.
  */
 export const createArtifactUploadUrl = <ThrowOnError extends boolean = false>(options: Options<CreateArtifactUploadUrlData, ThrowOnError>): RequestResult<CreateArtifactUploadUrlResponses, CreateArtifactUploadUrlErrors, ThrowOnError> => (options.client ?? client).post<CreateArtifactUploadUrlResponses, CreateArtifactUploadUrlErrors, ThrowOnError>({
     security: [{
@@ -633,7 +640,7 @@ export const listPolicyRevisions = <ThrowOnError extends boolean = false>(option
 /**
  * Raw-report comparison — effective discrepancy codes and a page of per-case events
  *
- * One `raw_report` row (0078) of a run against what its parser observed: the counts the report declared beside the counts observed, the effective `discrepancies`, and one cursor page of the `event` rows the mapped report produced. The report is addressed by id, so the run in the path must be its own: an unknown report id, another tenant's report, a report whose `run_id` is a different run and, for a project-scoped credential, a sibling project's report all take the one 404 `not_found` envelope, with the same message, so none of them is an existence oracle (00 §5.4); `403` comes only from the permission stage. The report's raw bytes, object key and checksum are never returned: only `raw_report_artifact_id`, which `download-url` resolves under `artifact:read` and its sensitivity gate. `discrepancies` is the effective list, derived rather than stored where the row cannot hold one: `malformed` alone for a malformed report, otherwise the stored codes in canonical order, deduplicated as code words (`count_mismatch`, `unmapped_case`, `duplicate_case`, `status_mismatch`). `cases` is one keyset page ordered by event `sequence` ascending; `case_ref` is the event's `execution_key` and `declared_status` the producer's own `raw_status`. The opaque `cursor` is not signed and carries only the last returned `sequence`; the query scopes it to this report, so a number issued for another report or run only positions the page inside this report and never returns rows of another report. A cursor that is not a canonical non-negative decimal is 422 `request_invalid` (`details[].path` = `cursor`), as is an integer `limit` outside 1–200 (`limit`) — `-1` and `0` take that answer, not the malformed one. A `limit` that is not the canonical spelling of an integer (`abc`, `1.5`, ` 5`, `+5`, `01`), an undecodable or truncated query string are 400 `request_invalid` before the handler runs, so a client can tell "not this number" from "this number is refused". A refused report (`malformed`, `unsupported`) answers 200 with `cases: []`.
+ * One `raw_report` row (0078) of a run against what its parser observed: the counts the report declared beside the counts observed, the effective `discrepancies`, and one cursor page of the `event` rows the mapped report produced. The report is addressed by id, so the run in the path must be its own: an unknown report id, another tenant's report, a report whose `run_id` is a different run and, for a project-scoped credential, a sibling project's report all take the one 404 `not_found` envelope, with the same message, so none of them is an existence oracle (00 §5.4); `403` comes only from the permission stage. The report's raw bytes, object key and checksum are never returned: only `raw_report_artifact_id`, which `download-url` resolves under `artifact:read` and its sensitivity gate. `discrepancies` is the effective list, derived rather than stored where the row cannot hold one: `malformed` alone for a malformed report, otherwise the stored codes in canonical order, deduplicated as code words (`count_mismatch`, `unmapped_case`, `duplicate_case`, `status_mismatch`, `identity_dropped`). `cases` is one keyset page ordered by event `sequence` ascending; `case_ref` is the event's `execution_key` and `declared_status` the producer's own `raw_status`. The opaque `cursor` is not signed and carries only the last returned `sequence`; the query scopes it to this report, so a number issued for another report or run only positions the page inside this report and never returns rows of another report. A cursor that is not a canonical non-negative decimal is 422 `request_invalid` (`details[].path` = `cursor`), as is an integer `limit` outside 1–200 (`limit`) — `-1` and `0` take that answer, not the malformed one. A `limit` that is not the canonical spelling of an integer (`abc`, `1.5`, ` 5`, `+5`, `01`), an undecodable or truncated query string are 400 `request_invalid` before the handler runs, so a client can tell "not this number" from "this number is refused". A refused report (`malformed`, `unsupported`) answers 200 with `cases: []`.
  */
 export const getReportComparison = <ThrowOnError extends boolean = false>(options: Options<GetReportComparisonData, ThrowOnError>): RequestResult<GetReportComparisonResponses, GetReportComparisonErrors, ThrowOnError> => (options.client ?? client).get<GetReportComparisonResponses, GetReportComparisonErrors, ThrowOnError>({
     security: [{
@@ -1195,7 +1202,7 @@ export const authorizeTrackerConnection = <ThrowOnError extends boolean = false>
 /**
  * Complete a tracker connection — take the consent, exchange the code, store the connection (13.10.4)
  *
- * `project:write`. The browser lands here after the tracker's consent page, with a session and no org header; the org comes from the `state`, and the caller must be a member of it. The consent is taken first and committed, the code is then exchanged once with the provider outside any transaction, and the connection is stored with its tokens encrypted. The tokens granted must be exactly the read scopes requested, else nothing is stored. A declined consent (`error`) spends the state and stores nothing. A state used by the wrong user is 403 and stays unused; a state for another tracker, project or credential scope is refused without being spent. Neither the code, the state nor a token is echoed or logged.
+ * `project:write`. The browser lands here after the tracker's consent page, with a session and no org header; the org comes from the `state`, and the caller must be a member of it. The consent is taken first and committed, the code is then exchanged once with the provider outside any transaction, and the connection is stored with its tokens encrypted. The tokens granted must be exactly the read scopes requested, else nothing is stored. A declined consent (`error`) spends the state and stores nothing. A state used by the wrong user is 403 and stays unused; a state for another tracker, project or credential scope is refused without being spent. Neither the code, the state nor a token is echoed or logged. A browser navigation (`Accept` names `text/html`) receives the 302 below instead of the JSON answers; every other caller keeps the JSON statuses.
  */
 export const completeTrackerConnection = <ThrowOnError extends boolean = false>(options: Options<CompleteTrackerConnectionData, ThrowOnError>): RequestResult<CompleteTrackerConnectionResponses, CompleteTrackerConnectionErrors, ThrowOnError> => (options.client ?? client).get<CompleteTrackerConnectionResponses, CompleteTrackerConnectionErrors, ThrowOnError>({
     security: [{
@@ -1288,6 +1295,100 @@ export const importTrackerIssues = <ThrowOnError extends boolean = false>(option
         'Content-Type': 'application/json',
         ...options.headers
     }
+});
+
+/**
+ * The connection's sync state, times, outcome and counts; no selection text and no token (13.10.4)
+ *
+ * `project:read`. Reports `state` (`idle`, `queued` or `running`; a run whose lease ran out reads `idle`), the `trigger` of a live claim, `next_sync_at`, the last finish and completion times, `last_outcome`, `last_reason` and `last_counts`. A connection never synced answers `idle` with null times and zero counts. An unknown, disconnected, another project's or another tenant's connection is 404 `not_found`. No token, state, verifier, selection or issue text is ever returned.
+ */
+export const getTrackerSyncStatus = <ThrowOnError extends boolean = false>(options: Options<GetTrackerSyncStatusData, ThrowOnError>): RequestResult<GetTrackerSyncStatusResponses, GetTrackerSyncStatusErrors, ThrowOnError> => (options.client ?? client).get<GetTrackerSyncStatusResponses, GetTrackerSyncStatusErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/tracker-connections/{c}/sync',
+    ...options
+});
+
+/**
+ * Queue a sync of the connection's stored selection; coalesces while a run is queued or running (13.10.4)
+ *
+ * `project:write`. Claims the connection's one sync run in the database with a conditional update and, only when the claim was taken, writes the run task to the outbox in the same transaction; a request while a run is queued or running queues nothing and still answers 202 with the current status, and so does a request while the last run was throttled and the provider's wait (`next_sync_at`) has not passed. A connection that never stored a selection is 422 `request_invalid` with `details[].reason` `selection_required`; a connection in `needs_reauth` is 409 `tracker_reauth_required`; an unknown, disconnected, another project's or another tenant's connection is 404 `not_found`. The response carries no token, state, verifier, selection or issue text.
+ */
+export const requestTrackerSync = <ThrowOnError extends boolean = false>(options: Options<RequestTrackerSyncData, ThrowOnError>): RequestResult<RequestTrackerSyncResponses, RequestTrackerSyncErrors, ThrowOnError> => (options.client ?? client).post<RequestTrackerSyncResponses, RequestTrackerSyncErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/tracker-connections/{c}/sync',
+    ...options
+});
+
+/**
+ * List the bug items a sync or import stored for a project
+ *
+ * `authoring:read`. Stored items only: no provider call is made. Items of kind `bug` that the tracker has not removed, oldest first; `q` keeps the items whose key or title contains it, case-insensitively. `url` is present only when it is https on the provider's own host. `is_open` is null until a sync has read the item's status.
+ */
+export const listTrackerBugs = <ThrowOnError extends boolean = false>(options: Options<ListTrackerBugsData, ThrowOnError>): RequestResult<ListTrackerBugsResponses, ListTrackerBugsErrors, ThrowOnError> => (options.client ?? client).get<ListTrackerBugsResponses, ListTrackerBugsErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/tracker-bugs',
+    ...options
+});
+
+/**
+ * List the open bugs linked to one test case
+ *
+ * `authoring:read`. Exactly one of `manual_test_case_id` and `test_case_id` is required (422 `request_invalid`, reason `one_target_required`). Answers only bugs that are still open: a removed item, an item that is no longer a bug and an item whose status is closed are left out. At most 200 links; `has_more` says more exist. A case that is not of this project answers an empty list.
+ */
+export const listTrackerItemLinks = <ThrowOnError extends boolean = false>(options: Options<ListTrackerItemLinksData, ThrowOnError>): RequestResult<ListTrackerItemLinksResponses, ListTrackerItemLinksErrors, ThrowOnError> => (options.client ?? client).get<ListTrackerItemLinksResponses, ListTrackerItemLinksErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/tracker-item-links',
+    ...options
+});
+
+/**
+ * Link a bug item to one manual or automated test case
+ *
+ * `authoring:write`. The body names the bug and exactly one target. Refusals are 422 `request_invalid` with `details[].reason` `one_target_required`, `bug_not_found` (unknown, removed, or of another project), `not_a_bug` or `case_not_found` (unknown, deleted, archived, or of another project). A pair that is already linked is 409 `conflict` with reason `already_linked`. Nothing is written on a refusal.
+ */
+export const createTrackerItemLink = <ThrowOnError extends boolean = false>(options: Options<CreateTrackerItemLinkData, ThrowOnError>): RequestResult<CreateTrackerItemLinkResponses, CreateTrackerItemLinkErrors, ThrowOnError> => (options.client ?? client).post<CreateTrackerItemLinkResponses, CreateTrackerItemLinkErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/tracker-item-links',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Remove one bug link
+ *
+ * `authoring:write`. Deletes the link row only and answers 204; the bug item and the test case are untouched. An unknown link, or a link of another project, is 404 `not_found`.
+ */
+export const deleteTrackerItemLink = <ThrowOnError extends boolean = false>(options: Options<DeleteTrackerItemLinkData, ThrowOnError>): RequestResult<DeleteTrackerItemLinkResponses, DeleteTrackerItemLinkErrors, ThrowOnError> => (options.client ?? client).delete<DeleteTrackerItemLinkResponses, DeleteTrackerItemLinkErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/tracker-item-links/{l}',
+    ...options
 });
 
 /**
@@ -1528,23 +1629,6 @@ export const exportAudit = <ThrowOnError extends boolean = false>(options: Optio
 });
 
 /**
- * Request operator access with scope + expiry (02)
- */
-export const requestSupportGrant = <ThrowOnError extends boolean = false>(options: Options<RequestSupportGrantData, ThrowOnError>): RequestResult<RequestSupportGrantResponses, RequestSupportGrantErrors, ThrowOnError> => (options.client ?? client).post<RequestSupportGrantResponses, RequestSupportGrantErrors, ThrowOnError>({
-    security: [{
-            in: 'cookie',
-            name: '__Host-evidgate_session',
-            type: 'apiKey'
-        }, { scheme: 'bearer', type: 'http' }],
-    url: '/support-grants',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
  * Approve a support grant; approver is a `tenant_admin` of the target org ≠ requester
  *
  * No request body. The approver is taken only from the authenticated principal and must be an active member holding the built-in `tenant_admin` role of the grant's organization, distinct from the requester. Returns 200 with no body. Missing permission is 403 `forbidden`; an ineligible approver is 403 `approver_not_tenant_admin`; a missing grant or one of another org is 404 `not_found`; a grant no longer requested is 409 `grant_not_requested`; self-approval is 422 `approver_must_differ`. A missing or over-long `Idempotency-Key` is 400 `request_invalid` and wrote nothing; a key already used for a different grant is 409 `idempotency_conflict`. A concurrent decision that changed the row first is 412 `precondition_failed`; a lock wait that deadlocked or timed out is the retryable 503 `unavailable`, as is a busy audit chain, and neither wrote anything.
@@ -1631,6 +1715,59 @@ export const setCaseRequirementRef = <ThrowOnError extends boolean = false>(opti
             type: 'apiKey'
         }, { scheme: 'bearer', type: 'http' }],
     url: '/projects/{p}/cases/{c}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Cursor page of imported test identities by state (03.1.2)
+ *
+ * `case:read`. Keyset-ordered on `(created_at, id)`, oldest first (00 §9.1). `state` is `unmapped` (the default), `mapped` or `conflicted`; a dismissed identity is a `mapped` one with a null `case_id`. Any other `state` is 422 `request_invalid` (`details[].path` = `state`), as is a cursor this endpoint did not issue (`cursor`) and a `limit` outside 1–200 (`limit`). `name` and `suite_key` are text from an untrusted report: show them as text only. A project of another org is the same 404 as a missing one; a credential scoped to another project is 403 `project_scope_mismatch`.
+ */
+export const listCaseImportMappings = <ThrowOnError extends boolean = false>(options: Options<ListCaseImportMappingsData, ThrowOnError>): RequestResult<ListCaseImportMappingsResponses, ListCaseImportMappingsErrors, ThrowOnError> => (options.client ?? client).get<ListCaseImportMappingsResponses, ListCaseImportMappingsErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/case-import-mappings',
+    ...options
+});
+
+/**
+ * Register an imported identity and bind it to a case (03.1.2)
+ *
+ * `case:write`. Records the identity before any report names it and binds it to `case_id` in one step. 201 for a new identity, 200 when the identity was already known and now stands bound to this case (a repeat of the same binding writes no second audit row). A dismissed identity is bound by this call. 409 `mapping_conflict` when the identity is already bound to another case, or the case already stands for another identity. 422 `request_invalid` for a `producer_id` that is not a lowercase word of 1–64 characters, a `name` or `suite_key` that is oversized (512 characters each), holds a control or format character or an unpaired surrogate, a blank `name` (`details[].path` = `name`), or a `case_id` that is not a live catalog case of this project (`details[].path` = `/case_id`, reason `case_not_found`). A body member other than the four named is refused. Nothing is written on a refusal.
+ */
+export const createCaseImportMapping = <ThrowOnError extends boolean = false>(options: Options<CreateCaseImportMappingData, ThrowOnError>): RequestResult<CreateCaseImportMappingResponses, CreateCaseImportMappingErrors, ThrowOnError> => (options.client ?? client).post<CreateCaseImportMappingResponses, CreateCaseImportMappingErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/case-import-mappings',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Bind a pending imported identity to a case, or dismiss it (03.1.2)
+ *
+ * `case:write`. The body holds exactly one of `case_id` (bind) and `action: dismiss` (the identity stands for no case); both or neither is 422 `request_invalid`. A proposal never binds anything: only this call does. Repeating the decision already taken is 200 and writes no second audit row. A dismissed identity can still be bound; any other change to a decided identity, or a case that already stands for another identity, is 409 `mapping_conflict`. A `case_id` that is not a live catalog case of the identity's project is 422 (`details[].path` = `/case_id`, reason `case_not_found`). An unknown id, or another org's, is 404 `not_found`; the permission is evaluated against the mapping's own project.
+ */
+export const resolveCaseImportMapping = <ThrowOnError extends boolean = false>(options: Options<ResolveCaseImportMappingData, ThrowOnError>): RequestResult<ResolveCaseImportMappingResponses, ResolveCaseImportMappingErrors, ThrowOnError> => (options.client ?? client).post<ResolveCaseImportMappingResponses, ResolveCaseImportMappingErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/case-import-mappings/{m}/resolve',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -2036,6 +2173,21 @@ export const labelIncident = <ThrowOnError extends boolean = false>(options: Opt
 });
 
 /**
+ * The org's AI credit balance, monthly ceiling and this month's use per project
+ *
+ * Requires `usage:read`. The organization-wide balance and reserved amounts are micro-credits; the account's monthly ceiling (`period_cap_micro`) is null when no tenant ceiling is set, and `period_spent_micro` is 0 when the account's `period_start` is older than the current UTC month. An organization with no credit account answers every number and `usage` as null with `unavailable_reason` `no_ai_credit_account`, never 0. `usage` holds one entry per project that made a call in the current UTC month; a project whose group has any call with no metered cost answers `cost_micro` null and `unavailable_reason` `unmetered_calls`. RLS leaves another tenant's rows invisible; a resolved tenant that differs from `{o}` is 404 `not_found`.
+ */
+export const getAiCredit = <ThrowOnError extends boolean = false>(options: Options<GetAiCreditData, ThrowOnError>): RequestResult<GetAiCreditResponses, GetAiCreditErrors, ThrowOnError> => (options.client ?? client).get<GetAiCreditResponses, GetAiCreditErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/orgs/{o}/ai-credit',
+    ...options
+});
+
+/**
  * Counters vs quota (tenant_admin, 12)
  */
 export const getUsageSummary = <ThrowOnError extends boolean = false>(options: Options<GetUsageSummaryData, ThrowOnError>): RequestResult<GetUsageSummaryResponses, GetUsageSummaryErrors, ThrowOnError> => (options.client ?? client).get<GetUsageSummaryResponses, GetUsageSummaryErrors, ThrowOnError>({
@@ -2195,6 +2347,97 @@ export const setHealingSwitch = <ThrowOnError extends boolean = false>(options: 
             type: 'apiKey'
         }, { scheme: 'bearer', type: 'http' }],
     url: '/healing/switch',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Cursor page of the org's AI opt-in requests, newest first
+ *
+ * Keyset-ordered on `(requested_at, id)` descending (00 §9.1). Requires `healing:triage`. Every row of the org's tenant is returned — the two-person consent state, who requested and approved it, the stored scope and the close or revocation fields. A `requested` row whose window has passed is shown as `expired` by this read without writing the row; the next command touching the provider closes it. RLS leaves another tenant's rows invisible; a resolved tenant that differs from `{o}` is 404 `not_found`, and a malformed `cursor` or out-of-range `limit` is 422 `request_invalid`.
+ */
+export const listHealingOptIns = <ThrowOnError extends boolean = false>(options: Options<ListHealingOptInsData, ThrowOnError>): RequestResult<ListHealingOptInsResponses, ListHealingOptInsErrors, ThrowOnError> => (options.client ?? client).get<ListHealingOptInsResponses, ListHealingOptInsErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/orgs/{o}/healing/optin-requests',
+    ...options
+});
+
+/**
+ * Request tenant consent to send healing context to the configured AI provider
+ *
+ * Requires `healing:configure` on a signed-in member — agent, CI and service identities are refused with 403 — and an `Idempotency-Key` (00 §9.1); a missing or over-long key is 400 `request_invalid`. `provider` must equal the deployment's configured provider and `scope` must be `{"all": true}` or `{"projects": [1..100 project ids]}` of live projects of the org, stored canonically (lowercase, distinct, sorted); anything else is 422 `optin_invalid`. A requested or active consent already holding the provider is 409 `optin_already_requested`; a pending request past its window is closed to `expired` first, freeing the provider for this request. The new row is `requested` and audited as `healing.optin.request`.
+ */
+export const requestHealingOptIn = <ThrowOnError extends boolean = false>(options: Options<RequestHealingOptInData, ThrowOnError>): RequestResult<RequestHealingOptInResponses, RequestHealingOptInErrors, ThrowOnError> => (options.client ?? client).post<RequestHealingOptInResponses, RequestHealingOptInErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/orgs/{o}/healing/optin-requests',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Approve an AI opt-in request as a different member acknowledging the test-data-only term
+ *
+ * Requires `healing:configure` on a signed-in member — agent, CI and service identities are refused — and an `Idempotency-Key`. The body's `test_data_only_acknowledged` must be true; missing or false is 422 `optin_invalid`. The requester approving their own request is 403 `approver_must_differ` and the row stays `requested`; the database enforces the same rule. An unknown or other-tenant id is 404; a row that is not an unexpired `requested` row is 409 `optin_not_requested`; a pending row past its window is closed to `expired` first. Two concurrent approvals leave one `active` row; the approved row is audited as `healing.optin.approve`.
+ */
+export const approveHealingOptIn = <ThrowOnError extends boolean = false>(options: Options<ApproveHealingOptInData, ThrowOnError>): RequestResult<ApproveHealingOptInResponses, ApproveHealingOptInErrors, ThrowOnError> => (options.client ?? client).post<ApproveHealingOptInResponses, ApproveHealingOptInErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/orgs/{o}/healing/optin-requests/{id}/approve',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Reject an AI opt-in request (the requester may self-withdraw)
+ *
+ * Requires `healing:configure` on a signed-in member and an `Idempotency-Key`; any holder, including the requester as a self-withdraw, may close a pending request. The body's `reason` is required, 1..256 characters and must be storable as audit metadata; anything else is 422 `optin_invalid`. A pending row past its window is closed to `expired` first; an unknown or other-tenant id is 404, and a row that is not a pending request is 409 `optin_not_requested`. The rejected row is audited as `healing.optin.reject` with the provider, status and reason.
+ */
+export const rejectHealingOptIn = <ThrowOnError extends boolean = false>(options: Options<RejectHealingOptInData, ThrowOnError>): RequestResult<RejectHealingOptInResponses, RejectHealingOptInErrors, ThrowOnError> => (options.client ?? client).post<RejectHealingOptInResponses, RejectHealingOptInErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/orgs/{o}/healing/optin-requests/{id}/reject',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Revoke an active AI opt-in
+ *
+ * Requires `healing:configure` on a signed-in member and an `Idempotency-Key`. The body's `reason` is required, 1..256 characters and must be storable as audit metadata; anything else is 422 `optin_invalid`. Only an `active` consent is revoked; an unknown or other-tenant id is 404 and any other state is 409 `optin_not_active`. Revocation is effective before the next send because the consent is read live; the revoked row is audited as `healing.optin.revoke` with the provider, status and reason.
+ */
+export const revokeHealingOptIn = <ThrowOnError extends boolean = false>(options: Options<RevokeHealingOptInData, ThrowOnError>): RequestResult<RevokeHealingOptInResponses, RevokeHealingOptInErrors, ThrowOnError> => (options.client ?? client).post<RevokeHealingOptInResponses, RevokeHealingOptInErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/orgs/{o}/healing/optin-requests/{id}/revoke',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -2399,6 +2642,70 @@ export const updateDeployTarget = <ThrowOnError extends boolean = false>(options
 });
 
 /**
+ * Size and type limits of a requirement attachment
+ *
+ * `authoring:generate`. The limits the upload route enforces for the two requirement-input kinds in this project, so a client can refuse a file before it asks for an upload URL. The server checks them again on upload and on completion.
+ */
+export const getAuthoringInputUploadPolicy = <ThrowOnError extends boolean = false>(options: Options<GetAuthoringInputUploadPolicyData, ThrowOnError>): RequestResult<GetAuthoringInputUploadPolicyResponses, GetAuthoringInputUploadPolicyErrors, ThrowOnError> => (options.client ?? client).get<GetAuthoringInputUploadPolicyResponses, GetAuthoringInputUploadPolicyErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/authoring/inputs/upload-policy',
+    ...options
+});
+
+/**
+ * Request a presigned upload URL for a requirement document or image
+ *
+ * `authoring:generate`, signed-in members. An input artifact belongs to the project and to no run. The kind policy of `POST /artifacts/upload-url` applies (`media_type`, size cap, project override), the key is chosen by the server and `file_name` is stored as data only, cleaned and cut to 200 characters. The client `PUT`s the bytes to `upload_url` with `required_headers` and then calls the complete route. Refusals store nothing: 413 `payload_too_large` (size above the cap, or a request body above 8 KiB), 422 `kind_unknown` (any other kind), `checksum_invalid`, `size_out_of_range`, `kind_disabled`, `media_type_not_allowed`, 429 `quota_exceeded` when the project's or the organisation's `artifact_gb_month` quota has no room for the file. A credential scoped to a sibling project is 403 `project_scope_mismatch`; a project being deleted is 409 `project_deleting`.
+ */
+export const createAuthoringInputUploadUrl = <ThrowOnError extends boolean = false>(options: Options<CreateAuthoringInputUploadUrlData, ThrowOnError>): RequestResult<CreateAuthoringInputUploadUrlResponses, CreateAuthoringInputUploadUrlErrors, ThrowOnError> => (options.client ?? client).post<CreateAuthoringInputUploadUrlResponses, CreateAuthoringInputUploadUrlErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/authoring/inputs/upload-url',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Verify an uploaded requirement attachment
+ *
+ * `authoring:generate`, only the member who asked for the upload URL. The verification is that of `POST /artifacts/{a}/complete`: a mismatch is a 200 with `state: rejected` and a `failure_code`; `ready` carries `scan_state: pending` until the secret scan answers. A repeated or concurrent call answers the stored outcome and records no second audit row. An unknown id, another project's artifact, another member's upload and a run artifact are 404 `artifact_not_found`.
+ */
+export const completeAuthoringInput = <ThrowOnError extends boolean = false>(options: Options<CompleteAuthoringInputData, ThrowOnError>): RequestResult<CompleteAuthoringInputResponses, CompleteAuthoringInputErrors, ThrowOnError> => (options.client ?? client).post<CompleteAuthoringInputResponses, CompleteAuthoringInputErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/authoring/inputs/{a}/complete',
+    ...options
+});
+
+/**
+ * State of one requirement attachment
+ *
+ * `authoring:read`. The upload and scan state of a requirement-input artifact, without its content. Unknown, another tenant's or another project's id and a run artifact are 404 `artifact_not_found`.
+ */
+export const getAuthoringInput = <ThrowOnError extends boolean = false>(options: Options<GetAuthoringInputData, ThrowOnError>): RequestResult<GetAuthoringInputResponses, GetAuthoringInputErrors, ThrowOnError> => (options.client ?? client).get<GetAuthoringInputResponses, GetAuthoringInputErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/authoring/inputs/{a}',
+    ...options
+});
+
+/**
  * Record one requirement input (text, DOCX, PDF or image) for generation
  *
  * `authoring:generate`. The body is `contracts/schemas/authoring-generation-intake.v1.json`, closed per `kind`: `text` needs `feature_node_id` and `text`; `docx` and `pdf` need `feature_node_id` and `artifact_id` (artifact kind `requirement_document`); `image` needs only `artifact_id` (artifact kind `requirement_image`). Answers `201` with the intake in state `received`, or `ready` when a text intake finished in the same call; extraction of a document runs afterwards as a job, so a later refusal is a `rejected` intake with a `failure_code`, never an HTTP error. Request-time refusals write nothing: 422 `request_invalid` with `details[].reason` `empty_input`, `media_type_not_allowed`, `size_limit_exceeded` (for text also `invalid_text`, `secret_value_detected`); text is counted in Unicode code points after NFC normalisation (1..200 000). The artifact must be `ready` and of the kind's artifact kind, else 422 `request_invalid`; a second intake of the same artifact is 409 `idempotency_conflict`. A missing `Idempotency-Key` is 400 `request_invalid`; a body over 1 MiB is 413 `payload_too_large`; an unknown, another tenant's or another project's id is 404 `not_found`; a credential scoped to a sibling project is 403 `project_scope_mismatch`. An image is stored as a human reference only and is never sent to a provider.
@@ -2444,6 +2751,112 @@ export const saveAuthoringIntakeSpecSection = <ThrowOnError extends boolean = fa
             type: 'apiKey'
         }, { scheme: 'bearer', type: 'http' }],
     url: '/projects/{p}/authoring/intakes/{i}/spec-section',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Keyset page of a project's generations, newest first
+ *
+ * `authoring:read`. Order `(created_at desc, id desc)`, so rows sharing an instant page stably; `limit` defaults to 20 and is at most 100. Rows carry identity, state, outcome and cost only, never requirement or model text. Unknown, another tenant's or another project's project is 404 `not_found`; a credential scoped to a sibling project is 403 `project_scope_mismatch`.
+ */
+export const listAuthoringGenerations = <ThrowOnError extends boolean = false>(options: Options<ListAuthoringGenerationsData, ThrowOnError>): RequestResult<ListAuthoringGenerationsResponses, ListAuthoringGenerationsErrors, ThrowOnError> => (options.client ?? client).get<ListAuthoringGenerationsResponses, ListAuthoringGenerationsErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/authoring/generations',
+    ...options
+});
+
+/**
+ * Queue a generation
+ *
+ * `authoring:generate`. `action = checklist` reads a ready intake (`intake_id`) and/or 1 to 20 requirement versions of the same project (`requirement_ids`, else `required`, `too_many_items` or `duplicate` at `/requirement_ids`; an unknown, deleted or foreign requirement is `requirement_not_found` at `/requirement_ids/{i}` and needs `authoring:read`); with neither `intake_id` nor `requirement_ids` it is `required` at `/intake_id`, and requirements without a feature node are `required` at `/feature_node_id`. `action = test_case` drafts manual test cases under 1 to 10 live checklist items of the project (`checklist_item_ids`, else `required`, `too_many_items` or `duplicate`; an unknown, deleted or foreign item is `checklist_item_not_found` and a retired one `checklist_item_retired` at `/checklist_item_ids/{i}`); it also accepts `bug_id` (one live tracker bug of the project, else `bug_not_found`) with exactly one live approved parent item (`checklist_item_ids`, else `one_item_required` or `checklist_item_not_approved` at `/checklist_item_ids/0`), writing 1 to 3 regression cases linked to the bug on accept. `bug_id` together with `requirement_ids` is `mixed_sources` at `/bug_id`; either on an action that does not read it is `not_supported` at its own path. The accepted items link each published checklist item to the requirement versions the answer named. `action = rebuild` and `action = translate` name 1 to 10 live items (`checklist_item_ids`) or cases (`manual_case_ids`) of one kind (`mixed_kinds` at `/manual_case_ids`); a case that is unknown, deleted or foreign is `manual_case_not_found`. A row whose own fields hold a value that is masked before it is sent (an e-mail address, a phone number, a secret) is `masked_value` at its index, for both actions and the estimate. A rebuild takes only AI drafts (`not_a_draft`), refuses a draft a person edited unless `confirm_edited` is true (`draft_edited`) and an item with live test cases (`item_has_cases`), replaces each draft with a new one in one change and never reads a stored answer; a draft accepted, edited or deleted while the run is queued or calling fails the run with `stale_target` and writes nothing. A translate writes new drafts under the same parent and leaves its sources unchanged; `target_language` is required and must be enabled in the AI settings (`language_not_enabled`), and an answer that loses a step, number, placeholder, URL or quoted identifier fails the run. An absent `action` is `required` and an unknown one `invalid`. A member another action reads is `not_supported` at its own path. A request whose stored answer exists in the project is served from it: `cache_hit` is true, `credit_cost_micro` 0, no credit is checked and no call is placed. The stored-answer key covers the action's inputs, the content hash of the AI settings and of the role text sent, the hash of the redacted `run_note` and the version of the redaction rules, so a changed note, role text or rule version never reuses an answer. The body is a closed object; unknown members are 422 `unknown_field`, and a body over 64 KiB is 413 `payload_too_large`. `role_profile_ref {profile_id?, version_no?, source}` is optional. Absent, the run uses the platform default prompt with no profile text and records `{"source": "platform_default", "content_hash"}` (the hash of that prompt) as its role profile pin, with no `role_profile_use` row. A `translate` ignores a sent `role_profile_ref` and records `{"source": "none", "content_hash"}`. A sent ref needs `profile_id` and `source` (`/role_profile_ref`, `required` or `invalid`); `source` is `custom` or `seed` and must match what the id resolves to (`profile_not_found`). `run_note` is a one-run addition to the role text: it is normalised to NFC and trimmed at both ends, holds at most 500 code points (`too_long`) and no control or format character except CR, LF and TAB (`invalid_text`), needs a `role_profile_ref` (`/run_note`, `role_profile_required`) and is `not_supported` on `translate`. Only the redacted note is stored (`role_profile_use.run_note`). A run records the AI settings version it read in `ai_settings_use` and the role profile version in `role_profile_use`, both keyed by the run (`ai_run_id`, the generation's run id). After the provider access check and before the credit check, the role profile text and the note are screened: a secret-shaped value is `secret_value_detected` (`/role_profile_ref` or `/run_note`) and text that redaction cannot mask safely is `redaction_blocked` (`/run_note` or `/role_profile_ref`). Refusals write no generation row, no credit hold and no send, and run in this order: project scope (403 `project_scope_mismatch`), project existence (404 `not_found`), body validation, idempotent replay (same key and body answers the first 202; same key and another body is 409 `idempotency_conflict`), intake (`input_not_found`, `image_input_not_supported`, `input_state_invalid`, `feature_node_mismatch`, `feature_node_not_found`, `parent_kind_invalid`; for test cases the item reasons above), settings, role profile (`profile_not_found`, `profile_retired`, `output_kind_not_allowed`), input size (`input_too_large`), provider access (503 `healing_unavailable`, 403 `healing_provider_not_approved`), secret and redaction screening (`secret_value_detected`, `redaction_blocked`), credit (429 `quota_exceeded` with detail `ai_credit_exhausted`) and routing (503 `unavailable`, `/routing` `routing_unconfigured`). `credit_cost_micro` is what one call holds before it is sent, present on the first answer and on every replay; the row is `queued` and its run task is enqueued in the same transaction. A missing or long `Idempotency-Key` is 422 `request_invalid` at `/idempotency_key`.
+ */
+export const createAuthoringGeneration = <ThrowOnError extends boolean = false>(options: Options<CreateAuthoringGenerationData, ThrowOnError>): RequestResult<CreateAuthoringGenerationResponses, CreateAuthoringGenerationErrors, ThrowOnError> => (options.client ?? client).post<CreateAuthoringGenerationResponses, CreateAuthoringGenerationErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/authoring/generations',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * What a generation request would cost, without queueing it
+ *
+ * `authoring:generate`. Takes the body of the create route and runs its checks and lookups in the same order without writing anything: no generation row, no credit hold, no send. The refusals about the request (scope, project, body, inputs, role profile, size, secret and redaction screening, routing) are the create route's. Provider access and credit never refuse; they are reported: `opt_in` is `on`, `off` (not opted in), `pending` (an opt-in request awaits approval) or `unavailable` (the provider is switched off); `credits_available_micro` is null without an AI credit account; `cap_blocked` says the create would be refused for credit. `credit_cost_micro` is exactly what one call would hold, 0 when `cache_hit` is true. The answer names the model tier, never the model.
+ */
+export const estimateAuthoringGeneration = <ThrowOnError extends boolean = false>(options: Options<EstimateAuthoringGenerationData, ThrowOnError>): RequestResult<EstimateAuthoringGenerationResponses, EstimateAuthoringGenerationErrors, ThrowOnError> => (options.client ?? client).post<EstimateAuthoringGenerationResponses, EstimateAuthoringGenerationErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/authoring/generations/estimate',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * One generation with its progress, provenance and draft references
+ *
+ * `authoring:read`. Returns the generation with `ETag: "<version>"`. `created_at`, `started_at` and `finished_at` are always present (`null` before their transition); `progress.stage` is the closed monotonic set `queued`, `generate`, `validate` with no percentage, and `progress.eta_class` is `short` or `long` while the run is live and null once settled; `eta_class` is `short` when no live generation of the organization was queued before this one and `long` otherwise. `error` is present only when a failure was recorded. Unknown, another tenant's or another project's id is 404 `not_found`; a credential scoped to a sibling project is 403 `project_scope_mismatch`.
+ */
+export const getAuthoringGeneration = <ThrowOnError extends boolean = false>(options: Options<GetAuthoringGenerationData, ThrowOnError>): RequestResult<GetAuthoringGenerationResponses, GetAuthoringGenerationErrors, ThrowOnError> => (options.client ?? client).get<GetAuthoringGenerationResponses, GetAuthoringGenerationErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/authoring/generations/{g}',
+    ...options
+});
+
+/**
+ * Cancel a queued or running generation
+ *
+ * `authoring:generate`. The body is `{}` (or absent); any member is 422 `unknown_field` and a body over 64 KiB is 413 `payload_too_large`. The row is locked: a queued row becomes `canceled` with `outcome_code = canceled`, `finished_at` set and `cost_micro = 0` (nothing was held or sent); a running row becomes `canceled` with `cost_micro` left null for the run to record later; a terminal row answers 200 `{state, changed: false}`. Exactly one `authoring.generation.cancel` audit row is written when the call changed the row, and none on a no-op or replay. Unknown, another tenant's or another project's id is 404 `not_found`; a credential scoped to a sibling project is 403 `project_scope_mismatch`; a missing `Idempotency-Key` is 400 `request_invalid`; a replay answers the stored 200; a lock timeout is 503 `unavailable`.
+ */
+export const cancelAuthoringGeneration = <ThrowOnError extends boolean = false>(options: Options<CancelAuthoringGenerationData, ThrowOnError>): RequestResult<CancelAuthoringGenerationResponses, CancelAuthoringGenerationErrors, ThrowOnError> => (options.client ?? client).post<CancelAuthoringGenerationResponses, CancelAuthoringGenerationErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/authoring/generations/{g}/cancel',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Accept draft references of a succeeded generation and publish them
+ *
+ * `authoring:write`. Body `{refs: [{entity_kind, entity_id, version_no}], reason?}`; each ref names a draft of the generation's `output_refs`. `If-Match` is the generation's `version` as the detail route returned it (`"<version>"`); absent is 422 with `/If-Match` `required`, malformed is `/If-Match` `invalid`, and a stale version is 412 `precondition_failed` carrying the current versions and the current generation `version`. A replay with the same `Idempotency-Key` answers the first 200; the same key with another body is 409 `idempotency_conflict`; a missing key is 400 `request_invalid`; a body over 64 KiB is 413 `payload_too_large`. Only a `succeeded` generation accepts, and only `draft` refs of this project; anything else is 422 `request_invalid` with that member's path. A run over requirements or a bug also writes, in the same transaction, the links from each published item to the pinned requirement versions it named and from each published case to the bug; a source deleted since the run gets no link. A regression case whose parent item is no longer active is 409 `invalid_transition` with reason `checklist_item_not_approved` at `/refs/{i}/entity_id`, and nothing is published. The first acceptance keeps its time and member, and a later acceptance may only grow `accepted_refs`. Unknown, another tenant's or another project's id is 404 `not_found`; a credential scoped to a sibling project is 403 `project_scope_mismatch`.
+ */
+export const acceptAuthoringGeneration = <ThrowOnError extends boolean = false>(options: Options<AcceptAuthoringGenerationData, ThrowOnError>): RequestResult<AcceptAuthoringGenerationResponses, AcceptAuthoringGenerationErrors, ThrowOnError> => (options.client ?? client).post<AcceptAuthoringGenerationResponses, AcceptAuthoringGenerationErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/authoring/generations/{g}/accept',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -2554,7 +2967,11 @@ export const restoreAuthoringNode = <ThrowOnError extends boolean = false>(optio
             type: 'apiKey'
         }, { scheme: 'bearer', type: 'http' }],
     url: '/projects/{p}/authoring/nodes/{n}/restore',
-    ...options
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -2641,7 +3058,11 @@ export const restoreChecklistItem = <ThrowOnError extends boolean = false>(optio
             type: 'apiKey'
         }, { scheme: 'bearer', type: 'http' }],
     url: '/projects/{p}/authoring/checklist-items/{i}/restore',
-    ...options
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -2712,7 +3133,7 @@ export const discardAuthoringChange = <ThrowOnError extends boolean = false>(opt
 /**
  * Apply a selected set of pending changes as one version (13.1.2-T1)
  *
- * 13.1.2 §5 (`authoring:write`). One transaction: the affected items are locked in `(target_id, id)` order and then in one `order by id` statement, the batch etag is recomputed over the union of their current versions and compared with `If-Match`, every entry of each change's `affected_versions` is compared with the locked item's version, and the non-empty guard of a `delete`/`merge`/`split` target is re-run before any write — so a case created after queueing is caught even though it did not bump the item's version (AC13). A missing `If-Match` is 422 `request_invalid` with `details[].path = /If-Match` and `reason = required` (never 428); a stale selection is 412 `precondition_failed` with `details[].reason` `batch_stale`, `target_changed` or `target_deleted` and `details[].path` naming the affected item whose version moved, and nothing is written. A selected change that is no longer pending is 409 `invalid_transition` (`change_not_pending`), a `delete`/`merge`/`split` target that holds live cases 409 `authoring_not_empty` (`item_has_cases`), a `change_ids` entry that is not the tenant's 404 `not_found`, more than 200 ids 422 `request_invalid` (`too_many_changes`). 200 with the batch id, the applied change ids, one `versions` entry per written entity and the `lineage` rows; `versions` is empty for a comment-only batch. Missing `Idempotency-Key` 400 `request_invalid`, and a replay of the same key returns the stored 200 without a second version. A body over 64 KiB is 413 `payload_too_large`, a lock timeout 503 `unavailable` with `Retry-After`.
+ * 13.1.2 §5 (`authoring:write`). One transaction: the affected items are locked in `(target_id, id)` order and then in one `order by id` statement, the batch etag is recomputed over the union of their current versions and compared with `If-Match`, every entry of each change's `affected_versions` is compared with the locked item's version, and the non-empty guard of a `delete` target is re-run before any write — so a case created after queueing is caught even though it did not bump the item's version (AC13). A missing `If-Match` is 422 `request_invalid` with `details[].path = /If-Match` and `reason = required` (never 428); a stale selection is 412 `precondition_failed` with `details[].reason` `batch_stale`, `target_changed` or `target_deleted` and `details[].path` naming the affected item whose version moved, and nothing is written. A selected change that is no longer pending is 409 `invalid_transition` (`change_not_pending`), a `delete` target that holds live cases 409 `authoring_not_empty` (`item_has_cases`), a `change_ids` entry that is not the tenant's 404 `not_found`, more than 200 ids 422 `request_invalid` (`too_many_changes`). 200 with the batch id, the applied change ids, one `versions` entry per written entity and the `lineage` rows. A `merge` moves every manual case of the merged sources to the surviving item and soft-deletes those sources; a `split` creates the new items, moves the original's cases to the first of them unless `case_assignments` names another, and soft-deletes the original. An assigned case that is no longer under the original is 422 `request_invalid` (`payload_invalid`), and a retired case or surviving item that would take a move is 409 `invalid_transition` (`target_retired`, `details[].path` naming the change); nothing is written. `versions` is empty for a comment-only batch. Missing `Idempotency-Key` 400 `request_invalid`, and a replay of the same key returns the stored 200 without a second version. A body over 64 KiB is 413 `payload_too_large`, a lock timeout 503 `unavailable` with `Retry-After`.
  */
 export const applyAuthoringChanges = <ThrowOnError extends boolean = false>(options: Options<ApplyAuthoringChangesData, ThrowOnError>): RequestResult<ApplyAuthoringChangesResponses, ApplyAuthoringChangesErrors, ThrowOnError> => (options.client ?? client).post<ApplyAuthoringChangesResponses, ApplyAuthoringChangesErrors, ThrowOnError>({
     security: [{
@@ -2895,6 +3316,44 @@ export const deleteRequirementLink = <ThrowOnError extends boolean = false>(opti
 });
 
 /**
+ * Move a stale link to the current head version of its requirement
+ *
+ * `authoring:write`. One transaction removes the stale link and writes it again at the head, under the same `link_id`, so the same call sent again with a new `Idempotency-Key` answers 412 and not 404 (the same key replays the 200). Both `pinned_version_id` (the version the link pins now) and `expected_version_id` (the head the caller read) are required; a closed body, an unknown member is 422. Checks run in this order: body fields 422, unknown or deleted requirement 404, `expected_version_id` not the head 412 `precondition_failed` (`/expected_version_id`, head under `/head_version_id`), link not on this requirement and project 404, `pinned_version_id` not the link's pin 412 (`/pinned_version_id`), link already at the head 409 `invalid_transition`, target no longer live 422 `request_invalid` (`not_found`), lock timeout 503 `unavailable` with `Retry-After`. A refused call writes nothing. Two concurrent relinks of one link: one wins, the other answers 412. One audit row, `authoring.requirement_link.relink`. Missing `Idempotency-Key` 400.
+ */
+export const relinkRequirementLink = <ThrowOnError extends boolean = false>(options: Options<RelinkRequirementLinkData, ThrowOnError>): RequestResult<RelinkRequirementLinkResponses, RelinkRequirementLinkErrors, ThrowOnError> => (options.client ?? client).post<RelinkRequirementLinkResponses, RelinkRequirementLinkErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/authoring/requirements/{r}/links/{l}/relink',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Record that a stale link was reviewed against the current head version
+ *
+ * `authoring:write`. Appends one review row for (link, its pin, the head): the link stays stale and `stale_link_count` does not change; the coverage view adds the link to `reviewed_stale_link_count` and shows the review on the target until the requirement gets a new version. `reason` is required: NFC, trimmed, 1..500 code points; `required`, `too_long`, `invalid_text` (control character or unpaired surrogate) and `secret_value_detected` are 422 at `/reason`, and the reason is never echoed in an error. Checks run in the order of `relinkRequirementLink` (no target liveness check). A new review answers 201 with `changed` true; the same reason again for the same pin and head answers 200 with `changed` false and writes nothing; another reason for the same pin and head is 409 `invalid_transition`. The audit row `authoring.requirement_link.dismiss` carries ids and version numbers only, never the reason. Missing `Idempotency-Key` 400, lock timeout 503 with `Retry-After`.
+ */
+export const dismissRequirementLink = <ThrowOnError extends boolean = false>(options: Options<DismissRequirementLinkData, ThrowOnError>): RequestResult<DismissRequirementLinkResponses, DismissRequirementLinkErrors, ThrowOnError> => (options.client ?? client).post<DismissRequirementLinkResponses, DismissRequirementLinkErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/authoring/requirements/{r}/links/{l}/dismiss',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
  * Cursor page of the project's manual test cases, in code order (13.1.1-T2)
  *
  * 13.1.1 §5 route 12 (`authoring:read`). Live cases in `(code, id)` order, optionally narrowed by the exact `node_id` and `item_id` filters, by `state` (`draft`, `approved`, `retired`), by `priority` (`critical`, `high`, `medium`, `low`), by `covered` and by `q` — a case-insensitive title substring of at most 200 code points, with `%`, `_` and `\` escaped so a caller cannot inject a LIKE wildcard. Every item carries `linked_live_count` and `linked_case_ids`: the catalog cases this manual case is linked to that are not `archived`. `covered=false` keeps the cases whose `linked_live_count` is 0, `covered=true` their complement; the filter is index-served by `manual_case_link_case_idx` and evaluated in the same statement as the page. This is **authoring coverage** — an author's claim that a live automated test proves the case — and it is not the execution coverage of 03.1.4 (declared case × variant executions with an accepted result); the two numbers must never be presented as one. A present but invalid filter value (an unknown `state`/`priority`, a `covered` other than `true`/`false`, a malformed uuid, a `limit` outside 1..200, a garbled `cursor`) is 422 `request_invalid` with `details[].path` naming the parameter. Another tenant's project is 404 `not_found`; a credential scoped to a sibling project of the same org is 403 `project_scope_mismatch`.
@@ -3031,7 +3490,11 @@ export const restoreManualCase = <ThrowOnError extends boolean = false>(options:
             type: 'apiKey'
         }, { scheme: 'bearer', type: 'http' }],
     url: '/projects/{p}/authoring/manual-cases/{m}/restore',
-    ...options
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -3133,6 +3596,62 @@ export const downloadTestReport = <ThrowOnError extends boolean = false>(options
 });
 
 /**
+ * Cursor page of one report's share links, metadata only
+ *
+ * `project:write`. Links in `(created_at, id)` descending order with their derived `status` (`active`, `expired` or `revoked`, revoked winning) and timestamps, never the token or its hash. A report of another project or tenant, or an unknown id, is 404 `not_found`.
+ */
+export const listTestReportShares = <ThrowOnError extends boolean = false>(options: Options<ListTestReportSharesData, ThrowOnError>): RequestResult<ListTestReportSharesResponses, ListTestReportSharesErrors, ThrowOnError> => (options.client ?? client).get<ListTestReportSharesResponses, ListTestReportSharesErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/authoring/reports/{r}/shares',
+    ...options
+});
+
+/**
+ * Issue a read-only share link for one report; the token is returned once
+ *
+ * `project:write`. Nothing is shared until this is called. The link expires after `expires_in_days` (default 30, 1..90, counted on the database clock) and can be revoked alone; it is never edited. The platform keeps a lookup prefix, an `HMAC-SHA256(pepper_vN, secret)` and the pepper version, never the token, so no later call can return it. The response carries a one-time secret and is never replayed, so this route takes no `Idempotency-Key`: a retried create mints a second link. A report of another project or tenant, or an unknown id, is 404 `not_found` with the same body. Without configured key material the answer is 503 `unavailable`.
+ */
+export const createTestReportShare = <ThrowOnError extends boolean = false>(options: Options<CreateTestReportShareData, ThrowOnError>): RequestResult<CreateTestReportShareResponses, CreateTestReportShareErrors, ThrowOnError> => (options.client ?? client).post<CreateTestReportShareResponses, CreateTestReportShareErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/authoring/reports/{r}/shares',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Revoke one share link
+ *
+ * `project:write`. Sets `revoked_at`; the next read with that token is refused, with no cache to wait out. A repeat answers the same 204 and writes no second audit entry, so the route takes no `Idempotency-Key`. A link of another report, project or tenant, or an unknown id, is 404.
+ */
+export const revokeTestReportShare = <ThrowOnError extends boolean = false>(options: Options<RevokeTestReportShareData, ThrowOnError>): RequestResult<RevokeTestReportShareResponses, RevokeTestReportShareErrors, ThrowOnError> => (options.client ?? client).delete<RevokeTestReportShareResponses, RevokeTestReportShareErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/authoring/reports/{r}/shares/{s}',
+    ...options
+});
+
+/**
+ * Read the one report a share token points at, with no session
+ *
+ * Anonymous. The token travels in `X-Evidgate-Share-Token`, never in the path or query; a session cookie or `Authorization` header changes nothing. A malformed, unknown, expired or revoked token all answer the same 404 `not_found`. The body is a projection of the frozen snapshot without tenant, project, report or job ids. Every answer carries `Cache-Control: no-store`, `X-Robots-Tag: noindex` and `Referrer-Policy: no-referrer`. Attempts are rate limited per client address.
+ */
+export const getSharedTestReport = <ThrowOnError extends boolean = false>(options: Options<GetSharedTestReportData, ThrowOnError>): RequestResult<GetSharedTestReportResponses, GetSharedTestReportErrors, ThrowOnError> => (options.client ?? client).get<GetSharedTestReportResponses, GetSharedTestReportErrors, ThrowOnError>({ url: '/shared-report', ...options });
+
+/**
  * Outcome of one queued report job
  *
  * `authoring:read`. `state` is `pending`, `running` or `retry` while the worker has not finished, `complete` with the `report_id` once published, and `failed` with a `failure_reason` when it gave up. A job id the project does not own is 404 `not_found`.
@@ -3189,7 +3708,11 @@ export const restoreAuthoringVersion = <ThrowOnError extends boolean = false>(op
             type: 'apiKey'
         }, { scheme: 'bearer', type: 'http' }],
     url: '/projects/{p}/authoring/versions/{v}/restore',
-    ...options
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -3302,5 +3825,103 @@ export const listProjectAiSettingsTemplates = <ThrowOnError extends boolean = fa
             type: 'apiKey'
         }, { scheme: 'bearer', type: 'http' }],
     url: '/projects/{p}/ai-settings/templates',
+    ...options
+});
+
+/**
+ * Keyset page of the project's custom role profiles, newest first
+ *
+ * One page of profile summaries ordered `(created_at desc, id desc)` of the identity, at most 200 items (`limit` defaults to 50). A summary carries the head version's `version_no`, `content_hash`, `retired` flag and the identity members of its document (`name`, `description`, `language`, `allowed_output_kinds`), the seed pair when the profile was cloned from a platform template, `created_at` of the identity and `updated_at` of the head version. Retired profiles are listed too. The full document, including `style_instructions`, is read from `GET /v1/projects/{p}/role-profiles/{id}`. A malformed `limit` or a cursor this endpoint did not issue is 422 `request_invalid` with `details[].path` naming the parameter. Another tenant's project and a project this caller cannot see are the same 404 `not_found`; a credential scoped to a sibling project of the same org is 403.
+ */
+export const listProjectRoleProfiles = <ThrowOnError extends boolean = false>(options: Options<ListProjectRoleProfilesData, ThrowOnError>): RequestResult<ListProjectRoleProfilesResponses, ListProjectRoleProfilesErrors, ThrowOnError> => (options.client ?? client).get<ListProjectRoleProfilesResponses, ListProjectRoleProfilesErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/role-profiles',
+    ...options
+});
+
+/**
+ * Create a custom role profile with its first version
+ *
+ * Creates one identity and its version 1 and answers 201 with a `Receipt` and `ETag: "1"`. The body carries exactly one of `content` (the whole document of `contracts/schemas/role-profile.v1.json`) or `clone_seed` (a platform template `id` and the `seed_version` the caller read): a clone copies the template's `profile_defaults` into version 1, validates them with the same rules and records the template's code, version, output kind and locale on the identity. Neither or both is 422 on `/content` with reason `required` or `invalid`. Every text member is NFC-normalised and end-trimmed before counting and hashing; lengths are Unicode code points; control and format characters are `invalid_text`; text matching the shared secret shape is `secret_value_detected`; `allowed_output_kinds` is stored sorted and a repeated kind is `duplicate`. `reason` is optional, 1 to 500 code points, shown in the version timeline and never written to an audit row. A project holds at most 20 custom profiles, retired included, and an organization at most its tenant ceiling: past either, 422 `profile_quota_exceeded` on `/content` or `/clone_seed`. `Idempotency-Key` is required; a replay with the same key and body replays the original answer and audits nothing, a different body is 409 `idempotency_conflict`. Body over 32 KiB is 413 `payload_too_large`. Creating needs an active membership.
+ */
+export const createProjectRoleProfile = <ThrowOnError extends boolean = false>(options: Options<CreateProjectRoleProfileData, ThrowOnError>): RequestResult<CreateProjectRoleProfileResponses, CreateProjectRoleProfileErrors, ThrowOnError> => (options.client ?? client).post<CreateProjectRoleProfileResponses, CreateProjectRoleProfileErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/role-profiles',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * One role profile version with its full document; ETag is the version number
+ *
+ * The head version by default, or the version `version_no` names. `ETag` is the returned version number in quotes. A version is immutable, so a pinned version re-reads byte-identically after later versions land. An unknown id, an unknown version, another project's profile of the same org and another tenant's profile are all the same 404 `not_found`; a credential scoped to a sibling project is 403.
+ */
+export const getProjectRoleProfile = <ThrowOnError extends boolean = false>(options: Options<GetProjectRoleProfileData, ThrowOnError>): RequestResult<GetProjectRoleProfileResponses, GetProjectRoleProfileErrors, ThrowOnError> => (options.client ?? client).get<GetProjectRoleProfileResponses, GetProjectRoleProfileErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/role-profiles/{id}',
+    ...options
+});
+
+/**
+ * Append one immutable role profile version (edit or retire)
+ *
+ * Appends exactly one version and answers 201 with a `Receipt` and the new `ETag`; a body whose canonical content and `retired` flag equal the head is a no-op that answers 200 with the head's receipt and writes nothing. Retiring and reviving are saves that flip `retired`. `If-Match` is required and its tag is the head version number in quotes; a stale tag is 412 `precondition_failed` with the current version in `error.details` (`path` `version`, `reason` the current number) and **nothing** written; the comparison happens before the no-op decision. A missing or malformed tag is 422 on `If-Match`. Two concurrent saves cannot append the same `version_no`. The text rules, the secret refusal and `reason` are those of the create route. `Idempotency-Key` is required and scoped to the profile id; a replay replays the original answer and audits nothing, a different body is 409 `idempotency_conflict`. Body over 32 KiB is 413 `payload_too_large`. Saving needs an active membership.
+ */
+export const saveProjectRoleProfile = <ThrowOnError extends boolean = false>(options: Options<SaveProjectRoleProfileData, ThrowOnError>): RequestResult<SaveProjectRoleProfileResponses, SaveProjectRoleProfileErrors, ThrowOnError> => (options.client ?? client).put<SaveProjectRoleProfileResponses, SaveProjectRoleProfileErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/role-profiles/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Keyset page of a role profile's versions, newest first
+ *
+ * One page of version summaries in the fixed `version_no desc` order, at most 200 items (`limit` defaults to 50). A summary carries `version_no`, `content_hash`, `retired`, the author membership and `created_at`; the document is read from `GET /v1/projects/{p}/role-profiles/{id}?version_no=N`, so two versions can be compared without paging full documents. An unknown id is 404 `not_found`. A malformed `limit` or a cursor this endpoint did not issue is 422 `request_invalid`.
+ */
+export const listProjectRoleProfileVersions = <ThrowOnError extends boolean = false>(options: Options<ListProjectRoleProfileVersionsData, ThrowOnError>): RequestResult<ListProjectRoleProfileVersionsResponses, ListProjectRoleProfileVersionsErrors, ThrowOnError> => (options.client ?? client).get<ListProjectRoleProfileVersionsResponses, ListProjectRoleProfileVersionsErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/projects/{p}/role-profiles/{id}/versions',
+    ...options
+});
+
+/**
+ * Keyset page of the read-only platform role prompt templates
+ *
+ * The platform catalogue a profile can be cloned from, optionally narrowed by `locale` and `output_kind`, at most 200 items per page (`limit` defaults to 50). A template is platform data with no write route. The prompt body is never served: a template exposes its identity, `profile_defaults` (the document a clone copies into version 1), `content_hash` and `provenance`. The catalogue may be empty. A value outside the closed `locale` or `output_kind` sets, a malformed `limit` or a foreign cursor is 422 `request_invalid`.
+ */
+export const listRolePromptTemplates = <ThrowOnError extends boolean = false>(options?: Options<ListRolePromptTemplatesData, ThrowOnError>): RequestResult<ListRolePromptTemplatesResponses, ListRolePromptTemplatesErrors, ThrowOnError> => (options?.client ?? client).get<ListRolePromptTemplatesResponses, ListRolePromptTemplatesErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-evidgate_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/role-prompt-templates',
     ...options
 });

@@ -1,10 +1,9 @@
-using System.Security.Cryptography;
-using System.Text;
 using Evidgate.BuildingBlocks.Observability;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Identity.Ci;
 using Evidgate.Modules.Identity.Login;
+using Evidgate.Modules.Identity.Login.Settings;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -74,9 +73,6 @@ public static partial class LoginEndpoints
     /// </summary>
     private const int MaxUserAgentLength = 512;
 
-    /// <summary>Entropy of <c>state</c>, the nonce and the PKCE verifier, in bytes (32 bytes → 43 base64url characters).</summary>
-    private const int SecretBytes = 32;
-
     /// <summary>Telemetry outcome of a start that redirected to the provider.</summary>
     private const string OutcomeStarted = "started";
 
@@ -127,6 +123,10 @@ public static partial class LoginEndpoints
         // (`Contract.Tests.ServedDocumentTests` diffs the served schema names against
         // `contracts/openapi.yaml`; the same shape as `CiAdminEndpoints`/`MembershipEndpoints`). The 302
         // stays the documented answer: the browser flow has no 200 body.
+        group.MapGet("/providers", ProvidersAsync)
+            .Produces<LoginProvidersResponse>(StatusCodes.Status200OK)
+            .WithSummary("The sign-in providers this deployment offers (02.3.1)");
+
         group.MapGet("/oidc/{provider}/start", Start)
             .Produces(StatusCodes.Status302Found)
             .Produces(StatusCodes.Status200OK)
@@ -155,12 +155,14 @@ public static partial class LoginEndpoints
     /// <summary>
     /// <c>start</c>: a 429 once the client's window is spent, a 404 for an unknown provider, a 503 when the
     /// provider or the deployment's public base URL is missing, otherwise the pending-login cookie plus a
-    /// 302 to the provider's authorization URL. No outbound call: the only I/O is the shared attempt budget.
+    /// 302 to the provider's authorization URL. No outbound call: the I/O is the shared attempt budget and one
+    /// read of the provider's settings pointer, and unreadable settings are a 503 too.
     /// </summary>
     private static async Task<Result> Start(
         HttpContext context,
         string provider,
         IEnumerable<ILoginProvider> providers,
+        LoginClients clients,
         LoginStateCookie cookie,
         ExchangeRateLimiter limiter,
         IOptions<LoginOptions> options,
@@ -184,7 +186,9 @@ public static partial class LoginEndpoints
         }
 
         var login = options.Value;
-        var selected = Find(providers, provider);
+        var (selected, client) = await LoginProviderCatalog
+            .FindAsync(providers, clients, provider, cancellationToken)
+            .ConfigureAwait(false);
 
         if (selected is null)
         {
@@ -194,7 +198,7 @@ public static partial class LoginEndpoints
         }
 
         var returnUrl = ReturnUrlPolicy.Resolve(context.Request.Query["returnUrl"]);
-        var began = BeginAuthorization(context, selected, cookie, options, clock, returnUrl, linkUserId: null);
+        var began = BeginAuthorization(context, selected, client, cookie, options, clock, returnUrl, linkUserId: null);
         if (!began.IsSuccess)
         {
             return Result.Failure(began.Error!);
@@ -212,6 +216,7 @@ public static partial class LoginEndpoints
     /// </summary>
     /// <param name="context">The request the cookie is written on.</param>
     /// <param name="provider">A registered provider; the caller has already resolved the route value.</param>
+    /// <param name="client">The client the provider uses now; the cookie keeps it for the callback.</param>
     /// <param name="cookie">The pending-login cookie store.</param>
     /// <param name="options">The bound login options (public base URL, retry-after, lifetimes).</param>
     /// <param name="clock">The clock the attempt is stamped with.</param>
@@ -227,6 +232,7 @@ public static partial class LoginEndpoints
     internal static Result<Uri> BeginAuthorization(
         HttpContext context,
         ILoginProvider provider,
+        LoginClientState client,
         LoginStateCookie cookie,
         IOptions<LoginOptions> options,
         TimeProvider clock,
@@ -242,7 +248,7 @@ public static partial class LoginEndpoints
 
         var login = options.Value;
         var callbackUri = login.CallbackUri(provider.Name);
-        if (!provider.IsConfigured || callbackUri is null)
+        if (client.Pin is not { } pin || callbackUri is null)
         {
             return Result.Failure<Uri>(LoginErrors.Unavailable(context, provider.Name, login).Error!);
         }
@@ -254,16 +260,16 @@ public static partial class LoginEndpoints
             throw new ArgumentException("a link names an account, never the empty id", nameof(linkUserId));
         }
 
-        var state = NewSecret();
-        var nonce = NewSecret();
-        var verifier = NewSecret();
+        var state = LoginAttemptSecrets.New();
+        var nonce = LoginAttemptSecrets.New();
+        var verifier = LoginAttemptSecrets.New();
         var issuedAt = clock.GetUtcNow();
 
         Uri authorization;
         try
         {
             authorization = provider.BuildAuthorizationUrl(
-                new LoginAuthorizationRequest(state, nonce, Challenge(verifier), callbackUri));
+                new LoginAuthorizationRequest(state, nonce, LoginAttemptSecrets.Challenge(verifier), callbackUri, pin.ClientId));
         }
         catch (ArgumentException)
         {
@@ -272,13 +278,20 @@ public static partial class LoginEndpoints
             return Result.Failure<Uri>(LoginErrors.Unavailable(context, provider.Name, login).Error!);
         }
 
-        cookie.Write(context, NewPending(provider.Name, state, nonce, verifier, returnUrl, issuedAt, linkUserId));
+        cookie.Write(context, NewPending(provider.Name, state, nonce, verifier, returnUrl, issuedAt, linkUserId, pin));
 
         return Result.Success(authorization);
     }
     /// <summary>The pending-attempt payload; a link names its account and so changes the purpose (see <see cref="BeginAuthorization"/>).</summary>
     private static LoginStatePayload NewPending(
-        string provider, string state, string nonce, string verifier, string returnUrl, DateTimeOffset issuedAt, Guid? linkUserId) =>
+        string provider,
+        string state,
+        string nonce,
+        string verifier,
+        string returnUrl,
+        DateTimeOffset issuedAt,
+        Guid? linkUserId,
+        LoginClientPin client) =>
         new(
             LoginStateCookie.PayloadVersion,
             provider,
@@ -288,7 +301,9 @@ public static partial class LoginEndpoints
             returnUrl,
             issuedAt,
             linkUserId is null ? LoginStatePayload.PurposeLogin : LoginStatePayload.PurposeLink,
-            linkUserId);
+            linkUserId,
+            client.ClientId,
+            client.SecretVersion);
 
     /// <summary>
     /// Spends up to <paramref name="cost"/> units of the client's window in the login budget and returns the
@@ -308,33 +323,4 @@ public static partial class LoginEndpoints
         CancellationToken cancellationToken) =>
         RateLimitGate.AcquireAsync(
             context, limiter, RateSurface.Login, key, cost, "too many sign-in attempts; retry later", cancellationToken);
-
-    /// <summary>The provider registered under exactly <paramref name="provider"/> (lower case, ordinal), or null.</summary>
-    private static ILoginProvider? Find(IEnumerable<ILoginProvider> providers, string? provider)
-    {
-        if (providers is null || string.IsNullOrEmpty(provider))
-        {
-            return null;
-        }
-
-        foreach (var candidate in providers)
-        {
-            if (string.Equals(candidate.Name, provider, StringComparison.Ordinal))
-            {
-                return candidate;
-            }
-        }
-
-        return null;
-    }
-
-    /// <summary>A fresh 256-bit secret as base64url (43 characters: a valid RFC 7636 verifier).</summary>
-    private static string NewSecret() => Base64Url(RandomNumberGenerator.GetBytes(SecretBytes));
-
-    /// <summary>The PKCE S256 challenge of <paramref name="verifier"/> (RFC 7636 §4.2).</summary>
-    private static string Challenge(string verifier) => Base64Url(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)));
-
-    /// <summary>base64url without padding (RFC 7636 §A).</summary>
-    private static string Base64Url(byte[] bytes) =>
-        Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 }

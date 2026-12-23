@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Numerics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
@@ -40,10 +41,12 @@ public static class EvidenceEndpoints
         var group = routes.MapGroup("/v1").WithTags("artifacts");
 
         group.MapPost("/artifacts/upload-url", RequestUploadUrlAsync)
+            .WithBodyLimit(UploadUrlLimits.MaxBodyBytes)
             .Produces<UploadUrlResponse>(StatusCodes.Status200OK)
             .WithSummary("Request a presigned upload URL for an artifact (06.1.2)");
 
         group.MapPost("/artifacts/{a:guid}/complete", CompleteArtifactAsync)
+            .WithoutRequestBody()
             .Produces<CompleteResponse>(StatusCodes.Status200OK)
             .WithSummary("Verify an uploaded artifact and complete its upload (06.1.2)");
 
@@ -60,6 +63,7 @@ public static class EvidenceEndpoints
             .WithSummary("Compare one stored report's declared counters with the cases its parse observed");
 
         group.MapPost("/runs/{r:guid}/reprocess", ReprocessEndpoints.ReprocessAsync)
+            .WithJsonBodyLimit()
             .Produces<ReprocessResponse>(StatusCodes.Status202Accepted)
             .Produces(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status413PayloadTooLarge)
@@ -415,7 +419,7 @@ public sealed record CompleteResponse(
 /// </summary>
 /// <param name="ArtifactId">The artifact id.</param>
 /// <param name="ProjectId">The owning project.</param>
-/// <param name="RunId">The run the artifact belongs to.</param>
+/// <param name="RunId">The run the artifact belongs to, or null for a run-less requirement input.</param>
 /// <param name="Kind">One of the ten contract kinds.</param>
 /// <param name="MediaType">The stored media type.</param>
 /// <param name="State">The artifact's lifecycle state.</param>
@@ -430,7 +434,7 @@ public sealed record CompleteResponse(
 public sealed record ArtifactMetadataView(
     [property: JsonPropertyName("artifact_id")] Guid ArtifactId,
     [property: JsonPropertyName("project_id")] Guid ProjectId,
-    [property: JsonPropertyName("run_id")] Guid RunId,
+    [property: JsonPropertyName("run_id")] Guid? RunId,
     [property: JsonPropertyName("kind")] string Kind,
     [property: JsonPropertyName("media_type")] string MediaType,
     [property: JsonPropertyName("state")] string State,

@@ -148,7 +148,7 @@ public sealed class ScheduleRunnerTests
         await using var host = TasksTestHost.Start(_fixture, database);
 
         var schedules = host.Schedules.Schedules;
-        schedules.Count.ShouldBe(4);
+        schedules.Count.ShouldBe(5);
 
         var purge = schedules.Single(schedule => schedule.Name == EvidgateSweeps.IdempotencyPurgeSchedule);
         purge.Cron.ShouldBe(EvidgateSweeps.IdempotencyPurgeCron);
@@ -165,6 +165,14 @@ public sealed class ScheduleRunnerTests
         sweep.Queue.ShouldBe(EvidgateSweeps.MaintenanceQueue);
         sweep.TaskType.ShouldBe(EvidgateSweeps.TaskSweepTaskType);
 
+        var retire = schedules.Single(
+            schedule => schedule.Name == Evidgate.BuildingBlocks.Persistence.PlatformSettings
+                .PlatformSecretRetireTaskHandler.Type);
+        retire.Cron.ShouldBe("20 * * * *");
+        retire.Queue.ShouldBe(EvidgateSweeps.MaintenanceQueue);
+        retire.TaskType.ShouldBe(Evidgate.BuildingBlocks.Persistence.PlatformSettings
+            .PlatformSecretRetireTaskHandler.Type);
+
         // The registered schedules are exactly the types the worker has handlers for,
         // so a fire is always claimable by the worker that made it.
         host.Handlers.TaskTypes.ShouldBe(
@@ -173,6 +181,7 @@ public sealed class ScheduleRunnerTests
                 AuthoringChangeSweeps.TaskType,
                 EvidgateSweeps.TaskSweepTaskType,
                 Evidgate.BuildingBlocks.Persistence.Audit.AuditSweeps.VerifyChainTaskType,
+                Evidgate.BuildingBlocks.Persistence.PlatformSettings.PlatformSecretRetireTaskHandler.Type,
                 TaskHandlerTypes.Recording,
                 TaskHandlerTypes.Tenant,
                 TaskHandlerTypes.Blocking,

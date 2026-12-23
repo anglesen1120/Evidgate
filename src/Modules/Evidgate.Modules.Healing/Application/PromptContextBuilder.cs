@@ -26,6 +26,9 @@ internal sealed class PromptContextBuilder : IPromptContextBuilder
     /// <summary>Most characters of the escaped body: escaping can expand text up to eight-fold, so the input caps alone do not bound it.</summary>
     internal const int MaxBodyChars = 1024 * 1024;
 
+    /// <summary>Most characters of a caller-supplied preamble.</summary>
+    internal const int MaxPreambleChars = 16 * 1024;
+
     private const int MaxSourceIdLength = 128;
 
     /// <summary>
@@ -41,7 +44,25 @@ internal sealed class PromptContextBuilder : IPromptContextBuilder
     private const string BlockEnd = "<<<EVG-END>>>";
 
     /// <inheritdoc />
-    public PromptContext Build(IReadOnlyList<PromptSegment> segments)
+    public PromptContext Build(IReadOnlyList<PromptSegment> segments) => Wrap(Preamble, segments, MaxSegmentChars);
+
+    /// <inheritdoc />
+    public PromptContext Build(string preamble, IReadOnlyList<PromptSegment> segments)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(preamble);
+        if (preamble.Length > MaxPreambleChars || preamble.Contains("<<<EVG-", StringComparison.Ordinal))
+        {
+            throw new ArgumentException(
+                $"The preamble is longer than {MaxPreambleChars} characters or carries a data delimiter.",
+                nameof(preamble));
+        }
+
+        // No per-segment cut here: splitting or truncating a long record would part a secret from the keyword that
+        // identifies it, while the redactor windows a long block at safe cuts itself.
+        return Wrap(preamble, segments, MaxTotalChars);
+    }
+
+    private static PromptContext Wrap(string preamble, IReadOnlyList<PromptSegment> segments, int maxSegmentChars)
     {
         ArgumentNullException.ThrowIfNull(segments);
         if (segments.Count > MaxSegments)
@@ -72,7 +93,7 @@ internal sealed class PromptContextBuilder : IPromptContextBuilder
                 body.Append('\n');
             }
 
-            Append(body, segment);
+            Append(body, segment, maxSegmentChars);
             if (body.Length > MaxBodyChars)
             {
                 throw new ArgumentException($"The wrapped body exceeds {MaxBodyChars} characters.", nameof(segments));
@@ -82,19 +103,19 @@ internal sealed class PromptContextBuilder : IPromptContextBuilder
         }
 
         var text = body.ToString();
-        return new PromptContext(Preamble, text, Hash(ids, text), ids);
+        return new PromptContext(preamble, text, Hash(preamble, ids, text), ids);
     }
 
-    private static void Append(StringBuilder body, PromptSegment segment)
+    private static void Append(StringBuilder body, PromptSegment segment, int maxSegmentChars)
     {
         body.Append("<<<EVG-DATA kind=").Append(segment.Kind.ToString().ToLowerInvariant())
             .Append(" id=").Append(segment.SourceId).Append(">>>\n");
         var content = segment.Content;
         var omitted = 0;
-        if (content.Length > MaxSegmentChars)
+        if (content.Length > maxSegmentChars)
         {
-            omitted = content.Length - MaxSegmentChars;
-            content = content[..MaxSegmentChars];
+            omitted = content.Length - maxSegmentChars;
+            content = content[..maxSegmentChars];
         }
 
         PromptTextEscaper.AppendEscaped(body, content);
@@ -124,11 +145,11 @@ internal sealed class PromptContextBuilder : IPromptContextBuilder
         return true;
     }
 
-    private static string Hash(List<string> ids, string body)
+    private static string Hash(string preamble, List<string> ids, string body)
     {
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         Feed(hash, FormatVersion);
-        Feed(hash, Preamble);
+        Feed(hash, preamble);
         foreach (var id in ids)
         {
             Feed(hash, id);

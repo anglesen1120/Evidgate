@@ -75,7 +75,8 @@ Every operation declares:
   reserved for the routes that reach no tenant permission at all:
   `POST /v1/ci/token`, which must set `x-auth`
   naming the credential (`ingest_token`), and the pre-tenant browser routes
-  `GET /v1/auth/oidc/{provider}/start` and `/callback` (00 §5.4.8, 02 §4.2),
+  `GET /v1/auth/providers` (the configured sign-in providers, a closed list of
+  names), `GET /v1/auth/oidc/{provider}/start` and `/callback` (00 §5.4.8, 02 §4.2),
   which take no credential at all and set `x-auth: anonymous` with
   `security: []`. 02.3.1-T2 extends the same pre-tenant browser surface with
   `POST /v1/auth/invite-token` (invite staging, `x-auth: anonymous`,
@@ -136,7 +137,24 @@ with no second audit row. A decision that lost a race to a concurrent change is
 or was cut short is the retryable `503 unavailable`, nothing written; either route also
 answers that same retryable `503 unavailable` (with `Retry-After`) when the
 organization's audit chain is busy.
-`POST /v1/support-grants` (request) stays declared but unserved in this scope.
+The operator's request is not a `/v1` route and is not in this contract: a platform operator
+files it with `POST /internal/operator/support-grants` on the operator origin (session cookie,
+`Idempotency-Key`), and `operator_user_id` in a grant is that operator's `platform_operator` id.
+`support:grant` stays in the permission catalogue.
+
+The healing AI opt-in surface (08.5.3-T3) is the org's two-person consent to send healing context to the
+deployment's configured provider: `GET /v1/orgs/{o}/healing/optin-requests` (`healing:triage`) is a keyset
+page on `(requested_at, id)` descending whose requested rows past their window show as `expired` without a
+write; `POST /v1/orgs/{o}/healing/optin-requests` (`healing:configure`) requests a consent naming the
+configured provider and a canonical scope (`{"all": true}` or 1..100 live project ids), conflicts with a live
+request or active consent as `409 optin_already_requested`, and closes stale requests first;
+`POST /v1/orgs/{o}/healing/optin-requests/{id}/approve` requires `test_data_only_acknowledged: true`,
+refuses a self-approval with `403 approver_must_differ`, and answers `409 optin_not_requested` otherwise;
+`POST …/{id}/reject` (any holder, including the requester's self-withdraw) and `POST …/{id}/revoke` require a
+1..256 character reason storable in audit metadata (`422 optin_invalid` otherwise) and answer `409
+optin_not_requested` or `409 optin_not_active`. All four mutations take `Idempotency-Key`; missing or
+invalid domain values are `422 optin_invalid`, an unknown or other-tenant id is `404`, and the three close
+bodies are closed schemas under `contracts/schemas/healing-optin-*.v1.json`.
 
 The draft surface (03.6.1) is the editable file set a dry run and a pull request are made from:
 `POST /v1/projects/{p}/drafts` and `GET /v1/projects/{p}/drafts` (`draft:write`, `case:read`),
@@ -167,6 +185,18 @@ and `body_ref` 1–512 characters, `path` relative with no backslash, parent seg
 unique paths, `body_sha` `sha256:<64 hex>`, `base_commit` `^[0-9a-f]{7,64}$`, and a `provenance` object of
 at most 4096 UTF-8 bytes. The list is a keyset page on `(created_at, id)` (`cursor`/`limit`, default 50, max 200) with an optional `status` filter.
 
+The requirement input routes record a member's attachment before any intake exists: `GET
+/v1/projects/{p}/authoring/inputs/upload-policy` (`authoring:generate`) answers the effective size and media-type limits
+of the two requirement kinds; `POST /v1/projects/{p}/authoring/inputs/upload-url` (`authoring:generate`, signed-in
+members) mints a run-less `requirement_document` or `requirement_image` artifact through the same kind policy,
+checksum and staging-key path as the producer upload, cleans `file_name` as data only, and answers `429 quota_exceeded`
+when the project's or organization's `artifact_gb_month` counter has no room; `POST
+/v1/projects/{p}/authoring/inputs/{a}/complete` (`authoring:generate`, only the member who asked for the URL) commits
+the verdict through the one shared completion writer, a repeated or concurrent call answers the stored outcome with no
+second audit row, and a run-bound row or another member's upload is `404 artifact_not_found`; the read at `GET
+/v1/projects/{p}/authoring/inputs/{a}` (`authoring:read`) answers the upload and scan state without content. The
+producer upload routes refuse the two requirement kinds (`422 kind_unknown`).
+
 The requirement intake pair (`POST /v1/projects/{p}/authoring/intakes`, `authoring:generate`, and `GET
 /v1/projects/{p}/authoring/intakes/{i}`, `authoring:read`) records one input of a project's generation: inline
 `text`, a `docx`/`pdf` artifact of kind `requirement_document`, or an `image` artifact of kind
@@ -183,6 +213,28 @@ intake of the same artifact `409 idempotency_conflict`, another tenant's or proj
 (snake_case; `extraction_timeout` is a `TimeSpan` string such as `00:00:20`) — never the extracted text. The two
 artifact kinds also extend the artifact-kind enum (`CaptureOptionsView.kinds` now has ten rows).
 
+The role profile surface (13.2.2-T3) is a project's custom, append-only style profiles and the
+read-only platform catalogue they are cloned from: `GET`/`POST /v1/projects/{p}/role-profiles`
+(`authoring:read`, `project:write`), `GET`/`PUT /v1/projects/{p}/role-profiles/{id}`, `GET
+/v1/projects/{p}/role-profiles/{id}/versions` and `GET /v1/role-prompt-templates?locale=&output_kind=`
+(`authoring:read`). The content document is `schemas/role-profile.v1.json` (closed, all five members
+required: `name` 1..80, `description` 0..300, `style_instructions` 0..1500 code points, `language`
+`vi`|`en`, unique non-empty `allowed_output_kinds`), and `content_hash` is `sha256:` over the RFC 8785
+canonical form of `{"content": <document>, "retired": <bool>}`. `POST` takes exactly one of `content`
+and `clone_seed` (`{id, seed_version}`, copying the template's `profile_defaults` into version 1); `PUT`
+takes `content` and `retired`, requires `If-Match` (the head version in quotes; missing or malformed is
+`422 request_invalid` on `If-Match`, stale is `412 precondition_failed` with the current version in
+`error.details`, compared before the no-op decision) and `Idempotency-Key` (scoped to the profile id),
+answers `201` with a new version's `Receipt` and `200` with the head's when content and `retired` are
+unchanged. The version and profile reads carry `ETag: "<version_no>"`; an unknown id or version, another
+project's or another tenant's profile are one `404 not_found`, and a credential scoped to a sibling
+project is `403`. Validation failures are `422 request_invalid` with `details[].path` naming the member
+(`/content/...`, `/clone_seed/...`, `/reason`, `/retired`, or a query/header parameter) and `reason` in
+`required`, `invalid`, `too_long`, `invalid_text`, `secret_value_detected`, `not_allowed_value`,
+`duplicate`, `profile_quota_exceeded` (20 custom profiles per project, an owner-configurable tenant
+ceiling default 200). Bodies are capped at 32 KiB (`413 payload_too_large`); lock contention past 5 s
+is `503 unavailable`. The catalogue never serves the prompt body.
+
 `Idempotency-Key` exemptions (00-grounded, enforced by the spectral
 `evg-mutation-idempotency` rule — keep this list, the function's
 `IDEMPOTENCY_EXEMPT` map and the helper's `IDEM_EXEMPT` in sync):
@@ -195,6 +247,10 @@ artifact kinds also extend the artifact-kind enum (`CaptureOptionsView.kinds` no
   response bodies, and a secret must never be stored in the clear (00 §5.7 S3), so
   these responses are never replayed and no key is honoured; a retried create makes
   a second secret the admin can revoke (02.4.2, 02.4.4).
+- `POST /v1/projects/{p}/authoring/reports/{r}/shares` — the `201` carries the link's one-time token, so it is never
+  replayed and no key is honoured; a retry issues a second link that can be revoked.
+  `DELETE /v1/projects/{p}/authoring/reports/{r}/shares/{s}` — revocation is a row state: a repeat answers the same
+  `204` and writes no second audit row (13.10.3).
 - `POST /v1/dev/session` — Development-only route: it only sets the
   session cookies of one fixed development user, so a repeat replaces the caller's own session.
 - `POST /v1/runs/{r}/events` — per-event `event_id` dedupe is the arbiter; a
@@ -218,6 +274,9 @@ artifact kinds also extend the artifact-kind enum (`CaptureOptionsView.kinds` no
   (06.2.2): a list replaces the kind's declared set, `[]` clears it and an
   omitted member leaves it untouched, so a replay stores the same set and the
   rules never accumulate.
+- `POST /v1/projects/{p}/authoring/generations/estimate` — a read expressed as
+  `POST` because it takes the create body: nothing is stored, held or sent, so a
+  replay can change nothing (13.3.1).
 - `POST /v1/projects/{p}/tracker-connections/{provider}/authorize` — no
   connection is created: the route draws a one-time consent `state` (only its
   SHA-256 is stored, bound to the caller, org and project for ten minutes) and
@@ -233,6 +292,14 @@ artifact kinds also extend the artifact-kind enum (`CaptureOptionsView.kinds` no
   A partial scan's `next_cursor` is opaque; a null cursor with a stop reason restarts from the first page. When too
   many children wait for a parent to fit a cursor, the reason is `parent_overflow`: narrow the filter or import the
   epics first. Either re-read is idempotent.
+- `POST /v1/projects/{p}/tracker-connections/{c}/sync` — claims the connection's one
+  running sync and writes the outbox task in the same transaction, answering 202
+  with the status. A request while a run is queued or running (or its lease has not
+  run out), or inside the wait a throttling provider asked for, queues nothing and
+  answers the current status; an expired lease lets the
+  next request claim again, so there is one run at a time per connection and the
+  request repeats to one task. `GET` on the same path (`project:read`) reports the
+  state, times, outcome and counts; no selection text and no token (13.10.4).
 - `POST /v1/auth/invite-token`, `POST /v1/auth/link/{provider}` — no resource
   is created: the first validates the presented token and stages it in the
   short-lived `__Host-evidgate_invite` cookie, the second answers a state cookie

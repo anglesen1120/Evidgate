@@ -85,7 +85,7 @@ internal interface ILinkIdentityStore
     /// </param>
     /// <param name="provider">The provider's registered name.</param>
     /// <param name="subject">The provider's verified subject for this identity.</param>
-    /// <param name="email">The verified address the provider reported (stored as <c>email_at_provider</c>).</param>
+    /// <param name="email">The verified address the provider reported (stored as <c>email_at_provider</c>), or null when it verified none.</param>
     /// <param name="requestId">The caller's correlation request id, or null; the definer keeps it only when it is
     /// 1–128 visible ASCII characters, so the audit row never carries unvalidated text.</param>
     /// <param name="traceId">The W3C trace id of the call, or null; the definer nulls an invalid value.</param>
@@ -103,7 +103,7 @@ internal interface ILinkIdentityStore
         byte[]? sessionProof,
         string provider,
         string subject,
-        string email,
+        string? email,
         string? requestId,
         string? traceId,
         CancellationToken cancellationToken);

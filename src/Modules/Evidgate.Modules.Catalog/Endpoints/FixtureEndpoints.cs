@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
@@ -41,6 +42,7 @@ internal static class FixtureEndpoints
         ArgumentNullException.ThrowIfNull(group);
 
         group.MapPost("/projects/{p}/fixtures", CreateFixtureAsync)
+            .WithJsonBodyLimit()
             .Accepts<CreateFixtureRequest>("application/json")
             .Produces<FixtureRevisionHead>(StatusCodes.Status201Created)
             .Produces(StatusCodes.Status200OK)
@@ -55,6 +57,7 @@ internal static class FixtureEndpoints
             .WithSummary("One fixture with its head revision; another org's id is 404 (03)");
 
         group.MapPost("/fixtures/{f}/revisions", CreateFixtureRevisionAsync)
+            .WithJsonBodyLimit()
             .Accepts<CreateFixtureRevisionRequest>("application/json")
             .Produces<FixtureRevisionHead>(StatusCodes.Status201Created)
             .Produces(StatusCodes.Status200OK)

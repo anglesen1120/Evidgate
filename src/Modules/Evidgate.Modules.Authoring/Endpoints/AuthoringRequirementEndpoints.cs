@@ -1,3 +1,4 @@
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
@@ -59,6 +60,7 @@ internal static partial class AuthoringRequirementEndpoints
     {
         // The bodiless `.Produces(200)` keeps the C8 `Result<T>` wrapper out of the served OpenAPI document.
         authoring.MapPost("/requirements", CreateAsync)
+            .WithJsonBodyLimit()
             .Accepts<CreateRequirementRequest>("application/json")
             .Produces<RequirementWriteResponse>(StatusCodes.Status201Created)
             .Produces(StatusCodes.Status200OK)
@@ -67,6 +69,7 @@ internal static partial class AuthoringRequirementEndpoints
             .WithSummary("Create a requirement and its first version");
 
         authoring.MapPatch("/requirements/{r}", PatchAsync)
+            .WithJsonBodyLimit()
             .Accepts<UpdateRequirementRequest>("application/json")
             .Produces<RequirementWriteResponse>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status412PreconditionFailed)
@@ -75,6 +78,7 @@ internal static partial class AuthoringRequirementEndpoints
             .WithSummary("Edit a requirement; every accepted edit appends one version");
 
         authoring.MapDelete("/requirements/{r}", DeleteAsync)
+            .WithoutRequestBody()
             .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status412PreconditionFailed)
@@ -82,6 +86,7 @@ internal static partial class AuthoringRequirementEndpoints
             .WithSummary("Hide a requirement from the live list; its versions are kept");
 
         authoring.MapPost("/requirements/{r}/restore", RestoreAsync)
+            .WithJsonBodyLimit()
             .Accepts<RestoreRequirementRequest>("application/json")
             .Produces<RequirementWriteResponse>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status404NotFound)

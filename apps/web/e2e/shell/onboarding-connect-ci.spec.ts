@@ -62,7 +62,7 @@ async function createToken(page: Page): Promise<void> {
   await page.locator('[data-testid="connect-token-submit"]').click();
 }
 
-test.describe('step 2 is the optional credential page (plan §10 T2)', () => {
+test.describe("step 2's optional CI section offers the credential page (plan §10 T2)", () => {
   test('the page offers token creation only and writes nothing on load', async ({ page }) => {
     await page.goto(onboardingUrl('en', 'onboarding-project'));
     await expect(shell(page)).toBeVisible();

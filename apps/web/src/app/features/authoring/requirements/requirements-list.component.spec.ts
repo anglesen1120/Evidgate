@@ -20,6 +20,10 @@ class ListHarness extends ComponentHarness {
   readonly pager = this.locatorForOptional('app-data-table-pager');
   readonly search = this.locatorFor('#requirements-search');
   readonly titleLink = this.locatorFor('app-data-table a');
+  private readonly cellElements = this.locatorForAll('app-data-table tbody td');
+  async cells(): Promise<string[]> {
+    return Promise.all((await this.cellElements()).map((cell) => cell.text()));
+  }
   async text(): Promise<string> {
     return (await this.host()).text();
   }
@@ -98,6 +102,27 @@ describe('RequirementsListComponent', () => {
     route.canWrite.set(false);
     expect(await list.text()).toContain('This project has no requirements to show.');
     expect(await list.text()).not.toMatch(/create|import/i);
+  });
+
+  it('names each row by stable id and parent, and says Not set for what is empty', async () => {
+    const { rows, list } = await setup();
+    rows.set([listRow('root', { title: 'Checkout epic' })]);
+    let cells = await list.cells();
+    expect(cells).toContain('Not set');
+    expect(cells.filter((cell) => cell === 'Not set')).toHaveLength(2);
+
+    rows.set([
+      listRow('root', { title: 'Checkout epic', external_ref: 'ABC-1' }),
+      listRow('child', { parent_requirement_id: 'root', external_ref: 'ABC-2' }),
+      listRow('orphan', { parent_requirement_id: 'gone-parent', external_ref: 'ABC-3' }),
+    ]);
+    cells = await list.cells();
+    // Once as the root's own title, once as its child's parent.
+    expect(cells.filter((cell) => cell === 'Checkout epic')).toHaveLength(2);
+    expect(cells.some((cell) => cell.includes('gone-parent'))).toBe(true);
+    expect(cells.filter((cell) => cell === 'Not set')).toHaveLength(1);
+    expect(await list.text()).toContain('Parent requirement');
+    expect(await list.text()).toContain('Requirement ID');
   });
 
   it('colours a title link with the link token, not the browser default', async () => {

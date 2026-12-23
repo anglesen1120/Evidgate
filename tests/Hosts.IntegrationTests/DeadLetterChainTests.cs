@@ -37,6 +37,8 @@ public sealed class DeadLetterChainTests
     /// <summary>The queue this suite's poison tasks are seeded into; the operator list filters by it.</summary>
     private const string Queue = "operator-dead-letter-chain";
 
+    private const string OperatorOrigin = "https://operator.evidgate.test";
+
     private readonly PostgresFixture _postgres;
 
     public DeadLetterChainTests(PostgresFixture postgres) => _postgres = postgres;
@@ -90,7 +92,7 @@ public sealed class DeadLetterChainTests
         // AC4's second clause, over the real host: the operator route sees the row
         // the consumer just dead-lettered.
         await using var factory = Permitted(appConnectionString);
-        using var client = factory.CreateClient();
+        using var client = OperatorClient(factory);
 
         using var response = await client.GetAsync(
             $"/internal/operator/tasks/dead-letter?org_id={org:D}&queue={Uri.EscapeDataString(Queue)}", Token);
@@ -138,7 +140,7 @@ public sealed class DeadLetterChainTests
         await using var consumer = DeadLetterChainConsumerHost.Start(_postgres, database, Queue);
 
         await using var factory = Permitted(appConnectionString);
-        using var client = factory.CreateClient();
+        using var client = OperatorClient(factory);
 
         using var replayed = await client.PostAsync(
             $"/internal/operator/tasks/dead-letter/{taskId}/replay?org_id={org:D}", content: null, Token);
@@ -195,8 +197,21 @@ public sealed class DeadLetterChainTests
 
     /// <summary>Api factory whose operator gate permits, over the test's migrated database.</summary>
     private static EvidgateApiFactory Permitted(string connectionString) =>
-        new(connectionString, configureServices: services =>
-            services.AddSingleton<IOperatorGate>(new PermitAllOperatorGate()));
+        new(
+            connectionString,
+            configureServices: services =>
+                services.AddSingleton<IOperatorGate>(new PermitAllOperatorGate()),
+            extraConfiguration: new Dictionary<string, string?>(StringComparer.Ordinal)
+            {
+                ["EVIDGATE:Operator:Origin"] = OperatorOrigin,
+            });
+
+    private static HttpClient OperatorClient(EvidgateApiFactory factory)
+    {
+        var client = factory.CreateClient();
+        client.BaseAddress = new Uri(OperatorOrigin);
+        return client;
+    }
 
     /// <summary>Seeds one organization: the operator routes name the tenant explicitly.</summary>
     private static async Task<Guid> SeedOrgAsync(string connectionString)

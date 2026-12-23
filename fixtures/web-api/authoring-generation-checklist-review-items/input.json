@@ -1,0 +1,47 @@
+{
+  "operation_id": "listChecklistItems",
+  "variant": "checklist-review",
+  "status": 200,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000a742004a"
+  },
+  "latency_ms": 0,
+  "body": {
+    "items": [
+      {
+        "item_id": "018f0000-0000-7000-8000-0000b7424001",
+        "node_id": "018f0000-0000-7000-8000-000000000102",
+        "title": "Checkout refuses an expired card",
+        "description": "An expired card shows the card-error message and keeps the cart.",
+        "priority": "critical",
+        "state": "draft",
+        "source": "ai",
+        "position": 0,
+        "version": 1
+      },
+      {
+        "item_id": "018f0000-0000-7000-8000-0000b7424002",
+        "node_id": "018f0000-0000-7000-8000-000000000102",
+        "title": "Từ chối địa chỉ giao hàng không hợp lệ",
+        "description": "Địa chỉ thiếu mã bưu điện bị từ chối với thông báo cụ thể.",
+        "priority": "high",
+        "state": "draft",
+        "source": "ai",
+        "position": 1,
+        "version": 1
+      },
+      {
+        "item_id": "018f0000-0000-7000-8000-0000b7424003",
+        "node_id": "018f0000-0000-7000-8000-000000000102",
+        "title": "Order summary lists every cart line",
+        "description": null,
+        "priority": "low",
+        "state": "draft",
+        "source": "ai",
+        "position": 2,
+        "version": 1
+      }
+    ],
+    "next_cursor": null
+  }
+}

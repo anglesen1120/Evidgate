@@ -17,6 +17,7 @@ import { HlmInput } from '@evidgate/ui/input';
 import { HlmLabel } from '@evidgate/ui/label';
 import { HlmSelectImports } from '@evidgate/ui/select';
 import { HlmTableImports } from '@evidgate/ui/table';
+import { downloadBlobFile } from '../../../shared/browser/download-file';
 import { DesktopMutationDirective } from '../../../shared/ui/narrow/desktop-mutation.directive';
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow/narrow-mutation-policy';
 import { DesktopRequiredNoticeComponent } from '../../../shared/ui/narrow/desktop-required-notice.component';
@@ -26,39 +27,8 @@ import { RequestStateComponent } from '../../../shared/ui/states/request-state.c
 import { ExportConfirmDialogComponent } from './export-confirm-dialog.component';
 import { ExportStore } from './export.store';
 import { EXPORT_COPY } from './export.copy';
-import type { AuthoringDownload } from './import-export-data.service';
 import { IMPEX_COPY, IMPORT_FIELD_LABELS } from './import-export.copy';
 import { IMPORT_COLUMNS } from './local-file-preview';
-
-/** Keep the object URL alive long enough for Safari and Firefox to start the download. */
-const REVOKE_AFTER_MS = 30_000;
-
-/** The URL outlives the click for slow browser downloads, but not its owning view. */
-export function downloadExportFile(
-  document: Document,
-  file: AuthoringDownload,
-  signal?: AbortSignal,
-): void {
-  signal?.throwIfAborted();
-  const url = URL.createObjectURL(file.blob);
-  const link = document.createElement('a');
-  const revoke = (): void => {
-    clearTimeout(timer);
-    signal?.removeEventListener('abort', revoke);
-    URL.revokeObjectURL(url);
-  };
-  const timer = setTimeout(revoke, REVOKE_AFTER_MS);
-  signal?.addEventListener('abort', revoke, { once: true });
-  link.href = url;
-  link.download = file.filename;
-  link.hidden = true;
-  document.body.append(link);
-  try {
-    link.click();
-  } finally {
-    link.remove();
-  }
-}
 
 @Component({
   selector: 'app-authoring-export-panel',
@@ -146,6 +116,6 @@ export class ExportPanelComponent {
   protected async download(): Promise<void> {
     const file = await this.store.confirmDownload();
     if (file && !this.downloadLifetime.signal.aborted)
-      downloadExportFile(this.document, file, this.downloadLifetime.signal);
+      downloadBlobFile(this.document, file, this.downloadLifetime.signal);
   }
 }

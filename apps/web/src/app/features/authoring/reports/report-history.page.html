@@ -1,0 +1,132 @@
+<header class="flex min-w-0 flex-wrap items-start justify-between gap-(--eg-space-5)">
+  <div class="flex min-w-0 flex-1 items-start gap-(--eg-space-4)">
+    <span
+      aria-hidden="true"
+      class="grid size-(--eg-space-9) shrink-0 place-items-center rounded-(--eg-radius-md) border border-border bg-(--eg-accent-soft) text-primary md:size-(--eg-space-10)"
+    >
+      <app-shell-icon [name]="'folder'" class="size-(--eg-space-6)" />
+    </span>
+    <app-page-header class="min-w-0" [title]="copy.title" [description]="copy.description" />
+  </div>
+  @if (showActions()) {
+    <div class="flex min-w-0 flex-wrap items-center gap-(--eg-space-2)">
+      <button
+        hlmBtn
+        data-refresh
+        type="button"
+        [variant]="'outline'"
+        class="min-h-(--eg-control-touch) whitespace-normal"
+        [attr.aria-disabled]="store.loading() || !store.retryReady()"
+        (click)="refresh()"
+      >
+        {{ copy.refresh }}
+      </button>
+      @if (canWrite() && newLink(); as link) {
+        <a
+          *appDesktopMutation
+          hlmBtn
+          data-new-report
+          [variant]="emptyOffersCreate() ? 'outline' : 'default'"
+          [routerLink]="link"
+          class="min-h-(--eg-control-touch) w-fit whitespace-normal"
+          >{{ copy.newReport }}</a
+        >
+      }
+    </div>
+  }
+</header>
+@if (canRead()) {
+  @if (!canWrite()) {
+    <app-inline-feedback [tone]="'info'" [title]="copy.readOnly" [announcement]="'off'" />
+  } @else {
+    <app-desktop-required-notice class="empty:hidden" />
+  }
+  <app-authoring-section-nav [current]="'reports'" [base]="base()" />
+  @if (retryAfterPage(); as failure) {
+    <app-retry-after
+      data-page-error
+      [kind]="failure.kind === 'unavailable' ? 'unavailable' : 'rate_limited'"
+      [retryAfterSeconds]="failure.retryAfterSeconds"
+      [retryEligible]="store.retryReady()"
+      [busy]="store.loading()"
+      [code]="failure.code"
+      [requestId]="failure.requestId"
+      (retry)="store.retry()"
+    />
+  } @else if (store.pageError(); as failure) {
+    <app-inline-feedback
+      data-page-error
+      [tone]="'destructive'"
+      [title]="copy.pageFailed"
+      [description]="failure.message"
+      [actionLabel]="copy.retry"
+      (action)="store.retry()"
+    />
+  }
+  <app-request-state
+    [status]="status()"
+    [tableLoading]="true"
+    [loadingLabel]="copy.loading"
+    [error]="store.loadError()"
+    [empty]="empty()"
+    [emptyIcon]="'navList'"
+    [emptyTitle]="copy.empty"
+    [emptyActionLabel]="canCreate() ? copy.newReport : undefined"
+    (emptyAction)="create()"
+    [retryEligible]="store.retryReady()"
+    [retryBusy]="store.loading()"
+    (retry)="store.retry()"
+  >
+    <div hlmCard class="min-w-0 gap-0 p-0">
+      <app-data-table
+        [busy]="store.loading()"
+        [progressAtPager]="true"
+        [rowHeight]="'default'"
+        [fitToContainer]="true"
+        [columns]="columns()"
+        [rows]="store.rows()"
+        [rowId]="rowId"
+        [caption]="copy.caption"
+      />
+      <app-data-table-pager
+        class="block px-(--eg-space-4) pb-(--eg-space-3)"
+        [page]="store.page()"
+        [pageSize]="store.pageSize()"
+        [count]="store.rows().length"
+        [hasNext]="store.hasNext()"
+        [busy]="store.loading() || !store.retryReady()"
+        [fetching]="store.loading()"
+        [recovering]="!!store.pageError()"
+        (previous)="store.previous()"
+        (next)="store.next()"
+        (pageSizeChange)="store.setPageSize($event)"
+      />
+    </div>
+  </app-request-state>
+} @else {
+  <app-forbidden-pattern />
+}
+
+<ng-template #createdCell let-row>
+  <a
+    data-report-link
+    class="inline-flex items-center font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-ring max-xl:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+    [routerLink]="reportLink(row.report_id)"
+    ><app-absolute-time [value]="row.created_at"
+  /></a>
+</ng-template>
+
+<ng-template #hashCell let-row>
+  <app-hash-chip [value]="row.content_hash" />
+</ng-template>
+
+<ng-template #viewCell let-row>
+  <a
+    appRowAction
+    data-report-view
+    class="max-xl:size-(--eg-control-touch) pointer-coarse:size-(--eg-control-touch)"
+    [label]="viewName(row)"
+    [attr.aria-label]="viewName(row)"
+    [routerLink]="reportLink(row.report_id)"
+  ></a>
+</ng-template>

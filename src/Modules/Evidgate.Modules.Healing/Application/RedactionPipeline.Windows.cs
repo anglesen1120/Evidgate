@@ -149,12 +149,15 @@ internal sealed partial class RedactionPipeline
         return true;
     }
 
-    private static bool MasksAlike(string joined, string left, string right) =>
-        string.Equals(
-            RedactionRules.Apply(joined, new Dictionary<string, int>()),
-            RedactionRules.Apply(left, new Dictionary<string, int>())
-            + RedactionRules.Apply(right, new Dictionary<string, int>()),
-            StringComparison.Ordinal);
+    // A header pass one cannot mask is left as it is, so equal text alone would accept a cut through it.
+    private static bool MasksAlike(string joined, string left, string right)
+    {
+        var whole = RedactionRules.Apply(joined, new Dictionary<string, int>());
+        var head = RedactionRules.Apply(left, new Dictionary<string, int>());
+        var tail = RedactionRules.Apply(right, new Dictionary<string, int>());
+        return string.Equals(whole, head + tail, StringComparison.Ordinal)
+            && !RedactionRules.PartsKeyHeader(whole, head, tail);
+    }
 
     // A base64 or hex token cut in two decodes to nothing on either side. Whitespace cuts never split one.
     private static bool SplitsToken(string payload, int cut)

@@ -1,8 +1,10 @@
 using Evidgate.Api.Endpoints;
 using Evidgate.Api.Forwarding;
+using Evidgate.Api.Ingress;
 using Evidgate.Api.Json;
 using Evidgate.Api.Management;
 using Evidgate.Api.Middleware;
+using Evidgate.Api.OperatorIngress;
 using Evidgate.Api.Tenancy;
 using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Observability;
@@ -66,8 +68,8 @@ public static partial class ApiHost
 
         builder.Services.Configure<HostOptions>(options => options.ShutdownTimeout = ShutdownTimeout);
 
-        // N9: the host-wide body limit of a route that declares none, applied by Kestrel before a handler reads.
-        builder.WebHost.ConfigureKestrel(kestrel => kestrel.Limits.MaxRequestBodySize = RequestBodyLimitMiddleware.DefaultBodyBytes);
+        // Server limits (body, headers, timeouts, data rate) and the in-process request budgets.
+        builder.Services.AddIngressLimits(builder.Configuration);
         ManagementListener.Configure(builder);
         builder.Services.Configure<ManagementOptions>(builder.Configuration.GetSection(ManagementOptions.SectionName));
         builder.Services.AddTrustedForwardedHeaders(builder.Configuration);
@@ -174,8 +176,8 @@ public static partial class ApiHost
 
         builder.Services.AddOpenApi();
 
-        // 01.5.1-T4.2 (00 §9.1): the operator-ingress task routes and the
-        // fail-closed gate that guards them until 02.x lands authentication.
+        // 01.5.1-T4.2 (00 §9.1): the operator-ingress routes and the gate that admits the staff session
+        // to the session routes only.
         builder.Services.AddOperatorEndpoints();
 
         // The request-start log carries the login callback's query (code, state); see RequestLogFloor.
@@ -233,6 +235,8 @@ public static partial class ApiHost
         // Before any body is read: the route's limit, then the management/public listener split.
         app.UseMiddleware<ManagementPortMiddleware>();
         app.UseMiddleware<RequestBodyLimitMiddleware>();
+        // Before any credential is looked up: the budgets of an address.
+        app.UseMiddleware<AnonymousBudgetMiddleware>();
 
         // D6: a route/method the pipeline rejects on its own (404/405) leaves the
         // response body-less, so wrap those statuses in the 00 §9.2 envelope too.
@@ -246,6 +250,9 @@ public static partial class ApiHost
                 ErrorEnvelopeWriter.MessageForStatus(status));
         });
 
+        // Before the tenant session path: an operator request is judged by its own origin, staff cookie and
+        // access class, never by a tenant session.
+        app.UseMiddleware<OperatorIngressMiddleware>();
         // 02.3.2-T1 (D6, AC5): host-wide, so EVERY cookie-authenticated mutation is covered without an
         // annotation — a new route included. It runs before the endpoint filters because the session it resolves
         // is what the tenant filter and the antiforgery pair both read (memoized: one statement per request).
@@ -272,6 +279,8 @@ public static partial class ApiHost
         app.MapRetentionEndpoints().AddEndpointFilter<TenantResolutionFilter>().AddEndpointFilter<ResultEndpointFilter>();
         // The per-kind capture-policy override of the evidence area, same filters.
         app.MapArtifactKindPolicyEndpoints().AddEndpointFilter<TenantResolutionFilter>().AddEndpointFilter<ResultEndpointFilter>();
+        // The authoring requirement-attachment routes of the evidence area, same filters.
+        app.MapAuthoringInputEndpoints().AddEndpointFilter<TenantResolutionFilter>().AddEndpointFilter<ResultEndpointFilter>();
         app.MapIngestionEndpoints().AddEndpointFilter<TenantResolutionFilter>().AddEndpointFilter<ResultEndpointFilter>();
         // 07.1.1-T3: the policy revision routes, same filters.
         app.MapPolicyEndpoints().AddEndpointFilter<TenantResolutionFilter>().AddEndpointFilter<ResultEndpointFilter>();
@@ -300,6 +309,9 @@ public static partial class ApiHost
         // request route stays unmapped in this change.
         app.MapSupportGrantEndpoints().AddEndpointFilter<TenantResolutionFilter>().AddEndpointFilter<ResultEndpointFilter>();
         app.MapCiTokenEndpoints().AddEndpointFilter<ResultEndpointFilter>();
+        // Report share links: the anonymous shared-report read resolves its own tenant (no TenantResolutionFilter);
+        // the share headers and throttle filter runs first, then the envelope filter.
+        app.MapSharedReportEndpoints().AddEndpointFilter<ReportShareEndpointFilter>().AddEndpointFilter<ResultEndpointFilter>();
         // 02.3.1-T1: the federated login start/callback routes. Pre-tenant as well (the browser holds no
         // session yet), and the callback resolves nothing before the provider has verified the identity, so
         // only the envelope filter applies.
@@ -307,7 +319,7 @@ public static partial class ApiHost
         // The development-only sign-in: the route is mapped only in a Development host that enabled it and
         // provisioned its secret, so every other environment has no such path at all. Pre-tenant as well.
         app.MapDevSession().AddEndpointFilter<ResultEndpointFilter>();
-        app.MapOpenApi();
+        app.MapOpenApi().WithMetadata(AnonymousBudgetMetadata.Instance);
 
         return app;
     }
@@ -372,6 +384,7 @@ public static partial class ApiHost
         _ = app.Services.GetRequiredService<IOptions<IsolationSelfCheckOptions>>().Value;
         _ = app.Services.GetRequiredService<IOptions<TelemetryOptions>>().Value;
         app.Services.GetRequiredService<IOptions<ManagementOptions>>().Value.Validate();
+        _ = app.Services.GetRequiredService<IOptions<IngressOptions>>().Value;
         // The cancel windows belong to the Orchestrator module and are read through its seam; the database group comes
         // first so a missing connection string is still the key a host with no configuration at all reports.
         app.Services.ValidateOrchestratorOptions();
@@ -382,5 +395,8 @@ public static partial class ApiHost
 
         // The pre-tenant attempt budgets: a limit, window or key capacity the store cannot honour must refuse the boot.
         app.Services.ValidateRateLimitOptions();
+
+        // Intake caps: an out-of-range limit must refuse the boot, never run loosened.
+        app.Services.ValidateAuthoringOptions();
     }
 }

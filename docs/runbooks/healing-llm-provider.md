@@ -9,6 +9,7 @@ The healing gateway places model calls through one **provider adapter**, and whi
 | `EVIDGATE__HEALING__LLM__PROVIDER` | `none`, `mock` or `http` (case-insensitive) |
 | `EVIDGATE__HEALING__LLM__BASEADDRESS` | Absolute base address of the provider's API, required for `http` |
 | `EVIDGATE__HEALING__LLM__APIKEYSECRET` | **Name** of the secret holding the provider key, required for `http` |
+| `EVIDGATE__HEALING__LLM__GLOBALDAILYCAPMICRO` | Ceiling on AI spend per UTC day in micro-credit, required for `http` |
 
 - `none` places no call: the disabled adapter answers with an `error` result and the gateway refuses before it is reached. It is the deliberate value for a deployment that runs no healing.
 - `mock` is the deterministic offline adapter. It is registered **only in Development**, so a production container has none to resolve.
@@ -24,8 +25,10 @@ Start-up refusals name the key and never the configured value:
 | anything else | not one of the three words | `EVIDGATE__HEALING__LLM__PROVIDER` |
 | `http` | no base address, a relative one, plain HTTP outside Development, a base that does not end in `/`, or one carrying a query, a fragment or user information | `EVIDGATE__HEALING__LLM__BASEADDRESS` |
 | `http` | no key name, or one other than `EVIDGATE__HEALING__LLM__APIKEY` | `EVIDGATE__HEALING__LLM__APIKEYSECRET` |
+| `http` | no daily ceiling | `EVIDGATE__HEALING__LLM__GLOBALDAILYCAPMICRO` |
+| any | a ceiling that is not a positive whole number | `EVIDGATE__HEALING__LLM__GLOBALDAILYCAPMICRO` |
 
-Outside Development `BASEADDRESS` must also name a public host: a loopback, private, link-local or unique-local IP literal (cloud metadata included), `localhost` and unqualified or `.local`/`.internal` names are refused at boot. At run time the adapter's egress handler refuses any request whose scheme, host, port or path prefix differs from `BASEADDRESS` before a key is resolved for it, and every request carries `max_tokens` equal to the output ceiling held in the budget. Name resolution is not judged: a public name that resolves to an internal address is not stopped here.
+Outside Development `BASEADDRESS` must also name a public host: a loopback, private, link-local or unique-local IP literal (cloud metadata included), `localhost` and unqualified or `.local`/`.internal` names are refused at boot. At run time the adapter's egress handler refuses any request whose scheme, host, port or path prefix differs from `BASEADDRESS` before a key is resolved for it, and every request carries `max_tokens` equal to the output ceiling held in the budget. The connection also judges name resolution: outside Development it resolves the host once, refuses the whole connection when any answer is loopback, link-local, private, shared, multicast or otherwise non-public, and connects only to the addresses it checked, so a public name that resolves to an internal address sends nothing and the call is recorded as not sent. It uses no proxy.
 
 `BASEADDRESS` must end with `/` because the adapter posts a relative path under it, and it may not point at a redirect: the client does not follow one, so a provider behind a redirect fails its calls as `error` instead of leaving the configured endpoint. It may not carry user information either, because credentials in the URL would travel on every request and surface in a proxy trace; the key belongs in the secret the handler resolves. Plain `http` is accepted in Development only, because the key travels in an `Authorization` header.
 
@@ -34,13 +37,25 @@ Outside Development `BASEADDRESS` must also name a public host: a loopback, priv
 The key itself is never configuration. `APIKEYSECRET` holds the name of the provider key's secret — `EVIDGATE__HEALING__LLM__APIKEY`, the one name start-up accepts — and the adapter's request handler resolves that name through `ISecretProvider` on **every** call:
 
 - the options member that spells the name has an internal setter, so the binder never reads a value into it, and it stays null (a test asserts this);
-- nothing caches the key, so a rotated value is used by the next call;
+- nothing caches the key, so a value the configuration reloads is used by the next call;
 - the key reaches the provider in the `Authorization` header and nowhere else: not the request URI, not a log line, not an exception message, not the result the adapter returns;
 - a name that resolves to nothing, or a value carrying CR, LF or NUL, sends no request at all and returns an `error` result.
 
-The key's store, owner and rotation cadence are in `infra/secrets-inventory.json`. To rotate it, write the new value under the same secret name in the deployment's secret store; no restart is needed, because the handler reads it per call.
+The key's store, owner and rotation cadence are in `infra/secrets-inventory.json`. To rotate it, write the new value under the same secret name in the deployment's secret store. The handler reads it per call, so a source that reloads (a configuration file the host watches) takes effect on the next call with no restart; a process environment variable is read once at start, so rotating one needs a restart.
 
-Start-up judges the name and reads no value: an empty name, or one other than `EVIDGATE__HEALING__LLM__APIKEY`, fails the boot naming `EVIDGATE__HEALING__LLM__APIKEYSECRET` and never the value. A name whose value is missing at call time sends no request: the call fails as an `error` attempt row, so a deployment may start before its secret store holds the key, and heals once it does.
+Start-up judges the name and reads no value: an empty name, or one other than `EVIDGATE__HEALING__LLM__APIKEY`, fails the boot naming `EVIDGATE__HEALING__LLM__APIKEYSECRET` and never the value. A name whose value is missing or unreadable at call time sends no request and holds no budget or credit: the call is refused `healing_unavailable`, so a deployment may start before its secret store holds the key, and heals once it does.
+
+## Spend control
+
+Every reserve is checked in the reserving transaction, so concurrent calls cannot pass a ceiling:
+
+- the platform's day: `EVIDGATE__HEALING__LLM__GLOBALDAILYCAPMICRO` per UTC day, refused `ai_spend_cap_reached`;
+- the tenant's month: `ai_credit_account.period_cap_micro` per UTC calendar month, empty for no ceiling beyond the balance and set by an operator on the database, refused `ai_credit_exhausted`;
+- the healing kill switch, which stops the next call and a pending retry.
+
+The first entry of a day that reaches 80 % of the platform ceiling raises one operator alert carrying the day, the amounts and the threshold. The counter is `ai_spend_global`, and it holds what the provider may have charged, not what the tenant pays: a cheaper answer or an unsent call returns the unused amount to the day it was taken, a sent call that timed out or failed keeps the per-attempt estimate, and a reported cost above the hold is added in full.
+
+Each send is preceded by a committed `ai_transfer_intent` row. One left unresolved (a crash or a failed settlement) is recorded by the reserve reaper as an `error` call row at the held estimate. The tenant's hold is refunded and the platform's day keeps the hold, so the day over-counts such a call unless the provider reported a cost above the hold, in which case the excess is missing from the day.
 
 ## What the gateway does with a disabled provider
 
@@ -53,6 +68,17 @@ Three limits are open, and a deployment registering a real provider must plan ar
 - The budget guard is **advisory**. The gateway reads the period's spend row and then places the call, and nothing reserves the tokens in between, so two calls running together can both pass a row with room for one. Treat the caps as a soft limit and set them well under the money that may be spent; the consume path that reserves against the row is 08.5.1-T1.4's.
 - The response body is read after the resilience pipeline returns and is not yet bounded by an attempt timeout (carried row `AI gateway delta lows (S145)`), so a slow-drip body under the 1 MiB cap is bounded only by the caller's token. Do not register a real endpoint until that row is closed; `http` may point at a stub the deployment controls.
 - The provider call still runs inside the caller's tenant transaction, so a caller rollback discards its attempt rows with the rest of that unit of work. 08.5.1-T1.4 owns the two-phase shape — reserve, call outside the transaction, commit — that separates the two.
+
+## Authoring generation: output limits and evaluation
+
+Each authoring action has its own output ceiling, `EVIDGATE__AUTHORING__GENERATION__ROUTING__MAXOUTPUTTOKENS__` followed by `CHECKLIST`, `TESTCASE`, `REBUILDCHECKLIST`, `REBUILDTESTCASE`, `TRANSLATECHECKLIST` or `TRANSLATETESTCASE` (defaults 16384 for checklists and 32768 for test cases). It is sent as `max_tokens` and the token budget hold uses the same number; the credit reserve stays the flat price per attempt. Before a real provider is enabled:
+
+- check the model's own output maximum, and lower a ceiling that exceeds it;
+- check the adapter's attempt timeout of 60 seconds against a 32768-token answer;
+- size the project token budgets for the held ceiling;
+- price the model's flat per-attempt amount for a full-ceiling answer: the credit and daily spend-cap holds do not
+  grow with the ceiling, so concurrent calls can pass the cap before settlement;
+- evaluate the model with the live mode of `fixtures/authoring/generation-eval/README.md`. The committed evaluation gate uses recorded answers and proves no model's quality.
 
 ## Check
 

@@ -25,6 +25,7 @@ class TreeHarness extends ComponentHarness {
   readonly emptyState = this.locatorForOptional('app-empty-pattern');
   readonly errorState = this.locatorForOptional('app-error-pattern');
   readonly retry = this.locatorFor('app-error-pattern button');
+  readonly reloadStale = this.locatorForOptional('[data-reload]');
 
   disclosure(id: string) {
     return this.locatorForOptional(`[data-disclosure="${id}"]`)();
@@ -94,6 +95,7 @@ describe('RequirementsTreeComponent', () => {
     status: signal<'idle' | 'loading' | 'ready' | 'error'>('ready'),
     error: signal<ApiError | null>(null),
     reload: vi.fn(),
+    readStale: signal(false),
     hasMore: signal(false),
     capped: signal(false),
     loadingMore: signal(false),
@@ -106,6 +108,7 @@ describe('RequirementsTreeComponent', () => {
     expanded.set(['parent']);
     store.status.set('ready');
     store.error.set(null);
+    store.readStale.set(false);
     store.reload.mockClear();
     navigate.mockClear();
     route.commands.mockClear();
@@ -311,5 +314,14 @@ describe('RequirementsTreeComponent', () => {
     expect(await tree.emptyState()).toBeNull();
     await (await tree.retry()).click();
     expect(store.reload).toHaveBeenCalledOnce();
+  });
+
+  it('warns about a stale tree and reloads it, leaving focus on its tab stop', async () => {
+    const tree = await mount('child');
+    expect(await tree.reloadStale()).toBeNull();
+    store.readStale.set(true);
+    await (await tree.reloadStale())!.click();
+    expect(store.reload).toHaveBeenCalledOnce();
+    expect(await (await tree.row('child')).isFocused()).toBe(true);
   });
 });

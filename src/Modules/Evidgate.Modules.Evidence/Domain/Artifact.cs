@@ -45,6 +45,14 @@ internal static class ArtifactKind
     /// <summary>True when <paramref name="kind"/> is one of the ten contract kinds.</summary>
     public static bool IsKnown(string? kind) => ArtifactKinds.IsKnown(kind);
 
+    /// <summary>The two requirement kinds a member uploads as a project input, in contract order.</summary>
+    public static readonly IReadOnlyList<string> InputKinds = [RequirementDocument, RequirementImage];
+
+    /// <summary>True when <paramref name="kind"/> is one of the two requirement-input kinds.</summary>
+    public static bool IsRequirement(string? kind) =>
+        string.Equals(kind, RequirementDocument, StringComparison.Ordinal)
+        || string.Equals(kind, RequirementImage, StringComparison.Ordinal);
+
     /// <summary>The kind, or an <see cref="ArgumentOutOfRangeException"/> when it is outside the closed list (C6).</summary>
     public static string Ensure(string kind) =>
         IsKnown(kind)
@@ -169,6 +177,9 @@ internal static class ArtifactFailureCode
     /// <summary>Neither the staging object nor a matching final object exists in the store (T86).</summary>
     public const string ObjectMissing = "object_missing";
 
+    /// <summary>The upload was never completed inside the upload window; the orphan sweeper writes it.</summary>
+    public const string UploadExpired = "upload_expired";
+
     /// <summary>
     /// The masking scan found a secret and the project's kind policy rejects such an artifact (T57(b)): the row moves
     /// <c>ready → pending_delete</c>, so it stops being evidence and the deletion job removes its object.
@@ -208,9 +219,9 @@ internal sealed class Artifact
         Guid id,
         Guid orgId,
         Guid projectId,
-        Guid runId,
-        string executionKey,
-        int attemptNo,
+        Guid? runId,
+        string? executionKey,
+        int? attemptNo,
         string kind,
         string objectKey,
         string mediaType,
@@ -225,8 +236,19 @@ internal sealed class Artifact
         int version = 1,
         DateTimeOffset createdAt = default,
         DateTimeOffset updatedAt = default,
-        string? ownerCredentialId = null)
+        string? ownerCredentialId = null,
+        string? fileName = null)
     {
+        var ensuredKind = ArtifactKind.Ensure(kind);
+        if (runId is null
+            && (executionKey is not null || attemptNo is not null || attemptId is not null
+                || ensuredKind is not (ArtifactKind.RequirementDocument or ArtifactKind.RequirementImage)))
+        {
+            throw new ArgumentException(
+                "a run-less artifact is a requirement input with no execution key, attempt number or attempt",
+                nameof(runId));
+        }
+
         Id = id;
         OrgId = orgId;
         ProjectId = projectId;
@@ -234,7 +256,7 @@ internal sealed class Artifact
         ExecutionKey = executionKey;
         AttemptNo = attemptNo;
         AttemptId = attemptId;
-        Kind = ArtifactKind.Ensure(kind);
+        Kind = ensuredKind;
         ObjectKey = objectKey;
         MediaType = mediaType;
         Bytes = bytes;
@@ -248,7 +270,54 @@ internal sealed class Artifact
         CreatedAt = createdAt;
         UpdatedAt = updatedAt;
         OwnerCredentialId = ownerCredentialId;
+        FileName = fileName;
     }
+
+    /// <summary>
+    /// A new requirement input row: a member's upload of a requirement document or image, belonging to a project
+    /// and to no run. The caller has resolved the kind policy, minted the input object key with
+    /// <see cref="ArtifactKeyMinter.Input"/> and recorded the owner as <c>user:&lt;userId&gt;</c>.
+    /// </summary>
+    /// <param name="id">The artifact's own UUIDv7 id.</param>
+    /// <param name="orgId">The owning organization.</param>
+    /// <param name="projectId">The owning project.</param>
+    /// <param name="kind"><see cref="ArtifactKind.RequirementDocument"/> or <see cref="ArtifactKind.RequirementImage"/>.</param>
+    /// <param name="objectKey">The server-chosen input key.</param>
+    /// <param name="mediaType">The declared media type.</param>
+    /// <param name="declaredBytes">The declared size, stored and compared at completion.</param>
+    /// <param name="checksum">The declared content address, <c>sha256:&lt;64 hex&gt;</c>.</param>
+    /// <param name="sensitivity">The policy's default sensitivity for the kind.</param>
+    /// <param name="fileName">The cleaned file name, or null when the request carried none.</param>
+    /// <param name="ownerCredentialId">The upload's owner, <c>user:&lt;userId&gt;</c>.</param>
+    public static Artifact CreateInput(
+        Guid id,
+        Guid orgId,
+        Guid projectId,
+        string kind,
+        string objectKey,
+        string mediaType,
+        long declaredBytes,
+        string checksum,
+        string sensitivity,
+        string? fileName,
+        string ownerCredentialId) =>
+        new(
+            id,
+            orgId,
+            projectId,
+            runId: null,
+            executionKey: null,
+            attemptNo: null,
+            kind,
+            objectKey,
+            mediaType,
+            checksum,
+            sensitivity,
+            bytes: declaredBytes,
+            scanState: ArtifactScanState.Pending,
+            state: ArtifactState.PendingUpload,
+            ownerCredentialId: ownerCredentialId,
+            fileName: fileName);
 
     /// <summary>
     /// The <c>pending_upload|uploaded → ready</c> transition of 06.1.2 §6 (AC4), returned as a new row (C6: no
@@ -406,7 +475,8 @@ internal sealed class Artifact
         version: Version,
         createdAt: CreatedAt,
         updatedAt: UpdatedAt,
-        ownerCredentialId: OwnerCredentialId);
+        ownerCredentialId: OwnerCredentialId,
+        fileName: FileName);
 
     /// <summary>UUIDv7 id (00 §7).</summary>
     public Guid Id { get; }
@@ -417,14 +487,17 @@ internal sealed class Artifact
     /// <summary>The project the artifact belongs to.</summary>
     public Guid ProjectId { get; }
 
-    /// <summary>The run the artifact was captured in; no foreign key yet (05.2.1-T1 creates <c>run</c>).</summary>
-    public Guid RunId { get; }
+    /// <summary>
+    /// The run the artifact was captured in, or null for a requirement-input artifact, which belongs to its
+    /// project and to no run. No foreign key yet (05.2.1-T1 creates <c>run</c>).
+    /// </summary>
+    public Guid? RunId { get; }
 
-    /// <summary>The attempt's execution key, sha256 hex (00 §7).</summary>
-    public string ExecutionKey { get; }
+    /// <summary>The attempt's execution key, sha256 hex (00 §7); null on a requirement-input artifact.</summary>
+    public string? ExecutionKey { get; }
 
-    /// <summary>The attempt number within the execution key.</summary>
-    public int AttemptNo { get; }
+    /// <summary>The attempt number within the execution key; null on a requirement-input artifact.</summary>
+    public int? AttemptNo { get; }
 
     /// <summary>The resolved attempt, written at evidence freeze; null at mint (T17).</summary>
     public Guid? AttemptId { get; }
@@ -464,6 +537,11 @@ internal sealed class Artifact
     /// written once at insert and sits outside the app role's UPDATE grant, so no transition can change it.
     /// </summary>
     public string? OwnerCredentialId { get; }
+
+    /// <summary>
+    /// The cleaned file name of a requirement-input upload; null otherwise and when the request carried none.
+    /// </summary>
+    public string? FileName { get; }
 
     /// <summary>Optimistic-concurrency token (00 §7); the trigger owns the increment.</summary>
     public int Version { get; }

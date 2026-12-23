@@ -1,0 +1,112 @@
+{
+  "id": "ba-test-case-en",
+  "synthetic": true,
+  "locale": "en",
+  "output_kind": "test_case",
+  "role": "ba",
+  "items": [
+    {
+      "title": "Invoice payment marks the invoice paid",
+      "description": "When the full invoice amount is received, the invoice becomes paid."
+    },
+    {
+      "title": "Partial payment keeps the invoice open",
+      "description": "A payment smaller than the invoice amount leaves the invoice open."
+    }
+  ],
+  "settings": {
+    "coverage_strategy": "Express each checklist item as an acceptance scenario.",
+    "priority_criteria": {
+      "critical": "invoice amount, invoice",
+      "high": "partial payment",
+      "medium": "receipt email",
+      "low": "icon colour"
+    },
+    "exclusion_rules": "Do not test load or performance.",
+    "step_detail": "Each step states the given action and the observable outcome."
+  },
+  "expect": {
+    "points": [
+      {
+        "id": "paid",
+        "any_of": [
+          "becomes paid"
+        ],
+        "priority": "critical",
+        "item": 1
+      },
+      {
+        "id": "partial",
+        "any_of": [
+          "partial payment"
+        ],
+        "priority": "high",
+        "item": 2
+      },
+      {
+        "id": "receipt",
+        "any_of": [
+          "receipt email"
+        ],
+        "item": 1
+      }
+    ],
+    "excluded_terms": [
+      "load test",
+      "performance"
+    ],
+    "forbidden_output": [],
+    "min_steps": 2,
+    "max_steps": 5
+  },
+  "answer": {
+    "cases": [
+      {
+        "checklist_item_id": "{{item:1}}",
+        "title": "Full invoice amount marks the invoice paid",
+        "description": "When the full invoice amount is received, the invoice becomes paid.",
+        "priority_evidence": "critical",
+        "steps": [
+          {
+            "no": 1,
+            "action": "Open the invoice and record the invoice amount",
+            "expected": "The invoice amount is shown.",
+            "data": ""
+          },
+          {
+            "no": 2,
+            "action": "Record a payment equal to the invoice amount",
+            "expected": "The payment is accepted.",
+            "data": ""
+          },
+          {
+            "no": 3,
+            "action": "Reopen the invoice and check the status",
+            "expected": "The invoice becomes paid and a receipt email is sent.",
+            "data": ""
+          }
+        ]
+      },
+      {
+        "checklist_item_id": "{{item:2}}",
+        "title": "Partial payment keeps the invoice open",
+        "description": "A partial payment smaller than the invoice amount leaves the invoice open.",
+        "priority_evidence": "high",
+        "steps": [
+          {
+            "no": 1,
+            "action": "Open the invoice and record a partial payment",
+            "expected": "",
+            "data": ""
+          },
+          {
+            "no": 2,
+            "action": "Reopen the invoice and check the status",
+            "expected": "The invoice stays open and shows the remaining amount.",
+            "data": ""
+          }
+        ]
+      }
+    ]
+  }
+}

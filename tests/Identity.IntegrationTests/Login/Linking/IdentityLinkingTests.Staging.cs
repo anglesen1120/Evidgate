@@ -22,25 +22,22 @@ public sealed partial class IdentityLinkingTests : TenantTest
     [Fact]
     public async Task Callback_OfAnOverLongProfileName_StagesTheIdentityWithoutTheName()
     {
-        using var host = LinkTestHost.Start(
-            Fixture,
-            LinkTestHost.Provider(LinkTestHost.Google, GoogleSubject, Email),
-            LinkTestHost.Provider(LinkTestHost.GitHub, GitHubSubject, MovableEmail));
+        using var host = MinimalHost();
         using var client = host.CreateLinkClient();
 
         var (userId, session, _) = await MemberAsync(host, client, LinkTestHost.Google, GoogleSubject);
 
         host.Use(
-            LinkTestHost.GitHub,
-            LinkTestHost.Identity(LinkTestHost.GitHub, GitHubSubject, MovableEmail)
+            LinkTestHost.Google,
+            LinkTestHost.Identity(LinkTestHost.Google, SecondGoogleSubject, MovableEmail)
                 with
             { DisplayName = new string('n', 256) });
 
-        var staged = await StageAsync(host, client, LinkTestHost.GitHub, session);
+        var staged = await StageAsync(host, client, LinkTestHost.Google, session);
 
         var payload = host.ReadStagedLink(staged);
         payload.DisplayName.ShouldBeNull("an over-long name is dropped, never truncated into a different name");
-        payload.Subject.ShouldBe(GitHubSubject, "the identity itself is staged");
+        payload.Subject.ShouldBe(SecondGoogleSubject, "the identity itself is staged");
 
         using (var pending = await PendingAsync(client, session, staged))
         {
@@ -52,8 +49,8 @@ public sealed partial class IdentityLinkingTests : TenantTest
 
         confirm.StatusCode.ShouldBe(HttpStatusCode.OK);
         (await LinkTestHost.MemberAsync(confirm, "outcome")).ShouldBe("linked");
-        (await host.UserIdAsync(LinkTestHost.GitHub, GitHubSubject)).ShouldBe(userId);
-        (await host.IdentityEmailAsync(LinkTestHost.GitHub, GitHubSubject)).ShouldBe(MovableEmail);
+        (await host.UserIdAsync(LinkTestHost.Google, SecondGoogleSubject)).ShouldBe(userId);
+        (await host.IdentityEmailAsync(LinkTestHost.Google, SecondGoogleSubject)).ShouldBe(MovableEmail);
     }
 
     // ------------------------------------------------------------------ the staged value
@@ -65,20 +62,20 @@ public sealed partial class IdentityLinkingTests : TenantTest
     [Fact]
     public async Task StagedCookie_CarriesNoPlaintext()
     {
-        using var host = LinkTestHost.Start(
-            Fixture,
-            LinkTestHost.Provider(LinkTestHost.Google, GoogleSubject, Email),
-            LinkTestHost.Provider(LinkTestHost.GitHub, GitHubSubject, "staged@example.test"));
+        using var host = MinimalHost();
         using var client = host.CreateLinkClient();
 
         var (userId, session, _) = await MemberAsync(host, client, LinkTestHost.Google, GoogleSubject);
-        var linkCookie = await StageAsync(host, client, LinkTestHost.GitHub, session);
+        host.Use(
+            LinkTestHost.Google,
+            LinkTestHost.Identity(LinkTestHost.Google, SecondGoogleSubject, "staged@example.test"));
+        var linkCookie = await StageAsync(host, client, LinkTestHost.Google, session);
 
         const string StagedEmail = "staged@example.test";
 
         linkCookie.ShouldNotContain(StagedEmail, Case.Insensitive);
         linkCookie.ShouldNotContain("staged", Case.Insensitive);
-        linkCookie.ShouldNotContain(GitHubSubject, Case.Insensitive);
+        linkCookie.ShouldNotContain(SecondGoogleSubject, Case.Insensitive);
         linkCookie.ShouldNotContain("Test Member", Case.Insensitive);
         linkCookie.ShouldNotContain(userId.ToString("D"), Case.Insensitive);
 
@@ -105,11 +102,13 @@ public sealed partial class IdentityLinkingTests : TenantTest
         using var host = LinkTestHost.StartWithLogs(
             Fixture,
             logs,
-            LinkTestHost.Provider(LinkTestHost.Google, GoogleSubject, Email),
-            LinkTestHost.Provider(LinkTestHost.GitHub, GitHubSubject, Email));
+            LinkTestHost.Provider(LinkTestHost.Google, GoogleSubject, Email));
         using var client = host.CreateLinkClient();
 
         var (_, session, _) = await MemberAsync(host, client, LinkTestHost.Google, GoogleSubject);
+        host.Use(
+            LinkTestHost.Google,
+            LinkTestHost.Identity(LinkTestHost.Google, SecondGoogleSubject, Email));
 
         // The deployment's logging floor: the request log cannot write the callback's query at Information.
         host.Services
@@ -124,7 +123,7 @@ public sealed partial class IdentityLinkingTests : TenantTest
         logs.Entries.ShouldContain(entry => entry.Message.Contains("code=probe", StringComparison.Ordinal));
         logs.Clear();
 
-        var start = await StartLinkAsync(host, client, LinkTestHost.GitHub, session);
+        var start = await StartLinkAsync(host, client, LinkTestHost.Google, session);
         using var startResponse = start.Response;
         var stateCookie = start.StateCookie;
         var state = start.Payload.State;
@@ -134,7 +133,7 @@ public sealed partial class IdentityLinkingTests : TenantTest
 
         using var callback = await LinkTestHost.LinkCallbackAsync(
             client,
-            LinkTestHost.GitHub,
+            LinkTestHost.Google,
             stateCookie,
             state,
             session);

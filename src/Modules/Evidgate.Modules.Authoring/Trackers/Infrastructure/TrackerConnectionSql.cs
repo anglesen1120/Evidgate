@@ -82,7 +82,9 @@ internal static class TrackerConnectionSql
             access_token_cipher = excluded.access_token_cipher,
             refresh_token_cipher = excluded.refresh_token_cipher,
             token_expires_at = excluded.token_expires_at,
-            granted_scopes = excluded.granted_scopes
+            granted_scopes = excluded.granted_scopes,
+            refresh_claim_id = null,
+            refresh_claim_until = null
          where c.state = 'needs_reauth'
         returning {ViewColumns}
         """;
@@ -110,19 +112,6 @@ internal static class TrackerConnectionSql
     /// <summary>One non-disconnected connection of a project by id; no credential column, so the ownership check never touches a token.</summary>
     internal const string FindById = $"""
         select {ViewColumns}
-          from public.tracker_connection
-         where org_id = @org_id
-           and project_id = @project_id
-           and id = @id
-           and state <> 'disconnected'
-        """;
-
-    /// <summary>
-    /// The access credential of one live connection, read only after <see cref="FindById"/> proved the connection belongs
-    /// to the caller's project. The one statement that selects the access cipher for a reader of the provider.
-    /// </summary>
-    internal const string ReadAccess = """
-        select provider, state, access_token_cipher, token_expires_at
           from public.tracker_connection
          where org_id = @org_id
            and project_id = @project_id
@@ -162,18 +151,106 @@ internal static class TrackerConnectionSql
            and state <> 'disconnected'
         """;
 
-    /// <summary>Disconnects a live connection and clears both ciphers; returns its provider, or nothing.</summary>
+    /// <summary>Disconnects a live connection and clears both ciphers and any refresh claim; returns its provider, or nothing.</summary>
     internal const string Disconnect = """
         update public.tracker_connection
            set state = 'disconnected',
                access_token_cipher = null,
                refresh_token_cipher = null,
+               refresh_claim_id = null,
+               refresh_claim_until = null,
                disconnected_at = @now
          where org_id = @org_id
            and project_id = @project_id
            and id = @id
            and state <> 'disconnected'
         returning provider
+        """;
+
+    /// <summary>
+    /// The connection row the refresh path works on, locked against concurrent writers so the claim decision is serial;
+    /// a disconnected row is gone to every caller.
+    /// </summary>
+    internal const string LockForRefresh = """
+        select provider, state, access_token_cipher, refresh_token_cipher, token_expires_at,
+               refresh_claim_id, refresh_claim_until
+          from public.tracker_connection
+         where org_id = @org_id
+           and project_id = @project_id
+           and id = @id
+           and state <> 'disconnected'
+         for no key update
+        """;
+
+    /// <summary>Takes the refresh claim on an active row that holds no live claim; a lapsed claim may be taken over.</summary>
+    internal const string ClaimRefresh = """
+        update public.tracker_connection
+           set refresh_claim_id = @claim_id,
+               refresh_claim_until = @until
+         where org_id = @org_id
+           and project_id = @project_id
+           and id = @id
+           and state = 'active'
+           and (refresh_claim_id is null or refresh_claim_until <= @now)
+        """;
+
+    /// <summary>Stores a refreshed pair, expiry and scopes in one statement, only while the claim still owns the active row.</summary>
+    internal const string StoreRefreshed = """
+        update public.tracker_connection
+           set access_token_cipher = @access_token_cipher,
+               refresh_token_cipher = @refresh_token_cipher,
+               token_expires_at = @token_expires_at,
+               granted_scopes = @granted_scopes,
+               refresh_claim_id = null,
+               refresh_claim_until = null
+         where org_id = @org_id
+           and project_id = @project_id
+           and id = @id
+           and state = 'active'
+           and refresh_claim_id = @claim_id
+        """;
+
+    /// <summary>Records a revoked grant under our claim: the active row needs reauthorisation and keeps no credential or claim.</summary>
+    internal const string MarkNeedsReauth = """
+        update public.tracker_connection
+           set state = 'needs_reauth',
+               access_token_cipher = null,
+               refresh_token_cipher = null,
+               token_expires_at = null,
+               refresh_claim_id = null,
+               refresh_claim_until = null
+         where org_id = @org_id
+           and project_id = @project_id
+           and id = @id
+           and state = 'active'
+           and refresh_claim_id = @claim_id
+        """;
+
+    /// <summary>Records a grant with no refresh token as needing reauthorisation, when no live claim is held.</summary>
+    internal const string MarkNeedsReauthWithoutClaim = """
+        update public.tracker_connection
+           set state = 'needs_reauth',
+               access_token_cipher = null,
+               refresh_token_cipher = null,
+               token_expires_at = null,
+               refresh_claim_id = null,
+               refresh_claim_until = null
+         where org_id = @org_id
+           and project_id = @project_id
+           and id = @id
+           and state = 'active'
+           and (refresh_claim_id is null or refresh_claim_until <= @now)
+        """;
+
+    /// <summary>Clears the refresh claim when the caller still owns it; a lost claim is left to its owner.</summary>
+    internal const string ClearRefreshClaim = """
+        update public.tracker_connection
+           set refresh_claim_id = null,
+               refresh_claim_until = null
+         where org_id = @org_id
+           and project_id = @project_id
+           and id = @id
+           and refresh_claim_id = @claim_id
         """;
 
     /// <summary>

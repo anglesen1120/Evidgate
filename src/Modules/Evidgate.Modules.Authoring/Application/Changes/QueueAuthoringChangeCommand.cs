@@ -264,12 +264,12 @@ internal sealed class QueueAuthoringChangeCommandHandler(
 
         var known = live.ToHashSet();
 
-        foreach (var (index, caseId) in request.Payload.CaseAssignments)
+        foreach (var assignment in request.Payload.CaseAssignments)
         {
-            if (!known.Contains(caseId))
+            if (!known.Contains(assignment.CaseId))
             {
                 return AuthoringChangeErrors.PayloadInvalid(
-                    string.Create(CultureInfo.InvariantCulture, $"/payload/case_assignments/{index}/case_id"));
+                    string.Create(CultureInfo.InvariantCulture, $"/payload/case_assignments/{assignment.PayloadIndex}/case_id"));
             }
         }
 

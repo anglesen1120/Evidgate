@@ -1,3 +1,5 @@
+using Evidgate.BuildingBlocks.Contracts.Validation;
+using Evidgate.BuildingBlocks.Pipeline.Endpoints;
 using System.Globalization;
 using Evidgate.BuildingBlocks.Persistence.Resolve;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
@@ -47,7 +49,8 @@ public static class TenancyEndpoints
 
         // The bodiless `.Produces(200)` replaces the response ASP.NET infers from the
         // `Result<T>` delegate type, which is never the wire shape (see MembershipEndpoints).
-        group.MapPost("/orgs", CreateOrganizationAsync)
+        group.MapPostRuntimeBound("/orgs", CreateOrganizationAsync)
+            .WithJsonBodyLimit()
             .Produces<OrganizationDto>(StatusCodes.Status201Created)
             .Produces(StatusCodes.Status200OK)
             .WithMetadata(TenantlessEndpointMetadata.Instance)
@@ -62,11 +65,13 @@ public static class TenancyEndpoints
             .Produces<OrganizationDto>(StatusCodes.Status200OK)
             .WithSummary("One organization; another org's id is 404 (02)");
 
-        group.MapPatch("/orgs/{o}", UpdateOrganizationAsync)
+        group.MapPatchRuntimeBound("/orgs/{o}", UpdateOrganizationAsync)
+            .WithJsonBodyLimit()
             .Produces<OrganizationDto>(StatusCodes.Status200OK)
             .WithSummary("Change an organization's settings under If-Match (02)");
 
-        group.MapPost("/orgs/{o}/projects", CreateProjectAsync)
+        group.MapPostRuntimeBound("/orgs/{o}/projects", CreateProjectAsync)
+            .WithJsonBodyLimit()
             .Produces<ProjectDto>(StatusCodes.Status201Created)
             .Produces(StatusCodes.Status200OK)
             .WithSummary("Provision a project (02)");
@@ -79,7 +84,8 @@ public static class TenancyEndpoints
             .Produces<ProjectDto>(StatusCodes.Status200OK)
             .WithSummary("One project; another org's id is 404 (02, AC3)");
 
-        group.MapPatch("/projects/{p}", UpdateProjectAsync)
+        group.MapPatchRuntimeBound("/projects/{p}", UpdateProjectAsync)
+            .WithJsonBodyLimit()
             .Produces<ProjectDto>(StatusCodes.Status200OK)
             .WithSummary("Change a project's settings under If-Match (02, AC4/AC5)");
 
@@ -172,6 +178,7 @@ public static class TenancyEndpoints
                 request.Slug,
                 request.RetentionDefaultDays,
                 request.AllowedEmailDomains,
+                request.AllowedEntraTenantIds,
                 version,
                 IdempotencyKey(context)),
             cancellationToken).ConfigureAwait(false);

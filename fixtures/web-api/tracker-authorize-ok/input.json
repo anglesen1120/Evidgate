@@ -1,0 +1,13 @@
+{
+  "operation_id": "authorizeTrackerConnection",
+  "variant": "ok",
+  "status": 200,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000000013a2"
+  },
+  "latency_ms": 0,
+  "body": {
+    "authorization_url": "https://auth.atlassian.com/authorize?audience=api.atlassian.com&client_id=evidgate-fixture&scope=read%3Ajira-work%20read%3Ajira-user%20offline_access&redirect_uri=http%3A%2F%2Flocalhost%3A4200%2Fv1%2Ftracker-connections%2Fjira_cloud%2Fcallback&state=018f0000-0000-7000-8000-0000000013b1&response_type=code&prompt=consent",
+    "expires_at": "2026-12-01T08:10:00.000Z"
+  }
+}

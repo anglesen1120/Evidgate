@@ -294,19 +294,25 @@
       <section
         #successRegion
         tabindex="-1"
-        [attr.aria-label]="result.batch_id === null ? copy.noOp : copy.success"
+        [attr.aria-label]="successTitle()"
         class="grid min-w-0 scroll-mt-[calc(var(--eg-topbar-height)+var(--eg-space-2))] gap-(--eg-space-4) focus-visible:outline-2 focus-visible:outline-ring"
         data-import-success
       >
-        <app-inline-feedback
-          [title]="result.batch_id === null ? copy.noOp : copy.success"
-          [tone]="'success'"
-        />
+        <app-inline-feedback [title]="successTitle()" [tone]="'success'" [announcement]="'off'" />
         @if (result.batch_id; as batch) {
           <app-copyable-identifier [label]="copy.batch" [value]="batch" />
         }
       </section>
     }
+    <!-- Speaks only when focus is not handed to the success section, so success is read once. -->
+    <p
+      class="sr-only"
+      [attr.aria-live]="'polite'"
+      aria-atomic="true"
+      data-import-success-announcement
+    >
+      {{ unfocusedSuccess() ? successTitle() : '' }}
+    </p>
   </div>
   @if (showScope) {
     <aside class="grid min-w-0 gap-(--eg-space-5)">

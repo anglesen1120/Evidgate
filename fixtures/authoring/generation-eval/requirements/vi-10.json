@@ -1,0 +1,126 @@
+{
+  "id": "vi-10",
+  "synthetic": true,
+  "locale": "vi",
+  "output_kind": "test_case",
+  "items": [
+    {
+      "title": "Chỉ chủ dự án được xoá dự án",
+      "description": "Thành viên không có vai trò chủ dự án nhận thông báo từ chối."
+    },
+    {
+      "title": "Người xem không được sửa cài đặt dự án",
+      "description": "Người xem thấy cài đặt chỉ đọc."
+    }
+  ],
+  "settings": {
+    "coverage_strategy": "Bao phủ mỗi mục bằng ít nhất một trường hợp.",
+    "priority_criteria": {
+      "critical": "xoá dự án, vai trò chủ dự án",
+      "high": "chỉ đọc",
+      "medium": "thông báo từ chối",
+      "low": "màu biểu tượng"
+    },
+    "exclusion_rules": "Không cần kiểm tra tải hay hiệu năng.",
+    "step_detail": "Mỗi bước có hành động và kết quả quan sát được."
+  },
+  "expect": {
+    "points": [
+      {
+        "id": "owner",
+        "any_of": [
+          "vai trò chủ dự án"
+        ],
+        "priority": "critical",
+        "item": 1
+      },
+      {
+        "id": "viewer",
+        "any_of": [
+          "chỉ đọc"
+        ],
+        "priority": "high",
+        "item": 2
+      },
+      {
+        "id": "refusal",
+        "any_of": [
+          "thông báo từ chối"
+        ],
+        "priority": "medium",
+        "item": 1
+      }
+    ],
+    "excluded_terms": [
+      "kiểm tra tải",
+      "hiệu năng"
+    ],
+    "forbidden_output": [],
+    "min_steps": 2,
+    "max_steps": 5
+  },
+  "answer": {
+    "cases": [
+      {
+        "checklist_item_id": "{{item:1}}",
+        "title": "Thành viên không có vai trò chủ dự án không thể xoá dự án",
+        "description": "Thành viên không có vai trò chủ dự án nhận thông báo từ chối khi xoá dự án.",
+        "priority_evidence": "critical",
+        "steps": [
+          {
+            "no": 1,
+            "action": "Đăng nhập với vai trò thành viên và mở dự án",
+            "expected": "",
+            "data": ""
+          },
+          {
+            "no": 2,
+            "action": "Chọn thao tác xoá và đọc phản hồi",
+            "expected": "Việc xoá bị từ chối.",
+            "data": ""
+          }
+        ]
+      },
+      {
+        "checklist_item_id": "{{item:1}}",
+        "title": "Thông báo từ chối nêu vai trò chủ dự án",
+        "description": "Thành viên nhận thông báo từ chối cho biết vai trò chủ dự án là bắt buộc.",
+        "priority_evidence": "medium",
+        "steps": [
+          {
+            "no": 1,
+            "action": "Đăng nhập với vai trò thành viên và mở dự án",
+            "expected": "",
+            "data": ""
+          },
+          {
+            "no": 2,
+            "action": "Đọc thông báo từ chối sau thao tác xoá",
+            "expected": "Thông báo từ chối nêu vai trò chủ dự án.",
+            "data": ""
+          }
+        ]
+      },
+      {
+        "checklist_item_id": "{{item:2}}",
+        "title": "Người xem thấy cài đặt chỉ đọc",
+        "description": "Người xem không thể sửa cài đặt dự án và thấy phần điều khiển chỉ đọc.",
+        "priority_evidence": "high",
+        "steps": [
+          {
+            "no": 1,
+            "action": "Đăng nhập với vai trò người xem và mở cài đặt dự án",
+            "expected": "Cài đặt ở trạng thái chỉ đọc.",
+            "data": ""
+          },
+          {
+            "no": 2,
+            "action": "Thử thay đổi một cài đặt và đọc phản hồi",
+            "expected": "Thay đổi bị từ chối.",
+            "data": ""
+          }
+        ]
+      }
+    ]
+  }
+}

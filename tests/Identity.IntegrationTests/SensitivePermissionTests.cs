@@ -80,10 +80,23 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
         "/v1/projects/{p}/authoring/reports/{r}",
         "/v1/projects/{p}/authoring/reports/{r}/download",
         "/v1/projects/{p}/authoring/reports/jobs/{j}",
+        // The report share list needs a persisted report row this suite does not create; the issue, list and revoke
+        // routes are covered by the tenancy share tests. The anonymous shared-report read takes its token in a
+        // header and never resolves a member session; its 404 and header answers are asserted in the share tests.
+        "/v1/projects/{p}/authoring/reports/{r}/shares",
+        "/v1/shared-report",
 
         // The intake read answers only for a row the intake route recorded; this suite records none (the tenancy
         // tests own the rows), so the scan would see the 404. Its 403/404 cases are in the isolation world.
         "/v1/projects/{p}/authoring/intakes/{i}",
+        // The requirement-attachment read answers only for an input artifact an upload recorded; this suite mints none
+        // (the upload presigns through object storage this host does not configure), so the scan would see the 404.
+        // Its 403/404 cases are in the isolation world; the upload-policy read answers 200 and is scanned.
+        "/v1/projects/{p}/authoring/inputs/{a}",
+
+        // The generation detail answers only for a generation row; this suite creates none (the tenancy tests own
+        // those rows), so the scan would see the 404. Its isolation cases are in the isolation world; the list is scanned.
+        "/v1/projects/{p}/authoring/generations/{g}",
 
         // 08.6.3-T1's kill switch read: it needs `healing:triage`, which the member this suite signs in as does not hold
         // (403 `forbidden`), and its body is modes, timestamps and a redacted system row — no secret value or secret-named
@@ -93,6 +106,7 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
         // The scan caller lacks healing:triage. The isolation API suite reads the real objects as a QA engineer.
         "/v1/projects/{p}/incidents",
         "/v1/incidents/{i}",
+        "/v1/orgs/{o}/healing/optin-requests",
 
         // 13.1.1-T3's authoring version detail: it only answers for a version id this suite does not have (a version
         // exists only after an authoring write, and authoring rows are Tenancy.IntegrationTests' subject). The timeline
@@ -103,6 +117,12 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
         // version exists only after a save, and those rows are Tenancy.IntegrationTests' subject). The head, the history
         // list and the template catalogue are scanned.
         "/v1/projects/{p}/ai-settings/versions/{version_no}",
+
+        // Role profile detail and version timeline: both answer only for a profile id this suite has no row for (custom
+        // profiles are created by a write, and those rows are Tenancy.IntegrationTests' subject). The project list and
+        // the platform template catalogue are scanned.
+        "/v1/projects/{p}/role-profiles/{id}",
+        "/v1/projects/{p}/role-profiles/{id}/versions",
 
         // The pending-changes detail: it only answers for a change id this suite does not have (a change exists only
         // after a queue write, and those rows are Tenancy.IntegrationTests' subject). The queue's list is scanned.
@@ -127,6 +147,10 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
         // Login/ProviderOutageTests.
         "/v1/auth/oidc/{provider}/start",
         "/v1/auth/oidc/{provider}/callback",
+
+        // The provider list is public configuration state (a closed list of provider names) and carries no
+        // resource a member could read; its body is asserted in Login/ProvidersRouteTests.
+        "/v1/auth/providers",
 
         // 02.3.1-T2's staged second-provider link is the caller's own session state, not a
         // resource: it reads the `__Host-evidgate_link` cookie this suite never stages, so it
@@ -161,6 +185,10 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
         // provider. Its refusals, its 404 for a foreign connection before any provider call and its token-free
         // bodies are asserted in Tenancy.IntegrationTests' TrackerImportEndpointTests.
         "/v1/projects/{p}/tracker-connections/{c}/resources",
+
+        // The bug-link list needs exactly one target case, and this suite seeds no authoring case; a documented call
+        // without one is 422. Its refusals and open-bug filtering are asserted in TrackerItemLinkTests.
+        "/v1/projects/{p}/tracker-item-links",
     ];
 
     /// <summary>The wire shape of the create bodies (snake_case, like the API).</summary>
@@ -364,7 +392,7 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
 
         served.ShouldNotBeEmpty("the host must serve GET routes for the scan to mean anything");
 
-        var callable = CallableGetRoutes(org, project, membership, webhook.Id, seeded);
+        var callable = CallableGetRoutes(org, project, membership, webhook.Id, seeded, tracker.Id);
 
         var unclassified = served
             .Where(template => !callable.ContainsKey(template) && !SkippedGetRoutes.Contains(template, StringComparer.Ordinal))
@@ -491,7 +519,8 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
         Guid project,
         Guid membership,
         Guid webhookEndpointId,
-        SeededResources seeded) =>
+        SeededResources seeded,
+        Guid trackerId) =>
         new(StringComparer.Ordinal)
         {
             ["/v1/orgs"] = "/v1/orgs",
@@ -506,6 +535,7 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
             ["/v1/orgs/{o}/audit"] = $"/v1/orgs/{org}/audit",
             ["/v1/orgs/{o}/audit/export"] = $"/v1/orgs/{org}/audit/export",
             ["/v1/orgs/{o}/usage/summary"] = $"/v1/orgs/{org}/usage/summary",
+            ["/v1/orgs/{o}/ai-credit"] = $"/v1/orgs/{org}/ai-credit",
 
             // 11.5.1-T5.2: the security-events page. Scanned like the audit list: its items are ids, a closed
             // type/severity pair, an actor `{kind, id}` and details restricted to ids, hashes and counts, and this
@@ -517,6 +547,9 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
             ["/v1/projects/{p}/api-tokens"] = $"/v1/projects/{project}/api-tokens",
             ["/v1/projects/{p}/webhook-endpoints"] = $"/v1/projects/{project}/webhook-endpoints",
             ["/v1/projects/{p}/tracker-connections"] = $"/v1/projects/{project}/tracker-connections",
+            // Sync status: the seeded connection was never synced, so it answers 200 idle with zero counts
+            // and no selection, token or state — the scan checks the envelope is clean.
+            ["/v1/projects/{p}/tracker-connections/{c}/sync"] = $"/v1/projects/{project}/tracker-connections/{trackerId}/sync",
             ["/v1/projects/{p}/webhook-endpoints/{e}"] = $"/v1/projects/{project}/webhook-endpoints/{webhookEndpointId}",
             ["/v1/projects/{p}/webhook-deliveries"] = $"/v1/projects/{project}/webhook-deliveries",
             // 03.6.1's draft page: a draft is a path, a body hash and a body reference — no secret among them.
@@ -537,6 +570,11 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
             // contract kind's static default with an empty rule list, so the route is callable here like the retention
             // read above — kind names, the effective switch and rule type/name pairs, no secret among them.
             ["/v1/projects/{p}/artifact-kind-policy"] = $"/v1/projects/{project}/artifact-kind-policy",
+
+            // The requirement-attachment policy read: a project with no override answers the static limits per
+            // kind (kind names, booleans, byte caps and media types, no secret among them). The input read is the
+            // skipped entry above.
+            ["/v1/projects/{p}/authoring/inputs/upload-policy"] = $"/v1/projects/{project}/authoring/inputs/upload-policy",
             ["/v1/projects/{p}/quarantine"] = $"/v1/projects/{project}/quarantine",
             ["/v1/projects/{p}/deploy-targets"] = $"/v1/projects/{project}/deploy-targets",
             ["/v1/projects/{p}/runs"] = $"/v1/projects/{project}/runs",
@@ -549,7 +587,10 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
             ["/v1/projects/{p}/authoring/checklist-items"] = $"/v1/projects/{project}/authoring/checklist-items",
             ["/v1/projects/{p}/authoring/manual-cases"] = $"/v1/projects/{project}/authoring/manual-cases",
             ["/v1/projects/{p}/authoring/requirements"] = $"/v1/projects/{project}/authoring/requirements",
+            ["/v1/projects/{p}/tracker-bugs"] = $"/v1/projects/{project}/tracker-bugs?limit=1",
+            ["/v1/projects/{p}/case-import-mappings"] = $"/v1/projects/{project}/case-import-mappings",
             ["/v1/projects/{p}/authoring/reports"] = $"/v1/projects/{project}/authoring/reports",
+            ["/v1/projects/{p}/authoring/generations"] = $"/v1/projects/{project}/authoring/generations",
             ["/v1/projects/{p}/authoring/versions"] = $"/v1/projects/{project}/authoring/versions",
             // 13.2.1-T1's AI settings reads: a project with no saved version answers the platform default document, an
             // empty history page and the platform template catalogue — bytes a member may read, no secret among them.
@@ -557,6 +598,10 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
             ["/v1/projects/{p}/ai-settings"] = $"/v1/projects/{project}/ai-settings",
             ["/v1/projects/{p}/ai-settings/versions"] = $"/v1/projects/{project}/ai-settings/versions",
             ["/v1/projects/{p}/ai-settings/templates"] = $"/v1/projects/{project}/ai-settings/templates",
+            // Role profiles: a project with no custom profile answers an empty page, and the platform template
+            // catalogue ships empty — the full read and version timeline are the skipped entries above.
+            ["/v1/projects/{p}/role-profiles"] = $"/v1/projects/{project}/role-profiles",
+            ["/v1/role-prompt-templates"] = "/v1/role-prompt-templates",
             // 13.1.1-T5's export: a project with no authoring rows exports an empty rows array, so the download is
             // callable here like the lists above (no seeded tree, no secret in the file). The scan reads a JSON
             // document, so the call takes the JSON format rather than the CSV default: the permission, the projection

@@ -5,6 +5,7 @@ using Evidgate.Modules.Healing.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using Npgsql;
 using Shouldly;
 using Xunit;
@@ -459,12 +460,21 @@ public sealed class HealingLlmTwoPhaseBudgetTests
             var services = new ServiceCollection();
             services.AddSingleton(dataSource);
             services.AddEvidgateTenancy();
+            services.AddHealingCreditSupport();
             services.AddHealingModule(
                 HealingLlmTestConfiguration.Build(HealingProviderSelection.Mock),
                 HealingLlmTestConfiguration.Host(Environments.Development));
             services.Replace(ServiceDescriptor.Singleton<IHealingLlmProvider>(provider));
 
             var built = services.BuildServiceProvider();
+            var configured = built.GetRequiredService<IOptions<HealingProviderOptions>>().Value.ProviderName;
+            if (configured is not null)
+            {
+                await HealingLlmOptInTestSupport.SeedActiveOptInAsync(
+                    _fixture.OwnerConnectionString(database), org, configured);
+            }
+
+            await HealingLlmCreditTestSupport.GrantAsync(built, org, project);
             var world = new World(
                 org,
                 project,

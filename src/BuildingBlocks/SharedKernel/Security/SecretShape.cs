@@ -30,6 +30,9 @@ public static partial class SecretShape
         "x-amz-signature", "x-amz-credential", "sig=", "token ", "bearer ",
     ];
 
+    // The markers that assign a value, for the prose rule, which judges a short or spaced value too.
+    private static readonly string[] AssignmentMarkers = [.. EmbeddedMarkers.Where(marker => marker.EndsWith('='))];
+
     /// <summary>
     /// True when a name that is supposed to be the <em>name</em> of a secret (an environment variable such as <c>API_TOKEN</c>)
     /// looks like a secret <em>value</em> instead: an access-key prefix, or a long run without a separator.
@@ -159,6 +162,11 @@ public static partial class SecretShape
             }
         }
 
+        return LooksGenerated(trimmed, match, ref running);
+    }
+
+    private static bool LooksGenerated(string trimmed, Func<SecretPattern, string, bool> match, ref SecretPattern running)
+    {
         // A bare long hex run is a key however its entropy turns out (many vendor keys are 32 or 40 hex digits); a UUID is an id.
         if (trimmed.Length >= 32 && Test(match, ref running, SecretPattern.HexRun, trimmed))
         {

@@ -1,3 +1,5 @@
+using Evidgate.BuildingBlocks.Contracts.Validation;
+using Evidgate.BuildingBlocks.Pipeline.Endpoints;
 using System.Globalization;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
@@ -26,17 +28,20 @@ public static class WaiverEndpoints
 
         var group = routes.MapGroup("/v1").WithTags("policy");
 
-        group.MapPost("/waivers", CreateWaiverAsync)
+        group.MapPostRuntimeBound("/waivers", CreateWaiverAsync)
+            .WithJsonBodyLimit()
             .Accepts<WaiverCreateRequest>("application/json")
             .Produces<WaiverDto>(StatusCodes.Status201Created)
             .Produces(StatusCodes.Status200OK)
             .WithSummary("Request a waiver for a case or suite (07.3.1)");
 
         group.MapPost("/waivers/{w}/approve", ApproveWaiverAsync)
+            .WithoutRequestBody()
             .Produces<WaiverDto>(StatusCodes.Status200OK)
             .WithSummary("Approve a waiver; the approver must differ from the requester (07.3.1)");
 
         group.MapPost("/waivers/{w}/revoke", RevokeWaiverAsync)
+            .WithoutRequestBody()
             .Produces<WaiverDto>(StatusCodes.Status200OK)
             .WithSummary("Revoke a waiver before or after approval (07.3.1)");
 

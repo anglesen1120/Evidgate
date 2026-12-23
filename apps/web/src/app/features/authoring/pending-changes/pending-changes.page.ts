@@ -2,12 +2,14 @@ import { rowsDuringFetch } from '../../../shared/ui/data-table/rows-during-fetch
 import { FieldHintComponent } from '../../../shared/ui/forms/field-hint.component';
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import {
+  afterNextRender,
   afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
   computed,
   ElementRef,
   inject,
+  Injector,
   linkedSignal,
   resource,
   signal,
@@ -41,8 +43,9 @@ import { DesktopMutationDirective } from '../../../shared/ui/narrow/desktop-muta
 import { DesktopRequiredNoticeComponent } from '../../../shared/ui/narrow/desktop-required-notice.component';
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow/narrow-mutation-policy';
 import { PendingChangesStore } from './pending-changes.store';
-import { PENDING_COPY } from './pending-changes.copy';
-import { PENDING_UI, operationLabel } from './pending-changes.ui-copy';
+import { PENDING_COPY, operationLabel } from './pending-changes.copy';
+import { PENDING_UI } from './pending-changes.ui-copy';
+import { reasonProblem, reasonRefusal } from '../authoring-reason';
 import { PendingChangeTableComponent } from './pending-change-table.component';
 import { PendingConfirmComponent } from './pending-confirm.component';
 
@@ -99,6 +102,7 @@ export class PendingChangesPage {
   private readonly route = inject(ActivatedRoute);
   private readonly document = inject(DOCUMENT);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
   protected readonly copy = PENDING_COPY;
   protected readonly ui = PENDING_UI;
   private readonly routeData = toSignal(this.route.data);
@@ -180,11 +184,15 @@ export class PendingChangesPage {
   protected readonly writeError = computed(
     () => this.store.applyError() ?? this.store.discardError(),
   );
+  protected readonly reasonError = computed(
+    () => reasonProblem(this.store.localReason(), false) ?? reasonRefusal(this.store.applyError()),
+  );
   protected readonly retryFailure = computed(() => {
     const error = this.writeError() ?? this.store.queueError();
     return error?.kind === 'rate_limited' || error?.kind === 'unavailable' ? error : null;
   });
   private readonly inspection = viewChild<ElementRef<HTMLElement>>('inspection');
+  private readonly reasonField = viewChild<ElementRef<HTMLTextAreaElement>>('reasonField');
   private focused: HTMLElement | null = null;
   /** A mutation removed or disabled the control that opened its confirmation. */
   private restoreFocus = false;
@@ -238,7 +246,7 @@ export class PendingChangesPage {
       ids: [...ids],
       note: this.store.localReason(),
       changes,
-      destructive: changes.some((row) => row.change_type === 'delete'),
+      destructive: changes.some((row) => row.change_type !== 'comment'),
     });
   }
   protected openDiscard(id: string, opener: HTMLButtonElement): void {
@@ -277,6 +285,10 @@ export class PendingChangesPage {
       const ids = this.store.applyRequest()?.ids ?? this.store.selectedIds();
       if (this.blocked() || consent.ids.join(',') !== ids.join(',')) return;
       if (await this.store.apply()) this.restoreFocus = true;
+      else if (reasonRefusal(this.store.applyError()))
+        afterNextRender(() => this.reasonField()?.nativeElement.focus(), {
+          injector: this.injector,
+        });
     } else if (
       consent.ids[0] &&
       !this.store.discardBlocked() &&

@@ -653,6 +653,10 @@ internal static class RouteRequests
         Add("GET", "/v1/orgs/{o}/usage/summary", ctx =>
             new(HttpMethod.Get, $"/v1/orgs/{ctx.OrgId}/usage/summary?project_id={ctx.ProjectId}"));
 
+        // ---- AI credit (AiCreditEndpoints.cs): the org's credit position and this month's use per project -----
+        Add("GET", "/v1/orgs/{o}/ai-credit", ctx =>
+            new(HttpMethod.Get, $"/v1/orgs/{ctx.OrgId}/ai-credit"));
+
         // ---- CI admin ----------------------------------------------------------------------------------------
         Add("POST", "/v1/projects/{p}/ingest-tokens", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/ingest-tokens",
             new JsonObject { ["name"] = "probe" }, IdempotencyKey: Key()));
@@ -715,6 +719,8 @@ internal static class RouteRequests
         // This host configures no provider credential and no public base URL, so both routes answer the typed
         // 503 `unavailable`; the builders only have to be shape-valid: `google` is a registered route value and
         // the code/state pair is what a refused callback carries (the pending-login cookie is absent here).
+        // The provider list is anonymous and answers 200 from configuration alone (this host configures none).
+        Add("GET", "/v1/auth/providers", _ => new(HttpMethod.Get, "/v1/auth/providers"));
         Add("GET", "/v1/auth/oidc/{provider}/start", _ => new(HttpMethod.Get, "/v1/auth/oidc/google/start"));
         Add("GET", "/v1/auth/oidc/{provider}/callback", _ =>
             new(HttpMethod.Get, "/v1/auth/oidc/google/callback?code=probe&state=probe"));
@@ -910,6 +916,20 @@ internal static class RouteRequests
         Add("GET", "/v1/healing/switch", _ => new(HttpMethod.Get, "/v1/healing/switch"));
         Add("PUT", "/v1/healing/switch", _ => new(HttpMethod.Put, "/v1/healing/switch",
             new JsonObject { ["scope"] = "tenant", ["mode"] = "shadow" }, IdempotencyKey: Key()));
+        Add("GET", "/v1/orgs/{o}/healing/optin-requests", ctx => new(HttpMethod.Get,
+            $"/v1/orgs/{ctx.OrgId}/healing/optin-requests?limit=1"));
+        Add("POST", "/v1/orgs/{o}/healing/optin-requests", ctx => new(HttpMethod.Post,
+            $"/v1/orgs/{ctx.OrgId}/healing/optin-requests",
+            new JsonObject { ["provider"] = "mock", ["scope"] = new JsonObject { ["all"] = true } }, IdempotencyKey: Key()));
+        Add("POST", "/v1/orgs/{o}/healing/optin-requests/{id}/approve", ctx => new(HttpMethod.Post,
+            $"/v1/orgs/{ctx.OrgId}/healing/optin-requests/{Guid.CreateVersion7()}/approve",
+            new JsonObject { ["test_data_only_acknowledged"] = true }, IdempotencyKey: Key()));
+        Add("POST", "/v1/orgs/{o}/healing/optin-requests/{id}/reject", ctx => new(HttpMethod.Post,
+            $"/v1/orgs/{ctx.OrgId}/healing/optin-requests/{Guid.CreateVersion7()}/reject",
+            new JsonObject { ["reason"] = "probe" }, IdempotencyKey: Key()));
+        Add("POST", "/v1/orgs/{o}/healing/optin-requests/{id}/revoke", ctx => new(HttpMethod.Post,
+            $"/v1/orgs/{ctx.OrgId}/healing/optin-requests/{Guid.CreateVersion7()}/revoke",
+            new JsonObject { ["reason"] = "probe" }, IdempotencyKey: Key()));
 
         // ---- Evidence ----------------------------------------------------------------------------------------
         Add("POST", "/v1/artifacts/upload-url", _ => new(HttpMethod.Post, "/v1/artifacts/upload-url",
@@ -1011,6 +1031,17 @@ internal static class RouteRequests
             new JsonObject { ["state"] = "approved" }, IfMatch: "\"1\"", IdempotencyKey: Key()));
         Add("POST", "/v1/projects/{p}/authoring/manual-cases/{m}/item", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/authoring/manual-cases/{ctx.ManualCaseId}/item",
             new JsonObject { ["checklist_item_id"] = ctx.ItemId.ToString() }, IfMatch: "\"1\"", IdempotencyKey: Key()));
+        Add("GET", "/v1/projects/{p}/tracker-bugs", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/tracker-bugs"));
+        Add("GET", "/v1/projects/{p}/tracker-item-links", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/tracker-item-links?manual_test_case_id={ctx.ManualCaseId}"));
+        Add("POST", "/v1/projects/{p}/tracker-item-links", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/tracker-item-links",
+            new JsonObject { ["tracker_item_id"] = Guid.NewGuid().ToString(), ["manual_test_case_id"] = ctx.ManualCaseId.ToString() }, IdempotencyKey: Key()));
+        Add("DELETE", "/v1/projects/{p}/tracker-item-links/{l}", ctx => new(HttpMethod.Delete, $"/v1/projects/{ctx.ProjectId}/tracker-item-links/{Guid.NewGuid():D}",
+            IdempotencyKey: Key()));
+        Add("GET", "/v1/projects/{p}/case-import-mappings", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/case-import-mappings"));
+        Add("POST", "/v1/projects/{p}/case-import-mappings", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/case-import-mappings",
+            new JsonObject { ["producer_id"] = "junit", ["suite_key"] = "", ["name"] = "probe", ["case_id"] = ctx.CaseId.ToString() }, IdempotencyKey: Key()));
+        Add("POST", "/v1/case-import-mappings/{m}/resolve", _ => new(HttpMethod.Post, $"/v1/case-import-mappings/{Guid.CreateVersion7():D}/resolve",
+            new JsonObject { ["action"] = "dismiss" }, IdempotencyKey: Key()));
         Add("GET", "/v1/projects/{p}/authoring/requirements", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/authoring/requirements"));
         Add("POST", "/v1/projects/{p}/authoring/requirements", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/authoring/requirements",
             new JsonObject { ["kind"] = "user_story", ["title"] = "probe requirement" }, IdempotencyKey: Key()));
@@ -1027,6 +1058,10 @@ internal static class RouteRequests
             new JsonObject { ["checklist_item_id"] = ctx.ItemId.ToString() }, IdempotencyKey: Key()));
         Add("DELETE", "/v1/projects/{p}/authoring/requirements/{r}/links/{l}", ctx => new(HttpMethod.Delete, $"/v1/projects/{ctx.ProjectId}/authoring/requirements/{ctx.RequirementId}/links/{ctx.AuthoringVersionId}",
             IdempotencyKey: Key()));
+        Add("POST", "/v1/projects/{p}/authoring/requirements/{r}/links/{l}/relink", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/authoring/requirements/{ctx.RequirementId}/links/{ctx.AuthoringVersionId}/relink",
+            new JsonObject { ["pinned_version_id"] = ctx.AuthoringVersionId.ToString(), ["expected_version_id"] = ctx.AuthoringVersionId.ToString() }, IdempotencyKey: Key()));
+        Add("POST", "/v1/projects/{p}/authoring/requirements/{r}/links/{l}/dismiss", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/authoring/requirements/{ctx.RequirementId}/links/{ctx.AuthoringVersionId}/dismiss",
+            new JsonObject { ["pinned_version_id"] = ctx.AuthoringVersionId.ToString(), ["expected_version_id"] = ctx.AuthoringVersionId.ToString(), ["reason"] = "probe review" }, IdempotencyKey: Key()));
         Add("GET", "/v1/projects/{p}/authoring/reports", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/authoring/reports"));
         Add("POST", "/v1/projects/{p}/authoring/reports", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/authoring/reports",
             new JsonObject
@@ -1039,6 +1074,14 @@ internal static class RouteRequests
         Add("GET", "/v1/projects/{p}/authoring/reports/{r}", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/authoring/reports/{ctx.AuthoringVersionId}"));
         Add("GET", "/v1/projects/{p}/authoring/reports/{r}/download", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/authoring/reports/{ctx.AuthoringVersionId}/download?format=xlsx"));
         Add("GET", "/v1/projects/{p}/authoring/reports/jobs/{j}", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/authoring/reports/jobs/{ctx.AuthoringVersionId}"));
+        Add("POST", "/v1/projects/{p}/authoring/reports/{r}/shares", ctx => new(HttpMethod.Post,
+            $"/v1/projects/{ctx.ProjectId}/authoring/reports/{ctx.AuthoringVersionId}/shares",
+            new JsonObject { ["expires_in_days"] = 30 }));
+        Add("GET", "/v1/projects/{p}/authoring/reports/{r}/shares", ctx => new(HttpMethod.Get,
+            $"/v1/projects/{ctx.ProjectId}/authoring/reports/{ctx.AuthoringVersionId}/shares"));
+        Add("DELETE", "/v1/projects/{p}/authoring/reports/{r}/shares/{s}", ctx => new(HttpMethod.Delete,
+            $"/v1/projects/{ctx.ProjectId}/authoring/reports/{ctx.AuthoringVersionId}/shares/{Guid.CreateVersion7()}"));
+        Add("GET", "/v1/shared-report", _ => new(HttpMethod.Get, "/v1/shared-report"));
         // 13.1.1-T3: the version timeline (routes 22, 23) and the four restore routes (6, 11, 18, 24). The version id is
         // fresh, so a granted call answers 404 like the entity ids above; the restore routes carry If-Match exactly as
         // the spec declares them — routes 6/11/18 a row tag, route 24 none.
@@ -1082,6 +1125,23 @@ internal static class RouteRequests
             new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/ai-settings/versions/1"));
         Add("GET", "/v1/projects/{p}/ai-settings/templates", ctx =>
             new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/ai-settings/templates"));
+        // Role profile edge. No project has a custom profile in this host, so the lists answer empty pages
+        // and the template catalogue is empty; the detail and version reads name a fresh id (404), and the save/update
+        // probes are well-formed, which the permission and XSRF stages refuse for this caller before any write.
+        Add("GET", "/v1/projects/{p}/role-profiles", ctx =>
+            new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/role-profiles"));
+        Add("POST", "/v1/projects/{p}/role-profiles", ctx =>
+            new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/role-profiles",
+                RoleProfileContentBody(), IdempotencyKey: Key()));
+        Add("GET", "/v1/projects/{p}/role-profiles/{id}", ctx =>
+            new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/role-profiles/{Guid.CreateVersion7()}"));
+        Add("PUT", "/v1/projects/{p}/role-profiles/{id}", ctx =>
+            new(HttpMethod.Put, $"/v1/projects/{ctx.ProjectId}/role-profiles/{Guid.CreateVersion7()}",
+                RoleProfileSaveBody(), IfMatch: "\"1\"", IdempotencyKey: Key()));
+        Add("GET", "/v1/projects/{p}/role-profiles/{id}/versions", ctx =>
+            new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/role-profiles/{Guid.CreateVersion7()}/versions"));
+        Add("GET", "/v1/role-prompt-templates", _ =>
+            new(HttpMethod.Get, "/v1/role-prompt-templates"));
         Add("POST", "/v1/projects/{p}/authoring/nodes/{n}/restore", ctx =>
             new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/authoring/nodes/{ctx.NodeId}/restore",
                 IfMatch: "\"1\"", IdempotencyKey: Key()));
@@ -1136,10 +1196,71 @@ internal static class RouteRequests
                 IdempotencyKey: Key()));
         Add("GET", "/v1/projects/{p}/authoring/intakes/{i}", ctx =>
             new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/authoring/intakes/{Guid.NewGuid():D}"));
+        // The requirement-attachment routes: the policy read answers the kind limits, the upload-url probe carries a
+        // well-formed body so a denied caller is refused by the permission stage, and the id routes address a fresh
+        // id, so a granted caller answers its one 404 `artifact_not_found` and records nothing.
+        Add("GET", "/v1/projects/{p}/authoring/inputs/upload-policy", ctx =>
+            new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/authoring/inputs/upload-policy"));
+        Add("POST", "/v1/projects/{p}/authoring/inputs/upload-url", ctx =>
+            new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/authoring/inputs/upload-url",
+                new JsonObject
+                {
+                    ["kind"] = "requirement_document",
+                    ["media_type"] = "application/pdf",
+                    ["bytes"] = 1024,
+                    ["sha256"] = "sha256:" + new string('b', 64),
+                    ["file_name"] = "probe.pdf",
+                },
+                IdempotencyKey: Key()));
+        Add("POST", "/v1/projects/{p}/authoring/inputs/{a}/complete", ctx =>
+            new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/authoring/inputs/{Guid.CreateVersion7():D}/complete",
+                IdempotencyKey: Key()));
+        Add("GET", "/v1/projects/{p}/authoring/inputs/{a}", ctx =>
+            new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/authoring/inputs/{Guid.CreateVersion7():D}"));
         Add("POST", "/v1/projects/{p}/authoring/intakes/{i}/spec-section", ctx =>
             new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/authoring/intakes/{Guid.NewGuid():D}/spec-section",
                 new JsonObject { ["title"] = "probe section" },
                 IdempotencyKey: Key()));
+        // The generation routes: well-formed bodies so a denied caller is refused by the permission stage; a granted
+        // caller answers the preflight refusal or a 404 without creating a row this scan would read back.
+        Add("POST", "/v1/projects/{p}/authoring/generations", ctx =>
+            new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/authoring/generations",
+                new JsonObject
+                {
+                    ["action"] = "checklist",
+                    ["intake_id"] = Guid.NewGuid().ToString("D"),
+                    ["role_profile_ref"] = new JsonObject
+                    {
+                        ["profile_id"] = Guid.NewGuid().ToString("D"),
+                        ["version_no"] = 1,
+                        ["source"] = "custom",
+                    },
+                },
+                IdempotencyKey: Key()));
+        Add("POST", "/v1/projects/{p}/authoring/generations/estimate", ctx =>
+            new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/authoring/generations/estimate",
+                new JsonObject
+                {
+                    ["action"] = "test_case",
+                    ["checklist_item_ids"] = new JsonArray { Guid.CreateVersion7().ToString("D") },
+                    ["role_profile_ref"] = new JsonObject
+                    {
+                        ["profile_id"] = Guid.NewGuid().ToString("D"),
+                        ["version_no"] = 1,
+                        ["source"] = "custom",
+                    },
+                }));
+        Add("GET", "/v1/projects/{p}/authoring/generations", ctx =>
+            new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/authoring/generations"));
+        Add("GET", "/v1/projects/{p}/authoring/generations/{g}", ctx =>
+            new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/authoring/generations/{Guid.NewGuid():D}"));
+        Add("POST", "/v1/projects/{p}/authoring/generations/{g}/cancel", ctx =>
+            new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/authoring/generations/{Guid.NewGuid():D}/cancel",
+                new JsonObject(), IdempotencyKey: Key()));
+        Add("POST", "/v1/projects/{p}/authoring/generations/{g}/accept", ctx =>
+            new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/authoring/generations/{Guid.NewGuid():D}/accept",
+                new JsonObject { ["refs"] = new JsonArray { new JsonObject { ["entity_kind"] = "checklist_item", ["entity_id"] = Guid.CreateVersion7().ToString("D"), ["version_no"] = 1 } } },
+                IfMatch: "\"1\"", IdempotencyKey: Key()));
 
         // The tracker connection routes.
         Add("POST", "/v1/projects/{p}/tracker-connections/{provider}/authorize", ctx =>
@@ -1166,6 +1287,13 @@ internal static class RouteRequests
             new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/tracker-connections/{Guid.NewGuid():D}/import",
                 new JsonObject { ["resource_id"] = "probe" }));
 
+        // The tracker sync pair. The connection is a random id, so a granted caller answers 404 and a denied one 403.
+        Add("POST", "/v1/projects/{p}/tracker-connections/{c}/sync", ctx =>
+            new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/tracker-connections/{Guid.NewGuid():D}/sync",
+                IdempotencyKey: Key()));
+        Add("GET", "/v1/projects/{p}/tracker-connections/{c}/sync", ctx =>
+            new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/tracker-connections/{Guid.NewGuid():D}/sync"));
+
         // 13.1.1-T5: route 25, the import/export pair. The import probe is a dry run of a valid one-row JSON document —
         // a body the readers refuse would answer 422 before the permission stage, so a denied probe could not observe
         // the 403 it asserts — and a dry run writes nothing even for a granted caller.
@@ -1191,6 +1319,31 @@ internal static class RouteRequests
     }
 
     private static string Key() => Guid.NewGuid().ToString("N");
+
+    /// <summary>A role profile document inside every contract bound, for the create and update probes.</summary>
+    private static JsonObject RoleProfileContent() => new()
+    {
+        ["name"] = "Probe profile",
+        ["description"] = string.Empty,
+        ["language"] = "en",
+        ["style_instructions"] = string.Empty,
+        ["allowed_output_kinds"] = new JsonArray("checklist"),
+    };
+
+    /// <summary>The create body: the document alone, no clone.</summary>
+    private static JsonObject RoleProfileContentBody() => new()
+    {
+        ["content"] = RoleProfileContent(),
+        ["reason"] = null,
+    };
+
+    /// <summary>The update body: the document and the `retired` flag every save carries.</summary>
+    private static JsonObject RoleProfileSaveBody() => new()
+    {
+        ["content"] = RoleProfileContent(),
+        ["retired"] = false,
+        ["reason"] = null,
+    };
 
     /// <summary>The draft body the create route accepts (03.6.1): one file inside every content bound.</summary>
     private static JsonObject DraftBody() => new()
