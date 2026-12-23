@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title data-vi="Đăng nhập khách hàng và thư — Bảng điều khiển vận hành">Customer sign-in and mail — Operator console</title>
+<link rel="stylesheet" href="../../../apps/web/src/styles/tokens.css">
+<link rel="stylesheet" href="../../../apps/web/src/styles/fonts.css">
+<link rel="stylesheet" href="../web-ui-v3/assets/components-v3.css">
+<link rel="stylesheet" href="console.css">
+</head>
+<body data-nav="customer" data-states="default loading empty error success success-entra success-other invalid stale stale-current stale-kept stale-published refused expired reauth test-queued test-accepted test-failed">
+<a class="v3-skip" href="#content" data-vi="Bỏ qua đến nội dung">Skip to content</a>
+<main id="content" tabindex="-1">
+  <div class="c-head">
+    <h1 data-vi="Đăng nhập khách hàng và thư">Customer sign-in and mail</h1>
+    <p data-vi="Chỉ ảnh hưởng đến khách hàng. Đăng nhập của người vận hành không đổi. Máy chủ chưa có dữ liệu nào ở đây; mọi giá trị là ví dụ.">Affects customers only; operator sign-in does not change. The server has none of this data yet; every value is an example.</p>
+  </div>
+
+  <div class="c-stack" data-content>
+    <div class="c-banner c-banner--success" role="status" data-when="success stale-published">
+      <h2 tabindex="-1" data-focus data-vi="Đã công bố cấu hình Google Workspace">Google Workspace settings published</h2>
+      <p data-vi="Thay đổi đã được lưu. Khoá bí mật bạn đã nhập (nếu có) đã được xoá trống.">The change is saved. Any secret you typed has been cleared.</p>
+    </div>
+    <div class="c-banner c-banner--success" role="status" data-when="success-entra">
+      <h2 tabindex="-1" data-focus data-vi="Đã công bố cấu hình Microsoft Entra ID">Microsoft Entra ID settings published</h2>
+      <p data-vi="Thay đổi đã được lưu. Khoá bí mật bạn đã nhập (nếu có) đã được xoá trống.">The change is saved. Any secret you typed has been cleared.</p>
+    </div>
+    <div class="c-banner c-banner--success" role="status" data-when="success-other">
+      <h2 tabindex="-1" data-focus data-vi="Đã công bố">Published</h2>
+      <p data-vi="Thay đổi đã được lưu. Khoá bí mật bạn đã nhập (nếu có) đã được xoá trống.">The change is saved. Any secret you typed has been cleared.</p>
+    </div>
+
+    <div class="c-panel-head">
+      <h2 data-vi="Đăng nhập OpenID Connect">OpenID Connect sign-in</h2>
+      <span><span class="v3-badge">G1</span> <span class="v3-badge v3-pending c-later">later: 13.12.3-T1</span></span>
+    </div>
+    <div class="c-actions c-history">
+      <button type="button" class="v3-btn" disabled aria-describedby="history-hint" data-vi="Lịch sử bản sửa đổi">Revision history</button>
+      <span class="v3-badge v3-pending c-later">later: 13.12.3-T2.1</span>
+      <p id="history-hint" class="c-hint" data-vi="Cùng danh sách và chi tiết như ở màn hình cấu hình token; chưa vẽ riêng cho các nhóm trên màn hình này.">Same list and details as on the token settings screen; not drawn for the groups on this screen.</p>
+    </div>
+    <div class="c-cols">
+      <section class="v3-panel" aria-labelledby="google-title">
+        <div class="v3-panel__header"><h3 id="google-title">Google Workspace</h3></div>
+        <form class="v3-pad c-form" novalidate>
+          <div class="v3-field">
+            <label class="c-field-label" for="g-id" data-vi="Client ID">Client ID</label>
+            <input class="v3-input" id="g-id" type="text" autocomplete="off" spellcheck="false" value="example-google-client-id" data-unless="empty">
+            <input class="v3-input" type="text" autocomplete="off" aria-label="Client ID" data-label-vi="Client ID" data-when="empty">
+          </div>
+          <div data-secret="google_secret" data-en="Client secret" data-vi="Khoá bí mật của client" data-rotated="2030-01-03 12:00 UTC" data-invalid></div>
+          <p class="c-hint" data-when="success newer" data-unless="stale-published" data-vi="Đang dùng bản sửa đổi 3.">Revision 3 is active.</p>
+          <p class="c-hint" data-when="stale-published" data-vi="Đang dùng bản sửa đổi 4.">Revision 4 is active.</p>
+          <p class="c-hint" data-unless="empty success newer" data-vi="Đang dùng bản sửa đổi 2. Đề xuất (OI-13-842): lượt đăng nhập đang dở hoàn tất theo bản sửa đổi lúc bắt đầu; chỉ phải làm lại nếu khoá đó đã bị huỷ.">Revision 2 is active. Proposed (OI-13-842): a sign-in already in progress finishes on the revision it started with; it restarts only if that secret was retired.</p>
+          <p class="c-hint" data-when="empty" data-vi="Lần lưu đầu cần cả Client ID và khoá bí mật.">The first save needs both the client ID and the secret.</p>
+          <div class="c-actions c-actions--end">
+            <button type="button" class="v3-btn v3-btn--primary" data-go="success" data-returns="reauth" data-vi="Công bố cho Google">Publish Google settings</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="v3-panel" aria-labelledby="entra-title">
+        <div class="v3-panel__header"><h3 id="entra-title">Microsoft Entra ID</h3></div>
+        <form class="v3-pad c-form" novalidate>
+          <div class="v3-field">
+            <label class="c-field-label" for="e-id" data-vi="Client ID">Client ID</label>
+            <input class="v3-input" id="e-id" type="text" autocomplete="off" spellcheck="false" value="example-entra-client-id" data-unless="empty">
+            <input class="v3-input" type="text" autocomplete="off" aria-label="Client ID" data-label-vi="Client ID" data-when="empty">
+          </div>
+          <div data-secret="entra_secret" data-en="Client secret" data-vi="Khoá bí mật của client" data-rotated="2030-01-05 12:00 UTC"></div>
+          <p class="c-hint" data-unless="empty success-entra" data-vi="Đang dùng bản sửa đổi 4.">Revision 4 is active.</p>
+          <p class="c-hint" data-when="success-entra" data-vi="Đang dùng bản sửa đổi 5.">Revision 5 is active.</p>
+          <p class="c-hint" data-when="empty" data-vi="Lần lưu đầu cần cả Client ID và khoá bí mật.">The first save needs both the client ID and the secret.</p>
+          <div class="c-actions c-actions--end">
+            <button type="button" class="v3-btn v3-btn--primary" data-go="success-entra" data-vi="Công bố cho Entra ID">Publish Entra ID settings</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <div class="c-panel-head">
+      <h2 data-vi="Liên kết đăng nhập qua email">Email sign-in link default</h2>
+      <span><span class="v3-badge v3-badge--info">G2</span> <span class="v3-badge v3-pending c-later">later: 13.12.3-T3</span></span>
+    </div>
+    <section class="v3-panel" aria-labelledby="magic-title">
+      <form class="v3-pad c-form" novalidate>
+        <h3 id="magic-title" class="v3-sr-only" data-vi="Mặc định cho tổ chức mới">Default for new organizations</h3>
+        <label class="c-check"><input type="checkbox" checked aria-describedby="magic-hint"><span data-vi="Tổ chức mới bắt đầu với liên kết đăng nhập qua email được bật">New organizations start with the email sign-in link turned on</span></label>
+        <p id="magic-hint" class="c-hint" data-vi="Chỉ áp dụng cho tổ chức tạo sau khi công bố. Tổ chức đã có không đổi.">Applies only to organizations created after publishing. Existing organizations do not change.</p>
+        <div class="c-actions c-actions--end">
+          <button type="button" class="v3-btn v3-btn--primary" data-go="success-other" data-vi="Công bố mặc định">Publish default</button>
+        </div>
+      </form>
+    </section>
+
+    <div class="c-panel-head">
+      <h2 data-vi="Gửi thư">Outgoing mail</h2>
+      <span><span class="v3-badge v3-badge--info">G2</span> <span class="v3-badge v3-pending c-later">later: 13.12.3-T3</span></span>
+    </div>
+    <div class="c-cols">
+      <section class="v3-panel" aria-labelledby="mail-title">
+        <div class="v3-panel__header"><h3 id="mail-title" data-vi="Nhà cung cấp và người gửi">Provider and sender</h3></div>
+        <form class="v3-pad c-form" novalidate>
+          <dl class="c-facts"><dt data-vi="Nhà cung cấp">Provider</dt><dd data-vi="Resend (cố định)">Resend (fixed)</dd></dl>
+          <div class="v3-field">
+            <label class="c-field-label" for="sender" data-vi="Địa chỉ người gửi đã xác minh">Verified sender address</label>
+            <input class="v3-input" id="sender" type="email" autocomplete="off" value="no-reply@example.test" data-unless="empty">
+            <input class="v3-input" type="email" autocomplete="off" aria-label="Verified sender address" data-label-vi="Địa chỉ người gửi đã xác minh" data-when="empty">
+          </div>
+          <div data-secret="resend_key" data-en="Mail API key" data-vi="Khoá API gửi thư" data-rotated="2030-01-06 07:30 UTC"></div>
+          <div class="c-actions c-actions--end">
+            <button type="button" class="v3-btn v3-btn--primary" data-go="success-other" data-vi="Công bố cấu hình thư">Publish mail settings</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="v3-panel" aria-labelledby="test-title">
+        <div class="v3-panel__header"><h3 id="test-title" data-vi="Gửi thư thử">Send a test message</h3></div>
+        <div class="v3-pad c-form">
+          <p data-vi="Gửi thư mẫu cố định đến hộp thư vận hành do bản triển khai cấu hình. Người nhận không hiển thị và không sửa được ở đây (OI-13-843).">Sends the fixed test message to the operations mailbox set by the deployment. The recipient is not shown or editable here (OI-13-843).</p>
+          <div class="c-banner c-banner--info" role="status" data-when="test-queued">
+            <h2 tabindex="-1" data-focus data-vi="Đang chờ gửi">Queued</h2>
+            <p data-vi="Yêu cầu đã vào hàng đợi. Chưa có kết quả. Màn hình tự kiểm tra lại sau vài giây.">The request is in the queue. There is no result yet. This screen checks again every few seconds.</p>
+            <button type="button" class="v3-btn" data-go="test-accepted" data-vi="Kiểm tra trạng thái">Check status</button>
+          </div>
+          <div class="c-banner c-banner--success" role="status" data-when="test-accepted">
+            <h2 tabindex="-1" data-focus data-vi="Nhà cung cấp đã nhận">Accepted by the provider</h2>
+            <p data-vi="Được nhận không có nghĩa là đã đến hộp thư.">Accepted does not mean delivered to the mailbox.</p>
+          </div>
+          <div class="c-banner c-banner--danger" role="alert" data-when="test-failed">
+            <h2 tabindex="-1" data-focus data-vi="Không gửi được hoặc bị chặn">Failed or suppressed</h2>
+            <p data-vi="Nhà cung cấp từ chối hoặc địa chỉ đang bị chặn. Cấu hình không thay đổi.">The provider refused it, or the address is suppressed. Settings are unchanged.</p>
+          </div>
+          <div class="c-actions c-actions--end">
+            <button type="button" class="v3-btn" data-go="test-queued" data-unless="empty" data-vi="Gửi thư thử">Send test message</button>
+            <button type="button" class="v3-btn" disabled data-when="empty" data-vi="Gửi thư thử">Send test message</button>
+          </div>
+          <p class="c-hint" data-when="empty" data-vi="Hãy cấu hình thư trước khi gửi thử.">Configure mail before sending a test.</p>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script>
+  window.CONSOLE = {
+    stale: { secret: true, revision: '00000000-0000-7000-8000-000000000003', rows: [['#g-id', 'Client ID (Google Workspace)', 'Client ID (Google Workspace)', 'example-google-client-id-new', 'example-google-client-id-2']] },
+  };
+</script>
+<script src="console.js"></script>
+</body>
+</html>

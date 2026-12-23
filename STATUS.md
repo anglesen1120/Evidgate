@@ -337,6 +337,7 @@ The 45 table rows above (13.2.2-T1 and 08.5.5-T2 are the ones added after the S6
 | 13.4.1 | 13.4.1-T4 (T4.1, T4.2); recount at the wave gate | #1542 | Web generation flow: input, estimate and confirmation, bounded progress polling, checklist and test case review, accept with `refs[]` and `If-Match`, vi and en. No migration. No attachment input and no partial result; open items are carried rows (S742) |
 | 13.2.1 | 13.2.1-T2 | #1545 | Migration `0163` (`ai_settings_use`); every generation run records the AI settings version it read, in the run transaction, and the cache key holds its content hash |
 | 13.2.2 | 13.2.2-T4, 13.2.2-T5 | #1545 | Role profile resolved and pinned once per run, redacted run note, secret and redaction screen before credit, injection corpus; `role_profile_ref` stays optional (owner review); open limits are carried rows (S740) |
+| 13.12.1 | 13.12.1-T1 (T1.1, T1.2); recount at the wave gate | #1546 | Console design only: static prototype and screen/state matrix in `docs/design/console/`. Waiting for owner approval (not given by the merge); no screen is built before it. Open items are carried rows (S747) |
 
 ## 3-4. Delivered waves
 

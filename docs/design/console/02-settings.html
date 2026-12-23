@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title data-vi="Cấu hình và lịch sử — Bảng điều khiển vận hành">Settings and history — Operator console</title>
+<link rel="stylesheet" href="../../../apps/web/src/styles/tokens.css">
+<link rel="stylesheet" href="../../../apps/web/src/styles/fonts.css">
+<link rel="stylesheet" href="../web-ui-v3/assets/components-v3.css">
+<link rel="stylesheet" href="console.css">
+</head>
+<body data-nav="settings" data-states="default loading empty error success invalid stale stale-current stale-kept stale-published refused expired expiring revision copied">
+<a class="v3-skip" href="#content" data-vi="Bỏ qua đến nội dung">Skip to content</a>
+<main id="content" tabindex="-1">
+  <div class="c-head">
+    <h1 data-vi="Cấu hình: thời hạn token API">Settings: API token lifetime</h1>
+    <span class="v3-badge">G1</span>
+    <p data-vi="Nhóm cấu hình identity.api_token. Đây là nhóm duy nhất máy chủ hiện có; các nhóm khác xuất hiện khi task của chúng được xây.">Settings group identity.api_token. It is the only group the server has today; other groups appear when their tasks are built.</p>
+  </div>
+
+  <div class="c-stack" data-content>
+    <div class="c-banner c-banner--success" role="status" data-when="stale-published">
+      <h2 tabindex="-1" data-focus data-vi="Đã công bố bản sửa đổi 5">Revision 5 published</h2>
+      <p data-days data-vi="Thời hạn tối đa mới là 180 ngày. Bản sửa đổi 4 vẫn còn trong lịch sử.">The new maximum lifetime is 180 days. Revision 4 stays in history.</p>
+    </div>
+    <div class="c-banner c-banner--success" role="status" data-when="success">
+      <h2 tabindex="-1" data-focus data-vi="Đã công bố bản sửa đổi số 4">Revision 4 published</h2>
+      <p data-days data-vi="Thời hạn tối đa mới là 180 ngày. Bản sửa đổi số 3 vẫn còn trong lịch sử.">The new maximum lifetime is 180 days. Revision 3 stays in history.</p>
+    </div>
+    <div class="c-banner c-banner--info" role="status" id="copied" hidden></div>
+
+    <div class="c-cols">
+      <section class="v3-panel" aria-labelledby="current-title">
+        <div class="v3-panel__header">
+          <h2 id="current-title" data-vi="Giá trị hiện tại">Current value</h2>
+        </div>
+        <form class="v3-pad c-form" novalidate>
+          <div class="v3-field">
+            <label class="c-field-label" for="lifetime" data-vi="Thời hạn tối đa của token API (ngày)">Maximum API token lifetime (days)</label>
+            <input class="v3-input" id="lifetime" type="number" inputmode="numeric" min="1" max="3650" value="90" aria-describedby="lifetime-hint" data-invalid-field data-lifetime data-unless="invalid success empty">
+            <input class="v3-input" type="number" inputmode="numeric" min="1" max="3650" value="730" aria-label="Maximum API token lifetime (days)" data-label-vi="Thời hạn tối đa của token API (ngày)" aria-describedby="lifetime-hint" data-lifetime data-when="empty">
+            <input class="v3-input" type="number" inputmode="numeric" min="1" max="3650" value="180" aria-label="Maximum API token lifetime (days)" data-label-vi="Thời hạn tối đa của token API (ngày)" aria-describedby="lifetime-hint" data-lifetime data-when="success">
+            <input class="v3-input" type="number" inputmode="numeric" value="5000" aria-label="Maximum API token lifetime (days)" data-label-vi="Thời hạn tối đa của token API (ngày)" aria-invalid="true" aria-describedby="lifetime-error lifetime-hint" data-when="invalid">
+            <p id="lifetime-error" class="v3-field-error" data-when="invalid" data-vi="Nhập số nguyên từ 1 đến 3650. Chưa có gì được lưu.">Enter a whole number from 1 to 3650. Nothing was saved.</p>
+            <p id="lifetime-hint" class="c-hint" data-vi="Từ 1 đến 3650. Công bố tạo một bản sửa đổi mới; bản cũ không bị sửa.">From 1 to 3650. Publishing creates a new revision; old ones are never edited.</p>
+          </div>
+          <p class="c-hint" data-vi="Nhóm này không có trường bí mật.">This group has no secret slot.</p>
+          <div class="c-actions c-actions--end">
+            <button type="button" class="v3-btn v3-btn--primary" data-go="success" data-vi="Công bố bản sửa đổi mới">Publish new revision</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="v3-panel" aria-labelledby="meta-title">
+        <div class="v3-panel__header"><h2 id="meta-title" data-vi="Bản sửa đổi đang dùng">Active revision</h2></div>
+        <dl class="v3-pad c-facts" data-when="empty">
+          <dt data-vi="Số thứ tự">Sequence</dt><dd>1</dd>
+          <dt data-vi="Mã bản sửa đổi (ETag)">Revision id (ETag)</dt><dd><code>00000000-0000-7000-8000-000000000001</code></dd>
+          <dt data-vi="Phiên bản lược đồ">Schema version</dt><dd>1</dd>
+          <dt data-vi="Người thực hiện">Actor</dt><dd data-vi="Hệ thống (lần đọc đầu)">System (first read)</dd>
+          <dt data-vi="Mã yêu cầu">Request id</dt><dd><code>req-example-0001</code></dd>
+          <dt data-vi="Thời điểm">Time</dt><dd><time datetime="2030-01-02T08:00Z">2030-01-02 08:00 UTC</time></dd>
+        </dl>
+        <dl class="v3-pad c-facts" data-when="success">
+          <dt data-vi="Số thứ tự">Sequence</dt><dd>4</dd>
+          <dt data-vi="Mã bản sửa đổi (ETag)">Revision id (ETag)</dt><dd><code>00000000-0000-7000-8000-000000000004</code></dd>
+          <dt data-vi="Phiên bản lược đồ">Schema version</dt><dd>1</dd>
+          <dt data-vi="Người thực hiện">Actor</dt><dd><span data-vi="Người vận hành">Operator</span> <code>00000000-0000-4000-8000-00000000a001</code></dd>
+          <dt data-vi="Mã yêu cầu">Request id</dt><dd><code>req-example-0004</code></dd>
+          <dt data-vi="Thời điểm">Time</dt><dd><time datetime="2030-01-12T14:00Z">2030-01-12 14:00 UTC</time></dd>
+        </dl>
+        <dl class="v3-pad c-facts" data-when="newer" data-unless="stale-published">
+          <dt data-vi="Số thứ tự">Sequence</dt><dd>4</dd>
+          <dt data-vi="Mã bản sửa đổi (ETag)">Revision id (ETag)</dt><dd><code>00000000-0000-7000-8000-000000000004</code></dd>
+          <dt data-vi="Phiên bản lược đồ">Schema version</dt><dd>1</dd>
+          <dt data-vi="Người thực hiện">Actor</dt><dd><span data-vi="Người vận hành">Operator</span> <code>00000000-0000-4000-8000-00000000a002</code></dd>
+          <dt data-vi="Mã yêu cầu">Request id</dt><dd><code>req-example-0004</code></dd>
+          <dt data-vi="Thời điểm">Time</dt><dd><time datetime="2030-01-12T13:55Z">2030-01-12 13:55 UTC</time></dd>
+        </dl>
+        <dl class="v3-pad c-facts" data-when="stale-published">
+          <dt data-vi="Số thứ tự">Sequence</dt><dd>5</dd>
+          <dt data-vi="Mã bản sửa đổi (ETag)">Revision id (ETag)</dt><dd><code>00000000-0000-7000-8000-000000000005</code></dd>
+          <dt data-vi="Phiên bản lược đồ">Schema version</dt><dd>1</dd>
+          <dt data-vi="Người thực hiện">Actor</dt><dd><span data-vi="Người vận hành">Operator</span> <code>00000000-0000-4000-8000-00000000a001</code></dd>
+          <dt data-vi="Mã yêu cầu">Request id</dt><dd><code>req-example-0005</code></dd>
+          <dt data-vi="Thời điểm">Time</dt><dd><time datetime="2030-01-12T14:00Z">2030-01-12 14:00 UTC</time></dd>
+        </dl>
+        <dl class="v3-pad c-facts" data-unless="empty success newer">
+          <dt data-vi="Số thứ tự">Sequence</dt><dd>3</dd>
+          <dt data-vi="Mã bản sửa đổi (ETag)">Revision id (ETag)</dt><dd><code>00000000-0000-7000-8000-000000000003</code></dd>
+          <dt data-vi="Phiên bản lược đồ">Schema version</dt><dd>1</dd>
+          <dt data-vi="Người thực hiện">Actor</dt><dd><span data-vi="Người vận hành">Operator</span> <code>00000000-0000-4000-8000-00000000a001</code></dd>
+          <dt data-vi="Mã yêu cầu">Request id</dt><dd><code>req-example-0003</code></dd>
+          <dt data-vi="Thời điểm">Time</dt><dd><time datetime="2030-01-10T09:00Z">2030-01-10 09:00 UTC</time></dd>
+        </dl>
+      </section>
+    </div>
+
+    <section class="v3-panel" aria-labelledby="history-title">
+      <div class="v3-panel__header"><h2 id="history-title" data-vi="Lịch sử bản sửa đổi">Revision history</h2></div>
+      <div class="v3-pad c-state" data-when="empty">
+        <p data-vi="Chưa người vận hành nào thay đổi nhóm này.">No operator has changed this group yet.</p>
+        <p class="c-hint" data-vi="Lần đọc đầu tiên đã lưu giá trị đang cấu hình làm bản sửa đổi số 1.">The first read stored the configured value as revision 1.</p>
+      </div>
+      <div class="v3-table-wrap">
+        <table class="v3-table v3-table--stack">
+          <caption class="v3-sr-only" data-vi="Bản sửa đổi của identity.api_token, mới nhất trước">Revisions of identity.api_token, newest first</caption>
+          <thead><tr><th scope="col" data-vi="Số">No.</th><th scope="col" data-vi="Thời điểm">Time</th><th scope="col" data-vi="Người thực hiện">Actor</th><th scope="col" data-vi="Thay đổi (ngày)">Change (days)</th><th scope="col" data-vi="Thao tác" class="v3-table__action-head">Actions</th></tr></thead>
+          <tbody>
+            <tr data-when="stale-published">
+              <th scope="row"><span class="v3-cell-label" data-vi="Số">No.</span>5</th>
+              <td><span class="v3-cell-label" data-vi="Thời điểm">Time</span><time datetime="2030-01-12T14:00Z">2030-01-12 14:00 UTC</time></td>
+              <td><span class="v3-cell-label" data-vi="Người thực hiện">Actor</span><code>…a001</code></td>
+              <td data-days><span class="v3-cell-label" data-vi="Thay đổi (ngày)">Change (days)</span>120 → 180</td>
+              <td><span class="v3-table__actions"><button type="button" class="v3-btn" data-opens="revision" aria-label="View revision 5" data-label-vi="Xem bản sửa đổi 5" data-vi="Xem">View</button></span></td>
+            </tr>
+            <tr data-when="newer">
+              <th scope="row"><span class="v3-cell-label" data-vi="Số">No.</span>4</th>
+              <td><span class="v3-cell-label" data-vi="Thời điểm">Time</span><time datetime="2030-01-12T13:55Z">2030-01-12 13:55 UTC</time></td>
+              <td><span class="v3-cell-label" data-vi="Người thực hiện">Actor</span><code>…a002</code></td>
+              <td><span class="v3-cell-label" data-vi="Thay đổi (ngày)">Change (days)</span>90 → 120</td>
+              <td><span class="v3-table__actions"><button type="button" class="v3-btn" data-opens="revision" aria-label="View revision 4" data-label-vi="Xem bản sửa đổi 4" data-vi="Xem">View</button></span></td>
+            </tr>
+            <tr data-when="success">
+              <th scope="row"><span class="v3-cell-label" data-vi="Số">No.</span>4</th>
+              <td><span class="v3-cell-label" data-vi="Thời điểm">Time</span><time datetime="2030-01-12T14:00Z">2030-01-12 14:00 UTC</time></td>
+              <td><span class="v3-cell-label" data-vi="Người thực hiện">Actor</span><code>…a001</code></td>
+              <td data-days><span class="v3-cell-label" data-vi="Thay đổi (ngày)">Change (days)</span>90 → 180</td>
+              <td><span class="v3-table__actions"><button type="button" class="v3-btn" data-opens="revision" aria-label="View revision 4" data-label-vi="Xem bản sửa đổi 4" data-vi="Xem">View</button></span></td>
+            </tr>
+            <tr data-unless="empty">
+              <th scope="row"><span class="v3-cell-label" data-vi="Số">No.</span>3</th>
+              <td><span class="v3-cell-label" data-vi="Thời điểm">Time</span><time datetime="2030-01-10T09:00Z">2030-01-10 09:00 UTC</time></td>
+              <td><span class="v3-cell-label" data-vi="Người thực hiện">Actor</span><code>…a001</code></td>
+              <td><span class="v3-cell-label" data-vi="Thay đổi (ngày)">Change (days)</span>365 → 90</td>
+              <td><span class="v3-table__actions"><button type="button" class="v3-btn" data-opens="revision" aria-label="View revision 3" data-label-vi="Xem bản sửa đổi 3" data-vi="Xem">View</button></span></td>
+            </tr>
+            <tr data-unless="empty">
+              <th scope="row"><span class="v3-cell-label" data-vi="Số">No.</span>2</th>
+              <td><span class="v3-cell-label" data-vi="Thời điểm">Time</span><time datetime="2030-01-04T15:30Z">2030-01-04 15:30 UTC</time></td>
+              <td><span class="v3-cell-label" data-vi="Người thực hiện">Actor</span><code>…a002</code></td>
+              <td><span class="v3-cell-label" data-vi="Thay đổi (ngày)">Change (days)</span>730 → 365</td>
+              <td><span class="v3-table__actions"><button type="button" class="v3-btn" data-opens="revision" aria-label="View revision 2" data-label-vi="Xem bản sửa đổi 2" data-vi="Xem">View</button></span></td>
+            </tr>
+            <tr>
+              <th scope="row"><span class="v3-cell-label" data-vi="Số">No.</span>1</th>
+              <td><span class="v3-cell-label" data-vi="Thời điểm">Time</span><time datetime="2030-01-02T08:00Z">2030-01-02 08:00 UTC</time></td>
+              <td><span class="v3-cell-label" data-vi="Người thực hiện">Actor</span><span data-vi="Hệ thống (lần đọc đầu)">System (first read)</span></td>
+              <td><span class="v3-cell-label" data-vi="Thay đổi (ngày)">Change (days)</span>— → 730</td>
+              <td><span class="v3-table__actions"><button type="button" class="v3-btn" data-opens="revision" aria-label="View revision 1" data-label-vi="Xem bản sửa đổi 1" data-vi="Xem">View</button></span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="v3-table-foot">
+        <span data-unless="empty success newer" data-vi="Đang hiện 3 bản sửa đổi">Showing 3 revisions</span>
+        <span data-when="success newer" data-unless="stale-published" data-vi="Đang hiện 4 bản sửa đổi">Showing 4 revisions</span>
+        <span data-when="stale-published" data-vi="Đang hiện 5 bản sửa đổi">Showing 5 revisions</span>
+        <span data-when="empty" data-vi="Đang hiện 1 bản sửa đổi">Showing 1 revision</span>
+        <button type="button" class="v3-btn" disabled data-vi="Tải bản cũ hơn">Load older</button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<dialog class="v3-dialog v3-dialog--view" id="dlg-revision" aria-labelledby="rev-title">
+  <div class="v3-dialog__header"><h2 id="rev-title" data-vi="Bản sửa đổi số 2">Revision 2</h2></div>
+  <div class="v3-body" tabindex="0" role="group" aria-label="Revision details" data-label-vi="Chi tiết bản sửa đổi">
+    <dl class="c-facts">
+      <dt data-vi="Trước">Before</dt><dd><code>max_lifetime_days: 730</code></dd>
+      <dt data-vi="Sau">After</dt><dd><code>max_lifetime_days: 365</code></dd>
+      <dt data-vi="Khoá bí mật đã đổi">Changed secrets</dt><dd data-vi="Không có">None</dd>
+      <dt data-vi="Người thực hiện">Actor</dt><dd><code>00000000-0000-4000-8000-00000000a002</code></dd>
+      <dt data-vi="Mã bản sửa đổi">Revision id</dt><dd><code>00000000-0000-7000-8000-000000000002</code></dd>
+      <dt data-vi="Bản sửa đổi trước đó">Predecessor id</dt><dd><code>00000000-0000-7000-8000-000000000001</code></dd>
+      <dt data-vi="Mã băm trước">Previous hash</dt><dd><code>example-hash-0001</code></dd>
+      <dt data-vi="Mã băm mới">New hash</dt><dd><code>example-hash-0002</code></dd>
+      <dt data-vi="Mã yêu cầu">Request id</dt><dd><code>req-example-0002</code></dd>
+    </dl>
+    <p class="c-hint" data-vi="Đề xuất chờ chủ sở hữu quyết định (OI-13-828): chép giá trị không bí mật vào biểu mẫu, rồi công bố thành bản sửa đổi mới.">Proposal awaiting the owner (OI-13-828): copy the non-secret values into the form, then publish them as a new revision.</p>
+  </div>
+  <div class="v3-form__footer">
+    <button type="button" class="v3-btn" data-close autofocus data-vi="Đóng">Close</button>
+    <button type="button" class="v3-btn" data-copy data-vi="Chép giá trị này vào biểu mẫu">Copy these values into the form</button>
+  </div>
+</dialog>
+
+<dialog class="v3-dialog v3-dialog--view" id="dlg-expiring" aria-labelledby="exp-title" aria-describedby="exp-text">
+  <div class="v3-dialog__header"><h2 id="exp-title" data-vi="Phiên sắp hết hạn">Your session is about to expire</h2></div>
+  <div class="v3-body">
+    <p id="exp-text" data-vi="Sau 2 phút không hoạt động, bạn sẽ bị đăng xuất và nội dung chưa lưu sẽ bị huỷ. Phiên tối đa 8 giờ không thể gia hạn.">In 2 minutes without activity you will be signed out and unsaved input will be discarded. The 8-hour session limit cannot be extended.</p>
+  </div>
+  <div class="v3-form__footer">
+    <a class="v3-btn" href="01-sign-in.html" data-keep="signed-out" data-vi="Đăng xuất">Sign out</a>
+    <button type="button" class="v3-btn v3-btn--primary" data-close autofocus data-vi="Tiếp tục đăng nhập">Stay signed in</button>
+  </div>
+</dialog>
+
+<script>
+  /* The details dialog reads the row that opened it. */
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-opens="revision"]');
+    if (!button) return;
+    const cells = button.closest('tr').children;
+    const text = (cell) => cell.lastChild.textContent.trim();
+    const n = Number(text(cells[0]));
+    const [before, after] = text(cells[3]).split('→').map((v) => v.trim());
+    const id = (x) => (x ? `00000000-0000-7000-8000-00000000000${x}` : '—');
+    const values = [
+      before === '—' ? '—' : `max_lifetime_days: ${before}`,
+      `max_lifetime_days: ${after}`,
+      null,
+      text(cells[2]).replace('…', '00000000-0000-4000-8000-00000000'),
+      id(n),
+      id(n - 1),
+      n > 1 ? `example-hash-000${n - 1}` : '—',
+      `example-hash-000${n}`,
+      `req-example-000${n}`,
+    ];
+    document.querySelectorAll('#dlg-revision dd').forEach((dd, i) => {
+      if (values[i] !== null) (dd.querySelector('code') || dd).textContent = values[i];
+    });
+    document.getElementById('rev-title').textContent = `${document.documentElement.lang === 'vi' ? 'Bản sửa đổi' : 'Revision'} ${n}`;
+  });
+  const lifetime = () => [...document.querySelectorAll('[data-lifetime]')].find((input) => !input.closest('[hidden]'));
+
+  /* Copying fills the form and publishes nothing. */
+  function copyIntoForm(revision, value) {
+    const field = lifetime();
+    field.value = value;
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    const notice = document.getElementById('copied');
+    notice.textContent =
+      document.documentElement.lang === 'vi'
+        ? `Đã chép giá trị của bản sửa đổi ${revision} vào biểu mẫu. Chưa công bố gì.`
+        : `The value of revision ${revision} is now in the form. Nothing is published.`;
+    notice.hidden = false;
+    field.focus();
+  }
+  document.addEventListener('click', (event) => {
+    if (!event.target.closest('[data-copy]')) return;
+    const dialog = document.getElementById('dlg-revision');
+    const value = dialog.querySelectorAll('dd')[1].textContent.split(':')[1].trim();
+    const revision = document.getElementById('rev-title').textContent.match(/\d+/)[0];
+    /* After the shared close handler, which returns focus to the row. */
+    dialog.addEventListener('close', () => copyIntoForm(revision, value), { once: true });
+    dialog.close();
+  });
+  document.addEventListener('DOMContentLoaded', () => {
+    if (document.body.dataset.ready === 'copied') copyIntoForm('2', '365');
+    const days = new URLSearchParams(location.search).get('days');
+    if (!/^\d{1,4}$/.test(days || '')) return;
+    lifetime().value = days;
+    for (const el of document.querySelectorAll('[data-days]')) {
+      const text = el.tagName === 'TD' ? el.lastChild : el.firstChild;
+      text.textContent = text.textContent.replace('180', days);
+    }
+  });
+
+  window.CONSOLE = {
+    carry: () => `days=${encodeURIComponent(lifetime().value)}`,
+    stale: { revision: '00000000-0000-7000-8000-000000000004', rows: [['#lifetime', 'Maximum API token lifetime (days)', 'Thời hạn tối đa của token API (ngày)', '180', '120']] },
+  };
+</script>
+<script src="console.js"></script>
+</body>
+</html>
