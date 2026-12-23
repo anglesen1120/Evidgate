@@ -1543,6 +1543,16 @@ target)` and `session_revoke_audit_append(org, actor, object_type, object_id, me
 - A trigger refuses any other update and any delete but the owner's. No erasure sweep removes these rows yet; the project erasure path must delete them before `authoring_generation` and the project.
 - Locks: a new table only; `lock_timeout` is 5 s. Numbering: the migrator refuses a gap, so apply only on a tree that holds `0155`. Deploy: the migrator before the API and Worker of this change. Rollback: stop them, then drop the table and its guard function.
 
+## Notes on imported test identities (`0157`)
+
+- `0157` adds `public.case_import_identity`: one row per imported test identity (producer kind, suite key and name hash, with the untrusted display name) a report named that no planned execution matched. `state` is `unmapped`, `mapped` or `conflicted`; a decided row is `mapped` with `case_id` set (bound) or null (dismissed). `proposed_case_id` is a unique-match proposal that binds nothing.
+- Keys: `unique (org_id, id)`, `unique (org_id, project_id, producer_id, suite_key, name_hash)` and a partial unique index `case_import_identity_case_key` on `(org_id, project_id, case_id) where case_id is not null` (a case stands for one identity). Composite FKs pin the project, the bound case, the proposed case and the first-seen run; `case_import_pending_idx` serves the state-filtered keyset page.
+- Constraints (SQLSTATE `23514`): `producer_id` is a lowercase word of 1–64 characters, `suite_key` at most 512 characters, `name_hash` a `sha256:` content address, `display_name` 1–512 characters, `state` closed, and `decision_check` ties `mapped` to `resolved_at`, keeps `resolved_by` and `case_id` on decided rows and `proposed_case_id` on `unmapped` rows only.
+- Guard (SQLSTATE `23514`): `evidgate.case_import_identity_guard()` creates rows `unmapped`, freezes the identity columns, refuses undoing a decision (`mapped` stays `mapped`, `conflicted` never returns to `unmapped`) and refuses a case of another project. RLS is ENABLE + FORCE with a tenant policy `TO evidgate_app` and a backfill policy `TO evidgate_owner`.
+- Grants: `evidgate_app` holds SELECT, INSERT and column UPDATE of `state`, `case_id`, `proposed_case_id`, `resolved_by` and `resolved_at` (never DELETE); `evidgate_operator` and `evidgate_worker_sched` hold nothing on the table.
+- Purge order (owner erasure): delete `case_import_identity` rows before the `run`, `test_case` or `project` rows they name (`23503` otherwise).
+- Locks: one new table only; `lock_timeout` is 5 s. Numbering: the migrator refuses a gap, so apply only on a tree that holds every number below `0157` (sibling lanes land first). Rollback: drop the trigger and `evidgate.case_import_identity_guard()`, then the table.
+
 ## Notes on the answer cache actions (`0160`)
 
 - `0160` widens `authoring_generation_cache_action_check` to the four generation actions, so a rebuild and a translation can store their validated answer. No table, column, grant or policy changes.

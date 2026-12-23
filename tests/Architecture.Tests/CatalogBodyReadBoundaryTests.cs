@@ -23,8 +23,8 @@ public sealed class CatalogBodyReadBoundaryTests
     private const string SyntheticRouteFile = EndpointsDirectory + "/SyntheticRoute.cs";
 
     /// <summary>
-    /// The seven raw-body routes by handler, per file (suite revision with its dry run, requirement ref, case update,
-    /// fixture, fixture revision, draft create and draft update). Each reads through the shared guard; a route added
+    /// The raw-body routes by handler, per file (suite revision with its dry run, requirement ref, case update,
+    /// fixture, fixture revision, draft create and update, imported identity create and resolve). Each reads through the shared guard; a route added
     /// here must too. The two draft reads take no body, so they are absent.
     /// </summary>
     private static readonly Dictionary<string, string[]> RawBodyRoutes = new()
@@ -32,6 +32,7 @@ public sealed class CatalogBodyReadBoundaryTests
         [EndpointsDirectory + "/CatalogEndpoints.cs"] = ["SetCaseRequirementRefAsync", "UpdateCaseAsync", "CreateSuiteRevisionAsync"],
         [EndpointsDirectory + "/FixtureEndpoints.cs"] = ["CreateFixtureAsync", "CreateFixtureRevisionAsync"],
         [EndpointsDirectory + "/DraftEndpoints.cs"] = ["CreateDraftAsync", "UpdateDraftAsync"],
+        [EndpointsDirectory + "/CaseImportEndpoints.cs"] = ["CreateAsync", "ResolveAsync"],
     };
 
     /// <summary>

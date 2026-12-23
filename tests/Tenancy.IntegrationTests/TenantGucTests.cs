@@ -362,6 +362,13 @@ public sealed partial class TenantGucTests
             ("id", Guid.CreateVersion7()),
             ("org_id", orgId),
             ("case_id", caseId));
+        await scope.ExecuteAsync(
+            "insert into public.case_import_identity (id, org_id, project_id, producer_id, suite_key, name_hash, display_name) "
+            + "values (@id, @org_id, @project_id, 'jest-json', 'probe', @hash, 'probe identity')",
+            ("id", Guid.CreateVersion7()),
+            ("org_id", orgId),
+            ("project_id", projectId),
+            ("hash", "sha256:" + new string('b', 64)));
         var testRevisionId = Guid.CreateVersion7();
         await scope.ExecuteAsync(
             """

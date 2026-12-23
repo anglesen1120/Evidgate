@@ -154,6 +154,9 @@ const EXPECTED = [
   // core 00 §9.3 row, which names only the request and the approve/revoke pair.
   ['/orgs/{o}/support-grants', 'get', 'support:read', 'v1'],
   ['/orgs/{o}/security-events', 'get', 'security_event:read', 'v1'],
+  ['/projects/{p}/case-import-mappings', 'get', 'case:read', 'v1'],
+  ['/projects/{p}/case-import-mappings', 'post', 'case:write', 'v1'],
+  ['/case-import-mappings/{m}/resolve', 'post', 'case:write', 'v1'],
   ['/projects/{p}/cases', 'get', 'case:read', 'v1'],
   ['/projects/{p}/cases/{c}', 'patch', 'case:write', 'v1'],
   ['/cases/{c}', 'get', 'case:read', 'v1'],

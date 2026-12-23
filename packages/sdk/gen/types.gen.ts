@@ -458,9 +458,9 @@ export type ReportComparison = {
      */
     reason: string | null;
     /**
-     * The effective discrepancy codes, as distinct words in canonical order: `malformed` alone for a malformed report, otherwise the stored codes (`count_mismatch`, `unmapped_case`, `duplicate_case`, `status_mismatch`). The per-code counts are stored on the row and are not served here.
+     * The effective discrepancy codes, as distinct words in canonical order: `malformed` alone for a malformed report, otherwise the stored codes (`count_mismatch`, `unmapped_case`, `duplicate_case`, `status_mismatch`, `identity_dropped`). `identity_dropped` says that an unmapped testcase's identity was not recorded for mapping, because its text cannot be stored or a recording bound was reached. The per-code counts are stored on the row and are not served here.
      */
-    discrepancies: Array<'malformed' | 'count_mismatch' | 'unmapped_case' | 'duplicate_case' | 'status_mismatch'>;
+    discrepancies: Array<'malformed' | 'count_mismatch' | 'unmapped_case' | 'duplicate_case' | 'status_mismatch' | 'identity_dropped'>;
     summary: ReportComparisonSummary;
     /**
      * One keyset page of the report's events, ordered by `sequence` ascending; empty for a refused report and for a page past the last event.
@@ -4421,6 +4421,74 @@ export type TrackerBugListResponse = {
     next_cursor: string | null;
 };
 
+/**
+ * One imported test identity and what has been decided about it. `name` and `suite_key` come from an untrusted report: render them as text only.
+ */
+export type CaseImportMappingDto = {
+    id: string;
+    project_id: string;
+    /**
+     * The producer kind that reports the identity.
+     */
+    producer_id: string;
+    /**
+     * The report's `classname`; empty when the report omits it.
+     */
+    suite_key: string;
+    /**
+     * The test name as reported.
+     */
+    name: string;
+    /**
+     * `unmapped` waits for a decision; `conflicted` has two or more candidate cases, or a proposal that disagrees with a new one; `mapped` was decided by a person, either bound or dismissed.
+     */
+    state: 'unmapped' | 'mapped' | 'conflicted';
+    /**
+     * The bound case; `null` while pending and when dismissed.
+     */
+    case_id: string | null;
+    /**
+     * The one case whose name and path answer to the identity. It binds nothing.
+     */
+    proposed_case_id: string | null;
+    /**
+     * True when the identity was decided to stand for no case.
+     */
+    dismissed: boolean;
+    /**
+     * The run that first reported the identity; `null` for a manual registration.
+     */
+    first_seen_run_id: string | null;
+    resolved_at: string | null;
+    created_at: string;
+};
+
+export type CaseImportMappingListResponse = {
+    items: Array<CaseImportMappingDto>;
+    /**
+     * The opaque cursor of the next page, or `null` on the last page.
+     */
+    next_cursor: string | null;
+};
+
+export type CreateCaseImportMappingRequest = {
+    producer_id: string;
+    /**
+     * The report's `classname`; omitted or empty for none.
+     */
+    suite_key?: string;
+    name: string;
+    case_id: string;
+};
+
+export type ResolveCaseImportMappingRequest = unknown & {
+    case_id?: string;
+    /**
+     * `dismiss`: the identity stands for no case.
+     */
+    action?: 'dismiss';
+};
+
 export type TrackerItemLinkDto = {
     link_id: string;
     bug: TrackerBugDto;
@@ -5764,6 +5832,13 @@ export type TrackerLinkManualCase = string;
 export type TrackerLinkCase = string;
 
 export type TrackerItemLinkId = string;
+
+export type CaseImportMappingId = string;
+
+/**
+ * Only identities in this state; defaults to `unmapped`. An unknown value is a 422.
+ */
+export type CaseImportStateFilter = 'unmapped' | 'mapped' | 'conflicted';
 
 /**
  * The connection id the list route returns as `id`. An unknown id, another project's or another tenant's answers the same 404 `not_found`.
@@ -11705,6 +11780,209 @@ export type SetCaseRequirementRefResponses = {
 };
 
 export type SetCaseRequirementRefResponse = SetCaseRequirementRefResponses[keyof SetCaseRequirementRefResponses];
+
+export type ListCaseImportMappingsData = {
+    body?: never;
+    path: {
+        p: string;
+    };
+    query?: {
+        /**
+         * Only identities in this state; defaults to `unmapped`. An unknown value is a 422.
+         */
+        state?: 'unmapped' | 'mapped' | 'conflicted';
+        /**
+         * Opaque cursor from `next_cursor`; ordering `(created_at, id)` (00 §9.1).
+         */
+        cursor?: string;
+        limit?: number;
+    };
+    url: '/projects/{p}/case-import-mappings';
+};
+
+export type ListCaseImportMappingsErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type ListCaseImportMappingsError = ListCaseImportMappingsErrors[keyof ListCaseImportMappingsErrors];
+
+export type ListCaseImportMappingsResponses = {
+    /**
+     * Page of imported identities
+     */
+    200: CaseImportMappingListResponse;
+};
+
+export type ListCaseImportMappingsResponse = ListCaseImportMappingsResponses[keyof ListCaseImportMappingsResponses];
+
+export type CreateCaseImportMappingData = {
+    body: CreateCaseImportMappingRequest;
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+    };
+    query?: never;
+    url: '/projects/{p}/case-import-mappings';
+};
+
+export type CreateCaseImportMappingErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type CreateCaseImportMappingError = CreateCaseImportMappingErrors[keyof CreateCaseImportMappingErrors];
+
+export type CreateCaseImportMappingResponses = {
+    /**
+     * The identity was already known; it now stands bound to the case
+     */
+    200: CaseImportMappingDto;
+    /**
+     * The identity was registered and bound
+     */
+    201: CaseImportMappingDto;
+};
+
+export type CreateCaseImportMappingResponse = CreateCaseImportMappingResponses[keyof CreateCaseImportMappingResponses];
+
+export type ResolveCaseImportMappingData = {
+    body: ResolveCaseImportMappingRequest;
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        m: string;
+    };
+    query?: never;
+    url: '/case-import-mappings/{m}/resolve';
+};
+
+export type ResolveCaseImportMappingErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type ResolveCaseImportMappingError = ResolveCaseImportMappingErrors[keyof ResolveCaseImportMappingErrors];
+
+export type ResolveCaseImportMappingResponses = {
+    /**
+     * The identity as it now stands
+     */
+    200: CaseImportMappingDto;
+};
+
+export type ResolveCaseImportMappingResponse = ResolveCaseImportMappingResponses[keyof ResolveCaseImportMappingResponses];
 
 export type GetCaseData = {
     body?: never;
