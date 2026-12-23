@@ -304,6 +304,7 @@ internal sealed partial class TenantRowFactory
             // the generic "probe" and the 400-day timestamp are both refused.
             // platform_operator.issuer must be https; the grant's separation guard only accepts Google's.
             ("public.platform_operator", "issuer") => "https://accounts.google.com",
+            ("public.platform_operator", "subject") => Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture),
             ("public.support_grant", "scopes") => new[] { "case:read" },
             ("public.support_grant", "expires_at") => DateTimeOffset.UtcNow.AddHours(1),
             ("public.tracker_oauth_state", "state_hash") =>

@@ -306,9 +306,9 @@ public sealed partial class SupportGrantOperatorRlsTests
              order by p.proname
             """);
 
-        static string Row(string name, string op, string auth, string volatility = "s") =>
-            name + "|evidgate_owner|true|" + volatility + "|search_path=\"\"|0|false|false|false|" + op + "|" + auth
-            + "|false";
+        static string Row(string name, string op, string auth, string volatility = "s", string settings = "") =>
+            name + "|evidgate_owner|true|" + volatility + "|search_path=\"\"" + settings + "|0|false|false|false|" + op
+            + "|" + auth + "|false";
         rows.ShouldBe(
         [
             "audit_append_event|evidgate_owner|false|v|search_path=\"\"|0|false|false|false|false|false|false",
@@ -322,10 +322,10 @@ public sealed partial class SupportGrantOperatorRlsTests
             Row("operator_session_holder", "false", "false"),
             "support_access_event|evidgate_owner|false|v|search_path=\"\"|0|false|false|false|false|false|false",
             Row("support_access_refused", "true", "false", "v"),
-            Row("support_grant_file", "false", "true", "v"),
+            Row("support_grant_file", "false", "true", "v", ",lock_timeout=2000"),
             Row("support_grant_mine", "false", "true"),
             "support_grant_separation_guard|evidgate_owner|true|v|search_path=\"\"|0|false|false|false|false|false|false",
-            Row("support_read_record", "true", "false", "v"),
+            Row("support_read_record", "true", "false", "v", ",lock_timeout=2000"),
         ]);
     }
 
@@ -360,7 +360,10 @@ public sealed partial class SupportGrantOperatorRlsTests
     public async Task OperatorGrantLookup_GrantExpiringAtExactStatementBoundary_IsClosed()
     {
         var database = await WorldAsync();
-        var grant = await GrantAsync(database, OrgA, Operator, State.Approved, projects: [ProjectA1]);
+        // Its own org: the lookup reports every live grant of the pair, and the shared world holds others.
+        var org = Guid.CreateVersion7();
+        await _fixture.ExecuteAsync(database, $"insert into public.organization (id, name, slug) values ('{org}', 'S', 'sg-s-{org.ToString("N")[^8..]}')");
+        var grant = await GrantAsync(database, org, Operator, State.Approved, projects: [ProjectA1]);
         await using var connection = await _fixture.OpenSuperuserAsync(database);
         await using var command = connection.CreateCommand();
         command.CommandText = $"""
@@ -372,7 +375,7 @@ public sealed partial class SupportGrantOperatorRlsTests
             begin
               update public.support_grant set expires_at = statement_timestamp() where id = '{grant}';
               select bool_or(active) into v_active
-                from evidgate.operator_grant_lookup('{Operator}', '{OrgA}');
+                from evidgate.operator_grant_lookup('{Operator}', '{org}');
               if v_active is not false then
                 raise exception 'a grant expiring at the statement boundary stayed active';
               end if;
