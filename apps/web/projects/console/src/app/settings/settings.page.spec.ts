@@ -27,6 +27,7 @@ describe('publishing over a newer revision', () => {
     app.fail(put, 412, 'precondition_failed');
     await app.serveSettings(4, 120, NEWER);
     await settle(() => expect(page.text()).toContain('Someone else published a newer revision'));
+    expect(page.text()).toContain('Your change was not saved');
     return app;
   }
 
@@ -163,10 +164,13 @@ describe('an unanswered publish followed by a failed read', () => {
     return app;
   }
 
-  it('keeps the typed value', async () => {
+  it('keeps the typed value and compares it with the newer revision', async () => {
     const app = await retriedAfter('180');
 
     expect(page.input().value).toBe('180');
+    await settle(() => expect(page.text()).toContain('The server holds a newer revision'));
+    expect(page.text()).not.toContain('Your change was not saved');
+    expect(page.text()).not.toContain('Yours (not saved)');
     await app.expectNoPublish();
   });
 

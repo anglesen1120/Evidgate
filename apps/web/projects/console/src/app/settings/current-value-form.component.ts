@@ -71,6 +71,8 @@ export class CurrentValueFormComponent {
   private readonly publishButton = viewChild<ElementRef<HTMLButtonElement>>('publish');
   /** Slots a submit attempt found empty although the first save needs them. */
   private readonly missing = signal<readonly string[]>([]);
+  /** Slots submitted with nothing but spaces, which the server would read as "keep the old one". */
+  private readonly blank = signal<readonly string[]>([]);
   private readonly checking = signal(false);
   /** Typed values waiting for the operator's consent; dropped on any other way out. */
   private held: Readonly<Record<string, string>> | null = null;
@@ -160,6 +162,7 @@ export class CurrentValueFormComponent {
     this.store().noteTyped(slot, has);
     if (!has) return;
     this.missing.update((slots) => slots.filter((name) => name !== slot));
+    this.blank.update((slots) => slots.filter((name) => name !== slot));
   }
 
   protected edit(name: string, event: Event): void {
@@ -232,11 +235,15 @@ export class CurrentValueFormComponent {
   private takeSecrets(): Record<string, string> {
     const slots = this.store().group.secrets ?? [];
     const written: Record<string, string> = {};
+    const blank: string[] = [];
     this.secretFields().forEach((field, index) => {
       const slot = slots[index];
       const value = field.take();
-      if (slot && value !== '') written[slot.name] = value;
+      if (!slot || value === '') return;
+      if (value.trim() === '') blank.push(slot.name);
+      else written[slot.name] = value;
     });
+    this.blank.set(blank);
     this.missing.set(
       slots
         .filter((slot) => this.firstSave(slot) && !(slot.name in written))
@@ -253,6 +260,9 @@ export class CurrentValueFormComponent {
   }
 
   private secretProblem(secret: SettingsSecret): string | null {
+    if (this.blank().includes(secret.name)) {
+      return $localize`:@@console.secret.blank:What you typed is only spaces, so nothing was sent. Type the secret again.`;
+    }
     const reason = this.store().failure()?.reasons[`/secrets/${secret.name}`];
     if (reason !== undefined) return secret.refusal?.(reason) ?? secretRefusalText(reason);
     return this.missing().includes(secret.name) ? (secret.required ?? null) : null;

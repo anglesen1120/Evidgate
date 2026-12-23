@@ -36,6 +36,9 @@ export type ScreenState =
   | { readonly status: 'ready' }
   | { readonly status: 'failed'; readonly error: ApiError };
 
+/** How the comparison was reached: a publish the server refused, or one it never answered. */
+export type Conflict = 'refused' | 'unanswered';
+
 export type Notice =
   | {
       readonly kind: 'published';
@@ -50,8 +53,8 @@ interface SettingsState {
   readonly screen: ScreenState;
   readonly current: CurrentSettings | null;
   readonly draft: Readonly<Record<string, string>>;
-  /** A newer revision refused a publish; the comparison stays until a choice or a new publish. */
-  readonly conflict: boolean;
+  /** A newer revision under typed values; the comparison stays until a choice or a new publish. */
+  readonly conflict: Conflict | null;
   /** Typed values the server has not been seen to hold; a read must not replace them. */
   readonly draftOwed: boolean;
   readonly notice: Notice | null;
@@ -72,7 +75,7 @@ const INITIAL: SettingsState = {
   screen: { status: 'loading' },
   current: null,
   draft: {},
-  conflict: false,
+  conflict: null,
   draftOwed: false,
   notice: null,
   failure: null,
@@ -132,11 +135,19 @@ export const SettingsStore = signalStore(
           store._api.readHistory(store.group.id, null),
         ]);
         store.history.adopt(page);
+        // A kept draft was typed over the revision held until now. Over a newer one it is compared
+        // first, or publishing would put the fields left alone back to their old values unnoticed.
+        const superseded =
+          keepDraft &&
+          current.etag !== store.current()?.etag &&
+          differs(store.group, current, store.draft());
         patchState(store, {
           current,
           screen: { status: 'ready' },
           draftOwed: false,
           ...(keepDraft ? {} : { draft: draftOf(store.group, current) }),
+          // A refusal already known stays the reason.
+          ...(superseded && store.conflict() === null ? { conflict: 'unanswered' } : {}),
         });
       } catch (failure) {
         if (!isApiRequestError(failure)) throw failure;
@@ -149,11 +160,11 @@ export const SettingsStore = signalStore(
       // The form is rebuilt, so no secret field holds anything.
       patchState(store, { screen: { status: 'loading' }, typedSlots: [], droppedSlots: [] });
       // A comparison or an unanswered publish still owed keeps the typed values.
-      await store._read(store.conflict() || store.draftOwed());
+      await store._read(store.conflict() !== null || store.draftOwed());
     },
     /**
-     * After an unanswered publish: the server's values again. Typed values stay, but an untouched
-     * form takes the new ones, or publishing it would put old values over a newer revision.
+     * After an unanswered publish: the server's values again. An untouched form takes the new ones;
+     * typed values stay, with the comparison when the revision moved under them.
      */
     async reread(): Promise<void> {
       const draftOwed = differs(store.group, store.current(), store.draft());
@@ -176,6 +187,10 @@ export const SettingsStore = signalStore(
     /** The slots whose value a submit attempt has just emptied from the form. */
     noteTaken(slots: readonly string[]): void {
       patchState(store, { droppedSlots: slots });
+    },
+    /** The slot's typed value was thrown away with no attempt having taken it. */
+    noteDiscarded(slot: string): void {
+      patchState(store, { droppedSlots: [...store.droppedSlots(), slot] });
     },
     clearFailure(): void {
       patchState(store, { failure: null });
@@ -205,10 +220,10 @@ export const SettingsStore = signalStore(
       const current = store.current();
       if (current === null) return;
       const draft = draftOf(store.group, current);
-      patchState(store, { draft, conflict: false, notice: { kind: 'used-current' } });
+      patchState(store, { draft, conflict: null, notice: { kind: 'used-current' } });
     },
     keepMine(): void {
-      patchState(store, { conflict: false, notice: { kind: 'kept' } });
+      patchState(store, { conflict: null, notice: { kind: 'kept' } });
     },
     /** Client only: publishing them later quotes the current revision like any other change. */
     copy(revision: SettingsHistoryItem): void {
@@ -230,7 +245,7 @@ export const SettingsStore = signalStore(
           return;
         case 'precondition_failed':
           // Nothing is compared or sent until the newer values are here: the held ones are stale.
-          patchState(store, { conflict: true, screen: { status: 'loading' } });
+          patchState(store, { conflict: 'refused', screen: { status: 'loading' } });
           await store._read(true);
           return;
         case 'forbidden':
@@ -256,7 +271,7 @@ export const SettingsStore = signalStore(
           sentValue(field, draft[field.name] ?? '', current.view.fields[field.name]),
         ]),
       );
-      patchState(store, { publishing: true, conflict: false, failure: null, notice: null });
+      patchState(store, { publishing: true, conflict: null, failure: null, notice: null });
       try {
         const published = store.group.write
           ? await store.group.write(store._api, fields, current.etag)

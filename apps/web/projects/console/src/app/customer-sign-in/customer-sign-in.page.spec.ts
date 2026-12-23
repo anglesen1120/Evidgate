@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { ThemeService } from '@web/shared/theme/theme.service';
 import { describe, expect, it } from 'vitest';
 
+import { SessionStore } from '../session/session.store';
 import {
   ConsoleUnderTest,
   must,
@@ -77,6 +78,8 @@ function input(anchor: string, name: string): HTMLInputElement {
 }
 const clientInput = (anchor: string) => input(anchor, 'client_id');
 const secretInput = (anchor: string) => input(anchor, 'client_secret');
+const discardedNote = (anchor: string) =>
+  document.querySelector(`#settings-field-${anchor}-client_secret-dropped`)?.textContent ?? null;
 
 function type(element: HTMLInputElement, value: string): void {
   element.value = value;
@@ -95,10 +98,13 @@ async function consent(app: ConsoleUnderTest): Promise<HTMLButtonElement> {
   return settle(() => page.button('Publish with the new secret'));
 }
 
-/** Everything the page keeps or shows, apart from the live value of an input. */
+/** Everything the page keeps or shows, including the live value of every input. */
 function exposed(app: ConsoleUnderTest): string {
   return [
     document.body.innerHTML,
+    [...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea')]
+      .map((field) => field.value)
+      .join('\n'),
     JSON.stringify({ ...localStorage, ...sessionStorage }),
     app.router.url,
     window.location.href,
@@ -132,7 +138,7 @@ describe('the customer sign-in screen', () => {
     await app.expectNoPublish();
   });
 
-  it('publishes one provider with its secret and leaves the other card as typed', async () => {
+  it('publishes one provider and says the secret typed on the other card was discarded', async () => {
     const app = await screen();
     type(clientInput('entra'), 'entra-draft');
     type(secretInput('entra'), 'entra-half-typed');
@@ -157,6 +163,8 @@ describe('the customer sign-in screen', () => {
     expect(clientInput('entra').value).toBe('entra-draft');
     // The consent dialog emptied every secret field, the other card's too.
     expect(secretInput('entra').value).toBe('');
+    expect(discardedNote('entra')).toContain('discarded');
+    expect(discardedNote('google')).toBeNull();
     expect(exposed(app)).not.toContain(MARKER);
     await app.expectNoPublish();
   });
@@ -189,8 +197,25 @@ describe('the customer sign-in screen', () => {
     await settle(() =>
       expect(document.activeElement?.textContent?.trim()).toBe('Publish Google settings'),
     );
-    expect(page.text()).toContain('The secret you typed was discarded');
+    expect(discardedNote('google')).toContain('discarded');
+    expect(discardedNote('entra')).toBeNull();
     await app.expectNoPublish();
+  });
+
+  it('refuses a secret of only spaces and sends none of the card', async () => {
+    const app = await screen();
+    type(clientInput('google'), 'google-next');
+    type(secretInput('google'), '   ');
+    publish('google');
+
+    await settle(() => expect(page.text()).toContain('only spaces, so nothing was sent'));
+    expect(secretInput('google').getAttribute('aria-invalid')).toBe('true');
+    expect(document.querySelector('[role="alertdialog"]')).toBeNull();
+    app.http.expectNone(SESSION_URL);
+    await app.expectNoPublish();
+
+    type(secretInput('google'), MARKER);
+    await settle(() => expect(secretInput('google').getAttribute('aria-invalid')).not.toBe('true'));
   });
 
   it('asks for a new sign-in instead of consent when the sign-in is too old', async () => {
@@ -305,10 +330,119 @@ describe('the customer sign-in screen', () => {
     type(secretInput('google'), MARKER);
 
     TestBed.inject(ThemeService).toggle();
-    await settle(() => expect(secretInput('google').value).toBe(''));
+    await settle(() => expect(discardedNote('google')).toContain('discarded'));
+    expect(secretInput('google').value).toBe('');
 
     type(secretInput('entra'), MARKER);
     window.dispatchEvent(new Event('pagehide'));
     expect(secretInput('entra').value).toBe('');
+  });
+
+  it('sends one publish when the form and the consent are each pressed twice', async () => {
+    const app = await screen();
+    type(clientInput('google'), 'google-next');
+    type(secretInput('google'), MARKER);
+    publish('google');
+    publish('google');
+    const confirm = await consent(app);
+    await app.expectNoPublish();
+    app.http.expectNone((request) => request.method === 'GET' && request.url === SESSION_URL);
+
+    confirm.click();
+    confirm.click();
+    const put = await app.request('PUT', GOOGLE_URL);
+    expect(put.request.headers.get('If-Match')).toBe(`"${revisionId(2)}"`);
+    expect(put.request.body).toEqual({
+      fields: { client_id: 'google-next' },
+      secrets: { client_secret: MARKER },
+    });
+    put.flush(settingsBody(GOOGLE_URL, 3, { ...GOOGLE, clientId: 'google-next' }), {
+      headers: { ETag: `"${revisionId(3)}"` },
+    });
+    (await app.request('GET', `${GOOGLE_URL}/history`)).flush({ items: [], next_cursor: null });
+
+    await settle(() => expect(page.text()).toContain('Google Workspace settings published'));
+    await app.expectNoPublish();
+    app.http.expectNone(
+      (request) => request.method === 'GET' && request.url === `${GOOGLE_URL}/history`,
+    );
+  });
+
+  it('keeps my values after a 412 with a typed secret and publishes only fields over the newer revision', async () => {
+    const app = await screen();
+    type(clientInput('google'), 'google-next');
+    type(secretInput('google'), MARKER);
+    publish('google');
+    (await consent(app)).click();
+    app.fail(await app.request('PUT', GOOGLE_URL), 412, 'precondition_failed');
+    await serve(app, GOOGLE_URL, 3, { ...GOOGLE, clientId: 'google-theirs' });
+
+    await settle(() => expect(page.text()).toContain('Someone else published'));
+    expect(secretInput('google').value).toBe('');
+    expect(exposed(app)).not.toContain(MARKER);
+
+    page.button('Keep my values and review').click();
+    await settle(() => expect(page.text()).toContain('Your values are still in the form'));
+    expect(clientInput('google').value).toBe('google-next');
+    expect(secretInput('google').value).toBe('');
+    expect(exposed(app)).not.toContain(MARKER);
+    await app.expectNoPublish();
+
+    publish('google');
+    const put = await app.request('PUT', GOOGLE_URL);
+    expect(put.request.headers.get('If-Match')).toBe(`"${revisionId(3)}"`);
+    expect(put.request.body).toEqual({ fields: { client_id: 'google-next' } });
+    put.flush(settingsBody(GOOGLE_URL, 4, { ...GOOGLE, clientId: 'google-next' }), {
+      headers: { ETag: `"${revisionId(4)}"` },
+    });
+    (await app.request('GET', `${GOOGLE_URL}/history`)).flush({ items: [], next_cursor: null });
+
+    await settle(() => expect(page.text()).toContain('Google Workspace settings published'));
+    expect(exposed(app)).not.toContain(MARKER);
+  });
+
+  it('closes the consent dialog when the session ends before confirming and keeps no secret', async () => {
+    const app = await screen();
+    type(clientInput('google'), 'google-next');
+    type(secretInput('google'), MARKER);
+    publish('google');
+    await consent(app);
+    expect(document.querySelector('[role="alertdialog"]')).not.toBeNull();
+    expect(secretInput('google').value).toBe('');
+
+    TestBed.inject(SessionStore).lost();
+
+    await settle(() => expect(document.querySelector('[role="alertdialog"]')).toBeNull());
+    await settle(() => expect(app.router.url).toBe('/sign-in'));
+    expect(document.body.textContent).toContain('Your session ended');
+    expect(document.querySelector('#settings-field-google-client_secret')).toBeNull();
+    expect(exposed(app)).not.toContain(MARKER);
+    expect(document.body.innerHTML).not.toContain('google-next');
+    await app.expectNoPublish();
+    app.http.expectNone(GOOGLE_URL);
+  });
+
+  it('shows one card failed when its answer cannot be read, keeps the other usable and retries', async () => {
+    const app = ConsoleUnderTest.start('/customer-sign-in');
+    (await app.request('GET', SESSION_URL)).flush(sessionBody());
+    const [google, googleHistory] = await Promise.all([
+      app.request('GET', GOOGLE_URL),
+      app.request('GET', `${GOOGLE_URL}/history`),
+    ]);
+    google.flush({ nonsense: true }, { headers: { ETag: `"${revisionId(2)}"` } });
+    googleHistory.flush({ items: [], next_cursor: null });
+    await serve(app, ENTRA_URL, 1, ENTRA);
+
+    await settle(() => expect(page.text()).toContain('This screen could not be loaded'));
+    expect(page.text()).toContain('Google Workspace');
+    expect(clientInput('entra').value).toBe('entra-client');
+    expect(document.querySelector('#settings-field-google-client_id')).toBeNull();
+
+    page.button('Try again').click();
+    await serve(app, GOOGLE_URL, 2, GOOGLE);
+
+    await settle(() => expect(clientInput('google').value).toBe('google-client'));
+    expect(page.text()).not.toContain('This screen could not be loaded');
+    await app.expectNoPublish();
   });
 });

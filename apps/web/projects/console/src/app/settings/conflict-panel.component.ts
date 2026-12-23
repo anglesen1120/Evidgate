@@ -10,23 +10,38 @@ import { SECRET_DROPPED } from '../ui/secret-field.component';
 import { inForce, shownValue } from './settings-group';
 import type { SettingsStore } from './settings.store';
 
+const REFUSED = {
+  heading: $localize`:@@console.conflict.title:Someone else published a newer revision`,
+  body: $localize`:@@console.conflict.body:Your change was not saved. The values below were read again from the server.`,
+  caption: $localize`:@@console.conflict.caption:Your unsaved values compared with the current values`,
+  yours: $localize`:@@console.conflict.yours:Yours (not saved)`,
+};
+
+/** The publish may have been saved and then replaced, so nothing here says it was not. */
+const UNANSWERED: typeof REFUSED = {
+  heading: $localize`:@@console.conflict.title-unanswered:The server holds a newer revision`,
+  body: $localize`:@@console.conflict.body-unanswered:The values in the form are not the current ones. The values below were read again from the server.`,
+  caption: $localize`:@@console.conflict.caption-unanswered:Your values compared with the current values`,
+  yours: $localize`:@@console.conflict.yours-unanswered:Yours (in the form)`,
+};
+
 @Component({
   selector: 'ops-conflict-panel',
   imports: [BannerComponent, HlmButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block min-w-0' },
   template: `
-    <ops-banner [tone]="'warning'" [heading]="heading" [takesFocus]="true">
-      <p class="m-0" i18n="@@console.conflict.body">
-        Your change was not saved. The values below were read again from the server.
-      </p>
+    <ops-banner [tone]="'warning'" [heading]="copy().heading" [takesFocus]="true">
+      <p class="m-0">{{ copy().body }}</p>
       <p class="m-0 text-xs">
         <span i18n="@@console.conflict.revision">Revision on the server now</span>
         <code class="ms-(--eg-space-2) wrap-anywhere">{{ revision() }}</code>
       </p>
       <table class="w-full border-collapse bg-card text-foreground max-md:block">
-        <caption class="sr-only" i18n="@@console.conflict.caption">
-          Your unsaved values compared with the current values
+        <caption class="sr-only">
+          {{
+            copy().caption
+          }}
         </caption>
         <thead class="max-md:sr-only">
           <tr>
@@ -37,12 +52,8 @@ import type { SettingsStore } from './settings.store';
             >
               Field
             </th>
-            <th
-              scope="col"
-              class="border border-border p-(--eg-space-4) text-start"
-              i18n="@@console.conflict.yours"
-            >
-              Yours (not saved)
+            <th scope="col" class="border border-border p-(--eg-space-4) text-start">
+              {{ copy().yours }}
             </th>
             <th
               scope="col"
@@ -60,7 +71,7 @@ import type { SettingsStore } from './settings.store';
                 {{ row.label }}
               </th>
               <td class="border border-border p-(--eg-space-4) wrap-anywhere max-md:block">
-                <span class="font-semibold md:hidden" aria-hidden="true">{{ yoursLabel }}: </span
+                <span class="font-semibold md:hidden" aria-hidden="true">{{ copy().yours }}: </span
                 >{{ row.yours }}
               </td>
               <td class="border border-border p-(--eg-space-4) wrap-anywhere max-md:block">
@@ -103,8 +114,9 @@ import type { SettingsStore } from './settings.store';
 export class ConflictPanelComponent {
   readonly store = input.required<SettingsStore>();
   protected readonly secretDropped = SECRET_DROPPED;
-  protected readonly heading = $localize`:@@console.conflict.title:Someone else published a newer revision`;
-  protected readonly yoursLabel = $localize`:@@console.conflict.yours:Yours (not saved)`;
+  protected readonly copy = computed(() =>
+    this.store().conflict() === 'unanswered' ? UNANSWERED : REFUSED,
+  );
   protected readonly currentLabel = $localize`:@@console.conflict.current:Current on the server`;
   protected readonly revision = computed(() =>
     escapeFormatChars(this.store().current()?.view.revision.id ?? ''),

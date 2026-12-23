@@ -390,9 +390,17 @@
         <source>Someone else published a newer revision</source>
         <target state="translated">Người khác đã công bố bản sửa đổi mới hơn</target>
       </trans-unit>
+      <trans-unit id="console.conflict.title-unanswered" datatype="html">
+        <source>The server holds a newer revision</source>
+        <target state="translated">Máy chủ đang có bản sửa đổi mới hơn</target>
+      </trans-unit>
       <trans-unit id="console.conflict.body" datatype="html">
         <source>Your change was not saved. The values below were read again from the server.</source>
         <target state="translated">Thay đổi của bạn chưa được lưu. Các giá trị dưới đây được đọc lại từ máy chủ.</target>
+      </trans-unit>
+      <trans-unit id="console.conflict.body-unanswered" datatype="html">
+        <source>The values in the form are not the current ones. The values below were read again from the server.</source>
+        <target state="translated">Các giá trị trong biểu mẫu không phải giá trị hiện tại. Các giá trị dưới đây được đọc lại từ máy chủ.</target>
       </trans-unit>
       <trans-unit id="console.conflict.revision" datatype="html">
         <source>Revision on the server now</source>
@@ -402,6 +410,10 @@
         <source>Your unsaved values compared with the current values</source>
         <target state="translated">So sánh giá trị chưa lưu của bạn với giá trị hiện tại</target>
       </trans-unit>
+      <trans-unit id="console.conflict.caption-unanswered" datatype="html">
+        <source>Your values compared with the current values</source>
+        <target state="translated">So sánh giá trị của bạn với giá trị hiện tại</target>
+      </trans-unit>
       <trans-unit id="console.conflict.field" datatype="html">
         <source>Field</source>
         <target state="translated">Trường</target>
@@ -409,6 +421,10 @@
       <trans-unit id="console.conflict.yours" datatype="html">
         <source>Yours (not saved)</source>
         <target state="translated">Bạn đã nhập (chưa lưu)</target>
+      </trans-unit>
+      <trans-unit id="console.conflict.yours-unanswered" datatype="html">
+        <source>Yours (in the form)</source>
+        <target state="translated">Bạn đã nhập (trong biểu mẫu)</target>
       </trans-unit>
       <trans-unit id="console.conflict.current" datatype="html">
         <source>Current on the server</source>
@@ -569,6 +585,10 @@
       <trans-unit id="console.secret.required" datatype="html">
         <source>Type the secret. It is needed for this change.</source>
         <target state="translated">Hãy nhập khoá bí mật. Thay đổi này cần khoá đó.</target>
+      </trans-unit>
+      <trans-unit id="console.secret.blank" datatype="html">
+        <source>What you typed is only spaces, so nothing was sent. Type the secret again.</source>
+        <target state="translated">Bạn chỉ nhập khoảng trắng nên chưa gửi gì. Hãy nhập lại khoá bí mật.</target>
       </trans-unit>
       <trans-unit id="console.secret.rejected" datatype="html">
         <source>The server could not validate this value. The working one is still in use. Type it again.</source>

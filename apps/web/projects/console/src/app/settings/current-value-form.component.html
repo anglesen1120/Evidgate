@@ -82,6 +82,7 @@
           [readOnly]="busy()"
           [dropped]="dropped(row.item.name)"
           (typed)="typed(row.item.name, $event)"
+          (discarded)="store().noteDiscarded(row.item.name)"
         />
       }
       @if (store().group.footnote; as footnote) {

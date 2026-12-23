@@ -1,7 +1,7 @@
 // A write-only secret. The value lives in the input element and nowhere else: it is never bound,
 // prefilled or stored, and it is emptied when it is taken for sending, when a dialog opens, when the
-// theme changes and when the page is left. A language change loads a new page, and leaving the screen
-// or losing the session destroys the field.
+// theme changes and when the page is left; all but the first say so. A language change loads a new
+// page, and leaving the screen or losing the session destroys the field.
 
 import { Dialog } from '@angular/cdk/dialog';
 import {
@@ -34,7 +34,7 @@ export const SECRET_DROPPED = $localize`:@@console.secret.dropped:The secret you
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'grid min-w-0 gap-(--eg-space-3)',
-    '(window:pagehide)': 'clear()',
+    '(window:pagehide)': 'discard()',
   },
   template: `
     <label hlmLabel [for]="field().id">{{ field().label }}</label>
@@ -80,6 +80,8 @@ export class SecretFieldComponent {
   readonly dropped = input(false);
   /** Whether the field has content, never the content. */
   readonly typed = output<boolean>();
+  /** Typed content was emptied without anyone taking it. */
+  readonly discarded = output();
 
   private readonly input = viewChild<ElementRef<HTMLInputElement>>('input');
   protected readonly statusId = computed(() => `${this.field().id}-status`);
@@ -109,27 +111,27 @@ export class SecretFieldComponent {
     effect(() => {
       theme.choice();
       theme.isDark();
-      untracked(() => this.clear());
+      untracked(() => this.discard());
     });
     inject(Dialog)
       .afterOpened.pipe(takeUntilDestroyed())
       .subscribe((opened) => {
         // A select's option list opens as a CDK dialog with no role; it takes over nothing.
-        if (opened.config.role !== null) this.clear();
+        if (opened.config.role !== null) this.discard();
       });
   }
 
   /** The typed value, emptied in the same step. */
   take(): string {
-    const value = this.input()?.nativeElement.value ?? '';
-    this.clear();
+    const element = this.input()?.nativeElement;
+    if (!element || element.value === '') return '';
+    const { value } = element;
+    element.value = '';
+    this.typed.emit(false);
     return value;
   }
 
-  clear(): void {
-    const element = this.input()?.nativeElement;
-    if (!element || element.value === '') return;
-    element.value = '';
-    this.typed.emit(false);
+  protected discard(): void {
+    if (this.take() !== '') this.discarded.emit();
   }
 }
