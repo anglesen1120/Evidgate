@@ -94,6 +94,39 @@ public sealed class RedactionPipelineTests
         outcome.Report.Findings.ShouldBeEmpty();
     }
 
+    // The digits "049-4466659" inside the id read as a phone number.
+    private const string PhoneShapedId = "01a2a217-6116-70e4-a049-4466659b3f9c";
+
+    [Fact]
+    public void Redact_PhoneRule_LeavesRecordIdsAlone()
+    {
+        var ids = string.Join('\n', Enumerable.Range(0, 10_000).Select(_ => "item " + Guid.CreateVersion7()));
+        var payload = PhoneShapedId + "\n" + PhoneShapedId.ToUpperInvariant() + "\n" + ids;
+
+        var outcome = Pipeline.Redact(payload);
+
+        outcome.Blocked.ShouldBeFalse();
+        outcome.Text.ShouldBe(payload);
+        outcome.Report.Findings.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("call 0912345" + "678 about " + PhoneShapedId, "0912345" + "678")]
+    [InlineData(PhoneShapedId + " 0912345" + "678", "0912345" + "678")]
+    [InlineData(PhoneShapedId + "-0912345" + "678", "0912345" + "678")]
+    [InlineData("call 0912-345-" + "678 now", "0912-345-" + "678")]
+    // Not a UUID: the last group one short and one over, and the third group one short.
+    [InlineData("01a2a217-6116-70e4-a049-0446665" + "9123", "0446665" + "9123")]
+    [InlineData("01a2a217-6116-70e4-a049-0446665" + "9123ab", "0446665" + "9123")]
+    [InlineData("01a2a217-6116-70e-a049-4466659b3f9c", "049-4466659")]
+    public void Redact_PhoneRule_StillMasksNumbersOutsideARecordId(string payload, string number)
+    {
+        var outcome = Pipeline.Redact(payload);
+
+        outcome.Text.ShouldNotContain(number);
+        outcome.Report.Findings.ShouldContain(finding => finding.RuleId == "phone");
+    }
+
     [Fact]
     public void Redact_LeavesBenignTextByteIdentical()
     {

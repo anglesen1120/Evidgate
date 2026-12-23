@@ -140,7 +140,7 @@ internal sealed partial class GenerationEvalWorld : IAsyncDisposable
         var project = Guid.CreateVersion7();
         var node = Guid.CreateVersion7();
         Guid? intake = fixture.Items is null ? Guid.CreateVersion7() : null;
-        var items = (fixture.Items ?? []).Select(_ => NewTargetId()).ToList();
+        var items = (fixture.Items ?? []).Select(_ => Guid.CreateVersion7()).ToList();
         var profile = fixture.Role is null ? default : await SeedProfileAsync(fixture);
 
         await using (var seed = await TenantScope.BeginAsync(_fixture.OwnerConnectionString(_database.Name)))

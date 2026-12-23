@@ -85,7 +85,7 @@ internal static class RedactionRules
         new("bearer_token", @"\bbearer\s+[A-Za-z0-9._~+/=\-]{8,}", Replacement: "Bearer [redacted:bearer_token]", Prefilter: "earer"),
         new("email", @"[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)+", Prefilter: "@"),
         new("labelled_credential", SecretShape.VietnameseLabelledCredentialPattern, ChosenValuesOnly: true),
-        new("phone", @"(?<!\d)(?:\+84|0)[\s.\-]?[2-9](?:[\s.\-]?\d){8,9}(?!\d)"),
+        new("phone", @"(?<!\d)(?:\+84|0)[\s.\-]?[2-9](?:[\s.\-]?\d){8,9}(?!\d)", KeepsRecordIds: true),
         new("phone", @"(?<![\w+])\+\d[\d\s.\-()]{8,16}\d"),
         new("input_value", @"(\bvalue\s*=\s*)""(?!\[redacted:input_value\]"")[^""]*""", Replacement: "$1\"[redacted:input_value]\"", Prefilter: "value"),
         new("input_value", @"(\bvalue\s*=\s*)'(?!\[redacted:input_value\]')[^']*'", Replacement: "$1'[redacted:input_value]'", Prefilter: "value"),
@@ -373,9 +373,22 @@ internal static class RedactionRules
     }
 
     // ChosenValuesOnly: group 1 is masked only when it reads as a chosen value, so policy prose stays readable.
+    // KeepsRecordIds: a match wholly inside a canonical UUID is digits of a record id the answer has to echo.
     private sealed record Rule(
-        string Id, string Pattern, string? Replacement = null, string? Prefilter = null, bool ChosenValuesOnly = false)
+        string Id,
+        string Pattern,
+        string? Replacement = null,
+        string? Prefilter = null,
+        bool ChosenValuesOnly = false,
+        bool KeepsRecordIds = false)
     {
+        private const int UuidLength = 36;
+
+        private static readonly Regex Uuid = new(
+            @"\G\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b",
+            RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase,
+            MatchTimeout);
+
         private readonly Regex _regex = new(
             Pattern,
             RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase,
@@ -410,6 +423,11 @@ internal static class RedactionRules
                             match.Value.AsSpan(0, start), _marker, match.Value.AsSpan(start + length));
                     }
 
+                    if (KeepsRecordIds && IsInsideUuid(text, match))
+                    {
+                        return match.Value;
+                    }
+
                     matches++;
                     return match.Result(_marker);
                 });
@@ -425,6 +443,20 @@ internal static class RedactionRules
                 counts["regex_timeout"] = counts.GetValueOrDefault("regex_timeout") + 1;
                 return "[redacted:regex_timeout]";
             }
+        }
+
+        private static bool IsInsideUuid(string text, Match match)
+        {
+            // Only a UUID starting this far back at most can hold the whole match; \G keeps each try in place.
+            for (var start = Math.Max(0, match.Index + match.Length - UuidLength); start <= match.Index; start++)
+            {
+                if (Uuid.IsMatch(text, start))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 }
