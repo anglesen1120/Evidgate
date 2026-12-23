@@ -318,6 +318,7 @@ Headless Chromium (Playwright), `file://`, last run after the last prototype edi
 - axe run on all 382 renders: 0 violations.
 - 0 horizontal scroll at 390 px, 0 controls under 24 px, 0 duplicate ids, 0 secret inputs with a value.
 - 4 findings, all on the index in Vietnamese: it lists the English `state` ids on purpose.
+- Looked at by eye, as scaled contact sheets: the 56 default renders of the 7 surface pages (all 8 combinations) and each of the 113 states at 1440 light en; after the last fix, the 4 renders that changed (`05-plans` `assigned` and `published-starter`, 1440 and 390) again.
 
 | Screenshot | Shows |
 |---|---|

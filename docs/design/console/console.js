@@ -20,6 +20,8 @@
   const afterStale = params.get('after') === 'stale';
   const newer = afterStale || NEWER.includes(content);
   const tokens = newer ? [content, 'newer'] : [content];
+  /* A page's `after` map names what one outcome hands to the next, e.g. a just-published revision. */
+  if (Object.values(cfg.after || {}).includes(params.get('after'))) tokens.push(params.get('after'));
 
   const esc = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   const L = (en, vi) => `<span data-vi="${esc(vi)}">${esc(en)}</span>`;
@@ -288,6 +290,10 @@
     document.querySelectorAll('[data-unless]').forEach((el) => {
       if (matches(el.dataset.unless)) el.hidden = true;
     });
+    /* A hidden option stays selected in a select; move to the first one the state shows. */
+    document.querySelectorAll('select').forEach((select) => {
+      if (select.selectedOptions[0]?.hidden) select.selectedIndex = [...select.options].findIndex((o) => !o.hidden);
+    });
     if (hideOn.includes(content)) document.querySelectorAll('[data-content]').forEach((el) => (el.hidden = true));
     if (content === 'invalid') {
       document.querySelectorAll('[data-invalid-field]').forEach((el) => el.setAttribute('aria-invalid', 'true'));
@@ -331,6 +337,7 @@
     if (cfg.carry && next === 'success') extra.push(cfg.carry());
     if (newer && next === 'success') next = 'stale-published';
     else if (newer && next !== 'default' && !next.startsWith('stale')) extra.push('after=stale');
+    else if (cfg.after?.[content] && next !== 'default') extra.push(`after=${cfg.after[content]}`);
     const target = url(here, next);
     location.assign(extra.length ? target + (target.includes('?') ? '&' : '?') + extra.join('&') : target);
   }

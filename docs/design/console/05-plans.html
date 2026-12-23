@@ -30,7 +30,8 @@
     </div>
     <div class="c-banner c-banner--success" role="status" data-when="assigned">
       <h2 tabindex="-1" data-focus data-vi="Đã gán gói">Plan assigned</h2>
-      <p data-vi="Tổ chức …00a1 dùng gói example-starter, bản sửa đổi 1, từ 2030-01-12 14:00 UTC. Việc gán gói không cộng tín dụng.">Organization …00a1 uses example-starter revision 1 from 2030-01-12 14:00 UTC. Assigning a plan posts no credit.</p>
+      <p data-unless="starter2" data-vi="Tổ chức …00a1 dùng gói example-starter, bản sửa đổi 1, từ 2030-01-12 14:00 UTC. Việc gán gói không cộng tín dụng.">Organization …00a1 uses example-starter revision 1 from 2030-01-12 14:00 UTC. Assigning a plan posts no credit.</p>
+      <p data-when="starter2" data-vi="Tổ chức …00a1 dùng gói example-starter, bản sửa đổi 2, từ 2030-01-12 14:00 UTC. Việc gán gói không cộng tín dụng.">Organization …00a1 uses example-starter revision 2 from 2030-01-12 14:00 UTC. Assigning a plan posts no credit.</p>
     </div>
     <div class="c-banner c-banner--success" role="status" data-when="published-new">
       <h2 tabindex="-1" data-focus data-vi="Đã công bố gói mới">New plan published</h2>
@@ -60,7 +61,7 @@
           <caption class="v3-sr-only" data-vi="Các gói đã công bố">Published plans</caption>
           <thead><tr><th scope="col" data-vi="Gói">Plan</th><th scope="col" data-vi="Bản sửa đổi">Revision</th><th scope="col" data-vi="Kết quả kiểm thử / kỳ">Results / period</th><th scope="col" data-vi="Phút runner / kỳ">Runner minutes / period</th><th scope="col" data-vi="Trần tín dụng AI (micro)">AI credit ceiling (micro-units)</th></tr></thead>
           <tbody>
-            <tr><th scope="row"><span class="v3-cell-label" data-vi="Gói">Plan</span><code>example-starter</code></th><td><span class="v3-cell-label" data-vi="Bản sửa đổi">Revision</span><span data-unless="published-starter">1</span><span data-when="published-starter">2</span></td><td><span class="v3-cell-label" data-vi="Kết quả / kỳ">Results / period</span>1000</td><td><span class="v3-cell-label" data-vi="Phút runner / kỳ">Runner minutes / period</span>100</td><td><span class="v3-cell-label" data-vi="Trần tín dụng AI">AI credit ceiling</span>1000000</td></tr>
+            <tr><th scope="row"><span class="v3-cell-label" data-vi="Gói">Plan</span><code>example-starter</code></th><td><span class="v3-cell-label" data-vi="Bản sửa đổi">Revision</span><span data-unless="published-starter starter2">1</span><span data-when="published-starter starter2">2</span></td><td><span class="v3-cell-label" data-vi="Kết quả / kỳ">Results / period</span>1000</td><td><span class="v3-cell-label" data-vi="Phút runner / kỳ">Runner minutes / period</span>100</td><td><span class="v3-cell-label" data-vi="Trần tín dụng AI">AI credit ceiling</span>1000000</td></tr>
             <tr><th scope="row"><span class="v3-cell-label" data-vi="Gói">Plan</span><code>example-team</code></th><td><span class="v3-cell-label" data-vi="Bản sửa đổi">Revision</span><span data-unless="success newer">3</span><span data-when="success newer" data-unless="stale-published">4</span><span data-when="stale-published">5</span></td><td><span class="v3-cell-label" data-vi="Kết quả / kỳ">Results / period</span><span data-unless="newer">5000</span><span data-when="newer" data-unless="stale-published">5500</span><span data-when="stale-published">6000</span></td><td><span class="v3-cell-label" data-vi="Phút runner / kỳ">Runner minutes / period</span>500</td><td><span class="v3-cell-label" data-vi="Trần tín dụng AI">AI credit ceiling</span>5000000</td></tr>
             <tr data-when="published-new"><th scope="row"><span class="v3-cell-label" data-vi="Gói">Plan</span><code>example-enterprise</code></th><td><span class="v3-cell-label" data-vi="Bản sửa đổi">Revision</span>1</td><td><span class="v3-cell-label" data-vi="Kết quả / kỳ">Results / period</span>20000</td><td><span class="v3-cell-label" data-vi="Phút runner / kỳ">Runner minutes / period</span>2000</td><td><span class="v3-cell-label" data-vi="Trần tín dụng AI">AI credit ceiling</span>20000000</td></tr>
           </tbody>
@@ -138,7 +139,7 @@
           </div>
           <dl class="c-facts">
             <dt data-vi="Kỳ">Period</dt><dd>2030-01</dd>
-            <dt data-vi="Gói hiện tại">Current plan</dt><dd data-unless="empty assigned"><code>example-team</code> · 3</dd><dd data-when="assigned"><code>example-starter</code> · 1</dd><dd data-when="empty" data-vi="Chưa gán">Not assigned</dd>
+            <dt data-vi="Gói hiện tại">Current plan</dt><dd data-unless="empty assigned"><code>example-team</code> · 3</dd><dd data-when="assigned" data-unless="starter2"><code>example-starter</code> · 1</dd><dd data-when="starter2"><code>example-starter</code> · 2</dd><dd data-when="empty" data-vi="Chưa gán">Not assigned</dd>
             <dt data-vi="Kết quả: đã dùng / đã giữ / còn lại">Results: used / committed / left</dt>
             <dd data-unless="exhausted empty assigned">1200 / 100 / 3700</dd>
             <dd data-when="assigned">1200 / 100 / 0</dd>
@@ -157,10 +158,11 @@
           <p class="c-hint" data-when="empty" data-vi="Hãy công bố một gói trước khi gán.">Publish a plan before assigning one.</p>
           <div class="v3-field" data-unless="empty">
             <label class="c-field-label" for="candidate" data-vi="Gói mới">New plan</label>
-            <select class="v3-input" id="candidate"><option data-unless="published-starter">example-starter · 1</option><option data-when="published-starter">example-starter · 2</option><option data-unless="success newer">example-team · 3</option><option data-when="success newer" data-unless="stale-published">example-team · 4</option><option data-when="stale-published">example-team · 5</option><option data-when="published-new">example-enterprise · 1</option></select>
+            <select class="v3-input" id="candidate"><option data-unless="published-starter starter2">example-starter · 1</option><option data-when="published-starter starter2">example-starter · 2</option><option data-unless="success newer">example-team · 3</option><option data-when="success newer" data-unless="stale-published">example-team · 4</option><option data-when="stale-published">example-team · 5</option><option data-when="published-new">example-enterprise · 1</option></select>
           </div>
+          <p class="c-hint" id="assigned-hint" data-when="assigned" data-vi="Đây là gói đang dùng.">This is the current plan.</p>
           <div class="c-actions c-actions--end" data-unless="empty">
-            <button type="button" class="v3-btn v3-btn--primary" data-opens="confirm-assign" data-vi="Xem lại và gán…">Review and assign…</button>
+            <button type="button" class="v3-btn v3-btn--primary" id="assign-plan" data-opens="confirm-assign" data-vi="Xem lại và gán…">Review and assign…</button>
           </div>
         </div>
       </section>
@@ -189,7 +191,7 @@
 <dialog class="v3-dialog v3-dialog--view" id="dlg-confirm-assign" aria-labelledby="assign-title" aria-describedby="assign-text assign-effects">
   <div class="v3-dialog__header"><h2 id="assign-title" data-vi="Hạ gói cho tổ chức …00a1?">Move organization …00a1 to a smaller plan?</h2></div>
   <div class="v3-body">
-    <p id="assign-text" data-vi="example-team · 3 → example-starter · 1. Có hiệu lực ngay sau khi gán.">example-team · 3 → example-starter · 1. Takes effect as soon as it is assigned.</p>
+    <p id="assign-text"><span data-unless="published-starter" data-vi="example-team · 3 → example-starter · 1. Có hiệu lực ngay sau khi gán.">example-team · 3 → example-starter · 1. Takes effect as soon as it is assigned.</span><span data-when="published-starter" data-vi="example-team · 3 → example-starter · 2. Có hiệu lực ngay sau khi gán.">example-team · 3 → example-starter · 2. Takes effect as soon as it is assigned.</span></p>
     <ul id="assign-effects">
       <li data-vi="Kết quả còn lại trong kỳ: 3700 → 0 (đã dùng 1200, vượt mức 1000).">Results left this period: 3700 → 0 (1200 used, above the new limit of 1000).</li>
       <li data-vi="Phút runner còn lại: 70 → 0 (đã dùng 410, mức mới 100).">Runner minutes left: 70 → 0 (410 used, new limit 100).</li>
@@ -208,6 +210,7 @@
   window.CONSOLE = {
     grantStates: ['default', 'empty', 'success', 'assigned', 'exhausted', 'approval', 'invalid', 'stale', 'stale-current', 'stale-kept', 'stale-published', 'new-plan', 'published-new', 'published-starter'],
     stale: { revision: '00000000-0000-7000-8000-000000000006', rows: [['#p-results', 'Results per period', 'Kết quả mỗi kỳ', '6000', '5500']] },
+    after: { 'published-starter': 'starter2' },
   };
 
   /* The editor holds the chosen plan: results, runner minutes, AI ceiling, outcome state. */
@@ -236,6 +239,11 @@
       plan.value = 'new';
       document.getElementById('new-plan-field').hidden = false;
       document.getElementById('publish-plan').dataset.go = 'published-new';
+    }
+    /* The only move drawn is to the smaller plan, so it is closed once that plan is assigned. */
+    if (state === 'assigned') {
+      for (const id of ['candidate', 'assign-plan']) document.getElementById(id).disabled = true;
+      document.getElementById('candidate').setAttribute('aria-describedby', 'assigned-hint');
     }
     /* The comparison on a stale screen belongs to example-team; finish it before editing another. */
     if (state.startsWith('stale') && state !== 'stale-published') plan.disabled = true;
