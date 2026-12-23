@@ -3,6 +3,7 @@ using System.Text.Json;
 using Evidgate.BuildingBlocks.Persistence.PlatformSettings;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
+using Evidgate.BuildingBlocks.SharedKernel.Secrets;
 using Evidgate.Modules.Healing.Contracts;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -34,20 +35,37 @@ internal static class AiSettingsGroups
         return new PlatformSettingsGroup(
             AiSettingsContract.Group,
             schemaVersion: 1,
-            [
-                new PlatformSettingField(
-                    AiSettingsContract.SmallModel, PlatformSettingKind.Text, ModelKey(AiSettingsContract.SmallModel), MaxLength: AiModelCatalogOptions.MaxModelLength),
-                new PlatformSettingField(
-                    AiSettingsContract.LargeModel, PlatformSettingKind.Text, ModelKey(AiSettingsContract.LargeModel), MaxLength: AiModelCatalogOptions.MaxModelLength),
-            ],
+            [ModelField(AiSettingsContract.SmallModel), ModelField(AiSettingsContract.LargeModel)],
             new Dictionary<string, object>(StringComparer.Ordinal)
             {
                 [AiSettingsContract.SmallModel] = ConfiguredModel(configuration, AiSettingsContract.SmallModel),
                 [AiSettingsContract.LargeModel] = ConfiguredModel(configuration, AiSettingsContract.LargeModel),
             },
-            [new PlatformSecretSlot(AiSettingsContract.ProviderKey)],
+            [
+                new PlatformSecretSlot(
+                    AiSettingsContract.ProviderKey,
+                    Deployed: cancellationToken => DeployedKeyAsync(services, cancellationToken)),
+            ],
             (candidate, cancellationToken) =>
                 services.GetRequiredService<AiSettingsCheck>().CheckAsync(candidate, cancellationToken));
+    }
+
+    // A published blank is the baseline of a model nobody had configured then: the configured one applies.
+    private static PlatformSettingField ModelField(string field) => new(
+        field,
+        PlatformSettingKind.Text,
+        ModelKey(field),
+        MaxLength: AiModelCatalogOptions.MaxModelLength,
+        Unset: stored => stored.ValueEquals(string.Empty));
+
+    private static async ValueTask<bool> DeployedKeyAsync(IServiceProvider services, CancellationToken cancellationToken)
+    {
+        var provider = services.GetRequiredService<IOptions<HealingProviderOptions>>().Value;
+        return provider.Kind == HealingProviderKind.Http
+            && (await HealingLlmApiKeyHandler
+                    .ReadKeyAsync(services.GetRequiredService<ISecretProvider>(), provider, cancellationToken)
+                    .ConfigureAwait(false))
+                .Fault is null;
     }
 
     internal static string ConfiguredModel(IConfiguration configuration, string field) =>
@@ -70,7 +88,8 @@ internal static class AiSettingsGroups
                     AiSettingsContract.DailyCapMicro,
                     PlatformSettingKind.WholeNumber,
                     $"{HealingProviderOptions.SectionName}:{nameof(HealingProviderOptions.GlobalDailyCapMicro)}",
-                    Maximum: UnboundedCapMicro),
+                    Maximum: UnboundedCapMicro,
+                    Unset: stored => stored.GetInt64() >= UnboundedCapMicro),
             ],
             new Dictionary<string, object>(StringComparer.Ordinal) { [AiSettingsContract.DailyCapMicro] = baseline },
             check: (candidate, _) => ValueTask.FromResult(RefuseRaise(candidate, provider)));

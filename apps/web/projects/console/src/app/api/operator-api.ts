@@ -18,6 +18,7 @@ import {
   readSessionWire,
   readSettingsWire,
   type OperatorSession,
+  type Read,
   type SettingsHistoryPage,
   type SettingsView,
 } from './operator-wire';
@@ -80,22 +81,41 @@ export class OperatorApi {
     return decode(response, readHistoryWire);
   }
 
-  /** Publishes the whole field object over the revision `etag` names. */
+  /** A route one screen owns, with the same session and failure handling as every other call. */
+  async call<T>(
+    method: 'GET' | 'POST' | 'PUT',
+    path: string,
+    read: Read<T>,
+    options: { readonly body?: unknown; readonly etag?: string } = {},
+  ): Promise<{ readonly value: T; readonly etag: string | null }> {
+    const response = await this.send(
+      this.http.request<unknown>(method, `${BASE}${path}`, {
+        body: options.body,
+        headers: options.etag === undefined ? {} : { 'If-Match': options.etag },
+        observe: 'response',
+        timeout: TIMEOUT_MS,
+      }),
+    );
+    if (method === 'GET') this.recoverSession();
+    return { value: decode(response, read), etag: response.headers.get('ETag') };
+  }
+
+  /**
+   * Publishes the whole field object over the revision `etag` names. A secret slot left out of
+   * `secrets` keeps what it has; the values are sent once and never held here.
+   */
   async publish(
     group: string,
     fields: Readonly<Record<string, unknown>>,
     etag: string,
+    secrets?: Readonly<Record<string, string>>,
   ): Promise<CurrentSettings> {
     const response = await this.send(
-      this.http.put<unknown>(
-        settingsPath(group),
-        { fields },
-        {
-          observe: 'response',
-          headers: new HttpHeaders({ 'If-Match': etag }),
-          timeout: TIMEOUT_MS,
-        },
-      ),
+      this.http.put<unknown>(settingsPath(group), secrets ? { fields, secrets } : { fields }, {
+        observe: 'response',
+        headers: new HttpHeaders({ 'If-Match': etag }),
+        timeout: TIMEOUT_MS,
+      }),
     );
     return current(response);
   }

@@ -13,6 +13,16 @@
     "limit": 40,
     "mode": "beta"
   },
+  "applied": {
+    "limit": {
+      "value": 40,
+      "source": "revision"
+    },
+    "mode": {
+      "value": "beta",
+      "source": "revision"
+    }
+  },
   "secrets": {
     "api_key": {
       "configured": true,

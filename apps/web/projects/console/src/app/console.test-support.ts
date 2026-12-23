@@ -31,6 +31,7 @@ export function sessionBody(idleMs = 30 * 60_000): object {
     display_id: OPERATOR,
     idle_expires_at: new Date(Date.now() + idleMs).toISOString(),
     absolute_expires_at: new Date(Date.now() + 8 * 3_600_000).toISOString(),
+    signed_in_recently: true,
   };
 }
 
@@ -106,6 +107,10 @@ export const page = {
   rows: (): number => document.querySelectorAll('tbody[hlmTBody] tr').length,
 };
 
+// A lazy screen chunk can take longer than the default second to load on a busy machine.
+export const settle = <T>(check: () => T | Promise<T>): Promise<T> =>
+  vi.waitFor(check, { timeout: 4_000 });
+
 export class ConsoleUnderTest {
   private constructor(
     readonly http: HttpTestingController,
@@ -134,12 +139,12 @@ export class ConsoleUnderTest {
     const app = ConsoleUnderTest.start('/settings');
     (await app.request('GET', SESSION_URL)).flush(sessionBody());
     await app.serveSettings(3, 90, history, cursor);
-    await vi.waitFor(() => page.input());
+    await settle(() => page.input());
     return app;
   }
 
   request(method: string, url: string): Promise<TestRequest> {
-    return vi.waitFor(() =>
+    return settle(() =>
       this.http.expectOne((request) => request.method === method && request.url === url),
     );
   }

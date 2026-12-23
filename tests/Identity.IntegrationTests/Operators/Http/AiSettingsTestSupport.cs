@@ -84,13 +84,7 @@ internal static class AiSettingsDefaults
             Logs = logs,
             Listen = listen,
             PollInterval = poll,
-            Services = services =>
-            {
-                services.AddHttpClient("HttpHealingLlmProvider")
-                    .ConfigurePrimaryHttpMessageHandler(() => handler);
-                services.AddHttpClient("healing-llm-key-check")
-                    .ConfigurePrimaryHttpMessageHandler(() => handler);
-            },
+            Services = services => services.UseFakeProvider(handler),
         };
 }
 

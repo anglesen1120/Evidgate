@@ -54,15 +54,34 @@ internal sealed record SettingsPublishRequest(JsonElement Fields, IReadOnlyDicti
 internal sealed record SettingsRevisionHead(
     Guid Id, long Seq, string ActorType, Guid? ActorId, string? RequestId, DateTimeOffset CreatedAt);
 
-/// <summary>What a secret slot shows: whether it holds one and since when. Never the secret.</summary>
+/// <summary>
+/// What a secret slot shows: whether a secret is in use and since when it was published; configured with no time is
+/// one the deployment supplies. Never the secret.
+/// </summary>
 internal sealed record SettingsSecretStatus(bool Configured, DateTimeOffset? RotatedAt);
 
+/// <summary>A field's value in force and whether it is the deployment's or the stored revision's.</summary>
+/// <param name="Value">The value consumers use now.</param>
+/// <param name="Source"><c>deployment</c> or <c>revision</c>.</param>
+internal sealed record SettingsAppliedValue(JsonElement Value, string Source)
+{
+    internal const string Deployment = "deployment";
+    internal const string Revision = "revision";
+}
+
 /// <summary>A group's current revision.</summary>
+/// <param name="Group">The group.</param>
+/// <param name="SchemaVersion">Version of the field set.</param>
+/// <param name="Revision">The revision's head.</param>
+/// <param name="Fields">The stored fields.</param>
+/// <param name="Applied">What consumers use now, which differs where nothing was published.</param>
+/// <param name="Secrets">The status of each secret slot.</param>
 internal sealed record SettingsView(
     string Group,
     int SchemaVersion,
     SettingsRevisionHead Revision,
     JsonElement Fields,
+    IReadOnlyDictionary<string, SettingsAppliedValue> Applied,
     IReadOnlyDictionary<string, SettingsSecretStatus> Secrets);
 
 /// <summary>One revision in a group's history.</summary>

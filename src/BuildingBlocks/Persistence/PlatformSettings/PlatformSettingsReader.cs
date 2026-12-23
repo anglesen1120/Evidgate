@@ -173,9 +173,11 @@ internal sealed partial class PlatformSettingsReader : IPlatformSettings
                 foreach (var field in definition.Fields)
                 {
                     var value = configured.GetProperty(field.Name);
+                    // A stored "nothing published" leaves the configured value in force, so nothing is ignored.
                     if (first.TryGetProperty(field.Name, out var captured)
                         && !JsonElement.DeepEquals(value, captured)
-                        && !read.Snapshot.Matches(field.Name, value))
+                        && !read.Snapshot.Matches(field.Name, value)
+                        && !read.Snapshot.Leaves(field))
                     {
                         LogConfigurationIgnored(field.ConfigurationKey);
                     }

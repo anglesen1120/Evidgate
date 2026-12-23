@@ -24,8 +24,11 @@ const NAMED_ROLES: Readonly<Record<string, true>> = {
 
 /** Text that is the same in every language: product names, ids, wire names and times. */
 const NOT_TRANSLATED = [
-  /Evidgate|Google Workspace|Tiếng Việt|English|ETag|UTC/g,
+  /Evidgate|Google Workspace|Microsoft Entra ID|OpenID Connect|Client ID|Tiếng Việt|English|ETag|UTC/g,
   /identity\.api_token|max_lifetime_days(: \d+)?/g,
+  /signin\.(google|entra)|client_id: \S*|client_secret|\S+\.apps\.googleusercontent\.com/g,
+  /ai\.spend|(small_model|large_model|daily_cap_micro)(: [\w-]+)?|provider_key|billing:write/g,
+  /Anthropic|api\.example\.test|example-model-\w+|example drill|enabled|disabled|shadow/g,
   /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|…[0-9a-f]{4}/g,
   /req-example-\d+|example-hash-\d+/g,
   /\d{4}-\d\d-\d\dT[\d:.]+(Z|[+-]\d\d:\d\d)/g,
@@ -76,12 +79,15 @@ async function accessibleNodes(page: Page): Promise<NamedNode[]> {
   const session = await page.context().newCDPSession(page);
   const { nodes } = await session.send('Accessibility.getFullAXTree');
   await session.detach();
-  return nodes
-    .filter((node) => !node.ignored)
-    .map((node) => ({
-      role: String(node.role?.value ?? ''),
-      name: String(node.name?.value ?? '').trim(),
-    }));
+  return (
+    nodes
+      // A text box is one rendered line of a text node, which is listed whole.
+      .filter((node) => !node.ignored && node.role?.value !== 'InlineTextBox')
+      .map((node) => ({
+        role: String(node.role?.value ?? ''),
+        name: String(node.name?.value ?? '').trim(),
+      }))
+  );
 }
 
 /** The names of every control, in document order; an empty one is a failure. */
@@ -152,7 +158,7 @@ export async function expectSoundScreen(
  */
 export async function unreachable(page: Page): Promise<string[]> {
   return page.evaluate(() => {
-    const dialog = document.querySelector('[role="dialog"]');
+    const dialog = document.querySelector('[role="dialog"], [role="alertdialog"]');
     const scope = dialog ?? document.body;
     const faults: string[] = [];
     const inside = (box: DOMRect) =>
@@ -171,8 +177,11 @@ export async function unreachable(page: Page): Promise<string[]> {
     for (const element of scope.querySelectorAll('*')) {
       if (!shown(element)) continue;
       const style = getComputedStyle(element);
+      // A text input scrolls a long value itself.
       const cuts = (overflow: string, over: number) =>
-        (overflow === 'hidden' || overflow === 'clip') && over > 1;
+        !(element instanceof HTMLInputElement) &&
+        (overflow === 'hidden' || overflow === 'clip') &&
+        over > 1;
       if (
         cuts(style.overflowX, element.scrollWidth - element.clientWidth) ||
         cuts(style.overflowY, element.scrollHeight - element.clientHeight)

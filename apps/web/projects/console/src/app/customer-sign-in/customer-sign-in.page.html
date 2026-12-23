@@ -1,0 +1,49 @@
+<div class="grid gap-(--eg-space-5)">
+  <app-page-header [title]="title" [description]="description" />
+
+  @let state = page(); @switch (state.status) { @case ('loading') {
+  <app-loading-pattern [layout]="'form'" [busy]="true" />
+  } @case ('failed') { @if (state.status === 'failed') {
+  <ops-load-failure [error]="state.error" (retry)="load()" (back)="leave()" />
+  } } @case ('ready') { @for (store of stores; track store.group.id) {
+  <ops-settings-notices [store]="store" />
+  }
+  <section class="grid gap-(--eg-space-4)" aria-labelledby="sign-in-oidc-title">
+    <h2
+      id="sign-in-oidc-title"
+      class="m-0 text-lg font-semibold"
+      i18n="@@console.sign-in-settings.oidc"
+    >
+      OpenID Connect sign-in
+    </h2>
+    <div
+      class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,22rem),1fr))] items-start gap-(--eg-space-5)"
+    >
+      @for (store of stores; track store.group.id) { @switch (store.screen().status) { @case
+      ('loading') {
+      <app-loading-pattern [layout]="'form'" [busy]="true" />
+      } @case ('failed') { @if (failureOf(store); as error) {
+      <ops-load-failure
+        [error]="error"
+        [context]="store.group.context"
+        (retry)="store.load()"
+        (back)="leave()"
+      />
+      } } @case ('ready') {
+      <ops-current-value-form [store]="store" [headingLevel]="3" />
+      } } }
+    </div>
+  </section>
+  @for (store of stores; track store.group.id) { @if (store.current(); as current) {
+  <section
+    class="grid gap-(--eg-space-4)"
+    [attr.aria-labelledby]="'sign-in-revisions-' + store.group.anchor"
+  >
+    <h2 class="m-0 text-lg font-semibold" [id]="'sign-in-revisions-' + store.group.anchor">
+      {{ revisionsTitle(store.group.title) }}
+    </h2>
+    <ops-revision-facts [view]="current.view" [headingLevel]="3" />
+    <ops-revision-history [store]="store" [headingLevel]="3" />
+  </section>
+  } } } }
+</div>
