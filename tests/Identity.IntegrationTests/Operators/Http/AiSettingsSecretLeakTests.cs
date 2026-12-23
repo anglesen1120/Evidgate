@@ -126,7 +126,7 @@ public sealed class AiSettingsSecretLeakTests(DatabaseFixture fixture)
         refused.Status.ShouldBe(HttpStatusCode.UnprocessableEntity);
         var timedOut = await PublishAsync(tag, slow);
         timedOut.Status.ShouldBe(HttpStatusCode.UnprocessableEntity);
-        var outdated = await PublishAsync("\"999\"", stale);
+        var outdated = await PublishAsync($"\"{Guid.CreateVersion7():D}\"", stale);
         outdated.Status.ShouldBe(HttpStatusCode.PreconditionFailed);
         await AiSettingsDb.InjectAiAuditFailureAsync(host);
         var failed = await PublishAsync(tag, rolledBack);

@@ -6,17 +6,27 @@ namespace Architecture.Tests;
 /// <summary>
 /// The provider adapter seam is reachable from production code through one component: the Healing gateway owns the
 /// consent gate, schema validation, retry, recording and fail-closed behaviour, and an adapter owns transport only.
-/// A second production dependency on <see cref="IHealingLlmProvider"/> would be a send path that skips the gateway.
+/// A second production dependency on <see cref="IHealingLlmProvider"/> or <see cref="IHealingAdmittedProvider"/> would
+/// be a send path that skips the gateway.
 /// </summary>
 public sealed class HealingLlmProviderBoundaryTests
 {
     private const string Needle = "IHealingLlmProvider";
+
+    private const string AdmittedNeedle = "IHealingAdmittedProvider";
+
+    private const string HttpAdapterNeedle = "HttpHealingLlmProvider";
 
     private const string KeyCheckFile =
         "src/Modules/Evidgate.Modules.Healing/Application/AiProviderKeyCheck.cs";
 
     private const string GatewayFile =
         "src/Modules/Evidgate.Modules.Healing/Application/HealingLlmGateway.cs";
+
+    private const string HttpAdapterFile =
+        "src/Modules/Evidgate.Modules.Healing/Application/HttpHealingLlmProvider.cs";
+
+    private const string ModuleFile = "src/Modules/Evidgate.Modules.Healing/HealingModule.cs";
 
     /// <summary>
     /// The files of <c>src/</c> that legitimately name the contract: its declaration, the three implementations and
@@ -26,16 +36,23 @@ public sealed class HealingLlmProviderBoundaryTests
     [
         "src/Modules/Evidgate.Modules.Healing.Contracts/IHealingLlmProvider.cs",
         "src/Modules/Evidgate.Modules.Healing/Application/DisabledHealingLlmProvider.cs",
+        "src/Modules/Evidgate.Modules.Healing/Application/HealingLlmGateway.Attempt.cs",
         GatewayFile,
-        "src/Modules/Evidgate.Modules.Healing/Application/HttpHealingLlmProvider.cs",
+        HttpAdapterFile,
         "src/Modules/Evidgate.Modules.Healing/Application/MockHealingLlmProvider.cs",
-        "src/Modules/Evidgate.Modules.Healing/HealingModule.cs",
+        ModuleFile,
     ];
 
     /// <summary>Only the gateway consumes the seam; the others declare, implement or register it.</summary>
     [Fact]
     public void Only_the_gateway_and_its_adapters_name_the_provider_contract() =>
-        Scan("src", Needle).Order(StringComparer.Ordinal).ShouldBe(AllowedFiles);
+        Scan("src", Needle).Union(Scan("src", AdmittedNeedle)).Order(StringComparer.Ordinal).ShouldBe(AllowedFiles);
+
+    /// <summary>Resolving the concrete adapter would be the same bypass under another name.</summary>
+    [Fact]
+    public void Only_the_key_check_and_the_registration_name_the_http_adapter() =>
+        Scan("src", HttpAdapterNeedle).Order(StringComparer.Ordinal).ShouldBe(
+            [KeyCheckFile, HttpAdapterFile, ModuleFile]);
 
     /// <summary>
     /// The one send that does not go through the gateway: checking a candidate provider key, which has no tenant and no

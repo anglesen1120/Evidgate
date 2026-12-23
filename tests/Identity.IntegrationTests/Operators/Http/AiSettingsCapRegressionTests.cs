@@ -52,7 +52,7 @@ public sealed class AiSettingsCapRegressionTests(DatabaseFixture fixture)
         view.Json.GetProperty("catalog").GetProperty("models").EnumerateArray().Select(m => m.GetProperty("id").GetString())
             .ShouldContain(AiSettingsDefaults.BaselineSmall);
 
-        var above = await AiSettingsGateway.InvokeAdmittedAsync(lowHost, tenant, AiSettingsDefaults.BaselineSmall);
+        var above = await AiSettingsGateway.InvokeAsync(lowHost, tenant, AiSettingsDefaults.BaselineSmall);
         above.Refusal.ShouldBe(AuthoringLlmRefusal.SpendCapReached);
         lowHandler.GatewayCalls.ShouldBeEmpty();
         var below = await AiSettingsGateway.InvokeAdmittedAsync(highHost, tenant, AiSettingsDefaults.BaselineSmall);

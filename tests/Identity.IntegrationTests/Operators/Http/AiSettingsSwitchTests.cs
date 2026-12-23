@@ -128,7 +128,7 @@ public sealed class AiSettingsSwitchTests(DatabaseFixture fixture)
         using var response = await actor.Client.SendAsync(request, token);
 
         ((int)response.StatusCode).ShouldBe(503);
-        response.Headers.RetryAfter?.Delta.ShouldBe(TimeSpan.FromSeconds(1));
+        response.Headers.RetryAfter.ShouldNotBeNull().Delta.ShouldBe(TimeSpan.FromSeconds(1));
         await tx.RollbackAsync(token);
         (await AiSettingsDb.SnapshotAsync(world.Database)).ShouldBe(before);
         var current = AiSettingsHttp.SystemSwitch(await AiSettingsHttp.ViewAiAsync(actor));
