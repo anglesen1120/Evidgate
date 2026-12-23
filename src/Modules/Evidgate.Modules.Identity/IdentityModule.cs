@@ -264,6 +264,13 @@ internal static class IdentityModule
         services.TryAddEnumerable(
             ServiceDescriptor.Singleton<IValidator<CreateApiTokenCommand>, CreateApiTokenCommandValidator>());
 
+        // Bearer evg_ authentication of tenant routes; the request reaches it through IHttpContextAccessor.
+        services.AddHttpContextAccessor();
+        services.TryAddSingleton<ApiTokenStore>();
+        services.TryAddSingleton<IApiTokenDenialAudit, ApiTokenDenialAudit>();
+        services.TryAddSingleton<ApiTokenVerifier>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<ICallerAuthenticator, ApiTokenAuthenticator>());
+
         return services;
     }
 

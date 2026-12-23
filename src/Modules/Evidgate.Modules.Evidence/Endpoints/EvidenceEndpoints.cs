@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
+using Evidgate.BuildingBlocks.Pipeline.Endpoints;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Evidence.Application;
@@ -51,14 +52,17 @@ public static class EvidenceEndpoints
             .WithSummary("Verify an uploaded artifact and complete its upload (06.1.2)");
 
         group.MapGet("/artifacts/{a:guid}", GetArtifactMetadataAsync)
+            .AllowApiToken()
             .Produces<ArtifactMetadataView>(StatusCodes.Status200OK)
             .WithSummary("Read one artifact's metadata; content-bearing members are gated when it is sensitive");
 
         group.MapGet("/artifacts/{a:guid}/download-url", IssueDownloadUrlAsync)
+            .AllowApiToken()
             .Produces<DownloadUrlResponse>(StatusCodes.Status200OK)
             .WithSummary("Issue a short-lived presigned download URL for one artifact");
 
         group.MapGet("/runs/{r:guid}/reports/{report_id:guid}/comparison", GetReportComparisonAsync)
+            .AllowApiToken()
             .Produces<ReportComparison>(StatusCodes.Status200OK)
             .WithSummary("Compare one stored report's declared counters with the cases its parse observed");
 

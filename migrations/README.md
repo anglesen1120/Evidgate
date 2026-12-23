@@ -1625,3 +1625,9 @@ target)` and `session_revoke_audit_append(org, actor, object_type, object_id, me
 - `0168` adds `public.run.capture_config text` (the `config.v1` document the create answered with, at most 131072 bytes) and `public.producer_slot.capture_control boolean` (what the slot's capability declared; NULL until one arrives). `evidgate_app` inserts `capture_config` and has no UPDATE on it; it gets UPDATE on `capture_control`. Rows that already exist stay NULL, nothing is back-filled.
 - `producer_slot_capture_guard` (BEFORE UPDATE OF `capture_control`) refuses to change a `false`, or to clear a `true`: `producer_slot_capture_control_reverted`, SQLSTATE `23514`.
 - Locks: ACCESS EXCLUSIVE on `public.run` and `public.producer_slot` for the transaction; adding the size CHECK scans `run` once; `lock_timeout` 5 s. Numbering: `0168` follows `0167`; the migrator refuses a gap. Deploy: the migrator before the API of this change. Rollback: deploy the previous API; both columns, the trigger and the grant may stay.
+
+## Notes on the API token audit actor (`0171`)
+
+- `0171` widens `audit_log_actor_type_check` to admit `api_token`, so a bearer request authenticated by a project API token can be recorded in `audit_log`.
+- It adds `evidgate.api_token_creator_disabled(uuid)`: one boolean for a token id of the current organization (unknown or foreign = disabled), `security definer`, `search_path = ''`, EXECUTE for `evidgate_app` only. `evidgate_app` holds no privilege on `public."user"`.
+- Locks: the check is dropped and re-added NOT VALID and not validated (the old, narrower check already proved every existing row), so there is no table scan; `lock_timeout` is 5 s. Numbering: `0171` follows `0170`; the migrator refuses a gap. Deploy: the migrator before the API of this change. Rollback: deploy the previous API; the function and the wider check may stay.

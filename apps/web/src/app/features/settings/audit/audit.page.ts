@@ -137,6 +137,7 @@ export class AuditPage {
     agent: AUDIT_ACTOR_TYPE_LABELS.agent,
     operator: AUDIT_ACTOR_TYPE_LABELS.platform_operator,
     system: AUDIT_ACTOR_TYPE_LABELS.system,
+    actorApi: AUDIT_ACTOR_TYPE_LABELS.api_token,
     action: $localize`:@@settings.audit.filter-action:Action`,
     objectType: $localize`:@@settings.audit.object-type:Object type`,
     actionHint: $localize`:@@settings.audit.action-hint:Use the exact action code, for example auth.login or run.create.`,

@@ -110,6 +110,12 @@ public static class ApiErrorCode
     /// <summary>The request addresses a project outside the principal's token scope (00 §9.1, 02 §4.3: 403).</summary>
     public const string ProjectScopeMismatch = "project_scope_mismatch";
 
+    /// <summary>403: an API token addressed another project of its own organization.</summary>
+    public const string TokenScopeMismatch = "token_scope_mismatch";
+
+    /// <summary>403: an API token does not hold the permission, or the route is not open to tokens.</summary>
+    public const string PermissionDenied = "permission_denied";
+
     /// <summary>The principal has no active membership in the org it addressed (02.1.2 AC2, 02.3.1 AC3: 403).</summary>
     public const string NoMembership = "no_membership";
 

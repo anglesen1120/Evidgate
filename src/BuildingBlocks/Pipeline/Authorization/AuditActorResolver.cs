@@ -15,6 +15,7 @@ public static class AuditActorResolver
             AuditActorTypes.CiProducer,
             service.CredentialId ?? (service.ProjectScope is { } project ? $"project:{project:D}" : "unbound")),
         { Kind: PrincipalKind.Operator } => new AuditActor(AuditActorTypes.PlatformOperator, "operator"),
+        { Kind: PrincipalKind.ApiToken, CredentialId: { } token } => new AuditActor(AuditActorTypes.ApiToken, token),
         _ => new AuditActor(AuditActorTypes.System, "system"),
     };
 }

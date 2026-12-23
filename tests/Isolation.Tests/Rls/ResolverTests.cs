@@ -165,6 +165,7 @@ public sealed partial class ResolverTests : HarnessTest
         ["evidgate.platform_secret_retire_unused"] = "0162_identity_platform_settings.sql",
         ["evidgate.healing_switch_set_system_operator"] = "0164_healing_console_switch.sql",
         ["evidgate.magic_link_cleanup"] = "0167_identity_email_magic_link.sql",
+        ["evidgate.api_token_creator_disabled"] = "0171_identity_api_token_audit_actor.sql",
     };
 
     private readonly ITestOutputHelper _output;

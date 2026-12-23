@@ -63,6 +63,7 @@ internal sealed class PermissionEvaluator(ITenantDb db, ISupportReadAccessor? su
                 .ConfigureAwait(false),
             PrincipalKind.ServicePrincipal => Service(permission, principal, context),
             PrincipalKind.Operator => Operator(permission, context),
+            PrincipalKind.ApiToken => ApiToken(permission, principal, context),
             _ => PermissionDecision.Denied(ApiErrorCode.Forbidden),
         };
     }
@@ -162,6 +163,22 @@ internal sealed class PermissionEvaluator(ITenantDb db, ISupportReadAccessor? su
     private static bool IsServiceClaim(string code) =>
         Permissions.IsKnown(code) && ServiceRoleCeiling.Contains(code);
 
+    // The claimed set already is stored ∩ creator; the deny set is applied again so no other caller can skip it.
+    private static PermissionDecision ApiToken(string permission, IRequestPrincipal principal, IRequestTenantContext context)
+    {
+        if (principal.ProjectScope is not { } scope || context.ProjectId != scope)
+        {
+            return PermissionDecision.Denied(ApiErrorCode.TokenScopeMismatch);
+        }
+
+        return IsTokenClaim(permission) && principal.ClaimedPermissions.Contains(permission)
+            ? PermissionDecision.Granted
+            : PermissionDecision.Denied(ApiErrorCode.PermissionDenied);
+    }
+
+    private static bool IsTokenClaim(string code) =>
+        Permissions.IsKnown(code) && !Permissions.TokenDenied.Contains(code);
+
     // No standing tenant access: the request must run under a support grant that names this org and permission.
     // The database re-checks the grant row, so this answer never widens what the operator role can read.
     private PermissionDecision Operator(string permission, IRequestTenantContext context) =>
@@ -214,6 +231,11 @@ internal sealed class PermissionEvaluator(ITenantDb db, ISupportReadAccessor? su
                 return principal.ClaimedPermissions.All(IsServiceClaim)
                     ? new CallerAccess(null, principal.ClaimedPermissions.ToHashSet(StringComparer.Ordinal))
                     : NoAccess;
+
+            case PrincipalKind.ApiToken:
+                return new CallerAccess(
+                    null,
+                    principal.ClaimedPermissions.Where(IsTokenClaim).ToHashSet(StringComparer.Ordinal));
 
             default:
                 return NoAccess;

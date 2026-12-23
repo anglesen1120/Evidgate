@@ -38,6 +38,8 @@ internal sealed class ListApiTokensQueryHandler(ITenantDb db, TimeProvider clock
          limit @limit
         """;
 
+    private const string ProjectVisible = "select exists (select 1 from public.project where id = @project_id)";
+
     /// <summary>The cursor this route issues, and nothing else.</summary>
     private static readonly Error CursorMalformed =
         Error.Invalid("the cursor is not a value this endpoint issued", [new ErrorDetail("cursor", "malformed")]);
@@ -73,6 +75,17 @@ internal sealed class ListApiTokensQueryHandler(ITenantDb db, TimeProvider clock
                 limit = query.Limit + 1,
             },
             cancellationToken).ConfigureAwait(false);
+
+        // A page with rows proves the project is visible; an empty one must not differ between "no token yet"
+        // and a project of another tenant, which answers 404 like the delete route.
+        if (rows.Count == 0
+            && !await db.ScalarAsync<bool>(
+                ProjectVisible,
+                new { project_id = query.ProjectId },
+                cancellationToken).ConfigureAwait(false))
+        {
+            return Result.Failure<ApiTokenListResponse>(Error.NotFound("no project with that id is visible to this tenant"));
+        }
 
         var now = clock.GetUtcNow();
         var hasMore = rows.Count > query.Limit;
