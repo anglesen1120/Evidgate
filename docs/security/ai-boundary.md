@@ -72,7 +72,8 @@ happened".
   file name or an issue key. Severity is `info`. Read it with `GET /v1/orgs/{o}/security-events?type=injection_attempt`
   (`security_event:read`).
 - An event that cannot be stored is counted in `injection_event_lost_total`; the generation goes on.
-- A refused answer of a run canceled while its call was in flight is not recorded. Nor is one followed by an accepted
+- A refused answer of a run canceled while its call was in flight, or of a worker stopped before it settled, is not
+  recorded. Nor is one followed by an accepted
   answer whose ledger call is still open: the redelivered run no longer holds the refused one.
 
 ### Corpus and the re-run rule
