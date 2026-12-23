@@ -155,6 +155,11 @@ internal static class JUnitDiscrepancies
     /// only when none of the mapper's own codes shows that the cases miss part of the document.
     /// </summary>
     public const string StatusMismatch = "status_mismatch";
+
+    /// <summary>
+    /// An unmapped testcase's identity was not recorded: its text cannot be stored, or a recording bound was reached.
+    /// </summary>
+    public const string IdentityDropped = "identity_dropped";
 }
 
 /// <summary>

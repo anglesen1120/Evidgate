@@ -282,12 +282,9 @@ public sealed partial class EvidenceRawReportQuotaTests
     private static void ReplaceObjectStorage(IServiceCollection services, Func<IObjectStorage, IObjectStorage> wrap)
     {
         var registration = services.Last(descriptor => descriptor.ServiceType == typeof(IObjectStorage));
-        var implementation = registration.ImplementationType
-            ?? throw new InvalidOperationException("the host's IObjectStorage registration must name its implementation");
 
         services.RemoveAll<IObjectStorage>();
-        services.AddSingleton<IObjectStorage>(provider =>
-            wrap((IObjectStorage)ActivatorUtilities.CreateInstance(provider, implementation)));
+        services.AddSingleton<IObjectStorage>(provider => wrap((IObjectStorage)registration.Activate(provider)));
     }
 }
 

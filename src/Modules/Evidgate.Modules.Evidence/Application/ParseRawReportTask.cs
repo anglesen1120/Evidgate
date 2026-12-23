@@ -267,8 +267,10 @@ internal sealed partial class ParseRawReportHandler(
 
         // The mapper is opened before the child runs: it is the sink the child's records stream into, so no record list
         // is ever built on this side, and its deferred faults surface only after the runner's own verdict.
-        var recordMapper = prepared.Mapper.OpenRecordMapper(
-            new JUnitMapContext(payload.ArtifactId, prepared.Plan.Resolve));
+        var unmapped = new UnmappedIdentities();
+        var recordMapper = prepared.Mapper.OpenRecordMapper(new JUnitMapContext(
+            payload.ArtifactId,
+            (classname, name) => unmapped.Resolve(prepared.Plan, classname, name)));
 
         if (await RunChildAsync(prepared, content, orgId, payload, recordMapper, cancellationToken)
                 .ConfigureAwait(false) is { } childStopped)
@@ -282,7 +284,7 @@ internal sealed partial class ParseRawReportHandler(
             return mapStopped!;
         }
 
-        return await WriteMappedAsync(prepared, resolution, orgId, payload, cancellationToken).ConfigureAwait(false);
+        return await WriteMappedAsync(prepared, resolution, unmapped, orgId, payload, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -415,6 +417,7 @@ internal sealed partial class ParseRawReportHandler(
     /// </summary>
     /// <param name="prepared">The parser release the events and the row are stamped with.</param>
     /// <param name="mapped">What the mapper resolved.</param>
+    /// <param name="unmapped">What the report named that the plan did not.</param>
     /// <param name="orgId">The tenant the claimed task row names.</param>
     /// <param name="payload">The run, artifact and producer kind.</param>
     /// <param name="cancellationToken">Cancels the writes.</param>
@@ -422,6 +425,7 @@ internal sealed partial class ParseRawReportHandler(
     private async Task<ParseRawReportOutcome> WriteMappedAsync(
         Prepared prepared,
         JUnitMapResult mapped,
+        UnmappedIdentities unmapped,
         Guid orgId,
         ParseRawReportPayload payload,
         CancellationToken cancellationToken)
@@ -441,6 +445,7 @@ internal sealed partial class ParseRawReportHandler(
                 producerId,
                 events,
                 ParsedReport(prepared, mapped, cases),
+                unmapped,
                 cancellationToken)
             .ConfigureAwait(false);
 

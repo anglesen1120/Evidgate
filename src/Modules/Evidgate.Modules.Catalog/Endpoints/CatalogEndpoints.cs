@@ -95,6 +95,7 @@ public static class CatalogEndpoints
         group.MapExecutionPlanEndpoints();
 
         group.MapFixtureEndpoints();
+        group.MapCaseImportEndpoints();
 
         group.MapDraftEndpoints();
 

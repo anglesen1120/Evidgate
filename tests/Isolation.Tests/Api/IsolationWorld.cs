@@ -112,6 +112,9 @@ public sealed class IsolationProject
     /// <summary>The first quarantine entry (<c>{q}</c>), created by the org's <c>test_maintainer</c>; <see cref="QuarantineIds"/>[0].</summary>
     public Guid QuarantineEntryId => QuarantineIds[0];
 
+    /// <summary>The project's pending imported identities (<c>{m}</c> of <c>/v1/case-import-mappings/{m}</c>).</summary>
+    public required IReadOnlyList<Guid> CaseImportIds { get; init; }
+
     /// <summary>
     /// The project's feature-tree nodes (<c>{n}</c> of <c>/v1/projects/{p}/authoring/nodes/{n}</c>), root first:
     /// a <c>module</c> root, a <c>feature</c> child and a <c>category</c> grandchild — the ladder of 13.1.1 AC1,
@@ -1119,6 +1122,7 @@ public sealed class IsolationWorld
                 ManifestId = manifest,
                 ReleaseId = release,
                 RunIds = runs,
+                CaseImportIds = await CaseImportReadSeed.SeedAsync(ownerConnectionString, org, project, cancellationToken).ConfigureAwait(false),
                 IncidentIds = await IncidentReadSeed.SeedAsync(ownerConnectionString, org, project, runs[1], cancellationToken).ConfigureAwait(false),
                 WaiverIds = waivers,
                 QuarantineIds = quarantines,
