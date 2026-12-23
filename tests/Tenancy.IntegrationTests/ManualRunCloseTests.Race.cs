@@ -135,10 +135,17 @@ public sealed partial class ManualRunCloseTests
         await using var world = await ManualRunWorld.StartAsync(_fixture, _hosts);
         var (runId, _, _) = await CreateRunAsync(world, 1);
         (await BindAsync(world, runId, world.ActiveRelease)).Status.ShouldBe(HttpStatusCode.OK);
+        await using var holder = await _fixture.OpenSuperuserAsync(world.Database);
+        await using var stall = await holder.BeginTransactionAsync(TestContext.Current.CancellationToken);
+        await PostgresTenancyFixture.ExecuteAsync(holder, $"select 1 from public.manual_run where id = '{runId:D}' for update");
+        var holderPid = await PostgresTenancyFixture.ScalarAsync<int>(holder, "select pg_backend_pid()");
+        var firstClose = world.CloseRunAsync(runId);
+        var firstPid = await WaitForWaiterBlockedByAsync(world, holderPid);
+        var secondClose = world.CloseRunAsync(runId);
+        await WaitForWaiterBlockedByAsync(world, firstPid);
+        await stall.CommitAsync(TestContext.Current.CancellationToken);
 
-        var answers = await Task.WhenAll(
-            world.CloseRunAsync(runId),
-            world.CloseRunAsync(runId));
+        var answers = await Task.WhenAll(firstClose, secondClose);
 
         answers.ShouldAllBe(answer => answer.Status == HttpStatusCode.OK);
         var first = answers[0].Body.GetProperty("manual_evidence_revision_id").GetGuid();

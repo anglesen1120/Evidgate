@@ -4,6 +4,7 @@ using System.Net;
 using System.Text.Json;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.Modules.Authoring.Application.ManualRuns;
+using Evidgate.Modules.Orchestrator.Contracts;
 using Evidgate.Modules.Policy.Application.Releases;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -141,16 +142,31 @@ public sealed partial class ManualRunCloseTests : IClassFixture<TenancyHostPool>
     {
         await using var world = await ManualRunWorld.StartAsync(_fixture, _hosts);
         var (runId, _, _) = await CreateRunAsync(world, 1);
-        (await BindAsync(world, runId, world.ActiveRelease)).Status.ShouldBe(HttpStatusCode.OK);
+        var release = Guid.CreateVersion7();
+        var digest = "sha256:" + new string('4', 64);
+        await world.ExecuteAsync(
+            $"""
+            insert into public.release (id, org_id, project_id, name, created_by)
+            values ('{release:D}', '{world.Org:D}', '{world.Project:D}', 'pinned-set', 'seed');
+            insert into public.release_component (id, org_id, release_id, component_key, label, digest, environment_revision_id) values
+              (gen_random_uuid(), '{world.Org:D}', '{release:D}', 'web', 'nightly', null, null),
+              (gen_random_uuid(), '{world.Org:D}', '{release:D}', 'api', null, '{digest}', '{world.EnvironmentRevision:D}');
+            update public.release set state = 'active' where id = '{release:D}';
+            """);
+        (await BindAsync(world, runId, release)).Status.ShouldBe(HttpStatusCode.OK);
 
         var closed = await world.CloseRunAsync(runId);
 
         closed.Status.ShouldBe(HttpStatusCode.OK, closed.ErrorMessage);
-        closed.Body.GetProperty("release_id").GetGuid().ShouldBe(world.ActiveRelease);
+        closed.Body.GetProperty("release_id").GetGuid().ShouldBe(release);
         var revisionId = closed.Body.GetProperty("manual_evidence_revision_id").GetGuid();
         var componentsHash = await world.ScalarAsync<string>(
             $"select release_components_hash from public.manual_evidence_revision where id = '{revisionId:D}'");
-        componentsHash.ShouldStartWith("sha256:");
+        componentsHash.ShouldBe(ReleaseComponentSet.Hash(
+        [
+            new ReleaseComponentSetMember("api", null, digest, world.EnvironmentRevision),
+            new ReleaseComponentSetMember("web", "nightly", null, null),
+        ]));
         var rows = await StoredRowsAsync(world, runId);
         (await RecomputeHashAsync(world, runId, rows)).ShouldBe(closed.Body.GetProperty("content_hash").GetString()!);
 
@@ -158,7 +174,7 @@ public sealed partial class ManualRunCloseTests : IClassFixture<TenancyHostPool>
         var payload = await world.ScalarAsync<string>(
             $"select payload::text from public.outbox where org_id = '{world.Org:D}' and task_type = 'authoring.manual_run.closed' and aggregate_id = '{runId:D}'");
         using var doc = JsonDocument.Parse(payload);
-        doc.RootElement.GetProperty("release_id").GetGuid().ShouldBe(world.ActiveRelease);
+        doc.RootElement.GetProperty("release_id").GetGuid().ShouldBe(release);
         doc.RootElement.GetProperty("manual_run_id").GetGuid().ShouldBe(runId);
         doc.RootElement.GetProperty("manual_evidence_revision_id").GetGuid().ShouldBe(revisionId);
         (await world.ScalarAsync<string>(
@@ -168,10 +184,46 @@ public sealed partial class ManualRunCloseTests : IClassFixture<TenancyHostPool>
         var audit = await world.ScalarAsync<string>(
             $"select metadata::text from public.audit_log where org_id = '{world.Org:D}' and action = 'authoring.manual_run.close' and metadata ->> 'run_id' = '{runId:D}'");
         using var auditDoc = JsonDocument.Parse(audit);
-        auditDoc.RootElement.GetProperty("release_id").GetString().ShouldBe(world.ActiveRelease.ToString("D"));
+        auditDoc.RootElement.GetProperty("release_id").GetString().ShouldBe(release.ToString("D"));
 
         TestContext.Current.SendDiagnosticMessage(
-            string.Create(CultureInfo.InvariantCulture, $"bound run={runId} release={world.ActiveRelease} components={componentsHash} outbox=1"));
+            string.Create(CultureInfo.InvariantCulture, $"bound run={runId} release={release} components={componentsHash} outbox=1"));
+    }
+
+    [Fact]
+    public async Task Close_CasesAndResultsInsertedInReverseOrder_HashCoversTheCanonicalOrder()
+    {
+        await using var world = await ManualRunWorld.StartAsync(_fixture, _hosts);
+        var cases = (await world.SeedBulkCasesAsync(world.Item, "REV", 3)).OrderByDescending(id => id.ToString("D"), StringComparer.Ordinal).ToArray();
+        var runId = Guid.CreateVersion7();
+        await world.ExecuteAsync(
+            $"insert into public.manual_run (id, org_id, project_id, name, build_label) values ('{runId:D}', '{world.Org:D}', '{world.Project:D}', 'reverse', 'b1')");
+        var appended = new List<(Guid Case, Guid Result)>();
+        foreach (var (caseId, position) in cases.Select((id, index) => (id, index + 1)))
+        {
+            var runCase = Guid.CreateVersion7();
+            await world.ExecuteAsync(
+                $"""
+                insert into public.manual_run_case (id, org_id, project_id, manual_run_id, manual_test_case_id, authoring_version_id, position)
+                select '{runCase:D}', v.org_id, v.project_id, '{runId:D}', v.entity_id, v.id, {position}
+                  from public.authoring_version v
+                 where v.org_id = '{world.Org:D}' and v.entity_id = '{caseId:D}'
+                """);
+            var result = await AppendAsync(world, runId, runCase, Passed);
+            result.Status.ShouldBe(HttpStatusCode.Created, result.ErrorMessage);
+            appended.Add((caseId, result.Body.GetProperty("result_id").GetGuid()));
+        }
+
+        var closed = await world.CloseRunAsync(runId);
+
+        closed.Status.ShouldBe(HttpStatusCode.OK, closed.ErrorMessage);
+        var rows = await StoredRowsAsync(world, runId);
+        var canonical = appended.OrderBy(a => a.Case.ToString("D"), StringComparer.Ordinal).ToArray();
+        rows.Select(r => (r.ManualTestCaseId, r.ResultId!.Value)).ShouldBe(canonical);
+        var hash = closed.Body.GetProperty("content_hash").GetString();
+        (await RecomputeHashAsync(world, runId, rows)).ShouldBe(hash);
+        TestContext.Current.SendDiagnosticMessage(
+            string.Create(CultureInfo.InvariantCulture, $"reverse-inserted run={runId} stored-order=canonical hash={hash}"));
     }
 
     [Fact]

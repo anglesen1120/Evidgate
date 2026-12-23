@@ -683,7 +683,7 @@ export type ReleaseCreateComponent = {
      */
     component_key: string;
     /**
-     * Free build label: 1..128 Unicode code points after NFC normalization, already trimmed and printable — no control (Cc), formatting (Cf) or line/paragraph-separator (Zl, Zp) character, and not credential-shaped. Stored NFC normalized; never matched against a run.
+     * Free build label: 1..128 Unicode code points after NFC normalization, already trimmed and printable — no control (Cc), formatting (Cf) or line/paragraph-separator (Zl, Zp) character, no U+FFFE, and no known credential form (vendor token prefix, bearer header, private key, JWT, URL with a password or a `token=`-style assignment); a commit id or a dated build name is accepted. Stored NFC normalized; never matched against a run.
      */
     label?: string;
     /**
@@ -16702,6 +16702,10 @@ export type CloseManualRunData = {
 
 export type CloseManualRunErrors = {
     /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
      * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
      */
     401: ErrorEnvelope;
@@ -16717,6 +16721,10 @@ export type CloseManualRunErrors = {
      * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
      */
     409: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
     /**
      * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
      */

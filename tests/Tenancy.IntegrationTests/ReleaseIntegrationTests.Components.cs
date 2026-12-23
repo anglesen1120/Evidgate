@@ -197,7 +197,7 @@ public sealed partial class ReleaseIntegrationTests
         await using var world = await RunCreationTests.StartAsync(_fixture, hosts: _hosts);
         string[] invalid =
         [
-            string.Empty, "   ", " padded ", "build\u200B1", "build\u202E2", "build\u0001", "build\U000E0001x",
+            string.Empty, "   ", " padded ", "build\u200B1", "build\u202E2", "build\u0001", "build\U000E0001x", "build\uFFFE",
         ];
 
         foreach (var label in invalid)
@@ -219,7 +219,7 @@ public sealed partial class ReleaseIntegrationTests
     }
 
     [Fact]
-    public async Task Create_CredentialShapedLabel_IsRefusedLikeACredentialShapedName()
+    public async Task Create_CredentialFormLabel_IsRefused_ButCommitIdsAndDatedBuildNamesPass()
     {
         await using var world = await RunCreationTests.StartAsync(_fixture, hosts: _hosts);
 
@@ -230,8 +230,12 @@ public sealed partial class ReleaseIntegrationTests
         ShouldBeReleaseInvalid(refused, "/components/0/label");
         (await ReleaseCountAsync(world)).ShouldBe(0);
 
-        var accepted = await CreateAsync(world, Body("label-secret", [new("web", label: "build-2026.11")]));
-        accepted.Status.ShouldBe(HttpStatusCode.Created, accepted.ErrorMessage);
+        string[] buildNames = ["3f786850e387550fdab836ed7e6dc881de23001b", "web-main-20261224-build-1183"];
+        for (var i = 0; i < buildNames.Length; i++)
+        {
+            var accepted = await CreateAsync(world, Body($"label-build-{i}", [new("web", label: buildNames[i])]));
+            accepted.Status.ShouldBe(HttpStatusCode.Created, accepted.ErrorMessage);
+        }
     }
 
     [Fact]

@@ -9441,6 +9441,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ManualRunCloseDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -9449,6 +9451,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
         '422':
           $ref: '#/components/responses/Unprocessable'
         '429':
@@ -15787,8 +15791,9 @@ components:
           maxLength: 128
           description: >-
             Free build label: 1..128 Unicode code points after NFC normalization, already trimmed and printable —
-            no control (Cc), formatting (Cf) or line/paragraph-separator (Zl, Zp) character, and not
-            credential-shaped. Stored NFC normalized;
+            no control (Cc), formatting (Cf) or line/paragraph-separator (Zl, Zp) character, no U+FFFE, and no
+            known credential form (vendor token prefix, bearer header, private key, JWT, URL with a password or a
+            `token=`-style assignment); a commit id or a dated build name is accepted. Stored NFC normalized;
             never matched against a run.
         digest:
           type: string

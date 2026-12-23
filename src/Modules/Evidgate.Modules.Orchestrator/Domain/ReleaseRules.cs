@@ -94,8 +94,8 @@ internal static class ReleaseRules
 
     /// <summary>
     /// The label the route stores, NFC normalized, or null when the label breaks a rule: a free build label is
-    /// 1..128 Unicode code points after NFC, already trimmed, with no invisible or control character, and like a name
-    /// not credential-shaped, because every screen that shows the release shows it.
+    /// 1..128 Unicode code points after NFC, already trimmed, with no invisible or control character, and no known
+    /// credential form, because every screen that shows the release shows it. A commit id or a dated build name passes.
     /// </summary>
     /// <param name="label">The request string, already known to be a JSON string.</param>
     internal static string? NormalizeLabel(string? label)
@@ -114,12 +114,12 @@ internal static class ReleaseRules
 
         return length is > 0 and <= MaxLabelLength
             && !HasInvisibleOrControlCodePoints(normalized)
-            && !SecretShape.ValueLooksSecret(normalized)
+            && !SecretShape.ValueHasCredentialForm(normalized)
             ? normalized
             : null;
     }
 
-    /// <summary>No unpaired UTF-16 surrogate: <see cref="string.Normalize(NormalizationForm)"/> throws on one.</summary>
+    /// <summary>No unpaired UTF-16 surrogate and no U+FFFE: <see cref="string.Normalize(NormalizationForm)"/> throws on both.</summary>
     private static bool IsWellFormed(string value)
     {
         for (var i = 0; i < value.Length; i++)
@@ -134,7 +134,7 @@ internal static class ReleaseRules
 
                 i++;
             }
-            else if (char.IsLowSurrogate(c))
+            else if (char.IsLowSurrogate(c) || c == '\uFFFE')
             {
                 return false;
             }
