@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
@@ -41,6 +42,7 @@ internal static class AuthoringTrackerLinkEndpoints
 
         // The bodiless `.Produces(200)` keeps the C8 `Result<T>` wrapper out of the served OpenAPI document.
         v1.MapPost("/projects/{p}/tracker-item-links", CreateLinkAsync)
+            .WithJsonBodyLimit()
             .Accepts<CreateTrackerItemLinkRequest>("application/json")
             .Produces<CreateTrackerItemLinkResponse>(StatusCodes.Status201Created)
             .Produces(StatusCodes.Status200OK)
@@ -49,6 +51,7 @@ internal static class AuthoringTrackerLinkEndpoints
             .WithSummary("Link one bug item to exactly one manual or automated test case");
 
         v1.MapDelete("/projects/{p}/tracker-item-links/{l}", DeleteLinkAsync)
+            .WithoutRequestBody()
             .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status200OK)
             .WithSummary("Remove one bug link; the item and the case are untouched");

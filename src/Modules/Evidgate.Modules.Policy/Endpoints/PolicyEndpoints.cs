@@ -51,6 +51,7 @@ public static class PolicyEndpoints
             .WithSummary("Create an immutable, hashed policy revision (07.1.1)");
 
         group.MapPost("/projects/{p}/policy-activation", ActivatePolicyAsync)
+            .WithJsonBodyLimit()
             .Produces<PolicyActivationDto>(StatusCodes.Status200OK)
             .WithSummary("Activate a policy revision for the project; runs created afterwards pin it (07.1.1)");
 

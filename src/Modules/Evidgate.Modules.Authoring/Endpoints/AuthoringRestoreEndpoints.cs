@@ -1,3 +1,4 @@
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Authoring.Application;
@@ -37,6 +38,7 @@ internal static class AuthoringRestoreEndpoints
         ArgumentNullException.ThrowIfNull(authoring);
 
         authoring.MapPost("/nodes/{n}/restore", RestoreNodeAsync)
+            .WithJsonBodyLimit()
             .Accepts<AuthoringRestoreRequest>("application/json")
             .Produces<AuthoringRestoreResponse>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status404NotFound)
@@ -47,6 +49,7 @@ internal static class AuthoringRestoreEndpoints
             .WithSummary("Restore a soft-deleted feature node under If-Match (13.1.1 §5 route 6, AC8)");
 
         authoring.MapPost("/checklist-items/{i}/restore", RestoreChecklistItemAsync)
+            .WithJsonBodyLimit()
             .Accepts<AuthoringRestoreRequest>("application/json")
             .Produces<AuthoringRestoreResponse>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status404NotFound)
@@ -57,6 +60,7 @@ internal static class AuthoringRestoreEndpoints
             .WithSummary("Restore a soft-deleted checklist item under If-Match (route 11, AC8)");
 
         authoring.MapPost("/manual-cases/{m}/restore", RestoreManualCaseAsync)
+            .WithJsonBodyLimit()
             .Accepts<AuthoringRestoreRequest>("application/json")
             .Produces<AuthoringRestoreResponse>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status404NotFound)
@@ -67,6 +71,7 @@ internal static class AuthoringRestoreEndpoints
             .WithSummary("Restore a soft-deleted manual test case under If-Match (route 18, AC8)");
 
         authoring.MapPost("/versions/{v}/restore", RestoreVersionAsync)
+            .WithJsonBodyLimit()
             .Accepts<AuthoringRestoreRequest>("application/json")
             .Produces<AuthoringRestoreResponse>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status404NotFound)

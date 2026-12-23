@@ -1,7 +1,4 @@
 using System.Globalization;
-using System.Net;
-using System.Net.Sockets;
-using System.Text;
 using Evidgate.Api.Middleware;
 using Evidgate.BuildingBlocks.Contracts.Validation;
 using Microsoft.AspNetCore.Builder;
@@ -112,56 +109,11 @@ public sealed class RequestBodyLimitKestrelTests
         await context.Response.WriteAsync(total.ToString(CultureInfo.InvariantCulture), context.RequestAborted);
     }
 
-    private static async Task<string> SendAsync(int port, string route, byte[] body, bool chunked)
-    {
-        using var socket = new TcpClient();
-        await socket.ConnectAsync(IPAddress.Loopback, port, TestContext.Current.CancellationToken);
-        await using var stream = socket.GetStream();
+    private static Task<string> SendAsync(int port, string route, byte[] body, bool chunked) =>
+        RawHttp.SendAsync(port, route, body, chunked);
 
-        var framing = chunked ? "Transfer-Encoding: chunked" : $"Content-Length: {body.Length}";
-        var head = $"POST {route} HTTP/1.1\r\nHost: probe\r\nContent-Type: application/octet-stream\r\n{framing}\r\nConnection: close\r\n\r\n";
-        await stream.WriteAsync(Encoding.ASCII.GetBytes(head), TestContext.Current.CancellationToken);
-        if (chunked)
-        {
-            await stream.WriteAsync(Encoding.ASCII.GetBytes($"{body.Length:x}\r\n"), TestContext.Current.CancellationToken);
-            await stream.WriteAsync(body, TestContext.Current.CancellationToken);
-            await stream.WriteAsync("\r\n0\r\n\r\n"u8.ToArray(), TestContext.Current.CancellationToken);
-        }
-        else
-        {
-            await stream.WriteAsync(body, TestContext.Current.CancellationToken);
-        }
-
-        return await ReadAllAsync(stream);
-    }
-
-    private static async Task<string> SendHeadersOnlyAsync(int port, string route, long contentLength)
-    {
-        using var socket = new TcpClient();
-        await socket.ConnectAsync(IPAddress.Loopback, port, TestContext.Current.CancellationToken);
-        await using var stream = socket.GetStream();
-
-        var head = string.Create(
-            CultureInfo.InvariantCulture,
-            $"POST {route} HTTP/1.1\r\nHost: probe\r\nContent-Type: application/octet-stream\r\nContent-Length: {contentLength}\r\nConnection: close\r\n\r\n");
-        await stream.WriteAsync(Encoding.ASCII.GetBytes(head), TestContext.Current.CancellationToken);
-        return await ReadAllAsync(stream);
-    }
-
-    private static async Task<string> ReadAllAsync(NetworkStream stream)
-    {
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        deadline.CancelAfter(TimeSpan.FromSeconds(20));
-        var received = new StringBuilder();
-        var buffer = new byte[4096];
-        int read;
-        while ((read = await stream.ReadAsync(buffer, deadline.Token)) > 0)
-        {
-            received.Append(Encoding.UTF8.GetString(buffer, 0, read));
-        }
-
-        return received.ToString();
-    }
+    private static Task<string> SendHeadersOnlyAsync(int port, string route, long contentLength) =>
+        RawHttp.SendHeadersOnlyAsync(port, route, contentLength);
 
     private sealed class ProbeHost(WebApplication app, int port) : IAsyncDisposable
     {

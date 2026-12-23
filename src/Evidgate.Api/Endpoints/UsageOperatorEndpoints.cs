@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
 using Evidgate.Api.OperatorIngress;
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Evidence.Endpoints;
@@ -62,8 +63,10 @@ internal static class UsageOperatorEndpoints
             .RequireOperatorAccess(OperatorAccess.Billing)
             .AddEndpointFilter<ResultEndpointFilter>();
 
-        billing.MapPost("/quota-raise", RaiseQuotaAsync);
-        billing.MapPost("/statements", IssueStatementAsync);
+        billing.MapPost("/quota-raise", RaiseQuotaAsync)
+            .WithJsonBodyLimit();
+        billing.MapPost("/statements", IssueStatementAsync)
+            .WithJsonBodyLimit();
     }
 
     /// <summary>

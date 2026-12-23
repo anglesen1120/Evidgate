@@ -1,3 +1,4 @@
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Authoring.Application;
@@ -65,6 +66,7 @@ internal static class AuthoringTestReportEndpoints
     {
         // The bodiless `.Produces(200)` keeps the C8 `Result<T>` wrapper out of the served OpenAPI document.
         authoring.MapPost("/reports", CreateAsync)
+            .WithJsonBodyLimit()
             .Accepts<CreateTestReportRequest>("application/json")
             .Produces<TestReportJobAcceptedDto>(StatusCodes.Status202Accepted)
             .Produces(StatusCodes.Status200OK)

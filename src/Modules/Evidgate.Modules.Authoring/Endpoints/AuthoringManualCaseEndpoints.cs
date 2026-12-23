@@ -1,3 +1,4 @@
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
@@ -58,6 +59,7 @@ internal static class AuthoringManualCaseEndpoints
         // `.Produces(200)` replaces that inferred response so the wrapper never reaches the served OpenAPI document
         // (`ServedDocumentTests` diffs the served schema names against `contracts/openapi.yaml`).
         authoring.MapPost("/manual-cases", CreateAsync)
+            .WithJsonBodyLimit()
             .Accepts<CreateManualCaseRequest>("application/json")
             .Produces<CreateManualCaseResponse>(StatusCodes.Status201Created)
             .Produces(StatusCodes.Status200OK)
@@ -79,6 +81,7 @@ internal static class AuthoringManualCaseEndpoints
     private static void MapManualCaseMutationEndpoints(RouteGroupBuilder authoring)
     {
         authoring.MapPatch("/manual-cases/{m}", PatchAsync)
+            .WithJsonBodyLimit()
             .Accepts<UpdateManualCaseRequest>("application/json")
             .Produces<AuthoringChangeResponse>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status412PreconditionFailed)
@@ -86,6 +89,7 @@ internal static class AuthoringManualCaseEndpoints
             .WithSummary("Change a manual test case; code and item are immutable here (route 15)");
 
         authoring.MapDelete("/manual-cases/{m}", DeleteAsync)
+            .WithJsonBodyLimit()
             .Accepts<DeleteAuthoringRequest>("application/json")
             .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status200OK)
@@ -95,6 +99,7 @@ internal static class AuthoringManualCaseEndpoints
             .WithSummary("Soft-delete a manual test case (route 16)");
 
         authoring.MapPost("/manual-cases/{m}/state", SetStateAsync)
+            .WithJsonBodyLimit()
             .Accepts<SetManualCaseStateRequest>("application/json")
             .Produces<SetManualCaseStateResponse>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status409Conflict)
@@ -103,6 +108,7 @@ internal static class AuthoringManualCaseEndpoints
             .WithSummary("Move a manual test case through draft/approved/retired (route 17, AC21)");
 
         authoring.MapPost("/manual-cases/{m}/item", MoveAsync)
+            .WithJsonBodyLimit()
             .Accepts<MoveManualCaseRequest>("application/json")
             .Produces<MoveManualCaseResponse>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status409Conflict)
@@ -115,6 +121,7 @@ internal static class AuthoringManualCaseEndpoints
     private static void MapManualCaseLinkEndpoints(RouteGroupBuilder authoring)
     {
         authoring.MapPost("/manual-cases/{m}/links", LinkAsync)
+            .WithJsonBodyLimit()
             .Accepts<LinkManualCaseRequest>("application/json")
             .Produces<LinkManualCaseResponse>(StatusCodes.Status201Created)
             .Produces<LinkManualCaseResponse>(StatusCodes.Status200OK)
@@ -125,6 +132,7 @@ internal static class AuthoringManualCaseEndpoints
             .WithSummary("Link a manual test case to a live catalog test case (route 20, AC11)");
 
         authoring.MapDelete("/manual-cases/{m}/links/{c}", UnlinkAsync)
+            .WithoutRequestBody()
             .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status400BadRequest)

@@ -1,3 +1,4 @@
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Identity.Sessions;
 using Evidgate.Modules.Identity.Sessions.Http;
@@ -98,15 +99,18 @@ internal static partial class SessionEndpoints
         // success status is not 200 (the 204 of a revocation), so the C8 wrapper never reaches the served
         // OpenAPI document (the same shape as the link routes).
         group.MapGet("/sessions", ListAsync)
+            .WithMetadata(SessionLookupMetadata.Instance)
             .Produces<SessionListResponse>(StatusCodes.Status200OK)
             .WithSummary("List the live sessions of the signed-in account, the current one marked (02.3.2-T2)");
 
         group.MapDelete("/sessions/{s}", RevokeOneAsync)
+            .WithoutRequestBody()
             .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status200OK)
             .WithSummary("Revoke one session: the caller's own, or a member's when the caller administers the org (02.3.2-T2)");
 
         group.MapPost("/sessions/revoke-all", RevokeAllAsync)
+            .WithJsonBodyLimit()
             .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status200OK)
             .WithSummary("Revoke every session of the signed-in account, keeping the current one unless told otherwise (02.3.2-T2)");
@@ -114,6 +118,7 @@ internal static partial class SessionEndpoints
         MapAdminRevoke(group);
 
         group.MapPost("/logout", LogoutAsync)
+            .WithoutRequestBody()
             .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status200OK)
             .WithSummary("Revoke the current session and expire its cookies (02.3.2-T2)");

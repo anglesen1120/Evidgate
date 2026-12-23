@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Persistence.Audit;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Identity.Sessions;
@@ -19,6 +20,7 @@ internal static partial class SessionEndpoints
         ArgumentNullException.ThrowIfNull(group);
 
         group.MapPost("/users/{u}/sessions/revoke-all", RevokeAllForUserAdminAsync)
+            .WithoutRequestBody()
             .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status200OK)
             .WithSummary("End every live session of one member of an org the caller administers");

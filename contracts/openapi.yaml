@@ -13,7 +13,10 @@ info:
     side effects require `Idempotency-Key` unless exempted in
     contracts/README.md. Optimistic concurrency uses `ETag`/`If-Match`
     (stale → 412). Error envelope is 00 §9.2 (`ErrorEnvelope`); 429/503
-    carry `Retry-After`. Operational routes (`/internal/*`, `/metrics`) are
+    carry `Retry-After`. Reads and upload-URL issuance are budgeted per
+    organization (429). Any operation may also answer 413 for a body over the
+    route limit, 431 for headers over the server limit and 408 for a body sent
+    too slowly. Operational routes (`/internal/*`, `/metrics`) are
     intentionally absent — they never appear in this spec (00 §9.1).
   contact:
     name: Evidgate team
@@ -932,6 +935,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
         '503':
           $ref: '#/components/responses/Unavailable'
     patch:
@@ -1040,6 +1045,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '422':
           $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
         '503':
           $ref: '#/components/responses/Unavailable'
   /auth/sessions:
@@ -1080,6 +1087,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
         '503':
           $ref: '#/components/responses/Unavailable'
   /auth/sessions/{s}:

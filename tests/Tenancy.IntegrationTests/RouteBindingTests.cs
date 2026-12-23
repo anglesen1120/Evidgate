@@ -118,7 +118,7 @@ public sealed class RouteBindingTests(PostgresTenancyFixture fixture, TenancyHos
             new("body wrong content type", HttpMethod.Patch, project, "415 internal_error", Body: "{}", MediaType: "text/plain"),
             new("body not json", HttpMethod.Patch, project, "400 request_invalid", Body: "{"),
             new("body unknown field", HttpMethod.Post, projects, "201", Body: """{"name":"extra","slug":"extra","unknown":1}"""),
-            new("body too large", HttpMethod.Patch, project, "400 request_invalid", Body: tooLarge),
+            new("body too large", HttpMethod.Patch, project, "413 payload_too_large", Body: tooLarge),
             new("element body null, anonymous", HttpMethod.Patch, target, "422 request_invalid", Anonymous: true, Body: "null"),
         ];
     }

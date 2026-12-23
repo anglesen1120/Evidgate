@@ -6407,6 +6407,10 @@ export type GetMyProfileErrors = {
      */
     403: ErrorEnvelope;
     /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
      * 503 unavailable — always `Retry-After` (00 §9.2)
      */
     503: ErrorEnvelope;
@@ -6510,6 +6514,10 @@ export type GetMyPermissionsErrors = {
      */
     422: ErrorEnvelope;
     /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
      * 503 unavailable — always `Retry-After` (00 §9.2)
      */
     503: ErrorEnvelope;
@@ -6542,6 +6550,10 @@ export type ListSessionsErrors = {
      * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
      */
     403: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
     /**
      * 503 unavailable — always `Retry-After` (00 §9.2)
      */

@@ -1,5 +1,6 @@
 using Evidgate.Api.Endpoints;
 using Evidgate.Api.Forwarding;
+using Evidgate.Api.Ingress;
 using Evidgate.Api.Json;
 using Evidgate.Api.Management;
 using Evidgate.Api.Middleware;
@@ -67,8 +68,8 @@ public static partial class ApiHost
 
         builder.Services.Configure<HostOptions>(options => options.ShutdownTimeout = ShutdownTimeout);
 
-        // N9: the host-wide body limit of a route that declares none, applied by Kestrel before a handler reads.
-        builder.WebHost.ConfigureKestrel(kestrel => kestrel.Limits.MaxRequestBodySize = RequestBodyLimitMiddleware.DefaultBodyBytes);
+        // Server limits (body, headers, timeouts, data rate) and the in-process request budgets.
+        builder.Services.AddIngressLimits(builder.Configuration);
         ManagementListener.Configure(builder);
         builder.Services.Configure<ManagementOptions>(builder.Configuration.GetSection(ManagementOptions.SectionName));
         builder.Services.AddTrustedForwardedHeaders(builder.Configuration);
@@ -234,6 +235,8 @@ public static partial class ApiHost
         // Before any body is read: the route's limit, then the management/public listener split.
         app.UseMiddleware<ManagementPortMiddleware>();
         app.UseMiddleware<RequestBodyLimitMiddleware>();
+        // Before any credential is looked up: the budgets of an address.
+        app.UseMiddleware<AnonymousBudgetMiddleware>();
 
         // D6: a route/method the pipeline rejects on its own (404/405) leaves the
         // response body-less, so wrap those statuses in the 00 §9.2 envelope too.
@@ -316,7 +319,7 @@ public static partial class ApiHost
         // The development-only sign-in: the route is mapped only in a Development host that enabled it and
         // provisioned its secret, so every other environment has no such path at all. Pre-tenant as well.
         app.MapDevSession().AddEndpointFilter<ResultEndpointFilter>();
-        app.MapOpenApi();
+        app.MapOpenApi().WithMetadata(AnonymousBudgetMetadata.Instance);
 
         return app;
     }
@@ -381,6 +384,7 @@ public static partial class ApiHost
         _ = app.Services.GetRequiredService<IOptions<IsolationSelfCheckOptions>>().Value;
         _ = app.Services.GetRequiredService<IOptions<TelemetryOptions>>().Value;
         app.Services.GetRequiredService<IOptions<ManagementOptions>>().Value.Validate();
+        _ = app.Services.GetRequiredService<IOptions<IngressOptions>>().Value;
         // The cancel windows belong to the Orchestrator module and are read through its seam; the database group comes
         // first so a missing connection string is still the key a host with no configuration at all reports.
         app.Services.ValidateOrchestratorOptions();
