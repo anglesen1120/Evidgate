@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title data-vi="Gói và hạn mức — Bảng điều khiển vận hành">Plans and quotas — Operator console</title>
+<link rel="stylesheet" href="../../../apps/web/src/styles/tokens.css">
+<link rel="stylesheet" href="../../../apps/web/src/styles/fonts.css">
+<link rel="stylesheet" href="../web-ui-v3/assets/components-v3.css">
+<link rel="stylesheet" href="console.css">
+</head>
+<body data-nav="plans" data-states="default loading empty error success invalid stale stale-current stale-kept stale-published refused expired reauth-command exhausted confirm-assign assigned approval new-plan published-new published-starter no-grant grant-expired" data-hide="loading error expired">
+<a class="v3-skip" href="#content" data-vi="Bỏ qua đến nội dung">Skip to content</a>
+<main id="content" tabindex="-1">
+  <div class="c-head">
+    <h1 data-vi="Gói và hạn mức">Plans and quotas</h1>
+    <span class="v3-badge v3-badge--info">G2</span>
+    <span class="v3-badge v3-pending c-later">later: 13.12.4-T1, T2</span>
+    <p data-vi="Gói áp dụng toàn nền tảng. Gán gói và tín dụng cho một tổ chức cần quyền hỗ trợ đã được duyệt. Mọi số liệu là ví dụ, không phải hạn mức thật.">Plans are platform-wide. Assigning a plan or credit to one organization needs an approved support grant. Every number is an example, not a real allowance.</p>
+  </div>
+
+  <div class="c-stack" data-content>
+    <div class="c-banner c-banner--success" role="status" data-when="stale-published">
+      <h2 tabindex="-1" data-focus data-vi="Đã công bố bản sửa đổi gói">Plan revision published</h2>
+      <p data-vi="Danh mục đã có example-team bản sửa đổi 5. Tổ chức vẫn dùng bản sửa đổi đã được gán cho đến khi bạn gán bản khác.">example-team revision 5 is in the catalog. An organization keeps its assigned revision until you assign another.</p>
+    </div>
+    <div class="c-banner c-banner--success" role="status" data-when="success">
+      <h2 tabindex="-1" data-focus data-vi="Đã công bố bản sửa đổi gói">Plan revision published</h2>
+      <p data-vi="Danh mục đã có example-team bản sửa đổi 4. Tổ chức vẫn dùng bản sửa đổi đã được gán cho đến khi bạn gán bản khác.">example-team revision 4 is in the catalog. An organization keeps its assigned revision until you assign another.</p>
+    </div>
+    <div class="c-banner c-banner--success" role="status" data-when="assigned">
+      <h2 tabindex="-1" data-focus data-vi="Đã gán gói">Plan assigned</h2>
+      <p data-unless="starter2" data-vi="Tổ chức …00a1 dùng gói example-starter, bản sửa đổi 1, từ 2030-01-12 14:00 UTC. Việc gán gói không cộng tín dụng.">Organization …00a1 uses example-starter revision 1 from 2030-01-12 14:00 UTC. Assigning a plan posts no credit.</p>
+      <p data-when="starter2" data-vi="Tổ chức …00a1 dùng gói example-starter, bản sửa đổi 2, từ 2030-01-12 14:00 UTC. Việc gán gói không cộng tín dụng.">Organization …00a1 uses example-starter revision 2 from 2030-01-12 14:00 UTC. Assigning a plan posts no credit.</p>
+    </div>
+    <div class="c-banner c-banner--success" role="status" data-when="published-new">
+      <h2 tabindex="-1" data-focus data-vi="Đã công bố gói mới">New plan published</h2>
+      <p data-vi="Danh mục đã có example-enterprise bản sửa đổi 1. Chưa tổ chức nào được gán gói này.">example-enterprise revision 1 is in the catalog. No organization is assigned to it yet.</p>
+    </div>
+    <div class="c-banner c-banner--success" role="status" data-when="published-starter">
+      <h2 tabindex="-1" data-focus data-vi="Đã công bố bản sửa đổi gói">Plan revision published</h2>
+      <p data-vi="Danh mục đã có example-starter bản sửa đổi 2. Tổ chức vẫn dùng bản sửa đổi đã được gán cho đến khi bạn gán bản khác.">example-starter revision 2 is in the catalog. An organization keeps its assigned revision until you assign another.</p>
+    </div>
+    <div class="c-banner c-banner--info" role="status" data-when="approval">
+      <h2 tabindex="-1" data-focus data-vi="Chờ người duyệt thứ hai">Waiting for a second approver</h2>
+      <p data-vi="Khoản tín dụng này vượt ngưỡng và chưa được ghi. Bạn không thể tự duyệt yêu cầu của mình.">This credit is above the threshold and is not posted yet. You cannot approve your own request.</p>
+    </div>
+
+    <section class="v3-panel" aria-labelledby="catalog-title">
+      <div class="v3-panel__header c-panel-head"><h2 id="catalog-title" data-vi="Danh mục gói">Plan catalog</h2></div>
+      <div class="v3-pad c-actions c-history">
+        <button type="button" class="v3-btn" disabled aria-describedby="history-hint" data-vi="Lịch sử bản sửa đổi">Revision history</button>
+        <span class="v3-badge v3-pending c-later">later: 13.12.4-T3.1</span>
+        <p id="history-hint" class="c-hint" data-vi="Cùng danh sách và chi tiết như ở màn hình cấu hình token; chưa vẽ riêng cho gói.">Same list and details as on the token settings screen; not drawn for plans.</p>
+      </div>
+      <div class="v3-pad c-state" data-when="empty">
+        <p data-vi="Chưa có gói nào được công bố.">No plan has been published.</p>
+      </div>
+      <div class="v3-table-wrap" data-unless="empty">
+        <table class="v3-table v3-table--stack">
+          <caption class="v3-sr-only" data-vi="Các gói đã công bố">Published plans</caption>
+          <thead><tr><th scope="col" data-vi="Gói">Plan</th><th scope="col" data-vi="Bản sửa đổi">Revision</th><th scope="col" data-vi="Kết quả kiểm thử / kỳ">Results / period</th><th scope="col" data-vi="Phút runner / kỳ">Runner minutes / period</th><th scope="col" data-vi="Trần tín dụng AI (micro)">AI credit ceiling (micro-units)</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><span class="v3-cell-label" data-vi="Gói">Plan</span><code>example-starter</code></th><td><span class="v3-cell-label" data-vi="Bản sửa đổi">Revision</span><span data-unless="published-starter starter2">1</span><span data-when="published-starter starter2">2</span></td><td><span class="v3-cell-label" data-vi="Kết quả / kỳ">Results / period</span>1000</td><td><span class="v3-cell-label" data-vi="Phút runner / kỳ">Runner minutes / period</span>100</td><td><span class="v3-cell-label" data-vi="Trần tín dụng AI">AI credit ceiling</span>1000000</td></tr>
+            <tr><th scope="row"><span class="v3-cell-label" data-vi="Gói">Plan</span><code>example-team</code></th><td><span class="v3-cell-label" data-vi="Bản sửa đổi">Revision</span><span data-unless="success newer">3</span><span data-when="success newer" data-unless="stale-published">4</span><span data-when="stale-published">5</span></td><td><span class="v3-cell-label" data-vi="Kết quả / kỳ">Results / period</span><span data-unless="newer">5000</span><span data-when="newer" data-unless="stale-published">5500</span><span data-when="stale-published">6000</span></td><td><span class="v3-cell-label" data-vi="Phút runner / kỳ">Runner minutes / period</span>500</td><td><span class="v3-cell-label" data-vi="Trần tín dụng AI">AI credit ceiling</span>5000000</td></tr>
+            <tr data-when="published-new"><th scope="row"><span class="v3-cell-label" data-vi="Gói">Plan</span><code>example-enterprise</code></th><td><span class="v3-cell-label" data-vi="Bản sửa đổi">Revision</span>1</td><td><span class="v3-cell-label" data-vi="Kết quả / kỳ">Results / period</span>20000</td><td><span class="v3-cell-label" data-vi="Phút runner / kỳ">Runner minutes / period</span>2000</td><td><span class="v3-cell-label" data-vi="Trần tín dụng AI">AI credit ceiling</span>20000000</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="c-cols">
+      <section class="v3-panel" aria-labelledby="editor-title">
+        <div class="v3-panel__header"><h2 id="editor-title" data-vi="Công bố bản sửa đổi gói">Publish a plan revision</h2></div>
+        <form class="v3-pad c-form" novalidate>
+          <div class="v3-field">
+            <label class="c-field-label" for="plan" data-vi="Gói">Plan</label>
+            <select class="v3-input" id="plan">
+              <option value="team" data-unless="empty">example-team</option>
+              <option value="starter" data-unless="empty">example-starter</option>
+              <option value="new" data-vi="Gói mới…">New plan…</option>
+            </select>
+          </div>
+          <div class="v3-field" id="new-plan-field" hidden>
+            <label class="c-field-label" for="plan-id" data-vi="Mã gói mới">New plan id</label>
+            <input class="v3-input" id="plan-id" type="text" autocomplete="off" spellcheck="false" aria-describedby="plan-id-hint">
+            <p id="plan-id-hint" class="c-hint" data-vi="Đề xuất: 13.12.4-T1.1 quy định dạng mã. Công bố tạo bản sửa đổi 1.">Proposed: 13.12.4-T1.1 fixes the id format. Publishing creates revision 1.</p>
+          </div>
+          <div class="v3-field">
+            <label class="c-field-label" for="p-results" data-vi="Kết quả kiểm thử mỗi kỳ">Results per period</label>
+            <input class="v3-input" id="p-results" type="number" min="0" value="5000" data-blank-empty data-unless="invalid">
+            <input class="v3-input" type="number" value="-1" aria-label="Results per period" data-label-vi="Kết quả kiểm thử mỗi kỳ" aria-invalid="true" aria-describedby="p-results-error" data-when="invalid">
+            <p id="p-results-error" class="v3-field-error" data-when="invalid" data-vi="Nhập số nguyên từ 0 trở lên. Chưa có gì được lưu.">Enter a whole number of 0 or more. Nothing was saved.</p>
+          </div>
+          <div class="v3-field">
+            <label class="c-field-label" for="p-minutes" data-vi="Phút runner mỗi kỳ">Runner minutes per period</label>
+            <input class="v3-input" id="p-minutes" type="number" min="0" value="500" data-blank-empty>
+          </div>
+          <div class="v3-field">
+            <label class="c-field-label" for="p-credit" data-vi="Trần tín dụng AI mỗi kỳ (đơn vị micro)">AI credit ceiling per period (micro-units)</label>
+            <input class="v3-input" id="p-credit" type="number" min="0" value="5000000" data-blank-empty>
+          </div>
+          <p class="c-hint" data-vi="Chưa đo được: artifact_gb_month, egress_gb, device_minutes, support_hours (OI-13-852). Không có giá ở đây.">Not metered yet: artifact_gb_month, egress_gb, device_minutes, support_hours (OI-13-852). No prices here.</p>
+          <div class="c-actions c-actions--end">
+            <button type="button" class="v3-btn v3-btn--primary" id="publish-plan" data-go="success" data-vi="Công bố bản sửa đổi">Publish revision</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="v3-panel" aria-labelledby="no-org-title" data-when="no-grant grant-expired refused">
+        <div class="v3-panel__header"><h2 id="no-org-title" data-vi="Gói và tín dụng của một tổ chức">One organization’s plan and credit</h2></div>
+        <div class="v3-pad c-form">
+          <div class="c-banner c-banner--info" data-when="no-grant">
+            <h2 tabindex="-1" data-focus data-vi="Chọn tổ chức có quyền hỗ trợ đã được duyệt">Choose an organization with approved support access</h2>
+            <p data-vi="Bạn chưa có quyền hỗ trợ đã được duyệt cho tổ chức nào. Không có dữ liệu tổ chức nào được đọc.">You have no approved support grant for any organization. No organization data was read.</p>
+          </div>
+          <div class="c-banner c-banner--warning" role="alert" data-when="grant-expired">
+            <h2 tabindex="-1" data-focus data-vi="Quyền hỗ trợ đã kết thúc">The support grant ended</h2>
+            <p data-vi="Quyền đã hết hạn hoặc bị thu hồi. Dữ liệu của tổ chức …00a1 đã được xoá khỏi màn hình.">It expired or was revoked. The data of organization …00a1 has been cleared from this screen.</p>
+          </div>
+          <div class="c-banner c-banner--danger" role="alert" data-when="refused">
+            <h2 tabindex="-1" data-focus data-vi="Máy chủ từ chối yêu cầu này">The server refused this request</h2>
+            <p data-vi="Xem hoặc đổi gói của tổ chức …00a1 cần quyền xem thanh toán, và billing:write để thay đổi. Không có gì bị thay đổi. Danh mục gói không bị ảnh hưởng.">Reading organization …00a1 needs the billing read permission, and changing it needs billing:write. Nothing was changed. The plan catalog is not affected.</p>
+            <p class="c-hint"><span data-vi="Mã yêu cầu">Request id</span> <code>req-example-0007</code></p>
+          </div>
+          <div class="c-actions"><a class="v3-btn" href="06-tenants.html" data-keep="default" data-vi="Mở Tổ chức và hỗ trợ">Open Tenants and support</a></div>
+        </div>
+      </section>
+
+      <section class="v3-panel" aria-labelledby="org-title" data-unless="no-grant grant-expired refused">
+        <div class="v3-panel__header"><h2 id="org-title" data-vi="Gán gói cho tổ chức …00a1">Assignment for organization …00a1</h2></div>
+        <div class="v3-pad c-form">
+          <div class="v3-field">
+            <label class="c-field-label" for="org-pick" data-vi="Tổ chức">Organization</label>
+            <select class="v3-input" id="org-pick" aria-describedby="org-pick-hint">
+              <option data-vi="…00a1 · quyền hỗ trợ đến 18:00 UTC">…00a1 · support access until 18:00 UTC</option>
+            </select>
+            <p id="org-pick-hint" class="c-hint" data-vi="Chỉ liệt kê tổ chức có quyền hỗ trợ đã được duyệt (GET support-grants/mine).">Only organizations with an approved support grant are listed (GET support-grants/mine).</p>
+          </div>
+          <dl class="c-facts">
+            <dt data-vi="Kỳ">Period</dt><dd>2030-01</dd>
+            <dt data-vi="Gói hiện tại">Current plan</dt><dd data-unless="empty assigned"><code>example-team</code> · 3</dd><dd data-when="assigned" data-unless="starter2"><code>example-starter</code> · 1</dd><dd data-when="starter2"><code>example-starter</code> · 2</dd><dd data-when="empty" data-vi="Chưa gán">Not assigned</dd>
+            <dt data-vi="Kết quả: đã dùng / đã giữ / còn lại">Results: used / committed / left</dt>
+            <dd data-unless="exhausted empty assigned">1200 / 100 / 3700</dd>
+            <dd data-when="assigned">1200 / 100 / 0</dd>
+            <dd data-when="exhausted"><span class="v3-badge v3-danger-tone" data-vi="Đã hết hạn mức">Allowance exhausted</span> 5000 / 0 / 0</dd>
+            <dd data-when="empty">—</dd>
+            <dt data-vi="Phút runner: đã dùng / đã giữ / còn lại">Runner minutes: used / committed / left</dt>
+            <dd data-unless="empty assigned">410 / 20 / 70</dd>
+            <dd data-when="assigned">410 / 20 / 0</dd>
+            <dd data-when="empty">—</dd>
+            <dt data-vi="Tín dụng AI trong kỳ (micro): đã dùng / đã giữ / còn lại">AI credit this period (micro-units): used / committed / left</dt>
+            <dd data-unless="empty assigned">1200000 / 100000 / 3700000</dd>
+            <dd data-when="assigned">1200000 / 100000 / 0</dd>
+            <dd data-when="empty">—</dd>
+            <dt data-vi="Số dư tín dụng AI (micro)">AI credit balance (micro-units)</dt><dd>2000000</dd>
+          </dl>
+          <p class="c-hint" data-when="empty" data-vi="Hãy công bố một gói trước khi gán.">Publish a plan before assigning one.</p>
+          <div class="v3-field" data-unless="empty">
+            <label class="c-field-label" for="candidate" data-vi="Gói mới">New plan</label>
+            <select class="v3-input" id="candidate"><option data-unless="published-starter starter2">example-starter · 1</option><option data-when="published-starter starter2">example-starter · 2</option><option data-unless="success newer">example-team · 3</option><option data-when="success newer" data-unless="stale-published">example-team · 4</option><option data-when="stale-published">example-team · 5</option><option data-when="published-new">example-enterprise · 1</option></select>
+          </div>
+          <p class="c-hint" id="assigned-hint" data-when="assigned" data-vi="Đây là gói đang dùng.">This is the current plan.</p>
+          <div class="c-actions c-actions--end" data-unless="empty">
+            <button type="button" class="v3-btn v3-btn--primary" id="assign-plan" data-opens="confirm-assign" data-vi="Xem lại và gán…">Review and assign…</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="v3-panel" aria-labelledby="credit-title" data-unless="no-grant grant-expired refused">
+      <div class="v3-panel__header"><h2 id="credit-title" data-vi="Cộng tín dụng AI cho tổ chức …00a1">Grant AI credit to organization …00a1</h2></div>
+      <form class="v3-pad c-form" novalidate>
+        <div class="v3-field">
+          <label class="c-field-label" for="amount" data-vi="Số tiền (đơn vị micro)">Amount (micro-units)</label>
+          <input class="v3-input" id="amount" type="number" min="1">
+        </div>
+        <div class="v3-field">
+          <label class="c-field-label" for="why" data-vi="Lý do">Reason</label>
+          <textarea class="v3-input" id="why" aria-describedby="why-hint"></textarea>
+          <p id="why-hint" class="c-hint" data-vi="Trên ngưỡng cần một người duyệt khác (08.5.5). Ngưỡng do máy chủ quyết định.">Above the threshold a different person must approve (08.5.5). The server decides the threshold.</p>
+        </div>
+        <div class="c-actions c-actions--end">
+          <button type="button" class="v3-btn v3-btn--primary" data-go="approval" data-returns="reauth-command" data-vi="Gửi yêu cầu tín dụng">Submit credit request</button>
+        </div>
+      </form>
+    </section>
+  </div>
+</main>
+
+<dialog class="v3-dialog v3-dialog--view" id="dlg-confirm-assign" aria-labelledby="assign-title" aria-describedby="assign-text assign-effects">
+  <div class="v3-dialog__header"><h2 id="assign-title" data-vi="Hạ gói cho tổ chức …00a1?">Move organization …00a1 to a smaller plan?</h2></div>
+  <div class="v3-body">
+    <p id="assign-text"><span data-unless="published-starter" data-vi="example-team · 3 → example-starter · 1. Có hiệu lực ngay sau khi gán.">example-team · 3 → example-starter · 1. Takes effect as soon as it is assigned.</span><span data-when="published-starter" data-vi="example-team · 3 → example-starter · 2. Có hiệu lực ngay sau khi gán.">example-team · 3 → example-starter · 2. Takes effect as soon as it is assigned.</span></p>
+    <ul id="assign-effects">
+      <li data-vi="Kết quả còn lại trong kỳ: 3700 → 0 (đã dùng 1200, vượt mức 1000).">Results left this period: 3700 → 0 (1200 used, above the new limit of 1000).</li>
+      <li data-vi="Phút runner còn lại: 70 → 0 (đã dùng 410, mức mới 100).">Runner minutes left: 70 → 0 (410 used, new limit 100).</li>
+      <li data-vi="Tín dụng AI còn lại trong kỳ: 3700000 → 0 (đã dùng 1200000, trần mới 1000000).">AI credit left this period: 3700000 → 0 (1200000 used, new ceiling 1000000).</li>
+      <li data-vi="Lượt chạy mới trên runner được lưu trữ bị từ chối; không tính phí vượt mức.">New hosted runs are refused; there is no overage.</li>
+      <li data-vi="Phần đã giữ cho việc đang chạy vẫn được quyết toán.">Amounts already reserved for running work still settle.</li>
+    </ul>
+  </div>
+  <div class="v3-form__footer">
+    <button type="button" class="v3-btn" data-close autofocus data-vi="Huỷ">Cancel</button>
+    <button type="button" class="v3-btn v3-btn--primary" data-go="assigned" data-vi="Gán gói">Assign plan</button>
+  </div>
+</dialog>
+
+<script>
+  window.CONSOLE = {
+    grantStates: ['default', 'empty', 'success', 'assigned', 'exhausted', 'approval', 'invalid', 'stale', 'stale-current', 'stale-kept', 'stale-published', 'new-plan', 'published-new', 'published-starter'],
+    stale: { revision: '00000000-0000-7000-8000-000000000006', rows: [['#p-results', 'Results per period', 'Kết quả mỗi kỳ', '6000', '5500']] },
+    after: { 'published-starter': 'starter2' },
+  };
+
+  /* The editor holds the chosen plan: results, runner minutes, AI ceiling, outcome state. */
+  const plan = document.getElementById('plan');
+  function choosePlan(key) {
+    const afterStale = new URLSearchParams(location.search).get('after') === 'stale';
+    const [results, minutes, credit, outcome, id] = {
+      team: [afterStale ? '5500' : '5000', '500', '5000000', 'success', ''],
+      starter: ['1000', '100', '1000000', 'published-starter', ''],
+      new: ['20000', '2000', '20000000', 'published-new', 'example-enterprise'],
+    }[key];
+    plan.value = key;
+    document.getElementById('p-results').value = results;
+    document.getElementById('p-minutes').value = minutes;
+    document.getElementById('p-credit').value = credit;
+    document.getElementById('plan-id').value = id;
+    document.getElementById('new-plan-field').hidden = key !== 'new';
+    document.getElementById('publish-plan').dataset.go = outcome;
+  }
+  plan.addEventListener('change', () => choosePlan(plan.value));
+  document.addEventListener('DOMContentLoaded', () => {
+    const state = document.body.dataset.ready;
+    if (state === 'new-plan') choosePlan('new');
+    if (state === 'empty') {
+      /* Nothing is published yet, so the only choice is a new plan. */
+      plan.value = 'new';
+      document.getElementById('new-plan-field').hidden = false;
+      document.getElementById('publish-plan').dataset.go = 'published-new';
+    }
+    /* The only move drawn is to the smaller plan, so it is closed once that plan is assigned. */
+    if (state === 'assigned') {
+      for (const id of ['candidate', 'assign-plan']) document.getElementById(id).disabled = true;
+      document.getElementById('candidate').setAttribute('aria-describedby', 'assigned-hint');
+    }
+    /* The comparison on a stale screen belongs to example-team; finish it before editing another. */
+    if (state.startsWith('stale') && state !== 'stale-published') plan.disabled = true;
+  });
+</script>
+<script src="console.js"></script>
+</body>
+</html>

@@ -1,0 +1,324 @@
+/* Operator console prototype layout. Colours, type, spacing, radius and control sizes come only from
+   apps/web/src/styles/tokens.css; component classes come from ../web-ui-v3/assets/components-v3.css. */
+html {
+  font-family: var(--eg-font-body);
+}
+h1,
+h2,
+h3,
+.v3-brand {
+  font-family: var(--eg-font-display);
+}
+[hidden] {
+  display: none !important;
+}
+
+/* Shell: the console's own navigation, never the customer app's. */
+.c-shell {
+  display: grid;
+  grid-template-columns: var(--eg-nav-width) minmax(0, 1fr);
+  min-height: 100vh;
+}
+.c-side {
+  background: var(--eg-surface);
+  border-inline-end: var(--eg-border-width) solid var(--eg-border);
+  padding: var(--eg-space-5) var(--eg-space-4);
+}
+.c-brand {
+  display: grid;
+  margin: 0 var(--eg-space-4) var(--eg-space-5);
+  font: var(--eg-weight-bold) var(--eg-text-lg) / var(--eg-leading-lg) var(--eg-font-display);
+}
+.c-brand small {
+  font: var(--eg-weight-regular) var(--eg-text-xs) / var(--eg-leading-xs) var(--eg-font-body);
+}
+.c-nav {
+  display: grid;
+  gap: var(--eg-space-2);
+}
+.c-nav .v3-nav__item {
+  justify-content: space-between;
+  align-items: center;
+  font-weight: var(--eg-weight-medium);
+}
+.c-col {
+  min-width: 0;
+}
+.c-top {
+  min-height: var(--eg-space-12);
+}
+.c-session {
+  display: grid;
+  gap: var(--eg-space-1);
+  font-size: var(--eg-text-xs);
+  color: var(--eg-text-muted);
+  min-width: 0;
+}
+.c-session code {
+  color: var(--eg-text);
+}
+.c-menu,
+.c-brand-top {
+  display: none;
+  width: 100%;
+}
+.c-brand-top .c-brand {
+  margin: 0;
+}
+.c-menu > summary,
+.c-proto > summary {
+  min-height: var(--eg-control-sm);
+  display: list-item;
+  padding-block: var(--eg-space-3);
+  font-weight: var(--eg-weight-semibold);
+}
+main {
+  padding: var(--eg-space-7);
+  max-width: 70rem;
+}
+main:focus {
+  outline: none;
+}
+
+/* Page building blocks. */
+.c-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--eg-space-5);
+}
+.c-shared {
+  margin-block-end: var(--eg-space-5);
+}
+.c-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: var(--eg-space-5);
+  align-items: start;
+}
+.c-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--eg-space-3);
+  align-items: center;
+  margin-block-end: var(--eg-space-5);
+}
+.c-head p {
+  flex-basis: 100%;
+  color: var(--eg-text-muted);
+}
+.c-head h1 {
+  font-size: var(--eg-text-xl);
+  line-height: var(--eg-leading-xl);
+}
+.c-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--eg-space-3);
+}
+.c-facts {
+  display: grid;
+  grid-template-columns: minmax(8rem, 1fr) minmax(0, 2fr);
+  gap: var(--eg-space-3) var(--eg-space-5);
+}
+.c-facts dt {
+  color: var(--eg-text-muted);
+}
+.c-facts dd {
+  min-width: 0;
+}
+.c-form {
+  display: grid;
+  gap: var(--eg-space-5);
+}
+.c-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--eg-space-3);
+}
+.c-actions--end {
+  justify-content: flex-end;
+}
+.c-history {
+  align-items: center;
+}
+.c-history .c-hint {
+  flex-basis: 100%;
+}
+.c-check {
+  display: flex;
+  gap: var(--eg-space-3);
+  align-items: flex-start;
+  min-height: var(--eg-control-sm);
+}
+.c-check input {
+  flex: none;
+  inline-size: var(--eg-space-7);
+  block-size: var(--eg-space-7);
+  margin: 0;
+  accent-color: var(--eg-accent);
+}
+.c-check span {
+  padding-block-start: var(--eg-space-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+textarea.v3-input {
+  min-height: var(--eg-space-12);
+  resize: vertical;
+}
+select.v3-input {
+  min-height: var(--eg-control-md);
+}
+.v3-field > .c-hint,
+.c-hint {
+  color: var(--eg-text-muted);
+  font-size: var(--eg-text-xs);
+  font-weight: var(--eg-weight-regular);
+}
+.c-field-label {
+  font-weight: var(--eg-weight-semibold);
+  font-size: var(--eg-text-xs);
+}
+.c-secret-status {
+  font-size: var(--eg-text-xs);
+}
+
+/* Marks: G2 phase, data the server does not have yet, and design proposals. */
+.c-later.v3-badge {
+  border: var(--eg-border-width) dashed var(--eg-pending-border);
+}
+.c-table-note {
+  font-size: var(--eg-text-xs);
+  color: var(--eg-text-muted);
+}
+
+/* Banners and full-page states. Text always accompanies the colour. */
+.c-banner {
+  display: grid;
+  gap: var(--eg-space-3);
+  padding: var(--eg-space-5);
+  border: var(--eg-border-width) solid currentColor;
+  border-inline-start-width: var(--eg-space-2);
+  border-radius: var(--eg-radius-md);
+}
+.c-banner h2 {
+  font-size: var(--eg-text-md);
+}
+.c-banner--success {
+  color: var(--eg-success-fg);
+  background: var(--eg-success-bg);
+}
+.c-banner--warning {
+  color: var(--eg-warning-fg);
+  background: var(--eg-warning-bg);
+}
+.c-banner--danger {
+  color: var(--eg-danger-fg);
+  background: var(--eg-danger-bg);
+}
+.c-banner--info {
+  color: var(--eg-info-fg);
+  background: var(--eg-info-bg);
+}
+.c-banner .v3-btn {
+  justify-self: start;
+}
+.c-banner .c-hint {
+  color: inherit;
+}
+.c-state {
+  display: grid;
+  justify-items: start;
+  gap: var(--eg-space-4);
+  padding: var(--eg-space-8) var(--eg-space-5);
+}
+.c-state .v3-skeleton {
+  width: min(100%, 28rem);
+}
+
+/* Compare: the unsaved value beside the value now on the server. */
+.c-compare {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--eg-text);
+  background: var(--eg-surface);
+}
+.c-compare :is(th, td) {
+  text-align: start;
+  vertical-align: top;
+  padding: var(--eg-space-3);
+  border: var(--eg-border-width) solid var(--eg-border);
+  overflow-wrap: anywhere;
+}
+
+/* Sign-in page. */
+.c-auth {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: var(--eg-space-5);
+  max-width: none;
+}
+.c-auth__card {
+  width: min(28rem, 100%);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--eg-space-5);
+}
+
+/* Prototype-only control, kept apart from product controls. */
+.c-proto {
+  margin-block-start: var(--eg-space-9);
+  padding: var(--eg-space-4);
+  border: var(--eg-border-width) dashed var(--eg-border-control);
+  border-radius: var(--eg-radius-md);
+  font-size: var(--eg-text-xs);
+}
+.c-proto__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--eg-space-4);
+  margin-block-start: var(--eg-space-3);
+}
+
+@media (max-width: 767px) {
+  .c-shell {
+    display: block;
+  }
+  .c-side {
+    display: none;
+  }
+  .c-menu,
+  .c-brand-top {
+    display: block;
+  }
+  main {
+    padding: var(--eg-space-4);
+  }
+  .c-facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--eg-space-1);
+  }
+  .c-facts dd {
+    margin-block-end: var(--eg-space-3);
+  }
+  .c-compare thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .c-compare :is(tbody, tr, th, td) {
+    display: block;
+  }
+  .c-compare td::before {
+    content: attr(data-th) ': ';
+    font-weight: var(--eg-weight-semibold);
+  }
+  .c-actions .v3-btn {
+    min-height: var(--eg-control-touch);
+  }
+}

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title data-vi="Bản mẫu bảng điều khiển vận hành Evidgate">Evidgate operator console prototype</title>
+<link rel="stylesheet" href="../../../apps/web/src/styles/tokens.css">
+<link rel="stylesheet" href="../../../apps/web/src/styles/fonts.css">
+<link rel="stylesheet" href="../web-ui-v3/assets/components-v3.css">
+<link rel="stylesheet" href="console.css">
+</head>
+<body data-states="default" data-shared="off">
+<main id="content" tabindex="-1">
+  <div class="c-head">
+    <h1 data-vi="Bản mẫu bảng điều khiển vận hành">Operator console prototype</h1>
+    <span class="v3-badge v3-warning" data-vi="Đang chờ chủ sở hữu duyệt">Waiting for owner approval</span>
+    <p data-vi="13.12.1-T1. Một ứng dụng riêng trên địa chỉ dành cho người vận hành. G1 làm trước; G2 được đánh dấu.">13.12.1-T1. A separate application on the operator’s own origin. G1 comes first; G2 is marked.</p>
+  </div>
+  <div class="c-stack" id="index-list"></div>
+</main>
+<script>
+  /* The state list of every screen, kept in step with each page's data-states by the render check. */
+  const SCREENS = [
+    ['01-sign-in.html', 'G1', 'Sign-in and session', 'Đăng nhập và phiên', 'default loading refused attempt unavailable throttled closed signed-out expired'],
+    ['02-settings.html', 'G1', 'Settings and history', 'Cấu hình và lịch sử', 'default loading empty error success invalid stale stale-current stale-kept stale-published refused expired expiring revision copied'],
+    ['03-ai-settings.html', 'G1', 'AI settings', 'Cấu hình AI', 'default loading empty error success success-cap invalid stale stale-current stale-kept stale-published refused expired reauth reauth-command stopped shadow confirm-disable confirm-restore'],
+    ['04-customer-sign-in.html', 'G1 + G2', 'Customer sign-in and mail', 'Đăng nhập khách hàng và thư', 'default loading empty error success success-entra success-other invalid stale stale-current stale-kept stale-published refused expired reauth test-queued test-accepted test-failed'],
+    ['05-plans.html', 'G2', 'Plans and quotas', 'Gói và hạn mức', 'default loading empty error success invalid stale stale-current stale-kept stale-published refused expired reauth-command exhausted confirm-assign assigned approval new-plan published-new published-starter no-grant grant-expired'],
+    ['06-tenants.html', 'G2', 'Tenants and support', 'Tổ chức và hỗ trợ', 'default loading empty error success invalid refused expired pending granted granted-read grant-expired reauth-command confirm-delete delete-queued delete-running delete-done delete-failed'],
+    ['07-hosted-runner.html', 'G2', 'Hosted runner', 'Runner được lưu trữ', 'default loading empty error success invalid stale stale-current stale-kept stale-published refused expired'],
+  ];
+  const vi = new URLSearchParams(location.search).get('lang') === 'vi';
+  const theme = new URLSearchParams(location.search).get('theme');
+  document.getElementById('index-list').innerHTML = SCREENS.map(([page, phase, en, viName, states]) => {
+    const links = states
+      .split(' ')
+      .map((state) => {
+        const q = new URLSearchParams();
+        if (state !== 'default') q.set('state', state);
+        if (theme) q.set('theme', theme);
+        if (vi) q.set('lang', 'vi');
+        return `<a class="v3-btn" href="${page}${q.size ? '?' + q : ''}">${state}</a>`;
+      })
+      .join('');
+    return `<section class="v3-panel v3-pad c-form"><div class="c-panel-head"><h2>${vi ? viName : en}</h2><span class="v3-badge">${phase}</span></div><div class="c-actions">${links}</div></section>`;
+  }).join('');
+</script>
+<script src="console.js"></script>
+</body>
+</html>
