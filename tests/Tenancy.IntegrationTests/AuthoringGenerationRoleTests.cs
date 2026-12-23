@@ -230,6 +230,10 @@ public sealed class AuthoringGenerationRoleTests(PostgresTenancyFixture database
 
             await RunRoleAsync(world, "key-3", second, "Focus on the carts");
             world.Spy.InvokeCalls.ShouldBe(2);
+
+            var other = await SeedCustomProfileAsync(world, "checklist", retired: false);
+            await RunRoleAsync(world, "key-4", other, "Focus on the cart");
+            world.Spy.InvokeCalls.ShouldBe(3);
         }
         finally
         {
