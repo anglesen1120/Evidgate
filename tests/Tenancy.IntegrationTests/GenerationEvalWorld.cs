@@ -200,6 +200,10 @@ internal sealed partial class GenerationEvalWorld : IAsyncDisposable
                     ("state", targets ? "draft" : "active"),
                     ("source", targets ? "ai" : "manual"),
                     ("position", index));
+                if (targets)
+                {
+                    await InsertVersionAsync(seed, project, "checklist_item", items[index]);
+                }
             }
 
             await seed.CommitAsync();
@@ -275,7 +279,10 @@ internal sealed partial class GenerationEvalWorld : IAsyncDisposable
 
         var outcome = await _fixture.ScalarAsync<string>(
             _database.Name,
-            $"select concat_ws(' ', state, outcome_code) from public.authoring_generation where id = '{generationId:D}'");
+            $"""
+            select concat_ws(' ', state, outcome_code, case when outcome_code = 'error' then error ->> 'code' end)
+              from public.authoring_generation where id = '{generationId:D}'
+            """);
         return new EvalRun(
             outcome.StartsWith("succeeded", StringComparison.Ordinal),
             outcome,

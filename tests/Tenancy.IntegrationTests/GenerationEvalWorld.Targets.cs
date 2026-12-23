@@ -31,11 +31,29 @@ internal sealed partial class GenerationEvalWorld
                 ("code", $"EVAL-{index + 1:000}"),
                 ("title", cases[index].Title),
                 ("steps", cases[index].Steps));
+            await InsertVersionAsync(seed, scenario.Project, "manual_test_case", ids[index]);
         }
 
         await seed.CommitAsync();
         return ids;
     }
+
+    // A rebuild removes the draft through the writer, which appends to the draft's history.
+    private Task<int> InsertVersionAsync(TenantScope seed, Guid project, string kind, Guid entity) =>
+        seed.ExecuteAsync(
+            """
+            insert into public.authoring_version
+                (id, org_id, project_id, entity_kind, entity_id, version_no, batch_id, change_kind,
+                 content, content_hash, source)
+            values (@id, @org, @project, @kind, @entity, 1, @batch, 'create',
+                    jsonb_build_object('state', 'draft'), 'sha256:' || repeat('a', 64), 'ai')
+            """,
+            ("id", Guid.CreateVersion7()),
+            ("org", _org),
+            ("project", project),
+            ("kind", kind),
+            ("entity", entity),
+            ("batch", Guid.CreateVersion7()));
 
     /// <summary>A rebuild or translate of the scenario's items, or of <paramref name="cases"/>.</summary>
     internal async Task<Result<GenerationCreateResponse>> StartTargetedAsync(

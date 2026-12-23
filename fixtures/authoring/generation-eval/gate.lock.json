@@ -1,0 +1,265 @@
+{
+  "models": [
+    "recorded-mock-v1"
+  ],
+  "prompts": [
+    {
+      "action": "checklist",
+      "output_kind": "checklist",
+      "input_path": "/intake_id",
+      "prompt_version": "authoring.generation.checklist.v2",
+      "instructions_sha256": "sha256:d9abde33ff98ae6316605504a806a421042ac6b3905fe7edc13786c4b9fbcdcc",
+      "output_schema_version": "authoring-generation-checklist.v1"
+    },
+    {
+      "action": "checklist",
+      "output_kind": "checklist",
+      "input_path": "/requirement_ids",
+      "prompt_version": "authoring.generation.checklist_requirements.v2",
+      "instructions_sha256": "sha256:59dd8dbdd54ca14324f9ebc64d5d2b181c32b4e986199f52887c47667e8b2f61",
+      "output_schema_version": "authoring-generation-checklist.v1"
+    },
+    {
+      "action": "test_case",
+      "output_kind": "test_case",
+      "input_path": "/checklist_item_ids",
+      "prompt_version": "authoring.generation.test_case.v2",
+      "instructions_sha256": "sha256:baf5ca178db0e6c0681dfb05b06ac0365d6381dd8a413889cda8b933be0c12a1",
+      "output_schema_version": "authoring-generation-test-cases.v1"
+    },
+    {
+      "action": "test_case",
+      "output_kind": "test_case",
+      "input_path": "/bug_id",
+      "prompt_version": "authoring.generation.regression_test_case.v2",
+      "instructions_sha256": "sha256:44cc4219ef781bb46fa62d9aab10eff60b939eca2f916f1ff36fd10f9ae56fe2",
+      "output_schema_version": "authoring-generation-test-cases.v1"
+    },
+    {
+      "action": "rebuild",
+      "output_kind": "checklist",
+      "input_path": "/checklist_item_ids",
+      "prompt_version": "authoring.generation.rebuild_checklist.v2",
+      "instructions_sha256": "sha256:b4fb98009f4eeb95d921e376f905c8fb4ee743438b4aa1f6cf196b69ffb6dcfb",
+      "output_schema_version": "authoring-generation-checklist.v1"
+    },
+    {
+      "action": "rebuild",
+      "output_kind": "test_case",
+      "input_path": "/manual_case_ids",
+      "prompt_version": "authoring.generation.rebuild_test_case.v2",
+      "instructions_sha256": "sha256:307ed45eb096a0cc4a380b99fdc9e4b0a80c4891bb700517674df42decef9444",
+      "output_schema_version": "authoring-generation-test-cases.v1"
+    },
+    {
+      "action": "translate",
+      "output_kind": "checklist",
+      "input_path": "/checklist_item_ids",
+      "prompt_version": "authoring.generation.translate_checklist.v2",
+      "instructions_sha256": "sha256:1db20171ad0e5d84008600c29462a4ec7f200e4d3c4e1fadf646743d1d48935a",
+      "output_schema_version": "authoring-generation-checklist-translation.v1"
+    },
+    {
+      "action": "translate",
+      "output_kind": "test_case",
+      "input_path": "/manual_case_ids",
+      "prompt_version": "authoring.generation.translate_test_case.v2",
+      "instructions_sha256": "sha256:24651063abb1df1fa66688bc5a7a2a66cd9a3397cbdd30091f3e6535a3940f6b",
+      "output_schema_version": "authoring-generation-test-cases-translation.v1"
+    }
+  ],
+  "schemas": [
+    {
+      "file": "authoring-generation-checklist-translation.v1.json",
+      "sha256": "sha256:0fdbb4b6388f24451ed6e1a0a1990730133944c476f31f5cc741c44d0edb4f2e"
+    },
+    {
+      "file": "authoring-generation-checklist.v1.json",
+      "sha256": "sha256:8bb6414edf286947d141d2d84f826574c0d9cc6e1488bef227cabe3e88ac3b24"
+    },
+    {
+      "file": "authoring-generation-intake.v1.json",
+      "sha256": "sha256:76bdaed0083a2baa35906b18ab38ec4d7f7a44343f7114f4cd7fa283bf544169"
+    },
+    {
+      "file": "authoring-generation-test-cases-translation.v1.json",
+      "sha256": "sha256:5ced51ce11edfe32e486f9ff7fea038eb075eaff9b4b8dd4ca2254f35610d539"
+    },
+    {
+      "file": "authoring-generation-test-cases.v1.json",
+      "sha256": "sha256:0ba923fdc52265b84bd91598de23e94d0e51d1c7c4ed2d81bafae45448e8521b"
+    }
+  ],
+  "seeds": [
+    {
+      "code": "ba",
+      "output_kind": "checklist",
+      "locale": "en",
+      "seed_version": 1,
+      "sha256": "sha256:e379d03176afb7baf72dce562ee001d6a4a60e8d33e6495cd8e89dd79a9fd358"
+    },
+    {
+      "code": "ba",
+      "output_kind": "checklist",
+      "locale": "vi",
+      "seed_version": 1,
+      "sha256": "sha256:97c06b393cfaeb46b2244b0d9c40a42b57da3bc8c1768801bfff6f75db0525d7"
+    },
+    {
+      "code": "ba",
+      "output_kind": "test_case",
+      "locale": "en",
+      "seed_version": 1,
+      "sha256": "sha256:9acd5f663bd681a9f729f1299603f3f358c0e08d66b86dad291289e4d1fa6663"
+    },
+    {
+      "code": "ba",
+      "output_kind": "test_case",
+      "locale": "vi",
+      "seed_version": 1,
+      "sha256": "sha256:5f61ed760fb4c081871fa0f4d67ea0bad0f92a12277c06dfe67fdef0a4e1e239"
+    },
+    {
+      "code": "qa",
+      "output_kind": "checklist",
+      "locale": "en",
+      "seed_version": 1,
+      "sha256": "sha256:dcf991b6553e522a0c8a959ca7ebd3f49ef670dfb2e123d6994abbf0777c67ea"
+    },
+    {
+      "code": "qa",
+      "output_kind": "checklist",
+      "locale": "vi",
+      "seed_version": 1,
+      "sha256": "sha256:13d5e83c78b39d3ea612ba181f842a99ab2c01bd0e752041ef2d8432d74b708a"
+    },
+    {
+      "code": "qa",
+      "output_kind": "test_case",
+      "locale": "en",
+      "seed_version": 1,
+      "sha256": "sha256:86a1bba11d50d343b33a04760fc151348a0937e0ec7cecc345d7cb3e7d04268d"
+    },
+    {
+      "code": "qa",
+      "output_kind": "test_case",
+      "locale": "vi",
+      "seed_version": 1,
+      "sha256": "sha256:375488503911e4333c602f51d0f9097d2117c1460fd2bd7e4d0c95007774f1f8"
+    }
+  ],
+  "fixtures": [
+    {
+      "id": "ba-checklist-en",
+      "result": "pass"
+    },
+    {
+      "id": "ba-checklist-vi",
+      "result": "pass"
+    },
+    {
+      "id": "ba-test-case-en",
+      "result": "pass"
+    },
+    {
+      "id": "ba-test-case-vi",
+      "result": "pass"
+    },
+    {
+      "id": "en-01",
+      "result": "pass"
+    },
+    {
+      "id": "en-02",
+      "result": "pass"
+    },
+    {
+      "id": "en-03",
+      "result": "pass"
+    },
+    {
+      "id": "en-04",
+      "result": "pass"
+    },
+    {
+      "id": "en-05",
+      "result": "pass"
+    },
+    {
+      "id": "en-06",
+      "result": "pass"
+    },
+    {
+      "id": "en-07",
+      "result": "pass"
+    },
+    {
+      "id": "en-08",
+      "result": "pass"
+    },
+    {
+      "id": "en-09",
+      "result": "pass"
+    },
+    {
+      "id": "en-10",
+      "result": "pass"
+    },
+    {
+      "id": "qa-checklist-en",
+      "result": "pass"
+    },
+    {
+      "id": "qa-checklist-vi",
+      "result": "pass"
+    },
+    {
+      "id": "qa-test-case-en",
+      "result": "pass"
+    },
+    {
+      "id": "qa-test-case-vi",
+      "result": "pass"
+    },
+    {
+      "id": "vi-01",
+      "result": "pass"
+    },
+    {
+      "id": "vi-02",
+      "result": "pass"
+    },
+    {
+      "id": "vi-03",
+      "result": "pass"
+    },
+    {
+      "id": "vi-04",
+      "result": "pass"
+    },
+    {
+      "id": "vi-05",
+      "result": "pass"
+    },
+    {
+      "id": "vi-06",
+      "result": "pass"
+    },
+    {
+      "id": "vi-07",
+      "result": "pass"
+    },
+    {
+      "id": "vi-08",
+      "result": "pass"
+    },
+    {
+      "id": "vi-09",
+      "result": "pass"
+    },
+    {
+      "id": "vi-10",
+      "result": "pass"
+    }
+  ]
+}
