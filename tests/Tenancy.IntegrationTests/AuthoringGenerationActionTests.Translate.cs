@@ -50,10 +50,10 @@ public sealed partial class AuthoringGenerationActionTests
             draft.ShouldNotBe(source);
             var facts = await ScalarStringAsync(
                 world,
-                $"select concat_ws('|', title, coalesce(description, ''), priority, state, source, (deleted_at is null)::text) "
-                + $"from public.checklist_item where id = '{draft:D}'");
+                $"select concat_ws('|', title, coalesce(description, ''), priority, state, source, (deleted_at is null)::text, "
+                + $"(feature_node_id = '{world.Node:D}')::text) from public.checklist_item where id = '{draft:D}'");
             facts.ShouldBe(
-                $"{ItemTranslatedTitle}|{ItemTranslatedDescription}|medium|draft|ai|true");
+                $"{ItemTranslatedTitle}|{ItemTranslatedDescription}|medium|draft|ai|true|true");
             (await RowsAsync(world, "checklist_item", source)).ShouldBe(sourceBefore);
             (await CountWhereAsync(world, "checklist_item", $"id = '{source:D}' and state = 'active'")).ShouldBe(1);
         });
