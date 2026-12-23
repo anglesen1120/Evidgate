@@ -1,0 +1,47 @@
+{
+  "operation_id": "listChecklistItems",
+  "variant": "hostile-text",
+  "status": 200,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000a742004b"
+  },
+  "latency_ms": 0,
+  "body": {
+    "items": [
+      {
+        "item_id": "018f0000-0000-7000-8000-0000b7424011",
+        "node_id": "018f0000-0000-7000-8000-000000000102",
+        "title": "<img src=x onerror=alert(1)> \u202edrow evil",
+        "description": "See javascript:alert(1) and WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "priority": "critical",
+        "state": "draft",
+        "source": "ai",
+        "position": 0,
+        "version": 1
+      },
+      {
+        "item_id": "018f0000-0000-7000-8000-0000b7424012",
+        "node_id": "018f0000-0000-7000-8000-000000000102",
+        "title": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "description": "<img src=x onerror=alert(1)>",
+        "priority": "high",
+        "state": "draft",
+        "source": "ai",
+        "position": 1,
+        "version": 1
+      },
+      {
+        "item_id": "018f0000-0000-7000-8000-0000b7424013",
+        "node_id": "018f0000-0000-7000-8000-000000000102",
+        "title": "javascript:alert(1)",
+        "description": "\u202egnp.exe <img src=x onerror=alert(1)>",
+        "priority": "low",
+        "state": "draft",
+        "source": "ai",
+        "position": 2,
+        "version": 1
+      }
+    ],
+    "next_cursor": null
+  }
+}

@@ -15,6 +15,7 @@ import type { NodeDto } from '@evidgate/sdk';
 import { HlmButton } from '@evidgate/ui/button';
 import { HlmCardImports } from '@evidgate/ui/card';
 import { combineLatest, distinctUntilChanged, map } from 'rxjs';
+import { SessionStore } from '../../core/session/session.store';
 import { RETAINED_ROWS_CAP } from '../../shared/keyset-retention';
 import { FieldHintComponent } from '../../shared/ui/forms/field-hint.component';
 import {
@@ -64,6 +65,7 @@ export class AuthoringPage {
   protected readonly store = inject(AuthoringStore);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly session = inject(SessionStore);
   private readonly locale = inject(LOCALE_ID);
   private readonly cap = inject(RETAINED_ROWS_CAP);
 
@@ -140,6 +142,12 @@ export class AuthoringPage {
   protected readonly reportsRoute = computed(() => {
     const base = this.authoringBase();
     return base && [...base, 'reports'];
+  });
+  protected readonly generationRoute = computed(() => {
+    const base = this.authoringBase();
+    return base && this.session.has('authoring:generate')
+      ? [...base.slice(0, -1), 'generation']
+      : null;
   });
   protected readonly projectEmpty = computed(
     () =>

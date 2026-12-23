@@ -127,6 +127,17 @@ internal sealed class AuthoringLlmGateway(
     }
 
     /// <inheritdoc />
+    public AuthoringRedaction Redact(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        var outcome = redaction.Redact(text);
+        return new AuthoringRedaction(outcome.Text, outcome.Blocked);
+    }
+
+    /// <inheritdoc />
+    public string RedactionVersion => RedactionRules.Version;
+
+    /// <inheritdoc />
     public async Task<AuthoringLlmReply> InvokeAsync(Guid orgId, AuthoringLlmCall request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);

@@ -153,6 +153,19 @@ public sealed class RoleProfileImmutabilityTests
             """,
             ("id", version), ("org_id", org), ("project_id", project), ("profile_id", profile),
             ("content_hash", Hash('a')), ("author", member));
+        var generation = Guid.CreateVersion7();
+        await ExecuteAsync(
+            connection,
+            """
+            insert into public.authoring_generation
+                (id, org_id, project_id, action, intake_ids, input_refs, ai_settings_ref, role_profile_ref,
+                 output_kind, output_schema_version, prompt_version, model_tier, model, input_hash, cache_key,
+                 idempotency_key, request_hash)
+            values (@id, @org_id, @project_id, 'checklist', '[]'::jsonb, '{}'::jsonb, '{}'::jsonb, '{}'::jsonb,
+                    'checklist', 'v1', 'v1', 'small', 'model-a', @hash, @hash, @idempotency_key, @hash)
+            """,
+            ("id", generation), ("org_id", org), ("project_id", project), ("hash", Hash('a')),
+            ("idempotency_key", "probe-" + generation.ToString("N", CultureInfo.InvariantCulture)));
         await ExecuteAsync(
             connection,
             """
@@ -162,7 +175,7 @@ public sealed class RoleProfileImmutabilityTests
             values (@id, @org_id, @project_id, @ai_run_id, @profile_id, 1, @content_hash, 'custom',
                     @profile_id, @run_note_hash)
             """,
-            ("id", use), ("org_id", org), ("project_id", project), ("ai_run_id", Guid.CreateVersion7()),
+            ("id", use), ("org_id", org), ("project_id", project), ("ai_run_id", generation),
             ("profile_id", profile), ("content_hash", Hash('a')), ("run_note_hash", Hash('f')));
 
         return new World(org, project, member, seed, unusedSeed, profile, version, use, unusedProfile);

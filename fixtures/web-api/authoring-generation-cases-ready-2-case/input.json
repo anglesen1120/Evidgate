@@ -1,0 +1,32 @@
+{
+  "operation_id": "getManualCase",
+  "variant": "cases-ready-2",
+  "status": 200,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000a742004f",
+    "ETag": "\"1\""
+  },
+  "latency_ms": 0,
+  "body": {
+    "case_id": "018f0000-0000-7000-8000-0000b7426002",
+    "code": "STOR-102",
+    "checklist_item_id": "018f0000-0000-7000-8000-0000b7424022",
+    "node_id": "018f0000-0000-7000-8000-000000000102",
+    "title": "Empty postcode is refused",
+    "description": null,
+    "precondition": null,
+    "steps": [
+      {
+        "no": 1,
+        "action": "Leave the postcode empty and submit",
+        "expected": "The form names the postcode field",
+        "data": null
+      }
+    ],
+    "priority": "medium",
+    "state": "draft",
+    "version": 1,
+    "created_at": "2026-12-23T08:00:14Z",
+    "updated_at": "2026-12-23T08:00:14Z"
+  }
+}

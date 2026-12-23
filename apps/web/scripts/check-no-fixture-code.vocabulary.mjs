@@ -54,6 +54,17 @@ export const ENUM_MEMBERS = new Map([
   // The decision body's closed vocabularies: the run decision view names them (outcome labels and
   // the eight missing-evidence codes), so production code carries the same words.
   ['outcome', new Set(['all_passed', 'has_failures', 'no_results'])],
+  // `outcome_code` enum of the generation read (openapi.yaml); the generation screen maps each to a sentence.
+  [
+    'outcome_code',
+    new Set([
+      'blocked_kill_switch',
+      'blocked_leak',
+      'blocked_no_optin',
+      'budget_exceeded',
+      'llm_schema_violation',
+    ]),
+  ],
   ['missing', MISSING_CODES],
   // A pending-evidence reason is one of the same codes.
   ['reasons', MISSING_CODES],
@@ -94,4 +105,12 @@ export const ERROR_DETAIL_REASONS = new Set([
   'unknown_parent', // importAuthoring prose, ~8303
   'body_too_large', // exportAuthoring prose, ~8400
   'change_already_pending', // queueAuthoringChange prose, ~7357
+  // createAuthoringGeneration and intake prose; the generation screen maps each to a sentence.
+  'ai_credit_exhausted',
+  'checklist_item_retired',
+  'input_state_invalid',
+  'profile_retired',
+  'routing_unconfigured',
+  'secret_value_detected',
+  'size_limit_exceeded',
 ]);

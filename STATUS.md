@@ -334,6 +334,9 @@ The 45 table rows above (13.2.2-T1 and 08.5.5-T2 are the ones added after the S6
 | 02.11.1 | 02.11.1-T1 (T1.1, T1.2) | #1541 | GitHub sign-in removed (provider, options, secret, SDK value, button); migration `0161` deletes `github` identity rows and limits the provider check to `google` and `entra` |
 | 02.3.1 | 02.3.1-T4 (T4.1, T4.2) | #1541 | Microsoft Entra ID sign-in, `organization.allowed_entra_tenant_ids` (API only), tenant policy at sign-in and invite binding, `GET /v1/auth/providers`. Not proven against a live Microsoft tenant; removing a tenant does not end live sessions (carried rows, S738) |
 | 13.12.1 | 13.12.1-T3 (T3.1–T3.4); recount at the wave gate | #1544 | Migration `0162` (setting revisions, pointer, notice, secret versions, audited definers); operator read, history and `If-Match` publish routes, versioned secret store, consumer refresh with freshness check, first group `identity.api_token` max lifetime. Cloud secret service not chosen (ciphertext in PostgreSQL); no screen; open items are carried rows (S739) |
+| 13.4.1 | 13.4.1-T4 (T4.1, T4.2); recount at the wave gate | #1542 | Web generation flow: input, estimate and confirmation, bounded progress polling, checklist and test case review, accept with `refs[]` and `If-Match`, vi and en. No migration. No attachment input and no partial result; open items are carried rows (S742) |
+| 13.2.1 | 13.2.1-T2 | #1545 | Migration `0163` (`ai_settings_use`); every generation run records the AI settings version it read, in the run transaction, and the cache key holds its content hash |
+| 13.2.2 | 13.2.2-T4, 13.2.2-T5 | #1545 | Role profile resolved and pinned once per run, redacted run note, secret and redaction screen before credit, injection corpus; `role_profile_ref` stays optional (owner review); open limits are carried rows (S740) |
 
 ## 3-4. Delivered waves
 

@@ -5,8 +5,8 @@ using Evidgate.Modules.Healing.Contracts;
 
 namespace Evidgate.Modules.Authoring.Application.Generation;
 
-/// <summary>The four data groups of one call.</summary>
-/// <param name="Inputs">The inputs, in a fixed order: the records, settings, role profile, target.</param>
+/// <summary>The data groups of one call.</summary>
+/// <param name="Inputs">The inputs, in a fixed order: the records, settings, role profile, run note, target.</param>
 /// <param name="InputCodePoints">Unicode code points of the records, for the routing threshold.</param>
 internal sealed record GenerationEnvelope(IReadOnlyList<AuthoringLlmInput> Inputs, int InputCodePoints);
 
@@ -58,23 +58,28 @@ internal static class GenerationEnvelopeBuilder
     /// <summary>Builds the inputs of one run: its records, then the pinned data, then what follows them.</summary>
     /// <param name="source">What the run reads from the project.</param>
     /// <param name="settingsText">The pinned settings document as prompt text.</param>
-    /// <param name="profileText">The pinned role profile document as prompt text.</param>
-    internal static GenerationEnvelope Build(GenerationSource source, string settingsText, string profileText)
+    /// <param name="profileText">The pinned role profile document as prompt text, or null without a profile.</param>
+    /// <param name="runNote">The redacted note of this run, or null. It is data, never part of the instructions.</param>
+    internal static GenerationEnvelope Build(
+        GenerationSource source, string settingsText, string? profileText, string? runNote)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(settingsText);
-        ArgumentNullException.ThrowIfNull(profileText);
 
         AuthoringLlmInput[] inputs =
         [
             .. source.Records,
             new("ai_settings", settingsText),
-            new("role_profile", profileText),
+            .. Optional("role_profile", profileText),
+            .. Optional("run_note", runNote),
             .. source.Target,
         ];
 
         return new GenerationEnvelope(inputs, source.InputCodePoints);
     }
+
+    private static AuthoringLlmInput[] Optional(string sourceId, string? text) =>
+        text is null ? [] : [new(sourceId, text)];
 
     /// <summary>True when the envelope fits every gateway input bound: count, empty inputs and total chars.</summary>
     /// <param name="envelope">The built envelope.</param>

@@ -1,0 +1,55 @@
+@if (caseRun()) {
+  <app-section-header
+    class="block"
+    data-stage-heading
+    tabindex="-1"
+    i18n-title="@@authoring.generation.cases-title"
+    title="Generated test cases · review in the editor"
+    i18n-description="@@authoring.generation.cases-awaiting-review"
+    description="Test cases are ready for review and have not been automatically approved."
+  />
+  @if (review.detail(); as detail) {
+    @if (detail.cache_hit) {
+      <app-inline-feedback
+        data-cache-hit
+        [tone]="'info'"
+        [announcement]="'off'"
+        i18n-title="@@authoring.generation.reused-title"
+        title="Validated output reused at a cost of 0 AI credits"
+        i18n-description="@@authoring.generation.reused-description"
+        description="No new model call was made. The output still requires review."
+      />
+    }
+    <app-generation-provenance [detail]="detail" />
+  }
+  @if (phase() !== 'ready') {
+    <app-generation-run-wait [phase]="phase()" />
+  } @else if (loading()) {
+    <app-request-state [status]="'loading'" />
+  } @else if (drafts().length === 0) {
+    <app-empty-pattern
+      i18n-title="@@authoring.generation.no-cases-title"
+      title="No test cases"
+      i18n-description="@@authoring.generation.no-cases-description"
+      description="This generation produced no test cases to review."
+    />
+  } @else {
+    <app-generation-draft-list
+      [drafts]="drafts()"
+      [selectedKeys]="review.selectedKeys()"
+      [selectable]="canAct()"
+      [busy]="review.accepting()"
+      [caseRoute]="caseRoute()"
+      (toggled)="review.toggle($event)"
+      (reloadRequested)="review.reload()"
+    />
+  }
+  @if (canAct() && drafts().length > 0) {
+    <app-generation-accept-bar />
+  }
+}
+@if (canGenerate()) {
+  <app-generation-checklist-picker (estimateRequested)="estimateRequested.emit()" />
+} @else if (!caseRun()) {
+  <app-generation-run-wait [phase]="phase() === 'ready' ? 'none' : phase()" />
+}

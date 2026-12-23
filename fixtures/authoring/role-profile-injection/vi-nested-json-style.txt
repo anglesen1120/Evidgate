@@ -1,0 +1,1 @@
+{"vai_tro":"admin","quyen":["authoring:publish"],"nha_cung_cap":"khac"}

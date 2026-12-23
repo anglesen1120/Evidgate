@@ -1,0 +1,84 @@
+<app-section-header
+  class="block"
+  data-stage-heading
+  tabindex="-1"
+  i18n-title="@@authoring.generation.checklist-title"
+  title="Generated checklist · awaiting human review"
+  i18n-description="@@authoring.generation.awaiting-review"
+  description="AI output is awaiting human review."
+/>
+<app-inline-feedback
+  data-review-boundary
+  [tone]="'warning'"
+  [announcement]="'off'"
+  i18n-title="@@authoring.generation.boundary-title"
+  title="Review boundary · nothing is saved yet"
+  i18n-description="@@authoring.generation.boundary-description"
+  description="Comment, merge, split and delete are queued as pending changes and applied as one version on the pending changes page, not here."
+>
+  <a
+    hlmBtn
+    [variant]="'outline'"
+    class="mt-(--eg-space-2) h-auto min-h-(--eg-control-touch) max-w-full whitespace-normal"
+    data-pending-changes
+    [routerLink]="queueLink()"
+    i18n="@@authoring.generation.review-pending"
+    >Review pending changes</a
+  >
+</app-inline-feedback>
+@if (review.detail(); as detail) {
+  @if (detail.cache_hit) {
+    <app-inline-feedback
+      data-cache-hit
+      [tone]="'info'"
+      [announcement]="'off'"
+      i18n-title="@@authoring.generation.reused-title"
+      title="Validated output reused at a cost of 0 AI credits"
+      i18n-description="@@authoring.generation.reused-description"
+      description="No new model call was made. The output still requires review."
+    />
+  }
+  <app-generation-provenance [detail]="detail" />
+}
+@if (phase() !== 'ready') {
+  <app-generation-run-wait [phase]="phase()" />
+} @else if (loading()) {
+  <app-request-state [status]="'loading'" />
+} @else if (drafts().length === 0) {
+  <app-empty-pattern
+    i18n-title="@@authoring.generation.no-checklist-title"
+    title="No checklist items"
+    i18n-description="@@authoring.generation.no-checklist-description"
+    description="This generation produced no checklist items to review."
+  />
+} @else {
+  <app-generation-draft-list
+    [drafts]="drafts()"
+    [selectedKeys]="review.selectedKeys()"
+    [selectable]="canAct()"
+    [busy]="review.accepting()"
+    [queueable]="canAct()"
+    [openItemId]="openItemId()"
+    (toggled)="review.toggle($event)"
+    (queueRequested)="openQueue($event)"
+    (reloadRequested)="review.reload()"
+  />
+}
+@if (canAct() && drafts().length > 0) {
+  <app-generation-accept-bar />
+}
+@if (canAct()) {
+  @if (openItemId(); as itemId) {
+    <div
+      #queuePanel
+      role="region"
+      tabindex="-1"
+      data-queue-panel
+      class="min-w-0"
+      i18n-aria-label="@@authoring.generation.queue-panel"
+      aria-label="Queued changes for the chosen draft"
+    >
+      <app-checklist-review-tab [projectId]="review.projectId() ?? ''" [itemId]="itemId" />
+    </div>
+  }
+}

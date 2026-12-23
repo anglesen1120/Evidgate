@@ -1,0 +1,74 @@
+{
+  "operation_id": "getAuthoringGeneration",
+  "variant": "cache-hit",
+  "status": 200,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000a7420038",
+    "ETag": "\"2\""
+  },
+  "latency_ms": 0,
+  "body": {
+    "generation_id": "018f0000-0000-7000-8000-0000b742100b",
+    "version": 2,
+    "action": "checklist",
+    "state": "succeeded",
+    "outcome_code": "cache_hit",
+    "progress": {
+      "stage": "validate",
+      "eta_class": null
+    },
+    "cache_hit": true,
+    "cost_micro": 0,
+    "created_at": "2026-12-23T08:00:00Z",
+    "started_at": "2026-12-23T08:00:02Z",
+    "finished_at": "2026-12-23T08:00:14Z",
+    "ai_run_id": null,
+    "ai_settings_ref": {
+      "id": null,
+      "version_no": 0,
+      "content_hash": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "source": "default",
+      "code": "general-en",
+      "template_version": 1
+    },
+    "role_profile_ref": {
+      "id": "018f0000-0000-7000-8000-0000b7423001",
+      "version_no": 1,
+      "content_hash": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "source": "seed",
+      "code": "qa"
+    },
+    "prompt_version": "checklist.2026-12",
+    "output_schema_version": "checklist.v1",
+    "model": "fixture-model-small",
+    "model_tier": "small",
+    "input_hash": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "output_refs": [
+      {
+        "entity_kind": "checklist_item",
+        "entity_id": "018f0000-0000-7000-8000-0000b7424001",
+        "version_id": "018f0000-0000-7000-8000-0000b7425001",
+        "version_no": 1,
+        "state": "draft",
+        "priority_flagged": true
+      },
+      {
+        "entity_kind": "checklist_item",
+        "entity_id": "018f0000-0000-7000-8000-0000b7424002",
+        "version_id": "018f0000-0000-7000-8000-0000b7425002",
+        "version_no": 1,
+        "state": "draft",
+        "priority_flagged": false
+      },
+      {
+        "entity_kind": "checklist_item",
+        "entity_id": "018f0000-0000-7000-8000-0000b7424003",
+        "version_id": "018f0000-0000-7000-8000-0000b7425003",
+        "version_no": 1,
+        "state": "draft",
+        "priority_flagged": false
+      }
+    ],
+    "accepted_refs": []
+  }
+}

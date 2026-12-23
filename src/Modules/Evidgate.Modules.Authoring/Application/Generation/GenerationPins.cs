@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Evidgate.BuildingBlocks.Canonicalization;
 
 namespace Evidgate.Modules.Authoring.Application.Generation;
 
@@ -115,6 +116,52 @@ internal sealed record RoleProfilePin(Guid Id, int VersionNo, string ContentHash
 
     /// <summary>The only source a platform template snapshot carries.</summary>
     internal const string SeedSource = "seed";
+
+    /// <summary>The source of a run whose request named no profile: the platform prompt alone.</summary>
+    internal const string PlatformDefaultSource = "platform_default";
+
+    /// <summary>The source of a run whose action takes no profile.</summary>
+    internal const string NoneSource = "none";
+
+    /// <summary>
+    /// The stored reference of a run without a role profile: why it has none, and the digest of the platform prompt
+    /// that ran, so the run can be reproduced.
+    /// </summary>
+    /// <param name="spec">The run's action.</param>
+    internal static JsonObject Unprofiled(GenerationActionSpec spec) => new()
+    {
+        ["source"] = spec.Action == GenerationActionSpec.TranslateAction ? NoneSource : PlatformDefaultSource,
+        ["content_hash"] = UnprofiledHash(spec),
+    };
+
+    /// <summary>The digest of the platform prompt of <paramref name="spec"/>.</summary>
+    /// <param name="spec">The run's action.</param>
+    internal static string UnprofiledHash(GenerationActionSpec spec) =>
+        CanonicalHash.Compute(JsonValue.Create(spec.Instructions).ToJsonString());
+
+    /// <summary>The prompt digest of a stored reference without a profile, or null when it is any other shape.</summary>
+    /// <param name="json">The stored JSON text.</param>
+    internal static string? UnprofiledHashOf(string json)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            var root = document.RootElement;
+            return root.ValueKind == JsonValueKind.Object
+                && !root.TryGetProperty("id", out _)
+                && root.TryGetProperty("source", out var source)
+                && source.ValueKind == JsonValueKind.String
+                && source.GetString() is PlatformDefaultSource or NoneSource
+                && root.TryGetProperty("content_hash", out var hash)
+                && hash.ValueKind == JsonValueKind.String
+                    ? hash.GetString()
+                    : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
 
     /// <summary>The wire object stored in <c>authoring_generation.role_profile_ref</c>.</summary>
     internal JsonObject ToJson()

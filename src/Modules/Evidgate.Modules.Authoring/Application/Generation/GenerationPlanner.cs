@@ -2,6 +2,7 @@ using System.Globalization;
 using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Persistence.PlatformSettings;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
+using Evidgate.BuildingBlocks.SharedKernel.Security;
 using Evidgate.Modules.Authoring.Contracts;
 using Evidgate.Modules.Authoring.Domain;
 using Evidgate.Modules.Authoring.Infrastructure.Generation;
@@ -16,7 +17,7 @@ namespace Evidgate.Modules.Authoring.Application.Generation;
 /// <param name="FeatureNodeId">An optional target node.</param>
 /// <param name="RoleProfileId">The custom role profile or seed template id.</param>
 /// <param name="RoleProfileVersionNo">The requested profile version, or null for the current one.</param>
-/// <param name="RunNote">A caller note; refused in this release.</param>
+/// <param name="RunNote">A note for this run only, sent as data beside the role profile.</param>
 /// <param name="RoleProfileSource">The source the caller named for the profile (<c>custom</c> or <c>seed</c>).</param>
 /// <param name="ChecklistItemIds">The items test cases are asked for, or the item targets of a rebuild or translate.</param>
 /// <param name="ManualCaseIds">The case targets of a rebuild or translate.</param>
@@ -36,6 +37,9 @@ internal sealed record GenerationAsk(
     string? TargetLanguage = null,
     bool? ConfirmEdited = null)
 {
+    /// <summary>The note is tenant text: it never appears in a diagnostic.</summary>
+    public override string ToString() => $"GenerationAsk {{ ProjectId = {ProjectId}, Action = {Action} }}";
+
     /// <summary>The kind of the ids of a rebuild or translate.</summary>
     internal AuthoringEntityKind TargetKind =>
         ManualCaseIds is null ? AuthoringEntityKind.ChecklistItem : AuthoringEntityKind.ManualTestCase;
@@ -55,14 +59,29 @@ internal sealed record GenerationAsk(
 /// <param name="Spec">The action.</param>
 /// <param name="Source">The project data the run would send.</param>
 /// <param name="Settings">The effective AI settings.</param>
-/// <param name="Profile">The resolved role profile, or null when it was refused.</param>
-/// <param name="ProfileRefusal">Why the profile cannot be used, answered after the access check.</param>
+/// <param name="Profile">The resolved role profile; null when the run takes none or it was refused.</param>
+/// <param name="RunNote">The redacted run note, or null.</param>
+/// <param name="Refusal">Why the profile or note cannot be used, answered after the access check.</param>
 internal sealed record PreparedGeneration(
     GenerationActionSpec Spec,
     GenerationSource Source,
     AiSettingsView Settings,
     ResolvedProfile? Profile,
-    Error? ProfileRefusal);
+    string? RunNote,
+    Error? Refusal)
+{
+    /// <summary>The reference stored on the generation row.</summary>
+    internal string RoleProfileRefJson => (Profile?.Pin.ToJson() ?? RoleProfilePin.Unprofiled(Spec)).ToJsonString();
+
+    /// <summary>The role part of the cache identity.</summary>
+    internal string RoleProfileHash => Profile?.Pin.ContentHash ?? RoleProfilePin.UnprofiledHash(Spec);
+
+    /// <summary>The note part of the cache identity.</summary>
+    internal string RunNoteHash => GenerationCacheKey.HashRunNote(RunNote);
+
+    /// <summary>The note is tenant text: it never appears in a diagnostic.</summary>
+    public override string ToString() => $"PreparedGeneration {{ Action = {Spec.Action} }}";
+}
 
 /// <summary>Where a prepared request would run and whether its answer is already stored.</summary>
 /// <param name="Route">The routed tier and model.</param>
@@ -86,6 +105,9 @@ internal sealed class GenerationPlanner(
     /// <summary>The most items or cases one run names.</summary>
     internal const int MaxTargets = 10;
 
+    /// <summary>The longest run note, in code points, before and after redaction.</summary>
+    internal const int MaxRunNoteCodePoints = 500;
+
     /// <summary>The shape refusals that need no read.</summary>
     /// <param name="ask">The request.</param>
     internal static Error? Validate(GenerationAsk ask)
@@ -97,31 +119,72 @@ internal sealed class GenerationPlanner(
             return actionError;
         }
 
-        if (ask.RunNote is not null)
-        {
-            return GenerationErrors.Invalid("/run_note", "not_supported", "a run note is not supported");
-        }
-
         var target = ask.Action switch
         {
             GenerationActionSpec.ChecklistAction => ValidateIntake(ask),
             GenerationActionSpec.TestCaseAction => ValidateIds("/checklist_item_ids", ask.ChecklistItemIds),
             _ => ValidateTargets(ask),
         };
-        if (target is not null)
+        return target ?? ValidateProfileRef(ask) ?? ValidateRunNote(ask);
+    }
+
+    // A request without a reference takes the platform default; a partial one is refused.
+    private static Error? ValidateProfileRef(GenerationAsk ask)
+    {
+        if (ask.RoleProfileId is null && ask.RoleProfileSource is null && ask.RoleProfileVersionNo is null)
         {
-            return target;
+            return null;
         }
 
         if (ask.RoleProfileId is null || ask.RoleProfileId == Guid.Empty || string.IsNullOrWhiteSpace(ask.RoleProfileSource))
         {
-            return GenerationErrors.Invalid("/role_profile_ref", "required", "a role profile reference is required");
+            return GenerationErrors.Invalid("/role_profile_ref", "required", "a role profile reference needs an id and a source");
         }
 
         return ask.RoleProfileSource is RoleProfilePin.CustomSource or RoleProfilePin.SeedSource
             ? null
             : GenerationErrors.Invalid("/role_profile_ref", "invalid", "the profile source must be custom or seed");
     }
+
+    private static Error? ValidateRunNote(GenerationAsk ask)
+    {
+        if (ask.RunNote is null)
+        {
+            return null;
+        }
+
+        if (ask.Action is GenerationActionSpec.TranslateAction)
+        {
+            return GenerationErrors.Invalid("/run_note", "not_supported", "a translation takes no run note");
+        }
+
+        if (PreparedNote(ask) is not { } note)
+        {
+            return null;
+        }
+
+        if (RoleProfileText.CountCodePoints(note) > MaxRunNoteCodePoints)
+        {
+            return NoteTooLong();
+        }
+
+        if (!RoleProfileText.IsClean(note, allowLineBreaks: true))
+        {
+            return GenerationErrors.Invalid("/run_note", "invalid_text", "the run note holds control or invisible characters");
+        }
+
+        // The note is kept only with the run's role profile record.
+        return ask.RoleProfileId is null
+            ? GenerationErrors.Invalid("/run_note", "role_profile_required", "a run note needs a role profile reference")
+            : null;
+    }
+
+    // Composed and trimmed, as it is counted, stored and sent; a blank note is no note.
+    private static string? PreparedNote(GenerationAsk ask) =>
+        ask.RunNote is null || RoleProfileText.Prepare(ask.RunNote) is not { Length: > 0 } note ? null : note;
+
+    private static Error NoteTooLong() =>
+        GenerationErrors.Invalid("/run_note", "too_long", "the run note exceeds its length limit");
 
     /// <summary>Reads the inputs, settings and role profile of a validated request.</summary>
     /// <param name="orgId">The organization of the open scope.</param>
@@ -153,26 +216,88 @@ internal sealed class GenerationPlanner(
                 "/target_language", "language_not_enabled", "the language is not enabled in the project's AI settings"));
         }
 
-        var (profile, refusal) = await inputs.ResolveProfileAsync(
-            orgId, ask.ProjectId, ask.RoleProfileId!.Value, ask.RoleProfileVersionNo, spec.OutputKind, cancellationToken)
-            .ConfigureAwait(false);
-        if (!Fits(source, settings, profile))
+        var (profile, refusal) = await ResolveProfileAsync(orgId, ask, spec, cancellationToken).ConfigureAwait(false);
+        var note = PreparedNote(ask);
+        var profileText = profile is null ? null : GenerationEnvelopeBuilder.PromptText(profile.Document.ToJson());
+        if (!GenerationEnvelopeBuilder.Fits(GenerationEnvelopeBuilder.Build(
+                source, GenerationEnvelopeBuilder.PromptText(settings.Settings.ToJson()), profileText, note)))
         {
             return (null, GenerationErrors.Invalid(spec.InputPath, "input_too_large", "the input exceeds the generation size limit"));
         }
 
-        if (spec.IsTargeted && profile is not null && MaskedTarget(ask, source) is { } masked)
+        if (spec.IsTargeted && refusal is null && MaskedTarget(ask, source) is { } masked)
         {
             return (null, masked);
         }
 
-        return (new PreparedGeneration(
-            spec,
-            source,
-            settings,
-            profile,
-            refusal ?? GenerationErrors.ProfileSourceMismatch(ask.RoleProfileSource, profile?.Pin)), null);
+        var (redactedNote, textRefusal) = refusal is null ? ScreenRoleText(profile, profileText, note) : (null, null);
+        return (new PreparedGeneration(spec, source, settings, profile, redactedNote, refusal ?? textRefusal), null);
     }
+
+    // A translation takes no profile, and a request that names none runs on the platform prompt alone.
+    private async Task<(ResolvedProfile? Profile, Error? Refusal)> ResolveProfileAsync(
+        Guid orgId,
+        GenerationAsk ask,
+        GenerationActionSpec spec,
+        CancellationToken cancellationToken)
+    {
+        if (ask.RoleProfileId is not { } profileId || ask.Action is GenerationActionSpec.TranslateAction)
+        {
+            return (null, null);
+        }
+
+        var (profile, refusal) = await inputs.ResolveProfileAsync(
+            orgId, ask.ProjectId, profileId, ask.RoleProfileVersionNo, spec.OutputKind, cancellationToken)
+            .ConfigureAwait(false);
+        return (profile, refusal ?? GenerationErrors.ProfileSourceMismatch(ask.RoleProfileSource, profile?.Pin));
+    }
+
+    // Role text and the note go to the provider: a secret or anything redaction cannot mask stops the run here, before
+    // credit is asked. Only the masked note leaves this method.
+    private (string? RedactedNote, Error? Refusal) ScreenRoleText(
+        ResolvedProfile? profile, string? profileText, string? note)
+    {
+        if (profile is { Document: var document })
+        {
+            string[] texts = [document.Name, document.Description, document.StyleInstructions];
+            if (texts.Any(SecretShape.ModelTextLooksSecret))
+            {
+                return (null, SecretDetected("/role_profile_ref"));
+            }
+
+            if (gateway.Redact(profileText!).Blocked)
+            {
+                return (null, RedactionBlocked("/role_profile_ref"));
+            }
+        }
+
+        if (note is null)
+        {
+            return (null, null);
+        }
+
+        if (SecretShape.ModelTextLooksSecret(note))
+        {
+            return (null, SecretDetected("/run_note"));
+        }
+
+        var redacted = gateway.Redact(note);
+        if (redacted.Blocked)
+        {
+            return (null, RedactionBlocked("/run_note"));
+        }
+
+        // A placeholder can be longer than what it masks, and the note is never cut.
+        return RoleProfileText.CountCodePoints(redacted.Text) > MaxRunNoteCodePoints
+            ? (null, NoteTooLong())
+            : (redacted.Text, null);
+    }
+
+    private static Error SecretDetected(string path) =>
+        GenerationErrors.Invalid(path, "secret_value_detected", "the text looks like it holds a secret");
+
+    private static Error RedactionBlocked(string path) =>
+        GenerationErrors.Invalid(path, "redaction_blocked", "the text holds a value that cannot be masked before it is sent");
 
     /// <summary>
     /// Routes a prepared request and looks its key up; null when the routing configuration is missing or the published
@@ -190,7 +315,7 @@ internal sealed class GenerationPlanner(
     {
         ArgumentNullException.ThrowIfNull(prepared);
 
-        var (spec, source, settings, profile, _) = prepared;
+        var (spec, source, settings, _, _, _) = prepared;
         var ai = await platformSettings.RequireFreshAsync(AiSettingsContract.Group, cancellationToken)
             .ConfigureAwait(false);
         if (ai is null)
@@ -213,13 +338,14 @@ internal sealed class GenerationPlanner(
             new GenerationCacheKeyParts(
                 source.InputHash,
                 settings.ContentHash,
-                profile!.Pin.ContentHash,
-                GenerationCacheKey.NoRunNoteHash,
+                prepared.RoleProfileHash,
+                prepared.RunNoteHash,
                 spec.Action,
                 spec.OutputKind,
                 spec.OutputSchemaVersion,
                 spec.PromptVersion,
-                route.Model));
+                route.Model,
+                gateway.RedactionVersion));
         // A rebuild asks for a new attempt, so a stored answer never serves it.
         if (string.Equals(spec.Action, GenerationActionSpec.RebuildAction, StringComparison.Ordinal))
         {
@@ -320,19 +446,5 @@ internal sealed class GenerationPlanner(
         return ids.Distinct().Count() == ids.Count
             ? null
             : GenerationErrors.Invalid(path, "duplicate", "an id is named twice");
-    }
-
-    private static bool Fits(GenerationSource source, AiSettingsView settings, ResolvedProfile? profile)
-    {
-        // Without a profile only the records can be measured; its refusal is answered later.
-        if (profile is null)
-        {
-            return source.Records.Sum(record => (long)record.Text.Length) <= AuthoringLlmLimits.MaxTotalChars;
-        }
-
-        return GenerationEnvelopeBuilder.Fits(GenerationEnvelopeBuilder.Build(
-            source,
-            GenerationEnvelopeBuilder.PromptText(settings.Settings.ToJson()),
-            GenerationEnvelopeBuilder.PromptText(profile.Document.ToJson())));
     }
 }

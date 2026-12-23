@@ -32,7 +32,7 @@ public sealed partial class AuthoringChecklistGenerationTests(PostgresTenancyFix
         try
         {
             (await StartAsync(world, action: "rebuild")).Error!.Status.ShouldBe(422);
-            (await StartAsync(world, note: "extra")).Error!.Details![0].Path.ShouldBe("/run_note");
+            (await StartAsync(world, note: new string('a', 501))).Error!.Details![0].Path.ShouldBe("/run_note");
             (await StartAsync(world, key: " ")).Error!.Details![0].Path.ShouldBe("/idempotency_key");
             (await StartAsync(world, intake: Guid.CreateVersion7())).Error!.Details![0].Reason.ShouldBe("input_not_found");
 

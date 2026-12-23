@@ -250,30 +250,37 @@ public sealed class CompositeFkTests : HarnessTest
     /// whose run is moved to the other org breaks both references, and PostgreSQL answers with whichever check it
     /// reaches first. A table with one foreign key to the moved parent has exactly one expected name.
     /// </summary>
-    private static string[] ExpectedConstraints(string table, string corrupted)
-    {
-        var paired = (table, corrupted) switch
+    private static string[] ExpectedConstraints(string table, string corrupted) =>
+        (table, corrupted) switch
         {
-            ("public.raw_report", "raw_report_run_fk") => "raw_report_artifact_fk",
-            ("public.raw_report_reprocess", "raw_report_reprocess_run_fk") => "raw_report_reprocess_artifact_fk",
+            ("public.raw_report", "raw_report_run_fk") => [corrupted, "raw_report_artifact_fk"],
+            ("public.raw_report_reprocess", "raw_report_reprocess_run_fk") => [corrupted, "raw_report_reprocess_artifact_fk"],
             // Transfer evidence shares its project id between the project and call references.
             ("public.cross_border_transfer_evidence", "cross_border_transfer_evidence_project_fk") =>
-                "cross_border_transfer_evidence_call_fk",
+                [corrupted, "cross_border_transfer_evidence_call_fk"],
             // Moving the shared project id breaks both the project and feature-node references.
-            ("public.authoring_intake", "authoring_intake_project_fk") => "authoring_intake_feature_node_fk",
+            ("public.authoring_intake", "authoring_intake_project_fk") => [corrupted, "authoring_intake_feature_node_fk"],
             // A row whose suite revision is moved to the other org is refused by the BEFORE trigger that reads it
             // (0102's run guard, 0103's manifest guard), and a BEFORE trigger fires ahead of every AFTER foreign key.
             ("public.run", "run_project_fk" or "run_manifest_fk" or "run_environment_revision_fk" or "run_policy_revision_fk"
-                or "run_suite_revision_fk" or "run_manifest_suite_revision_fk") => "run_suite_revision_project_guard",
-            ("public.manifest", "manifest_project_fk" or "manifest_suite_revision_fk") => "manifest_suite_revision_project_guard",
-            // role_profile_use carries project_id in both its project key and its composite version key.
-            ("public.role_profile_use", "role_profile_use_project_fk") => "role_profile_use_version_fk",
-            ("public.role_profile_use", "role_profile_use_version_fk") => "role_profile_use_project_fk",
-            _ => null,
+                or "run_suite_revision_fk" or "run_manifest_suite_revision_fk") => [corrupted, "run_suite_revision_project_guard"],
+            ("public.manifest", "manifest_project_fk" or "manifest_suite_revision_fk") => [corrupted, "manifest_suite_revision_project_guard"],
+            // The pin tables carry project_id in the project key, the composite pin key and the run key (0145, 0163),
+            // so moving any one parent moves project_id and breaks the other two references.
+            ("public.role_profile_use", "role_profile_use_project_fk") =>
+                [corrupted, "role_profile_use_version_fk", "role_profile_use_run_fk"],
+            ("public.role_profile_use", "role_profile_use_version_fk") =>
+                [corrupted, "role_profile_use_project_fk", "role_profile_use_run_fk"],
+            ("public.role_profile_use", "role_profile_use_run_fk") =>
+                [corrupted, "role_profile_use_project_fk", "role_profile_use_version_fk"],
+            ("public.ai_settings_use", "ai_settings_use_project_fk") =>
+                [corrupted, "ai_settings_use_run_fk", "ai_settings_use_saved_fk"],
+            ("public.ai_settings_use", "ai_settings_use_run_fk") =>
+                [corrupted, "ai_settings_use_project_fk", "ai_settings_use_saved_fk"],
+            ("public.ai_settings_use", "ai_settings_use_saved_fk") =>
+                [corrupted, "ai_settings_use_project_fk", "ai_settings_use_run_fk"],
+            _ => [corrupted],
         };
-
-        return paired is null ? [corrupted] : [corrupted, paired];
-    }
 
     /// <summary>
     /// The connection one table's generated rows run on: <c>evidgate_app</c> for every tenant table whose

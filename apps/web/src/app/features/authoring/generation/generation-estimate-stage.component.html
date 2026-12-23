@@ -1,0 +1,188 @@
+@switch (view()) {
+  @case ('preparing') {
+    <h2
+      data-stage-heading
+      tabindex="-1"
+      class="m-0 text-lg font-semibold"
+      i18n="@@authoring.generation.estimating-title"
+    >
+      Estimating AI credits
+    </h2>
+    <app-request-state
+      [status]="'loading'"
+      [loadingLabel]="estimatingLabel"
+      [announceProgress]="false"
+    />
+  }
+  @case ('blocked') {
+    @if (flow.blocking(); as blocking) {
+      <app-generation-blocked
+        [blocking]="blocking"
+        [locale]="flow.locale()"
+        [manualRoute]="manualRoute()"
+        [usageRoute]="usageRoute()"
+        [canRetry]="canAsk()"
+        (retry)="ask()"
+      >
+        <button
+          hlmBtn
+          type="button"
+          [variant]="'outline'"
+          class="min-h-(--eg-control-touch)"
+          data-generation-back
+          (click)="back()"
+        >
+          @if (testCases()) {
+            <span i18n="@@authoring.generation.back-cases">Back to test cases</span>
+          } @else {
+            <span i18n="@@authoring.generation.back-input">Back to input</span>
+          }
+        </button>
+      </app-generation-blocked>
+    }
+    @if (flow.estimateForInput()) {
+      <app-generation-facts />
+    }
+  }
+  @default {
+    <section hlmCard class="min-w-0" aria-labelledby="generation-estimate-title">
+      <div hlmCardHeader>
+        <h2
+          hlmCardTitle
+          id="generation-estimate-title"
+          data-stage-heading
+          tabindex="-1"
+          [size]="'subsection'"
+        >
+          @if (testCases()) {
+            <span i18n="@@authoring.generation.estimate-cases-title">
+              Credit estimate for test cases
+            </span>
+          } @else {
+            <span i18n="@@authoring.generation.estimate-checklist-title">
+              Credit estimate for the checklist
+            </span>
+          }
+        </h2>
+        <p hlmCardDescription i18n="@@authoring.generation.estimate-description">
+          Nothing is generated until you confirm this estimate.
+        </p>
+      </div>
+      <div hlmCardContent class="grid min-w-0 gap-(--eg-space-4)">
+        @if (testCases()) {
+          <p class="m-0 text-sm" data-estimate-selected>
+            <span i18n="@@authoring.generation.selected-items">Selected checklist items:</span>
+            {{ selectedCount() }}
+          </p>
+        }
+        @switch (view()) {
+          @case ('ready') {
+            <app-generation-facts />
+            @if (flow.lastError(); as failure) {
+              <app-request-state
+                [status]="'error'"
+                [error]="failure"
+                [retryEligible]="flow.canCreate()"
+                [retryBusy]="flow.submitting()"
+                (retry)="resubmit()"
+              />
+            }
+            @if (flow.submitting()) {
+              <p class="m-0 text-sm" i18n="@@authoring.generation.submitting">
+                Requesting the generation…
+              </p>
+            }
+            <div class="flex min-w-0 flex-wrap items-center gap-(--eg-space-3)">
+              @if (flow.canConfirm()) {
+                <button
+                  hlmBtn
+                  type="button"
+                  class="min-h-(--eg-control-touch)"
+                  data-generation-generate
+                  (click)="openConfirm()"
+                >
+                  @if (testCases()) {
+                    <span i18n="@@authoring.generation.generate-cases">Generate test cases</span>
+                  } @else {
+                    <span i18n="@@authoring.generation.generate-checklist">Generate checklist</span>
+                  }
+                </button>
+              }
+              <a
+                hlmBtn
+                [variant]="'outline'"
+                class="min-h-(--eg-control-touch)"
+                [routerLink]="manualRoute()"
+                data-generation-manual
+                i18n="@@authoring.generation.manual-authoring"
+                >Manual authoring</a
+              >
+            </div>
+          }
+          @case ('used') {
+            <p class="m-0 text-sm" i18n="@@authoring.generation.estimate-used">
+              This estimate was already used to request a generation.
+            </p>
+            @if (canAsk()) {
+              <button
+                hlmBtn
+                type="button"
+                [variant]="'outline'"
+                class="min-h-(--eg-control-touch) justify-self-start"
+                data-generation-reestimate
+                (click)="ask()"
+                i18n="@@authoring.generation.estimate-again"
+              >
+                Estimate again
+              </button>
+            }
+          }
+          @default {
+            <p class="m-0 text-sm" i18n="@@authoring.generation.estimate-none">
+              No estimate exists for the current input.
+            </p>
+            <div class="flex min-w-0 flex-wrap gap-(--eg-space-3)">
+              @if (canAsk()) {
+                <button
+                  hlmBtn
+                  type="button"
+                  class="min-h-(--eg-control-touch)"
+                  data-generation-reestimate
+                  (click)="ask()"
+                  i18n="@@authoring.generation.estimate-now"
+                >
+                  Estimate credits
+                </button>
+              }
+              <button
+                hlmBtn
+                type="button"
+                [variant]="'outline'"
+                class="min-h-(--eg-control-touch)"
+                data-generation-back
+                (click)="back()"
+              >
+                @if (testCases()) {
+                  <span i18n="@@authoring.generation.back-cases">Back to test cases</span>
+                } @else {
+                  <span i18n="@@authoring.generation.back-input">Back to input</span>
+                }
+              </button>
+            </div>
+          }
+        }
+      </div>
+    </section>
+    <div hlmAlert class="min-w-0 wrap-anywhere">
+      <p hlmAlertDescription class="m-0" i18n="@@authoring.generation.confirm-required">
+        Explicit confirmation is required. Manual authoring stays available.
+      </p>
+    </div>
+  }
+}
+@if (confirmOpen()) {
+  <app-generation-preflight-dialog
+    (confirmed)="confirmed.emit()"
+    (dismissed)="confirmOpen.set(false)"
+  />
+}

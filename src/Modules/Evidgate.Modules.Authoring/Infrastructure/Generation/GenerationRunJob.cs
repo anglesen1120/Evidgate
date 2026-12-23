@@ -109,7 +109,7 @@ internal sealed class GenerationRunJob(
         RunWork work,
         CancellationToken cancellationToken)
     {
-        var envelope = GenerationEnvelopeBuilder.Build(work.Source, work.SettingsText, work.ProfileText);
+        var envelope = GenerationEnvelopeBuilder.Build(work.Source, work.SettingsText, work.ProfileText, work.RunNote);
         if (!GenerationEnvelopeBuilder.Fits(envelope))
         {
             return new RunAnswer(null, "input_too_large", null);

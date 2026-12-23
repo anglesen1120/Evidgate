@@ -114,12 +114,14 @@ function areaRoutesOf(entry: NavEntry): () => Promise<Routes> {
 
 /**
  * Settings holds tabs with their own grants, so a caller with one tab (and no `organization:read`)
- * still opens it; the tab guards decide what renders inside.
+ * still opens it; the tab guards decide what renders inside. A reader follows a generation URL
+ * too: the screen shows the run without any action.
  */
 function entryAlternative(
   entry: NavEntry,
 ): ((has: (code: string) => boolean) => boolean) | undefined {
-  return entry.id === 'settings' ? (has) => availableSettingsTabs(has).length > 0 : undefined;
+  if (entry.id === 'settings') return (has) => availableSettingsTabs(has).length > 0;
+  return entry.id === 'generation' ? (has) => has('authoring:read') : undefined;
 }
 
 /**

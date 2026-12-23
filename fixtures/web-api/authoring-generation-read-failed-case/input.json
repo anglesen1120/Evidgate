@@ -1,0 +1,19 @@
+{
+  "operation_id": "getManualCase",
+  "variant": "read-failed",
+  "status": 503,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000a7420051",
+    "Retry-After": "2"
+  },
+  "latency_ms": 0,
+  "body": {
+    "error": {
+      "code": "unavailable",
+      "message": "Manual case reads are unavailable in this fixture.",
+      "request_id": "018f0000-0000-7000-8000-0000a7420051",
+      "retryable": true,
+      "details": []
+    }
+  }
+}

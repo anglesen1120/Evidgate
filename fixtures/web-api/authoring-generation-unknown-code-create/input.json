@@ -1,0 +1,16 @@
+{
+  "operation_id": "createAuthoringGeneration",
+  "variant": "unknown-code",
+  "status": 202,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000a742001c"
+  },
+  "latency_ms": 0,
+  "body": {
+    "generation_id": "018f0000-0000-7000-8000-0000b7421005",
+    "state": "queued",
+    "model_tier": "small",
+    "cache_hit": false,
+    "credit_cost_micro": 1200000
+  }
+}

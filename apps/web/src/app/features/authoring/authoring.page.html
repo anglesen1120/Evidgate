@@ -41,6 +41,19 @@
   >
     {{ copy.refresh }}
   </button>
+  @if (generationRoute(); as route) {
+    <a
+      hlmBtn
+      data-authoring-generate
+      class="eg-header-action"
+      [variant]="'outline'"
+      [routerLink]="route"
+      [queryParams]="{ node: store.selectedNodeId() }"
+      [relativeTo]="null"
+      i18n="@@authoring.generation.entry-link"
+      >Generate tests</a
+    >
+  }
   @if (reportsRoute(); as route) {
     <a
       hlmBtn

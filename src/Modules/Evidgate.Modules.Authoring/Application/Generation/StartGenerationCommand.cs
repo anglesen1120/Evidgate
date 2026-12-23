@@ -15,6 +15,7 @@ using Evidgate.BuildingBlocks.SharedKernel.Modules;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Authoring.Application.Commands;
 using Evidgate.Modules.Authoring.Domain;
+using Evidgate.Modules.Authoring.Infrastructure.Generation;
 using Evidgate.Modules.Authoring.Infrastructure.Persistence;
 using Evidgate.Modules.Healing.Contracts;
 using Mediator;
@@ -34,7 +35,7 @@ namespace Evidgate.Modules.Authoring.Application.Generation;
 /// <param name="FeatureNodeId">An optional target node that must equal the intake's own.</param>
 /// <param name="RoleProfileId">The custom role profile or seed template id.</param>
 /// <param name="RoleProfileVersionNo">The requested profile version, or null for the current one.</param>
-/// <param name="RunNote">A caller note; refused in this lane.</param>
+/// <param name="RunNote">A note for this run only.</param>
 /// <param name="IdempotencyKey">The client's idempotency key.</param>
 /// <param name="RoleProfileSource">The source the caller named for the profile (<c>custom</c> or <c>seed</c>); it must match what the id resolves to.</param>
 /// <param name="RequestError">A shape error the route found in the body, answered after the project checks and before the preflight.</param>
@@ -58,6 +59,9 @@ internal sealed record StartGenerationCommand(
     string? TargetLanguage = null,
     bool? ConfirmEdited = null) : ICommand<Result<GenerationCreateResponse>>
 {
+    /// <summary>The note is tenant text: it never appears in a diagnostic.</summary>
+    public override string ToString() => $"StartGenerationCommand {{ ProjectId = {ProjectId}, Action = {Action} }}";
+
     /// <summary>The members the create route shares with the estimate route.</summary>
     internal GenerationAsk Ask => new(
         ProjectId, Action, IntakeId, FeatureNodeId, RoleProfileId, RoleProfileVersionNo, RunNote, RoleProfileSource,
@@ -83,6 +87,7 @@ internal sealed record GenerationCreateResponse(
 /// <param name="principals">The caller, for the requesting membership.</param>
 /// <param name="tenant">The request's tenant context, for the project scope check.</param>
 /// <param name="planner">The read steps shared with the estimate.</param>
+/// <param name="uses">Writes which settings version and role profile the run uses.</param>
 /// <param name="gateway">The LLM gateway seam, for the access and credit preflight.</param>
 /// <param name="outbox">The outbox the run task is written to.</param>
 /// <param name="audit">The audit trail; the start suppresses its entry because the run records the batch once.</param>
@@ -94,6 +99,7 @@ internal sealed class StartGenerationCommandHandler(
     IRequestPrincipalAccessor principals,
     IRequestTenantContextAccessor tenant,
     GenerationPlanner planner,
+    GenerationUseRecorder uses,
     IAuthoringLlmGateway gateway,
     IOutboxWriter outbox,
     IAuditTrail audit) : ICommandHandler<StartGenerationCommand, Result<GenerationCreateResponse>>
@@ -256,9 +262,9 @@ internal sealed class StartGenerationCommandHandler(
             return (null, AccessError(refusal));
         }
 
-        if (prepared.ProfileRefusal is { } profileRefusal)
+        if (prepared.Refusal is { } unusable)
         {
-            return (null, profileRefusal);
+            return (null, unusable);
         }
 
         var quote = await planner.QuoteAsync(orgId, command.ProjectId, prepared, cancellationToken).ConfigureAwait(false);
@@ -287,7 +293,7 @@ internal sealed class StartGenerationCommandHandler(
         Guid? actor,
         CancellationToken cancellationToken)
     {
-        var (spec, source, settings, profile, _) = plan.Prepared;
+        var (spec, source, settings, _, _, _) = plan.Prepared;
         var id = Guid.CreateVersion7();
         try
         {
@@ -305,7 +311,7 @@ internal sealed class StartGenerationCommandHandler(
                         .ToJsonString(),
                     input_refs = source.InputRefsJson,
                     ai_settings_ref = SettingsPinOf(settings).ToJson().ToJsonString(),
-                    role_profile_ref = profile!.Pin.ToJson().ToJsonString(),
+                    role_profile_ref = plan.Prepared.RoleProfileRefJson,
                     output_kind = spec.OutputKind,
                     output_schema_version = spec.OutputSchemaVersion,
                     prompt_version = spec.PromptVersion,
@@ -324,6 +330,12 @@ internal sealed class StartGenerationCommandHandler(
                 return await LostRaceAsync(orgId, command, requestHash, cancellationToken).ConfigureAwait(false);
             }
 
+            if (await RecordUsesAsync(orgId, command.ProjectId, id, plan.Prepared, cancellationToken).ConfigureAwait(false)
+                is { } conflict)
+            {
+                return Result.Failure<GenerationCreateResponse>(conflict);
+            }
+
             await GenerationRunTask.EnqueueAsync(outbox, id, cancellationToken).ConfigureAwait(false);
         }
         catch (Npgsql.PostgresException exception) when (AuthoringLockGuard.IsContention(exception))
@@ -335,6 +347,23 @@ internal sealed class StartGenerationCommandHandler(
         return Result.Success(
             new GenerationCreateResponse(id, "queued", plan.Quote.Route.Tier, hit, Cost(hit, plan.Quote.Route.Model)),
             StatusCodes.Status202Accepted);
+    }
+
+    // In the transaction that records the run, so a run never exists without its pins.
+    private async Task<Error?> RecordUsesAsync(
+        Guid orgId,
+        Guid projectId,
+        Guid generationId,
+        PreparedGeneration prepared,
+        CancellationToken cancellationToken)
+    {
+        var error = await uses.RecordSettingsAsync(
+            orgId, projectId, generationId, SettingsPinOf(prepared.Settings), cancellationToken).ConfigureAwait(false);
+        return error is not null || prepared.Profile is not { } profile
+            ? error
+            : await uses.RecordProfileAsync(
+                orgId, projectId, generationId, profile.Pin, prepared.RunNote, prepared.RunNoteHash, cancellationToken)
+                .ConfigureAwait(false);
     }
 
     private static SettingsPin SettingsPinOf(AiSettingsView view) => new(

@@ -27,7 +27,13 @@ describe('Fixture contract check (09.1.1-T12.2, AC10)', () => {
     expect(
       idKeyed.map((route) => route.operationId),
       'each id-keyed read needs its own corpus pin',
-    ).toEqual(['getProjectAiSettingsVersion', 'getPolicyRevision', 'getRelease']);
+    ).toEqual([
+      'getProjectAiSettingsVersion',
+      'getPolicyRevision',
+      'getRelease',
+      'getAuthoringIntake',
+      'getAuthoringGeneration',
+    ]);
     const keyed = idKeyed.filter((route) => route.operationId === 'getPolicyRevision');
 
     const page = corpusDocument('policy-revisions-list-after-publish');

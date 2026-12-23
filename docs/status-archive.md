@@ -2286,3 +2286,19 @@ The batch-positions row closes because a split reads its new-item positions unde
 |---|---|---|
 | Checklist generation charges an answer the run then refuses (13.3.1-T2.5, S729) | The gateway settles once its own schema check passes; a later refusal in the run (node deleted or changed during the call, draft writer refusal) fails the generation with that cost kept, and no story code can refund it (AC19 asks a refund for a discarded result). | receiver: 13.3.1-T3.4 |
 | Lone surrogate in model output may throw in the gateway check (13.3.1, S733) | [INFERENCE, not run] `HealingLlmGateway` checks model content without `UnstorableJsonText.HasUnstorableText`, so an escaped lone surrogate would throw before the attempt settles: the run would end `llm_call_failed`, not `llm_schema_violation`, with the ledger call pending. The authoring parsers also validate outside their `try`. | receiver: 13.3.1-T3.4 |
+
+## Moved from `docs/status-carried.md` by S742 (13.4.1-T4)
+
+The generation screen shows a vi and en sentence for each listed code.
+
+| Item | Detail | Receiver |
+|---|---|---|
+| Generation reason codes have no vi/en strings (13.3.1, S733) | The reasons the generation routes and runs return (for example `too_many_items`, `checklist_item_retired`, `input_unavailable`) have no catalogue entry because no screen renders them yet. The screen that shows them adds both languages. Rebuild and translate (S737) add `not_a_draft`, `draft_edited`, `item_has_cases`, `mixed_kinds`, `language_not_enabled`, `manual_case_not_found`, `masked_value` and `stale_target`. | receiver: 13.4.1 |
+
+## Moved from `docs/status-carried.md` by S740 (13.2.1-T2, 13.2.2-T4, 13.2.2-T5)
+
+| Item | Detail | Receiver |
+|---|---|---|
+|Checklist run pins live on the generation row only (13.3.1-T2, S724)|AC20: the run writes no `role_profile_use` (no app INSERT grant) or `ai_settings_use` row, so use records and their retention sweep do not see generation runs.|13.2.2-T5|
+|Prose secret rule accepts some shapes (S728)|URL path segments and dotted words are judged for prefixes, JWTs and markers only (`xong.<32 hex>`, `artifacts/<hex>/x`); colon and spaced forms (`password:hunter2`, `Mật khẩu: Hunter2!2024`), dotted vendor tokens and a word-shaped value after a mid-sentence `Bearer` pass. A stored profile version cannot be edited away. Must close before a profile reaches a provider.|13.2.2-T5|
+|Role prompt use record has no writer (S728)|`role_profile_use` has no app INSERT grant, no AI gateway foreign key and no run-retention trigger, so AC21 is proved for owner sweeps only.|13.2.2-T5|

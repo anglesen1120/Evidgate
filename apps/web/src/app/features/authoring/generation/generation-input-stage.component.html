@@ -1,0 +1,108 @@
+<div class="grid min-w-0 items-start gap-(--eg-space-5) lg:grid-cols-[minmax(0,1fr)_20rem]">
+  <section hlmCard class="min-w-0" aria-labelledby="generation-input-title">
+    <div hlmCardHeader>
+      <h2
+        hlmCardTitle
+        id="generation-input-title"
+        data-stage-heading
+        tabindex="-1"
+        [size]="'subsection'"
+        i18n="@@authoring.generation.input-title"
+      >
+        Requirement
+      </h2>
+      <p hlmCardDescription i18n="@@authoring.generation.input-description">
+        Paste the requirement text. Your input stays here while you move between steps.
+      </p>
+    </div>
+    <form hlmCardContent class="grid min-w-0 gap-(--eg-space-5)" (submit)="analyse($event)">
+      <app-form-error-summary [summaryId]="'generation-input-errors'" [feedback]="feedback" />
+      <div class="grid min-w-0 gap-(--eg-space-2)">
+        <label hlmLabel [for]="textField.id">{{ textField.label }}</label>
+        <textarea
+          hlmInput
+          [id]="textField.id"
+          name="requirement"
+          rows="8"
+          dir="auto"
+          class="min-h-(--eg-control-touch) w-full resize-y wrap-anywhere"
+          [value]="flow.requirement()"
+          [readOnly]="!editable()"
+          [aria-describedby]="textField.describedBy()"
+          [attr.aria-invalid]="textField.ariaInvalid()"
+          [forceInvalid]="textField.invalid()"
+          (input)="type($event)"
+          (blur)="textField.blur()"
+        ></textarea>
+        <p
+          id="generation-requirement-count"
+          class="m-0 flex gap-(--eg-space-1) text-sm text-muted-foreground"
+        >
+          <span data-generation-count>{{ characters() }}</span>
+          <span i18n="@@authoring.generation.characters">characters</span>
+        </p>
+        <app-field-feedback [field]="textField" />
+      </div>
+      <div class="grid min-w-0 gap-(--eg-space-2)">
+        <label hlmLabel [for]="nodeField.id">{{ nodeField.label }}</label>
+        <app-request-state
+          [status]="treeStatus()"
+          [error]="treeError()"
+          [retryEligible]="true"
+          [empty]="choices().length === 0"
+          [emptyTitle]="emptyTreeTitle"
+          (retry)="nodes.reload()"
+        >
+          <hlm-select
+            [value]="flow.featureNodeId()"
+            [itemToString]="nodeLabel"
+            [disabled]="!editable()"
+            (valueChange)="chooseNode($event)"
+          >
+            <hlm-select-trigger
+              class="min-h-(--eg-control-touch) w-full"
+              [buttonId]="nodeField.id"
+              [aria-describedby]="nodeField.describedBy()"
+              [aria-invalid]="nodeField.invalid()"
+            >
+              <hlm-select-value [placeholder]="nodePlaceholder" />
+            </hlm-select-trigger>
+            <hlm-select-content
+              *hlmSelectPortal
+              class="overflow-y-hidden [&>[role=listbox]]:min-h-0 [&>[role=listbox]]:overflow-y-auto"
+              [aria-label]="nodeField.label"
+            >
+              @for (choice of choices(); track choice.id) {
+                <hlm-select-item [value]="choice.id">
+                  <bdi class="wrap-anywhere">{{ choice.label }}</bdi>
+                </hlm-select-item>
+              }
+            </hlm-select-content>
+          </hlm-select>
+        </app-request-state>
+        <app-field-feedback [field]="nodeField" />
+      </div>
+      @if (denied(); as sentence) {
+        <p class="m-0 text-sm" data-generation-denied>{{ sentence }}</p>
+      }
+      @if (flow.canGenerate() && !flow.narrow()) {
+        <div class="grid justify-items-start gap-(--eg-space-2)">
+          <button
+            hlmBtn
+            type="submit"
+            class="min-h-(--eg-control-touch)"
+            data-generation-analyse
+            [disabled]="flow.preparing() || flow.submitting()"
+            i18n="@@authoring.generation.analyse"
+          >
+            Analyse requirement
+          </button>
+          <p class="m-0 text-sm text-muted-foreground" i18n="@@authoring.generation.analyse-note">
+            Opens the credit check first. Nothing is generated without your confirmation.
+          </p>
+        </div>
+      }
+    </form>
+  </section>
+  <app-generation-scope [projectName]="projectName()" [settingsVersion]="settingsVersion()" />
+</div>

@@ -1,0 +1,152 @@
+<section hlmCard class="min-w-0" aria-labelledby="generation-progress-title">
+  <div hlmCardHeader>
+    <h2
+      hlmCardTitle
+      id="generation-progress-title"
+      data-stage-heading
+      tabindex="-1"
+      [size]="'subsection'"
+      i18n="@@authoring.generation.progress-title"
+    >
+      Generation progress
+    </h2>
+    <p hlmCardDescription i18n="@@authoring.generation.progress-description">
+      Named stages only. No completion percentage is claimed.
+    </p>
+  </div>
+  <div hlmCardContent class="grid min-w-0 gap-(--eg-space-4)">
+    @if (run.runId() === null) {
+      <p class="m-0 text-sm" data-progress-none i18n="@@authoring.generation.progress-none">
+        No generation has been requested yet.
+      </p>
+      <button
+        hlmBtn
+        type="button"
+        [variant]="'outline'"
+        class="min-h-(--eg-control-touch) justify-self-start"
+        (click)="inputRequested.emit()"
+      >
+        <span i18n="@@authoring.generation.back-input">Back to input</span>
+      </button>
+    } @else {
+      @if (run.detail(); as detail) {
+        <p class="m-0 text-base font-semibold" data-run-state>{{ stateLine() }}</p>
+        <ol class="m-0 grid list-none gap-(--eg-space-2) p-0 sm:grid-cols-2 lg:grid-cols-4">
+          @for (step of steps(); track step.id; let index = $index) {
+            <li
+              class="grid min-w-0 gap-(--eg-space-1) rounded-md border border-border p-(--eg-space-3) wrap-anywhere data-current:border-primary data-current:bg-muted"
+              [attr.data-step]="step.id"
+              [attr.data-step-state]="step.state"
+              [attr.data-current]="step.state === 'current' ? '' : null"
+              [attr.aria-current]="step.state === 'current' ? 'step' : null"
+            >
+              <span class="font-semibold">{{ index + 1 }}. {{ step.name }}</span>
+              <span class="text-sm text-muted-foreground">{{ stepLabels[step.state] }}</span>
+            </li>
+          }
+        </ol>
+        @if (etaLine(); as eta) {
+          <p class="m-0 text-sm" data-run-eta>{{ eta }}</p>
+        }
+        @if (run.stillRunning()) {
+          <p class="m-0 text-sm" data-run-still>{{ stillRunningLine() }}</p>
+          <button
+            hlmBtn
+            type="button"
+            [variant]="'outline'"
+            class="min-h-(--eg-control-touch) justify-self-start"
+            data-generation-refresh
+            [disabled]="run.waiting()"
+            (click)="run.refresh()"
+            i18n="@@authoring.generation.refresh"
+          >
+            Refresh now
+          </button>
+        }
+        @if (run.error(); as failure) {
+          <app-request-state
+            [status]="'error'"
+            [error]="failure"
+            [retryEligible]="!run.waiting()"
+            (retry)="run.refresh()"
+          />
+        }
+        @if (refusalLine(); as sentence) {
+          <div hlmAlert class="min-w-0 wrap-anywhere" data-cancel-refusal>
+            <p hlmAlertDescription class="m-0">{{ sentence }}</p>
+          </div>
+        } @else if (run.cancelError(); as failure) {
+          <app-request-state
+            [status]="'error'"
+            [error]="failure"
+            [retryEligible]="run.canCancel() && !run.cancelWaiting()"
+            (retry)="cancel()"
+          />
+        }
+        @if (run.cancelUnchanged()) {
+          <p
+            class="m-0 text-sm"
+            data-cancel-unchanged
+            i18n="@@authoring.generation.cancel-unchanged"
+          >
+            The generation had already finished, so nothing was canceled.
+          </p>
+        }
+        @if (run.canCancel() || run.canceling()) {
+          <button
+            hlmBtn
+            type="button"
+            [variant]="'destructive'"
+            class="min-h-(--eg-control-touch) justify-self-start"
+            data-generation-cancel
+            [disabled]="run.canceling() || run.cancelWaiting()"
+            [attr.aria-busy]="run.canceling()"
+            (click)="askCancel()"
+            i18n="@@authoring.generation.cancel-action"
+          >
+            Cancel generation
+          </button>
+        }
+        @if (detail.state === 'succeeded') {
+          <p class="m-0 text-sm" data-run-succeeded>{{ succeededLine() }}</p>
+          <button
+            hlmBtn
+            type="button"
+            class="min-h-(--eg-control-touch) justify-self-start"
+            data-generation-open-result
+            (click)="detail.action === 'test_case' ? casesRequested.emit() : reviewRequested.emit()"
+          >
+            @if (detail.action === 'test_case') {
+              <span i18n="@@authoring.generation.open-cases">Open test cases</span>
+            } @else {
+              <span i18n="@@authoring.generation.open-review">Review the checklist</span>
+            }
+          </button>
+        }
+        @if (
+          detail.state === 'failed' || detail.state === 'blocked' || detail.state === 'canceled'
+        ) {
+          <app-generation-outcome
+            [detail]="detail"
+            [manualRoute]="manualRoute()"
+            [canRetry]="canRetry()"
+            (retry)="retry.emit()"
+          />
+        }
+        <app-generation-provenance [detail]="detail" />
+      } @else {
+        <app-request-state
+          [status]="run.error() ? 'error' : 'loading'"
+          [error]="run.error()"
+          [retryEligible]="!run.waiting()"
+          [loadingLabel]="loadingLabel"
+          [announceProgress]="false"
+          (retry)="run.refresh()"
+        />
+      }
+    }
+  </div>
+</section>
+@if (cancelOpen()) {
+  <app-generation-cancel-dialog (confirmed)="cancel()" (dismissed)="cancelOpen.set(false)" />
+}
