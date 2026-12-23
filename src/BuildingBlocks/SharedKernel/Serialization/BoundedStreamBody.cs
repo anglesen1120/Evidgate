@@ -117,39 +117,6 @@ public static class BoundedStreamBody
         }
     }
 
-    /// <summary>
-    /// False for text the parser accepts but cannot hand back: bytes that are not UTF-8, or a lone surrogate
-    /// escape. Reading such a member or name throws, which would answer 500.
-    /// </summary>
-    /// <param name="json">A document that already parsed.</param>
-    public static bool HasReadableText(ReadOnlySpan<byte> json)
-    {
-        if (!Utf8.IsValid(json))
-        {
-            return false;
-        }
-
-        var reader = new Utf8JsonReader(json);
-        while (reader.Read())
-        {
-            if (!reader.ValueIsEscaped)
-            {
-                continue;
-            }
-
-            try
-            {
-                _ = reader.GetString();
-            }
-            catch (InvalidOperationException)
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
     private static int InitialCapacity(long? declaredLength, int maxBytes) =>
         declaredLength is >= 0 and var declared
             ? (int)Math.Min(declared, maxBytes)

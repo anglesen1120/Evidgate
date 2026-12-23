@@ -224,6 +224,18 @@ public sealed class MagicLinkMailDispatcherTests(ITestOutputHelper output)
             .ShouldBeFalse("production without the Resend key");
         IsAvailable(dataSource, scopes, new NotificationOptions { EmailEnabled = true, SuppressionPepper = pepper }, "Production", "re_key")
             .ShouldBeTrue("production with the Resend key");
+
+        string? key = null;
+        var options = Options.Create(new NotificationOptions { EmailEnabled = true, SuppressionPepper = pepper });
+        var mailer = new SignInLinkMailer(
+            options,
+            scopes.GetRequiredService<IServiceScopeFactory>(),
+            new EmailSuppressions(options, dataSource),
+            new EnvironmentSecretProvider(name => name == SecretNames.ResendApiKey ? key : null),
+            new NamedEnvironment("Production"));
+        mailer.IsAvailable.ShouldBeFalse("no key yet");
+        key = "re_key";
+        mailer.IsAvailable.ShouldBeTrue("the key is read at each check, not at construction");
     }
 
     private static bool IsAvailable(

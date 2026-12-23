@@ -137,7 +137,7 @@ internal static class NotificationPreferenceEndpoints
 
         using (document)
         {
-            if (!BoundedStreamBody.HasReadableText(bytes))
+            if (UnstorableJsonText.HasUnpairedSurrogate(document.RootElement))
             {
                 return (null, Refuse([new ErrorDetail("/", "invalid_json")]));
             }

@@ -59,7 +59,6 @@ public sealed class MagicLinkHttpMailTests(DatabaseFixture fixture, ITestOutputH
         }
 
         var mail = await sender.WaitForAsync(1);
-        sender.Count.ShouldBe(1, "one eligible request sends exactly one mail");
         var text = mail.Message.Text;
         var token = TokenFromLink(text);
         var link = LinkFromMail(mail.Message);
@@ -80,6 +79,10 @@ public sealed class MagicLinkHttpMailTests(DatabaseFixture fixture, ITestOutputH
         await AssertNoLeakAsync([token, link, cookie!, address], logs, probe);
         (await OwnerScalarAsync("select count(*) from public.notification")).ShouldBe(0, "a sign-in link is never stored");
         probe.Count("sent").ShouldBeGreaterThanOrEqualTo(1);
+
+        // Stopping drains the queue, so a second copy of the mail would have been sent by now.
+        await host.Services.GetRequiredService<MagicLinkMailDispatcher>().StopAsync(Token);
+        sender.Count.ShouldBe(1, "one eligible request sends exactly one mail");
     }
 
     private async Task AssertNoLeakAsync(

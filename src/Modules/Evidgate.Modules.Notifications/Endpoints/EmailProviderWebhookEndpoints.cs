@@ -115,7 +115,7 @@ internal static class EmailProviderWebhookEndpoints
 
         using (document)
         {
-            if (!BoundedStreamBody.HasReadableText(body))
+            if (UnstorableJsonText.HasUnpairedSurrogate(document.RootElement))
             {
                 return (false, null);
             }
