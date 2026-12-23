@@ -61,6 +61,7 @@ describe('PendingChangesPage', () => {
       discarded_at: '2026-11-19T00:00:00Z',
     });
     TestBed.configureTestingModule({
+      imports: [PendingChangesPage],
       providers: [
         provideRouter([]),
         {
