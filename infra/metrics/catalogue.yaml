@@ -462,3 +462,21 @@ entries:
     description: Operator reads of gate metric snapshots, by closed gate vocabulary (g1, g2, g3 or all for an unfiltered page); never a tenant, project, case or person identifier.
     labels: [gate]
     source: src/BuildingBlocks/Observability/EvidgateTelemetry.GateMetrics.cs
+
+  - id: platform_setting_operations_total
+    instrument: platform_setting_operations_total
+    meter: evidgate
+    kind: counter
+    unit: '{operation}'
+    description: Platform setting publishes, applies and refreshes, by closed operation (publish, apply, refresh) and outcome (ok, stale, refused, failed); never a group value, secret or identifier.
+    labels: [operation, outcome]
+    source: src/BuildingBlocks/Persistence/PlatformSettings/PlatformSettingsMetrics.cs
+
+  - id: platform_setting_apply_lag_seconds
+    instrument: platform_setting_apply_lag_seconds
+    meter: evidgate
+    kind: histogram
+    unit: s
+    description: Time from a setting revision's commit to a process applying it.
+    labels: []
+    source: src/BuildingBlocks/Persistence/PlatformSettings/PlatformSettingsMetrics.cs
