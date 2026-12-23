@@ -122,6 +122,10 @@ public static partial class LoginEndpoints
         // (`Contract.Tests.ServedDocumentTests` diffs the served schema names against
         // `contracts/openapi.yaml`; the same shape as `CiAdminEndpoints`/`MembershipEndpoints`). The 302
         // stays the documented answer: the browser flow has no 200 body.
+        group.MapGet("/providers", ProvidersAsync)
+            .Produces<LoginProvidersResponse>(StatusCodes.Status200OK)
+            .WithSummary("The sign-in providers this deployment offers (02.3.1)");
+
         group.MapGet("/oidc/{provider}/start", Start)
             .Produces(StatusCodes.Status302Found)
             .Produces(StatusCodes.Status200OK)
@@ -179,7 +183,7 @@ public static partial class LoginEndpoints
         }
 
         var login = options.Value;
-        var selected = Find(providers, provider);
+        var selected = LoginProviderCatalog.Find(providers, provider);
 
         if (selected is null)
         {
@@ -303,24 +307,4 @@ public static partial class LoginEndpoints
         CancellationToken cancellationToken) =>
         RateLimitGate.AcquireAsync(
             context, limiter, RateSurface.Login, key, cost, "too many sign-in attempts; retry later", cancellationToken);
-
-    /// <summary>The provider registered under exactly <paramref name="provider"/> (lower case, ordinal), or null.</summary>
-    private static ILoginProvider? Find(IEnumerable<ILoginProvider> providers, string? provider)
-    {
-        if (providers is null || string.IsNullOrEmpty(provider))
-        {
-            return null;
-        }
-
-        foreach (var candidate in providers)
-        {
-            if (string.Equals(candidate.Name, provider, StringComparison.Ordinal))
-            {
-                return candidate;
-            }
-        }
-
-        return null;
-    }
-
 }

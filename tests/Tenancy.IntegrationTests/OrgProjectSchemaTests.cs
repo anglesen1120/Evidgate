@@ -42,6 +42,7 @@ public sealed class OrgProjectSchemaTests
             // 0043 / 02.1.2-T2: AC8's per-org opt-in, appended by `alter table` so it sorts
             // last (PG appends attnum). NOT NULL with a database default.
             "invite_autobind_verified_domain:boolean:bool:NO:false",
+            "allowed_entra_tenant_ids:ARRAY:_uuid:YES:-",
         ]);
 
         var constraints = await _fixture.ConstraintsAsync(database, "organization");
@@ -50,6 +51,9 @@ public sealed class OrgProjectSchemaTests
         (await _fixture.ConstraintNamesAsync(database, "organization")).ShouldBe(
         [
             "c:organization_email_domains_check",
+            "c:organization_entra_tenants_count_check",
+            "c:organization_entra_tenants_null_element_check",
+            "c:organization_entra_tenants_reserved_check",
             "c:organization_max_projects_check",
             "c:organization_max_seats_check",
             "c:organization_name_length_check",

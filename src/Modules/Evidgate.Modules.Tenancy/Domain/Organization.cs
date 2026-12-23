@@ -31,6 +31,9 @@ internal sealed class Organization
     /// <summary>Optional Google Workspace email-domain allowlist (FR-02-3).</summary>
     public string[]? AllowedEmailDomains { get; set; }
 
+    /// <summary>Optional Microsoft Entra tenant allowlist; null = unset, empty = admits nobody.</summary>
+    public Guid[]? AllowedEntraTenantIds { get; set; }
+
     /// <summary>Row creation, UTC (00 §5.4.4).</summary>
     public DateTimeOffset CreatedAt { get; set; }
 

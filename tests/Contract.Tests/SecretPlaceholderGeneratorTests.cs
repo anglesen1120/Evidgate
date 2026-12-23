@@ -167,6 +167,7 @@ public sealed partial class SecretPlaceholderGeneratorTests : IDisposable
 
         values["EVIDGATE__CI__PEPPER"].ShouldBe("filled-in-the-store");
         values["EVIDGATE__OIDC__GOOGLE__CLIENTSECRET"].ShouldBeEmpty();
+        values["EVIDGATE__OIDC__ENTRA__CLIENTSECRET"].ShouldBeEmpty();
         values.ShouldNotContainKey("EVIDGATE_APP_PASSWORD");
 
         (await RunAsync("staging")).Output.ShouldContain("nothing to add");

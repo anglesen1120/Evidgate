@@ -7,8 +7,9 @@ namespace Hosts.IntegrationTests;
 
 /// <summary>
 /// The platform is not a GitHub App: it serves no installation, repository-binding or inbound GitHub webhook
-/// route. GitHub sign-in stays, but it rides the generic <c>/v1/auth/oidc/{provider}</c> routes, so no template
-/// names GitHub. The scan reads the real host's endpoint table, so a route mapped without a contract entry counts.
+/// route, and GitHub sign-in is gone too; the remaining OIDC provider rides the generic
+/// <c>/v1/auth/oidc/{provider}</c> routes, so no template names GitHub. The scan reads the real host's endpoint
+/// table, so a route mapped without a contract entry counts.
 /// </summary>
 public sealed class GithubAppRouteAbsenceTests
 {

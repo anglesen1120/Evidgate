@@ -39,6 +39,7 @@ internal static class TenancyReadSql
                status,
                retention_default_days,
                allowed_email_domains,
+               allowed_entra_tenant_ids,
                created_at,
                updated_at,
                version,

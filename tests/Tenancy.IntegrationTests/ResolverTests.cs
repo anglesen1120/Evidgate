@@ -212,6 +212,7 @@ public sealed class ResolverTests
                      "evidgate_resolve.invite_autobind_candidates(text)",
                      "evidgate_resolve.user_profile_read(bytea[], timestamptz)",
                      "evidgate_resolve.user_profile_update(bytea[], text, integer, timestamptz)",
+                     "evidgate_resolve.entra_tenant_admits_user(uuid, uuid)",
                  })
         {
             (await _fixture.ScalarAsync<bool>(database, $"select has_function_privilege('evidgate_app', '{signature}', 'execute')"))

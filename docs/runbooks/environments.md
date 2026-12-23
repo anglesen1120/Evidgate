@@ -187,6 +187,14 @@ configuration and `EVIDGATE__OIDC__GOOGLE__CLIENTSECRET` is `secret: true` and r
 endpoints, the clock-skew and JWKS lifetimes, the outbound timeout and the response-body cap) keep their
 code defaults in every environment, and the three provider endpoints are refused at boot unless they stay
 on the fixed Google allowlist (S4). Do not provision the retired OAuth login credentials.
+
+Microsoft Entra ID sign-in (`EVIDGATE__OIDC__ENTRA__*`) is optional the same way, with one difference: it does not
+answer 503 when unconfigured, it does not exist. With neither `EVIDGATE__OIDC__ENTRA__CLIENTID` nor
+`EVIDGATE__OIDC__ENTRA__CLIENTSECRET` set, `GET /v1/auth/providers` does not list `entra` and its start, callback
+and link routes answer 404 `not_found` like an unknown provider. Exactly one of the two set fails the start-up and
+names the missing setting. Register the app as multi-tenant (work and school accounts) with the redirect URI
+`<EVIDGATE__LOGIN__PUBLICBASEURL>/v1/auth/oidc/entra/callback`; the endpoints stay on the `organizations` authority
+and the outbound allowlist (`login.microsoftonline.com`, `login.microsoft.com`).
 The session group that finishes a login
 (02.3.1-T1.4) has the same shape and is just as optional at boot: `EVIDGATE__SESSION__PEPPER` is
 `secret: true` and resolved through `ISecretProvider` and is the one key a login cannot do without — a
@@ -246,7 +254,7 @@ acknowledges, dispatches and prunes the queue — the Api does not hold it), the
 (`EVIDGATE__CI__SIGNINGKEY`, `EVIDGATE__CI__PEPPER`, `EVIDGATE__CI__PREVIOUSPEPPER`), the object-storage
 identity (`EVIDGATE__OBJECT__ACCESSKEY`, `EVIDGATE__OBJECT__SECRETKEY`), the Migrator
 connection string (`EVIDGATE_MIGRATOR__CONNECTIONSTRING`), the Google login client secret
-(`EVIDGATE__OIDC__GOOGLE__CLIENTSECRET`, 02.3.1-T1.2) and the two session-cookie peppers
+(`EVIDGATE__OIDC__GOOGLE__CLIENTSECRET`, 02.3.1-T1.2; optionally `EVIDGATE__OIDC__ENTRA__CLIENTSECRET`) and the two session-cookie peppers
 (`EVIDGATE__SESSION__PEPPER`, 02.3.1-T1.4: the cookie value is stored only as
 `HMAC-SHA256(pepper_vN, value)` in `session.cookie_hmac`; and `EVIDGATE__SESSION__PREVIOUSPEPPER`,
 02.3.2-T1.1: the pepper a rotation window is still draining, empty otherwise). A name outside the registry is refused with an

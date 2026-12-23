@@ -6,40 +6,41 @@ using Xunit;
 namespace Architecture.Tests;
 
 /// <summary>
-/// The platform is not a GitHub App: no host, secret list, configuration matrix or inventory row asks for an App
-/// id, private key, client secret, slug or API/OAuth base address, and the GitHub client building block is gone.
-/// GitHub sign-in stays and keeps its own <c>EVIDGATE__OAUTH__GITHUB__*</c> keys; the scans keep that positive
-/// control so an emptied list cannot pass.
+/// The platform is neither a GitHub App nor a GitHub sign-in product: no host, secret list, configuration
+/// matrix or inventory row asks for an App id, private key, client secret, slug, API base address or OAuth
+/// login credential, and the GitHub client building block is gone. The scans keep a Google positive control
+/// so an emptied list cannot pass.
 /// </summary>
 public class GithubAppRemovalTests
 {
-    /// <summary>The prefix every App setting carried; sign-in settings live under <c>OAUTH__GITHUB</c> instead.</summary>
+    /// <summary>The prefix every App setting carried; login settings live under <c>OAUTH__GITHUB</c>.</summary>
     private const string AppPrefix = "EVIDGATE__GITHUB__";
 
+    private const string OAuthLoginPrefix = "EVIDGATE__OAUTH__GITHUB__";
+
     [Fact]
-    public void SecretNames_HoldNoGithubAppSecret_AndKeepTheLoginSecret()
+    public void SecretNames_HoldNoGithubAppOrLoginSecret()
     {
-        SecretNames.All.ShouldContain(SecretNames.OauthGithubClientSecret);
-        SecretNames.All.Where(IsAppKey).ShouldBeEmpty("an App secret must not be resolved by any host");
+        SecretNames.All.ShouldContain(SecretNames.OidcGoogleClientSecret);
+        SecretNames.All.Where(IsGithubKey).ShouldBeEmpty("no GitHub App or login secret is resolved by any host");
     }
 
     [Fact]
-    public void ConfigMatrix_HoldsNoGithubAppKey_AndKeepsTheLoginKeys()
+    public void ConfigMatrix_HoldsNoGithubAppOrLoginKey()
     {
         var keys = NamesIn("infra/config-matrix.json", "key");
 
-        keys.ShouldContain("EVIDGATE__OAUTH__GITHUB__CLIENTID");
-        keys.ShouldContain(SecretNames.OauthGithubClientSecret);
-        keys.Where(IsAppKey).ShouldBeEmpty("a host would be configured for an App that no longer exists");
+        keys.ShouldContain("EVIDGATE__OIDC__GOOGLE__CLIENTID");
+        keys.Where(IsGithubKey).ShouldBeEmpty("a host would be configured for an App or login path that no longer exists");
     }
 
     [Fact]
-    public void SecretsInventory_HoldsNoGithubAppSecret_AndKeepsTheLoginSecret()
+    public void SecretsInventory_HoldsNoGithubAppOrLoginSecret()
     {
         var names = NamesIn("infra/secrets-inventory.json", "name");
 
-        names.ShouldContain(SecretNames.OauthGithubClientSecret);
-        names.Where(IsAppKey).ShouldBeEmpty("an App secret would still be rotated and audited");
+        names.ShouldContain(SecretNames.OidcGoogleClientSecret);
+        names.Where(IsGithubKey).ShouldBeEmpty("an App or login secret would still be rotated and audited");
     }
 
     [Fact]
@@ -60,14 +61,16 @@ public class GithubAppRemovalTests
     [InlineData("EVIDGATE__GITHUB__PRIVATEKEY", true)]
     [InlineData("evidgate__github__clientsecret", true)]
     [InlineData("EVIDGATE__GITHUB__APPID", true)]
-    [InlineData("EVIDGATE__OAUTH__GITHUB__CLIENTSECRET", false)]
+    [InlineData("EVIDGATE__OAUTH__GITHUB__CLIENTSECRET", true)]
     [InlineData("EVIDGATE__OIDC__GOOGLE__CLIENTSECRET", false)]
-    public void IsAppKey_SeparatesAppSettingsFromLoginSettings(string name, bool expected)
+    public void IsGithubKey_SeparatesGithubSettingsFromGoogleSettings(string name, bool expected)
     {
-        IsAppKey(name).ShouldBe(expected);
+        IsGithubKey(name).ShouldBe(expected);
     }
 
-    private static bool IsAppKey(string name) => name.StartsWith(AppPrefix, StringComparison.OrdinalIgnoreCase);
+    private static bool IsGithubKey(string name) =>
+        name.StartsWith(AppPrefix, StringComparison.OrdinalIgnoreCase)
+        || name.StartsWith(OAuthLoginPrefix, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Every string value of a property named <paramref name="property"/>, at any depth of the document.</summary>
     private static List<string> NamesIn(string relativePath, string property)

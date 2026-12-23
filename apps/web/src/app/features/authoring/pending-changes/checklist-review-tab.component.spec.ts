@@ -58,6 +58,7 @@ describe('ChecklistReviewTabComponent', () => {
     });
     listPending.mockReset().mockResolvedValue({ items: [pendingRow()], next_cursor: null });
     TestBed.configureTestingModule({
+      imports: [ChecklistReviewTabComponent],
       providers: [
         provideRouter([]),
         {

@@ -21,5 +21,9 @@ internal interface ILoginIdentityStore
     /// </summary>
     /// <param name="identity">A provider-verified identity (<see cref="VerifiedIdentity.EmailVerified"/> is true).</param>
     /// <param name="cancellationToken">Request abort.</param>
-    ValueTask<LoginUser> UpsertAsync(VerifiedIdentity identity, CancellationToken cancellationToken);
+    /// <returns>
+    /// The resolved account, or null when the identity is unknown and brought no address: an account needs a
+    /// verified address, so nothing is created and the caller refuses the sign-in.
+    /// </returns>
+    ValueTask<LoginUser?> UpsertAsync(VerifiedIdentity identity, CancellationToken cancellationToken);
 }

@@ -172,6 +172,7 @@ public static class TenancyEndpoints
                 request.Slug,
                 request.RetentionDefaultDays,
                 request.AllowedEmailDomains,
+                request.AllowedEntraTenantIds,
                 version,
                 IdempotencyKey(context)),
             cancellationToken).ConfigureAwait(false);

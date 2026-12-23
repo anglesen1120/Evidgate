@@ -719,6 +719,8 @@ internal static class RouteRequests
         // This host configures no provider credential and no public base URL, so both routes answer the typed
         // 503 `unavailable`; the builders only have to be shape-valid: `google` is a registered route value and
         // the code/state pair is what a refused callback carries (the pending-login cookie is absent here).
+        // The provider list is anonymous and answers 200 from configuration alone (this host configures none).
+        Add("GET", "/v1/auth/providers", _ => new(HttpMethod.Get, "/v1/auth/providers"));
         Add("GET", "/v1/auth/oidc/{provider}/start", _ => new(HttpMethod.Get, "/v1/auth/oidc/google/start"));
         Add("GET", "/v1/auth/oidc/{provider}/callback", _ =>
             new(HttpMethod.Get, "/v1/auth/oidc/google/callback?code=probe&state=probe"));

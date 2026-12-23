@@ -28,9 +28,8 @@ test.describe('an anonymous visitor is sent to sign-in', () => {
     await login.expectReady();
     await expect(login.notice).toHaveText('');
 
-    // The English labels are the subject here; other cases key on roles and ids only.
+    // The English label is the subject here; other cases key on roles and ids only.
     await expect(login.providerButtons.first()).toHaveText('Continue with Google');
-    await expect(login.providerButtons.nth(1)).toHaveText('Continue with GitHub');
 
     // A refused visitor sees the sign-in page, not a workspace with empty panels.
     await expect(page.locator('app-shell')).toHaveCount(0);
