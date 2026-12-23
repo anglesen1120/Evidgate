@@ -136,6 +136,15 @@ export class ProducerSpool {
    */
   async *readUnacked(): AsyncGenerator<SpoolEvent> {
     const cursor = await this.cursor();
+    yield* this.readFrom(cursor.nextUnackedSequence);
+  }
+
+  /** Every event still on disk, acked or not, under the same torn-line and gap rules. */
+  async *readAll(): AsyncGenerator<SpoolEvent> {
+    yield* this.readFrom(1);
+  }
+
+  private async *readFrom(first: number): AsyncGenerator<SpoolEvent> {
     const chunks = await this.chunks.listChunks();
     let emitted = 0;
     for (let i = 0; i < chunks.length; i += 1) {
@@ -145,7 +154,7 @@ export class ProducerSpool {
       if (!isLast) {
         // Skip a chunk whose last durable sequence is already acked, without streaming it.
         const tail = await lastTerminatedSequence(chunk.path);
-        if (tail !== null && tail < cursor.nextUnackedSequence) continue;
+        if (tail !== null && tail < first) continue;
       }
       for await (const raw of readChunkLines(chunk.path)) {
         if (!raw.terminated) {
@@ -157,8 +166,8 @@ export class ProducerSpool {
           });
         }
         const parsed = parseSpoolLine(raw.text, chunk.name, raw.lineNumber);
-        if (emitted === 0 && parsed.sequence < cursor.nextUnackedSequence) continue;
-        const expected = cursor.nextUnackedSequence + emitted;
+        if (emitted === 0 && parsed.sequence < first) continue;
+        const expected = first + emitted;
         if (parsed.sequence !== expected) {
           throw new SpoolCorruptError({
             chunk: chunk.name,
