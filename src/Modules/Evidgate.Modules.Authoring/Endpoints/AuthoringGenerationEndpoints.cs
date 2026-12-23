@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using Evidgate.BuildingBlocks.Contracts.Validation;
+using Evidgate.BuildingBlocks.Pipeline.Endpoints;
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Authoring.Application;
@@ -59,6 +60,7 @@ internal static class AuthoringGenerationEndpoints
             .WithSummary("What a create with the same body would cost, without queueing anything");
 
         authoring.MapGet("/generations/{g}", GetAsync)
+            .DenyApiToken()
             .Produces<GenerationDetailDto>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status404NotFound)
             .WithSummary("One generation with its progress, provenance and draft references");

@@ -5,10 +5,10 @@ namespace Evidgate.Modules.Identity.Tokens;
 
 /// <summary>What the matched route says about one request: its method, mark and path ids.</summary>
 /// <param name="IsRead">True for <c>GET</c> and <c>HEAD</c>.</param>
-/// <param name="Marked">True when the route is explicitly open to API tokens.</param>
+/// <param name="Mark">The route's explicit answer to API tokens, or null for the default of its shape.</param>
 /// <param name="OrgSegment">The route's <c>{o}</c>, when it has one.</param>
 /// <param name="ProjectSegment">The route's <c>{p}</c>, when it has one.</param>
-internal sealed record ApiTokenRoute(bool IsRead, bool Marked, string? OrgSegment, string? ProjectSegment);
+internal sealed record ApiTokenRoute(bool IsRead, bool? Mark, string? OrgSegment, string? ProjectSegment);
 
 /// <summary>Which routes a verified API token may call; everything not named here is refused.</summary>
 internal static class ApiTokenRouteRules
@@ -40,6 +40,6 @@ internal static class ApiTokenRouteRules
             return routeProjectVisible ? OtherProject : NotFound;
         }
 
-        return route.Marked || (route.IsRead && route.ProjectSegment is not null) ? null : Closed;
+        return route.IsRead && (route.Mark ?? route.ProjectSegment is not null) ? null : Closed;
     }
 }

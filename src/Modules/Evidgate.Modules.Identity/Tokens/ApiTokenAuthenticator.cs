@@ -52,7 +52,7 @@ internal sealed class ApiTokenAuthenticator(IHttpContextAccessor accessor, ApiTo
 
     private static ApiTokenRoute Route(HttpContext http) => new(
         HttpMethods.IsGet(http.Request.Method) || HttpMethods.IsHead(http.Request.Method),
-        http.GetEndpoint()?.Metadata.GetMetadata<AllowApiTokenMetadata>() is not null,
+        http.GetEndpoint()?.Metadata.GetMetadata<ApiTokenRouteMetadata>()?.Open,
         http.Request.RouteValues.TryGetValue("o", out var org) ? org?.ToString() : null,
         http.Request.RouteValues.TryGetValue("p", out var project) ? project?.ToString() : null);
 }
