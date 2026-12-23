@@ -1815,3 +1815,54 @@ project that produced it. Sidecar identity sources are not supported.
 Removing or replacing the Pilot-0 script builder is also outside this command's
 scope. The Pilot-0 live build/upload path has **not been exercised against a real
 server**; these examples do not claim that live validation.
+
+## 15. Local run
+
+Run the developer's Playwright tests and deliver them as one run. The command composes §14
+(manifest of the selected tests only), §8 (upload), §9 (create), §11 (spool, send, finalize) and
+§12 (attachments); it adds no route and no request member. User guide:
+[`docs/quickstart/local-runs.md`](../docs/quickstart/local-runs.md).
+
+```text
+evidgate run --suite-revision <uuid> --environment-revision-id <uuid> [--grep <regex>] [--script <uuid>]... [--playwright-project <name>] [--config <path>] [--json]
+```
+
+`EVIDGATE_SPOOL_DIR` is required. The command requires a token (`requireToken: true`).
+
+### 15.1 A subset run is not a regression verdict
+
+The manifest declares only the selected tests, and reconciliation and evaluation count only
+declared executions. A run narrower than its suite can therefore be decided `PASS`. Text output
+always states `selected=N/M`, with `(subset)` when `N < M`; `--json` carries `selected`,
+`planned` and `subset`. Such a result must not be read as a regression verdict. The command sends
+no `release` and no `ref`.
+
+### 15.2 Test process and attachments
+
+- The test process receives an allow-listed environment and no credential. `--add-reporter` keeps
+  the developer's reporters; it needs `@playwright/test` 1.63.0 or newer, checked before any
+  request. Arguments are passed as an array, never through a shell.
+- The reporter spools events; attachments are requested from the parent over the Node IPC channel
+  (`EVIDGATE_ATTACHMENT_DELEGATE`, set only by this command). The parent treats every message as
+  untrusted: closed schema, bounded size and count, the allowed directories of §12.4, and no token
+  or presigned URL in a reply. Kinds the run disables are not uploaded; capture itself follows the
+  Playwright config.
+
+### 15.3 State, resume and exit code
+
+- One pointer file per server and project under the spool directory (mode `0600`, written
+  atomically) holds the manifest and the idempotency key, written before the create request. The
+  same command after an interruption reaches the same run; recorded results are sent without
+  running the tests again. `run_closed` removes the pointer.
+- Exit `0` once the results are delivered, **including when tests failed**; exit `3` on every
+  refusal, with `evidgate: error <code>: …` on stderr. The user guide lists the codes.
+
+### 15.4 Output
+
+```text
+evidgate: run <id> tests=<n> passed=<p> failed=<f> events=<e> duplicates=<d> artifacts=<a> origin=local selected=<N>/<M> [(subset)]
+```
+
+The line starts `evidgate: resumed run` when an earlier invocation created the run. `--json`
+prints `run_id`, `tests`, `passed`, `failed`, `events`, `duplicates`, `artifacts`, `origin`,
+`resumed`, `selected`, `planned` and `subset`; the developer's reporters then write to stderr.

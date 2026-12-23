@@ -17,6 +17,7 @@ import { gateCommand } from './gate.js';
 import { manifestsBuildCommand } from './manifestsBuild.js';
 import { manifestsUploadCommand } from './manifestsUpload.js';
 import { quickstartCommand } from './quickstart.js';
+import { runCommand } from './run.js';
 import { runsCreateCommand } from './runsCreate.js';
 import { runsFinalizeCommand } from './runsFinalize.js';
 
@@ -76,6 +77,8 @@ export const commandRegistry: Readonly<Record<string, CommandDefinition>> = {
   [artifactsUploadCommand.name]: artifactsUploadCommand,
   // `gate` reads one run's decision and maps it to the exit code.
   [gateCommand.name]: gateCommand,
+  // `run` executes local Playwright tests and delivers them as one run.
+  [runCommand.name]: runCommand,
 };
 
 export interface ResolvedCommand {
