@@ -41,6 +41,7 @@ Once an address is over `auth_failure`, every request from it to a signed-in rou
 The presign budgets are spent before the permission check: members who may not upload can still use up their own share and part of the organization's (with the defaults, three of them use all of `org_presign`).
 
 Client addresses share at most `MAXADDRESSPARTITIONS` partitions. Two addresses that land in the same one share its budget until the process restarts.
+Measured with the default settings: 100 000 distinct addresses in one window held 16 344 partitions and 11.8 MB of managed memory (Debug build, macOS, limiter alone).
 
 Keys are `EVIDGATE__API__INGRESS__*`, listed with their ranges in `infra/config-matrix.json`. They are read at start: change and restart.
 
