@@ -2310,3 +2310,13 @@ The generation screen shows a vi and en sentence for each listed code.
 | Item | Detail | Receiver |
 |---|---|---|
 | Generation screen has no attachment input (S742) | The web cannot upload a requirement file: the upload URL needs a run, producer and execution key, and `artifact.run_id` is NOT NULL. Design states oversized, unsupported, scanning, rejected attachment and extraction failure, and image references, are not built; empty input is. | receiver: a server lane for run-less upload under `authoring:generate`, then 13.4.1-T6 for the control |
+
+## Moved from `docs/status-carried.md` by S750 (13.3.1-T5, 13.2.2-T7)
+
+| Item | Detail | Receiver |
+|---|---|---|
+| Checklist generation output is capped at 1024 tokens by default (13.3.1-T2.5, S729) | `HttpHealingLlmProvider` sends `ReservedOutputTokens` (default 1024) as `max_tokens`; a long checklist is cut off, ends `llm_schema_violation` after two paid attempts the platform bears. Size it before a real provider is enabled. | receiver: 13.3.1-T5.1 |
+| DOCX extraction holds the inflated parts beside the document (13.3.1-T2.5, S729) | The document itself is no longer copied, but `DocxTextReader` keeps each inflated part in memory (up to the archive caps, about 197 MiB worst case per extraction, times the extraction concurrency); extraction runs in-process. | receiver: 13.3.1-T5.2 |
+| Test case generation shares the 1024-token output default (13.3.1-T3.1, S733) | Rebuild and translate (S737) share it, and a translation grows with its source. Ten requested items with cases and steps need more than the `ReservedOutputTokens` default; the answer is cut off and ends `llm_schema_violation` after two paid attempts the platform bears. Size it per action before a real provider is enabled. | receiver: 13.3.1-T5.1 |
+| Translation check drops fewer invisible characters than the prompt does (13.3.1-T3, S737) | The structure check ignores only format characters (`\p{Cf}`); the prompt also drops variation selectors and control characters, so a stored URL or quoted identifier that holds one is refused after both attempts and the platform pays. | receiver: 13.3.1-T5.1 |
+|Base prompts do not explain the role and note blocks (13.2.2-T4, S740)|Role profile text and the run note reach the model as delimited data segments; the platform prompts do not say how to use them, so their effect on the output is unmeasured. Change the prompts only with an evaluation run.|13.3.1-T5|
