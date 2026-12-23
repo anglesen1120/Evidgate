@@ -1,5 +1,6 @@
 using Evidgate.Modules.Healing.Application;
 using Evidgate.Modules.Healing.Domain;
+using Npgsql;
 using Shouldly;
 using Xunit;
 using static Tenancy.IntegrationTests.AiCreditTestWorld;
@@ -37,9 +38,10 @@ public sealed class AiCreditPlanCeilingTests
             .ShouldBeFalse();
         (await world.AccountIsFoldAsync()).ShouldBe(settled);
 
-        var refused = await world.MeterScopeAsync(
-            (meter, ct) => meter.ReserveAsync(world.Org, world.Project, later, 1, ct));
-        refused.IsSuccess.ShouldBeFalse();
+        // The ledger trigger refuses the hold; the gateway maps this state to "credit exhausted".
+        var refused = await Should.ThrowAsync<PostgresException>(() => world.MeterScopeAsync(
+            (meter, ct) => meter.ReserveAsync(world.Org, world.Project, later, 1, ct)));
+        refused.SqlState.ShouldBe("EG002");
         (await world.AccountIsFoldAsync()).ShouldBe(settled);
     }
 }
