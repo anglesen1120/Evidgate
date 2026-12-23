@@ -2,6 +2,7 @@ using System.Text.Json;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.Modules.Authoring.Application.Generation;
 using Evidgate.Modules.Authoring.Contracts;
+using Evidgate.Modules.Authoring.Domain;
 using Evidgate.Modules.Authoring.Infrastructure.Persistence;
 using Evidgate.Modules.Healing.Contracts;
 
@@ -139,7 +140,8 @@ internal sealed partial class GenerationRunStore
         AuthoringGenerationSql.RunRow row,
         CancellationToken cancellationToken)
     {
-        var spec = GenerationActionSpec.For(row.Action, row.OutputKind);
+        var refs = ParseInputRefs(row.InputRefs);
+        var spec = RunSpec(row, refs);
         var settingsPin = SettingsPin.Parse(row.AiSettingsRef);
         var profilePin = RoleProfilePin.Parse(row.RoleProfileRef);
         if (spec is null || settingsPin is null || (profilePin is null && RoleProfilePin.UnprofiledHashOf(row.RoleProfileRef) is null))
@@ -147,17 +149,13 @@ internal sealed partial class GenerationRunStore
             return (null, "input_unavailable");
         }
 
-        var settings = await inputs.PinnedSettingsAsync(orgId, row.ProjectId, settingsPin, cancellationToken).ConfigureAwait(false);
-        var profile = profilePin is null
-            ? null
-            : await inputs.PinnedProfileAsync(orgId, row.ProjectId, profilePin, row.OutputKind, cancellationToken)
-                .ConfigureAwait(false);
-        if (settings is null || (profilePin is not null && profile is null)
-            || await ReadSourceAsync(orgId, row, spec, cancellationToken).ConfigureAwait(false) is not { } source)
+        if (await ReadPinnedInputsAsync(orgId, row, spec, settingsPin, profilePin, cancellationToken)
+                .ConfigureAwait(false) is not { } pinned)
         {
             return (null, "input_unavailable");
         }
 
+        var (settings, profile, source) = pinned;
         var settingsText = GenerationEnvelopeBuilder.PromptText(settings.ToJson());
         var profileText = profile is null ? null : GenerationEnvelopeBuilder.PromptText(profile.ToJson());
         var note = profile is null
@@ -188,6 +186,33 @@ internal sealed partial class GenerationRunStore
         return (new RunWork(row, spec, source, settingsText, profileText, note, cached, settings.PriorityCriteria), null);
     }
 
+    private async Task<(AiSettingsDocument Settings, RoleProfileDocument? Profile, GenerationSource Source)?> ReadPinnedInputsAsync(
+        Guid orgId,
+        AuthoringGenerationSql.RunRow row,
+        GenerationActionSpec spec,
+        SettingsPin settingsPin,
+        RoleProfilePin? profilePin,
+        CancellationToken cancellationToken)
+    {
+        var settings = await inputs.PinnedSettingsAsync(orgId, row.ProjectId, settingsPin, cancellationToken).ConfigureAwait(false);
+        if (settings is null)
+        {
+            return null;
+        }
+
+        var profile = profilePin is null
+            ? null
+            : await inputs.PinnedProfileAsync(orgId, row.ProjectId, profilePin, row.OutputKind, cancellationToken)
+                .ConfigureAwait(false);
+        if (profilePin is not null && profile is null)
+        {
+            return null;
+        }
+
+        var source = await ReadSourceAsync(orgId, row, spec, cancellationToken).ConfigureAwait(false);
+        return source is null ? null : (settings, profile, source);
+    }
+
     // The same reads the request made: a source that changed, was deleted or can no longer take drafts is refused here,
     // before a call is paid for.
     private async Task<GenerationSource?> ReadSourceAsync(
@@ -208,11 +233,22 @@ internal sealed partial class GenerationRunStore
         }
         else if (string.Equals(spec.Action, GenerationActionSpec.TestCaseAction, StringComparison.Ordinal))
         {
-            if (refs.ItemIds.Count > 0)
+            if (refs.BugId is { } bugId && refs.ItemIds.Count == 1)
+            {
+                (source, _) = await sources.BugAsync(orgId, row.ProjectId, bugId, refs.ItemIds[0], null, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            else if (refs.ItemIds.Count > 0)
             {
                 (source, _) = await sources.TestCasesAsync(orgId, row.ProjectId, refs.ItemIds, null, cancellationToken)
                     .ConfigureAwait(false);
             }
+        }
+        else if (refs.RequirementVersionIds.Count > 0)
+        {
+            (source, _) = await sources.ChecklistFromPinsAsync(
+                orgId, row.ProjectId, FirstGuid(row.IntakeIds), refs.RequirementVersionIds, refs.NodeId, cancellationToken)
+                .ConfigureAwait(false);
         }
         else if (FirstGuid(row.IntakeIds) is { } intakeId && refs.NodeId is { } nodeId)
         {
@@ -241,22 +277,31 @@ internal sealed partial class GenerationRunStore
         }
     }
 
-    private sealed record InputRefs(
+    internal sealed record InputRefs(
         Guid? NodeId,
         IReadOnlyList<Guid> ItemIds,
         AuthoringEntityKind? TargetKind,
         IReadOnlyList<Guid> TargetIds,
         bool ConfirmEdited,
-        string? TargetLanguage)
+        string? TargetLanguage,
+        IReadOnlyList<Guid> RequirementVersionIds,
+        Guid? BugId)
     {
         public GenerationTargetRequest? Targets(string action) => TargetKind is { } kind && TargetIds.Count > 0
             ? new GenerationTargetRequest(action, kind, TargetIds, ConfirmEdited, TargetLanguage)
             : null;
     }
 
-    private static InputRefs ParseInputRefs(string json)
+    // The spec variant a queued row runs: the requirements or bug prompt its stored references pin.
+    private static GenerationActionSpec? RunSpec(AuthoringGenerationSql.RunRow row) => RunSpec(row, ParseInputRefs(row.InputRefs));
+
+    private static GenerationActionSpec? RunSpec(AuthoringGenerationSql.RunRow row, InputRefs refs) =>
+        GenerationActionSpec.For(row.Action, row.OutputKind)?
+            .Variant(refs.RequirementVersionIds.Count, refs.BugId is not null);
+
+    internal static InputRefs ParseInputRefs(string json)
     {
-        var none = new InputRefs(null, [], null, [], false, null);
+        var none = new InputRefs(null, [], null, [], false, null, [], null);
         try
         {
             using var document = JsonDocument.Parse(json);
@@ -276,7 +321,9 @@ internal sealed partial class GenerationRunStore
                     .FirstOrDefault(),
                 Guids(root, "target_ids"),
                 root.TryGetProperty("confirm_edited", out var confirm) && confirm.ValueKind == JsonValueKind.True,
-                root.TryGetProperty("target_language", out var language) ? language.GetString() : null);
+                root.TryGetProperty("target_language", out var language) ? language.GetString() : null,
+                Guids(root, "requirement_version_ids"),
+                root.TryGetProperty("bug_id", out var bugElement) ? ReadGuid(bugElement) : null);
         }
         catch (JsonException)
         {

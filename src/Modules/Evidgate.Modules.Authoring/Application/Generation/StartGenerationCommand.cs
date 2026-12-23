@@ -43,6 +43,8 @@ namespace Evidgate.Modules.Authoring.Application.Generation;
 /// <param name="ManualCaseIds">The case targets of a rebuild or translate.</param>
 /// <param name="TargetLanguage">The language a translate writes in.</param>
 /// <param name="ConfirmEdited">A rebuild may replace a draft a person edited.</param>
+/// <param name="RequirementIds">The requirements a checklist is generated from, beside or instead of the intake.</param>
+/// <param name="BugId">The tracker bug a test-case run writes regression cases for.</param>
 internal sealed record StartGenerationCommand(
     Guid ProjectId,
     string? Action,
@@ -57,7 +59,9 @@ internal sealed record StartGenerationCommand(
     IReadOnlyList<Guid>? ChecklistItemIds = null,
     IReadOnlyList<Guid>? ManualCaseIds = null,
     string? TargetLanguage = null,
-    bool? ConfirmEdited = null) : ICommand<Result<GenerationCreateResponse>>
+    bool? ConfirmEdited = null,
+    IReadOnlyList<Guid>? RequirementIds = null,
+    Guid? BugId = null) : ICommand<Result<GenerationCreateResponse>>
 {
     /// <summary>The note is tenant text: it never appears in a diagnostic.</summary>
     public override string ToString() => $"StartGenerationCommand {{ ProjectId = {ProjectId}, Action = {Action} }}";
@@ -65,7 +69,7 @@ internal sealed record StartGenerationCommand(
     /// <summary>The members the create route shares with the estimate route.</summary>
     internal GenerationAsk Ask => new(
         ProjectId, Action, IntakeId, FeatureNodeId, RoleProfileId, RoleProfileVersionNo, RunNote, RoleProfileSource,
-        ChecklistItemIds, ManualCaseIds, TargetLanguage, ConfirmEdited);
+        ChecklistItemIds, ManualCaseIds, TargetLanguage, ConfirmEdited, RequirementIds, BugId);
 }
 
 /// <summary>The queued generation the start answers with.</summary>
@@ -208,6 +212,16 @@ internal sealed class StartGenerationCommandHandler(
         if (command.ConfirmEdited is { } confirm)
         {
             canonical["confirm_edited"] = confirm;
+        }
+
+        if (command.RequirementIds is { } requirementIds)
+        {
+            canonical["requirement_ids"] = Ids(requirementIds);
+        }
+
+        if (command.BugId is { } bugId)
+        {
+            canonical["bug_id"] = bugId.ToString("D", CultureInfo.InvariantCulture);
         }
 
         return CanonicalHash.Compute(canonical.ToJsonString());
