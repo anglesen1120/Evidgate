@@ -1287,7 +1287,6 @@ Superseded by S568 (#1156, merged as 19c14a02): `ProducerSlotTests.cs` was split
 
 ## Moved from status-carried.md by S571 (2026-11-21)
 
-| EventBatchParserUnitTests over 500 lines (S360) | `tests/Tenancy.IntegrationTests/EventBatchParserUnitTests.cs` is 640 lines (637 before S360; the new epoch refusal rows add 3), over the 500-line file limit; split into partial classes by concern. Also `ReconcileComparer.ShardReasons` (`src/Modules/Evidgate.Modules.Orchestrator/Application/Runs/ReconcileComparer.cs`) was 89 lines before S360 and is 99 after (10 added by the stale reason) against the 60-line method limit; split per reason code. Both pre-existing size debt, not introduced by 04.1.2-T2. [OPEN] | receiver: the next ingest/reconcile test-hygiene lane |
 | Oversized Tenancy test files (S568) | After S568 (#1156, ProducerSlotTests split into 218 / 283 / 207 lines), S567 (EvidenceUploadUrlTests), S569 (EvidenceArtifactSchemaTests), S565 (PolicyEndpointTests) and S566 (CaseAttemptWriterTests), 45 files of `tests/Tenancy.IntegrationTests` are still over the 500-line rule (recount on 356ec5eb): `find tests/Tenancy.IntegrationTests -name '*.cs' -not -path '*/obj/*' -not -path '*/bin/*' -exec wc -l {} + \| grep -v ' total$' \| awk '$1>500' \| wc -l` (files only; method lengths are tracked in 'Methods over 60 lines (S538 list)'). Split each by responsibility, pure moves | receiver: next Tenancy test-infra lane |
 
 Superseded by S571 (#1162, merged as 620ee937): `EventBatchParserUnitTests.cs` was split into three files of at most 313 lines and the S360 row stays in `docs/status-carried.md` for the open `ReconcileComparer.ShardReasons` item; the recount on 620ee937 (43 files over 500, S570 included) is the row 'Oversized Tenancy test files (S571)' in `docs/status-carried.md`.
@@ -1319,7 +1318,6 @@ Superseded by S580 (#1174, merged as 503d35ad): `QuarantineSchemaTests.cs` was s
 ## Moved from status-carried.md by S581 (2026-11-21)
 
 | Oversized Tenancy test files (S580) | After S580 (#1174, QuarantineSchemaTests split into 360 / 182 lines), S579, S578, S577 (#1171), S575 (#1169) and S576 (#1168), 34 files of `tests/Tenancy.IntegrationTests` are still over the 500-line rule (recount on 503d35ad): `find tests/Tenancy.IntegrationTests -name '*.cs' -not -path '*/obj/*' -not -path '*/bin/*' -exec wc -l {} + \| grep -v ' total$' \| awk '$1>500' \| wc -l` (files only; method lengths are tracked in 'Methods over 60 lines (S538 list)'). Split each by responsibility, pure moves | receiver: next Tenancy test-infra lane |
-| file-size debt in the reconcile slice (S165) | `ReconcileAsync` is about 105 lines (pre-existing) and `ReconcileDeadlineSweepTests.cs` / `ReconcileForcedIncompleteTests.cs` are at or over the 500-line limit (PR #348) | receiver: next 05.3.2 task |
 
 Superseded by S581 (#1177, merged as bb2b2ed1): `ReconcileDeadlineSweepTests.cs` was split into 387 / 257 lines; the recount on 136c2aed (32 files over 500, after S582 as well) is the row 'Oversized Tenancy test files (S581)' in `docs/status-carried.md`. The row 'file-size debt in the reconcile slice (S165)' keeps only the `ReconcileAsync` method-length item (both test files are under 500 lines).
 
@@ -1785,7 +1783,6 @@ Closed by S692 (#1439, 43336fde): migration 0126 adds the owner-run `SECURITY DE
 
 ## Moved from status-carried.md by S693 (2026-11-27)
 
-| Dashboard API proposals (S674) | The dashboards label partial samples because the API lacks: `GET /projects/{p}/runs` descending order (or a latest-run projection on the project list), per-decision run counts, an audit project filter, an incidents total (and the incidents route itself, plan 08), a project total on the org project list, membership and pending-invite aggregates, and a credit balance in the usage summary. Contract work; each removes a "latest unavailable"/"sample" label. S676 evidence: the runs list still receives ascending `(created_at,id)` pages and now labels oldest-first order; `order=desc` remains a proposal, not an accepted parameter. Low-Medium. |
 
 ## Moved from status-carried.md by S705 (2026-11-27)
 
@@ -2164,7 +2161,6 @@ D-LEAN-RECORDS: the section 1 "Resume here" text below was stale (develop `2aa4f
 - Next step: §5 and §6. The §5 dependency-ready headline counts (91 / 102.5 d, stricter 47 / 51.0 d) were last recomputed on `787f592` and are NOT recomputed in S189 (recorded gap); §6 non-graph blockers stay in `docs/status-carried.md`.
 - STATUS split (S126, 2026-10-28; merged #264, a9159257): §3-§4 delivered waves moved verbatim to `docs/status-archive.md` together with the closed §6 rows; the live §6 table is `docs/status-carried.md` (add new carried rows there, at the end).
 |Report sharing screens (S717)|13.10.3-T6 landed without sharing: no share-link management and no public read-only report page, because the share API does not exist yet. The `manual_run` and `release` scopes are not offered. T6 stays partial (rest of T6.3, and T6.4).|receiver: 13.10.3-T5|
-|Report screen focus and error placement (S717)|Delta review P3, not fixed: (a) if Refresh on the report history itself answers 403, the focused button is removed and focus falls to the page body; (b) if the scope is switched while a create is pending, the `unknown_selection` message shows under the scope on screen, not the submitted one (no wrong data is sent).|receiver: 13.10.3-T5 (next change to these screens)|
 
 ## Carried rows closed by S718 (moved verbatim from docs/status-carried.md)
 
