@@ -13,9 +13,11 @@
 import { DOCUMENT } from '@angular/common';
 import { inject, makeEnvironmentProviders, type EnvironmentProviders } from '@angular/core';
 
+import { PRESIGNED_UPLOAD } from '../http/presigned-upload';
 import { DEFAULT_RETAINED_ROWS_CAP, RETAINED_ROWS_CAP } from '../../shared/keyset-retention';
 import { retainedRowsCapSeed } from './fixture-browse-cap';
 import { provideFixtureBackend } from './fixture-backend';
+import { fixturePresignedUpload } from './fixture-presigned-upload';
 
 /**
  * The `fixtures` configuration: answer every API request from the fixture corpus, and let a spec
@@ -25,6 +27,7 @@ import { provideFixtureBackend } from './fixture-backend';
 export function provideDevBackend(): EnvironmentProviders {
   return makeEnvironmentProviders([
     provideFixtureBackend(),
+    { provide: PRESIGNED_UPLOAD, useValue: fixturePresignedUpload },
     {
       provide: RETAINED_ROWS_CAP,
       useFactory: (document = inject(DOCUMENT)): number =>

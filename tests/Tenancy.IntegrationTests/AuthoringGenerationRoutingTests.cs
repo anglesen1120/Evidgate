@@ -91,6 +91,21 @@ public sealed class AuthoringGenerationRoutingTests
     }
 
     [Fact]
+    public void Resolve_BlankPublishedModels_FallBackToConfiguredModels()
+    {
+        var routing = Routing(Valid());
+
+        routing.Resolve("checklist", 1, 1, new GenerationModels(" ", "\t"))
+            .ShouldBe(new GenerationRoute("small", "small-model"));
+        routing.Resolve("checklist", MaxChars + 1, 1, new GenerationModels(string.Empty, " "))
+            .ShouldBe(new GenerationRoute("large", "large-model"));
+        routing.Resolve("checklist", 1, 1, new GenerationModels("published-small", ""))
+            .ShouldBe(new GenerationRoute("small", "published-small"));
+        routing.Resolve("checklist", MaxChars + 1, 1, new GenerationModels(" ", "published-large"))
+            .ShouldBe(new GenerationRoute("large", "published-large"));
+    }
+
+    [Fact]
     public void Resolve_MissingOrNonPositiveThresholdFailsClosedPerKey()
     {
         var missingChars = Valid();

@@ -31,14 +31,13 @@ internal sealed record IntakeApiWorld(TenancyApiFactory Api, HttpClient Client, 
 
     internal async Task<Guid> ArtifactAsync(string kind, string mediaType, long bytes)
     {
-        var run = await RunRowSeeder.SeedRunAsync(Fixture, Database, Org);
         var id = Guid.CreateVersion7();
         var execution = new string('a', 64);
-        var key = $"org/{Org:D}/project/{Project:D}/run/{run:D}/attempt/{execution}/1/{id:D}";
+        var key = $"org/{Org:D}/project/{Project:D}/input/{id:D}";
         await Fixture.ExecuteAsync(Database, $"""
             insert into public.artifact(id,org_id,project_id,run_id,execution_key,attempt_no,kind,object_key,
                 media_type,bytes,checksum,sensitivity,scan_state,state)
-            values ('{id}','{Org}','{Project}','{run}','{execution}',1,'{kind}','{key}',
+            values ('{id}','{Org}','{Project}',null,null,null,'{kind}','{key}',
                 '{mediaType}',{bytes},'sha256:{execution}','normal','clean','ready')
             """);
         return id;

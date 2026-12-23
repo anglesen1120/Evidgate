@@ -4245,6 +4245,46 @@
       "note": "`EVIDGATE:Authoring:Generation:Routing:Caps:ExtractionTimeout` (13.3.1 intake): time span one extraction may take; above zero and at most 5 minutes. Unset keeps the decided default; a value out of range fails the boot naming the key."
     },
     {
+      "key": "EVIDGATE__AUTHORING__GENERATION__ROUTING__CATALOG",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "string",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "environment",
+        "prod": "environment"
+      },
+      "note": "`EVIDGATE:Authoring:Generation:Routing:Catalog`: the models this deployment supports and the micro-credit one attempt of each holds, as `model=micro` pairs separated by commas. Operator staff may publish only these. Unset means no catalog: no model can be changed in the console and every call holds the adapter's default. A list that does not parse, or has no version, fails the boot."
+    },
+    {
+      "key": "EVIDGATE__AUTHORING__GENERATION__ROUTING__CATALOGVERSION",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "string",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "environment",
+        "prod": "environment"
+      },
+      "note": "`EVIDGATE:Authoring:Generation:Routing:CatalogVersion`: the name of the installed catalog, shown to operator staff. Required with CATALOG."
+    },
+    {
       "key": "EVIDGATE__AUTHORING__GENERATION__ROUTING__SMALLMODEL",
       "scope": "runtime",
       "consumers": ["api", "worker"],

@@ -86,6 +86,7 @@ internal sealed class ArtifactDownloadGate(
         ArtifactReadRow? row;
         bool granted;
         PermissionDecision baseDecision;
+        PermissionDecision? authoringDecision = null;
 
         await using (var scope = await scopes
             .BeginAsync(context.OrgId, context.ProjectId, readOnlyTransaction: true, cancellationToken)
@@ -110,6 +111,15 @@ internal sealed class ArtifactDownloadGate(
             row = await ArtifactReadModel
                 .ReadAsync(db, artifactId, granted, cancellationToken)
                 .ConfigureAwait(false);
+
+            // A run-less requirement input additionally requires authoring:read; a missing run never makes a row
+            // visible to every artifact:read holder.
+            if (row is not null && row.RunId is null)
+            {
+                authoringDecision = await permissions
+                    .EvaluateAsync(Permissions.Authoring.Read, principal, context, cancellationToken)
+                    .ConfigureAwait(false);
+            }
         }
 
         // RLS already hides another tenant's row; the project scope hides another project's row of the same org, so
@@ -125,6 +135,11 @@ internal sealed class ArtifactDownloadGate(
         if (row.State is ArtifactState.PendingDelete or ArtifactState.Deleted)
         {
             return Result.Failure<ArtifactReadRow>(EvidenceErrors.ArtifactStateConflict);
+        }
+
+        if (authoringDecision is { IsGranted: false } denied)
+        {
+            return Result.Failure<ArtifactReadRow>(denied.ToError());
         }
 
         if (row.ContentGated)
@@ -162,11 +177,7 @@ internal sealed class ArtifactDownloadGate(
         audit.Describe(new AuditObject(
             "artifact",
             row.Id.ToString("D"),
-            Metadata: new Dictionary<string, string>(StringComparer.Ordinal)
-            {
-                ["outcome"] = "sensitive_forbidden",
-                ["run_id"] = row.RunId.ToString("D"),
-            }));
+            Metadata: ArtifactDownloadAudit.Metadata("sensitive_forbidden", row.RunId)));
         audit.Record(DeniedAction, AuditActorResolver.From(principal));
 
         await audit.FlushAsync(orgId, db, cancellationToken).ConfigureAwait(false);
@@ -232,16 +243,34 @@ internal sealed class IssueArtifactDownloadUrlHandler(IObjectStorage storage, IT
             audit.Describe(new AuditObject(
                 "artifact",
                 row.Id.ToString("D"),
-                Metadata: new Dictionary<string, string>(StringComparer.Ordinal)
-                {
-                    ["outcome"] = "sensitive_granted",
-                    ["run_id"] = row.RunId.ToString("D"),
-                }));
+                Metadata: ArtifactDownloadAudit.Metadata("sensitive_granted", row.RunId)));
         }
 
         var presigned = storage.PresignGet(row.ObjectKey ?? throw new InvalidOperationException(
             "a ready, ungated row always carries its object key"));
 
         return Result.Success(new DownloadUrlResponse(row.Id, presigned.Url, presigned.ExpiresAt));
+    }
+}
+
+/// <summary>
+/// The audit metadata of a download outcome, shared by the gate's denial row and the handler's grant row: the
+/// outcome word and the artifact's run when it belongs to one (a run-less requirement input carries no
+/// <c>run_id</c> member at all rather than an empty one).
+/// </summary>
+internal static class ArtifactDownloadAudit
+{
+    /// <summary>Builds the metadata dictionary.</summary>
+    /// <param name="outcome">The outcome word.</param>
+    /// <param name="runId">The artifact's run, or null for a run-less requirement input.</param>
+    public static Dictionary<string, string> Metadata(string outcome, Guid? runId)
+    {
+        var metadata = new Dictionary<string, string>(StringComparer.Ordinal) { ["outcome"] = outcome };
+        if (runId is { } id)
+        {
+            metadata["run_id"] = id.ToString("D");
+        }
+
+        return metadata;
     }
 }

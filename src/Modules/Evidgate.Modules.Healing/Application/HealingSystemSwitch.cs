@@ -1,3 +1,5 @@
+using Evidgate.BuildingBlocks.Persistence.Audit;
+using System.Data.Common;
 using Dapper;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
@@ -7,114 +9,157 @@ using Npgsql;
 
 namespace Evidgate.Modules.Healing.Application;
 
+/// <summary>Why a console write of the platform switch did not happen.</summary>
+internal enum HealingSystemSwitchRefusal
+{
+    None,
+    Invalid,
+    Unauthenticated,
+    Stale,
+}
+
+/// <summary>The stored switch row, or the reason nothing was written.</summary>
+internal sealed record HealingSystemSwitchResult(
+    HealingSystemSwitchRefusal Refusal, HealingSwitchView? Switch = null, Error? Error = null);
+
 /// <summary>
-/// The operator route's call of <c>evidgate.healing_switch_set_system</c> on a connection of its own, outside any
-/// tenant transaction: the platform row carries no <c>org_id</c>, so the tenant write policy can never reach it.
-/// This file is the only place in <c>src/</c> that names the function (the architecture suite pins that).
-/// <para>
-/// The API role holds no EXECUTE on that definer: it is granted to the platform operator login alone, which records
-/// every change in the platform operator audit table. A call from here is refused by the database (42501) and
-/// answered as a 403-class failure — the platform switch is never writable from an API role.
-/// </para>
+/// The console's write of the platform switch row, through
+/// <c>evidgate.healing_switch_set_system_operator</c> on a connection of the operator-auth role: the definer resolves
+/// the signed-in operator, refuses a stale version, calls the existing switch definer and records the operator audit
+/// row in one transaction. No API or worker role can write the row.
+/// This file is the only place in <c>src/</c> that names the switch definers (the architecture suite pins that).
 /// </summary>
-/// <param name="dataSource">The non-tenant data source (the operator ingress pattern).</param>
 /// <param name="apply">The V1 clamp.</param>
-/// <param name="logger">The structured event that records the attempt and the refusal.</param>
+/// <param name="logger">The structured event that records the change.</param>
 internal sealed partial class HealingSystemSwitchWriter(
-    NpgsqlDataSource dataSource,
     IHealingApplyPolicy apply,
     ILogger<HealingSystemSwitchWriter> logger)
 {
-    /// <summary>
-    /// The definer call (migration 0052). The casts carry the <c>NULL</c>s Npgsql cannot type; the parameters are
-    /// named for the function's own argument names so a rename shows up here.
-    /// </summary>
     private const string SetSystem = """
-        select mode, reason, set_by, at, version
-          from evidgate.healing_switch_set_system(@mode::text, @reason::text, @set_by::uuid)
+        select outcome, mode, reason, set_by as SetBy, at, version
+          from evidgate.healing_switch_set_system_operator(
+               @hashes::bytea[], @mode::text, @reason::text, @expected::integer, @requestId::text)
         """;
 
     /// <summary>
-    /// Judges the pair with the shared V1 gate, then calls the definer — which the API role may not execute, so the
-    /// answer is a 403-class failure naming neither the connection nor the reason text.
+    /// Judges the pair with the shared V1 gate, then writes it if the row still has
+    /// <paramref name="expectedVersion"/> (0 when there is no row).
     /// </summary>
+    /// <param name="operatorAuth">A data source of the operator-auth role.</param>
+    /// <param name="sessionHashes">The hashes of the session tokens the request presented.</param>
     /// <param name="mode">The requested mode token.</param>
     /// <param name="reason">The optional reason, 1–2000 Unicode code points.</param>
-    /// <param name="setBy">The authenticated operator principal's user id.</param>
+    /// <param name="expectedVersion">The version the caller read.</param>
+    /// <param name="requestId">The request the audit row is correlated with.</param>
     /// <param name="cancellationToken">Cancellation.</param>
-    public async ValueTask<Result<HealingSwitchView>> SetAsync(
+    public async ValueTask<HealingSystemSwitchResult> SetAsync(
+        DbDataSource operatorAuth,
+        byte[][] sessionHashes,
         string? mode,
         string? reason,
-        Guid setBy,
+        int expectedVersion,
+        string? requestId,
         CancellationToken cancellationToken)
     {
         if (HealingModeGate.Check(mode, reason, apply.IsApplyEnabled) is { } invalid)
         {
-            return Result.Failure<HealingSwitchView>(invalid);
+            return new HealingSystemSwitchResult(HealingSystemSwitchRefusal.Invalid, Error: invalid);
         }
 
-        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
-
-        SystemSwitchRow? row;
+        await using var connection = await operatorAuth.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        SystemSwitchRow row;
         try
         {
-            row = await connection.QuerySingleOrDefaultAsync<SystemSwitchRow>(
+            row = await connection.QuerySingleAsync<SystemSwitchRow>(
                 new CommandDefinition(
                     SetSystem,
-                    new { mode, reason, set_by = setBy },
+                    new { hashes = sessionHashes, mode, reason, expected = expectedVersion, requestId },
                     cancellationToken: cancellationToken)).ConfigureAwait(false);
         }
-        catch (PostgresException exception) when (exception.SqlState == PostgresErrorCodes.InsufficientPrivilege)
+        catch (PostgresException exception) when (exception.SqlState == PostgresErrorCodes.LockNotAvailable)
         {
-            // The definer belongs to the platform operator login, so this role cannot write the platform row: the
-            // refusal is a deployment fact, not a server fault, and must never surface as a 500.
-            LogSystemSwitchNotWritable(mode);
-            return Result.Failure<HealingSwitchView>(Error.Forbidden(
-                "the platform healing switch is not writable from the API role"));
+            // Someone else holds the row: nothing was written and the stop is safe to send again.
+            throw new AuditBusyException(exception);
         }
 
-        if (row is null)
+        if (row.Outcome != "set")
         {
-            throw new InvalidOperationException("evidgate.healing_switch_set_system returned no row");
+            return new HealingSystemSwitchResult(row.Outcome == "stale"
+                ? HealingSystemSwitchRefusal.Stale
+                : HealingSystemSwitchRefusal.Unauthenticated);
         }
 
-        // The record this path keeps when the call is allowed: who set the platform row, to what, and the version
-        // the trigger bumped. The reason text stays out of the log (00 §5.7 S3).
-        LogSystemSwitchSet(row.Mode, setBy, row.Version);
-
-        return Result.Success(new HealingSwitchView(
-            HealingSwitchScopes.System,
-            ProjectId: null,
-            row.Mode,
-            row.Reason,
-            row.SetBy,
-            row.At,
-            row.Version));
+        // Who set the platform row and to what; the reason text stays out of the log (00 §5.7 S3).
+        LogSystemSwitchSet(row.Mode!, row.SetBy!.Value, row.Version!.Value);
+        return new HealingSystemSwitchResult(
+            HealingSystemSwitchRefusal.None,
+            new HealingSwitchView(
+                HealingSwitchScopes.System,
+                ProjectId: null,
+                row.Mode!,
+                row.Reason,
+                row.SetBy.Value,
+                row.At!.Value,
+                row.Version.Value));
     }
 
-    /// <summary>The structured record of one refused platform-wide switch write (the attempted mode only).</summary>
-    /// <param name="mode">The mode the caller asked for.</param>
-    [LoggerMessage(
-        EventId = 8604,
-        Level = LogLevel.Warning,
-        Message = "Platform healing switch write refused: the API role holds no EXECUTE on the definer (mode={Mode})")]
-    private partial void LogSystemSwitchNotWritable(string? mode);
-
-    /// <summary>The structured record of one platform-wide switch write (mode, operator and version only).</summary>
-    /// <param name="mode">The mode now stored.</param>
-    /// <param name="setBy">The operator principal who set it.</param>
-    /// <param name="version">The row version after the write.</param>
     [LoggerMessage(
         EventId = 8603,
         Level = LogLevel.Information,
         Message = "Platform healing switch set: mode={Mode} set_by={SetBy} version={Version}")]
     private partial void LogSystemSwitchSet(string mode, Guid setBy, int version);
 
-    /// <summary>One row of the definer's <c>RETURNS TABLE</c>, in its declared column order.</summary>
-    /// <param name="Mode">The stored mode.</param>
-    /// <param name="Reason">The stored reason, or null.</param>
-    /// <param name="SetBy">The operator who set it.</param>
-    /// <param name="At">When it was set.</param>
-    /// <param name="Version">The row's version after the write.</param>
-    internal sealed record SystemSwitchRow(string Mode, string? Reason, Guid SetBy, DateTimeOffset At, int Version);
+    /// <summary>One row of the definer's <c>RETURNS TABLE</c>; everything but the outcome is null on a refusal.</summary>
+    internal sealed class SystemSwitchRow
+    {
+        public string Outcome { get; init; } = string.Empty;
+        public string? Mode { get; init; }
+        public string? Reason { get; init; }
+        public Guid? SetBy { get; init; }
+        public DateTimeOffset? At { get; init; }
+        public int? Version { get; init; }
+    }
+}
+
+/// <summary>Reads the platform switch row, which the application role may see without a tenant.</summary>
+internal sealed class HealingSystemSwitchReader(NpgsqlDataSource dataSource)
+{
+    private const string ReadSystem = """
+        select mode, reason, set_by as SetBy, at, version
+          from public.healing_switch
+         where scope = 'system'
+        """;
+
+    /// <summary>The platform row, or null when the switch was never set.</summary>
+    internal async Task<HealingSwitchView?> ReadAsync(CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        var row = await connection.QuerySingleOrDefaultAsync<HealingSystemSwitchWriter.SystemSwitchRow>(
+            new CommandDefinition(ReadSystem, cancellationToken: cancellationToken)).ConfigureAwait(false);
+
+        return row is null
+            ? null
+            : new HealingSwitchView(
+                HealingSwitchScopes.System,
+                ProjectId: null,
+                row.Mode!,
+                row.Reason,
+                row.SetBy!.Value,
+                row.At!.Value,
+                row.Version!.Value);
+    }
+
+    /// <summary>True when the platform switch is off, or cannot be read.</summary>
+    internal async Task<bool> IsDisabledAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var current = await ReadAsync(cancellationToken).ConfigureAwait(false);
+            return current?.Mode == HealingAvailabilityModes.Disabled;
+        }
+        catch (NpgsqlException)
+        {
+            return true;
+        }
+    }
 }

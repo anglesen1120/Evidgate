@@ -144,6 +144,13 @@ internal sealed class RequestArtifactUploadUrlHandler(
             return Result.Failure<UploadUrlResponse>(EvidenceErrors.KindUnknown);
         }
 
+        // The two requirement kinds are project inputs, owned by the member who uploads them and belonging to no
+        // run; the producer path captures run evidence only.
+        if (ArtifactKind.IsRequirement(command.Kind))
+        {
+            return Result.Failure<UploadUrlResponse>(EvidenceErrors.InputKindNotProducible);
+        }
+
         if (!ArtifactShape.IsChecksum(command.Checksum))
         {
             return Result.Failure<UploadUrlResponse>(EvidenceErrors.ChecksumInvalid);
@@ -177,12 +184,9 @@ internal sealed class RequestArtifactUploadUrlHandler(
         // per-kind defaults (06.1.2-T3.1, DECISIONS §8.1 D-A9) apply when the project has no row for the kind, so
         // a kind that has a default is captured with it. A kind with neither a row nor a default, and a row whose
         // capture switch is off, are the same fail-closed 422 kind_disabled (the refusal evidence exists for it).
-        var row = await ReadPolicyAsync(contexts, scope.OrgId, projectId, command.Kind, cancellationToken).ConfigureAwait(false);
-        var policy = ArtifactKindDefaults.Resolve(
-            command.Kind,
-            row is null
-                ? null
-                : new KindPolicyRow(row.MaxBytes, row.MediaTypes, row.CaptureEnabled, row.DefaultSensitivity));
+        var policy = await ArtifactKindPolicyReader
+            .ReadEffectiveAsync(contexts, scope.OrgId, projectId, command.Kind, cancellationToken)
+            .ConfigureAwait(false);
         if (policy is null || !policy.CaptureEnabled)
         {
             return Result.Failure<UploadUrlResponse>(EvidenceErrors.KindDisabled);
@@ -266,26 +270,6 @@ internal sealed class RequestArtifactUploadUrlHandler(
             presigned.Url,
             presigned.RequiredHeaders,
             presigned.ExpiresAt));
-    }
-
-    /// <summary>
-    /// The project's kind policy row, or null when it has none for the kind (one statement, P3). A null row is not
-    /// a refusal by itself: <see cref="ArtifactKindDefaults.Resolve"/> decides whether the kind's static default
-    /// applies or the kind is disabled.
-    /// </summary>
-    private static async Task<ArtifactKindPolicy?> ReadPolicyAsync(
-        ITenantDbContextFactory<EvidenceDbContext> contexts,
-        Guid orgId,
-        Guid projectId,
-        string kind,
-        CancellationToken cancellationToken)
-    {
-        await using var context = contexts.Create();
-
-        return await context.KindPolicies
-            .Where(policy => policy.OrgId == orgId && policy.ProjectId == projectId && policy.Kind == kind)
-            .SingleOrDefaultAsync(cancellationToken)
-            .ConfigureAwait(false);
     }
 
     /// <summary>

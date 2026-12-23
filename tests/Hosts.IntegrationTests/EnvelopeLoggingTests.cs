@@ -122,9 +122,15 @@ public sealed class EnvelopeLoggingTests
         Assert.Empty(Problems(capture, boot));
     }
 
-    /// <summary>Warning-and-above entries written after the host booted (boot itself warns about the disabled isolation check).</summary>
+    /// <summary>
+    /// Warning-and-above entries written after the host booted (boot itself warns about the disabled isolation check).
+    /// The settings refresh runs beside the request and warns about this dead database whenever it gets there.
+    /// </summary>
     private static CapturedLog[] Problems(CapturingLoggerProvider capture, int boot) =>
-        capture.Entries.Skip(boot).Where(log => log.Level >= LogLevel.Warning).ToArray();
+        capture.Entries.Skip(boot)
+            .Where(log => log.Level >= LogLevel.Warning
+                && !log.Category.StartsWith("Evidgate.BuildingBlocks.Persistence.PlatformSettings.", StringComparison.Ordinal))
+            .ToArray();
 
     private sealed class HangSignals
     {

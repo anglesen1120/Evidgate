@@ -216,6 +216,28 @@ internal sealed class EvidenceSweeperWorld : IAsyncDisposable
         return new Seeded(id, key);
     }
 
+    /// <summary>Inserts one run-less input artifact row as the migration role, with its input object stored.</summary>
+    public async Task<Seeded> SeedInputAsync(
+        string state = ArtifactState.Ready,
+        DateTimeOffset? createdAt = null,
+        Guid? artifactId = null)
+    {
+        var id = artifactId ?? Guid.CreateVersion7();
+        var key = ArtifactKeyMinter.Input(Org, Project, id);
+        var body = "input"u8.ToArray();
+        var checksum = "sha256:" + Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(body));
+        await _store.PutAsync(key, body);
+
+        var created = createdAt ?? Clock.GetUtcNow();
+        await _fixture.ExecuteAsync(
+            Database,
+            "insert into public.artifact (id, org_id, project_id, run_id, execution_key, attempt_no, kind, object_key, "
+            + "media_type, checksum, sensitivity, scan_state, state, bytes, failure_code, created_at, updated_at) values ("
+            + $"'{id:D}', '{Org:D}', '{Project:D}', null, null, null, '{ArtifactKind.RequirementDocument}', "
+            + $"'{key}', 'application/pdf', '{checksum}', 'normal', 'clean', '{state}', {body.LongLength}, null, "
+            + $"{Timestamp(created)}, {Timestamp(created)})");
+        return new Seeded(id, key);
+    }
 
     public Task<string?> ColumnAsync(string column, Guid artifactId) =>
         _fixture.ScalarAsync<string?>(

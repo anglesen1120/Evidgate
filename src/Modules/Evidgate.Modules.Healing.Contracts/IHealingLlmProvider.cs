@@ -156,3 +156,19 @@ public interface IHealingLlmProvider
     /// </returns>
     Task<HealingLlmResult> InvokeAsync(HealingLlmRequest request, CancellationToken cancellationToken);
 }
+
+/// <summary>What one admitted send carries beside the request; no caller of the gateway chooses any of it.</summary>
+/// <param name="Credential">The key the call was admitted with; null to use the deployment's configured secret.</param>
+/// <param name="MaxOutputTokens">A tighter output ceiling than the adapter's own; null keeps it.</param>
+public sealed record HealingProviderCall(HealingProviderCredential? Credential, int? MaxOutputTokens);
+
+/// <summary>An adapter that can present the admitted key to the provider.</summary>
+public interface IHealingAdmittedProvider : IHealingLlmProvider
+{
+    /// <summary>Invokes the provider once with what <paramref name="admitted"/> carries.</summary>
+    /// <param name="request">The call, with a payload the gateway has already masked.</param>
+    /// <param name="admitted">The admitted key and output ceiling.</param>
+    /// <param name="cancellationToken">Cancellation of the call.</param>
+    Task<HealingLlmResult> InvokeAsync(
+        HealingLlmRequest request, HealingProviderCall admitted, CancellationToken cancellationToken);
+}
