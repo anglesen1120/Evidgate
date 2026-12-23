@@ -24,7 +24,7 @@ const NAMED_ROLES: Readonly<Record<string, true>> = {
 
 /** Text that is the same in every language: product names, ids, wire names and times. */
 const NOT_TRANSLATED = [
-  /Evidgate|Google Workspace|Tiếng Việt|English|ETag|UTC|\bG1\b/g,
+  /Evidgate|Google Workspace|Tiếng Việt|English|ETag|UTC/g,
   /identity\.api_token|max_lifetime_days(: \d+)?/g,
   /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|…[0-9a-f]{4}/g,
   /req-example-\d+|example-hash-\d+/g,

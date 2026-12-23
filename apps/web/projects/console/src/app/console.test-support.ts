@@ -10,7 +10,7 @@ import {
 } from '@angular/common/http/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
+import { provideRouter, Router, withComponentInputBinding, type Routes } from '@angular/router';
 import { vi } from 'vitest';
 
 import { App } from './app';
@@ -112,13 +112,14 @@ export class ConsoleUnderTest {
     readonly router: Router,
   ) {}
 
-  static start(url: string): ConsoleUnderTest {
+  /** `extra` routes are matched before the console's own. */
+  static start(url: string, extra: Routes = []): ConsoleUnderTest {
     TestBed.configureTestingModule({
       providers: [
         provideZonelessChangeDetection(),
         provideHttpClient(),
         provideHttpClientTesting(),
-        provideRouter(routes, withComponentInputBinding()),
+        provideRouter([...extra, ...routes], withComponentInputBinding()),
         provideLocationMocks(),
       ],
     });

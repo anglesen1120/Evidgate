@@ -1,7 +1,6 @@
 // The screen of one settings group: current value, active revision and history.
 
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { HlmBadge } from '@evidgate/ui/badge';
 import { HlmButton } from '@evidgate/ui/button';
 import { PageHeaderComponent } from '@web/shared/ui/page-header/page-header.component';
 import { LoadingPatternComponent } from '@web/shared/ui/states/loading-pattern.component';
@@ -22,7 +21,6 @@ import { SettingsStore } from './settings.store';
     SignInAgainComponent,
     ConflictPanelComponent,
     CurrentValueFormComponent,
-    HlmBadge,
     HlmButton,
     LoadingPatternComponent,
     PageHeaderComponent,

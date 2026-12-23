@@ -22,10 +22,6 @@
         <source>Evidgate</source>
         <target>Evidgate</target>
       </trans-unit>
-      <trans-unit id="console.settings.gate" datatype="html">
-        <source>G1</source>
-        <target>G1</target>
-      </trans-unit>
       <trans-unit id="console.shell.brand" datatype="html">
         <source>Operator console</source>
         <target state="translated">Bảng điều khiển vận hành</target>
@@ -175,8 +171,8 @@
         <target state="translated">Chứng thực xác minh hai bước không còn hiệu lực. Chủ sở hữu nền tảng phải gia hạn chứng thực trước khi có ai đăng nhập được.</target>
       </trans-unit>
       <trans-unit id="console.settings.api-token.description" datatype="html">
-        <source>Settings group identity.api_token. It is the only group the server has today; other groups appear when their tasks are built.</source>
-        <target state="translated">Nhóm cấu hình identity.api_token. Đây là nhóm duy nhất máy chủ hiện có; các nhóm khác xuất hiện khi task của chúng được xây.</target>
+        <source>Settings group identity.api_token.</source>
+        <target state="translated">Nhóm cấu hình identity.api_token.</target>
       </trans-unit>
       <trans-unit id="console.settings.api-token.change-column" datatype="html">
         <source>Change (days)</source>

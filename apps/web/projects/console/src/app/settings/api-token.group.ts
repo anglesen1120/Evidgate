@@ -5,7 +5,7 @@ const FIELD = 'max_lifetime_days';
 export const API_TOKEN_GROUP: SettingsGroup = {
   id: 'identity.api_token',
   title: $localize`:@@console.settings.api-token.title:Settings: API token lifetime`,
-  description: $localize`:@@console.settings.api-token.description:Settings group identity.api_token. It is the only group the server has today; other groups appear when their tasks are built.`,
+  description: $localize`:@@console.settings.api-token.description:Settings group identity.api_token.`,
   changeColumn: $localize`:@@console.settings.api-token.change-column:Change (days)`,
   fields: [
     {

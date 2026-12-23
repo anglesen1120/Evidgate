@@ -1,9 +1,5 @@
 <div class="grid gap-(--eg-space-5)">
-  <app-page-header [title]="store.group.title" [description]="store.group.description">
-    <span pageHeaderContext hlmBadge [variant]="'secondary'" i18n="@@console.settings.gate"
-      >G1</span
-    >
-  </app-page-header>
+  <app-page-header [title]="store.group.title" [description]="store.group.description" />
 
   @switch (store.screen().status) { @case ('loading') {
   <app-loading-pattern [layout]="'form'" [busy]="true" />

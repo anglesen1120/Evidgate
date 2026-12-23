@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ConsoleUnderTest, must, page } from '../console.test-support';
+import { ConsoleUnderTest, must, page, SESSION_URL } from '../console.test-support';
+import { requireSession } from '../session/session.guard';
 
 const BASE = '/internal/operator/console/en/';
 const START = '/internal/operator/auth/start?returnUrl=';
@@ -62,6 +63,18 @@ describe('sign-in', () => {
 
     expect(signInAddress()).toBe(
       START + encodeURIComponent('/internal/operator/console/vi/settings'),
+    );
+  });
+
+  it('returns a signed-out visitor to the route they asked for', async () => {
+    // A route below settings: for /settings itself the fallback is the same address.
+    const app = ConsoleUnderTest.start('/settings/history', [
+      { path: 'settings/history', canActivate: [requireSession], children: [] },
+    ]);
+    app.fail(await app.request('GET', SESSION_URL), 401, 'unauthenticated');
+
+    await vi.waitFor(() =>
+      expect(signInAddress()).toBe(START + encodeURIComponent(`${BASE}settings/history`)),
     );
   });
 
