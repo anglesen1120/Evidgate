@@ -29534,6 +29534,14 @@
           <context context-type="linenumber">122</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="authoring.generation.node-placeholder" datatype="html">
+        <source>Select a feature node</source>
+        <target>Chọn một nút tính năng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-input-stage.component.ts</context>
+          <context context-type="linenumber">131</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="authoring.generation.node-empty" datatype="html">
         <source>No feature node exists yet</source>
         <target>Chưa có nút tính năng nào</target>
@@ -29758,12 +29766,68 @@
           <context context-type="linenumber">98</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="authoring.generation.ref-id" datatype="html">
+        <source>ID</source>
+        <target>ID</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
+          <context context-type="linenumber">14</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.ref-version" datatype="html">
+        <source>Version</source>
+        <target>Phiên bản</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
+          <context context-type="linenumber">15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.ref-template-version" datatype="html">
+        <source>Template version</source>
+        <target>Phiên bản mẫu</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
+          <context context-type="linenumber">16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.ref-content-hash" datatype="html">
+        <source>Content hash</source>
+        <target>Mã băm nội dung</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
+          <context context-type="linenumber">17</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.ref-source" datatype="html">
+        <source>Source</source>
+        <target>Nguồn</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
+          <context context-type="linenumber">18</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.ref-code" datatype="html">
+        <source>Code</source>
+        <target>Mã</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
+          <context context-type="linenumber">19</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="authoring.generation.provenance-title" datatype="html">
         <source> Run record </source>
         <target> Bản ghi lượt chạy </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
           <context context-type="linenumber">30,33</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.input-hash" datatype="html">
+        <source>Input hash</source>
+        <target>Mã băm đầu vào</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
+          <context context-type="linenumber">82,85</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.created-at" datatype="html">

@@ -12,13 +12,12 @@ import {
   withProps,
   withState,
 } from '@ngrx/signals';
-import type {
-  GenerationCreateResponse,
-  GenerationEstimateResponse,
-  GenerationRoleProfileRef,
-} from '@evidgate/sdk';
+import type { GenerationCreateResponse, GenerationEstimateResponse } from '@evidgate/sdk';
 
-import { AuthoringGenerationDataService } from '../../../core/data/authoring-generation-data.service';
+import {
+  AuthoringGenerationDataService,
+  type SeedRoleProfile,
+} from '../../../core/data/authoring-generation-data.service';
 import { isApiRequestError, type ApiError } from '../../../core/http/api-error';
 import { KeyedIntent } from '../../../core/http/keyed-intent';
 import { clampTimerDelay } from '../../../shared/time/timer-delay';
@@ -60,7 +59,7 @@ interface FlowState {
   readonly estimate: GenerationEstimateResponse | null;
   readonly estimateSignature: string | null;
   readonly confirmedSignature: string | null;
-  readonly roleProfile: GenerationRoleProfileRef | null;
+  readonly roleProfile: SeedRoleProfile | null;
   readonly preparing: boolean;
   readonly submitting: boolean;
   readonly refusal: { readonly signature: string; readonly blocking: Blocking } | null;
@@ -300,7 +299,7 @@ export const GenerationFlowStore = signalStore(
           setRefusal(signature, { kind: 'no_seed_profile', code: null, retryAfterSeconds: null });
           return;
         }
-        patchState(store, { roleProfile: profile.ref });
+        patchState(store, { roleProfile: profile });
         const body = generationRequest(input, intakeId ?? undefined, profile.ref);
         const estimate = await store.data.estimate(projectId, body, signal);
         if (stale(epoch, signal)) return;
@@ -348,7 +347,7 @@ export const GenerationFlowStore = signalStore(
       const signal = store.io.createAbort.signal;
       patchState(store, { submitting: true, lastError: null, refusal: null, submission: null });
       try {
-        const body = generationRequest(input, store.intakeId() ?? undefined, profile);
+        const body = generationRequest(input, store.intakeId() ?? undefined, profile.ref);
         const receipt = await store.data.create(projectId, body, key, signal);
         if (stale(epoch, signal)) return null;
         store.io.createIntent.settle(null);

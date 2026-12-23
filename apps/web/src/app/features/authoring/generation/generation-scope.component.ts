@@ -24,35 +24,39 @@ import { GenerationFlowStore } from './generation-flow.store';
           Scope
         </h2>
       </div>
-      <dl hlmCardContent class="m-0 grid min-w-0 gap-(--eg-space-3) text-sm wrap-anywhere">
-        <div>
-          <dt class="text-muted-foreground" i18n="@@authoring.generation.scope-project">Project</dt>
-          <dd class="m-0 font-semibold">
-            <bdi>{{ projectName() }}</bdi>
-          </dd>
-        </div>
-        <div>
-          <dt class="text-muted-foreground" i18n="@@authoring.generation.scope-settings">
-            Settings version
-          </dt>
-          <dd class="m-0 font-semibold">{{ settingsVersion() ?? unavailable() }}</dd>
-        </div>
-        <div data-scope-estimate>
-          <dt class="text-muted-foreground" i18n="@@authoring.generation.scope-estimate">
-            Estimated AI credits
-          </dt>
-          <dd class="m-0 font-semibold">{{ cost() }}</dd>
-        </div>
-        <div data-scope-balance>
-          <dt class="text-muted-foreground" i18n="@@authoring.generation.scope-balance">
-            AI credit balance
-          </dt>
-          <dd class="m-0 font-semibold">{{ balance() }}</dd>
-        </div>
+      <div hlmCardContent class="grid min-w-0 gap-(--eg-space-3) text-sm wrap-anywhere">
+        <dl class="m-0 grid min-w-0 gap-(--eg-space-3)">
+          <div>
+            <dt class="text-muted-foreground" i18n="@@authoring.generation.scope-project">
+              Project
+            </dt>
+            <dd class="m-0 font-semibold">
+              <bdi>{{ projectName() }}</bdi>
+            </dd>
+          </div>
+          <div>
+            <dt class="text-muted-foreground" i18n="@@authoring.generation.scope-settings">
+              Settings version
+            </dt>
+            <dd class="m-0 font-semibold">{{ settingsVersion() ?? unavailable() }}</dd>
+          </div>
+          <div data-scope-estimate>
+            <dt class="text-muted-foreground" i18n="@@authoring.generation.scope-estimate">
+              Estimated AI credits
+            </dt>
+            <dd class="m-0 font-semibold">{{ cost() }}</dd>
+          </div>
+          <div data-scope-balance>
+            <dt class="text-muted-foreground" i18n="@@authoring.generation.scope-balance">
+              AI credit balance
+            </dt>
+            <dd class="m-0 font-semibold">{{ balance() }}</dd>
+          </div>
+        </dl>
         <p class="m-0 text-muted-foreground" i18n="@@authoring.generation.scope-note">
           AI credits are not money. No price is shown.
         </p>
-      </dl>
+      </div>
     </section>
   `,
 })

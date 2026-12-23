@@ -49,6 +49,7 @@ export interface ChecklistItemsRead {
 /** The platform seed template a generation names as its role profile. */
 export interface SeedRoleProfile {
   readonly ref: GenerationRoleProfileRef;
+  readonly name: string;
   readonly code: string;
   readonly version: number;
 }
@@ -255,6 +256,7 @@ export class AuthoringGenerationDataService {
         if (best === null || template.seed_version > best.version) {
           best = {
             ref: { profile_id: template.id, version_no: template.seed_version, source: 'seed' },
+            name: template.profile_defaults.name,
             code: template.seed_code,
             version: template.seed_version,
           };

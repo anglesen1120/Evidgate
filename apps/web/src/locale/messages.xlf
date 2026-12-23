@@ -3060,7 +3060,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation.page.html</context>
-          <context context-type="linenumber">19,24</context>
+          <context context-type="linenumber">21,26</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.usage-link" datatype="html">
@@ -3219,56 +3219,56 @@
         <source>Precondition</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-draft-list.component.html</context>
-          <context context-type="linenumber">83,86</context>
+          <context context-type="linenumber">84,87</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.no-precondition" datatype="html">
         <source> None </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-draft-list.component.html</context>
-          <context context-type="linenumber">92,95</context>
+          <context context-type="linenumber">93,96</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.steps" datatype="html">
         <source>Steps</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-draft-list.component.html</context>
-          <context context-type="linenumber">95,97</context>
+          <context context-type="linenumber">96,98</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.step-action" datatype="html">
         <source> Action </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-draft-list.component.html</context>
-          <context context-type="linenumber">102,105</context>
+          <context context-type="linenumber">103,106</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.step-expected" datatype="html">
         <source> Expected result </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-draft-list.component.html</context>
-          <context context-type="linenumber">112,115</context>
+          <context context-type="linenumber">113,116</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.step-data" datatype="html">
         <source> Test data </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-draft-list.component.html</context>
-          <context context-type="linenumber">123,126</context>
+          <context context-type="linenumber">124,127</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.queue-changes" datatype="html">
         <source> Queue changes </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-draft-list.component.html</context>
-          <context context-type="linenumber">152,156</context>
+          <context context-type="linenumber">153,157</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.open-case" datatype="html">
         <source>Open in the case editor</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-draft-list.component.html</context>
-          <context context-type="linenumber">166,173</context>
+          <context context-type="linenumber">167,174</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.unreadable-title" datatype="html">
@@ -3640,11 +3640,18 @@
           <context context-type="linenumber">122</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="authoring.generation.node-placeholder" datatype="html">
+        <source>Select a feature node</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-input-stage.component.ts</context>
+          <context context-type="linenumber">131</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="authoring.generation.node-empty" datatype="html">
         <source>No feature node exists yet</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-input-stage.component.ts</context>
-          <context context-type="linenumber">131</context>
+          <context context-type="linenumber">132</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.outcome-code" datatype="html">
@@ -3836,88 +3843,137 @@
           <context context-type="linenumber">98</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="authoring.generation.ref-id" datatype="html">
+        <source>ID</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
+          <context context-type="linenumber">14</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.ref-version" datatype="html">
+        <source>Version</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
+          <context context-type="linenumber">15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.ref-template-version" datatype="html">
+        <source>Template version</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
+          <context context-type="linenumber">16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.ref-content-hash" datatype="html">
+        <source>Content hash</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
+          <context context-type="linenumber">17</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.ref-source" datatype="html">
+        <source>Source</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
+          <context context-type="linenumber">18</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.ref-code" datatype="html">
+        <source>Code</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
+          <context context-type="linenumber">19</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="authoring.generation.provenance-title" datatype="html">
         <source> Run record </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
-          <context context-type="linenumber">30,33</context>
+          <context context-type="linenumber">44,47</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.created-at" datatype="html">
         <source>Created</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
-          <context context-type="linenumber">45,48</context>
+          <context context-type="linenumber">59,62</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.started-at" datatype="html">
         <source>Started</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
-          <context context-type="linenumber">49,52</context>
+          <context context-type="linenumber">63,66</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.finished-at" datatype="html">
         <source>Finished</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
-          <context context-type="linenumber">53,57</context>
+          <context context-type="linenumber">67,70</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.input-hash" datatype="html">
+        <source>Input hash</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
+          <context context-type="linenumber">71,74</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.run-id" datatype="html">
         <source>Run</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
-          <context context-type="linenumber">65</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="authoring.generation.model" datatype="html">
-        <source>Model</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
-          <context context-type="linenumber">71</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="authoring.generation.model-tier" datatype="html">
-        <source>Model tier</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
-          <context context-type="linenumber">74</context>
+          <context context-type="linenumber">106</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.settings-ref" datatype="html">
         <source>AI settings</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
-          <context context-type="linenumber">79</context>
+          <context context-type="linenumber">114</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.profile-ref" datatype="html">
         <source>Role profile</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
-          <context context-type="linenumber">84</context>
+          <context context-type="linenumber">119</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.model" datatype="html">
+        <source>Model</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
+          <context context-type="linenumber">128</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.model-tier" datatype="html">
+        <source>Model tier</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
+          <context context-type="linenumber">131</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.prompt-version" datatype="html">
         <source>Prompt version</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
-          <context context-type="linenumber">89</context>
+          <context context-type="linenumber">136</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.schema-version" datatype="html">
         <source>Output schema version</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
-          <context context-type="linenumber">94</context>
+          <context context-type="linenumber">141</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.cost-label-run" datatype="html">
         <source>AI credits spent</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-provenance.component.ts</context>
-          <context context-type="linenumber">99</context>
+          <context context-type="linenumber">146</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.checklist-title" datatype="html">
@@ -4012,38 +4068,38 @@
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.scope-project" datatype="html">
-        <source>Project</source>
+        <source> Project </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-scope.component.ts</context>
-          <context context-type="linenumber">29,33</context>
+          <context context-type="linenumber">31,34</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.scope-settings" datatype="html">
         <source> Settings version </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-scope.component.ts</context>
-          <context context-type="linenumber">36,38</context>
+          <context context-type="linenumber">39,41</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.scope-estimate" datatype="html">
         <source> Estimated AI credits </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-scope.component.ts</context>
-          <context context-type="linenumber">42,46</context>
+          <context context-type="linenumber">45,49</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.scope-balance" datatype="html">
         <source> AI credit balance </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-scope.component.ts</context>
-          <context context-type="linenumber">48,52</context>
+          <context context-type="linenumber">51,54</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.scope-note" datatype="html">
         <source> AI credits are not money. No price is shown. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-scope.component.ts</context>
-          <context context-type="linenumber">53,60</context>
+          <context context-type="linenumber">57,64</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.stage-input" datatype="html">
@@ -4085,77 +4141,77 @@
         <source>AI settings</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation.page.html</context>
-          <context context-type="linenumber">10,16</context>
+          <context context-type="linenumber">11,17</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.settings-version" datatype="html">
         <source> AI settings version <x id="INTERPOLATION" equiv-text="{{ settingsVersion() }}"/> </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation.page.html</context>
-          <context context-type="linenumber">34,36</context>
+          <context context-type="linenumber">36,38</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.settings-version-unknown" datatype="html">
         <source> AI settings version unavailable </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation.page.html</context>
-          <context context-type="linenumber">38,44</context>
+          <context context-type="linenumber">40,46</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.unreviewed-title" datatype="html">
         <source> AI output stays unreviewed until a human acts </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation.page.html</context>
-          <context context-type="linenumber">46,49</context>
+          <context context-type="linenumber">48,51</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.unreviewed-description" datatype="html">
         <source> Every AI action shows the estimate, balance, organization opt-in and authoring:generate before it runs. Checklist suggestions go through pending changes, and generated test cases stay drafts until a person accepts them. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation.page.html</context>
-          <context context-type="linenumber">49,58</context>
+          <context context-type="linenumber">51,60</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.steps-label" datatype="html">
         <source>Generation steps</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation.page.html</context>
-          <context context-type="linenumber">97,99</context>
+          <context context-type="linenumber">99,101</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.step-label" datatype="html">
         <source>Step</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation.page.html</context>
-          <context context-type="linenumber">117,119</context>
+          <context context-type="linenumber">119,121</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.title" datatype="html">
         <source>Generate tests</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation.page.ts</context>
-          <context context-type="linenumber">111</context>
+          <context context-type="linenumber">113</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.description" datatype="html">
         <source>Turn a requirement into a reviewed checklist, then into test case drafts.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation.page.ts</context>
-          <context context-type="linenumber">112</context>
+          <context context-type="linenumber">114</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.announce-estimating" datatype="html">
         <source>Estimating the AI credit cost.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation.page.ts</context>
-          <context context-type="linenumber">144</context>
+          <context context-type="linenumber">146</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.announce-estimate" datatype="html">
         <source>The credit estimate is ready.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation.page.ts</context>
-          <context context-type="linenumber">151</context>
+          <context context-type="linenumber">153</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.import-export.field-name" datatype="html">

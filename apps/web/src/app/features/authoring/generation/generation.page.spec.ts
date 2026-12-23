@@ -156,6 +156,7 @@ describe('GenerationPage', () => {
     });
     data.seedRoleProfile.mockResolvedValue({
       ref: { profile_id: 'tpl-1', version_no: 3, source: 'seed' },
+      name: 'QA',
       code: 'qa',
       version: 3,
     });

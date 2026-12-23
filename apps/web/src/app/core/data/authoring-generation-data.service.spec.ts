@@ -31,7 +31,7 @@ const TEMPLATE = {
   seed_version: 3,
   output_kind: 'checklist' as const,
   locale: 'en' as const,
-  profile_defaults: {},
+  profile_defaults: { name: 'QA profile' },
   content_hash: 'hash',
   provenance: 'seed',
 };
@@ -264,6 +264,7 @@ describe('AuthoringGenerationDataService', () => {
     );
     await expect(found).resolves.toEqual({
       ref: { profile_id: 'tpl-2', version_no: 5, source: 'seed' },
+      name: 'QA profile',
       code: 'qa',
       version: 5,
     });

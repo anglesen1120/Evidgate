@@ -73,7 +73,7 @@ export class GenerationFactsComponent {
 
   protected readonly profileLabel = computed(() => {
     const profile = this.flow.roleProfile();
-    return profile === null ? '' : [profile.source, profile.version_no].join(' · v');
+    return profile === null ? '' : `${profile.name} · v${profile.version}`;
   });
   private readonly unavailable = computed(() => UNAVAILABLE_TEXT[this.flow.locale()]);
   protected readonly cost = computed(() => {

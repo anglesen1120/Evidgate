@@ -22,6 +22,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { combineLatest, map } from 'rxjs';
 import { HlmAlert, HlmAlertDescription, HlmAlertTitle } from '@evidgate/ui/alert';
 import { HlmButton } from '@evidgate/ui/button';
+import { HlmIcon } from '@evidgate/ui/icon';
 import { HlmLabel } from '@evidgate/ui/label';
 import { HlmSelectImports } from '@evidgate/ui/select';
 import { HlmTabsImports } from '@evidgate/ui/tabs';
@@ -57,6 +58,7 @@ import {
     HlmAlertDescription,
     HlmAlertTitle,
     HlmButton,
+    HlmIcon,
     HlmLabel,
     HlmSelectImports,
     HlmTabsImports,

@@ -26,7 +26,6 @@
           >
             <hlm-checkbox
               [inputId]="'generation-choose-' + draft.key"
-              [aria-labelledby]="'generation-title-' + draft.key"
               [aria-describedby]="
                 reasons[draft.readiness] ? 'generation-reason-' + draft.key : null
               "
@@ -34,6 +33,8 @@
               [disabled]="draft.readiness !== 'ready' || busy()"
               (checkedChange)="toggled.emit(draft.key)"
             />
+            <!-- The checkbox takes its name from the wrapping label, so the label carries it. -->
+            <span class="sr-only">{{ draft.code }} {{ draft.title ?? untitled }}</span>
           </label>
         }
         <div class="grid min-w-0 flex-1 gap-(--eg-space-2)">

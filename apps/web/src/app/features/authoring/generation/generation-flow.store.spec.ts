@@ -74,7 +74,7 @@ describe('GenerationFlowStore', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     createIntake.mockResolvedValue(readyIntake);
-    seedRoleProfile.mockResolvedValue({ ref: PROFILE, code: 'qa', version: 3 });
+    seedRoleProfile.mockResolvedValue({ ref: PROFILE, name: 'QA', code: 'qa', version: 3 });
     estimateCall.mockResolvedValue(estimate());
     create.mockResolvedValue(receipt);
     TestBed.configureTestingModule({

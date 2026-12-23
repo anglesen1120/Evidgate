@@ -128,6 +128,7 @@ export class GenerationInputStageComponent {
   ]);
   protected readonly textField = this.feedback.fields[0]!;
   protected readonly nodeField = this.feedback.fields[1]!;
+  protected readonly nodePlaceholder = $localize`:@@authoring.generation.node-placeholder:Select a feature node`;
   protected readonly emptyTreeTitle = $localize`:@@authoring.generation.node-empty:No feature node exists yet`;
 
   protected type(event: Event): void {

@@ -5,19 +5,33 @@ import type { GenerationDetailDto } from '@evidgate/sdk';
 
 import { creditDecimal } from '../../../shared/ui/authoring/credit-amount';
 import { AbsoluteTimeComponent } from '../../../shared/time/absolute-time.component';
+import { HashChipComponent } from '../../../shared/ui/chips';
 import { CopyableIdentifierComponent } from '../../../shared/ui/values/copyable-identifier.component';
 import { GenerationFlowStore } from './generation-flow.store';
 import { UNAVAILABLE_TEXT } from './generation-messages';
 
-function refText(ref: Readonly<Record<string, unknown>>): string {
-  return Object.entries(ref)
-    .map(([key, value]) => `${key}: ${typeof value === 'string' ? value : JSON.stringify(value)}`)
-    .join(' · ');
+const REF_LABELS: Readonly<Record<string, string>> = {
+  id: $localize`:@@authoring.generation.ref-id:ID`,
+  version_no: $localize`:@@authoring.generation.ref-version:Version`,
+  template_version: $localize`:@@authoring.generation.ref-template-version:Template version`,
+  content_hash: $localize`:@@authoring.generation.ref-content-hash:Content hash`,
+  source: $localize`:@@authoring.generation.ref-source:Source`,
+  code: $localize`:@@authoring.generation.ref-code:Code`,
+};
+
+/** One field per returned key, so nothing the run row recorded is hidden; hashes are chips. */
+function refFields(ref: Readonly<Record<string, unknown>>, unavailable: string) {
+  return Object.entries(ref).map(([key, value]) => ({
+    key,
+    label: REF_LABELS[key] ?? key,
+    hash: key === 'content_hash' && typeof value === 'string',
+    value: value === null ? unavailable : typeof value === 'string' ? value : JSON.stringify(value),
+  }));
 }
 
 @Component({
   selector: 'app-generation-provenance',
-  imports: [AbsoluteTimeComponent, CopyableIdentifierComponent],
+  imports: [AbsoluteTimeComponent, CopyableIdentifierComponent, HashChipComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block min-w-0' },
   template: `
@@ -53,6 +67,33 @@ function refText(ref: Readonly<Record<string, unknown>>): string {
           <dt i18n="@@authoring.generation.finished-at">Finished</dt>
           <dd><app-absolute-time [value]="detail().finished_at" /></dd>
         </div>
+        <div [attr.data-provenance]="'input-hash'">
+          <dt i18n="@@authoring.generation.input-hash">Input hash</dt>
+          <dd><app-hash-chip [value]="detail().input_hash" /></dd>
+        </div>
+        @for (ref of refs(); track ref.id) {
+          <div [attr.data-provenance]="ref.id">
+            <dt>{{ ref.label }}</dt>
+            <dd>
+              @if (ref.fields.length === 0) {
+                {{ unavailable() }}
+              } @else {
+                <ul class="m-0 grid list-none gap-(--eg-space-1) p-0">
+                  @for (field of ref.fields; track field.key) {
+                    <li class="flex min-w-0 flex-wrap items-center gap-x-(--eg-space-2)">
+                      <span class="text-muted-foreground">{{ field.label }}:</span>
+                      @if (field.hash) {
+                        <app-hash-chip [value]="field.value" />
+                      } @else {
+                        <bdi>{{ field.value }}</bdi>
+                      }
+                    </li>
+                  }
+                </ul>
+              }
+            </dd>
+          </div>
+        }
       </dl>
     </section>
   `,
@@ -63,9 +104,25 @@ export class GenerationProvenanceComponent {
   readonly detail = input.required<GenerationDetailDto>();
 
   protected readonly runLabel = $localize`:@@authoring.generation.run-id:Run`;
+  protected readonly unavailable = computed(() => UNAVAILABLE_TEXT[this.flow.locale()]);
+  protected readonly refs = computed(() => {
+    const detail = this.detail();
+    const unavailable = this.unavailable();
+    return [
+      {
+        id: 'settings',
+        label: $localize`:@@authoring.generation.settings-ref:AI settings`,
+        fields: refFields(detail.ai_settings_ref, unavailable),
+      },
+      {
+        id: 'profile',
+        label: $localize`:@@authoring.generation.profile-ref:Role profile`,
+        fields: refFields(detail.role_profile_ref, unavailable),
+      },
+    ];
+  });
   protected readonly rows = computed(() => {
     const detail = this.detail();
-    const unavailable = UNAVAILABLE_TEXT[this.flow.locale()];
     const cost = detail.cost_micro;
     return [
       { id: 'model', label: $localize`:@@authoring.generation.model:Model`, value: detail.model },
@@ -73,16 +130,6 @@ export class GenerationProvenanceComponent {
         id: 'model-tier',
         label: $localize`:@@authoring.generation.model-tier:Model tier`,
         value: detail.model_tier,
-      },
-      {
-        id: 'settings',
-        label: $localize`:@@authoring.generation.settings-ref:AI settings`,
-        value: refText(detail.ai_settings_ref) || unavailable,
-      },
-      {
-        id: 'profile',
-        label: $localize`:@@authoring.generation.profile-ref:Role profile`,
-        value: refText(detail.role_profile_ref) || unavailable,
       },
       {
         id: 'prompt',
@@ -97,7 +144,7 @@ export class GenerationProvenanceComponent {
       {
         id: 'cost',
         label: $localize`:@@authoring.generation.cost-label-run:AI credits spent`,
-        value: cost === null ? unavailable : creditDecimal(cost),
+        value: cost === null ? this.unavailable() : creditDecimal(cost),
       },
     ];
   });

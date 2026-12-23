@@ -6,18 +6,20 @@
       class="min-h-(--eg-control-touch)"
       [routerLink]="settingsRoute()"
       data-generation-settings
-      i18n="@@authoring.generation.ai-settings"
-      >AI settings</a
     >
+      <hlm-icon [name]="'navSliders'" />
+      <span i18n="@@authoring.generation.ai-settings">AI settings</span>
+    </a>
     <a
       hlmBtn
       [variant]="'outline'"
       class="min-h-(--eg-control-touch)"
       [routerLink]="manualRoute()"
       data-generation-manual-header
-      i18n="@@authoring.generation.manual-authoring"
-      >Manual authoring</a
     >
+      <hlm-icon [name]="'lucidePencil'" />
+      <span i18n="@@authoring.generation.manual-authoring">Manual authoring</span>
+    </a>
   </div>
 </app-page-header>
 <p
@@ -42,9 +44,9 @@
 </p>
 <app-desktop-required-notice />
 <div hlmAlert class="grid min-w-0 gap-(--eg-space-2) wrap-anywhere" data-generation-unreviewed>
-  <h2 hlmAlertTitle class="m-0" i18n="@@authoring.generation.unreviewed-title">
+  <p hlmAlertTitle class="m-0" i18n="@@authoring.generation.unreviewed-title">
     AI output stays unreviewed until a human acts
-  </h2>
+  </p>
   <p hlmAlertDescription class="m-0" i18n="@@authoring.generation.unreviewed-description">
     Every AI action shows the estimate, balance, organization opt-in and authoring:generate before
     it runs. Checklist suggestions go through pending changes, and generated test cases stay drafts
