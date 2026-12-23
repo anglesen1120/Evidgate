@@ -402,8 +402,9 @@ public abstract partial class AuthoringGenerationTestBase(PostgresTenancyFixture
 
     /// <summary>One custom role profile with a single version, as the owner writes it.</summary>
     private protected async Task<Guid> SeedCustomProfileAsync(
-        World world, string allowedKind, bool retired, string? style = null, string? contentHash = null)
+        World world, string allowedKind, bool retired, string? style = null, string? contentHash = null, Guid? project = null)
     {
+        var owner = project ?? world.Project;
         var profile = Guid.CreateVersion7();
         var content = ProfileJson.Replace("\"checklist\"]", $"\"{allowedKind}\"]", StringComparison.Ordinal);
         if (style is not null)
@@ -418,10 +419,10 @@ public abstract partial class AuthoringGenerationTestBase(PostgresTenancyFixture
             string.Create(
                 CultureInfo.InvariantCulture,
                 $"""
-                insert into public.role_profile (id, org_id, project_id) values ('{profile:D}', '{world.Org:D}', '{world.Project:D}');
+                insert into public.role_profile (id, org_id, project_id) values ('{profile:D}', '{world.Org:D}', '{owner:D}');
                 insert into public.role_profile_version
                     (id, org_id, project_id, profile_id, version_no, content, retired, content_hash, author_membership_id)
-                values ('{Guid.CreateVersion7():D}', '{world.Org:D}', '{world.Project:D}', '{profile:D}', 1,
+                values ('{Guid.CreateVersion7():D}', '{world.Org:D}', '{owner:D}', '{profile:D}', 1,
                         '{content}'::jsonb, {(retired ? "true" : "false")}, '{hash}', '{world.Membership:D}');
                 """));
         return profile;

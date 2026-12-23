@@ -237,7 +237,10 @@ internal static class AuthoringGenerationPayload
         }
 
         source = sourceValue;
-        return null;
+        // A sent reference names a profile; an empty one must not fall back to the platform default.
+        return profileId is null || string.IsNullOrWhiteSpace(source)
+            ? GenerationErrors.Invalid("/role_profile_ref", "required", "a role profile reference needs an id and a source")
+            : null;
     }
 
     private static Error Rebase(Error error, string path) =>

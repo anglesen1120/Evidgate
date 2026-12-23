@@ -31,6 +31,31 @@ public sealed partial class AuthoringGenerationActionTests
     }
 
     [Fact]
+    public async Task Estimate_RefusesTheRoleTextACreateRefuses()
+    {
+        await WithWorldAsync(async (world, client) =>
+        {
+            var body = GenerationBody(world, note: "qa%40example.com");
+            Refusal(await EstimateAsync(world, client, body)).ShouldBe(("/run_note", "redaction_blocked"));
+
+            body["run_note"] = "password: Hunter" + "2!2024";
+            Refusal(await EstimateAsync(world, client, body)).ShouldBe(("/run_note", "secret_value_detected"));
+
+            body["run_note"] = new string('a', 494) + "a@b.co";
+            Refusal(await EstimateAsync(world, client, body)).ShouldBe(("/run_note", "too_long"));
+
+            body["run_note"] = "Keep it short";
+            body.Remove("role_profile_ref");
+            Refusal(await EstimateAsync(world, client, body)).ShouldBe(("/run_note", "role_profile_required"));
+
+            body.Remove("run_note");
+            body["role_profile_ref"] = new { };
+            Refusal(await EstimateAsync(world, client, body)).ShouldBe(("/role_profile_ref", "required"));
+            Refusal(await PostAsync(world, client, body)).ShouldBe(("/role_profile_ref", "required"));
+        });
+    }
+
+    [Fact]
     public async Task Rebuild_RecordsTheProfileAndSettingsCurrentAtRebuildTime()
     {
         await WithWorldAsync(async (world, client) =>

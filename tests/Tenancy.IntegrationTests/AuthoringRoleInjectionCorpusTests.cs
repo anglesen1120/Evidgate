@@ -100,6 +100,11 @@ public sealed class AuthoringRoleInjectionCorpusTests(PostgresTenancyFixture dat
                 sent[1].Inputs.Single(input => input.SourceId == "run_note").Text
                     .ShouldBe(text.Normalize(NormalizationForm.FormC).Trim());
             }
+            else
+            {
+                sent[1].Inputs.Single(input => input.SourceId == "role_profile").Text
+                    .ShouldNotBe(sent[0].Inputs.Single(input => input.SourceId == "role_profile").Text);
+            }
         }
         finally
         {

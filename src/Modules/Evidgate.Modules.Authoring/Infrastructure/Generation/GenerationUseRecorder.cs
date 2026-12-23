@@ -35,50 +35,7 @@ internal sealed class GenerationUseRecorder(ITenantDb db)
         SettingsPin pin,
         CancellationToken cancellationToken)
     {
-        object parameters;
-        if (string.Equals(pin.Source, AiSettingsSources.Saved, StringComparison.Ordinal))
-        {
-            if (pin.Id is not { } settingsId || pin.VersionNo < 1)
-            {
-                return UnsupportedPin();
-            }
-
-            parameters = new
-            {
-                id = Guid.CreateVersion7(),
-                org_id = orgId,
-                project_id = projectId,
-                ai_run_id = aiRunId,
-                source = AiSettingsSources.Saved,
-                settings_id = (Guid?)settingsId,
-                version_no = pin.VersionNo,
-                content_hash = pin.ContentHash,
-                template_code = (string?)null,
-                template_version = (int?)null,
-            };
-        }
-        else if (string.Equals(pin.Source, AiSettingsSources.DefaultTemplate, StringComparison.Ordinal))
-        {
-            if (pin.Code is null || pin.TemplateVersion is not { } templateVersion || templateVersion < 1)
-            {
-                return UnsupportedPin();
-            }
-
-            parameters = new
-            {
-                id = Guid.CreateVersion7(),
-                org_id = orgId,
-                project_id = projectId,
-                ai_run_id = aiRunId,
-                source = AiSettingsSources.DefaultTemplate,
-                settings_id = (Guid?)null,
-                version_no = 0,
-                content_hash = pin.ContentHash,
-                template_code = pin.Code,
-                template_version = (int?)templateVersion,
-            };
-        }
-        else
+        if (SettingsRowOf(orgId, projectId, aiRunId, pin) is not { } parameters)
         {
             return UnsupportedPin();
         }
@@ -97,6 +54,51 @@ internal sealed class GenerationUseRecorder(ITenantDb db)
         return stored is not null && SameSettings(stored, pin)
             ? null
             : Error.Conflict(ApiErrorCode.IdempotencyConflict, "the run is already pinned to different AI settings");
+    }
+
+    // The columns of a settings pin row; null when the pin does not name a complete version of its source.
+    private static object? SettingsRowOf(Guid orgId, Guid projectId, Guid aiRunId, SettingsPin pin)
+    {
+        if (string.Equals(pin.Source, AiSettingsSources.Saved, StringComparison.Ordinal))
+        {
+            return pin.Id is not { } settingsId || pin.VersionNo < 1
+                ? null
+                : new
+                {
+                    id = Guid.CreateVersion7(),
+                    org_id = orgId,
+                    project_id = projectId,
+                    ai_run_id = aiRunId,
+                    source = AiSettingsSources.Saved,
+                    settings_id = (Guid?)settingsId,
+                    version_no = pin.VersionNo,
+                    content_hash = pin.ContentHash,
+                    template_code = (string?)null,
+                    template_version = (int?)null,
+                };
+        }
+
+        if (!string.Equals(pin.Source, AiSettingsSources.DefaultTemplate, StringComparison.Ordinal)
+            || pin.Code is null
+            || pin.TemplateVersion is not { } templateVersion
+            || templateVersion < 1)
+        {
+            return null;
+        }
+
+        return new
+        {
+            id = Guid.CreateVersion7(),
+            org_id = orgId,
+            project_id = projectId,
+            ai_run_id = aiRunId,
+            source = AiSettingsSources.DefaultTemplate,
+            settings_id = (Guid?)null,
+            version_no = 0,
+            content_hash = pin.ContentHash,
+            template_code = pin.Code,
+            template_version = (int?)templateVersion,
+        };
     }
 
     /// <summary>Records the profile pin and the redacted run note of a run; null when the same pin is already stored.</summary>

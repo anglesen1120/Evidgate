@@ -8471,7 +8471,7 @@ paths:
         `profile_id` and `source` (`/role_profile_ref`, `required` or `invalid`); `source` is
         `custom` or `seed` and must match what the id resolves to (`profile_not_found`).
         `run_note` is a one-run addition to the role text: it is normalised to NFC and trimmed at
-        the end, holds at most 500 code points (`too_long`) and no control or format character
+        both ends, holds at most 500 code points (`too_long`) and no control or format character
         except CR, LF and TAB (`invalid_text`), needs a `role_profile_ref`
         (`/run_note`, `role_profile_required`) and is `not_supported` on `translate`. Only the
         redacted note is stored (`role_profile_use.run_note`). A run records the AI settings

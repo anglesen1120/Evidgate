@@ -241,6 +241,23 @@ public sealed class RoleProfileTextTests : IClassFixture<TenancyHostPool>
         await RoleProfileCalls.AssertUnchangedAsync(_fixture, world, before);
     }
 
+    /// <summary>The shapes only model-facing text is refused for, on create members and the reason.</summary>
+    [Theory]
+    [InlineData("style_instructions", "db_password: Hunter", "2!2024")]
+    [InlineData("description", "Mật khẩu: Matkhau", "2024abc")]
+    [InlineData("reason", "Use Bearer token", "9abc now.")]
+    [InlineData("name", "xong.0123456789abcdef", "0123456789abcdef")]
+    public async Task ModelTextSecret_InCreateMember_IsRefusedNotStored(string member, string head, string tail)
+    {
+        await using var world = await RoleProfileCalls.StartAsync(_fixture, hosts: _hosts);
+        var before = await RoleProfileCalls.CountsAsync(_fixture, world);
+
+        var refused = await RoleProfileCalls.CreateAsync(world, RoleProfileCalls.CreateWith(member, head + tail));
+
+        RoleProfileCalls.ShouldRefuse(refused, RoleProfileCalls.ErrorPath(member), "secret_value_detected");
+        await RoleProfileCalls.AssertUnchangedAsync(_fixture, world, before);
+    }
+
     /// <summary>Ordinary prose that mentions a token, a password or Basic QA is accepted, not mistaken for a secret.</summary>
     [Theory]
     [InlineData("name", "Basic QA")]

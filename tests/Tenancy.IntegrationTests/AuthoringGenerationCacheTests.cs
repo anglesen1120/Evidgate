@@ -42,7 +42,8 @@ public sealed class AuthoringGenerationCacheTests(PostgresTenancyFixture databas
             world.Spy.InvokeCalls.ShouldBe(1);
             (await LedgerAsync(world)).ShouldBe(ledger);
             (await CallRowsAsync(world)).ShouldBe(calls);
-            (await UseRowsAsync(world)).ShouldBe(uses);
+            (await UseRowsAsync(world)).ShouldBe(uses + 1);
+            (await CountAsync(world, $"select count(*)::int from public.role_profile_use where ai_run_id = '{second.Value.GenerationId:D}' and profile_id = '{world.Template:D}' and version_no = 1")).ShouldBe(1);
             (await RunStateAsync(world, second.Value.GenerationId)).ShouldBe("succeeded cache_hit 0 true true");
             (await Fixture.ScalarAsync<string>(
                 world.Database,

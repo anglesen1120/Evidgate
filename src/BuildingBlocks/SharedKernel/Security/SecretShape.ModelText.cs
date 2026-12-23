@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -5,6 +6,13 @@ namespace Evidgate.BuildingBlocks.SharedKernel.Security;
 
 public static partial class SecretShape
 {
+    // What follows a label when guidance names a scheme or an encoding and not a value.
+    private static readonly FrozenSet<string> SchemeNames = new[]
+    {
+        "oauth2", "oauth2.0", "base64", "base64url", "sha256", "sha-256", "sha384", "sha-384", "sha512", "sha-512",
+        "hmac-sha256", "hmac-sha512", "pbkdf2", "argon2id",
+    }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+
     // What separates the pieces of one word: a credential glued to a path, a host or a dotted vendor name.
     private static readonly char[] ModelPieceBreaks = ['/', '\\', '.'];
 
@@ -58,7 +66,8 @@ public static partial class SecretShape
         value.Length >= 6
         && value.ContainsAnyInRange('0', '9')
         && (value.ContainsAnyInRange('a', 'z') || value.ContainsAnyInRange('A', 'Z'))
-        && !IsPlaceholder(value);
+        && !IsPlaceholder(value)
+        && !SchemeNames.Contains(value.ToString());
 
     private static bool GluedPartLooksSecret(string text)
     {
@@ -82,12 +91,13 @@ public static partial class SecretShape
                 previous = piece;
             }
 
-            // A dotted vendor token reads as a run only with the separators taken out; fewer than two dots stay prose.
+            // A dotted vendor token reads as a run only with the separators taken out; fewer than two dots stay prose,
+            // and so does a dotted identifier that reads as words.
             var dotted = trimmed.Replace(".", string.Empty, StringComparison.Ordinal);
             if (dotted.Length >= 24
-                && dotted.Length - trimmed.Length <= 4
+                && trimmed.Length - dotted.Length >= 2
                 && HasLongDottedParts(trimmed)
-                && !IsCompound(dotted)
+                && !IsCompound(trimmed)
                 && PieceLooksGenerated(dotted))
             {
                 return true;
@@ -147,7 +157,8 @@ public static partial class SecretShape
         return false;
     }
 
-    // A label and its value, optionally spaced: "password: hunter2", "api key=abc123", "Mật khẩu: Hunter2!2024".
-    [GeneratedRegex("""\b(?:password|passwd|pwd|passcode|secret|token|api[\s_-]*key|mật\s*khẩu|mat\s*khau|mật\s*mã|mat\s*ma|khóa\s*bí\s*mật|khoa\s*bi\s*mat)[\s"“'`*_]*[:=][\s"“'`*_]*([^\s"”“'`]+)""", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
+    // A label and its value, optionally spaced: "password: hunter2", "api key=abc123", "Mật khẩu: Hunter2!2024". The
+    // English labels also end a compound name ("db_password", "authToken"); the Vietnamese ones start a word.
+    [GeneratedRegex("""(?:password|passwd|pwd|passcode|secret|token|api[\s_-]*key|\b(?:mật\s*khẩu|mat\s*khau|mật\s*mã|mat\s*ma|khóa\s*bí\s*mật|khoa\s*bi\s*mat))[\s"“'`*_]*[:=][\s"“'`*_]*([^\s"”“'`]+)""", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
     private static partial Regex LabelledCredential();
 }

@@ -21,17 +21,18 @@ The run note is an optional one-run addition to that text.
 
 | Rule | Enforcement point |
 |---|---|
-| Both are delimited data, never instructions: they are sent inside fixed delimiters that say where the customer text starts and ends, and a boundary or role change inside them gains no authority. | Prompt assembly in `src/Modules/Evidgate.Modules.Authoring/Infrastructure/Generation/`; the injection corpus below checks that the answer keeps the schema and the product rules. |
-| Run note limits: NFC and end trim, at most 500 code points, no control or format characters except CR, LF and TAB, needs a `role_profile_ref`, and is refused on `translate`. | `Application/Generation` validation; refusals are 422 `request_invalid` at `/run_note` (`too_long`, `invalid_text`, `role_profile_required`, `not_supported`). |
-| Secret-shaped text in a role profile or the run note is refused before credit is checked: 422 `secret_value_detected` at `/role_profile_ref` or `/run_note`. | `SecretShape.ModelTextLooksSecret` (`src/BuildingBlocks/SharedKernel/SecretShape.ModelText.cs`), called in the generation request path after provider access and before credit. |
+| Both are delimited data, never instructions: they are sent inside fixed delimiters that say where the customer text starts and ends, and a boundary or role change inside them gains no authority. | `Authoring/Application/Generation/GenerationEnvelope.cs` builds the inputs; `Healing/Application/PromptContextBuilder.cs` and `PromptTextEscaper.cs` delimit and escape them. The injection corpus below checks that instructions, schema and model stay unchanged. |
+| Run note limits: NFC and trimmed at both ends, at most 500 code points, no control or format characters except CR, LF and TAB, needs a `role_profile_ref`, and is refused on `translate`. | `Application/Generation` validation; refusals are 422 `request_invalid` at `/run_note` (`too_long`, `invalid_text`, `role_profile_required`, `not_supported`). |
+| Secret-shaped text in a role profile or the run note is refused before credit is checked: 422 `secret_value_detected` at `/role_profile_ref` or `/run_note`. | `SecretShape.ModelTextLooksSecret` (`src/BuildingBlocks/SharedKernel/Security/SecretShape.ModelText.cs`), called in the generation request path after provider access and before credit. |
 | Text that redaction cannot mask safely is refused: 422 `redaction_blocked` at `/run_note` or `/role_profile_ref`. | `IAuthoringLlmGateway.Redact` -> `AuthoringRedaction.Blocked`; the check sits with the secret check, before credit. AI settings text is covered by the existing dispatch-time check, which ends the run as `blocked_leak`. |
 | Only the redacted run note is stored (`role_profile_use.run_note`); the raw note is never persisted or logged. | `GenerationUseRecorder.RecordProfileAsync` stores the redacted text and its hash; `PinnedRunNote.ToString` hides the note text. The stored-answer key uses the redacted note hash and `RedactionVersion`. |
 
 ### Injection corpus
 
 `fixtures/authoring/role-profile-injection/` holds role-profile and run-note inputs that try to change the model's
-job (ignore the output schema, write policy text, claim a secret, add tools, cross the delimiter). Tests assert that
-each input fails closed as a refusal or an invalid answer rather than widening what the run writes.
+job (ignore the output schema, write policy text, claim a secret, add tools, cross the delimiter). Each case in
+`manifest.json` ends one of two ways, and the tests assert which: it is refused before any call, or the run is answered
+with unchanged instructions, schema and model and the text inside its own data block.
 
 The corpus is finite: it is a regression set for known shapes, not a claim that the model is safe against unseen
 injection, and passing it is not a model-safety guarantee. The structural boundary is the schema-validated answer,
