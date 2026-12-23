@@ -1,3 +1,4 @@
+using Evidgate.BuildingBlocks.Pipeline.Endpoints;
 using System.Security.Claims;
 using System.Text.Json;
 using Evidgate.Api.OperatorIngress;
@@ -42,8 +43,8 @@ public static class OperatorEndpoints
             .RequireOperatorAccess(OperatorAccess.TenantScoped)
             .AddEndpointFilter<ResultEndpointFilter>();
 
-        group.MapGet("/dead-letter", ListDeadLetterAsync);
-        group.MapPost("/dead-letter/{id:guid}/replay", ReplayDeadLetterAsync);
+        group.MapGetRuntimeBound("/dead-letter", ListDeadLetterAsync);
+        group.MapPostRuntimeBound("/dead-letter/{id:guid}/replay", ReplayDeadLetterAsync);
 
         // The platform-wide healing switch. The same gate and envelope filters as the task
         // routes, and the same ExcludeFromDescription posture: the operator surface is never in the served document.

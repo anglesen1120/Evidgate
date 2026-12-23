@@ -29,6 +29,12 @@
   <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Evidgate.Parser'">
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
+  <!-- Without the generator every host compiles each minimal-API route at its first request (~350 ms per host).
+       RDG diagnostics mean a route fell back to that runtime path, so they fail the build. -->
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Evidgate.Api' or ($(MSBuildProjectName.StartsWith('Evidgate.Modules.')) and !$(MSBuildProjectName.EndsWith('.Contracts')))">
+    <EnableRequestDelegateGenerator>true</EnableRequestDelegateGenerator>
+    <WarningsAsErrors>$(WarningsAsErrors);RDG001;RDG002;RDG003;RDG004;RDG005;RDG006;RDG007;RDG008;RDG009;RDG010;RDG011;RDG012;RDG013;RDG014</WarningsAsErrors>
+  </PropertyGroup>
   <!-- 10.2.1-T1.1 + 00 §11 (server runtime: Linux x64 + arm64): every shipped
        project declares both container RIDs, so a locked mode restore resolves
        the net10.0/linux-x64 and net10.0/linux-arm64 targets that the image

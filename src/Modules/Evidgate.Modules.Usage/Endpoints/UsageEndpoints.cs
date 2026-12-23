@@ -1,3 +1,4 @@
+using Evidgate.BuildingBlocks.Pipeline.Endpoints;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Usage.Application.Queries;
@@ -25,7 +26,7 @@ public static class UsageEndpoints
 
         var group = routes.MapGroup("/v1").WithTags("usage");
 
-        group.MapGet("/orgs/{o}/usage/summary", GetUsageSummaryAsync)
+        group.MapGetRuntimeBound("/orgs/{o}/usage/summary", GetUsageSummaryAsync)
             .Produces<UsageSummaryDto>(StatusCodes.Status200OK)
             .WithSummary("The period's counters against quota, org-wide plus one page of projects (12)");
 
