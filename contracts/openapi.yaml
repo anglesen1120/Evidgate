@@ -19769,8 +19769,20 @@ components:
       additionalProperties: false
       properties:
         feature_node_id: { type: [string, 'null'], format: uuid }
-        requirement_ids: { type: [array, 'null'], minItems: 1, maxItems: 50, items: { type: string, format: uuid } }
-        case_ids: { type: [array, 'null'], minItems: 1, maxItems: 500, items: { type: string, format: uuid } }
+        requirement_ids:
+          {
+            type: [array, 'null'],
+            minItems: 1,
+            maxItems: 50,
+            items: { type: string, format: uuid },
+          }
+        case_ids:
+          {
+            type: [array, 'null'],
+            minItems: 1,
+            maxItems: 500,
+            items: { type: string, format: uuid },
+          }
     ManualRunPinnedCaseDto:
       type: object
       description: One case pinned by a run.
@@ -19803,7 +19815,17 @@ components:
     ManualRunSummaryDto:
       type: object
       description: One row of the run list.
-      required: [run_id, name, build_label, state, environment_revision_id, release_id, case_count, created_at]
+      required:
+        [
+          run_id,
+          name,
+          build_label,
+          state,
+          environment_revision_id,
+          release_id,
+          case_count,
+          created_at,
+        ]
       properties:
         run_id: { type: string, format: uuid }
         name: { type: string }
@@ -19838,7 +19860,16 @@ components:
     ManualRunCaseDto:
       type: object
       description: One pinned case with its pinned text and latest result.
-      required: [run_case_id, manual_test_case_id, authoring_version_id, version_no, position, content, latest_result]
+      required:
+        [
+          run_case_id,
+          manual_test_case_id,
+          authoring_version_id,
+          version_no,
+          position,
+          content,
+          latest_result,
+        ]
       properties:
         run_case_id: { type: string, format: uuid }
         manual_test_case_id: { type: string, format: uuid }
@@ -19856,7 +19887,20 @@ components:
     ManualRunDetailDto:
       type: object
       description: The 200 body of `getManualRun`.
-      required: [run_id, project_id, name, build_label, state, environment_revision_id, release_id, case_count, created_at, cases, next_cursor]
+      required:
+        [
+          run_id,
+          project_id,
+          name,
+          build_label,
+          state,
+          environment_revision_id,
+          release_id,
+          case_count,
+          created_at,
+          cases,
+          next_cursor,
+        ]
       properties:
         run_id: { type: string, format: uuid }
         project_id: { type: string, format: uuid }
