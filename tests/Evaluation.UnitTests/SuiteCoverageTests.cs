@@ -30,6 +30,10 @@ public sealed class SuiteCoverageTests
 
     private static string[] Codes(EvaluationResult result) => [.. result.Reasons.Select(EvaluationCodes.Code)];
 
+    /// <summary>The version is stored on every evaluation row and filters the existing-row read.</summary>
+    [Fact]
+    public void EvaluatorVersion_NamesTheCoverageRule() => IPolicyEvaluator.EvaluatorVersion.ShouldBe("1.3.0");
+
     [Theory]
     [MemberData(nameof(DemandingPolicies))]
     public void Evaluate_NarrowRunUnderADemandingPolicy_IsInconclusive(string[] cases, string[] suites)

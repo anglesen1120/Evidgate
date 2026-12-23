@@ -63,8 +63,11 @@ public sealed class CatalogSuiteCoverageTests(PostgresTenancyFixture fixture, IT
     private const string SeedSuiteMembersSql = """
         with input as (
           select m.ordinality, m.case_id, m.case_revision_id, m.variant_id, m.variant_hash, m.required
-            from jsonb_to_recordset(@members::jsonb) with ordinality
-              as m(case_id uuid, case_revision_id uuid, variant_id uuid, variant_hash text, required boolean)
+            from rows from (
+                   jsonb_to_recordset(@members::jsonb)
+                     as (case_id uuid, case_revision_id uuid, variant_id uuid, variant_hash text, required boolean)
+                 ) with ordinality
+              as m(case_id, case_revision_id, variant_id, variant_hash, required, ordinality)
         ),
         cases as (
           insert into public.test_case (id, org_id, project_id, annotation_id, name, framework, first_seen_commit)

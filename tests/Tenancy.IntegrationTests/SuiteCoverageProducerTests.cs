@@ -84,6 +84,7 @@ public sealed class SuiteCoverageProducerTests(PostgresTenancyFixture fixture)
         "empty" => "{}",
         "suite" => "{\"required_suites\":[\"smoke\"]}",
         "case0" => "{\"required_cases\":[\"" + caseNames[0] + "\"]}",
+        "case0_and_suite" => "{\"required_cases\":[\"" + caseNames[0] + "\"],\"required_suites\":[\"smoke\"]}",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
     };
 
@@ -93,8 +94,10 @@ public sealed class SuiteCoverageProducerTests(PostgresTenancyFixture fixture)
     [InlineData("narrow", "empty", "INCONCLUSIVE", NotCovered)]
     [InlineData("narrow", "suite", "INCONCLUSIVE", NotCovered)]
     [InlineData("narrow", "case0", "PASS", Pinned)]
+    [InlineData("narrow", "case0_and_suite", "INCONCLUSIVE", NotCovered)]
     [InlineData("full", "empty", "PASS", Pinned)]
     [InlineData("full", "suite", "PASS", Pinned)]
+    [InlineData("full", "case0_and_suite", "PASS", Pinned)]
     [InlineData("optional_missing", "empty", "PASS", Pinned)]
     [InlineData("variant_missing", "empty", "INCONCLUSIVE", NotCovered)]
     [InlineData("non_member", "empty", "PASS", Pinned)]
@@ -299,15 +302,24 @@ public sealed class SuiteCoverageProducerTests(PostgresTenancyFixture fixture)
         }
     }
 
-    /// <summary>The project's active policy: the run pins it at create, so it exists before the run does.</summary>
-    private Task PinPolicyAsync(Scene scene, string body) =>
-        fixture.ExecuteAsync(
+    /// <summary>
+    /// The project's active policy and the pointer run creation reads to pin it, so both exist before the run does.
+    /// </summary>
+    private Task PinPolicyAsync(Scene scene, string body)
+    {
+        var revision = Guid.CreateVersion7();
+
+        return fixture.ExecuteAsync(
             scene.Database,
             $"""
             insert into public.policy_revision (id, org_id, project_id, revision_no, hash, body, state, created_by)
-            values ('{Guid.CreateVersion7():D}', '{scene.Org:D}', '{scene.Project:D}', 1,
-                    'sha256:{new string('d', 64)}', '{body}'::jsonb, 'active', '{scene.User:D}')
+            values ('{revision:D}', '{scene.Org:D}', '{scene.Project:D}', 1,
+                    'sha256:{new string('d', 64)}', '{body}'::jsonb, 'active', '{scene.User:D}');
+            insert into public.policy_activation (id, org_id, project_id, policy_revision_id, mode, activated_by)
+            values ('{Guid.CreateVersion7():D}', '{scene.Org:D}', '{scene.Project:D}', '{revision:D}', 'advisory',
+                    '{scene.User:D}')
             """);
+    }
 
     /// <summary>One suite, its revisions in layout order, published as the layout says; returns the revision ids.</summary>
     private static async Task<Guid[]> CreateRevisionsAsync(Scene scene, Guid[] cases, Layout layout)
@@ -368,18 +380,10 @@ public sealed class SuiteCoverageProducerTests(PostgresTenancyFixture fixture)
     private static string[] ReasonsOf(ApiAnswer answer) =>
         [.. answer.Body.GetProperty("reasons").EnumerateArray().Select(reason => reason.GetString()!)];
 
-    /// <summary>A PASS carries exactly the pinned-scope reason; every other verdict must name the reason among its own.</summary>
+    /// <summary>Exact, so a suite token that never resolves (adding <c>missing_result</c>) cannot slip through.</summary>
     private static void AssertVerdict(ApiAnswer answer, string decision, string reason)
     {
         answer.Text("decision").ShouldBe(decision);
-        var reasons = ReasonsOf(answer);
-        if (decision == "PASS")
-        {
-            reasons.ShouldBe([reason]);
-        }
-        else
-        {
-            reasons.ShouldContain(reason);
-        }
+        ReasonsOf(answer).ShouldBe([reason]);
     }
 }
