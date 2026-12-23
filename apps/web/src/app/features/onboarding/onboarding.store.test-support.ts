@@ -83,6 +83,8 @@ export function runState(runId: string, evidenceRevisionId: string | null): RunS
     ref: RUN_REF,
     unverified_ref: false,
     advisory_only: false,
+    capture_control: 'unknown',
+    capture_config_stored: true,
     manifest_hash: 'sha256:018f000000000000000000000000000000000000000000000000000000000000',
     suite_revision_id: '018f0000-0000-7000-8000-00000000b001',
     policy_revision_id: '018f0000-0000-7000-8000-00000000a004',

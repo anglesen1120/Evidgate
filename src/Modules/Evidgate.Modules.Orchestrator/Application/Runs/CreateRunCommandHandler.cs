@@ -2,6 +2,7 @@ using Evidgate.BuildingBlocks.SharedKernel.Serialization;
 using System.Text;
 using System.Text.Json;
 using Evidgate.BuildingBlocks.Canonicalization;
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Observability;
 using Evidgate.BuildingBlocks.Persistence.Audit;
 using Evidgate.BuildingBlocks.Persistence.Outbox;
@@ -13,6 +14,7 @@ using Evidgate.BuildingBlocks.SharedKernel.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Modules;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Catalog.Contracts;
+using Evidgate.Modules.Evidence.Contracts;
 using Evidgate.Modules.Ingestion.Contracts;
 using Evidgate.Modules.Orchestrator.Application.Manifests;
 using Evidgate.Modules.Orchestrator.Contracts;
@@ -62,11 +64,13 @@ internal sealed partial class CreateRunCommandHandler(
     ICatalogContracts catalog,
     IPolicyContracts policies,
     IProducerRegistry producers,
+    ICaptureOptionsReader captureOptionsReader,
     IOutboxWriter outbox,
+    Lazy<ContractSchemaSet> schemas,
     IOptions<RunsOptions> options,
     IOptions<IngestionLimits> ingestionLimits,
     IAuditTrail audit)
-    : ICommandHandler<CreateRunCommand, Result<RunCreated>>
+    : ICommandHandler<CreateRunCommand, Result<RunCreateOutcome>>
 {
     /// <summary>The largest serialised <c>components</c> object accepted (stricter than the column's 64 KiB CHECK).</summary>
     internal const int MaxComponentsBytes = 8 * 1024;
@@ -102,13 +106,13 @@ internal sealed partial class CreateRunCommandHandler(
     internal const string ExecutionKeyConstraint = "planned_execution_run_execution_key";
 
     /// <inheritdoc />
-    public async ValueTask<Result<RunCreated>> Handle(CreateRunCommand command, CancellationToken cancellationToken)
+    public async ValueTask<Result<RunCreateOutcome>> Handle(CreateRunCommand command, CancellationToken cancellationToken)
     {
         using var activity = EvidgateTelemetry.StartModuleActivity(ModuleName.Orchestrator, nameof(CreateRunCommand));
 
         if (OrchestratorScope.Project(command.ProjectId, principals, tenant) is { } mismatch)
         {
-            return Result.Failure<RunCreated>(mismatch);
+            return Result.Failure<RunCreateOutcome>(mismatch);
         }
 
         // (1) body: parse, reject unknown members, then the field rules. Nothing is written before this passes.
@@ -154,7 +158,7 @@ internal sealed partial class CreateRunCommandHandler(
         var (release, releaseRefusal) = ParseReleaseName(body);
         if (releaseRefusal is not null)
         {
-            return Result.Failure<RunCreated>(releaseRefusal);
+            return Result.Failure<RunCreateOutcome>(releaseRefusal);
         }
 
         // (1b) the replay members (05.2.1-T5): purpose defaults to `regular` and replay_grant_id is meaningful only for
@@ -194,13 +198,13 @@ internal sealed partial class CreateRunCommandHandler(
             // id; this refusal wins over the grant check below. The member is checked on the body, before its shape.
             if (release is not null || body.TryGetProperty("release_id", out _))
             {
-                return Result.Failure<RunCreated>(OrchestratorErrors.ReplayReleaseNotAllowed);
+                return Result.Failure<RunCreateOutcome>(OrchestratorErrors.ReplayReleaseNotAllowed);
             }
 
             // AC8: the replay_grant store lands with 08.4.3, so no grant resolves at this milestone — with or without a
             // well-formed replay_grant_id — and the request is refused before any manifest read. The id is still parsed
             // above, so a malformed one is request_invalid rather than this code.
-            return Result.Failure<RunCreated>(OrchestratorErrors.ReplayGrantInvalid);
+            return Result.Failure<RunCreateOutcome>(OrchestratorErrors.ReplayGrantInvalid);
         }
 
         if (replayGrantId is not null)
@@ -212,7 +216,7 @@ internal sealed partial class CreateRunCommandHandler(
         var (components, componentsRefusal) = ParseComponents(body);
         if (componentsRefusal is not null)
         {
-            return Result.Failure<RunCreated>(componentsRefusal);
+            return Result.Failure<RunCreateOutcome>(componentsRefusal);
         }
 
         // (1b2) the release the run wants to be bound to. Shape only here — the uuid and nothing else — because an
@@ -220,7 +224,7 @@ internal sealed partial class CreateRunCommandHandler(
         var (releaseId, releaseIdError) = RunReleaseBinding.ParseReleaseId(body);
         if (releaseIdError is not null)
         {
-            return Result.Failure<RunCreated>(releaseIdError);
+            return Result.Failure<RunCreateOutcome>(releaseIdError);
         }
 
         // (1c) the run-identity block (05.2.2-T1.3, AC4): shape-checked here — before the database reads below and long
@@ -236,7 +240,7 @@ internal sealed partial class CreateRunCommandHandler(
         // the binding depend on a mutable lookup rather than the immutable row the caller chose.
         if (release is not null)
         {
-            return Result.Failure<RunCreated>(OrchestratorErrors.ReleaseUnresolvable);
+            return Result.Failure<RunCreateOutcome>(OrchestratorErrors.ReleaseUnresolvable);
         }
 
         var orgId = scopes.Require().OrgId;
@@ -248,7 +252,7 @@ internal sealed partial class CreateRunCommandHandler(
             cancellationToken).ConfigureAwait(false);
         if (manifest is null)
         {
-            return Result.Failure<RunCreated>(OrchestratorErrors.ManifestNotFound);
+            return Result.Failure<RunCreateOutcome>(OrchestratorErrors.ManifestNotFound);
         }
 
         if (manifest.EnvironmentRevisionId is not { } environmentRevisionId)
@@ -282,7 +286,7 @@ internal sealed partial class CreateRunCommandHandler(
         var (planned, refusal) = await DeriveAsync(command.ProjectId, manifest, ingestionLimits.Value, cancellationToken).ConfigureAwait(false);
         if (refusal is not null)
         {
-            return Result.Failure<RunCreated>(refusal);
+            return Result.Failure<RunCreateOutcome>(refusal);
         }
 
         var set = planned!;
@@ -314,7 +318,7 @@ internal sealed partial class CreateRunCommandHandler(
         // the release read and long before the writes, so a fork request leaves nothing behind.
         if (identity.IsFork && releaseId is not null)
         {
-            return Result.Failure<RunCreated>(OrchestratorErrors.ForkRunNotBindable);
+            return Result.Failure<RunCreateOutcome>(OrchestratorErrors.ForkRunNotBindable);
         }
 
         // (5d) the release the run asks to be bound to: resolved inside this project before any write, so an unknown,
@@ -325,11 +329,24 @@ internal sealed partial class CreateRunCommandHandler(
             .ConfigureAwait(false);
         if (releaseError is not null)
         {
-            return Result.Failure<RunCreated>(releaseError);
+            return Result.Failure<RunCreateOutcome>(releaseError);
         }
 
         // (6) the writes, all inside the one C2 tenant transaction.
         var runId = Guid.CreateVersion7();
+
+        // The run pins the capture options the project has now: the document is built after the run id exists and
+        // validated before the first write, so invalid options refuse the create with no row. A changed option set
+        // reaches only later runs; the stored document stays the one this create answered with (and a replay's).
+        var captureOptions = await captureOptionsReader.GetAsync(orgId, command.ProjectId, cancellationToken)
+            .ConfigureAwait(false);
+        var builtCaptureConfig = RunCaptureConfig.Build(runId, command.ProjectId, captureOptions, schemas.Value);
+        if (!builtCaptureConfig.IsSuccess)
+        {
+            return Result.Failure<RunCreateOutcome>(builtCaptureConfig.Error!);
+        }
+
+        var captureConfig = builtCaptureConfig.Value;
 
         await db.ExecuteAsync(
             OrchestratorSql.InsertRun,
@@ -353,6 +370,7 @@ internal sealed partial class CreateRunCommandHandler(
                 trigger_event = identity.TriggerEvent,
                 is_fork = identity.IsFork,
                 unverified_ref = identity.UnverifiedRef,
+                capture_config = captureConfig,
             },
             cancellationToken).ConfigureAwait(false);
 
@@ -369,7 +387,7 @@ internal sealed partial class CreateRunCommandHandler(
         {
             // The in-memory check above is the cheap path. With a fresh run id per create this cannot fire
             // today; it stays as defence in depth should run ids ever be reused, and a test pins the 422 mapping.
-            return Result.Failure<RunCreated>(OrchestratorErrors.ExecutionKeyConflict(
+            return Result.Failure<RunCreateOutcome>(OrchestratorErrors.ExecutionKeyConflict(
                 [new ErrorDetail("/planned_executions", ApiErrorCode.ExecutionKeyConflict)]));
         }
 
@@ -378,7 +396,7 @@ internal sealed partial class CreateRunCommandHandler(
         var slots = await producers.RegisterSlotsAsync(runId, set.ShardCount, cancellationToken).ConfigureAwait(false);
         if (!slots.IsSuccess)
         {
-            return Result.Failure<RunCreated>(slots.Error!);
+            return Result.Failure<RunCreateOutcome>(slots.Error!);
         }
 
         // The run's release binding, in the same transaction as the run, its executions and its slots: a failure after
@@ -442,6 +460,6 @@ internal sealed partial class CreateRunCommandHandler(
         scopes.Require().AfterCommit(() =>
             EvidgateTelemetry.RecordRunCreated(identity.TriggerEvent, identity.IsFork, identity.UnverifiedRef));
 
-        return Result.Success(new RunCreated(runId, "queued", identity.UnverifiedRef), 201);
+        return Result.Success(new RunCreateOutcome(runId, "queued", identity.UnverifiedRef, captureConfig), 201);
     }
 }

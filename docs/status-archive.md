@@ -2351,3 +2351,9 @@ Moved verbatim from `docs/status-carried.md`. Body limits are declared per route
 |---|---|---|
 | Operator sign-in refusal and return have no console page (13.12.1-T1, S747) | `auth/start` and `auth/callback` refusals answer JSON, not a page or redirect, and `OperatorPaths.ResolveReturn` accepts only `/internal/operator/session` and `/internal/operator/`, so signing in again cannot return to the screen being edited. The design (`docs/design/console/README.md`) needs both. | receiver: 13.12.1-T4.2 |
 | Console design not checked with a screen reader or zoom (13.12.1-T1, S747) | Keyboard order was checked by script and axe found no violation; no real screen reader and no 200 % or 400 % zoom pass was made on the prototype. | receiver: 13.12.1-T4.4 |
+
+## Carried rows closed by S754 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+| Capture options not delivered to runs (S241) | AC4 (the run-create configuration document carrying redaction rules and disabled kinds from `ICaptureOptionsReader`, `contracts/adapter/config.v1.json`) and AC5 (next-run-only effect, depends on AC4) of 06.2.2-T1 are not built; the reader exists, no run-create consumer calls it, so a project's capture options reach no adapter yet | receiver: 05.2.1 / 04.7.1 |

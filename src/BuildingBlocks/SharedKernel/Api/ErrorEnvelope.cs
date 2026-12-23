@@ -312,6 +312,9 @@ public static class ApiErrorCode
     /// <summary>409: the project is being deleted, so a new upload is refused (06.4.4 AC2; the <c>deleted</c> project state at M1).</summary>
     public const string ProjectDeleting = "project_deleting";
 
+    /// <summary>409: the project's stored capture options do not form a valid <c>config.v1</c> document, so no run is created.</summary>
+    public const string CaptureConfigInvalid = "capture_config_invalid";
+
     /// <summary>422: the declared media type is not in the kind policy's allowlist (06.1.2 AC1, 06.1.2-T3).</summary>
     public const string MediaTypeNotAllowed = "media_type_not_allowed";
 

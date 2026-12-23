@@ -1,0 +1,12 @@
+{
+  "schema": "config.v1",
+  "valid": false,
+  "errors": [
+    {
+      "index": null,
+      "path": "/kinds/requirement_audio",
+      "reason": "additional_properties"
+    }
+  ],
+  "comment": "only requirement_document and requirement_image joined the ten kinds"
+}

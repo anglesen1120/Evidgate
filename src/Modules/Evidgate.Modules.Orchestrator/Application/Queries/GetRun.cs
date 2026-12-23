@@ -59,6 +59,8 @@ internal sealed class GetRunQueryHandler(
     /// and read in the same <c>shard_index</c> order, at the price of one grouped pass over the run's events whichever
     /// state the run is in — the slot counts are not gated on <c>canceled</c> the way the run-level one above is, so the
     /// detail costs one statement however many shards the run registers, and never one query per slot.
+    /// The same slot aggregate carries what each slot declared about honouring the run's capture configuration, so the
+    /// <c>capture_control</c> label is derived in the one statement from the slots' values and nothing is stored.
     /// <para>
     /// <c>org_id</c> is left to RLS (the row is readable only inside the caller's tenant scope, and the policy is
     /// <c>FORCE</c>d, 0031), so an unknown id and another tenant's id take the same branch. Every join is on the
@@ -71,11 +73,14 @@ internal sealed class GetRunQueryHandler(
     internal const string RunStateById = $$"""
         select r.id as run_id, r.project_id, r.state, r.current_evidence_revision_id, r.version, r.purpose,
                r.ref_kind, r.ref_name, r.pr_number, r.head_sha, r.base_sha, r.trigger_event, r.is_fork, r.unverified_ref,
+               r.capture_config is not null as capture_config_stored,
                m.manifest_hash,
                r.suite_revision_id, r.policy_revision_id,
                er.id as environment_revision_id, er.environment_id, e.environment_key, er.revision_no, er.revision_hash,
                coalesce(slots.shard_count, 0) as shard_count,
                coalesce(slots.declared_producers, '{}') as declared_producers,
+               slots.capture_uncontrolled,
+               slots.capture_controlled,
                {{ProducerSlotFactsSql.SlotFactsColumn}},
                case when r.state = 'canceled'
                     then (select count(*)::integer
@@ -90,7 +95,9 @@ internal sealed class GetRunQueryHandler(
           join public.environment e on e.org_id = er.org_id and e.id = er.environment_id
           left join lateral (
               select count(*)::integer as shard_count,
-                     array_agg(p.producer_id order by p.shard_index) as declared_producers
+                     array_agg(p.producer_id order by p.shard_index) as declared_producers,
+                     coalesce(bool_or(p.capture_control is false), false) as capture_uncontrolled,
+                     count(*) > 0 and bool_and(coalesce(p.capture_control, false)) as capture_controlled
                 from public.producer_slot p
                where p.org_id = r.org_id and p.run_id = r.id
           ) slots on true
@@ -194,7 +201,9 @@ internal sealed class GetRunQueryHandler(
             row.AfterCancelEvents,
             stateHistory,
             counts,
-            executionsPage.Value));
+            executionsPage.Value,
+            row.CaptureUncontrolled ? "capture_uncontrolled" : row.CaptureControlled ? "controlled" : "unknown",
+            row.CaptureConfigStored));
     }
 
     /// <summary>The bindings column of <see cref="RunStateById"/>: one item per stored binding, already ordered and bounded.</summary>
@@ -293,6 +302,15 @@ internal sealed class GetRunQueryHandler(
         public int ShardCount { get; set; }
 
         public string[] DeclaredProducers { get; set; } = [];
+
+        /// <summary>True when any slot declared <c>capture_control</c> false: the document cannot be honoured.</summary>
+        public bool CaptureUncontrolled { get; set; }
+
+        /// <summary>True when the run has slots and every one registered a capability that does not declare false.</summary>
+        public bool CaptureControlled { get; set; }
+
+        /// <summary>True when the run stored its <c>config.v1</c> document.</summary>
+        public bool CaptureConfigStored { get; set; }
 
         /// <summary>The slot facts column of <see cref="ProducerSlotFactsSql.SlotFactsColumn"/>.</summary>
         public string ProducerSlots { get; set; } = "[]";

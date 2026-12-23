@@ -1,0 +1,11 @@
+{
+  "schema": "config.v1",
+  "valid": false,
+  "errors": [
+    {
+      "index": null,
+      "path": "/kinds/requirement_image/redaction_rules/0/name_pattern",
+      "reason": "max_length"
+    }
+  ]
+}

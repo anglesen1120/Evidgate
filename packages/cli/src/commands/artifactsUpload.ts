@@ -4,6 +4,8 @@
 //
 // Order of operations matters and is observable:
 // 1. every flag is validated, and the kind/media-type pair resolved, BEFORE any token work;
+//    an explicit `--capture-config` is read and validated here too, and a kind it disables is
+//    skipped with exit 0 before any token, request or artifact file open;
 // 2. the file is opened (allow-list, regular file, cap) and hashed BEFORE `getToken()`, so a
 //    disallowed or oversize file makes no request at all — not even the token exchange;
 // 3. the token, the journal (when `EVIDGATE_SPOOL_DIR` is set) and the upload.
@@ -18,6 +20,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 import { getToken } from '../auth/getToken.js';
 import { deleteCachedToken } from '../auth/tokenCache.js';
+import { readCaptureConfigFile } from '../captureConfig.js';
 import { CliError, escapeControlCharacters } from '../errors.js';
 import { ExitCode } from '../exitCodes.js';
 import { ProducerSpool } from '../spool.js';
@@ -80,6 +83,7 @@ export const artifactsUploadCommand: CommandDefinition = {
     attempt: { type: 'string', multiple: true },
     'media-type': { type: 'string', multiple: true },
     dir: { type: 'string', multiple: true },
+    'capture-config': { type: 'string', multiple: true },
   },
   run: (context) => runArtifactsUpload(context),
 };
@@ -106,8 +110,15 @@ async function runArtifactsUpload(context: CommandContext): Promise<ExitCode> {
     throw usageError('--producer must be 1..128 of [A-Za-z0-9_.-], starting alphanumeric');
   }
   const attemptNo = readAttempt(flagValue(values, 'attempt'));
-  const mediaType = readMediaType(flagValue(values, 'media-type'), kind, file);
+  const rawMediaType = flagValue(values, 'media-type');
+  assertMediaTypeValue(rawMediaType);
   const dirs = dirValues(values);
+  // A kind the run's pinned capture config disables is skipped before any token, request
+  // or artifact file open: a disabled kind is never captured or uploaded.
+  if (await skipDisabledKind(context, runId, kind, file)) {
+    return ExitCode.Ok;
+  }
+  const mediaType = readMediaType(rawMediaType, kind, file);
   // A malformed deadline refuses before the token exchange (`invalid_config`, §3).
   const deadlineMs = resolveUploadDeadlineMs(env);
   const uploadSeams = uploadDeps(seams);
@@ -236,6 +247,13 @@ function readAttempt(raw: string | undefined): number {
   return Number(raw);
 }
 
+/** Validates an explicitly passed `--media-type` before any config or file work. */
+function assertMediaTypeValue(raw: string | undefined): void {
+  if (raw !== undefined && !mediaTypePattern.test(raw)) {
+    throw usageError('--media-type must be 1..255 characters with no control character');
+  }
+}
+
 /**
  * `--media-type` wins; otherwise the kind's static default decides from the file extension
  * (`artifact-kind-defaults.v1.json`). A kind with no static default, or an extension no
@@ -245,9 +263,7 @@ function readAttempt(raw: string | undefined): number {
  */
 function readMediaType(raw: string | undefined, kind: ArtifactKind, file: string): string {
   if (raw !== undefined) {
-    if (!mediaTypePattern.test(raw)) {
-      throw usageError('--media-type must be 1..255 characters with no control character');
-    }
+    assertMediaTypeValue(raw);
     return raw;
   }
   const derived = mediaTypeFor(kind, file);
@@ -281,4 +297,47 @@ function dirValues(values: ParsedValues): string[] {
 
 function usageError(message: string): CliError {
   return new CliError(message, { code: 'usage', hint: helpHint });
+}
+
+/**
+ * Validates `--capture-config` (fail closed as a usage error) and reports a skipped kind
+ * before any token, request or artifact file open. Returns true when the kind is disabled,
+ * after printing the skip line in the selected output shape.
+ */
+async function skipDisabledKind(
+  context: CommandContext,
+  runId: string,
+  kind: ArtifactKind,
+  file: string,
+): Promise<boolean> {
+  const { config, io, values } = context;
+  const path = flagValue(values, 'capture-config');
+  if (path === undefined) {
+    return false;
+  }
+  if (path.length === 0 || /[\p{Cc}\p{Cf}]/u.test(path)) {
+    throw usageError('--capture-config must be a non-empty path');
+  }
+  const result = await readCaptureConfigFile(path, runId);
+  if (!result.ok) {
+    if (result.refusal === 'unreadable') {
+      throw usageError('--capture-config could not be read');
+    }
+    if (result.refusal === 'foreign_run') {
+      throw usageError('--capture-config is for a different run than --run');
+    }
+    throw usageError('--capture-config is not a valid config.v1 document');
+  }
+  if (!result.config.disabledKinds.has(kind)) {
+    return false;
+  }
+  const name = escapeControlCharacters(file.split(/[\\/]/).pop() ?? file);
+  if (config.json) {
+    io.stdout(
+      `${JSON.stringify({ file: name, kind, state: 'skipped', reason: 'capture_disabled' })}\n`,
+    );
+  } else {
+    io.stdout(`kind=${kind} state=skipped reason=capture_disabled file=${name}\n`);
+  }
+  return true;
 }

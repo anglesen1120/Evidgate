@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Evidgate.BuildingBlocks.Contracts.Validation;
+using Evidgate.Modules.Evidence.Contracts;
 using Evidgate.Modules.Ingestion.Contracts;
 using Shouldly;
 using Xunit;
@@ -54,6 +55,23 @@ public sealed class ContractSchemaRegistryTests
         // document) and 04.1.3-T1's published 32 MiB manifest body.
         Schemas.Value.MaxBytes("capability.v1").ShouldBe(16384L);
         Schemas.Value.MaxBytes(ContractSchemaKeys.Manifest).ShouldBe(33_554_432L);
+    }
+
+    /// <summary>
+    /// The run configuration document's <c>kinds</c> is the closed artifact-kind list the
+    /// server resolves (<see cref="ArtifactKinds.All"/>), not a second copy that can drift when a kind
+    /// joins. Its transport cap is the 128 KiB bound the server validates a stored document against.
+    /// </summary>
+    [Fact]
+    public void ConfigSchema_Kinds_Match_ArtifactKinds_All()
+    {
+        var file = Path.Combine(ContractPaths.ContractsDirectory, "adapter", "config.v1.json");
+        using var schema = JsonDocument.Parse(File.ReadAllText(file));
+        var declared = schema.RootElement.GetProperty("properties").GetProperty("kinds")
+            .GetProperty("properties").EnumerateObject().Select(member => member.Name).ToArray();
+
+        declared.ShouldBe(ArtifactKinds.All);
+        Schemas.Value.MaxBytes("config.v1").ShouldBe(131072L);
     }
 
     /// <summary>

@@ -25,4 +25,8 @@ public interface IRunPlanReader
 /// <c>attempt_no</c> column, so only the key's membership is answered here; the attempt number is a shape
 /// check (<c>&gt;= 1</c>) on the command.
 /// </param>
-public sealed record RunPlanLookup(Guid ProjectId, string ProjectState, bool Planned);
+public sealed record RunPlanLookup(Guid ProjectId, string ProjectState, bool Planned)
+{
+    /// <summary>The artifact kinds the run's stored capture configuration switched off; empty when it stored none.</summary>
+    public IReadOnlyList<string> KindsDisabledAtCreate { get; init; } = [];
+}

@@ -68,6 +68,14 @@ export type IncidentPage = {
 };
 
 export type RunStateDto = {
+    /**
+     * `capture_uncontrolled` when any producer slot declared `capture_control: false` at capability registration, `controlled` once every slot registered a capability that declares `true` or omits the flag, `unknown` otherwise. An observability label only.
+     */
+    capture_control: 'unknown' | 'controlled' | 'capture_uncontrolled';
+    /**
+     * False for a run created before runs stored their capture configuration; such a run has no document and no back-fill.
+     */
+    capture_config_stored: boolean;
     run_id: string;
     state: 'created' | 'queued' | 'running' | 'collecting' | 'complete' | 'incomplete' | 'canceled';
     /**
@@ -574,6 +582,10 @@ export type CreateRunRequest = {
 };
 
 export type RunCreated = {
+    /**
+     * The run's capture configuration: a `config.v1` document pinned to the run. Omitted when the server stored none.
+     */
+    config?: ConfigV1;
     run_id: string;
     state: 'queued';
     /**
@@ -4701,6 +4713,52 @@ export type CapabilityV1 = {
      * ingest_only results are viewable but not gate-eligible unless the manifest is proven complete (00 §10)
      */
     mode: 'full' | 'ingest_only';
+};
+
+/**
+ * Adapter run configuration document v1
+ *
+ * The adapter protocol v1 run-create configuration document (T97, 04.7.1-T1.2). It is assembled server-side at run create (05.2.1-T1 from 06.2.2's per-project capture flags, redaction patterns and per-kind size caps) and delivered to the adapter, which applies redaction and skips capture for a disabled kind before any byte leaves the CI runner. A capability document declaring capture_control: false may ignore this document; the run is then labelled capture_uncontrolled (04.7.1 AC7) when that producer registers its capability, not at run create. Directions: server → adapter. Kinds are the closed 00 §7 artifact-kind list; redaction rule types are the 06.2.2 allowlist. The body is capped at 128 KiB (x-max-bytes) as a defensive transport bound — the 04.7.1 §8 16 KiB rule applies to the capability document, which the adapter sends.
+ */
+export type ConfigV1 = {
+    schema_version: 1;
+    run_id: string;
+    project_id?: string;
+    /**
+     * The closed 00 §7 artifact-kind list; a kind outside it is an unknown member and is rejected here as well as by 06.1.2's kind lookup
+     */
+    kinds: {
+        trace?: KindPolicy;
+        video?: KindPolicy;
+        screenshot?: KindPolicy;
+        raw_report?: KindPolicy;
+        dom_snapshot?: KindPolicy;
+        a11y_snapshot?: KindPolicy;
+        patch?: KindPolicy;
+        ui_hierarchy?: KindPolicy;
+        requirement_document?: KindPolicy;
+        requirement_image?: KindPolicy;
+    };
+};
+
+export type KindPolicy = {
+    /**
+     * false = the adapter must not capture this kind at all (06.2.2 AC4); the server never receives pre-redaction bytes
+     */
+    capture_enabled: boolean;
+    /**
+     * Per-kind policy cap (06 artifact_kind_policy.max_bytes), the cap the artifact upload route enforces; 1 TiB is the schema's sanity bound, the real default is 06.1.2-T3.1's per-kind value
+     */
+    max_bytes?: number;
+    redaction_rules?: Array<RedactionRule>;
+};
+
+export type RedactionRule = {
+    /**
+     * 06.2.2 allowlist — a rule type outside it is rejected at write time (422 redaction_rule_type_unknown)
+     */
+    rule_type: 'header' | 'cookie' | 'form_field' | 'query_param';
+    name_pattern: string;
 };
 
 /**

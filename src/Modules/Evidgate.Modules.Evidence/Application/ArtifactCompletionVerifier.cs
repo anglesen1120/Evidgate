@@ -293,14 +293,16 @@ internal sealed partial class ArtifactCompletionVerifier(
         }
 
         // The effective policy is the project's row resolved against the static per-kind defaults (06.1.2-T3.1),
-        // by the same rule the mint applied. Only a kind with neither a row nor a default, and a row whose capture
-        // switch is off, fail closed — exactly as at mint (T1 decision 3).
+        // by the same rule the mint applied. Only a kind with neither a row nor a default fails closed here. A
+        // run-bound artifact was minted under its run's stored capture document and an issued upload URL stays
+        // valid when the switch later goes off; requirement-input rows have no run document, so the switch is
+        // still re-checked for them.
         var policy = ArtifactKindDefaults.Resolve(
             facts.Kind,
             facts.MaxBytes is { } rowMaxBytes
                 ? new KindPolicyRow(rowMaxBytes, facts.MediaTypes ?? [], facts.CaptureEnabled == true, facts.DefaultSensitivity ?? ArtifactSensitivity.ForKind(facts.Kind))
                 : null);
-        if (policy is null || !policy.CaptureEnabled)
+        if (policy is null || (inputArtifact && !policy.CaptureEnabled))
         {
             return Result.Failure<ArtifactCompletionVerdict>(EvidenceErrors.KindDisabled);
         }

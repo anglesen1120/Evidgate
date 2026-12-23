@@ -249,7 +249,7 @@ position (`#n`) rather than by value, is the server contract (05.1.1, openapi
 | Code                                    | Exit | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | --------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `usage`                                 | 3    | unknown command or flag, or a missing flag value; a one-line help pointer follows                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `write_failed`                          | 3    | `quickstart --write` could not create or write the file (permissions, read-only filesystem, full disk, I/O); the message is fixed and never names the path                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `write_failed`                          | 3    | `quickstart --write` or `runs create --capture-config-out` could not create or write the file (permissions, read-only filesystem, full disk, I/O); the message is fixed and never names the path                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `missing_config`                        | 3    | a required field or token source is unset; the message lists every missing name at once                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `invalid_config`                        | 3    | a value fails validation; the message names the variable and does not echo the value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `dev_token_refused`                     | 3    | `EVIDGATE_DEV_TOKEN` set while `EVIDGATE_ENV` is not exactly `dev`, or the API URL host is not loopback                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
@@ -371,7 +371,8 @@ already refused past its 1 MiB cap stays a fatal `response_too_large` there.
 | Answer                                                                            | Largest legitimate size          | Cap                                |
 | --------------------------------------------------------------------------------- | -------------------------------- | ---------------------------------- |
 | Execution plan page (500 members × `case_id`, `variant_hash`, `case_revision_id`) | about 100 KiB                    | 1 MiB (the one default)            |
-| Token exchange, run create, manifest accepted, finalize, upload-url, errors       | small objects, well under 64 KiB | 1 MiB                              |
+| Token exchange, manifest accepted, finalize, upload-url, errors                   | small objects, well under 64 KiB | 1 MiB                              |
+| Run create (201; with `--capture-config-out` carries the `config.v1` document)    | up to 128 KiB                    | 1 MiB                              |
 | Run decision (`gate`)                                                             | under 256 KiB                    | 256 KiB (`gate` keeps its own cap) |
 | `gate` non-2xx body                                                               | an error envelope                | 64 KiB, cut (`gate` keeps its own) |
 
@@ -601,18 +602,20 @@ refused too. The manifest content is never echoed, not even under `--verbose`.
 ## 9. Run create
 
 `evidgate runs create --manifest-id <uuid> --manifest-hash <sha256:64hex>
-[--release <name>] [--ci-ref <ref>] [--idempotency-key <k>] [--json]`
+[--release <name>] [--ci-ref <ref>] [--idempotency-key <k>]
+[--capture-config-out <path>] [--json]`
 (04.2.2-T2) creates one run for an already-uploaded manifest at
 `POST /v1/projects/{p}/runs` (openapi `createRun`, 00 §9.3, 05.2.1) and prints the
 `run_id`, the manifest hash and the returned state.
 
-| Flag                             | Required | Sent as                                                    | Validation                         |
-| -------------------------------- | -------- | ---------------------------------------------------------- | ---------------------------------- |
-| `--manifest-id <uuid>`           | yes      | body `manifest_id`                                         | a UUID                             |
-| `--manifest-hash <sha256:64hex>` | yes      | not sent — the derived key and `manifest_hash` output only | `^sha256:[0-9a-f]{64}$`            |
-| `--release <name>`               | no       | body `release`                                             | trimmed, 1..128 code points        |
-| `--ci-ref <ref>`                 | no       | body `ref`                                                 | a full git ref (below)             |
-| `--idempotency-key <k>`          | no       | header `Idempotency-Key`                                   | 1..128 printable ASCII (0x21–0x7E) |
+| Flag                             | Required | Sent as                                                    | Validation                                                                 |
+| -------------------------------- | -------- | ---------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `--manifest-id <uuid>`           | yes      | body `manifest_id`                                         | a UUID                                                                     |
+| `--manifest-hash <sha256:64hex>` | yes      | not sent — the derived key and `manifest_hash` output only | `^sha256:[0-9a-f]{64}$`                                                    |
+| `--release <name>`               | no       | body `release`                                             | trimmed, 1..128 code points                                                |
+| `--ci-ref <ref>`                 | no       | body `ref`                                                 | a full git ref (below)                                                     |
+| `--idempotency-key <k>`          | no       | header `Idempotency-Key`                                   | 1..128 printable ASCII (0x21–0x7E)                                         |
+| `--capture-config-out <path>`    | no       | not sent — validates and writes the 201 `config` member    | a non-empty path with no control character; replaced atomically, mode 0600 |
 
 The route requires an `Idempotency-Key` header (00 §9.1): the CLI sends its own
 or a derived one (below), so a retried step replays the stored 201 instead of
@@ -633,6 +636,8 @@ Order of operations (observable):
      one-line help pointer.
    - `--idempotency-key` must be 1..128 printable ASCII characters (0x21–0x7E,
      no whitespace or control), else exit 3 `usage`.
+   - `--capture-config-out` must be a non-empty path with no control character,
+     else exit 3 `usage`; the path is not touched until the 201 is accepted.
    - Every option may be given only once: a repeated option (e.g. `--release`
      twice) is exit 3 `usage` with `--<flag> may be given only once`, before any
      request.
@@ -646,7 +651,18 @@ Order of operations (observable):
    (`AbortSignal.timeout(30_000)`) and no retry.
 3. A 201 body must be `{ run_id: <uuid>, state: <non-empty string> }` and its
    `state` must match `^[a-z][a-z0-9_]{0,31}$`; anything else is exit 3
-   `request_failed` and the body is never echoed.
+   `request_failed` and the body is never echoed. The 201 may also carry a
+   `config` member: the run's pinned `config.v1` capture configuration document
+   (up to 128 KiB, still under the 1 MiB response cap, §5.1). The document is
+   treated as data only: it is validated against the packaged `config.v1` schema
+   and its `run_id` must equal the created `run_id`. Without
+   `--capture-config-out` it is ignored. With `--capture-config-out` the run id
+   and state are printed first, then the validated document is written to the
+   path atomically (temp file mode 0600, fsync, rename); a missing, invalid or
+   foreign-run `config` (or a write failure, `write_failed`) exits 3 AFTER the
+   run id is printed, so the created run is never lost. A replayed create returns
+   the stored document and writes it the same way. A run created before the
+   document existed has none; no document is back-filled.
 4. A non-2xx reply maps through §5: the server's `error.code` when it is a safe
    identifier (else `request_failed`), its message redacted, capped at 200 code
    points and escaped, `request_id` from the body else the `X-Request-Id`
@@ -1206,13 +1222,28 @@ sensitive local data and a purge failure is reported, never hidden.
 ```sh
 evidgate artifacts upload --run <run_id> --file <path> --kind <kind>
   [--producer <slot>] --execution-key <sha256>
-  [--attempt <n>] [--media-type <type>] [--dir <root>]... [--json]
+  [--attempt <n>] [--media-type <type>] [--dir <root>]...
+  [--capture-config <path>] [--json]
 ```
 
 - `--run` is the openapi `RunId` (UUID); `--file` is one file (one artifact per
   invocation); `--kind` is the closed server list (T20): `trace`, `video`,
   `screenshot`, `raw_report`, `dom_snapshot`, `a11y_snapshot`, `patch`,
   `ui_hierarchy`.
+- `--capture-config <path>` is the run's pinned `config.v1` document (a bounded
+  read of at most 128 KiB / 131072 bytes; it must be a regular file, not empty
+  or oversize). The document must pass the packaged `config.v1`
+  schema and its `run_id` must equal `--run`; an unreadable, invalid or
+  foreign-run file is exit 3 `usage` before any token, request or artifact file
+  open (fail closed). Only each kind's `capture_enabled` flag is read: a kind
+  with `capture_enabled: false` is skipped before any token, request or artifact
+  file open, with exit 0 and either
+  `kind=<kind> state=skipped reason=capture_disabled file=<name>` or, under
+  `--json`, `{ "file", "kind", "state": "skipped", "reason": "capture_disabled" }`.
+  Other kinds upload unchanged. The CLI applies no redaction and never compiles
+  `name_pattern` into a pattern. The upload-url route still refuses a kind
+  disabled at that moment; a document-disabled kind stays skipped here even if
+  re-enabled since, and an already issued upload URL stays valid.
 - `--producer` is the manifest slot id of T54 (`shard-<index>`); it defaults to
   `shard-1`, the unsharded slot, and a sharded job passes its own `--producer`.
   The charset is the producer guard of every producer command

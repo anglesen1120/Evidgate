@@ -45,8 +45,16 @@ internal sealed class FirstSendCapabilityService(AdapterCapabilityRegistrar regi
             .RegisterAsync(extraction.AdapterName!, extraction.Document, cancellationToken, "/ext/capability")
             .ConfigureAwait(false);
 
-        return registered.IsSuccess
-            ? Result.Success(new FirstSendCapabilityOutcome(true, registered.Value.Id))
-            : Result.Failure<FirstSendCapabilityOutcome>(registered.Error!);
+        if (!registered.IsSuccess)
+        {
+            return Result.Failure<FirstSendCapabilityOutcome>(registered.Error!);
+        }
+
+        // capability.v1 requires `supports` and types `capture_control` as a boolean when present, so the flag is
+        // read only after the schema accepted the document; absent means the adapter honours the configuration.
+        var captureControl = !extraction.Document.GetProperty("supports").TryGetProperty("capture_control", out var declared)
+            || declared.GetBoolean();
+
+        return Result.Success(new FirstSendCapabilityOutcome(true, registered.Value.Id, captureControl));
     }
 }
