@@ -4,6 +4,7 @@
 import { InjectionToken } from '@angular/core';
 import { escapeFormatChars } from '@web/shared/ui/values/ref-name-display';
 
+import type { CurrentSettings, OperatorApi } from '../api/operator-api';
 import type { SettingsView } from '../api/operator-wire';
 
 interface FieldCopy {
@@ -18,9 +19,24 @@ interface FieldCopy {
 
 export type SettingsField = FieldCopy &
   (
-    | { readonly kind: 'number'; readonly min: number; readonly max: number }
+    | {
+        readonly kind: 'number';
+        readonly min: number;
+        readonly max: number;
+        /** A stored number that means nothing is set: the input is empty and `label` stands for it. */
+        readonly unset?: { readonly from: number; readonly label: string };
+      }
     /** Text without spaces or control characters, such as an identifier. */
     | { readonly kind: 'text' }
+    /** One of the values the server offers; without any, the stored value can only be kept. */
+    | {
+        readonly kind: 'choice';
+        readonly choices: () => readonly string[];
+        readonly placeholder: string;
+        /** Says a value in use is no longer offered. */
+        readonly outside: (value: string) => string;
+        readonly fixed: string;
+      }
   );
 
 export interface SettingsSecret {
@@ -28,6 +44,10 @@ export interface SettingsSecret {
   readonly label: string;
   /** Set when the first save needs a value; said when it has none. */
   readonly required?: string;
+  /** What publishing a typed value changes; the operator confirms it before anything is sent. */
+  readonly consent: { readonly title: string; readonly body: string };
+  /** The text for a refusal reason this slot words itself; `null` leaves it to the shared text. */
+  refusal?(reason: string): string | null;
 }
 
 export interface PublishedNotice {
@@ -55,6 +75,12 @@ export interface SettingsGroup {
   /** Said while nothing is configured; afterwards the form names the active revision instead. */
   readonly firstSaveNote?: string;
   published(revision: number, values: Readonly<Record<string, unknown>>): PublishedNotice;
+  /** Set for a group whose publish has a route of its own. */
+  write?(
+    api: OperatorApi,
+    fields: Readonly<Record<string, unknown>>,
+    etag: string,
+  ): Promise<CurrentSettings>;
 }
 
 export const SETTINGS_GROUP = new InjectionToken<SettingsGroup>('console settings group');
@@ -74,6 +100,33 @@ export function fieldDraft(value: unknown): string {
   return typeof value === 'number' || typeof value === 'string' ? String(value) : '';
 }
 
+function isUnset(field: SettingsField, value: unknown): boolean {
+  return (
+    field.kind === 'number' &&
+    field.unset !== undefined &&
+    typeof value === 'number' &&
+    value >= field.unset.from
+  );
+}
+
+/** A field's stored value as text to show, naming the number that means nothing is set. */
+export function shownValue(field: SettingsField, value: unknown): string {
+  if (field.kind === 'number' && field.unset && isUnset(field, value)) return field.unset.label;
+  return fieldText(value);
+}
+
+/** A field's stored value as its input holds it. */
+export function draftValue(field: SettingsField, value: unknown): string {
+  return isUnset(field, value) ? '' : fieldDraft(value);
+}
+
+/** What publishing sends for a field, from the typed `draft` and the `stored` value. */
+export function sentValue(field: SettingsField, draft: string, stored: unknown): unknown {
+  if (field.kind === 'number') return Number(draft);
+  // With nothing to choose from, the server takes only the stored value back, even a blank one.
+  return field.kind === 'choice' && field.choices().length === 0 ? stored : draft;
+}
+
 /** What is in force for a field: the applied value where the server names one. */
 export function inForce(view: SettingsView | undefined, name: string): unknown {
   const applied = view?.applied[name];
@@ -82,5 +135,9 @@ export function inForce(view: SettingsView | undefined, name: string): unknown {
 
 export function accepts(field: SettingsField, draft: string): boolean {
   if (field.kind === 'text') return draft !== '' && !/[\s\p{Cc}]/u.test(draft);
+  if (field.kind === 'choice') {
+    const choices = field.choices();
+    return choices.length === 0 || choices.includes(draft);
+  }
   return /^\d+$/.test(draft) && Number(draft) >= field.min && Number(draft) <= field.max;
 }

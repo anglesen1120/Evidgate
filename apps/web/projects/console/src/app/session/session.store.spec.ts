@@ -9,6 +9,7 @@ const SESSION = {
   displayId: '00000000-0000-4000-8000-00000000a001',
   idleExpiresAt: new Date(START + 30 * 60_000).toISOString(),
   absoluteExpiresAt: new Date(START + 8 * 3_600_000).toISOString(),
+  signedInRecently: true,
 };
 
 describe('a session shared by two tabs', () => {

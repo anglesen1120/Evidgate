@@ -2,7 +2,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { watchProblems } from './checks';
-import { OperatorMock, refuse } from './operator-mock';
+import { OperatorMock } from './operator-mock';
 import {
   clientField,
   openSignIn,
@@ -164,7 +164,7 @@ for (const [choice, notice, days] of [
 test('a sign-in again request starts on Cancel and returns the focus', async ({ page }) => {
   const mock = await OperatorMock.install(page);
   await openSignIn(page, 'en');
-  mock.script('google-publish', refuse(403, 'sign_in_required'));
+  mock.recentSignIn = false;
   await tabTo(page, page.locator(secretField('google')));
   await page.keyboard.type(TYPED_SECRET);
   await page.keyboard.press('Enter');
@@ -192,6 +192,10 @@ test('a stale sign-in publish is settled by keyboard and sends nothing again', a
   await page.keyboard.type('my-client.apps.googleusercontent.com');
   await tabTo(page, page.locator(secretField('google')));
   await page.keyboard.type(TYPED_SECRET);
+  await page.keyboard.press('Enter');
+  const consent = page.getByRole('alertdialog', { name: 'Use a new Google client secret?' });
+  await expect(consent.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
   await expect(page.locator('ops-conflict-panel h2')).toBeFocused();
 

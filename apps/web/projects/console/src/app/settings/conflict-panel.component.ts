@@ -7,7 +7,7 @@ import { escapeFormatChars } from '@web/shared/ui/values/ref-name-display';
 
 import { BannerComponent } from '../ui/banner.component';
 import { SECRET_DROPPED } from '../ui/secret-field.component';
-import { fieldText, inForce } from './settings-group';
+import { inForce, shownValue } from './settings-group';
 import type { SettingsStore } from './settings.store';
 
 @Component({
@@ -117,7 +117,7 @@ export class ConflictPanelComponent {
       name: field.name,
       label: field.rowLabel ?? field.label,
       yours: escapeFormatChars(draft[field.name] ?? ''),
-      current: fieldText(inForce(view, field.name)),
+      current: shownValue(field, inForce(view, field.name)),
     }));
   });
 }

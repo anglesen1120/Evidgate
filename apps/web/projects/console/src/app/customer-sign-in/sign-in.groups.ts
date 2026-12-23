@@ -11,6 +11,7 @@ function providerGroup(
   name: string,
   publishLabel: string,
   heading: string,
+  consentTitle: string,
 ): SettingsGroup {
   return {
     id,
@@ -37,6 +38,10 @@ function providerGroup(
         name: 'client_secret',
         label: $localize`:@@console.sign-in-settings.client-secret:Client secret`,
         required: $localize`:@@console.sign-in-settings.client-secret-required:Enter the client secret. The first save needs it. Nothing was saved.`,
+        consent: {
+          title: consentTitle,
+          body: $localize`:@@console.sign-in-settings.consent:Customers who sign in with ${name}:provider: are checked with this client secret from their next sign-in. The one in use now is no longer used.`,
+        },
       },
     ],
     published: () => ({
@@ -53,6 +58,7 @@ export const SIGN_IN_GROUPS: readonly SettingsGroup[] = [
     'Google Workspace',
     $localize`:@@console.sign-in-settings.publish-google:Publish Google settings`,
     $localize`:@@console.sign-in-settings.published-google:Google Workspace settings published`,
+    $localize`:@@console.sign-in-settings.consent-google:Use a new Google client secret?`,
   ),
   providerGroup(
     'signin.entra',
@@ -60,5 +66,6 @@ export const SIGN_IN_GROUPS: readonly SettingsGroup[] = [
     'Microsoft Entra ID',
     $localize`:@@console.sign-in-settings.publish-entra:Publish Entra ID settings`,
     $localize`:@@console.sign-in-settings.published-entra:Microsoft Entra ID settings published`,
+    $localize`:@@console.sign-in-settings.consent-entra:Use a new Entra ID client secret?`,
   ),
 ];

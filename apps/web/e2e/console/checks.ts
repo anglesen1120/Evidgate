@@ -27,6 +27,8 @@ const NOT_TRANSLATED = [
   /Evidgate|Google Workspace|Microsoft Entra ID|OpenID Connect|Client ID|Tiếng Việt|English|ETag|UTC/g,
   /identity\.api_token|max_lifetime_days(: \d+)?/g,
   /signin\.(google|entra)|client_id: \S*|client_secret|\S+\.apps\.googleusercontent\.com/g,
+  /ai\.spend|(small_model|large_model|daily_cap_micro)(: [\w-]+)?|provider_key|billing:write/g,
+  /Anthropic|api\.example\.test|example-model-\w+|example drill|enabled|disabled|shadow/g,
   /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|…[0-9a-f]{4}/g,
   /req-example-\d+|example-hash-\d+/g,
   /\d{4}-\d\d-\d\dT[\d:.]+(Z|[+-]\d\d:\d\d)/g,
@@ -156,7 +158,7 @@ export async function expectSoundScreen(
  */
 export async function unreachable(page: Page): Promise<string[]> {
   return page.evaluate(() => {
-    const dialog = document.querySelector('[role="dialog"]');
+    const dialog = document.querySelector('[role="dialog"], [role="alertdialog"]');
     const scope = dialog ?? document.body;
     const faults: string[] = [];
     const inside = (box: DOMRect) =>

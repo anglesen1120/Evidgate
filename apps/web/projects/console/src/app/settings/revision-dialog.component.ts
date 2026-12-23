@@ -9,7 +9,7 @@ import { escapeFormatChars } from '@web/shared/ui/values/ref-name-display';
 
 import type { SettingsHistoryItem } from '../api/operator-wire';
 import { ActorComponent } from './actor.component';
-import { fieldText, type SettingsGroup } from './settings-group';
+import { shownValue, type SettingsGroup } from './settings-group';
 
 @Component({
   selector: 'ops-revision-dialog',
@@ -136,7 +136,9 @@ export class RevisionDialogComponent {
   );
 
   protected lines(values: Readonly<Record<string, unknown>>): string[] {
-    return this.group().fields.map((field) => `${field.name}: ${fieldText(values[field.name])}`);
+    return this.group().fields.map(
+      (field) => `${field.name}: ${shownValue(field, values[field.name])}`,
+    );
   }
 
   protected shown(value: string | null): string {

@@ -60,7 +60,7 @@
   }
   @if (store().failure(); as failure) {
     @if (failure.message) {
-      <ops-banner [tone]="'destructive'">
+      <ops-banner [tone]="'destructive'" [heading]="failure.heading">
         @if (context) {
           <p class="m-0 font-semibold">{{ context }}</p>
         }

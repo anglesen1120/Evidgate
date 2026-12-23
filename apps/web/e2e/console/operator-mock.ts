@@ -5,6 +5,7 @@ import type { Page, Request, Route } from '@playwright/test';
 import historyWire from '../../../../fixtures/operator-console/settings-history.json';
 import settingsWire from '../../../../fixtures/operator-console/settings.json';
 import sessionWire from '../../../../fixtures/operator-console/session.json';
+import { type AiGroup, AiMock } from './ai-mock';
 import { type Provider, SignInMock } from './sign-in-mock';
 
 /** The page's clock: the prototype's example afternoon. */
@@ -16,7 +17,16 @@ const REQUEST_ID = 'req-example-0007';
 
 type TokenEndpoint = 'session' | 'signOut' | 'settings' | 'history' | 'publish' | 'authStart';
 type SignInAction = 'settings' | 'history' | 'publish';
-export type Endpoint = TokenEndpoint | `${Provider}-${SignInAction}`;
+type AiEndpoint =
+  | 'aiOverview'
+  | 'aiModels'
+  | 'aiModelsHistory'
+  | 'aiModelsPublish'
+  | 'aiCap'
+  | 'aiCapHistory'
+  | 'aiCapPublish'
+  | 'aiSwitch';
+export type Endpoint = TokenEndpoint | AiEndpoint | `${Provider}-${SignInAction}`;
 
 export interface Refusal {
   readonly kind: 'refuse';
@@ -69,6 +79,9 @@ export class OperatorMock {
   revisions: Revision[] = [...HISTORY];
   pageSize = 20;
   readonly signIn = new SignInMock();
+  readonly ai = new AiMock();
+  /** False once the sign-in is too old for a secret or a platform command. */
+  recentSignIn = true;
   private readonly scripted = new Map<Endpoint, Answer>();
   private signedIn = true;
   private skipped = 0;
@@ -132,6 +145,7 @@ export class OperatorMock {
     if (endpoint === 'authStart') return route.abort('aborted');
     if (!this.signedIn) return this.refused(route, refuse(401, 'unauthenticated'));
     if (isSignIn(endpoint)) return this.signInAnswer(route, request, endpoint);
+    if (isAi(endpoint)) return this.aiAnswer(route, request, endpoint);
     switch (endpoint) {
       case 'session':
         return this.json(route, this.session());
@@ -164,6 +178,33 @@ export class OperatorMock {
     return this.json(route, this.signIn.view(provider), { etag });
   }
 
+  private aiAnswer(route: Route, request: Request, endpoint: AiEndpoint): Promise<void> {
+    const group: AiGroup = endpoint.startsWith('aiCap') ? 'ai.spend' : 'ai';
+    if (endpoint === 'aiOverview') return this.json(route, this.ai.overview());
+    if (endpoint === 'aiSwitch') return this.switched(route, request);
+    if (endpoint.endsWith('History')) return this.json(route, this.ai.history(group));
+    if (endpoint.endsWith('Publish')) {
+      if (request.headers()['if-match'] !== this.ai.etag(group)) {
+        return this.refused(route, refuse(412, 'precondition_failed'));
+      }
+      this.ai.publish(group, request.postDataJSON(), NOW);
+    }
+    return this.json(route, this.ai.view(group), { etag: this.ai.etag(group) });
+  }
+
+  private switched(route: Route, request: Request): Promise<void> {
+    if (request.headers()['if-match'] !== this.ai.switchEtag()) {
+      return this.refused(route, refuse(412, 'precondition_failed'));
+    }
+    const sent = request.postDataJSON() as { mode: string; reason?: string };
+    this.ai.setSwitch(sent.mode, sent.reason ?? null, NOW);
+    return this.json(
+      route,
+      { ...this.ai.switchState(), set_by: OPERATOR },
+      { etag: this.ai.switchEtag() },
+    );
+  }
+
   private headers(more: Record<string, string> = {}): Record<string, string> {
     const now = Date.parse(NOW) + this.skipped + (Date.now() - this.started);
     return { date: new Date(now).toUTCString(), ...more };
@@ -193,6 +234,7 @@ export class OperatorMock {
       display_id: OPERATOR,
       idle_expires_at: new Date(now + 30 * 60_000).toISOString(),
       absolute_expires_at: new Date(now + 7 * 3_600_000).toISOString(),
+      signed_in_recently: this.recentSignIn,
     };
   }
 
@@ -243,6 +285,21 @@ function isSignIn(endpoint: Endpoint): endpoint is `${Provider}-${SignInAction}`
   return endpoint.includes('-');
 }
 
+function isAi(endpoint: Endpoint): endpoint is AiEndpoint {
+  return endpoint.startsWith('ai');
+}
+
+const AI_ENDPOINTS: Readonly<Record<string, AiEndpoint>> = {
+  'GET /internal/operator/ai': 'aiOverview',
+  'GET /internal/operator/settings/ai': 'aiModels',
+  'GET /internal/operator/settings/ai/history': 'aiModelsHistory',
+  'PUT /internal/operator/settings/ai': 'aiModelsPublish',
+  'GET /internal/operator/settings/ai.spend': 'aiCap',
+  'GET /internal/operator/settings/ai.spend/history': 'aiCapHistory',
+  'PUT /internal/operator/ai-spend/global-cap': 'aiCapPublish',
+  'POST /internal/operator/healing/switch': 'aiSwitch',
+};
+
 function signInEndpoints(provider: Provider): Record<string, Endpoint> {
   const group = `/internal/operator/settings/signin.${provider}`;
   return {
@@ -257,6 +314,7 @@ function endpointOf(method: string, path: string): Endpoint | null {
   const known: Record<string, Endpoint> = {
     ...signInEndpoints('google'),
     ...signInEndpoints('entra'),
+    ...AI_ENDPOINTS,
     'GET /internal/operator/session': 'session',
     'POST /internal/operator/session/sign-out': 'signOut',
     'GET /internal/operator/auth/start': 'authStart',

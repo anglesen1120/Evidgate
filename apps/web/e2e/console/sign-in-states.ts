@@ -4,7 +4,7 @@ import { expect, type Page } from '@playwright/test';
 
 import { OperatorMock, refuse, type Answer } from './operator-mock';
 import { ENTRA_CLIENT_ID, type Provider } from './sign-in-mock';
-import { consolePath, DIALOG, type Locale, type State } from './states';
+import { CONSENT, consolePath, DIALOG, type Locale, type State } from './states';
 
 /** A value that must never show up anywhere but the input it is typed into. */
 export const TYPED_SECRET = 'e2e-typed-secret-value';
@@ -31,11 +31,18 @@ export async function publishSignIn(
   await page.locator(publishButton(provider)).click();
 }
 
+/** Answers the consent dialog a secret publish waits behind; Cancel comes first in it. */
+export async function consent(page: Page): Promise<void> {
+  await page.locator(`${CONSENT} button`).last().click();
+  await expect(page.locator(CONSENT)).toHaveCount(0);
+}
+
 async function conflict(page: Page, mock: OperatorMock, locale: Locale): Promise<void> {
   await openSignIn(page, locale);
   mock.signIn.supersede('google', 'their-client.apps.googleusercontent.com');
   await page.locator(clientField('google')).fill('my-client.apps.googleusercontent.com');
   await publishSignIn(page, 'google');
+  await consent(page);
   await expect(page.locator('ops-conflict-panel table')).toBeVisible();
 }
 
@@ -59,6 +66,7 @@ function refused(id: string, prototype: string | null, answer: Answer, settled: 
     await openSignIn(page, locale);
     mock.script('google-publish', answer);
     await publishSignIn(page, 'google');
+    await consent(page);
     await expect(page.locator(settled).first()).toBeVisible();
     await expect(page.locator(secretField('google'))).toHaveCount(
       answer.kind === 'refuse' && answer.code === 'forbidden' ? 0 : 1,
@@ -79,6 +87,7 @@ function published(provider: Provider): State {
   return state(`success-${provider}`, 'success', async (page, _mock, locale) => {
     await openSignIn(page, locale);
     await publishSignIn(page, provider);
+    await consent(page);
     await expect(banner(page, 'success').locator('h2')).toBeFocused();
     await expect(page.locator(secretField(provider))).toHaveValue('');
   });
@@ -131,7 +140,20 @@ export const SIGN_IN_STATES: readonly State[] = [
   ),
   refused('publish-unconfirmed', null, { kind: 'lost' }, 'ops-banner [data-tone="destructive"]'),
   refused('publish-refused', null, refuse(403, 'forbidden'), 'ops-load-failure'),
-  refused('reauth', 'reauth', refuse(403, 'sign_in_required'), DIALOG),
+  state('consent', null, async (page, _mock, locale) => {
+    await openSignIn(page, locale);
+    await publishSignIn(page, 'google');
+    await expect(page.locator(CONSENT)).toBeVisible();
+  }),
+  state('reauth', 'reauth', async (page, mock, locale) => {
+    await openSignIn(page, locale);
+    mock.recentSignIn = false;
+    await publishSignIn(page, 'google');
+    await expect(page.locator(DIALOG)).toBeVisible();
+    await expect(page.locator(CONSENT)).toHaveCount(0);
+  }),
+  // The sign-in aged between the check and the publish: the server's refusal says so instead.
+  refused('reauth-server', null, refuse(403, 'sign_in_required'), DIALOG),
   refused('publishing', null, { kind: 'hold' }, 'button[aria-busy="true"]'),
   state('client-id-invalid', null, async (page, _mock, locale) => {
     await openSignIn(page, locale);

@@ -602,6 +602,350 @@
         <source>Leave blank to keep the current one. The stored value is never shown.</source>
         <target state="translated">Để trống để giữ khoá hiện tại. Giá trị đã lưu không bao giờ được hiển thị.</target>
       </trans-unit>
+      <trans-unit id="console.ai.cap" datatype="html">
+        <source>Cap (integer micro-units)</source>
+        <target state="translated">Hạn mức (đơn vị micro, số nguyên)</target>
+      </trans-unit>
+      <trans-unit id="console.ai.cap-change" datatype="html">
+        <source>Change (micro-units)</source>
+        <target state="translated">Thay đổi (đơn vị micro)</target>
+      </trans-unit>
+      <trans-unit id="console.ai.cap-hint" datatype="html">
+        <source>Counted per UTC day. Changing the cap does not reset today's spend. Alert at 80%, once a day.</source>
+        <target state="translated">Tính theo ngày UTC. Đổi hạn mức không đặt lại chi phí hôm nay. Cảnh báo ở mức 80%, mỗi ngày một lần.</target>
+      </trans-unit>
+      <trans-unit id="console.ai.cap-invalid" datatype="html">
+        <source>Enter a whole number of 0 or more. The current cap is still in use.</source>
+        <target state="translated">Nhập số nguyên từ 0 trở lên. Hạn mức hiện tại vẫn được dùng.</target>
+      </trans-unit>
+      <trans-unit id="console.ai.cap-revisions" datatype="html">
+        <source>Spend cap revisions</source>
+        <target state="translated">Lịch sử hạn mức chi</target>
+      </trans-unit>
+      <trans-unit id="console.ai.cap-saved" datatype="html">
+        <source>The new cap of <x id="cap" equiv-text="cap"/> micro-units applies to the next AI call. Today's spend is not reset.</source>
+        <target state="translated">Hạn mức mới <x id="cap" equiv-text="cap"/> đơn vị micro áp dụng từ lần gọi AI kế tiếp. Chi phí hôm nay không được đặt lại.</target>
+      </trans-unit>
+      <trans-unit id="console.ai.cap-saved-title" datatype="html">
+        <source>Spend cap saved</source>
+        <target state="translated">Đã lưu hạn mức chi</target>
+      </trans-unit>
+      <trans-unit id="console.ai.cap-title" datatype="html">
+        <source>Daily spend cap (platform)</source>
+        <target state="translated">Hạn mức chi mỗi ngày (toàn nền tảng)</target>
+      </trans-unit>
+      <trans-unit id="console.ai.cap-unset" datatype="html">
+        <source>Not published</source>
+        <target state="translated">Chưa công bố</target>
+      </trans-unit>
+      <trans-unit id="console.ai.cap-zero-body" datatype="html">
+        <source>No AI call is sent until a higher cap is set.</source>
+        <target state="translated">Không yêu cầu AI nào được gửi cho đến khi đặt hạn mức cao hơn.</target>
+      </trans-unit>
+      <trans-unit id="console.ai.cap-zero-title" datatype="html">
+        <source>AI calls are refused: the cap is 0</source>
+        <target state="translated">Yêu cầu AI bị từ chối: hạn mức là 0</target>
+      </trans-unit>
+      <trans-unit id="console.ai.changed-body" datatype="html">
+        <source>Someone else set the switch first, so your command did nothing. The current state is shown below; run a command again only if it is still wanted.</source>
+        <target state="translated">Người khác đã đặt công tắc trước, nên lệnh của bạn không có tác dụng. Trạng thái hiện tại hiển thị bên dưới; chỉ chạy lại lệnh nếu vẫn cần.</target>
+      </trans-unit>
+      <trans-unit id="console.ai.changed-title" datatype="html">
+        <source>The switch changed before your command</source>
+        <target state="translated">Công tắc đã đổi trước lệnh của bạn</target>
+      </trans-unit>
+      <trans-unit id="console.ai.choose-mode" datatype="html">
+        <source>Choose a mode</source>
+        <target state="translated">Chọn chế độ</target>
+      </trans-unit>
+      <trans-unit id="console.ai.consent-body" datatype="html">
+        <source>From the next AI call, requests of every organization are sent with this key. The one in use now is no longer used.</source>
+        <target state="translated">Từ lần gọi AI kế tiếp, yêu cầu của mọi tổ chức được gửi bằng khoá này. Khoá đang dùng sẽ không còn được dùng.</target>
+      </trans-unit>
+      <trans-unit id="console.ai.consent-title" datatype="html">
+        <source>Use a new API key?</source>
+        <target state="translated">Dùng khoá API mới?</target>
+      </trans-unit>
+      <trans-unit id="console.ai.description" datatype="html">
+        <source>Platform-wide: applies to every organization.</source>
+        <target state="translated">Toàn nền tảng: áp dụng cho mọi tổ chức.</target>
+      </trans-unit>
+      <trans-unit id="console.ai.enabled-unavailable" datatype="html">
+        <source>The server does not offer this mode yet.</source>
+        <target state="translated">Máy chủ chưa cung cấp chế độ này.</target>
+      </trans-unit>
+      <trans-unit id="console.ai.key" datatype="html">
+        <source>API key</source>
+        <target state="translated">Khoá API</target>
+      </trans-unit>
+      <trans-unit id="console.ai.key-invalid" datatype="html">
+        <source>This is not a usable API key. Check for spaces or line breaks. The key in use is unchanged.</source>
+        <target state="translated">Đây không phải khoá API dùng được. Kiểm tra dấu cách hoặc xuống dòng. Khoá đang dùng không đổi.</target>
+      </trans-unit>
+      <trans-unit id="console.ai.key-no-model" datatype="html">
+        <source>Choose a model first: the key is checked with a call to it. Nothing was saved.</source>
+        <target state="translated">Hãy chọn mô hình trước: khoá được kiểm tra bằng một lần gọi tới mô hình. Chưa lưu gì.</target>
+      </trans-unit>
+      <trans-unit id="console.ai.key-no-provider" datatype="html">
+        <source>No AI provider is installed, so a key cannot be checked. Nothing was saved.</source>
+        <target state="translated">Chưa cài nhà cung cấp AI nào nên không kiểm tra được khoá. Chưa lưu gì.</target>
+      </trans-unit>
+      <trans-unit id="console.ai.key-refused" datatype="html">
+        <source>The provider did not accept this key, so it was not stored. The key in use is unchanged.</source>
+        <target state="translated">Nhà cung cấp không chấp nhận khoá này nên khoá không được lưu. Khoá đang dùng không đổi.</target>
+      </trans-unit>
+      <trans-unit id="console.ai.key-stopped" datatype="html">
+        <source>A new key is checked with a model call, and AI is stopped. Restore AI first. Nothing was saved.</source>
+        <target state="translated">Khoá mới được kiểm tra bằng một lần gọi mô hình, mà AI đang bị dừng. Hãy khôi phục AI trước. Chưa lưu gì.</target>
+      </trans-unit>
+      <trans-unit id="console.ai.large-model" datatype="html">
+        <source>Large model</source>
+        <target state="translated">Mô hình lớn</target>
+      </trans-unit>
+      <trans-unit id="console.ai.last-change" datatype="html">
+        <source>Last changed</source>
+        <target state="translated">Thay đổi lần cuối</target>
+      </trans-unit>
+      <trans-unit id="console.ai.lower-only" datatype="html">
+        <source>You can lower the cap. Raising it needs the billing:write permission.</source>
+        <target state="translated">Bạn có thể hạ hạn mức. Nâng hạn mức cần quyền billing:write.</target>
+      </trans-unit>
+      <trans-unit id="console.ai.mode-enabled" datatype="html">
+        <source>repairs are applied</source>
+        <target state="translated">sửa chữa được áp dụng</target>
+      </trans-unit>
+      <trans-unit id="console.ai.mode-hint" datatype="html">
+        <source>No preselection. Restore runs only after you choose.</source>
+        <target state="translated">Không chọn sẵn chế độ nào. Chỉ khôi phục sau khi bạn chọn.</target>
+      </trans-unit>
+      <trans-unit id="console.ai.mode-shadow" datatype="html">
+        <source>proposals only, nothing applied</source>
+        <target state="translated">chỉ đề xuất, không áp dụng</target>
+      </trans-unit>
+      <trans-unit id="console.ai.model-fixed" datatype="html">
+        <source>No model catalog is installed, so this model cannot be changed here.</source>
+        <target state="translated">Chưa cài danh mục mô hình nên không đổi được mô hình ở đây.</target>
+      </trans-unit>
+      <trans-unit id="console.ai.model-hint" datatype="html">
+        <source>The catalog ships with the installed adapter; no free-form names.</source>
+        <target state="translated">Danh mục đi kèm bộ chuyển đổi đã cài; không nhập tên tự do.</target>
+      </trans-unit>
+      <trans-unit id="console.ai.model-invalid" datatype="html">
+        <source>Choose a model from the catalog. Nothing was saved.</source>
+        <target state="translated">Chọn một mô hình trong danh mục. Chưa lưu gì.</target>
+      </trans-unit>
+      <trans-unit id="console.ai.model-outside" datatype="html">
+        <source><x id="model" equiv-text="model"/> (not in the catalog)</source>
+        <target state="translated"><x id="model" equiv-text="model"/> (không có trong danh mục)</target>
+      </trans-unit>
+      <trans-unit id="console.ai.model-placeholder" datatype="html">
+        <source>Choose a model</source>
+        <target state="translated">Chọn mô hình</target>
+      </trans-unit>
+      <trans-unit id="console.ai.model-revisions" datatype="html">
+        <source>Model and key revisions</source>
+        <target state="translated">Lịch sử mô hình và khoá</target>
+      </trans-unit>
+      <trans-unit id="console.ai.models-change" datatype="html">
+        <source>Change (small, large model)</source>
+        <target state="translated">Thay đổi (mô hình nhỏ, lớn)</target>
+      </trans-unit>
+      <trans-unit id="console.ai.models-title" datatype="html">
+        <source>Provider and model</source>
+        <target state="translated">Nhà cung cấp và mô hình</target>
+      </trans-unit>
+      <trans-unit id="console.ai.never-set" datatype="html">
+        <source>Never set</source>
+        <target state="translated">Chưa từng đặt</target>
+      </trans-unit>
+      <trans-unit id="console.ai.no-ceiling-body" datatype="html">
+        <source>No paid AI provider is installed, so no daily ceiling applies.</source>
+        <target state="translated">Chưa cài đặt nhà cung cấp AI trả phí nên không áp dụng trần theo ngày.</target>
+      </trans-unit>
+      <trans-unit id="console.ai.no-ceiling-title" datatype="html">
+        <source>No daily ceiling</source>
+        <target state="translated">Không có trần theo ngày</target>
+      </trans-unit>
+      <trans-unit id="console.ai.platform-mode" datatype="html">
+        <source>Platform mode</source>
+        <target state="translated">Chế độ toàn nền tảng</target>
+      </trans-unit>
+      <trans-unit id="console.ai.provider" datatype="html">
+        <source>Provider</source>
+        <target state="translated">Nhà cung cấp</target>
+      </trans-unit>
+      <trans-unit id="console.ai.provider-http" datatype="html">
+        <source>Anthropic API (fixed)</source>
+        <target state="translated">Anthropic API (cố định)</target>
+      </trans-unit>
+      <trans-unit id="console.ai.provider-none" datatype="html">
+        <source>None installed</source>
+        <target state="translated">Chưa cài đặt</target>
+      </trans-unit>
+      <trans-unit id="console.ai.provider-offline" datatype="html">
+        <source>Offline test adapter</source>
+        <target state="translated">Bộ thử ngoại tuyến</target>
+      </trans-unit>
+      <trans-unit id="console.ai.publish" datatype="html">
+        <source>Publish</source>
+        <target state="translated">Công bố</target>
+      </trans-unit>
+      <trans-unit id="console.ai.published" datatype="html">
+        <source>The change applies from the next AI call. Any secret you typed has been cleared.</source>
+        <target state="translated">Thay đổi áp dụng từ lần gọi AI kế tiếp. Khoá bí mật bạn đã nhập đã được xoá.</target>
+      </trans-unit>
+      <trans-unit id="console.ai.published-title" datatype="html">
+        <source>Published</source>
+        <target state="translated">Đã công bố</target>
+      </trans-unit>
+      <trans-unit id="console.ai.read-state" datatype="html">
+        <source>Read the current state</source>
+        <target state="translated">Đọc trạng thái hiện tại</target>
+      </trans-unit>
+      <trans-unit id="console.ai.reason" datatype="html">
+        <source>Reason (optional, up to 2000 characters)</source>
+        <target state="translated">Lý do (không bắt buộc, tối đa 2000 ký tự)</target>
+      </trans-unit>
+      <trans-unit id="console.ai.reason-hint" datatype="html">
+        <source>Do not paste keys or passwords here.</source>
+        <target state="translated">Không dán khoá hoặc mật khẩu vào đây.</target>
+      </trans-unit>
+      <trans-unit id="console.ai.restore" datatype="html">
+        <source>Restore AI…</source>
+        <target state="translated">Khôi phục AI…</target>
+      </trans-unit>
+      <trans-unit id="console.ai.restore-body" datatype="html">
+        <source>Once restored, every organization can send new AI calls again.</source>
+        <target state="translated">Sau khi khôi phục, mọi tổ chức lại gửi được yêu cầu AI mới.</target>
+      </trans-unit>
+      <trans-unit id="console.ai.restore-confirm" datatype="html">
+        <source>Restore AI</source>
+        <target state="translated">Khôi phục AI</target>
+      </trans-unit>
+      <trans-unit id="console.ai.restore-title" datatype="html">
+        <source>Restore AI?</source>
+        <target state="translated">Khôi phục AI?</target>
+      </trans-unit>
+      <trans-unit id="console.ai.restored-body" datatype="html">
+        <source>New AI calls are sent again.</source>
+        <target state="translated">Yêu cầu AI mới lại được gửi.</target>
+      </trans-unit>
+      <trans-unit id="console.ai.restored-title" datatype="html">
+        <source>AI restored</source>
+        <target state="translated">Đã khôi phục AI</target>
+      </trans-unit>
+      <trans-unit id="console.ai.revision" datatype="html">
+        <source>Revision</source>
+        <target state="translated">Bản sửa đổi</target>
+      </trans-unit>
+      <trans-unit id="console.ai.save-cap" datatype="html">
+        <source>Save cap</source>
+        <target state="translated">Lưu hạn mức</target>
+      </trans-unit>
+      <trans-unit id="console.ai.set-by" datatype="html">
+        <source>Set by</source>
+        <target state="translated">Người đặt</target>
+      </trans-unit>
+      <trans-unit id="console.ai.set-by-operator" datatype="html">
+        <source>Set by operator</source>
+        <target state="translated">Người đặt: người vận hành</target>
+      </trans-unit>
+      <trans-unit id="console.ai.small-model" datatype="html">
+        <source>Small model</source>
+        <target state="translated">Mô hình nhỏ</target>
+      </trans-unit>
+      <trans-unit id="console.ai.stop" datatype="html">
+        <source>Stop AI…</source>
+        <target state="translated">Dừng AI…</target>
+      </trans-unit>
+      <trans-unit id="console.ai.stop-body" datatype="html">
+        <source>No organization can send a new AI call until it is restored.</source>
+        <target state="translated">Không tổ chức nào gửi được yêu cầu AI mới cho tới khi khôi phục.</target>
+      </trans-unit>
+      <trans-unit id="console.ai.stop-confirm" datatype="html">
+        <source>Stop AI</source>
+        <target state="translated">Dừng AI</target>
+      </trans-unit>
+      <trans-unit id="console.ai.stop-title" datatype="html">
+        <source>Stop AI for the whole platform?</source>
+        <target state="translated">Dừng AI trên toàn nền tảng?</target>
+      </trans-unit>
+      <trans-unit id="console.ai.stopped-body" datatype="html">
+        <source>No new AI call is sent.</source>
+        <target state="translated">Không có yêu cầu AI mới nào được gửi.</target>
+      </trans-unit>
+      <trans-unit id="console.ai.stopped-reason" datatype="html">
+        <source>Reason</source>
+        <target state="translated">Lý do</target>
+      </trans-unit>
+      <trans-unit id="console.ai.stopped-title" datatype="html">
+        <source>AI is stopped platform-wide</source>
+        <target state="translated">AI đang bị dừng trên toàn nền tảng</target>
+      </trans-unit>
+      <trans-unit id="console.ai.switch-busy" datatype="html">
+        <source>The server is busy, so nothing changed. Wait <x id="seconds" equiv-text="seconds"/> seconds, then try again.</source>
+        <target state="translated">Máy chủ đang bận nên chưa có gì thay đổi. Chờ <x id="seconds" equiv-text="seconds"/> giây rồi thử lại.</target>
+      </trans-unit>
+      <trans-unit id="console.ai.switch-denied" datatype="html">
+        <source>This account may not stop or restore AI.</source>
+        <target state="translated">Tài khoản này không được dừng hoặc khôi phục AI.</target>
+      </trans-unit>
+      <trans-unit id="console.ai.switch-forbidden" datatype="html">
+        <source>This account may not stop or restore AI. Nothing changed.</source>
+        <target state="translated">Tài khoản này không được dừng hoặc khôi phục AI. Chưa có gì thay đổi.</target>
+      </trans-unit>
+      <trans-unit id="console.ai.switch-heading" datatype="html">
+        <source>Stop and restore AI</source>
+        <target state="translated">Dừng và khôi phục AI</target>
+      </trans-unit>
+      <trans-unit id="console.ai.switch-mode-unavailable" datatype="html">
+        <source>The server does not offer that mode. Nothing changed.</source>
+        <target state="translated">Máy chủ không cung cấp chế độ đó. Chưa có gì thay đổi.</target>
+      </trans-unit>
+      <trans-unit id="console.ai.switch-unconfirmed" datatype="html">
+        <source>The server did not confirm the command, so AI may or may not have changed. Read the current state before trying again.</source>
+        <target state="translated">Máy chủ không xác nhận lệnh, nên AI có thể đã hoặc chưa thay đổi. Hãy đọc trạng thái hiện tại trước khi thử lại.</target>
+      </trans-unit>
+      <trans-unit id="console.ai.title" datatype="html">
+        <source>AI settings</source>
+        <target state="translated">Cấu hình AI</target>
+      </trans-unit>
+      <trans-unit id="console.ai.unavailable-hint" datatype="html">
+        <source>The state "unavailable" is derived by the server and cannot be set by hand.</source>
+        <target state="translated">Trạng thái "unavailable" do máy chủ tự suy ra, không đặt được bằng tay.</target>
+      </trans-unit>
+      <trans-unit id="console.publish.billing" datatype="html">
+        <source>Raising the cap needs the billing:write permission. Nothing was changed.</source>
+        <target state="translated">Nâng hạn mức cần quyền billing:write. Chưa có gì thay đổi.</target>
+      </trans-unit>
+      <trans-unit id="console.publish.billing-title" datatype="html">
+        <source>You may not change the spend cap</source>
+        <target state="translated">Không được phép đổi hạn mức chi</target>
+      </trans-unit>
+      <trans-unit id="console.publish.session-unchecked" datatype="html">
+        <source>Your session could not be checked, so nothing was sent. Try again shortly.</source>
+        <target state="translated">Không kiểm tra được phiên đăng nhập nên chưa gửi gì. Hãy thử lại sau ít phút.</target>
+      </trans-unit>
+      <trans-unit id="console.secret.hint-optional" datatype="html">
+        <source>Optional. It is not shown again after saving.</source>
+        <target state="translated">Không bắt buộc. Sau khi lưu sẽ không hiển thị lại.</target>
+      </trans-unit>
+      <trans-unit id="console.secret.consent-publish" datatype="html">
+        <source>Publish with the new secret</source>
+        <target state="translated">Công bố với khoá bí mật mới</target>
+      </trans-unit>
+      <trans-unit id="console.sign-in-settings.consent" datatype="html">
+        <source>Customers who sign in with <x id="provider" equiv-text="provider"/> are checked with this client secret from their next sign-in. The one in use now is no longer used.</source>
+        <target state="translated">Khách hàng đăng nhập bằng <x id="provider" equiv-text="provider"/> được kiểm tra bằng khoá bí mật này từ lần đăng nhập kế tiếp. Khoá đang dùng sẽ không còn được dùng.</target>
+      </trans-unit>
+      <trans-unit id="console.sign-in-settings.consent-entra" datatype="html">
+        <source>Use a new Entra ID client secret?</source>
+        <target state="translated">Dùng khoá bí mật Entra ID mới?</target>
+      </trans-unit>
+      <trans-unit id="console.sign-in-settings.consent-google" datatype="html">
+        <source>Use a new Google client secret?</source>
+        <target state="translated">Dùng khoá bí mật Google mới?</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

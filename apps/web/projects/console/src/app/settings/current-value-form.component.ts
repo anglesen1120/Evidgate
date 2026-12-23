@@ -18,6 +18,7 @@ import { HlmButton } from '@evidgate/ui/button';
 import { HlmCardImports } from '@evidgate/ui/card';
 import { HlmInput } from '@evidgate/ui/input';
 import { HlmLabel } from '@evidgate/ui/label';
+import { HlmSelectImports } from '@evidgate/ui/select';
 import {
   createFormFeedback,
   FieldFeedbackComponent,
@@ -26,10 +27,12 @@ import {
 
 import type { SettingsSecretStatus } from '../api/operator-wire';
 import { ReauthDialogComponent } from '../session/reauth-dialog.component';
+import { CommandDialogComponent } from '../ui/command-dialog.component';
 import { SecretFieldComponent } from '../ui/secret-field.component';
 import { secretRefusalText } from './publish-failure';
 import {
   accepts,
+  draftValue,
   fieldDraft,
   fieldId,
   inForce,
@@ -43,17 +46,19 @@ const UNSTORED: SettingsSecretStatus = { configured: false, rotatedAt: null };
 @Component({
   selector: 'ops-current-value-form',
   imports: [
+    CommandDialogComponent,
     FieldFeedbackComponent,
     FormErrorSummaryComponent,
     HlmButton,
     HlmCardImports,
     HlmInput,
     HlmLabel,
+    HlmSelectImports,
     ReauthDialogComponent,
     SecretFieldComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'block min-w-0' },
+  host: { class: 'block min-w-0', '(window:pagehide)': 'dropSecrets()' },
   templateUrl: './current-value-form.component.html',
 })
 export class CurrentValueFormComponent {
@@ -66,6 +71,11 @@ export class CurrentValueFormComponent {
   private readonly publishButton = viewChild<ElementRef<HTMLButtonElement>>('publish');
   /** Slots a submit attempt found empty although the first save needs them. */
   private readonly missing = signal<readonly string[]>([]);
+  private readonly checking = signal(false);
+  /** Typed values waiting for the operator's consent; dropped on any other way out. */
+  private held: Readonly<Record<string, string>> | null = null;
+  protected readonly consent = signal<SettingsSecret['consent'] | null>(null);
+  protected readonly busy = computed(() => this.checking() || this.store().publishing());
 
   protected readonly titleId = computed(() => `current-value-title-${this.store().group.anchor}`);
   protected readonly summaryId = computed(() => `settings-errors-${this.store().group.anchor}`);
@@ -77,7 +87,7 @@ export class CurrentValueFormComponent {
       ...group.fields.map((field) => ({
         id: fieldId(group, field.name),
         label: field.label,
-        hint: field.hint,
+        hint: shownHint(field),
         error: () => this.fieldProblem(field),
       })),
       ...secrets.map((secret) => ({
@@ -93,7 +103,11 @@ export class CurrentValueFormComponent {
       });
     return {
       feedback,
-      fields: rows(group.fields, 0),
+      fields: rows(group.fields, 0).map((row) => ({
+        ...row,
+        choiceText: choiceText(row.item),
+        hint: shownHint(row.item),
+      })),
       secrets: rows(secrets, group.fields.length),
     };
   });
@@ -103,7 +117,7 @@ export class CurrentValueFormComponent {
     const { group, current } = this.store();
     const view = current()?.view;
     return (
-      group.fields.every((field) => fieldDraft(inForce(view, field.name)) === '') &&
+      group.fields.every((field) => draftValue(field, inForce(view, field.name)) === '') &&
       (group.secrets ?? []).every((secret) => !this.status(secret.name).configured)
     );
   });
@@ -111,6 +125,8 @@ export class CurrentValueFormComponent {
     const seq = this.store().current()?.view.revision.seq ?? 0;
     return $localize`:@@console.settings.revision-active:Revision ${seq}:revision: is active.`;
   });
+
+  protected readonly consentLabel = $localize`:@@console.secret.consent-publish:Publish with the new secret`;
 
   protected status(slot: string): SettingsSecretStatus {
     return this.store().current()?.view.secrets[slot] ?? UNSTORED;
@@ -133,7 +149,8 @@ export class CurrentValueFormComponent {
     const store = this.store();
     return (
       store.droppedSlots().includes(slot) &&
-      !store.publishing() &&
+      !this.busy() &&
+      this.consent() === null &&
       !store.conflict() &&
       store.failure()?.reasons[`/secrets/${slot}`] === undefined
     );
@@ -150,23 +167,65 @@ export class CurrentValueFormComponent {
     if (target instanceof HTMLInputElement) this.store().edit(name, target.value);
   }
 
+  protected choose(name: string, value: unknown): void {
+    if (typeof value === 'string') this.store().edit(name, value);
+  }
+
   protected async submit(event: Event): Promise<void> {
     event.preventDefault();
     const store = this.store();
-    if (store.publishing()) return;
+    if (this.busy()) return;
     const secrets = this.takeSecrets();
     // A server refusal of the last attempt must not block this one.
     store.clearFailure();
     if (!this.form().feedback.submit()) return;
+    const [slot] = store.group.secrets?.filter((secret) => secret.name in secrets) ?? [];
+    if (!slot) {
+      await this.send(secrets);
+      return;
+    }
+    this.checking.set(true);
+    const recent = await store.confirmRecentSignIn();
+    this.checking.set(false);
+    if (!recent) return;
+    this.held = secrets;
+    this.consent.set(slot.consent);
+  }
+
+  protected async confirmSecrets(): Promise<void> {
+    const secrets = this.held;
+    this.dropSecrets();
+    if (!secrets) return;
+    this.focusPublish();
+    await this.send(secrets);
+  }
+
+  protected cancelSecrets(): void {
+    this.dropSecrets();
+    this.focusPublish();
+  }
+
+  protected dropSecrets(): void {
+    this.held = null;
+    this.consent.set(null);
+  }
+
+  protected closeReauth(): void {
+    this.store().closeReauth();
+    this.focusPublish();
+  }
+
+  private async send(secrets: Readonly<Record<string, string>>): Promise<void> {
+    const store = this.store();
     await store.publish(secrets);
     if (Object.keys(store.failure()?.reasons ?? {}).length > 0) {
       this.focusLater(() => this.document.getElementById(this.summaryId()));
     }
   }
 
-  protected closeReauth(): void {
-    this.store().closeReauth();
-    this.focusLater(() => this.publishButton()?.nativeElement);
+  private focusPublish(): void {
+    // A quick refusal can open the sign-in dialog before this render: its focus must stand.
+    this.focusLater(() => (this.store().reauth() ? null : this.publishButton()?.nativeElement));
   }
 
   /** Empties every secret field, whatever becomes of the attempt. */
@@ -195,11 +254,22 @@ export class CurrentValueFormComponent {
 
   private secretProblem(secret: SettingsSecret): string | null {
     const reason = this.store().failure()?.reasons[`/secrets/${secret.name}`];
-    if (reason !== undefined) return secretRefusalText(reason);
+    if (reason !== undefined) return secret.refusal?.(reason) ?? secretRefusalText(reason);
     return this.missing().includes(secret.name) ? (secret.required ?? null) : null;
   }
 
   private focusLater(target: () => HTMLElement | null | undefined): void {
     afterNextRender(() => target()?.focus(), { injector: this.injector });
   }
+}
+
+/** With nothing to choose from the field is read-only, and the hint says why instead. */
+function shownHint(field: SettingsField): string | undefined {
+  return field.kind === 'choice' && field.choices().length === 0 ? field.fixed : field.hint;
+}
+
+/** What the closed select reads for a value, offered or not. */
+function choiceText(field: SettingsField): (value: string) => string {
+  if (field.kind !== 'choice') return String;
+  return (value) => (field.choices().includes(value) ? value : field.outside(value));
 }

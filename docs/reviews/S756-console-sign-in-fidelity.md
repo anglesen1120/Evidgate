@@ -28,6 +28,7 @@ or the README, not drawn), **out of scope** (G2).
 | Cards       | "Revision N is active."                                    | Present           | Present           | match; the "Proposed (OI-13-842)" sentence is absent: a proposal is not product copy                      |
 | Cards       | First-save note                                            | When unconfigured | When unconfigured | match                                                                                                     |
 | Cards       | Publish button, end aligned                                | 32 px             | 44 px             | deviation: UI45 (drawn 44 px at both widths); label 13 px against 14 (shared button)                      |
+| Consent     | Alertdialog before every publish that carries a secret     | Centred           | Full width        | added: coordinator decision (UI33); Cancel holds focus, nothing is sent before confirm                    |
 | Revisions   | Active revision facts and history table per provider       | Full width        | Labelled rows     | added: the 02 page composition, one block per provider under its own heading                              |
 | Revisions   | "Secret changed: ..." under a history entry                | Present           | Present           | added                                                                                                     |
 | Mail        | Email sign-in link default, sender, mail key, test send    | Absent            | Absent            | out of scope                                                                                              |
@@ -50,12 +51,13 @@ or the README, not drawn), **out of scope** (G2).
 | stale-published     | match     | match     |                                                                                                   |
 | refused             | match     | match     |                                                                                                   |
 | expired             | match     | match     |                                                                                                   |
-| reauth              | match     | match     | README 5.5: focus on Cancel, Escape returns focus to Publish; signing in returns to the start page |
+| reauth              | match     | match     | README 5.5: asked at the click, before consent; focus on Cancel; signing in returns to the start |
 | success-other, mail | n/a       | n/a       | out of scope                                                                                      |
 
 States the prototype does not draw, covered by `e2e/console/sign-in-states.ts`: first save without the
 secret, client ID refused in the browser, `not_verified`, `validation_timeout`, `secret_unavailable`,
-unanswered publish, refused publish, publishing, one card failing to load, revision dialog.
+unanswered publish, refused publish, publishing, one card failing to load, revision dialog, consent,
+and a `sign_in_required` answer from the server after consent.
 
 ## UX checklist notes (`ui-ux-pro-max`; the approved prototype and project rules win)
 
@@ -64,4 +66,7 @@ unanswered publish, refused publish, publishing, one card failing to load, revis
 | `password-toggle`     | No show/hide control: none is drawn and the secret is write-only. Proposal for the owner if wanted. |
 | `readable-font-size`  | Inputs are 14 px at 390 (project type scale, UI45).                                                 |
 | `required-indicators` | A hint states the first-save requirement instead of a mark on the label, as drawn.                  |
-| `confirmation-dialogs`| A secret is replaced without a consent dialog: page 04 draws none, although UI33 names rotation.    |
+| `confirmation-dialogs`| Page 04 draws no dialog; UI33 names rotation, so every publish that carries a secret is confirmed.  |
+
+Opening any dialog empties every secret field on the screen (README 5.4), so confirming one provider
+also discards a half-typed secret on the other card.

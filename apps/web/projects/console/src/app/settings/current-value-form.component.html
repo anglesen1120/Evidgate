@@ -6,41 +6,65 @@
       <h2 hlmCardTitle [id]="titleId()">{{ store().group.formTitle }}</h2>
     }
   </div>
-  <div hlmCardContent>
+  <div hlmCardContent class="grid gap-(--eg-space-5)">
+    <ng-content select="[panelFacts]" />
     <form class="grid gap-(--eg-space-5)" novalidate (submit)="submit($event)">
       @if (form().feedback.summary().length > 0) {
         <app-form-error-summary [summaryId]="summaryId()" [feedback]="form().feedback" />
       }
       @for (row of form().fields; track row.item.name) {
         @let source = sourceText(row.item.name);
+        @let described =
+          (source ? row.feedback.id + '-source ' : '') + (row.feedback.describedBy() ?? '');
         <div class="grid gap-(--eg-space-3)">
           <label hlmLabel [for]="row.feedback.id">{{ row.item.label }}</label>
-          <input
-            hlmInput
-            [type]="row.item.kind"
-            [attr.inputmode]="row.item.kind === 'number' ? 'numeric' : null"
-            [attr.min]="row.item.kind === 'number' ? row.item.min : null"
-            [attr.max]="row.item.kind === 'number' ? row.item.max : null"
-            autocomplete="off"
-            [attr.autocapitalize]="'off'"
-            spellcheck="false"
-            class="w-full"
-            [id]="row.feedback.id"
-            [name]="row.item.name"
-            [value]="store().draft()[row.item.name]"
-            [readOnly]="store().publishing()"
-            [forceInvalid]="row.feedback.invalid()"
-            [attr.aria-invalid]="row.feedback.ariaInvalid()"
-            [aria-describedby]="
-              (source ? row.feedback.id + '-source ' : '') + (row.feedback.describedBy() ?? '')
-            "
-            (input)="edit(row.item.name, $event)"
-            (blur)="row.feedback.blur()"
-          />
+          @if (row.item.kind === 'choice' && row.item.choices().length > 0) {
+            <hlm-select
+              [value]="store().draft()[row.item.name] || null"
+              [itemToString]="row.choiceText"
+              [disabled]="busy()"
+              (valueChange)="choose(row.item.name, $event)"
+            >
+              <hlm-select-trigger
+                class="w-full max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+                [buttonId]="row.feedback.id"
+                [aria-describedby]="described"
+                [aria-invalid]="row.feedback.invalid()"
+              >
+                <hlm-select-value [placeholder]="row.item.placeholder" />
+              </hlm-select-trigger>
+              <hlm-select-content *hlmSelectPortal [aria-label]="row.item.label">
+                @for (choice of row.item.choices(); track choice) {
+                  <hlm-select-item [value]="choice">{{ choice }}</hlm-select-item>
+                }
+              </hlm-select-content>
+            </hlm-select>
+          } @else {
+            <input
+              hlmInput
+              [type]="row.item.kind === 'number' ? 'number' : 'text'"
+              [attr.inputmode]="row.item.kind === 'number' ? 'numeric' : null"
+              [attr.min]="row.item.kind === 'number' ? row.item.min : null"
+              [attr.max]="row.item.kind === 'number' ? row.item.max : null"
+              autocomplete="off"
+              [attr.autocapitalize]="'off'"
+              spellcheck="false"
+              class="w-full"
+              [id]="row.feedback.id"
+              [name]="row.item.name"
+              [value]="store().draft()[row.item.name]"
+              [readOnly]="busy() || row.item.kind === 'choice'"
+              [forceInvalid]="row.feedback.invalid()"
+              [attr.aria-invalid]="row.feedback.ariaInvalid()"
+              [aria-describedby]="described"
+              (input)="edit(row.item.name, $event)"
+              (blur)="row.feedback.blur()"
+            />
+          }
           <app-field-feedback [field]="row.feedback" />
-          @if (row.item.hint) {
+          @if (row.hint) {
             <p class="m-0 text-xs text-muted-foreground" [id]="row.feedback.hintId">
-              {{ row.item.hint }}
+              {{ row.hint }}
             </p>
           }
           @if (source) {
@@ -55,7 +79,7 @@
           [field]="row.feedback"
           [status]="status(row.item.name)"
           [firstSave]="firstSave(row.item)"
-          [readOnly]="store().publishing()"
+          [readOnly]="busy()"
           [dropped]="dropped(row.item.name)"
           (typed)="typed(row.item.name, $event)"
         />
@@ -74,8 +98,8 @@
           type="submit"
           hlmBtn
           [disabled]="store().blocked()"
-          [attr.aria-busy]="store().publishing()"
-          [attr.aria-disabled]="store().publishing() || store().blocked()"
+          [attr.aria-busy]="busy()"
+          [attr.aria-disabled]="busy() || store().blocked()"
         >
           {{ store().group.publishLabel }}
         </button>
@@ -86,4 +110,12 @@
 
 @if (store().group.secrets?.length) {
   <ops-reauth-dialog [open]="store().reauth()" (closed)="closeReauth()" />
+  <ops-command-dialog
+    [open]="consent() !== null"
+    [title]="consent()?.title ?? ''"
+    [body]="consent()?.body ?? ''"
+    [confirmLabel]="consentLabel"
+    (confirmed)="confirmSecrets()"
+    (dismissed)="cancelSecrets()"
+  />
 }

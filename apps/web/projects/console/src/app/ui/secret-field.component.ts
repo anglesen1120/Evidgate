@@ -95,11 +95,14 @@ export class SecretFieldComponent {
       .join(' '),
   );
   protected readonly droppedNote = SECRET_DROPPED;
-  protected readonly hint = computed(() =>
-    this.firstSave()
-      ? $localize`:@@console.secret.hint-first:Required for the first save. It is not shown again after saving.`
-      : $localize`:@@console.secret.hint-keep:Leave blank to keep the current one. The stored value is never shown.`,
-  );
+  protected readonly hint = computed(() => {
+    if (this.firstSave()) {
+      return $localize`:@@console.secret.hint-first:Required for the first save. It is not shown again after saving.`;
+    }
+    return this.status().configured
+      ? $localize`:@@console.secret.hint-keep:Leave blank to keep the current one. The stored value is never shown.`
+      : $localize`:@@console.secret.hint-optional:Optional. It is not shown again after saving.`;
+  });
 
   constructor() {
     const theme = inject(ThemeService);
@@ -110,7 +113,10 @@ export class SecretFieldComponent {
     });
     inject(Dialog)
       .afterOpened.pipe(takeUntilDestroyed())
-      .subscribe(() => this.clear());
+      .subscribe((opened) => {
+        // A select's option list opens as a CDK dialog with no role; it takes over nothing.
+        if (opened.config.role !== null) this.clear();
+      });
   }
 
   /** The typed value, emptied in the same step. */

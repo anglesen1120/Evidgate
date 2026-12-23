@@ -22,8 +22,14 @@ import { type ApiError, isApiRequestError } from '@web/core/http/api-error';
 import { type CurrentSettings, OperatorApi } from '../api/operator-api';
 import type { SettingsHistoryItem } from '../api/operator-wire';
 import { HistoryWalk } from './history-walk';
-import { type PublishFailure, publishFailure } from './publish-failure';
-import { fieldDraft, inForce, SETTINGS_GROUP, type SettingsGroup } from './settings-group';
+import { type PublishFailure, publishFailure, sessionUnchecked } from './publish-failure';
+import {
+  draftValue,
+  inForce,
+  sentValue,
+  SETTINGS_GROUP,
+  type SettingsGroup,
+} from './settings-group';
 
 export type ScreenState =
   | { readonly status: 'loading' }
@@ -81,7 +87,7 @@ function textOf(
   value: (name: string) => unknown,
 ): Readonly<Record<string, string>> {
   return Object.fromEntries(
-    group.fields.map((field) => [field.name, fieldDraft(value(field.name))]),
+    group.fields.map((field) => [field.name, draftValue(field, value(field.name))]),
   );
 }
 
@@ -96,7 +102,7 @@ function differs(
   draft: Readonly<Record<string, string>>,
 ): boolean {
   return group.fields.some(
-    (field) => draft[field.name] !== fieldDraft(inForce(current?.view, field.name)),
+    (field) => draft[field.name] !== draftValue(field, inForce(current?.view, field.name)),
   );
 }
 
@@ -177,6 +183,24 @@ export const SettingsStore = signalStore(
     closeReauth(): void {
       patchState(store, { reauth: false });
     },
+    /**
+     * Asked before consent to write a secret: a sign-in the server would refuse opens the re-sign-in
+     * request instead. `false` means nothing may be sent.
+     */
+    async confirmRecentSignIn(): Promise<boolean> {
+      try {
+        const { signedInRecently } = await store._api.readSession();
+        if (!signedInRecently) patchState(store, { reauth: true });
+        return signedInRecently;
+      } catch (failure) {
+        if (!isApiRequestError(failure)) throw failure;
+        // A lost session has already left the screen.
+        if (failure.error.kind !== 'unauthenticated') {
+          patchState(store, { failure: sessionUnchecked(failure.error) });
+        }
+        return false;
+      }
+    },
     useCurrent(): void {
       const current = store.current();
       if (current === null) return;
@@ -210,6 +234,8 @@ export const SettingsStore = signalStore(
           await store._read(true);
           return;
         case 'forbidden':
+          // Refusing to raise a ceiling refuses that one change, not the screen.
+          if (error.code === 'billing_write_required') break;
           patchState(store, { screen: { status: 'failed', error } });
           return;
       }
@@ -227,17 +253,19 @@ export const SettingsStore = signalStore(
       const fields = Object.fromEntries(
         store.group.fields.map((field) => [
           field.name,
-          field.kind === 'number' ? Number(draft[field.name]) : draft[field.name],
+          sentValue(field, draft[field.name] ?? '', current.view.fields[field.name]),
         ]),
       );
       patchState(store, { publishing: true, conflict: false, failure: null, notice: null });
       try {
-        const published = await store._api.publish(
-          store.group.id,
-          fields,
-          current.etag,
-          written ? secrets : undefined,
-        );
+        const published = store.group.write
+          ? await store.group.write(store._api, fields, current.etag)
+          : await store._api.publish(
+              store.group.id,
+              fields,
+              current.etag,
+              written ? secrets : undefined,
+            );
         const { view } = published;
         const values = Object.fromEntries(
           store.group.fields.map((field) => [field.name, inForce(view, field.name)]),

@@ -88,6 +88,12 @@ function publish(anchor: string): void {
   );
 }
 
+/** Answers the sign-in check a typed secret waits for, and returns once consent is asked. */
+async function consent(app: ConsoleUnderTest): Promise<HTMLButtonElement> {
+  (await app.request('GET', SESSION_URL)).flush(sessionBody());
+  return vi.waitFor(() => page.button('Publish with the new secret'));
+}
+
 /** Everything the page keeps or shows, apart from the live value of an input. */
 function exposed(app: ConsoleUnderTest): string {
   return [
@@ -133,6 +139,7 @@ describe('the customer sign-in screen', () => {
     type(secretInput('google'), MARKER);
     publish('google');
 
+    (await consent(app)).click();
     const put = await app.request('PUT', GOOGLE_URL);
     expect(put.request.headers.get('If-Match')).toBe(`"${revisionId(2)}"`);
     expect(put.request.body).toEqual({
@@ -147,7 +154,8 @@ describe('the customer sign-in screen', () => {
 
     await vi.waitFor(() => expect(page.text()).toContain('Google Workspace settings published'));
     expect(clientInput('entra').value).toBe('entra-draft');
-    expect(secretInput('entra').value).toBe('entra-half-typed');
+    // The consent dialog emptied every secret field, the other card's too.
+    expect(secretInput('entra').value).toBe('');
     expect(exposed(app)).not.toContain(MARKER);
     await app.expectNoPublish();
   });
@@ -161,12 +169,61 @@ describe('the customer sign-in screen', () => {
     expect(put.request.body).toEqual({ fields: { client_id: 'google-next' } });
   });
 
+  it('asks for consent first, with Cancel focused, and sends nothing when it is cancelled', async () => {
+    const app = await screen();
+    type(secretInput('google'), MARKER);
+    publish('google');
+
+    await consent(app);
+    expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain(
+      'Use a new Google client secret?',
+    );
+    await vi.waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe('Cancel'));
+    expect(secretInput('google').value).toBe('');
+    expect(exposed(app)).not.toContain(MARKER);
+    await app.expectNoPublish();
+
+    page.button('Cancel').click();
+
+    await vi.waitFor(() =>
+      expect(document.activeElement?.textContent?.trim()).toBe('Publish Google settings'),
+    );
+    expect(page.text()).toContain('The secret you typed was discarded');
+    await app.expectNoPublish();
+  });
+
+  it('asks for a new sign-in instead of consent when the sign-in is too old', async () => {
+    const app = await screen();
+    type(secretInput('google'), MARKER);
+    publish('google');
+
+    (await app.request('GET', SESSION_URL)).flush({ ...sessionBody(), signed_in_recently: false });
+
+    await vi.waitFor(() => expect(page.text()).toContain('Sign in again to change a secret'));
+    expect(document.querySelector('[role="alertdialog"]')).toBeNull();
+    expect(secretInput('google').value).toBe('');
+    await app.expectNoPublish();
+  });
+
+  it('sends nothing when the sign-in cannot be checked', async () => {
+    const app = await screen();
+    type(secretInput('google'), MARKER);
+    publish('google');
+
+    app.fail(await app.request('GET', SESSION_URL), 500, 'internal_error');
+
+    await vi.waitFor(() => expect(page.text()).toContain('could not be checked'));
+    expect(document.querySelector('[role="alertdialog"]')).toBeNull();
+    await app.expectNoPublish();
+  });
+
   it('discards the secret on a conflict and sends nothing again', async () => {
     const app = await screen();
     type(clientInput('google'), 'google-next');
     type(secretInput('google'), MARKER);
     publish('google');
 
+    (await consent(app)).click();
     app.fail(await app.request('PUT', GOOGLE_URL), 412, 'precondition_failed');
     await serve(app, GOOGLE_URL, 3, { ...GOOGLE, clientId: 'google-theirs' });
 
@@ -195,6 +252,7 @@ describe('the customer sign-in screen', () => {
     type(secretInput('google'), MARKER);
     publish('google');
 
+    (await consent(app)).click();
     app.fail(await app.request('PUT', GOOGLE_URL), 422, 'settings_check_failed', [
       { path: '/secrets/client_secret', reason },
     ]);
@@ -212,6 +270,7 @@ describe('the customer sign-in screen', () => {
     type(secretInput('google'), MARKER);
     publish('google');
 
+    (await consent(app)).click();
     app.fail(await app.request('PUT', GOOGLE_URL), 403, 'sign_in_required');
 
     await vi.waitFor(() => expect(page.text()).toContain('Sign in again to change a secret'));

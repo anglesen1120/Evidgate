@@ -20,7 +20,7 @@ import { escapeFormatChars } from '@web/shared/ui/values/ref-name-display';
 import type { SettingsHistoryItem } from '../api/operator-wire';
 import { ActorComponent } from './actor.component';
 import { RevisionDialogComponent } from './revision-dialog.component';
-import { fieldId, fieldText } from './settings-group';
+import { fieldId, shownValue } from './settings-group';
 import type { SettingsStore } from './settings.store';
 
 @Component({
@@ -73,8 +73,9 @@ export class RevisionHistoryComponent {
   protected change(item: SettingsHistoryItem): string {
     return this.store()
       .group.fields.map((field) => {
-        const before = item.before === null ? '—' : fieldText(item.before[field.name]) || '—';
-        return `${before} → ${fieldText(item.after[field.name]) || '—'}`;
+        const before =
+          item.before === null ? '—' : shownValue(field, item.before[field.name]) || '—';
+        return `${before} → ${shownValue(field, item.after[field.name]) || '—'}`;
       })
       .join(', ');
   }

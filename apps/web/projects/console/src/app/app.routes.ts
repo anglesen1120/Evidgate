@@ -22,6 +22,11 @@ export const routes: Routes = [
         loadComponent: () => import('./settings/settings.page').then((m) => m.SettingsPage),
       },
       {
+        path: 'ai',
+        title: $localize`:@@console.ai.title:AI settings`,
+        loadComponent: () => import('./ai-settings/ai-settings.page').then((m) => m.AiSettingsPage),
+      },
+      {
         path: 'customer-sign-in',
         title: $localize`:@@console.sign-in-settings.title:Customer sign-in`,
         loadComponent: () =>

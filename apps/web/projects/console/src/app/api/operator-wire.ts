@@ -5,6 +5,8 @@ export interface OperatorSession {
   readonly displayId: string;
   readonly idleExpiresAt: string;
   readonly absoluteExpiresAt: string;
+  /** Whether the server still takes a secret or a guarded command from this sign-in. */
+  readonly signedInRecently: boolean;
 }
 
 export interface SettingsRevision {
@@ -53,38 +55,38 @@ export interface SettingsHistoryPage {
   readonly nextCursor: string | null;
 }
 
-type Read<T> = (value: unknown) => T;
+export type Read<T> = (value: unknown) => T;
 
-class WireShapeError extends Error {}
+export class WireShapeError extends Error {}
 
-function object(value: unknown): Readonly<Record<string, unknown>> {
+export function object(value: unknown): Readonly<Record<string, unknown>> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     throw new WireShapeError('expected an object');
   }
   return value as Readonly<Record<string, unknown>>;
 }
 
-const text: Read<string> = (value) => {
+export const text: Read<string> = (value) => {
   if (typeof value !== 'string') throw new WireShapeError('expected a string');
   return value;
 };
 
-const whole: Read<number> = (value) => {
+export const whole: Read<number> = (value) => {
   if (!Number.isSafeInteger(value)) throw new WireShapeError('expected a whole number');
   return value as number;
 };
 
-const flag: Read<boolean> = (value) => {
+export const flag: Read<boolean> = (value) => {
   if (typeof value !== 'boolean') throw new WireShapeError('expected a boolean');
   return value;
 };
 
 // The server omits or nulls an absent member; both read as null, a wrong type does not.
-function optional<T>(read: Read<T>): Read<T | null> {
+export function optional<T>(read: Read<T>): Read<T | null> {
   return (value) => (value === null || value === undefined ? null : read(value));
 }
 
-function list<T>(read: Read<T>): Read<T[]> {
+export function list<T>(read: Read<T>): Read<T[]> {
   return (value) => {
     if (!Array.isArray(value)) throw new WireShapeError('expected an array');
     return value.map(read);
@@ -97,6 +99,7 @@ export const readSessionWire: Read<OperatorSession> = (value) => {
     displayId: text(body['display_id']),
     idleExpiresAt: text(body['idle_expires_at']),
     absoluteExpiresAt: text(body['absolute_expires_at']),
+    signedInRecently: flag(body['signed_in_recently']),
   };
 };
 

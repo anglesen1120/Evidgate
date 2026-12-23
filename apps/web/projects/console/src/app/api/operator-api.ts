@@ -18,6 +18,7 @@ import {
   readSessionWire,
   readSettingsWire,
   type OperatorSession,
+  type Read,
   type SettingsHistoryPage,
   type SettingsView,
 } from './operator-wire';
@@ -78,6 +79,25 @@ export class OperatorApi {
       }),
     );
     return decode(response, readHistoryWire);
+  }
+
+  /** A route one screen owns, with the same session and failure handling as every other call. */
+  async call<T>(
+    method: 'GET' | 'POST' | 'PUT',
+    path: string,
+    read: Read<T>,
+    options: { readonly body?: unknown; readonly etag?: string } = {},
+  ): Promise<{ readonly value: T; readonly etag: string | null }> {
+    const response = await this.send(
+      this.http.request<unknown>(method, `${BASE}${path}`, {
+        body: options.body,
+        headers: options.etag === undefined ? {} : { 'If-Match': options.etag },
+        observe: 'response',
+        timeout: TIMEOUT_MS,
+      }),
+    );
+    if (method === 'GET') this.recoverSession();
+    return { value: decode(response, read), etag: response.headers.get('ETag') };
   }
 
   /**

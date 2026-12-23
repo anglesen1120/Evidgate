@@ -7,6 +7,7 @@ import { escapeFormatChars } from '@web/shared/ui/values/ref-name-display';
 import type { SettingsGroup } from './settings-group';
 
 export interface PublishFailure {
+  readonly heading?: string;
   /** Form-level text; `null` when the named fields say it. */
   readonly message: string | null;
   readonly requestId: string | null;
@@ -18,10 +19,10 @@ export interface PublishFailure {
   readonly signInAgain: boolean;
 }
 
-function refusedPointers(error: ApiError, group: SettingsGroup): Record<string, string> {
+function refusedPointers(error: ApiError, group?: SettingsGroup): Record<string, string> {
   const known = [
-    ...group.fields.map((field) => `/fields/${field.name}`),
-    ...(group.secrets ?? []).map((secret) => `/secrets/${secret.name}`),
+    ...(group?.fields ?? []).map((field) => `/fields/${field.name}`),
+    ...(group?.secrets ?? []).map((secret) => `/secrets/${secret.name}`),
   ];
   return Object.fromEntries(
     error.details
@@ -30,10 +31,18 @@ function refusedPointers(error: ApiError, group: SettingsGroup): Record<string, 
   );
 }
 
-export function publishFailure(error: ApiError, group: SettingsGroup): PublishFailure {
+/** `group` names the pointers a refusal may be pinned on; a command without a form has none. */
+export function publishFailure(error: ApiError, group?: SettingsGroup): PublishFailure {
   const reasons = refusedPointers(error, group);
   const requestId = error.requestId === null ? null : escapeFormatChars(error.requestId);
   const failure = { requestId, reasons, unconfirmed: false, signInAgain: false };
+  if (error.code === 'billing_write_required') {
+    return {
+      ...failure,
+      heading: $localize`:@@console.publish.billing-title:You may not change the spend cap`,
+      message: $localize`:@@console.publish.billing:Raising the cap needs the billing:write permission. Nothing was changed.`,
+    };
+  }
   if (error.status === 428) {
     return {
       ...failure,
@@ -71,6 +80,17 @@ export function publishFailure(error: ApiError, group: SettingsGroup): PublishFa
     ...failure,
     unconfirmed: true,
     message: $localize`:@@console.publish.unconfirmed:The server did not confirm the publish, so it may or may not have been saved. Read the current values before publishing again.`,
+  };
+}
+
+/** A change that waits for a recent sign-in was not sent, because the session could not be read. */
+export function sessionUnchecked(error: ApiError): PublishFailure {
+  return {
+    message: $localize`:@@console.publish.session-unchecked:Your session could not be checked, so nothing was sent. Try again shortly.`,
+    requestId: error.requestId === null ? null : escapeFormatChars(error.requestId),
+    reasons: {},
+    unconfirmed: false,
+    signInAgain: false,
   };
 }
 

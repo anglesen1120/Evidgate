@@ -1,4 +1,4 @@
-// Every state of the two approved screens (`data-states` of 01-sign-in and 02-settings), plus the
+// Every state of the sign-in and token screens (`data-states` of 01-sign-in and 02-settings), plus the
 // server answers only the built application can meet, and how to bring the app into each one.
 import { expect, type Page } from '@playwright/test';
 
@@ -10,7 +10,7 @@ export interface State {
   readonly id: string;
   /** The prototype page and `state` value this one is compared with; absent for app-only states. */
   readonly prototype?: {
-    readonly page: '01-sign-in' | '02-settings' | '04-customer-sign-in';
+    readonly page: '01-sign-in' | '02-settings' | '03-ai-settings' | '04-customer-sign-in';
     readonly state: string;
   };
   drive(page: Page, mock: OperatorMock, locale: Locale): Promise<void>;
@@ -23,6 +23,7 @@ export const FIELD = '#settings-field-api-token-max_lifetime_days';
 export const SIGN_OUT = 'header button[aria-busy]';
 export const OLDER = 'ops-revision-history button[aria-busy]';
 export const DIALOG = '[role="dialog"]';
+export const CONSENT = '[role="alertdialog"]';
 
 const banner = (page: Page, tone: string) => page.locator(`ops-banner [data-tone="${tone}"]`);
 

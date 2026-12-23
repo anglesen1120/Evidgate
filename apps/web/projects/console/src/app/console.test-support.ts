@@ -31,6 +31,7 @@ export function sessionBody(idleMs = 30 * 60_000): object {
     display_id: OPERATOR,
     idle_expires_at: new Date(Date.now() + idleMs).toISOString(),
     absolute_expires_at: new Date(Date.now() + 8 * 3_600_000).toISOString(),
+    signed_in_recently: true,
   };
 }
 
