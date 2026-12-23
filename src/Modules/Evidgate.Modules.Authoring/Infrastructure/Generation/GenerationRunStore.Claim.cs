@@ -235,7 +235,7 @@ internal sealed partial class GenerationRunStore
         {
             if (refs.BugId is { } bugId && refs.ItemIds.Count == 1)
             {
-                (source, _) = await sources.BugAsync(orgId, row.ProjectId, bugId, refs.ItemIds[0], cancellationToken)
+                (source, _) = await sources.BugAsync(orgId, row.ProjectId, bugId, refs.ItemIds[0], null, cancellationToken)
                     .ConfigureAwait(false);
             }
             else if (refs.ItemIds.Count > 0)

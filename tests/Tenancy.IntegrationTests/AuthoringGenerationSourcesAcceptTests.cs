@@ -11,7 +11,7 @@ namespace Tenancy.IntegrationTests;
 /// Generation from pinned requirements and regression cases from a tracker bug, up to accept: which versions the
 /// published items link to, what an unknown label or a failed accept leaves behind, and what the detail read shows.
 /// </summary>
-public sealed class AuthoringGenerationSourcesAcceptTests(PostgresTenancyFixture database)
+public sealed partial class AuthoringGenerationSourcesAcceptTests(PostgresTenancyFixture database)
     : AuthoringGenerationTestBase(database)
 {
     private async Task<(Guid Requirement, Guid Version)> SeedRequirementAsync(
@@ -120,7 +120,6 @@ public sealed class AuthoringGenerationSourcesAcceptTests(PostgresTenancyFixture
         action = "test_case",
         bug_id = bug,
         checklist_item_ids = new[] { parent },
-        role_profile_ref = new { profile_id = world.Template, version_no = 1, source = "seed" },
     };
 
     private static async Task<JsonElement> DetailAsync(World world, HttpClient client, Guid generationId)
@@ -132,21 +131,7 @@ public sealed class AuthoringGenerationSourcesAcceptTests(PostgresTenancyFixture
     }
 
     private static Task<ApiAnswer> AcceptAsync(World world, HttpClient client, Guid generationId, JsonElement detail) =>
-        client.SendAsync(
-            HttpMethod.Post,
-            $"/v1/projects/{world.Project:D}/authoring/generations/{generationId:D}/accept",
-            As(world),
-            new
-            {
-                refs = detail.GetProperty("output_refs").EnumerateArray().Select(entry => new
-                {
-                    entity_kind = entry.GetProperty("entity_kind").GetString(),
-                    entity_id = entry.GetProperty("entity_id").GetGuid(),
-                    version_no = entry.GetProperty("version_no").GetInt32(),
-                }).ToArray(),
-            },
-            NewKey(),
-            $"\"{detail.GetProperty("version").GetInt32()}\"");
+        AcceptRefsAsync(world, client, generationId, detail, [.. detail.GetProperty("output_refs").EnumerateArray()]);
 
     private Task<int> LinkCountAsync(World world, Guid itemId) =>
         CountAsync(world, $"select count(*)::int from public.requirement_link where org_id = '{world.Org:D}' and checklist_item_id = '{itemId:D}'");
@@ -191,6 +176,9 @@ public sealed class AuthoringGenerationSourcesAcceptTests(PostgresTenancyFixture
 
             var accepted = await AcceptAsync(world, client, id, detail);
             accepted.Status.ShouldBe(HttpStatusCode.OK);
+            accepted.Body.GetProperty("links_written").GetInt32().ShouldBe(1);
+            accepted.Body.GetProperty("links_skipped").GetInt32().ShouldBe(0);
+            (await LinkAuditCountAsync(world, requirementLinks: 1, bugLinks: 0)).ShouldBe(1);
 
             (await LinkCountAsync(world, refs[0].GetProperty("entity_id").GetGuid())).ShouldBe(1);
             (await RequirementLinkVersionAsync(world, refs[0].GetProperty("entity_id").GetGuid(), first))
@@ -342,7 +330,10 @@ public sealed class AuthoringGenerationSourcesAcceptTests(PostgresTenancyFixture
             var refs = detail.GetProperty("output_refs").EnumerateArray().ToArray();
             refs.Length.ShouldBe(2);
 
-            (await AcceptAsync(world, client, id, detail)).Status.ShouldBe(HttpStatusCode.OK);
+            var accepted = await AcceptAsync(world, client, id, detail);
+            accepted.Status.ShouldBe(HttpStatusCode.OK);
+            accepted.Body.GetProperty("links_written").GetInt32().ShouldBe(2);
+            (await LinkAuditCountAsync(world, requirementLinks: 0, bugLinks: 2)).ShouldBe(1);
 
             foreach (var entry in refs)
             {

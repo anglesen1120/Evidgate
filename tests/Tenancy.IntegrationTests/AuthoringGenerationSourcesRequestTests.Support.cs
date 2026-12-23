@@ -49,7 +49,7 @@ public sealed partial class AuthoringGenerationSourcesRequestTests
         return new Refused(
             detail.GetProperty("path").GetString()!,
             detail.GetProperty("reason").GetString()!,
-            detail.GetProperty("message").GetString()!);
+            answer.ErrorMessage!);
     }
 
     private static void ShouldRefuse(ApiAnswer answer, string path, string reason)
@@ -185,11 +185,14 @@ public sealed partial class AuthoringGenerationSourcesRequestTests
             world.Database,
             $"""
             insert into public.tracker_connection (id, org_id, project_id, provider, access_token_cipher)
-            values ('{connection:D}', '{orgId:D}', '{projectId:D}', 'linear', 'probe-cipher');
+            select '{connection:D}', '{orgId:D}', '{projectId:D}', 'linear', 'probe-cipher'
+             where not exists (select 1 from public.tracker_connection where org_id = '{orgId:D}' and project_id = '{projectId:D}');
             insert into public.tracker_item
                 (id, org_id, project_id, connection_id, provider_id, provider_key, kind, title, removed_at, content_hash)
-            values ('{bug:D}', '{orgId:D}', '{projectId:D}', '{connection:D}', 'p-{bug:N}', '{key}', '{kind}',
-                    {titleSql}, {(removed ? "now()" : "null")}, '{NewHash()}');
+            select '{bug:D}', '{orgId:D}', '{projectId:D}', c.id, 'p-{bug:N}', '{key}', '{kind}',
+                   {titleSql}, {(removed ? "now()" : "null")}, '{NewHash()}'
+              from public.tracker_connection c
+             where c.org_id = '{orgId:D}' and c.project_id = '{projectId:D}';
             """);
         return new SeededBug(bug, key);
     }

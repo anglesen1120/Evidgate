@@ -43,7 +43,8 @@ internal static class AcceptGenerationLinks
 
     /// <summary>
     /// Inserts the links the run named: one per published item and valid label of a requirement run, or one per
-    /// published case of a bug run. A source gone since the run gets no link and the accept still succeeds.
+    /// published case of a bug run. A source gone since the run gets no link and the accept still succeeds; the
+    /// tally counts it as skipped, as it does a link that already existed.
     /// </summary>
     /// <param name="db">The tenant-scoped seam inside the accept transaction.</param>
     /// <param name="orgId">The organization of the open scope.</param>
@@ -53,7 +54,7 @@ internal static class AcceptGenerationLinks
     /// <param name="published">One entry per published draft: its id and the labels it named.</param>
     /// <param name="actor">The accepting member, or null.</param>
     /// <param name="cancellationToken">Cancellation.</param>
-    internal static async Task WriteAsync(
+    internal static async Task<LinkTally> WriteAsync(
         ITenantDb db,
         Guid orgId,
         Guid projectId,
@@ -77,9 +78,10 @@ internal static class AcceptGenerationLinks
             }
         }
 
+        var requirementLinks = 0;
         if (items.Count > 0)
         {
-            await db.ExecuteAsync(
+            requirementLinks = await db.ExecuteAsync(
                 AuthoringGenerationAcceptLinkSql.InsertRequirementLinks,
                 new
                 {
@@ -93,9 +95,10 @@ internal static class AcceptGenerationLinks
                 cancellationToken).ConfigureAwait(false);
         }
 
+        var bugLinks = 0;
         if (bugId is { } bug)
         {
-            await db.ExecuteAsync(
+            bugLinks = await db.ExecuteAsync(
                 AuthoringGenerationAcceptLinkSql.InsertBugLinks,
                 new
                 {
@@ -108,7 +111,13 @@ internal static class AcceptGenerationLinks
                 },
                 cancellationToken).ConfigureAwait(false);
         }
+
+        var wanted = items.Count + (bugId is null ? 0 : published.Count);
+        return new LinkTally(requirementLinks, bugLinks, wanted - requirementLinks - bugLinks);
     }
+
+    /// <summary>The links one accept wrote per kind, and how many it named but did not write.</summary>
+    internal readonly record struct LinkTally(int Requirement, int Bug, int Skipped);
 
     private static Guid[] NewIds(int count)
     {

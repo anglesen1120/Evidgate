@@ -14,12 +14,14 @@ internal sealed partial class GenerationSourceReader
     /// <param name="projectId">The project.</param>
     /// <param name="bugId">The tracker item of kind bug.</param>
     /// <param name="itemId">The active parent checklist item.</param>
+    /// <param name="requestedNodeId">The node the caller named, which the item must sit under, or null.</param>
     /// <param name="cancellationToken">Cancellation.</param>
     internal async Task<(GenerationSource? Source, Error? Error)> BugAsync(
         Guid orgId,
         Guid projectId,
         Guid bugId,
         Guid itemId,
+        Guid? requestedNodeId,
         CancellationToken cancellationToken)
     {
         var bug = await db.QuerySingleOrDefaultAsync<AuthoringGenerationSourceSql.BugRow>(
@@ -37,7 +39,7 @@ internal sealed partial class GenerationSourceReader
         }
 
         var (items, itemError) = await TestCasesAsync(
-            orgId, projectId, [itemId], null, cancellationToken, requireActive: true).ConfigureAwait(false);
+            orgId, projectId, [itemId], requestedNodeId, cancellationToken, requireActive: true).ConfigureAwait(false);
         if (items is null)
         {
             return (null, itemError);

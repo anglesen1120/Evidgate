@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using Evidgate.Modules.Authoring.Application.Generation;
@@ -139,6 +140,12 @@ public sealed partial class AuthoringGenerationSourcesRequestTests(PostgresTenan
             messages.Distinct().Count().ShouldBe(1, "one closed answer covers unknown, foreign, sibling, removed and wrong kind");
             (await GenerationsAsync(world)).ShouldBe(0);
             (await LedgerAsync(world)).ShouldBe(0);
+
+            var live = await SeedBugAsync(world, "Live bug");
+            var elsewhere = BugBody(world, template, live.Id, [item]);
+            elsewhere["feature_node_id"] = Guid.CreateVersion7();
+            ShouldRefuse(await PostAsync(world, client, elsewhere, NewKey()), "/feature_node_id", "feature_node_mismatch");
+            (await GenerationsAsync(world)).ShouldBe(0);
 
             var untitled = await SeedBugAsync(world, title: null);
             var blank = Refusal(await PostAsync(world, client, BugBody(world, template, untitled.Id, [item]), NewKey()));
@@ -282,21 +289,74 @@ public sealed partial class AuthoringGenerationSourcesRequestTests(PostgresTenan
             created.Status.ShouldBe(HttpStatusCode.Accepted, created.ErrorMessage);
             var id = created.Id("generation_id");
 
-            var foreign = await SeedForeignProjectAsync(world);
-            var foreignRequirement = await SeedRequirementAsync(world, "Foreign", "Body", org: foreign.Org, project: foreign.Project);
+            // A sibling project's version with the very same text: only the project filter can tell them apart.
+            var sibling = await SeedOtherProjectAsync(world);
+            var twin = await SeedRequirementAsync(world, "Totals", "Order total equals item sum.", project: sibling.Project);
             await Fixture.ExecuteAsync(
                 world.Database,
                 $"""
+                begin;
+                set local session_replication_role = replica;
                 update public.authoring_generation
                    set input_refs = jsonb_set(
-                       input_refs, array['requirement_version_ids'], jsonb_build_array('{foreignRequirement.VersionId:D}'))
-                 where id = '{id:D}'
+                       input_refs, array['requirement_version_ids'], jsonb_build_array('{twin.VersionId:D}'))
+                 where id = '{id:D}';
+                commit;
                 """);
             await RunAsync(world, id);
 
             world.Spy.InvokeCalls.ShouldBe(0);
             (await RunStateAsync(world, id)).ShouldBe("failed error 0 false true");
             (await ErrorCodeAsync(world, id)).ShouldBe("input_unavailable");
+        });
+    }
+
+    [Fact]
+    public async Task RequirementTitleRenamedBeforeRun_EndsRunInputUnavailable_WithoutAGatewayCall()
+    {
+        await WithWorldAsync(async (world, client) =>
+        {
+            var requirement = await SeedRequirementAsync(world, "Totals", "Order total equals item sum.");
+            var created = await PostAsync(world, client, ChecklistBody(world, [requirement.RequirementId]), NewKey());
+            created.Status.ShouldBe(HttpStatusCode.Accepted, created.ErrorMessage);
+            var id = created.Id("generation_id");
+
+            await Fixture.ExecuteAsync(
+                world.Database,
+                $"update public.requirement set title = 'Renamed' where id = '{requirement.RequirementId:D}'");
+            await RunAsync(world, id);
+
+            world.Spy.InvokeCalls.ShouldBe(0);
+            (await RunStateAsync(world, id)).ShouldBe("failed error 0 false true");
+            (await ErrorCodeAsync(world, id)).ShouldBe("input_unavailable");
+        });
+    }
+
+    [Fact]
+    public async Task RequirementInput_OverTheSizeLimit_IsRefusedBeforeAnyRunOrCredit()
+    {
+        await WithWorldAsync(async (world, client) =>
+        {
+            // Bodies at the column bound: nine fit the 200,000-character input limit, ten exceed it.
+            var body = new string('z', 20000);
+            var ids = new List<Guid>();
+            for (var index = 0; index < 10; index++)
+            {
+                var seeded = await SeedRequirementAsync(
+                    world, "Large " + index.ToString(CultureInfo.InvariantCulture), body);
+                ids.Add(seeded.RequirementId);
+            }
+
+            ShouldRefuse(
+                await PostAsync(world, client, ChecklistBody(world, ids), NewKey()),
+                "/requirement_ids",
+                "input_too_large");
+            (await GenerationsAsync(world)).ShouldBe(0);
+            (await LedgerAsync(world)).ShouldBe(0);
+            world.Spy.InvokeCalls.ShouldBe(0);
+
+            var fits = await PostAsync(world, client, ChecklistBody(world, ids[..9]), NewKey());
+            fits.Status.ShouldBe(HttpStatusCode.Accepted, fits.ErrorMessage);
         });
     }
 

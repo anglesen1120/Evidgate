@@ -412,7 +412,7 @@ internal sealed partial class GenerationPlanner(
         if (string.Equals(spec.Action, GenerationActionSpec.TestCaseAction, StringComparison.Ordinal))
         {
             return ask.BugId is { } bugId
-                ? sources.BugAsync(orgId, ask.ProjectId, bugId, ask.ChecklistItemIds![0], cancellationToken)
+                ? sources.BugAsync(orgId, ask.ProjectId, bugId, ask.ChecklistItemIds![0], ask.FeatureNodeId, cancellationToken)
                 : sources.TestCasesAsync(orgId, ask.ProjectId, ask.ChecklistItemIds!, ask.FeatureNodeId, cancellationToken);
         }
 

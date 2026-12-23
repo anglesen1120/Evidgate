@@ -2816,6 +2816,14 @@ export type GenerationAcceptedRef = {
 export type AcceptGenerationResponse = {
     accepted: Array<GenerationAcceptedRef>;
     changed: boolean;
+    /**
+     * Requirement and bug links this call wrote; absent when the run has no such source or nothing was published.
+     */
+    links_written?: number;
+    /**
+     * Links the run named that this call did not write, because the source is gone or the link already existed.
+     */
+    links_skipped?: number;
 };
 
 /**

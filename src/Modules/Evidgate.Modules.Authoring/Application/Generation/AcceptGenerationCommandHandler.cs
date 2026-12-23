@@ -136,15 +136,12 @@ internal sealed class AcceptGenerationCommandHandler(
             return Result.Failure<AcceptGenerationResponse>(writeError!);
         }
 
-        await AcceptGenerationLinks.WriteAsync(
-            db,
-            orgId,
-            command.ProjectId,
-            pins.RequirementVersionIds,
-            pins.BugId,
-            [.. pending.Select(entry => (entry.Ref.EntityId, entry.Produced.RequirementRefs))],
-            actor,
-            cancellationToken).ConfigureAwait(false);
+        var (tally, linkError) = await WriteLinksAsync(orgId, command.ProjectId, pins, pending, actor, cancellationToken)
+            .ConfigureAwait(false);
+        if (linkError is not null)
+        {
+            return Result.Failure<AcceptGenerationResponse>(linkError);
+        }
 
         var merged = new List<GenerationAcceptedRef>(accepted.Count + published.Count);
         merged.AddRange(accepted);
@@ -155,18 +152,67 @@ internal sealed class AcceptGenerationCommandHandler(
             return Result.Failure<AcceptGenerationResponse>(recordError);
         }
 
+        return Answer(command, request.Refs, accepted, published, pins, tally);
+    }
+
+    // One audit row per accept: how many drafts it published and, for a sourced run, how many links it wrote.
+    private Result<AcceptGenerationResponse> Answer(
+        AcceptGenerationCommand command,
+        IReadOnlyList<AcceptGenerationRef> refs,
+        IReadOnlyList<GenerationAcceptedRef> accepted,
+        List<GenerationAcceptedRef> published,
+        GenerationRunStore.InputRefs pins,
+        AcceptGenerationLinks.LinkTally tally)
+    {
+        var linked = pins.RequirementVersionIds.Count > 0 || pins.BugId is not null;
+        var metadata = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["count"] = published.Count.ToString(CultureInfo.InvariantCulture),
+        };
+        if (linked)
+        {
+            metadata["requirement_link_count"] = tally.Requirement.ToString(CultureInfo.InvariantCulture);
+            metadata["bug_link_count"] = tally.Bug.ToString(CultureInfo.InvariantCulture);
+        }
+
         audit.Describe(new AuditObject(
             "authoring_generation",
             command.GenerationId.ToString("D"),
-            Metadata: new Dictionary<string, string>(StringComparer.Ordinal)
-            {
-                ["count"] = published.Count.ToString(CultureInfo.InvariantCulture),
-            },
+            Metadata: metadata,
             ProjectId: command.ProjectId));
 
         return Result.Success(new AcceptGenerationResponse(
-            ResponseRefs(request.Refs, accepted, published),
-            Changed: true));
+            ResponseRefs(refs, accepted, published),
+            Changed: true,
+            LinksWritten: linked ? tally.Requirement + tally.Bug : null,
+            LinksSkipped: linked ? tally.Skipped : null));
+    }
+
+    // A concurrent hand-made link for the same pair can hold the insert past the lock timeout.
+    private async Task<(AcceptGenerationLinks.LinkTally Tally, Error? Error)> WriteLinksAsync(
+        Guid orgId,
+        Guid projectId,
+        GenerationRunStore.InputRefs pins,
+        List<PendingRef> pending,
+        Guid? actor,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return (await AcceptGenerationLinks.WriteAsync(
+                db,
+                orgId,
+                projectId,
+                pins.RequirementVersionIds,
+                pins.BugId,
+                [.. pending.Select(entry => (entry.Ref.EntityId, entry.Produced.RequirementRefs))],
+                actor,
+                cancellationToken).ConfigureAwait(false), null);
+        }
+        catch (PostgresException exception) when (AuthoringLockGuard.IsContention(exception))
+        {
+            return (default, AuthoringErrors.Unavailable());
+        }
     }
 
     private async ValueTask<(AuthoringGenerationAcceptSql.AcceptRow? Row, Error? Error)> LockGenerationAsync(
@@ -205,7 +251,7 @@ internal sealed class AcceptGenerationCommandHandler(
             var inactive = await AcceptGenerationLinks.InactiveParentIndexAsync(
                 db, orgId, projectId, [.. pending.Select(entry => entry.Ref.EntityId)], cancellationToken)
                 .ConfigureAwait(false);
-            return inactive is { } index ? ParentNotApproved(index) : null;
+            return inactive is { } index ? ParentNotApproved(pending[index].Index) : null;
         }
         catch (PostgresException exception) when (AuthoringLockGuard.IsContention(exception))
         {
