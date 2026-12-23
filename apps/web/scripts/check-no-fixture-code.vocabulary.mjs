@@ -135,6 +135,11 @@ export const ERROR_DETAIL_REASONS = new Set([
   'input_state_invalid',
   'profile_retired',
   'routing_unconfigured',
+  // Role profile reads and writes and the estimate that names a profile; both screens map each.
+  'output_kind_not_allowed',
+  'profile_not_found',
+  'profile_quota_exceeded',
+  'redaction_blocked',
   'secret_value_detected',
   'size_limit_exceeded',
 ]);

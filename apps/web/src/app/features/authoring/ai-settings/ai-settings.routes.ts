@@ -8,4 +8,8 @@ export const routes: Routes = [
     data: { pageHeadingLevel: 1 },
     loadComponent: () => import('./ai-settings.page').then((m) => m.AiSettingsPage),
   },
+  {
+    path: 'role-profiles',
+    loadChildren: () => import('../role-profiles/role-profiles.routes').then((m) => m.routes),
+  },
 ];

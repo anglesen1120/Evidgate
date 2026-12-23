@@ -7,6 +7,7 @@ import type { CreateIntakeResponse, NodeDto } from '@evidgate/sdk';
 import { AiSettingsDataService } from '../../../core/data/ai-settings-data.service';
 import { AuthoringAttachmentDataService } from '../../../core/data/authoring-attachment-data.service';
 import { AuthoringGenerationDataService } from '../../../core/data/authoring-generation-data.service';
+import { RoleProfilesDataService } from '../../../core/data/role-profiles-data.service';
 import type { PresignedUploadOutcome } from '../../../core/http/presigned-upload';
 import { SessionStore } from '../../../core/session/session.store';
 import { provideLayoutTestStubs } from '../../../shared/testing/layout.testing';
@@ -15,6 +16,7 @@ import { AuthoringDataService } from '../authoring-data.service';
 import { ARTIFACT, attachmentStub, synthetic, view } from './generation-attachment.testing';
 import { generationUploadGuard } from './generation-leave';
 import { apiFailure, narrowStub, PROJECT } from './generation-stages.testing';
+import { roleProfilesStub } from './generation-profile.testing';
 import { GenerationPage } from './generation.page';
 import { deferred } from './generation.testing';
 
@@ -35,7 +37,6 @@ describe('GenerationPage attachment', () => {
   const data = {
     createIntake: vi.fn<AuthoringGenerationDataService['createIntake']>(),
     getIntake: vi.fn<AuthoringGenerationDataService['getIntake']>(),
-    seedRoleProfile: vi.fn<AuthoringGenerationDataService['seedRoleProfile']>(),
     estimate: vi.fn<AuthoringGenerationDataService['estimate']>(),
     create: vi.fn<AuthoringGenerationDataService['create']>(),
     listChecklistItems: vi.fn<AuthoringGenerationDataService['listChecklistItems']>(),
@@ -51,12 +52,6 @@ describe('GenerationPage attachment', () => {
       state: 'ready',
       caps: {} as never,
       version: 1,
-    });
-    data.seedRoleProfile.mockResolvedValue({
-      ref: { profile_id: 'tpl-1', version_no: 3, source: 'seed' },
-      name: 'QA',
-      code: 'qa',
-      version: 3,
     });
     data.estimate.mockResolvedValue({
       model_tier: 'small',
@@ -82,6 +77,7 @@ describe('GenerationPage attachment', () => {
           { path: 'elsewhere', children: [] },
         ]),
         { provide: AuthoringGenerationDataService, useValue: data },
+        { provide: RoleProfilesDataService, useValue: roleProfilesStub() },
         { provide: AuthoringAttachmentDataService, useValue: attachments },
         {
           provide: AuthoringDataService,

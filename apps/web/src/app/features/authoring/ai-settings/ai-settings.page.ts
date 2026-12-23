@@ -11,7 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import type { AiSettingsTemplateView } from '@evidgate/sdk';
 import { HlmButton } from '@evidgate/ui/button';
 import {
@@ -40,6 +40,7 @@ import { isApiRequestError } from '../../../core/http/api-error';
 import { AiSettingsHistoryComponent } from './ai-settings-history.component';
 import { AiSettingsVersionCardComponent } from './ai-settings-version-card.component';
 import { AiSettingsTemplatePickerComponent } from './ai-settings-template-picker.component';
+import { roleProfilesLink } from '../role-profiles/role-profile-scope';
 import { AiSettingsStore } from './ai-settings.store';
 import { count, FIELDS, replaceText, textOf, type TextField } from './ai-settings.model';
 
@@ -88,6 +89,7 @@ function headingLevel(data: Record<string, unknown>): number {
   selector: 'app-ai-settings-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    RouterLink,
     FieldHintComponent,
     FormsModule,
     HlmButton,
@@ -136,6 +138,10 @@ export class AiSettingsPage {
   protected readonly preview = signal<AiSettingsTemplateView | null>(null);
   protected readonly title = $localize`:@@authoring.ai-settings.title:AI settings`;
   protected readonly description = $localize`:@@authoring.ai-settings.intro:Project guidance for authored cases. Saving creates an immutable settings version.`;
+  protected readonly roleProfiles = computed(() => {
+    const scope = this.store.scope();
+    return scope ? roleProfilesLink(scope) : null;
+  });
   private templateOpener: HTMLElement | null = null;
   private readonly compositionBands = new Map<TextField, number>();
   private readonly readOnlyHeading = viewChild<ElementRef<HTMLElement>>('readOnlyHeading');

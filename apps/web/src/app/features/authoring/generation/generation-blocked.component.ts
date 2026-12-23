@@ -120,6 +120,8 @@ export class GenerationBlockedComponent {
   protected readonly sentence = computed(() => blockingText(this.blocking().kind, this.locale()));
   /** An intake code adds its catalogued reason, unless the state sentence already is that reason. */
   protected readonly reason = computed(() => {
+    // The catalogued reason speaks of the request's own text, not of a stored role profile.
+    if (this.blocking().kind.startsWith('profile_')) return undefined;
     const text = authoringIntakeText(this.blocking().code, this.locale());
     return text === this.sentence() ? undefined : text;
   });

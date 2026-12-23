@@ -1,0 +1,23 @@
+{
+  "operation_id": "estimateAuthoringGeneration",
+  "variant": "note-redaction",
+  "status": 422,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000a7420067"
+  },
+  "latency_ms": 0,
+  "body": {
+    "error": {
+      "code": "request_invalid",
+      "message": "Fixture refusal: the note could not be redacted.",
+      "request_id": "018f0000-0000-7000-8000-0000a7420067",
+      "retryable": false,
+      "details": [
+        {
+          "path": "/run_note",
+          "reason": "redaction_blocked"
+        }
+      ]
+    }
+  }
+}

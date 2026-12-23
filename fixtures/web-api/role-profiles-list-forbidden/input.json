@@ -1,0 +1,18 @@
+{
+  "operation_id": "listProjectRoleProfiles",
+  "variant": "forbidden",
+  "status": 403,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-00000000b441"
+  },
+  "latency_ms": 0,
+  "body": {
+    "error": {
+      "code": "forbidden",
+      "message": "You do not have access.",
+      "request_id": "018f0000-0000-7000-8000-00000000b441",
+      "retryable": false,
+      "details": []
+    }
+  }
+}

@@ -3,7 +3,6 @@ import type {
   CreateGenerationRequest,
   GenerationCreateResponse,
   GenerationEstimateResponse,
-  GenerationRoleProfileRef,
   IntakeStatusResponse,
 } from '@evidgate/sdk';
 
@@ -12,12 +11,10 @@ import { ApiRequestError, type ApiError } from '../../../core/http/api-error';
 import { GenerationFlowStore } from './generation-flow.store';
 import { deferred } from './generation.testing';
 
-const PROFILE: GenerationRoleProfileRef = { profile_id: 'tpl-1', version_no: 3, source: 'seed' };
 const REQUEST: CreateGenerationRequest = {
   action: 'checklist',
   intake_id: 'i1',
   feature_node_id: 'node-1',
-  role_profile_ref: PROFILE,
 };
 
 function refusal(overrides: Partial<ApiError> = {}): ApiRequestError {
@@ -66,7 +63,6 @@ const readyIntake = {
 describe('GenerationFlowStore', () => {
   const createIntake = vi.fn<AuthoringGenerationDataService['createIntake']>();
   const getIntake = vi.fn<AuthoringGenerationDataService['getIntake']>();
-  const seedRoleProfile = vi.fn<AuthoringGenerationDataService['seedRoleProfile']>();
   const estimateCall = vi.fn<AuthoringGenerationDataService['estimate']>();
   const create = vi.fn<AuthoringGenerationDataService['create']>();
   let store: InstanceType<typeof GenerationFlowStore>;
@@ -74,7 +70,6 @@ describe('GenerationFlowStore', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     createIntake.mockResolvedValue(readyIntake);
-    seedRoleProfile.mockResolvedValue({ ref: PROFILE, name: 'QA', code: 'qa', version: 3 });
     estimateCall.mockResolvedValue(estimate());
     create.mockResolvedValue(receipt);
     TestBed.configureTestingModule({
@@ -82,7 +77,7 @@ describe('GenerationFlowStore', () => {
         GenerationFlowStore,
         {
           provide: AuthoringGenerationDataService,
-          useValue: { createIntake, getIntake, seedRoleProfile, estimate: estimateCall, create },
+          useValue: { createIntake, getIntake, estimate: estimateCall, create },
         },
       ],
     });
@@ -232,7 +227,7 @@ describe('GenerationFlowStore', () => {
     expect(store.blocking()?.kind).toBe('items_required');
   });
 
-  it('classifies an estimate refusal and a missing seed profile as distinct blocking states', async () => {
+  it('classifies each estimate refusal as its own blocking state', async () => {
     const cases: [ApiRequestError, string][] = [
       [
         refusal({ kind: 'forbidden', status: 403, code: 'forbidden' }),
@@ -265,9 +260,6 @@ describe('GenerationFlowStore', () => {
       expect(store.blocking()?.kind, kind).toBe(kind);
       expect(store.canConfirm()).toBe(false);
     }
-    seedRoleProfile.mockResolvedValueOnce(null);
-    await checklistReady();
-    expect(store.blocking()?.kind).toBe('no_seed_profile');
     expect(estimateCall).toHaveBeenCalledTimes(cases.length);
   });
 

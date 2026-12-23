@@ -6,6 +6,7 @@ import { HlmBadge } from '@evidgate/ui/badge';
 import { creditDecimal } from '../../../shared/ui/authoring/credit-amount';
 import { UNAVAILABLE_TEXT } from './generation-messages';
 import { GenerationFlowStore } from './generation-flow.store';
+import { DEFAULT_PROFILE_LABEL, profileLabel } from './generation-profile';
 
 @Component({
   selector: 'app-generation-facts',
@@ -51,12 +52,15 @@ import { GenerationFlowStore } from './generation-flow.store';
           >
           <span i18n="@@authoring.generation.fact-schema">Output schema version.</span>
         </li>
-        @if (flow.roleProfile(); as profile) {
-          <li class="flex min-w-0 flex-wrap items-center gap-(--eg-space-2)">
-            <span hlmBadge [variant]="'outline'"
-              ><bdi>{{ profileLabel() }}</bdi></span
-            >
-            <span i18n="@@authoring.generation.fact-profile">Role profile used.</span>
+        <li class="flex min-w-0 flex-wrap items-center gap-(--eg-space-2)" data-estimate-profile>
+          <span i18n="@@authoring.generation.fact-profile-choice"
+            >Role prompt of this request:</span
+          >
+          <bdi class="wrap-anywhere">{{ profile() }}</bdi>
+        </li>
+        @if (flow.input().runNote !== '') {
+          <li data-estimate-run-note i18n="@@authoring.generation.fact-run-note">
+            A one-run note is included.
           </li>
         }
       </ul>
@@ -71,9 +75,9 @@ export class GenerationFactsComponent {
   protected readonly flow = inject(GenerationFlowStore);
   protected readonly permission = 'authoring:generate';
 
-  protected readonly profileLabel = computed(() => {
-    const profile = this.flow.roleProfile();
-    return profile === null ? '' : `${profile.name} · v${profile.version}`;
+  protected readonly profile = computed(() => {
+    const choice = this.flow.profile();
+    return choice === null ? DEFAULT_PROFILE_LABEL : profileLabel(choice);
   });
   private readonly unavailable = computed(() => UNAVAILABLE_TEXT[this.flow.locale()]);
   protected readonly cost = computed(() => {

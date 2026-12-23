@@ -25,17 +25,6 @@ const ITEM = {
   position: 1,
   version: 1,
 };
-const TEMPLATE = {
-  id: 'tpl-1',
-  seed_code: 'qa',
-  seed_version: 3,
-  output_kind: 'checklist' as const,
-  locale: 'en' as const,
-  profile_defaults: { name: 'QA profile' },
-  content_hash: 'hash',
-  provenance: 'seed',
-};
-
 describe('AuthoringGenerationDataService', () => {
   let service: AuthoringGenerationDataService;
   let http: HttpTestingController;
@@ -244,36 +233,5 @@ describe('AuthoringGenerationDataService', () => {
       headers: JSON_HEADERS,
     });
     await expect(pending).resolves.toMatchObject({ case_id: 'case-1', version: 2 });
-  });
-
-  it('picks the highest qa seed template for the kind and locale, or null without one', async () => {
-    const found = service.seedRoleProfile('checklist', 'vi', SIGNAL);
-    const first = await takeRequest(http, `${location.origin}/v1/role-prompt-templates`);
-    expect(first.request.urlWithParams).toContain('locale=vi');
-    expect(first.request.urlWithParams).toContain('output_kind=checklist');
-    first.flush(
-      JSON.stringify({
-        items: [
-          TEMPLATE,
-          { ...TEMPLATE, id: 'tpl-2', seed_version: 5 },
-          { ...TEMPLATE, id: 'tpl-3', seed_code: 'dev' },
-        ],
-        next_cursor: null,
-      }),
-      { headers: JSON_HEADERS },
-    );
-    await expect(found).resolves.toEqual({
-      ref: { profile_id: 'tpl-2', version_no: 5, source: 'seed' },
-      name: 'QA profile',
-      code: 'qa',
-      version: 5,
-    });
-
-    const none = service.seedRoleProfile('test_case', 'en', SIGNAL);
-    const other = await takeRequest(http, `${location.origin}/v1/role-prompt-templates`);
-    other.flush(JSON.stringify({ items: [{ ...TEMPLATE, seed_code: 'dev' }], next_cursor: null }), {
-      headers: JSON_HEADERS,
-    });
-    await expect(none).resolves.toBeNull();
   });
 });

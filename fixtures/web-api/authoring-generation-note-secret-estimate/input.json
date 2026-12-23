@@ -1,0 +1,23 @@
+{
+  "operation_id": "estimateAuthoringGeneration",
+  "variant": "note-secret",
+  "status": 422,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000a7420066"
+  },
+  "latency_ms": 0,
+  "body": {
+    "error": {
+      "code": "request_invalid",
+      "message": "Fixture refusal: the note failed the secret screen.",
+      "request_id": "018f0000-0000-7000-8000-0000a7420066",
+      "retryable": false,
+      "details": [
+        {
+          "path": "/run_note",
+          "reason": "secret_value_detected"
+        }
+      ]
+    }
+  }
+}
