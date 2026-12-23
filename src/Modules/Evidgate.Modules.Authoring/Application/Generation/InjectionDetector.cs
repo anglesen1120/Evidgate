@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -24,6 +25,10 @@ internal static partial class InjectionDetector
     internal const string AnswerPatternId = "answer_claims_decision";
 
     private const int MatchTimeoutMs = 250;
+
+    // The Stream-Safe limit of UAX #15: composing reorders a run of combining marks in quadratic time and has no
+    // timeout, and no natural text comes near it.
+    private const int MaxCombiningRun = 30;
 
     private const RegexOptions Options = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
 
@@ -136,7 +141,7 @@ internal static partial class InjectionDetector
     // Read as the prompt carries it: invisible characters gone, and compatibility forms composed.
     private static string Read(string text)
     {
-        var read = InvisibleCharacters.AsPromptReads(text);
+        var read = Bounded(InvisibleCharacters.AsPromptReads(text));
         try
         {
             return read.Normalize(NormalizationForm.FormKC);
@@ -149,6 +154,45 @@ internal static partial class InjectionDetector
     }
 
     private static string Hash(string text) => CanonicalHash.Compute(JsonValue.Create(text).ToJsonString());
+
+    // Drops the marks of a run past the limit; a text without such a run is returned as it is.
+    private static string Bounded(string text)
+    {
+        var run = 0;
+        foreach (var rune in text.EnumerateRunes())
+        {
+            run = IsCombining(rune) ? run + 1 : 0;
+            if (run > MaxCombiningRun)
+            {
+                return Trimmed(text);
+            }
+        }
+
+        return text;
+    }
+
+    private static string Trimmed(string text)
+    {
+        var kept = new StringBuilder(text.Length);
+        Span<char> units = stackalloc char[2];
+        var run = 0;
+        foreach (var rune in text.EnumerateRunes())
+        {
+            run = IsCombining(rune) ? run + 1 : 0;
+            if (run <= MaxCombiningRun)
+            {
+                kept.Append(units[..rune.EncodeToUtf16(units)]);
+            }
+        }
+
+        return kept.ToString();
+    }
+
+    // The halfwidth sound marks are letters that compose into combining marks.
+    private static bool IsCombining(Rune rune) =>
+        rune.Value is 0xFF9E or 0xFF9F
+        || Rune.GetUnicodeCategory(rune) is UnicodeCategory.NonSpacingMark
+            or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark;
 
     // It is only a signal: a text that cannot be read in time raises none rather than failing the run.
     private static bool Matches(Regex pattern, string read)

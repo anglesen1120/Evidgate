@@ -95,7 +95,7 @@ internal sealed class GenerationRunJob(
         catch (Exception)
         {
             var outcome = await store
-                .FailSettledAsync(orgId, projectId, generationId, SettlementFailedCode, CancellationToken.None)
+                .FailSettledAsync(orgId, projectId, generationId, SettlementFailedCode, answer.Claim, CancellationToken.None)
                 .ConfigureAwait(false);
             if (outcome == SettleResult.Deferred)
             {
@@ -146,7 +146,7 @@ internal sealed class GenerationRunJob(
         catch (Exception)
         {
             // The token is fixed: exception messages could carry tenant data and are never logged or stored.
-            return new RunAnswer(null, "llm_call_failed", null);
+            return new RunAnswer(null, "llm_call_failed", null) { Claim = claim };
         }
     }
 }
