@@ -140,6 +140,16 @@ public sealed partial class AuthoringIntakeJobTests
             long maxEntryBytes,
             CancellationToken cancellationToken) => throw new NotSupportedException();
 
+        public Result<IReadOnlyList<ArchiveEntry>> VisitArchiveEntries(
+            Stream content,
+            long maxBytes,
+            ArchiveCaps caps,
+            Func<string, bool> selectEntry,
+            long maxEntryBytes,
+            Action<IReadOnlyList<ArchiveEntry>> inspect,
+            Action<string, ReadOnlyMemory<byte>> visit,
+            CancellationToken cancellationToken) => throw new NotSupportedException();
+
         public void Dispose()
         {
             _gate.Set();
