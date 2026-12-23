@@ -11,10 +11,29 @@ internal sealed record PendingDeletionRow(Guid Id, string ObjectKey);
 
 internal sealed record MovedArtifactRow(Guid Id, Guid ProjectId);
 
+/// <summary>What deleting one object did.</summary>
+internal enum ObjectRemoval
+{
+    /// <summary>The store answered that the object is absent.</summary>
+    Gone,
+
+    /// <summary>The store answered that the object is still held after the delete.</summary>
+    Present,
+
+    /// <summary>The delete may have taken effect but nothing confirms it: the verifying HEAD failed, or the delete failed
+    /// and the object is not found.</summary>
+    Unverified,
+
+    /// <summary>The delete failed and the object is still held, or nothing can tell.</summary>
+    Refused,
+}
+
 /// <summary>What one pass over pending deletions did.</summary>
 /// <param name="Deleted">Rows this pass moved to <c>deleted</c>.</param>
+/// <param name="Attempted">Rows whose object this pass tried to delete.</param>
+/// <param name="Verified">Rows whose object the store confirmed absent.</param>
 /// <param name="Cursor">Where a later task resumes, or null when the pass reached the end.</param>
-internal sealed record PendingDeletionPass(int Deleted, Guid? Cursor);
+internal sealed record PendingDeletionPass(int Deleted, int Attempted, int Verified, Guid? Cursor);
 
 /// <summary>
 /// The one path from <c>pending_delete</c> to <c>deleted</c>, shared by both jobs: delete the object with no
@@ -30,29 +49,59 @@ internal sealed partial class ArtifactDeletion(
     ILogger<ArtifactDeletion> logger)
 {
     /// <summary>
-    /// Deletes one key and answers true only when the store then says it holds nothing there. A failed call is not
-    /// absence: it answers false.
+    /// Deletes one key and reports what the store answered. Only <see cref="ObjectRemoval.Gone"/> means the store
+    /// confirmed nothing is held there; a failed call is never read as absence.
     /// </summary>
-    public async Task<bool> RemoveObjectAsync(string objectKey, CancellationToken cancellationToken)
+    public async Task<ObjectRemoval> RemoveObjectAsync(string objectKey, CancellationToken cancellationToken)
     {
         try
         {
             await storage.DeleteAsync(objectKey, cancellationToken).ConfigureAwait(false);
-            if (await storage.HeadAsync(objectKey, cancellationToken).ConfigureAwait(false) is null)
-            {
-                return true;
-            }
-
-            LogStillPresent();
         }
         catch (ObjectStorageException exception)
         {
             // The exception carries the operation and the store's error code, never the key or the URL.
             LogStorageFailure(exception.Message);
+            EvidgateTelemetry.RecordRetentionFailure("delete");
+            return await AfterFailedDeleteAsync(objectKey, cancellationToken).ConfigureAwait(false);
         }
 
-        EvidgateTelemetry.RecordRetentionFailure("delete");
-        return false;
+        try
+        {
+            if (await storage.HeadAsync(objectKey, cancellationToken).ConfigureAwait(false) is null)
+            {
+                return ObjectRemoval.Gone;
+            }
+
+            LogStillPresent();
+            EvidgateTelemetry.RecordRetentionFailure("delete");
+            return ObjectRemoval.Present;
+        }
+        catch (ObjectStorageException exception)
+        {
+            LogStorageFailure(exception.Message);
+            EvidgateTelemetry.RecordRetentionFailure("delete");
+            return ObjectRemoval.Unverified;
+        }
+    }
+
+    /// <summary>
+    /// A delete can take effect and only its answer be lost; the object then never lists again, so the caller has to
+    /// record it. Never <see cref="ObjectRemoval.Gone"/>: a wrong bucket also answers a HEAD with "not found".
+    /// </summary>
+    private async Task<ObjectRemoval> AfterFailedDeleteAsync(string objectKey, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await storage.HeadAsync(objectKey, cancellationToken).ConfigureAwait(false) is null
+                ? ObjectRemoval.Unverified
+                : ObjectRemoval.Refused;
+        }
+        catch (ObjectStorageException exception)
+        {
+            LogStorageFailure(exception.Message);
+            return ObjectRemoval.Refused;
+        }
     }
 
     /// <summary>Finishes pending deletions of one tenant in id order, from <paramref name="after"/>.</summary>
@@ -70,56 +119,82 @@ internal sealed partial class ArtifactDeletion(
         CancellationToken cancellationToken)
     {
         var deleted = 0;
+        var attempted = 0;
+        var verified = 0;
         var streak = 0;
-        var unreachable = false;
         while (true)
         {
-            var rows = await ReadAsync(orgId, after, markedBefore, cancellationToken).ConfigureAwait(false);
-            var verified = new List<Guid>(rows.Count);
-            var stopped = false;
-            foreach (var row in rows)
-            {
-                if (clock.GetUtcNow() >= deadline)
-                {
-                    stopped = true;
-                    break;
-                }
-
-                after = row.Id;
-                if (await RemoveObjectAsync(row.ObjectKey, cancellationToken).ConfigureAwait(false))
-                {
-                    verified.Add(row.Id);
-                    streak = 0;
-                }
-                else if (++streak >= ArtifactSweeps.ConsecutiveFailureLimit)
-                {
-                    // Rows that always fail must not hide the ones behind them; only a silent store stops the pass.
-                    if (!await StoreAnswersAsync(row.ObjectKey, cancellationToken).ConfigureAwait(false))
-                    {
-                        unreachable = true;
-                        break;
-                    }
-
-                    streak = 0;
-                }
-            }
-
-            deleted += await CommitDeletedAsync(orgId, verified, cancellationToken).ConfigureAwait(false);
-            if (unreachable)
+            var batch = await ProcessBatchAsync(orgId, after, markedBefore, deadline, streak, cancellationToken)
+                .ConfigureAwait(false);
+            deleted += await CommitDeletedAsync(orgId, batch.Confirmed, cancellationToken).ConfigureAwait(false);
+            attempted += batch.Attempted;
+            verified += batch.Verified;
+            streak = batch.Streak;
+            if (batch.Unreachable)
             {
                 throw new InvalidOperationException("object storage failed too many deletions in a row and does not answer");
             }
 
-            if (stopped)
+            if (batch.Stopped)
             {
-                return new PendingDeletionPass(deleted, after);
+                return new PendingDeletionPass(deleted, attempted, verified, batch.After);
             }
 
-            if (rows.Count < ArtifactSweeps.RowBatch)
+            if (batch.Ended)
             {
-                return new PendingDeletionPass(deleted, null);
+                return new PendingDeletionPass(deleted, attempted, verified, null);
+            }
+
+            after = batch.After;
+        }
+    }
+
+    private async Task<(List<Guid> Confirmed, int Attempted, int Verified, int Streak, Guid After, bool Stopped, bool Ended, bool Unreachable)>
+        ProcessBatchAsync(
+            Guid orgId,
+            Guid after,
+            DateTimeOffset? markedBefore,
+            DateTimeOffset deadline,
+            int streak,
+            CancellationToken cancellationToken)
+    {
+        var rows = await ReadAsync(orgId, after, markedBefore, cancellationToken).ConfigureAwait(false);
+        var confirmed = new List<Guid>(rows.Count);
+        var attempted = 0;
+        var verified = 0;
+        var stopped = false;
+        var unreachable = false;
+        foreach (var row in rows)
+        {
+            if (clock.GetUtcNow() >= deadline)
+            {
+                stopped = true;
+                break;
+            }
+
+            after = row.Id;
+            attempted++;
+            if (await RemoveObjectAsync(row.ObjectKey, cancellationToken).ConfigureAwait(false) == ObjectRemoval.Gone)
+            {
+                confirmed.Add(row.Id);
+                verified++;
+                streak = 0;
+            }
+            else if (++streak >= ArtifactSweeps.ConsecutiveFailureLimit)
+            {
+                // Rows that always fail must not hide the ones behind them; only a silent store stops the pass.
+                if (!await StoreAnswersAsync(row.ObjectKey, cancellationToken).ConfigureAwait(false))
+                {
+                    unreachable = true;
+                    break;
+                }
+
+                streak = 0;
             }
         }
+
+        var ended = rows.Count < ArtifactSweeps.RowBatch && !stopped && !unreachable;
+        return (confirmed, attempted, verified, streak, after, stopped, ended, unreachable);
     }
 
     private async Task<bool> StoreAnswersAsync(string objectKey, CancellationToken cancellationToken)

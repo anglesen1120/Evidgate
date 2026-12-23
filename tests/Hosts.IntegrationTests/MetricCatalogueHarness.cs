@@ -215,6 +215,12 @@ internal sealed class MetricCatalogueHarness : IAsyncDisposable
             EvidgateTelemetry.RecordRetentionDeleted(1);
             EvidgateTelemetry.RecordRetentionFailure("delete");
             EvidgateTelemetry.RecordSweepRepair("orphan_object", 1);
+            EvidgateTelemetry.RecordRetentionBacklog(1);
+            EvidgateTelemetry.RecordSweepOpenOrphans(1);
+            EvidgateTelemetry.RecordStorageUsage(1, 1);
+            EvidgateTelemetry.RecordStorageRollupFailure();
+            EvidgateTelemetry.RecordGateMetricSnapshotWritten("g1", "g1_exports", "written");
+            EvidgateTelemetry.RecordGateMetricRead("g1");
             PlatformSettingsMetrics.RecordPublished();
             PlatformSettingsMetrics.RecordApplied(TimeSpan.FromMilliseconds(1));
             SecretShapeMetrics.RecordTimeout(SecretPattern.Jwt);

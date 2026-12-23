@@ -43,11 +43,15 @@ public static class UsageMeteringRules
         "src/Modules/Evidgate.Modules.Usage.Contracts/",
     ];
 
-    /// <summary>The modules outside Usage allowed to call the ledger: the ingest-side emitter and the AI credit writer.</summary>
+    /// <summary>
+    /// The modules outside Usage allowed to call the ledger: the ingest-side emitter, the AI credit writer, and the
+    /// storage roll-up's one file. The Evidence module is otherwise not a ledger caller, so its roll-up is named exactly.
+    /// </summary>
     private static readonly string[] LedgerCallers =
     [
         "src/Modules/Evidgate.Modules.Ingestion/",
         "src/Modules/Evidgate.Modules.Healing/",
+        "src/Modules/Evidgate.Modules.Evidence/Application/StorageUsage/StorageUsageRollup.cs",
     ];
 
     /// <summary>
