@@ -3,17 +3,15 @@
 
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { HlmButton } from '@evidgate/ui/button';
-import { AbsoluteTimeComponent } from '@web/shared/time/absolute-time.component';
 import { escapeFormatChars } from '@web/shared/ui/values/ref-name-display';
 
 import { BannerComponent } from '../ui/banner.component';
-import { ActorComponent } from './actor.component';
 import { fieldText } from './settings-group';
 import { SettingsStore } from './settings.store';
 
 @Component({
   selector: 'ops-conflict-panel',
-  imports: [AbsoluteTimeComponent, ActorComponent, BannerComponent, HlmButton],
+  imports: [BannerComponent, HlmButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block min-w-0' },
   template: `
@@ -25,14 +23,6 @@ import { SettingsStore } from './settings.store';
         <span i18n="@@console.conflict.revision">Revision on the server now</span>
         <code class="ms-(--eg-space-2) wrap-anywhere">{{ revision() }}</code>
       </p>
-      @if (store.current()?.view?.revision; as newer) {
-        <p class="m-0 flex flex-wrap items-baseline gap-x-(--eg-space-3) text-xs">
-          <span i18n="@@console.revision.actor">Actor</span>
-          <ops-actor [id]="newer.actorId" />
-          <span i18n="@@console.revision.time">Time</span>
-          <app-absolute-time [value]="newer.createdAt" />
-        </p>
-      }
       <table class="w-full border-collapse bg-card text-foreground max-md:block">
         <caption class="sr-only" i18n="@@console.conflict.caption">
           Your unsaved values compared with the current values
@@ -85,7 +75,6 @@ import { SettingsStore } from './settings.store';
           type="button"
           hlmBtn
           [variant]="'outline'"
-          class="min-h-(--eg-control-touch)"
           (click)="store.useCurrent()"
           i18n="@@console.conflict.use-current"
         >
@@ -95,7 +84,6 @@ import { SettingsStore } from './settings.store';
           type="button"
           hlmBtn
           [variant]="'outline'"
-          class="min-h-(--eg-control-touch)"
           (click)="store.keepMine()"
           i18n="@@console.conflict.keep"
         >

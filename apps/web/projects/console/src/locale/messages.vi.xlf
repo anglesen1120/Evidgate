@@ -111,8 +111,8 @@
         <target state="translated">Phiên của bạn đã kết thúc</target>
       </trans-unit>
       <trans-unit id="console.sign-in.expired-body" datatype="html">
-        <source>Anything you typed was discarded, including secrets. Sign in again to continue.</source>
-        <target state="translated">Mọi nội dung bạn đã nhập đều bị huỷ, kể cả khoá bí mật. Hãy đăng nhập lại để tiếp tục.</target>
+        <source>Anything you typed was discarded, including secrets, and nothing more was saved. Sign in again to continue.</source>
+        <target state="translated">Mọi nội dung bạn đã nhập đều bị huỷ, kể cả khoá bí mật, và không có gì được lưu thêm. Hãy đăng nhập lại để tiếp tục.</target>
       </trans-unit>
       <trans-unit id="console.sign-in.refused-title" datatype="html">
         <source>Sign-in refused</source>

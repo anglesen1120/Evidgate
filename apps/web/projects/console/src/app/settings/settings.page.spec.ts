@@ -157,7 +157,9 @@ describe('revision history', () => {
     older.flush({ items: [historyItem(1, 730, null, null)], next_cursor: null });
 
     await vi.waitFor(() => expect(page.rows()).toBe(3));
-    expect(page.button('Load older').disabled).toBe(true);
+    // Not `disabled`: the button that was just pressed keeps the focus.
+    expect(page.button('Load older').getAttribute('aria-disabled')).toBe('true');
+    expect(page.button('Load older').disabled).toBe(false);
     expect(page.text()).toContain('System (first read)');
   });
 

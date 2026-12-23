@@ -22,7 +22,7 @@ let banners = 0;
   template: `
     <section
       hlmAlert
-      class="spartan-inline-feedback gap-(--eg-space-3) rounded-(--eg-radius-md) border border-s-4 border-current border-s-current p-(--eg-space-5) wrap-anywhere"
+      class="spartan-inline-feedback gap-x-0 gap-y-(--eg-space-3) rounded-(--eg-radius-md) border border-s-4 border-current border-s-current p-(--eg-space-5) wrap-anywhere"
       [attr.data-tone]="tone()"
       [attr.role]="announce()"
       [attr.aria-labelledby]="heading() ? headingId : null"

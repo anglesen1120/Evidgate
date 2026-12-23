@@ -47,7 +47,7 @@ export function fieldId(field: SettingsField): string {
                 hlmInput
                 type="number"
                 [attr.inputmode]="'numeric'"
-                class="min-h-(--eg-control-touch) w-full"
+                class="w-full"
                 [id]="entry.feedback.id"
                 [name]="entry.field.name"
                 [min]="entry.field.min"
@@ -72,7 +72,6 @@ export function fieldId(field: SettingsField): string {
             <button
               type="submit"
               hlmBtn
-              class="min-h-(--eg-control-touch)"
               [disabled]="store.blocked()"
               [attr.aria-busy]="store.publishing()"
               [attr.aria-disabled]="store.publishing() || store.blocked()"

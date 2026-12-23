@@ -20,7 +20,7 @@ import { ActorComponent } from './actor.component';
       </div>
       <div hlmCardContent>
         <dl
-          class="m-0 grid grid-cols-[minmax(8rem,1fr)_minmax(0,2fr)] gap-x-(--eg-space-5) gap-y-(--eg-space-4) text-sm max-md:grid-cols-1 max-md:gap-y-(--eg-space-2) [&>dd]:m-0 [&>dd]:min-w-0 max-md:[&>dd]:mb-(--eg-space-3) [&>dt]:text-muted-foreground"
+          class="m-0 grid grid-cols-[minmax(8rem,1fr)_minmax(0,2fr)] gap-x-(--eg-space-5) gap-y-(--eg-space-3) text-sm max-md:grid-cols-1 max-md:gap-y-(--eg-space-1) [&>dd]:m-0 [&>dd]:min-w-0 max-md:[&>dd]:mb-(--eg-space-3) [&>dt]:text-xs [&>dt]:text-muted-foreground"
         >
           <dt i18n="@@console.revision.sequence">Sequence</dt>
           <dd class="font-semibold">{{ view().revision.seq }}</dd>

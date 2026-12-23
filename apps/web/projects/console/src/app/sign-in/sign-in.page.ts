@@ -89,7 +89,7 @@ function expiredBanner(): SignInBanner {
     announce: 'alert',
     heading: $localize`:@@console.sign-in.expired-title:Your session ended`,
     body: [
-      $localize`:@@console.sign-in.expired-body:Anything you typed was discarded, including secrets. Sign in again to continue.`,
+      $localize`:@@console.sign-in.expired-body:Anything you typed was discarded, including secrets, and nothing more was saved. Sign in again to continue.`,
     ],
   };
 }

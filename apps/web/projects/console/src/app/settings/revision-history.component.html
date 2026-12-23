@@ -50,7 +50,7 @@
               </th>
               <td
                 hlmTd
-                class="max-md:flex max-md:justify-between max-md:gap-(--eg-space-4) max-md:p-0"
+                class="max-md:flex max-md:h-auto max-md:justify-between max-md:gap-(--eg-space-4) max-md:p-0"
               >
                 <span class="md:hidden" aria-hidden="true" i18n="@@console.revision.time"
                   >Time</span
@@ -59,7 +59,7 @@
               </td>
               <td
                 hlmTd
-                class="max-md:flex max-md:justify-between max-md:gap-(--eg-space-4) max-md:p-0"
+                class="max-md:flex max-md:h-auto max-md:justify-between max-md:gap-(--eg-space-4) max-md:p-0"
               >
                 <span class="md:hidden" aria-hidden="true" i18n="@@console.revision.actor"
                   >Actor</span
@@ -68,18 +68,18 @@
               </td>
               <td
                 hlmTd
-                class="max-md:flex max-md:justify-between max-md:gap-(--eg-space-4) max-md:p-0"
+                class="max-md:flex max-md:h-auto max-md:justify-between max-md:gap-(--eg-space-4) max-md:p-0"
               >
                 <span class="md:hidden" aria-hidden="true">{{ store.group.changeColumn }}</span>
                 <span class="whitespace-nowrap tabular-nums">{{ change(item) }}</span>
               </td>
-              <td hlmTd class="text-end max-md:p-0 max-md:text-start">
+              <td hlmTd class="text-end max-md:h-auto max-md:p-0 max-md:text-start">
                 <button
                   type="button"
                   hlmBtn
                   [variant]="'outline'"
                   [size]="'sm'"
-                  class="short-action min-h-(--eg-control-touch) min-w-(--eg-control-touch)"
+                  class="short-action"
                   [attr.aria-label]="viewLabel(item.seq)"
                   (click)="view(item, $event)"
                   i18n="@@console.history.view"
@@ -103,8 +103,6 @@
       hlmBtn
       [variant]="'outline'"
       [size]="'sm'"
-      class="min-h-(--eg-control-touch)"
-      [disabled]="store.history.nextCursor() === null"
       [attr.aria-busy]="store.history.loading()"
       [attr.aria-disabled]="store.history.loading() || store.history.nextCursor() === null"
       (click)="store.history.older()"
@@ -123,7 +121,7 @@
         type="button"
         hlmBtn
         [variant]="'link'"
-        class="min-h-(--eg-control-touch) px-0"
+        class="px-0"
         (click)="store.history.reload()"
         i18n="@@console.state.try-again"
       >

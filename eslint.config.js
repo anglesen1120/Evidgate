@@ -51,6 +51,7 @@ module.exports = tseslint.config(
       'apps/web/test-results/**',
       'apps/web/playwright-report/**',
       'apps/web/playwright-report-fixtures/**',
+      'apps/web/playwright-report-console/**',
       // An example customer repository: a standalone package, not one of this repo's TypeScript projects.
       'fixtures/fork-pr-repo/**',
       // Byte-asserted conformance fixtures: the conformance rule tests read these bytes and assert
@@ -87,6 +88,7 @@ module.exports = tseslint.config(
       'apps/web/playwright.fixtures.config.ts',
       'apps/web/playwright.dev-login.config.ts',
       'apps/web/playwright.core.config.ts',
+      'apps/web/playwright.console.config.ts',
       // 09.1.1-T4.4: the shell suite's shared helper module (`e2e/shell/support.ts`) is not a spec
       // file, so it needs its own entry: the emitting app project does not include `e2e/`, and the
       // block below types the directory against `apps/web/tsconfig.spec.json`.
@@ -381,6 +383,7 @@ module.exports = tseslint.config(
       'apps/web/playwright.fixtures.config.ts',
       'apps/web/playwright.dev-login.config.ts',
       'apps/web/playwright.core.config.ts',
+      'apps/web/playwright.console.config.ts',
       // 09.1.1-T4.4: and the suite's own non-spec module (`e2e/shell/support.ts`), which the
       // emitting app project does not include.
       'apps/web/e2e/**/*.ts',

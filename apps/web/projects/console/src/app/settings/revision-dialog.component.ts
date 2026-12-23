@@ -29,7 +29,7 @@ import { fieldText, SETTINGS_GROUP } from './settings-group';
       [aria-modal]="true"
       (closed)="closed.emit()"
     >
-      <hlm-dialog-content *hlmDialogPortal [size]="'lg'" [showCloseButton]="false">
+      <hlm-dialog-content *hlmDialogPortal [size]="'md'" [showCloseButton]="false">
         @if (revision(); as item) {
           <hlm-dialog-header>
             <h2 hlmDialogTitle>{{ title() }}</h2>
@@ -40,7 +40,7 @@ import { fieldText, SETTINGS_GROUP } from './settings-group';
             i18n-aria-label="@@console.revision.details"
           >
             <dl
-              class="m-0 grid grid-cols-[minmax(8rem,1fr)_minmax(0,2fr)] gap-x-(--eg-space-5) gap-y-(--eg-space-4) text-sm max-md:grid-cols-1 max-md:gap-y-(--eg-space-2) [&>dd]:m-0 [&>dd]:min-w-0 [&>dd]:wrap-anywhere max-md:[&>dd]:mb-(--eg-space-3) [&>dt]:text-muted-foreground"
+              class="m-0 grid grid-cols-[minmax(8rem,1fr)_minmax(0,2fr)] gap-x-(--eg-space-5) gap-y-(--eg-space-3) text-sm max-md:grid-cols-1 max-md:gap-y-(--eg-space-1) [&>dd]:m-0 [&>dd]:min-w-0 [&>dd]:wrap-anywhere max-md:[&>dd]:mb-(--eg-space-3) [&>dt]:text-xs [&>dt]:text-muted-foreground"
             >
               <dt i18n="@@console.revision.before">Before</dt>
               <dd>

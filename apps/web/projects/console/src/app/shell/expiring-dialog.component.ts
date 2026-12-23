@@ -13,7 +13,7 @@ import { HlmDialogImports } from '@evidgate/ui/dialog';
       [aria-modal]="true"
       (closed)="onClosed()"
     >
-      <hlm-dialog-content *hlmDialogPortal [showCloseButton]="false">
+      <hlm-dialog-content *hlmDialogPortal [size]="'md'" [showCloseButton]="false">
         <hlm-dialog-header>
           <h2 hlmDialogTitle i18n="@@console.session.expiring.title">
             Your session is about to expire

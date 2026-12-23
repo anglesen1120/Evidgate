@@ -4,3 +4,10 @@
 @import 'tailwindcss/theme.css' layer(theme);
 @import './tailwind-sources.css';
 @import '../../../src/styles/app-base.css';
+
+/* In a window this short (400% zoom) a stuck title and actions leave no room for what is between. */
+@media (height < 30rem) {
+  hlm-dialog-content[data-size] > [data-slot]:is([data-slot$='header'], [data-slot$='footer']) {
+    position: static;
+  }
+}
