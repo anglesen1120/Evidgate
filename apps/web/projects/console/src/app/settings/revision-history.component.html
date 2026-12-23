@@ -1,0 +1,136 @@
+<section hlmCard class="gap-0 pb-0" aria-labelledby="history-title">
+  <div hlmCardHeader class="border-b border-border">
+    <h2 #title hlmCardTitle id="history-title" tabindex="-1" i18n="@@console.history.title">
+      Revision history
+    </h2>
+  </div>
+
+  @if (untouched()) {
+    <div hlmCardContent class="grid gap-(--eg-space-3) py-(--eg-space-5)">
+      <p class="m-0" i18n="@@console.history.empty">No operator has changed this group yet.</p>
+      <p class="m-0 text-xs text-muted-foreground" i18n="@@console.history.empty-hint">
+        The first read stored the configured value as revision 1.
+      </p>
+    </div>
+  }
+
+  @if (items().length > 0) {
+    <div hlmTableContainer>
+      <table hlmTable class="w-full max-md:block">
+        <caption class="sr-only">
+          {{
+            caption
+          }}
+        </caption>
+        <thead hlmTHead class="max-md:sr-only">
+          <tr hlmTr>
+            <th hlmTh scope="col" class="whitespace-nowrap" i18n="@@console.history.column-number">
+              No.
+            </th>
+            <th hlmTh scope="col" i18n="@@console.revision.time">Time</th>
+            <th hlmTh scope="col" i18n="@@console.revision.actor">Actor</th>
+            <th hlmTh scope="col">{{ store.group.changeColumn }}</th>
+            <th hlmTh scope="col" class="text-end" i18n="@@console.history.column-actions">
+              Actions
+            </th>
+          </tr>
+        </thead>
+        <tbody hlmTBody class="max-md:block">
+          @for (item of items(); track item.id) {
+            <tr hlmTr class="max-md:grid max-md:gap-(--eg-space-3) max-md:p-(--eg-space-5)">
+              <th
+                hlmTh
+                scope="row"
+                class="font-bold whitespace-nowrap text-foreground max-md:flex max-md:h-auto max-md:justify-between max-md:p-0"
+              >
+                <span class="md:hidden" aria-hidden="true" i18n="@@console.history.column-number"
+                  >No.</span
+                >
+                <span>{{ item.seq }}</span>
+              </th>
+              <td
+                hlmTd
+                class="max-md:flex max-md:justify-between max-md:gap-(--eg-space-4) max-md:p-0"
+              >
+                <span class="md:hidden" aria-hidden="true" i18n="@@console.revision.time"
+                  >Time</span
+                >
+                <app-absolute-time [value]="item.createdAt" />
+              </td>
+              <td
+                hlmTd
+                class="max-md:flex max-md:justify-between max-md:gap-(--eg-space-4) max-md:p-0"
+              >
+                <span class="md:hidden" aria-hidden="true" i18n="@@console.revision.actor"
+                  >Actor</span
+                >
+                <ops-actor [id]="item.actorId" [short]="true" />
+              </td>
+              <td
+                hlmTd
+                class="max-md:flex max-md:justify-between max-md:gap-(--eg-space-4) max-md:p-0"
+              >
+                <span class="md:hidden" aria-hidden="true">{{ store.group.changeColumn }}</span>
+                <span class="whitespace-nowrap tabular-nums">{{ change(item) }}</span>
+              </td>
+              <td hlmTd class="text-end max-md:p-0 max-md:text-start">
+                <button
+                  type="button"
+                  hlmBtn
+                  [variant]="'outline'"
+                  [size]="'sm'"
+                  class="short-action min-h-(--eg-control-touch) min-w-(--eg-control-touch)"
+                  [attr.aria-label]="viewLabel(item.seq)"
+                  (click)="view(item, $event)"
+                  i18n="@@console.history.view"
+                >
+                  View
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <div
+    class="flex flex-wrap items-center justify-between gap-(--eg-space-4) border-t border-border px-(--eg-space-5) py-(--eg-space-4)"
+  >
+    <p class="m-0 text-xs text-muted-foreground" role="status">{{ shownCount() }}</p>
+    <button
+      type="button"
+      hlmBtn
+      [variant]="'outline'"
+      [size]="'sm'"
+      class="min-h-(--eg-control-touch)"
+      [disabled]="store.history.nextCursor() === null"
+      [attr.aria-busy]="store.history.loading()"
+      [attr.aria-disabled]="store.history.loading() || store.history.nextCursor() === null"
+      (click)="store.history.older()"
+      i18n="@@console.history.older"
+    >
+      Load older
+    </button>
+  </div>
+
+  @if (store.history.error()) {
+    <div class="px-(--eg-space-5) pb-(--eg-space-4)" role="alert">
+      <p class="m-0 text-sm text-(--eg-danger-fg)" i18n="@@console.history.failed">
+        The revision history could not be loaded.
+      </p>
+      <button
+        type="button"
+        hlmBtn
+        [variant]="'link'"
+        class="min-h-(--eg-control-touch) px-0"
+        (click)="store.history.reload()"
+        i18n="@@console.state.try-again"
+      >
+        Try again
+      </button>
+    </div>
+  }
+</section>
+
+<ops-revision-dialog [revision]="viewed()" (closed)="close()" (copyValues)="copy($event)" />

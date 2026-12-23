@@ -1,0 +1,143 @@
+<a
+  href="#content"
+  class="sr-only focus:not-sr-only focus:fixed focus:start-(--eg-space-4) focus:top-(--eg-space-4) focus:z-(--eg-z-menu) focus:rounded-(--eg-radius-md) focus:bg-card focus:px-(--eg-space-5) focus:py-(--eg-space-4)"
+  (click)="skip($event)"
+  i18n="@@console.shell.skip"
+  >Skip to content</a
+>
+
+<ng-template #brand>
+  <p class="m-0 grid font-(family-name:--eg-font-display) text-lg font-bold">
+    <span i18n="@@console.shell.product">Evidgate</span>
+    <span class="font-(family-name:--eg-font-body) text-xs font-normal" i18n="@@console.shell.brand"
+      >Operator console</span
+    >
+  </p>
+</ng-template>
+
+<ng-template #links let-picked="picked">
+  <nav
+    class="grid gap-(--eg-space-2)"
+    aria-label="Console"
+    i18n-aria-label="@@console.shell.nav-label"
+  >
+    @for (entry of nav; track entry.path) {
+      <a
+        class="flex min-h-(--eg-control-touch) items-center rounded-(--eg-radius-md) border-s-4 border-transparent px-(--eg-space-4) text-sm font-medium text-muted-foreground no-underline hover:bg-accent aria-[current=page]:border-(--eg-accent) aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground"
+        [routerLink]="entry.path"
+        routerLinkActive
+        [ariaCurrentWhenActive]="'page'"
+        (click)="picked()"
+        >{{ entry.label }}</a
+      >
+    }
+  </nav>
+</ng-template>
+
+<div class="grid min-h-dvh grid-cols-[var(--eg-nav-width)_minmax(0,1fr)] max-md:block">
+  <div class="border-e border-border bg-card px-(--eg-space-4) py-(--eg-space-5) max-md:hidden">
+    <div class="mb-(--eg-space-5) px-(--eg-space-4)">
+      <ng-container [ngTemplateOutlet]="brand" />
+    </div>
+    <ng-container [ngTemplateOutlet]="links" [ngTemplateOutletContext]="{ picked: stayPut }" />
+  </div>
+
+  <div class="min-w-0">
+    <header
+      class="flex flex-wrap items-center justify-between gap-(--eg-space-4) border-b border-border bg-card px-(--eg-space-5) py-(--eg-space-4)"
+    >
+      <div class="w-full md:hidden">
+        <ng-container [ngTemplateOutlet]="brand" />
+        <details #menu class="mt-(--eg-space-3)">
+          <summary
+            class="min-h-(--eg-control-touch) cursor-pointer content-center text-sm font-semibold"
+            i18n="@@console.shell.menu"
+          >
+            Menu
+          </summary>
+          <ng-container
+            [ngTemplateOutlet]="links"
+            [ngTemplateOutletContext]="{ picked: closeMenu }"
+          />
+        </details>
+      </div>
+
+      <div class="grid min-w-0 gap-(--eg-space-1) text-xs text-muted-foreground">
+        @if (account(); as account) {
+          <p class="m-0 wrap-anywhere">
+            <span i18n="@@console.shell.operator">Operator</span>
+            <code class="ms-(--eg-space-2) text-foreground"
+              ><bdi>{{ account.id }}</bdi></code
+            >
+          </p>
+          <p class="m-0">
+            <span i18n="@@console.shell.idle">Idle timeout</span>
+            <time [attr.datetime]="account.idle.raw" [title]="account.idle.raw">
+              {{ account.idle.time }}</time
+            >
+            · <span i18n="@@console.shell.session-end">session ends</span>
+            <time [attr.datetime]="account.end.raw" [title]="account.end.raw">
+              {{ account.end.time }}</time
+            >
+          </p>
+        }
+      </div>
+
+      <div class="flex flex-wrap items-center gap-(--eg-space-3)">
+        @if (language(); as other) {
+          <a hlmBtn [variant]="'ghost'" [href]="other.href" [attr.lang]="other.target">{{
+            other.label
+          }}</a>
+        }
+        <button
+          type="button"
+          hlmBtn
+          [variant]="'ghost'"
+          [attr.aria-pressed]="theme.isDark()"
+          (click)="theme.toggle()"
+          i18n="@@console.shell.theme"
+        >
+          Theme
+        </button>
+        <button
+          type="button"
+          hlmBtn
+          [variant]="'outline'"
+          [attr.aria-busy]="leaving()"
+          [attr.aria-disabled]="leaving()"
+          (click)="signOut()"
+          i18n="@@console.shell.sign-out"
+        >
+          Sign out
+        </button>
+      </div>
+      @if (signOutFailed()) {
+        <p
+          class="m-0 w-full text-sm text-(--eg-danger-fg)"
+          role="alert"
+          i18n="@@console.shell.sign-out-failed"
+        >
+          Sign-out could not be confirmed. You are still signed in. Try again.
+        </p>
+      }
+    </header>
+
+    <main
+      id="content"
+      tabindex="-1"
+      class="mx-auto box-border max-w-[61.25rem] p-(--eg-space-7) max-md:p-(--eg-space-4)"
+    >
+      @if (!ended()) {
+        <router-outlet />
+      }
+    </main>
+  </div>
+</div>
+
+<ops-expiring-dialog
+  [open]="deadline.warning() && !ended()"
+  [failed]="stayFailed()"
+  (stay)="stay()"
+  (signOut)="signOut()"
+  (dismissed)="deadline.dismiss()"
+/>

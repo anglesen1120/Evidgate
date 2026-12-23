@@ -5,7 +5,7 @@ import {
   provideAppInitializer,
   provideZonelessChangeDetection,
 } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { XSRF_COOKIE_NAME, XSRF_HEADER_NAME } from '@web/core/http/xsrf-names';
 import { ThemeService } from '@web/shared/theme/theme.service';
 
@@ -17,7 +17,7 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(
       withXsrfConfiguration({ cookieName: XSRF_COOKIE_NAME, headerName: XSRF_HEADER_NAME }),
     ),
-    provideRouter(routes),
+    provideRouter(routes, withComponentInputBinding()),
     provideAppInitializer(() => {
       inject(ThemeService);
     }),

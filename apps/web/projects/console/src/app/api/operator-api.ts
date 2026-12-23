@@ -44,7 +44,8 @@ export class OperatorApi {
       this.http.get<unknown>(`${BASE}/session`, { observe: 'response', timeout: TIMEOUT_MS }),
     );
     const session = decode(response, readSessionWire);
-    this.session.signedIn(session);
+    const served = Date.parse(response.headers.get('Date') ?? '');
+    this.session.signedIn(session, Number.isFinite(served) ? served : undefined);
     return session;
   }
 
@@ -100,7 +101,9 @@ export class OperatorApi {
 
   private async send<T>(request: Observable<HttpResponse<T>>): Promise<HttpResponse<T>> {
     try {
-      return await firstValueFrom(request);
+      const response = await firstValueFrom(request);
+      this.session.active();
+      return response;
     } catch (failure) {
       if (!(failure instanceof HttpErrorResponse)) throw failure;
       const error = toApiError(failure);
@@ -136,7 +139,12 @@ function decode<T>(response: HttpResponse<unknown>, read: (value: unknown) => T)
 }
 
 function unreadable(status: number): ApiRequestError {
-  return new ApiRequestError({
+  return new ApiRequestError(unreadableAnswer(status));
+}
+
+/** A 2xx answer the console cannot use. */
+export function unreadableAnswer(status: number): ApiError {
+  return {
     kind: 'unexpected',
     status,
     code: 'invalid_response',
@@ -145,5 +153,5 @@ function unreadable(status: number): ApiRequestError {
     retryable: false,
     details: [],
     retryAfterSeconds: null,
-  });
+  };
 }

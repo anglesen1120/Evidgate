@@ -1,6 +1,8 @@
 import type { Routes } from '@angular/router';
 
 import { requireSession } from './session/session.guard';
+import { API_TOKEN_GROUP } from './settings/api-token.group';
+import { SETTINGS_GROUP } from './settings/settings-group';
 
 export const routes: Routes = [
   {
@@ -9,11 +11,18 @@ export const routes: Routes = [
     loadComponent: () => import('./sign-in/sign-in.page').then((m) => m.SignInPage),
   },
   {
-    path: 'settings',
-    title: $localize`:@@console.settings.api-token.title:Settings: API token lifetime`,
+    path: '',
     canActivate: [requireSession],
-    loadComponent: () =>
-      import('./settings/api-token-settings.page').then((m) => m.ApiTokenSettingsPage),
+    loadComponent: () => import('./shell/shell.component').then((m) => m.ShellComponent),
+    children: [
+      {
+        path: 'settings',
+        title: API_TOKEN_GROUP.title,
+        providers: [{ provide: SETTINGS_GROUP, useValue: API_TOKEN_GROUP }],
+        loadComponent: () => import('./settings/settings.page').then((m) => m.SettingsPage),
+      },
+      { path: '', pathMatch: 'full', redirectTo: 'settings' },
+    ],
   },
   { path: '**', redirectTo: 'settings' },
 ];
