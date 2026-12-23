@@ -14,7 +14,8 @@ internal sealed partial class GenerationEvalWorld
     /// <summary>Cases to rebuild or translate, one under each seeded item.</summary>
     internal async Task<IReadOnlyList<Guid>> SeedCasesAsync(EvalScenario scenario, IReadOnlyList<(string Title, string Steps)> cases)
     {
-        var ids = cases.Select(_ => Guid.CreateVersion7()).ToList();
+        // Sorted: a run reads its targets in id order, and ids made in one millisecond are not.
+        var ids = cases.Select(_ => Guid.CreateVersion7()).Order().ToList();
         await using var seed = await TenantScope.BeginAsync(_fixture.OwnerConnectionString(_database.Name));
         for (var index = 0; index < cases.Count; index++)
         {
