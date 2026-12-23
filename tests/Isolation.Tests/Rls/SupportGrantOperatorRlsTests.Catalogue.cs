@@ -128,6 +128,26 @@ public sealed partial class SupportGrantOperatorRlsTests
         }
     }
 
+    [Fact]
+    public async Task BillingWriteGrant_OpensNoOperatorPolicyTable_AndNoReadOrWriteOfTheOrganization()
+    {
+        var database = await WorldAsync();
+        var tables = await OperatorPolicyCatalogueAsync(database);
+        var grant = await GrantAsync(database, OrgA, Operator, State.Approved, "{billing:write}", [ProjectA1]);
+
+        var visible = await VisibleRowsAsync(database, tables, grant, Operator);
+
+        // The one row is the grant itself: an operator always reads the grant it presents.
+        visible.Where(pair => pair.Value != 0).Select(pair => $"{pair.Key}={pair.Value}")
+            .ShouldBe(["public.support_grant=1"]);
+        foreach (var action in new[] { "read", "write" })
+        {
+            await using var scope = await OperatorAsync(_fixture, database, grant, Operator);
+            (await scope.ScalarAsync<bool>($"select evidgate.operator_grant_ok('{OrgA}', null, '{action}')"))
+                .ShouldBeFalse($"a billing grant must not allow '{action}'");
+        }
+    }
+
     private Task<string> SnapshotAsync(string database, string table) =>
         _fixture.ScalarAsync<string>(database, $"""
             select count(*)::text || ':' || coalesce(md5(string_agg(x::text, '|' order by x::text)), '')

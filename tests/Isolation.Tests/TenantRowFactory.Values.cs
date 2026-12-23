@@ -310,6 +310,16 @@ internal sealed partial class TenantRowFactory
             ("public.platform_operator", "issuer") => "https://accounts.google.com",
             ("public.platform_operator", "subject") => Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture),
             ("public.support_grant", "scopes") => new[] { "case:read" },
+            // An assignment copies its revision's ceilings (a composite foreign key), its seq must pass the newest
+            // of the org and its request hash is a SHA-256; a revision's (code, seq) is unique.
+            ("public.usage_plan_revision", "code") =>
+                "p" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture),
+            ("public.usage_plan_revision" or "public.usage_plan_assignment", "results_limit") => 5L,
+            ("public.usage_plan_revision" or "public.usage_plan_assignment", "ai_credit_limit_micro") => 0L,
+            ("public.usage_plan_assignment", "seq") => Interlocked.Increment(ref _sequence),
+            ("public.usage_plan_assignment", "request_key") => Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture),
+            ("public.usage_plan_assignment", "request_hash") =>
+                (byte[])[.. Guid.NewGuid().ToByteArray(), .. Guid.NewGuid().ToByteArray()],
             ("public.support_grant", "expires_at") => DateTimeOffset.UtcNow.AddHours(1),
             ("public.tracker_oauth_state", "state_hash") =>
                 (byte[])[.. Guid.NewGuid().ToByteArray(), .. Guid.NewGuid().ToByteArray()],

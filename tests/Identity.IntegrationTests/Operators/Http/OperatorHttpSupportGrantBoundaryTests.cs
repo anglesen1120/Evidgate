@@ -23,6 +23,10 @@ public sealed class OperatorHttpSupportGrantBoundaryTests(DatabaseFixture fixtur
         "POST /internal/operator/session/sign-out",
         "POST /internal/operator/healing/switch",
         "PUT /internal/operator/ai-spend/global-cap",
+        // A platform command of any signed-in operator, outside every organization.
+        "PUT /internal/operator/plans/{code}",
+        // Checks for a billing grant in its own database function; refused under a read grant by the plan tests.
+        "PUT /internal/operator/orgs/{o:guid}/plan-assignment",
     ];
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;

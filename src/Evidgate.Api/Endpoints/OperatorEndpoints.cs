@@ -64,6 +64,9 @@ public static class OperatorEndpoints
         // Live platform settings: reads for any signed-in operator, publish for registered groups only.
         app.MapPlatformSettingsOperatorEndpoints();
 
+        // The plan catalogue, and an organization's plan assignment under a billing grant.
+        app.MapPlanOperatorEndpoints();
+
         // Grant requests, and the tenant reads a tenant-approved grant opens.
         app.MapSupportOperatorEndpoints();
     }
